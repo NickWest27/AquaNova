@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The bridge crew in the bridge picture get the uniform patch and epaulettes (owner, 2026-11-29: Marcus, Nicole and Alex had neither).
+"""NOT IN USE (owner, 2026-11-29: the result was badly placed and off-style; the owner will draw the patches and epaulettes). Do not run.
+The bridge crew in the bridge picture get the uniform patch and epaulettes (owner, 2026-11-29: Marcus, Nicole and Alex had neither).
 Source: art_src/rooms/bridge_prepatch.png (the game's bridge_original.png before this; made on the first run).
 Writes tablet/retro/assets/bridge_original.png and the Retro copy bridge.png. Run it again after tools/even_palette.py.
 python3 tools/bridge_patch.py"""
