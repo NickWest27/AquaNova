@@ -43,9 +43,6 @@ def main():
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.locator('.hs[aria-label="NICOLE"], .hs:has-text("NICOLE")').first.dispatch_event("click"); page.wait_for_timeout(700)
         check("a tap on Nicole on the bridge opens the line to her", page.is_visible("#comm-pop") and "NICOLE" in page.inner_text("#comm-pop").upper(), page.inner_text("#comm-pop")[:150] if page.is_visible("#comm-pop") else "closed")
-        r = js("const H=await import('./js/howto.js'); return ['helm','sensors','engineering','science','executiveOfficer','communications'].map(id=>H.guidesFor(id).some(f=>/Buttons/.test(f.label)||/pages/i.test(f.label)))")
-        check("every crew member explains the buttons on their pages (Ask about)", all(r), r)
-        check("Marcus lists the NAV page buttons", "Dest:" in js("const H=await import('./js/howto.js'); return H.askGuide('helm','b-nav')"))
         # an ordinary report (no urgency flag) opens the dialogue too; the reply to a button press does not
         page.evaluate("document.querySelector('#comm-pop') && !document.querySelector('#comm-pop').hidden && document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)
         js("(await import('./js/notify.js')).say('helm', 'We are at Vineyard Ledge, Captain.')"); page.wait_for_timeout(700)

@@ -35,18 +35,14 @@ def main():
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         js("N.say('science','Remora is being readied in the bay. About 60 seconds.','mission',{key:'bay'}); return 1")
         js("const b=await import('./js/bayops.js'); sim.s.bay = sim.s.bay || {}; return 1")
-        # --- how-to pages under Ask ---
+        # --- the manual instead of how-to pages ---
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         line = lambda t: page.locator(".comm-line", has_text=t).first.tap(); tap = lambda: page.wait_for_timeout(350)
         page.locator(".comm-who", has_text="Nicole").first.tap(); tap()
         if page.locator(".comm-reply", has_text="Nicole Brooks").count(): line("I need something"); tap()
-        line("Ask about"); tap()
-        check("Nicole offers the Comms pages under Ask", page.locator(".comm-line", has_text="The Comms pages").count() == 1)
-        line("The Comms pages"); tap(); line("Contacts page"); tap()
-        txt = page.inner_text(".comm-reply")
-        check("the page guide gives numbered steps for the real buttons", "1. Open the Comms station." in txt and "Hail" in txt and "Scan band" in txt, txt[:200])
-        line("Something else"); tap(); line("Ask about"); tap(); line("Comms tasks"); tap(); line("Send a report"); tap()
-        check("task guide: send a report", "Transmit report" in page.inner_text(".comm-reply"))
+        line("Where can I read up"); tap()
+        check("Nicole points to her chapter of the manual", "communications" in page.inner_text(".comm-reply").lower(), page.inner_text(".comm-reply")[:200])
+        line("Something else"); tap()
         # --- relevant orders only ---
         page.locator(".comm-line", has_text="Call another station").first.tap(); tap(); page.locator(".comm-who", has_text="Marcus").first.tap(); tap()
         if page.locator(".comm-reply", has_text="Marcus Chen").count(): line("I need something"); tap()

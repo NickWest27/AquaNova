@@ -13,7 +13,6 @@ import { crewIcon } from '../icons.js';
 import { portrait, scenePic, SCENE_BOX } from '../art.js';
 import { startReport } from '../transfer.js';
 import { topicsFor, askTopic } from '../topics.js';
-import { guidesFor, askGuide } from '../howto.js';
 import { askDepth } from '../depthPad.js';
 import { openSearchDialog } from '../searchDialog.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
@@ -92,6 +91,7 @@ const opposite = (t) => { for (const [a, b] of PAIRS) { if (t === a) return b; i
 const SAME = [['Go passive', 'Go active', 'Sonar off']];   // one setting: the latest wins
 const groupOf = (t) => { const g = SAME.find((l) => l.includes(t)); return g ? g[0] : t; };
 const ROLE = { executiveOfficer: 'aria', communications: 'comms' };
+const READ_UP = { executiveOfficer: 'The crew and the communicator', helm: 'Helm and navigation', sensors: 'Sonar and the sensors', communications: 'Communications', engineering: 'Engineering', science: 'The science lab', security: 'The launch bay, Remora and the Tern' };   // each crew member's chapter in the manual
 const ACK = { executiveOfficer: 'Aye, Captain.', helm: 'Aye aye, Captain.', sensors: 'Aye, Captain.', engineering: 'Aye, Captain. On it.', communications: 'Aye, Captain.', security: 'Aye, sir.', science: 'Of course, Captain.' };
 let queue = [];   // [{ id, key, order, run }] waiting for the communicator to close
 /** Queue an order. Returns the acknowledgement. */
@@ -308,9 +308,14 @@ export function mount(body, ctx, opts = {}) {
     const all = kids.flatMap((k) => k.kids);
     return all.length <= 6 ? all : kids;   // a few orders: show them straight away
   };
+  // The how-to guides went into the Captain's Manual (owner, 2026-11-29). Each crew member points to their chapter, and the book opens there once the line closes.
+  const readUp = () => {
+    const id = cur.id, ch = READ_UP[id];
+    say('Where can I read up on this?', `It is all in the Captain's Manual, Captain: the chapter on ${ch.toLowerCase()}. ${id === 'executiveOfficer' ? 'I will' : 'I will have ARIA'} open the book there for you when we are done.`);
+    enqueue(id, 'Read up', 'Read up', () => { ctx.manualAt = ch; ctx.openScene('manual'); });
+  };
   const askKids = () => {
     const id = cur && cur.id, kids = [];
-    for (const f of guidesFor(id)) kids.push({ folder: true, label: f.label, title: `${f.label} …`, kids: f.items.map((i) => ({ label: i.label, run: () => say(`How do I … ${i.label}`, askGuide(id, i.id)) })) });
     const topics = topicsFor(id);
     if (topics.length) kids.push({ folder: true, label: 'Background', title: `Ask ${first(cur)} about …`, kids: topics.map((q) => ({ label: `${q.told ? '✓ ' : ''}${q.label}`, cls: q.told ? 'stub' : '', run: () => say(`Ask about ${q.label}`, askTopic(id, q.id)) })) });
     return kids;
@@ -318,6 +323,7 @@ export function mount(body, ctx, opts = {}) {
   const cats = () => {
     const top = [];
     const ak = askKids(); if (ak.length) top.push({ folder: true, label: 'Ask about', title: `Ask ${first(cur)} about`, kids: ak });
+    if (READ_UP[cur.id]) top.push({ label: 'Where can I read up on this?', run: () => readUp() });
     const ok = asOrdered(orderKids); if (ok.length) top.push({ folder: true, label: 'Orders', title: `Orders for ${first(cur)}`, kids: ok });
     const em = EMERGENCY[cur.id] ? swapQueued(EMERGENCY[cur.id]()) : []; if (em.length) top.push({ folder: true, label: 'EMERGENCY', cls: 'danger', title: 'EMERGENCY', kids: em.map((t) => ({ label: t, cls: 'danger', run: () => speak(t) })) });
     return top;
@@ -395,7 +401,7 @@ export function mount(body, ctx, opts = {}) {
     } else if (page === 'cat') {
       kids = [logView(5), withFace(el('div', {}, el('div', { class: 'comm-head', text: GREET[cur.id] || 'Yes, Captain?' }), el('div', { class: 'comm-who-label', text: `${cur.name} · ${cur.role}` }))),
         nextLine(),
-        ...cats().map((f) => line(sub(f.label), () => { trail = [f.label]; page = 'lines'; render(); }, f.cls || '')),
+        ...cats().map((f) => (f.folder ? line(sub(f.label), () => { trail = [f.label]; page = 'lines'; render(); }, f.cls || '') : line(f.label, f.run, f.cls || ''))),
         lastLine(cur.id) && line('Say that again', sayAgain, 'back'),
         line('Call another station', () => { page = 'crew'; render(); }, 'back'), line("That's all", () => ctx.closeComm(), 'back')];
     } else if (page === 'lines') {

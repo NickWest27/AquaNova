@@ -83,7 +83,8 @@ The fusion plant never needs fuel. The **battery** is the ship's reserve for eve
 
 ### The communicator
 Tap the **pin** to open it. Pick a crew member to talk. Each has:
-- **Ask about …** background topics, and how-to guides for their screens ("Buttons on my pages" and tasks).
+- **Ask about …** background topics: their history, the ship, the people.
+- **Where can I read up on this?** They name their chapter of this manual, and the book opens there when you close the communicator.
 - **Orders …** what they can do for you now. An order shows only when it makes sense.
 - **EMERGENCY …** real emergency actions (only for crew who have them).
 - **Call another station** and **That's all**.
@@ -125,7 +126,7 @@ Shows the **nav chart** (or the page you put there with DSP), with the speed, de
 Speed tape on the left, heading dial in the middle, depth tape on the right. The box in the middle of a tape is the actual value; the orange triangle is the ordered value. While the two differ, an orange dashed line crosses the tape at the ordered value and its number shows in a box above the tape.
 
 ### The book
-The book on the desk, right of the console, is this **Captain's Manual**. Tap it to read it on board, chapter by chapter.
+The book on the desk, right of the console, is this **Captain's Manual**. Tap it to open it: a title page, the contents (tap a chapter to turn to it), then the chapters on numbered pages. Turn a page with **Next page** and **Previous page**, by tapping the right or left page, or with a swipe. **Contents** goes back to the start.
 
 ### The overhead panel
 The status line: your place (or the next waypoint), position, date and time. Short **ship notices** show here one at a time, each held long enough to read (5 to 12 seconds); the next waits its turn.
@@ -515,4 +516,4 @@ The **sound board** (PED → Settings → Sound) plays every sound and lets you 
 ---
 
 ## Keeping this manual current
-Any change a player would notice updates this manual (and the crew's in-game how-to guides, `tablet/js/howto.js`) in the same session. The developer notes in `docs/` hold the code details; this manual holds what a Captain needs to know.
+Any change a player would notice updates this manual in the same session. The book on the bridge is set from this file, so the ship's copy is always current. The developer notes in `docs/` hold the code details; this manual holds what a Captain needs to know.
