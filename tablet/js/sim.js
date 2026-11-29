@@ -35,7 +35,7 @@ export const sim = {
     lat: 41.5223, lon: -70.6709, heading: 0, targetHeading: 0,
     throttle: 0, speed: 0, depth: 0, targetDepth: 0,
     battery: 100, oxygen: 100, hull: 100, co2: 0.04, temp: 4.1, power: 0,
-    ballast: 100, comms: true, sonar: true, sonarActive: false, pingAt: -1e9, activeSince: 0, lights: true, pois: [], wpt: null, fixes: [], wpN: 0, route: [], routeSnapped: false, _routeFor: null, at: null,
+    ballast: 100, comms: true, sonar: true, sonarActive: false, pingAt: -1e9, activeSince: 0, lights: true, pois: [], beam: null, mapping: true, listen: null, wpt: null, fixes: [], wpN: 0, route: [], routeSnapped: false, _routeFor: null, at: null,
     clock: 6 * 3600, docked: false, damage: 0, floor: null, wskrs: [], cruise: false, hug: false, wskrForm: 'loose', wskrAuto: true, wskrChased: [], wskrDepth: 'auto', sweepUntil: 0,     // clock = game seconds since Day 1 00:00
   },
   listeners: new Set(),
@@ -145,7 +145,19 @@ const hugHold = () => {
   return { t: Math.max(0, t), g };
 };
 /** Radius (nm) the ship charts in fine detail: 4 nm, from the mapping sensors (not the sonar: owner, 2026-11-27), 12 during a full sweep. */
-sim.fineNm = (s = sim.s) => (s.clock < (s.sweepUntil || 0) ? 12 : 4);
+sim.fineNm = (s = sim.s) => (s.clock < (s.sweepUntil || 0) ? MAP_SWEEP_NM : MAP_NM);   // the mapping sonar: 4 nm quietly, 8 nm during a full map sweep (8 again, owner 2026-11-29)
+export const MAP_NM = 4, MAP_SWEEP_NM = 8, BEAM_HALF = 20, LISTEN_DPS = 10;
+// Sonar model (owner, 2026-11-29). Passive listens all round, or FOCUSED on a bearing (s.beam: hears further inside the beam, less outside),
+// or runs a LISTEN SWEEP (s.listen: a focused beam turning once round, each bearing heard twice as far once it has passed). Active pings all
+// round, or DIRECTED down the beam (much further in that sector, and only ships in that sector hear it). The MAPPING sonar (s.mapping) is a quiet
+// high-frequency mode that charts the floor round the ship whenever the sonar is powered; a FULL MAP SWEEP charts 8 nm but is loud.
+const angGap = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+sim.inBeam = (brg, s = sim.s) => s.beam == null || angGap(brg, s.beam) <= BEAM_HALF;
+sim.setBeam = (brg) => { const s = sim.s; s.beam = brg == null ? null : ((Math.round(brg) % 360) + 360) % 360; sim.touch(); return s.beam; };
+sim.setMapping = (on) => { sim.s.mapping = !!on; sim.touch(); return sim.s.mapping; };
+sim.startListen = () => { const s = sim.s; if (!s.sonar) return false; s.listen = { t0: s.clock }; sim.touch(); return true; };
+/** The passive listen sweep: has its beam passed this bearing yet? (It turns from north, clockwise.) */
+sim.listenPassed = (brg, s = sim.s) => !!s.listen && (s.clock - s.listen.t0) * LISTEN_DPS >= ((brg % 360) + 360) % 360;
 // Sonar modes (owner, 2026-11-27): OFF (s.sonar false: about 1 nm, contacts are lost), PASSIVE (listening: the normal setting) and ACTIVE.
 // Active pings every ACTIVE_PING_S. Each ping is a ripple spreading out at RIPPLE_NMPS; once the first ripple has passed a vessel, it is heard
 // ACTIVE_GAIN times further. The cost: everyone hears the ping. Poachers run, hostiles come to look (traffic.js, on 'sonar-ping').
@@ -154,7 +166,7 @@ export const sonarMode = (s = sim.s) => (!s.sonar ? 'off' : s.sonarActive ? 'act
 sim.setSonarMode = (mode) => {
   const s = sim.s;
   if (mode === 'off') { s.sonar = false; s.sonarActive = false; }
-  else { s.sonar = true; const go = mode === 'active'; if (go && !s.sonarActive) { s.activeSince = s.clock; s.pingAt = s.clock; sim.emit('sonar-ping', {}); } s.sonarActive = go; }
+  else { s.sonar = true; const go = mode === 'active'; if (go && !s.sonarActive) { s.activeSince = s.clock; s.pingAt = s.clock; sim.emit('sonar-ping', { beam: s.beam }); } s.sonarActive = go; }
   sim.touch(); return sonarMode(s);
 };
 /** How far the current ping has spread (nm), or null when not active. */
@@ -165,7 +177,7 @@ export const WSKR_CHART_NM = 3;
 /** Record what the ship and the WSKRs can see as charted (the fog of war lifts for good). */
 function chartSurroundings() {
   const s = sim.s; if (!seafloor.ready) return;
-  if (s.sonar) seafloor.mark('ship', s.lat, s.lon, sim.fineNm(s));   // the sea floor is mapped by the sonar family of sensors: off, nothing new is charted (owner, 2026-11-29)
+  if (s.sonar && (s.mapping !== false || s.clock < (s.sweepUntil || 0))) seafloor.mark('ship', s.lat, s.lon, sim.fineNm(s));   // the sea floor is mapped by the sonar family of sensors: off, nothing new is charted (owner, 2026-11-29)
   for (const w of s.wskrs) if (!w.dead) seafloor.mark('w' + w.n, w.lat, w.lon, WSKR_CHART_NM + (wskrPerk(w).chart || 0));
 }
 
@@ -506,7 +518,8 @@ sim.etaHours = (maxHours = 96) => {
 sim.hooks = [];   // extra per-step work added by other modules (the Science ROV)
 sim.hooks.push(() => {   // active sonar pings on a clock; with the sonar off it stops
   const s = sim.s; if (!s.sonar) { s.sonarActive = false; return; }
-  if (s.sonarActive && s.clock - s.pingAt >= ACTIVE_PING_S) { s.pingAt = s.clock; sim.emit('sonar-ping', {}); }
+  if (s.sonarActive && s.clock - s.pingAt >= ACTIVE_PING_S) { s.pingAt = s.clock; sim.emit('sonar-ping', { beam: s.beam }); }
+  if (s.listen && (s.clock - s.listen.t0) * LISTEN_DPS >= 360 + 30) s.listen = null;   // the listen sweep has gone once round
 });
 const stepOnce = (dt) => {
   const s = sim.s;
@@ -601,7 +614,7 @@ const stepOnce = (dt) => {
   for (const h of sim.hooks) h(dt);
   chartSurroundings();
   // systems
-  s.power = Math.min(100, 8 + (Math.min(s.speed, MAX_KT) / MAX_KT) * 70 + (s.lights ? 5 : 0) + (s.sonar ? 4 : 0) + (s.sonar && s.sonarActive ? 6 : 0) + (s.snr && s.snr.sweep ? 30 : 0) + Math.max(0, s.speed - MAX_KT) / (SUPER_KT - MAX_KT) * 18);
+  s.power = Math.min(100, 8 + (Math.min(s.speed, MAX_KT) / MAX_KT) * 70 + (s.lights ? 5 : 0) + (s.sonar ? 4 : 0) + (s.sonar && s.sonarActive ? 6 : 0) + (s.snr && s.snr.sweep ? 30 : 0) + (s.sonar && s.mapping !== false ? 2 : 0) + Math.max(0, s.speed - MAX_KT) / (SUPER_KT - MAX_KT) * 18);
   if (s.docked) { // shore power and air: about 20% battery and 30% oxygen per game hour
     const gh = (dt * TIMESCALE) / 3600;
     s.battery = clamp(s.battery + 20 * gh, 0, 100); s.oxygen = clamp(s.oxygen + 30 * gh, 0, 100);

@@ -20,8 +20,8 @@ Written 2026-11-19, brought up to date 2026-11-27. Sources: the Characters and C
 - **Not built yet:** hostile contacts beyond the poacher and pirate factions in `data/world/factions.json`.
 
 ## Ship technology (the sci-fi steps, owner 2026-11-27)
-- **Survey sensors:** the sea floor is mapped by the ship's own survey suite, not the sonar: 4 nm round her always, 12 nm during a full (mapping) sweep, which draws a lot of power.
-- **Sonar:** off, passive (listening) or active. Active pings spread like a ripple and hear twice as far, but everyone hears them: poachers run, hostiles come to look.
+- **Mapping sonar** (2026-11-29, replacing the 'survey sensors'): a quiet high-frequency sonar mode that charts 4 nm round the ship while the sonar is on; a full map sweep charts 8 nm, draws a lot of power and is loud (heard like a ping). The owner may give it a name.
+- **Sonar:** off, passive (listening) or active, all round or down a focused 40° beam aimed on the scope; a passive listen sweep. Active pings spread like a ripple and hear twice as far, but everyone hears them: poachers run, hostiles come to look; a directed ping is heard only inside its beam. Contacts get track numbers (S1, S2...).
 - **LPI acoustic link** (low probability of intercept): a hull transducer whispers a spread-spectrum signal below the ocean's own noise. Any depth, no antenna, nobody hears it as a ping. Reaches the undersea colonies and mines: about 25 nm, or about 120 nm in the deep sound channel (600 to 1200 m). It does not reach the surface network; for that the ship needs an antenna near the surface, the comm buoy, or a relay (a WSKR or the Tern at the surface, within 10 nm).
 
 ## Areas of Operation (owner, 2026-11-20)

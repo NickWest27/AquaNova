@@ -4,13 +4,13 @@
 //   Right half: the contacts by range (or, with no range, by age). A tap on a symbol, a line or a row opens the info box in its place.
 //   The same page is the main page of the Sensors station (mountSnr below).
 //   Centre controls: Source (a list: the ship or a WSKR), Full sweep, and with a contact picked, Scan and Clear.   Right desk: range - and +, DSP.
-import { sim, toward, sonarMode } from './sim.js';
+import { sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText } from './sim.js';
 import { el } from './util.js';
 import { scanned, fileScan } from './findings.js';
 import { surveySite, surveying, startSurvey, stopSurvey, SURVEY_KT } from './survey.js';
 import { tell } from './notify.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
-import { sources, source, setSource, contactsFor, selected, select, snr, sweeping, startSweep, stopSweep, startScan, canScan, toggleInvestigate, canInvestigate, SCAN_NM } from './sonar.js';
+import { sources, source, setSource, contactsFor, selected, select, snr, sweeping, startSweep, stopSweep, startScan, canScan, toggleInvestigate, canInvestigate, SCAN_NM, trackLog } from './sonar.js';
 
 const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];   // the same steps as the NAV chart: one master range for the whole console
 const set = (node, v) => { if (node._v !== v) { node._v = v; node.textContent = v; } };
@@ -36,8 +36,12 @@ export function createSnrView({ bbtn }) {
     const side = el('div', { class: 'snr-side' });
     const head = el('div', { class: 'snr-head' }), stat = el('div', { class: 'snr-stat' }), list = el('div', { class: 'snr-list' });
     const info = el('div', { class: 'snr-info' });
-    side.append(head, stat, list, info); m.append(wrap, side);
-    const hits = []; let W = 0, H = 0;
+    // the track log (owner, 2026-11-29): every designated track, newest first, with what we know of it
+    let logMode = false;
+    const logBtn = el('button', { class: 'snr-logbtn', text: 'TRACK LOG', onclick: (e) => { e.stopPropagation(); logMode = !logMode; logBtn.classList.toggle('on', logMode); logBox._sig = ''; update(); } });
+    const logBox = el('div', { class: 'snr-list snr-log' });
+    side.append(head, el('div', { class: 'snr-statrow' }, stat, logBtn), list, logBox, info); m.append(wrap, side);
+    const hits = []; let W = 0, H = 0, G = null;   // G: the last drawn centre and heading (aiming the beam by a tap)
 
     // ---- the info box: short labels, six values in a grid, one line of sound. A tap on the box closes it (a second tap on the contact does too). ----
     const iName = el('b', { class: 'in-name' }), iType = el('div', { class: 'in-type' }), iNotes = el('div', { class: 'in-notes' });
@@ -63,6 +67,7 @@ export function createSnrView({ bbtn }) {
       if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; canvas.style.width = lw + 'px'; canvas.style.height = lh + 'px'; }
       ctx.setTransform(canvas.width / lw, 0, 0, canvas.height / lh, 0, 0); W = lw; H = lh;
       const u = Math.max(0.8, Math.min(lw, lh) / 440), cx = lw / 2, cy = lh / 2, R = Math.min(lw, lh) / 2 - 22 * u, hd = (src.heading * Math.PI) / 180, range = view.range;
+      G = { cx, cy, hd, src: src.id };
       const at = (brg, nm) => { const a = (brg * Math.PI) / 180 - hd, k = (nm / range) * R; return { x: cx + Math.sin(a) * k, y: cy - Math.cos(a) * k }; };
       ctx.clearRect(0, 0, lw, lh);
       ctx.fillStyle = '#021019'; ctx.fillRect(0, 0, lw, lh);
@@ -78,7 +83,19 @@ export function createSnrView({ bbtn }) {
       ctx.textBaseline = 'alphabetic';
       // active sonar: the ping's ripple spreading out from the ship (owner, 2026-11-27: like a ripple in a pond)
       const rip = src.id === 'ship' ? sim.rippleNm() : null;
-      if (rip != null && rip < range * 1.6) { const rr = (rip / range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (range * 1.6)); ctx.strokeStyle = '#9ff3ff'; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.2832); ctx.stroke(); ctx.globalAlpha *= 0.35; ctx.lineWidth = 10 * u; ctx.beginPath(); ctx.arc(cx, cy, Math.max(0, rr - 8 * u), 0, 6.2832); ctx.stroke(); ctx.restore(); }
+      if (rip != null && rip < range * 1.6) { const rr = (rip / range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (range * 1.6)); ctx.strokeStyle = '#9ff3ff'; ctx.lineWidth = 3 * u; ctx.beginPath(); (sim.s.beam == null ? ctx.arc(cx, cy, rr, 0, 6.2832) : ctx.arc(cx, cy, rr, ((sim.s.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, ((sim.s.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2)); ctx.stroke(); ctx.globalAlpha *= 0.35; ctx.lineWidth = 10 * u; ctx.beginPath(); ctx.arc(cx, cy, Math.max(0, rr - 8 * u), 0, 6.2832); ctx.stroke(); ctx.restore(); }
+      // the beam (owner, 2026-11-29): a wedge down the focused or directed bearing; the passive listen sweep: a turning line
+      if (src.id === 'ship' && sim.s.sonar && sim.s.beam != null) {
+        const a0 = ((sim.s.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, a1 = ((sim.s.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2;
+        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fillStyle = sim.s.sonarActive ? 'rgba(159,243,255,.16)' : 'rgba(100,255,218,.12)'; ctx.fill();
+        ctx.strokeStyle = sim.s.sonarActive ? 'rgba(159,243,255,.7)' : 'rgba(100,255,218,.6)'; ctx.lineWidth = 1.5 * u; ctx.stroke();
+        ctx.fillStyle = '#9fd6e8'; ctx.font = `700 ${12 * u}px system-ui`; ctx.textAlign = 'center'; const am = (a0 + a1) / 2; ctx.fillText(`BEAM ${pad3(sim.s.beam)}`, cx + Math.cos(am) * R * 0.55, cy + Math.sin(am) * R * 0.55); ctx.restore();
+      }
+      if (src.id === 'ship' && sim.s.listen) {
+        const az = Math.min(360, (sim.s.clock - sim.s.listen.t0) * LISTEN_DPS), a = (az * Math.PI) / 180 - hd - Math.PI / 2;
+        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -hd - Math.PI / 2, a); ctx.closePath(); ctx.fillStyle = 'rgba(100,255,218,.07)'; ctx.fill();
+        ctx.strokeStyle = '#64ffda'; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke(); ctx.restore();
+      }
       // the full sweep (mapping): a line and a fading wedge behind it
       const sw = snr().sweep;
       if (sw && sw.src === src.id) {
@@ -120,7 +137,9 @@ export function createSnrView({ bbtn }) {
         const dx = h.x2 - h.x1, dy = h.y2 - h.y1, L = Math.hypot(dx, dy) || 1, t = ((x - h.x1) * dx + (y - h.y1) * dy) / (L * L), dl = Math.hypot(x - (h.x1 + dx * t), y - (h.y1 + dy * t));
         if (t > 0 && t <= 1.02 && dl < 16 && dl + 8 < bd) { best = h; bd = dl + 8; }
       }
-      const st = snr(); if (best) select(best.id); else if (st.sel) select(st.sel);   // a tap on a contact opens it, a second tap closes it
+      const st = snr();
+      if (!best && G && G.src === 'ship' && sim.s.sonar && sim.s.beam != null) { sim.setBeam(((Math.atan2(x - G.cx, G.cy - y) + G.hd) * 180) / Math.PI); return; }   // a focused beam: a tap on empty water aims it there
+      if (best) select(best.id); else if (st.sel) select(st.sel);   // a tap on a contact opens it, a second tap closes it
     });
 
     function update() {
@@ -130,10 +149,22 @@ export function createSnrView({ bbtn }) {
       const live = cons.filter((c) => !c.lost).length;
       set(stat, sw ? `MAPPING SWEEP ${Math.round(sw.az)}°` : st.scan ? `SCANNING… ${Math.max(0, Math.ceil(st.scan.until - sim.s.clock))} s` : `${live} CONTACT${live === 1 ? '' : 'S'}${cons.length > live ? ` · ${cons.length - live} FADED` : ''}`);
       stat.className = 'snr-stat' + (sw || st.scan ? ' act' : '');
+      if (logMode && !sel) {
+        list.hidden = true; info.hidden = true; logBox.hidden = false;
+        const L = trackLog(), sig = L.map((r) => r.d + r.last + r.brg + r.name).join('|') + Math.floor(sim.s.clock / 30);
+        if (logBox._sig !== sig) { logBox._sig = sig;
+          logBox.replaceChildren(...(L.length ? L.map((r) => { const live = sim.s.clock - r.last < 5, hist = (r.hist || []).slice(-4).map(([, b]) => pad3(b)).join(' › ');
+            return el('div', { class: 'snr-logrow' + (live ? '' : ' old') }, el('b', { text: `${r.d}  ${r.name}` }),
+              el('small', { text: `${live ? 'HEARD NOW' : 'LAST ' + clockText(r.last).replace(/^Day \d+ /, '')} · FIRST ${clockText(r.first).replace(/^Day \d+ /, '')} · BRG ${pad3(r.brg)}° · ${r.fix ? 'RANGE FIXED' : 'BEARING ONLY'}` }),
+              hist ? el('small', { text: `BEARINGS ${hist}` }) : null); }) : [el('div', { class: 'snr-empty', text: 'NO TRACKS YET' })]));
+        }
+        return;
+      }
+      logBox.hidden = true;
       list.hidden = !!sel; info.hidden = !sel;
       if (sel) {
         const tag = (sel.lost ? 'SIGNAL LOST' : sel.scanned ? 'SCANNED' : '');
-        set(iName, sel.name); iName.style.color = sel.hostile ? '#ff7a7a' : '';
+        set(iName, `${sel.desig ? sel.desig + ' · ' : ''}${sel.name}`); iName.style.color = sel.hostile ? '#ff7a7a' : '';
         set(iType, [sel.type, sel.side === 'Unknown' ? '' : sel.side.split(' · ')[0], tag].filter(Boolean).join(' · '));
         set(iVals.brg, pad3(sel.bearing) + '°'); set(iVals.rng, sel.range == null ? 'NO FIX' : sel.range.toFixed(1) + ' nm'); set(iVals.dep, sel.depth); set(iVals.spd, sel.speed);
         set(iVals.crs, sel.course == null ? '—' : pad3(sel.course) + '°'); set(iVals.age, ageText(sel.age));
@@ -145,7 +176,7 @@ export function createSnrView({ bbtn }) {
         const r = rowFor(c); keep.add(c.id);
         const key = c.icon.type + c.icon.aff + (c.pos ? 'f' : 'u') + (c.lost ? 'l' : '');
         if (r.key !== key) { r.key = key; r.ic.innerHTML = contactSvg(c.pos ? c.icon.type : 'unknown', c.pos ? c.icon.aff : 'unknown', 34); }
-        set(r.nm, c.pos ? c.name : 'Unknown contact'); set(r.sub, `BRG ${pad3(c.bearing)}°${c.lost ? ' · LOST' : c.remote ? ' · ' + c.byName : c.inv.length ? ' · WSKR' : ''}`); set(r.rg, c.range != null ? c.range.toFixed(1) + ' nm' : ageText(c.age));
+        set(r.nm, `${c.desig ? c.desig + ' · ' : ''}${c.pos ? c.name : 'Unknown contact'}`); set(r.sub, `BRG ${pad3(c.bearing)}°${c.lost ? ' · LOST' : c.remote ? ' · ' + c.byName : c.inv.length ? ' · WSKR' : ''}`); set(r.rg, c.range != null ? c.range.toFixed(1) + ' nm' : ageText(c.age));
         r.b.classList.toggle('lost', c.lost); r.b.style.setProperty('--col', frameColour(c.icon.aff));
       }
       for (const [id, r] of rows) if (!keep.has(id)) { r.b.remove(); rows.delete(id); }
@@ -157,10 +188,19 @@ export function createSnrView({ bbtn }) {
     copies.push(out); return out;
   }
 
-  // ---- controls: Source, Full sweep, Scan site, Survey site; for the picked contact Scan, Probe and Clear ----
-  const srcB = bbtn('Source', () => { open = !open; side(); });
-  const actB = bbtn('Active', () => { const m = sim.setSonarMode(sonarMode() === 'active' ? 'passive' : 'active'); tell('sensors', m === 'active' ? 'Going active, Captain. We will hear a long way, and everyone out there will hear us.' : 'Active off, Captain. Passive, listening only.'); side(); });   // active sonar (owner, 2026-11-27)
-  const sweepB = bbtn('Full sweep', () => { if (sweeping()) stopSweep(); else if (!startSweep()) return; side(); });
+  // ---- controls (owner, 2026-11-29). Centre pad: Mode, Beam, Listen, Map, Source. Mode and Map open a row of their own.
+  // Right pad: for the picked contact, Scan, Probe and Clear. A focused beam is aimed by tapping its bearing on the scope (owner, 2026-11-29). ----
+  const MODES = { off: 'Sonar off', passive: 'Passive', active: 'Active' };
+  const modeB = bbtn('Passive', () => { row = row === 'mode' ? null : 'mode'; side(); });
+  const offB = bbtn('Off', () => setMode('off')), pasB = bbtn('Passive', () => setMode('passive')), actB = bbtn('Active', () => setMode('active'));
+  const setMode = (m) => { const was = sonarMode(); sim.setSonarMode(m); row = null; if (m !== was) tell('sensors', m === 'active' ? (sim.s.beam == null ? 'Going active, Captain. We will hear a long way, and everyone out there will hear us.' : `Directed ping down ${pad3(sim.s.beam)}, Captain. Only that sector hears us.`) : m === 'passive' ? 'Passive, Captain. Listening only.' : 'Sonar off, Captain.'); side(); };
+  const beamB = bbtn('Beam: all', () => { if (sim.s.beam == null) { const sel = selected(); sim.setBeam(sel ? sel.bearing : sim.s.heading); } else sim.setBeam(null); side(); });
+  const listenB = bbtn('Listen', () => { if (sim.s.listen) { sim.s.listen = null; sim.touch(); } else sim.startListen(); side(); });
+  const mapB = bbtn('Map', () => { row = row === 'map' ? null : 'map'; side(); });
+  const mapOnB = bbtn('Mapping on', () => { sim.setMapping(sim.s.mapping === false); side(); });
+  const sweepB = bbtn('Map sweep', () => { if (sweeping()) stopSweep(); else if (!startSweep()) return; side(); });
+  const srcB = bbtn('Source', () => { row = row === 'src' ? null : 'src'; side(); });
+  const backB = () => bbtn('Back', () => { row = null; side(); }, 'back');
   const atSite = () => { const a = sim.s.at; return a && a.type !== 'dock' && !scanned(a) ? a : null; };   // the ship at a site it has not scanned yet
   const siteB = bbtn('Scan site', () => { const a = atSite(); if (a && fileScan(a)) tell('sensors', `Scan filed: ${a.name}`, 'mission'); side(); });
   const survB = bbtn('Survey site', () => {   // hold station at a site for 30 minutes: a detailed chart and a survey finding (survey.js)
@@ -169,22 +209,32 @@ export function createSnrView({ bbtn }) {
   const scanB = bbtn('Scan', () => { startScan(); side(); });
   const clearB = bbtn('Clear', () => { const st = snr(); if (st.sel) select(st.sel); side(); });
   const invB = bbtn('Probe', () => { toggleInvestigate(); side(); sim.touch(); });
-  // centre pad: what the sonar does (Source, sweep, site jobs); right pad: what to do with the picked contact (Scan, Investigate, Clear). Five a pad, one row.
-  const r1 = el('div', { class: 'rowN' }, srcB, actB, sweepB, siteB, survB), srcList = el('div', { class: 'snr-srcs' });
-  const c = el('div', { class: 'bc' }, r1, srcList);
-  let open = false, srcSig = '';
+  const r1 = el('div', { class: 'rowN' }, modeB, beamB, listenB, mapB, srcB);
+  const rMode = el('div', { class: 'rowN' }, offB, pasB, actB, backB());
+  const rMap = el('div', { class: 'rowN' }, mapOnB, sweepB, siteB, survB, backB());
+  const srcList = el('div', { class: 'snr-srcs' });
+  const c = el('div', { class: 'bc' }, r1, rMode, rMap, srcList);
+  let row = null, srcSig = '';
   function side() {
-    const st = snr(), sel = selected(), srcs = sources();
+    const st = snr(), sel = selected(), srcs = sources(), s = sim.s, m = sonarMode(), focused = s.sonar && s.beam != null;
     set(rangeTxt, view.range + ' NM');
-    actB.classList.toggle('on', sonarMode() === 'active'); actB.disabled = !sim.s.sonar;
-    srcB.classList.toggle('on', open); sweepB.classList.toggle('on', !!st.sweep); sweepB.textContent = st.sweep ? 'Stop sweep' : 'Full sweep'; sweepB.disabled = !source().ok && !st.sweep;
-    r1.hidden = open; clearB.disabled = !sel; srcList.hidden = !open; siteB.hidden = !atSite();
+    modeB.textContent = MODES[m] || 'Sonar'; modeB.classList.toggle('on', row === 'mode'); modeB.classList.toggle('warn', m === 'active');
+    for (const [b, k] of [[offB, 'off'], [pasB, 'passive'], [actB, 'active']]) b.classList.toggle('on', m === k);
+    beamB.disabled = !s.sonar; beamB.textContent = s.beam == null ? 'Beam: all' : `Beam ${pad3(s.beam)}`; beamB.classList.toggle('on', focused);
+    listenB.disabled = !s.sonar || s.sonarActive; listenB.classList.toggle('on', !!s.listen); listenB.textContent = s.listen ? 'Listening' : 'Listen';
+    mapB.classList.toggle('on', row === 'map' || !!st.sweep);
+    mapOnB.textContent = s.mapping === false ? 'Mapping off' : 'Mapping on'; mapOnB.classList.toggle('on', s.mapping !== false && s.sonar); mapOnB.disabled = !s.sonar;
+    sweepB.classList.toggle('on', !!st.sweep); sweepB.textContent = st.sweep ? 'Stop sweep' : 'Map sweep'; sweepB.disabled = (!source().ok || (source().id === 'ship' && !s.sonar)) && !st.sweep;
+    srcB.classList.toggle('on', row === 'src');
+    r1.hidden = !!row; rMode.hidden = row !== 'mode'; rMap.hidden = row !== 'map'; srcList.hidden = row !== 'src';
+    siteB.hidden = !atSite();
     const sv = surveying(); survB.hidden = !sv && !surveySite(); survB.classList.toggle('on', !!sv); survB.textContent = sv ? `Surveying ${Math.max(1, Math.ceil((sv.end - sim.s.clock) / 60))} min` : 'Survey site';
+    clearB.disabled = !sel;
     scanB.disabled = !canScan(); scanB.textContent = st.scan ? 'Scanning' : 'Scan'; scanB.classList.toggle('on', !!st.scan);
     invB.disabled = !canInvestigate(); invB.classList.toggle('on', !!(sel && sel.inv.length)); invB.textContent = sel && sel.inv.length ? 'Probing' : 'Probe';   // Probe = send a WSKR to the contact (short enough for a fifth of a desk pad)
-    const sig = open + '|' + st.src + '|' + srcs.map((x) => x.id + x.name + x.ok).join();
-    if (open && sig !== srcSig) {
-      srcSig = sig; const bs = srcs.map((x) => { const b = bbtn(x.ok ? x.name : x.name + ' · NO LINK', () => { setSource(x.id); open = false; side(); }, x.id === st.src ? 'on' : ''); b.disabled = !x.ok; return b; });
+    const sig = row + '|' + st.src + '|' + srcs.map((x) => x.id + x.name + x.ok).join();
+    if (row === 'src' && sig !== srcSig) {
+      srcSig = sig; const bs = srcs.map((x) => { const b = bbtn(x.ok ? x.name : x.name + ' · NO LINK', () => { setSource(x.id); row = null; side(); }, x.id === st.src ? 'on' : ''); b.disabled = !x.ok; return b; });
       srcList.replaceChildren(el('div', { class: 'rowN' }, ...bs.slice(0, 5)));   // the ship and up to four WSKRs: one row
     }
   }

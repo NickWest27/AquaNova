@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Sonar modes (owner, 2026-11-29): passive focused beam, listen sweep, directed ping, mapping sonar on/off, the loud 8 nm map sweep,
+and track designations S1, S2... with the track log.   python3 tools/sonar_modes_test.py"""
+import importlib.util, sys
+from playwright.sync_api import sync_playwright
+spec = importlib.util.spec_from_file_location("smoke", __file__.replace("sonar_modes_test.py", "smoke.py")); sm = importlib.util.module_from_spec(spec); spec.loader.exec_module(sm)
+fails = []
+def check(n, ok, x=""):
+    print(("ok   " if ok else "FAIL ") + n + (f"  {x}" if x and not ok else ""))
+    if not ok: fails.append(n)
+server, site = sm.start_server(); base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?intake=0"
+with sync_playwright() as p:
+    b = sm.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
+    js = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const T=(await import('./js/traffic.js'));if(T.traffic.cfg&&!window.__det){window.__det=1;T.traffic.rand=()=>0.5;Object.assign(T.traffic.cfg.sensing,{check_s:0,drop_misses:1});}const S=await import('./js/sonar.js');const sf=(await import('./js/seafloor.js')).seafloor;const g=(await import('./js/persist.js')).gameState;" + code + "})()")
+    pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
+    if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
+    js("const s=sim.s, c=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:c.lat-0.6,lon:c.lon-0.1,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0,depth:20,targetDepth:20,heading:0,targetHeading:0,wskrs:[],hull:100}); sim.setSonarMode('passive'); sim.setBeam(null); return 1")
+    SHIP = "const traffic=T.traffic; const s=sim.s; const k=Math.cos(s.lat*Math.PI/180)*60; const at=(n,e)=>({lat:s.lat+n/60,lon:s.lon+e/k}); const A=at(%s,%s); traffic.cand=[{id:'t:9',kind:'%s',faction:'x',factionName:'X',stance:'%s',label:'Container ship',size:3,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV Test',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}]; traffic.known.delete('t:9'); traffic.candKey=(()=>{const c=traffic.cfg.cell_nm;return Math.floor(s.lon/(c/(60*0.82)))+','+Math.floor(s.lat/(c/60))})(); for(let i=0;i<3;i++) sim.step(1); return 1"
+    heard = lambda: js("return S.contactsFor('ship').filter(c=>c.id==='ship:t:9' && !c.lost).length") == 1
+    js(SHIP % ("18", "0", "cargo", "neutral"))
+    check("a loud ship 18 nm north is out of the all-round passive ear", not heard())
+    js("sim.setBeam(0); for(let i=0;i<3;i++) sim.step(1); return 1")
+    check("focus the beam north: heard", heard())
+    js("sim.setBeam(90); for(let i=0;i<4;i++) sim.step(1); return 1")
+    js(SHIP % ("10", "0", "cargo", "neutral"))
+    check("beam east: a ship 10 nm north is lost (less outside the beam)", not heard())
+    js("sim.setBeam(null); for(let i=0;i<3;i++) sim.step(1); return 1")
+    check("all round again: heard at 10 nm", heard())
+    # listen sweep: a ship 18 nm east is heard once the turning beam has passed 090
+    js(SHIP % ("0", "18", "cargo", "neutral"))
+    js("sim.startListen(); sim.step(1); sim.step(1); return 1")
+    early = heard()
+    js("for(let i=0;i<9;i++) sim.step(1); return 1")
+    check("listen sweep: heard once the beam has passed its bearing", not early and heard(), f"early={early}")
+    # directed ping: only ships inside the beam hear it
+    js("sim.s.listen=null; sim.setSonarMode('passive'); return 1")
+    js(SHIP % ("0", "20", "poacher", "hostile"))
+    r = js("sim.setBeam(0); sim.setSonarMode('active'); sim.step(1); return !!T.traffic.cand[0].spooked")
+    check("a ping directed north is not heard by a poacher to the east", r is False)
+    r = js("sim.setSonarMode('passive'); sim.setBeam(90); sim.setSonarMode('active'); sim.step(1); return !!T.traffic.cand[0].spooked")
+    check("directed east, she hears it and runs", r is True)
+    # the loud map sweep
+    js("sim.setSonarMode('passive'); sim.setBeam(null); return 1")
+    js(SHIP % ("0", "20", "poacher", "hostile"))
+    r = js("T.traffic.cand[0].spooked=false; S.setSource('ship'); S.startSweep(); return {sp: !!T.traffic.cand[0].spooked, nm: sim.fineNm()}")
+    check("a full map sweep is loud: a poacher 20 nm off runs", r["sp"] is True, r)
+    check("and charts 8 nm", r["nm"] == 8, r)
+    js("S.stopSweep(); return 1")
+    # mapping on/off
+    r = js("sim.setMapping(false); const a=sf.chartedCount(); sim.s.lat+=0.2; sim.step(0.1); const b2=sf.chartedCount(); sim.setMapping(true); sim.s.lat+=0.2; sim.step(0.1); return [a,b2,sf.chartedCount()]")
+    check("mapping sonar off: nothing new charted; on: charted again", r[0] == r[1] and r[2] > r[1], r)
+    # track designations
+    js("sim.s.lat-=0.4; sim.setSonarMode('passive'); return 1")
+    js("window.__notes=[]; document.addEventListener('notice', e=>window.__notes.push(e.detail.text+'/'+(e.detail.sub||''))); return 1")
+    pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(300)
+    js("T.traffic.cand=[]; for(let i=0;i<130;i++) sim.step(1); return 1")   # let the earlier contact fade first, so this one is new
+    js(SHIP % ("6", "0", "cargo", "neutral"))   # outside 4 nm: heard but not identified
+    r = js("const c=S.contactsFor('ship').find(c=>c.id==='ship:t:9'); return {d: c && c.desig, log: S.trackLog().map(t=>t.d), notes: window.__notes}")
+    check("a new contact gets the next Sierra number", r["d"] and r["d"].startswith("S"), r)
+    check("the notice names it, with the bearing below", any(n.startswith("NEW CONTACT S") and "/BEARING" in n for n in r["notes"]), r)
+    check("it is in the track log", r["d"] in r["log"], r)
+    d1 = r["d"]
+    r = js("T.traffic.cand=[]; for(let i=0;i<130;i++) sim.step(1); return window.__notes")
+    check("when it fades, the notice names the track", any(n.startswith(f"{d1} FADED") for n in r), r[-3:])
+    r = js((SHIP % ("6", "0", "cargo", "neutral")).replace("return 1", "return S.contactsFor('ship').find(c=>c.id==='ship:t:9').desig"))
+    check("a stranger coming back gets a new number (never reused)", r and r != d1, f"{d1} -> {r}")
+    # the controls
+    tap = lambda t: pg.locator(f'.bbtn:visible:text-is("{t}")').first.dispatch_event("click")
+    tap("SNR"); pg.wait_for_timeout(300)
+    check("centre pad: Mode, Beam, Listen, Map, Source", all(pg.locator(f'.bbtn:visible:text-is("{t}")').count() for t in ["Passive", "Beam: all", "Listen", "Map", "Source"]))
+    tap("Beam: all"); pg.wait_for_timeout(200)
+    check("Beam focuses (on the heading)", js("return sim.s.beam") == 0)
+    box = pg.locator(".bd-snr:visible canvas").first.bounding_box()   # tap the scope due east of the centre (track up, heading 000)
+    pg.mouse.click(box["x"] + box["width"] / 2 + box["height"] * 0.3, box["y"] + box["height"] / 2); pg.wait_for_timeout(300)
+    b2 = js("return sim.s.beam")
+    check("a tap on the scope aims the beam at that bearing", b2 is not None and abs(((b2 - 90 + 540) % 360) - 180) <= 15, b2)
+    pg.locator(".bbtn:visible", has_text="TRACK LOG").count() or None
+    check("no page errors", not errs, str(errs))
+    b.close()
+server.shutdown()
+print("\nAll checks passed." if not fails else f"\n{len(fails)} failed"); sys.exit(1 if fails else 0)

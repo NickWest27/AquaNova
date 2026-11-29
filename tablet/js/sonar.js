@@ -10,7 +10,8 @@ import { sim, toward, wskrName } from './sim.js';
 import { traffic, sonarNm, snrGain, triangulate, onFile, probName } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
-import { tell, say } from './notify.js';   // tell: the reply to a tap; say: a report that comes later (it opens the dialogue)
+import { tell, say } from './notify.js';
+import { gameState } from './persist.js';   // tell: the reply to a tap; say: a report that comes later (it opens the dialogue)
 
 const sonarLastBrg = new Map();   // contact id -> its last bearing, for the 'contact lost' notice
 export const SWEEP_DPS = 10, SWEEP_PAUSE_S = 2, SCAN_S = 10, SCAN_NM = 6, LOST_S = 120;
@@ -38,6 +39,29 @@ export function sources() {
 }
 export function source() { const st = snr(), l = sources(); const f = l.find((x) => x.id === st.src); if (f) return f; st.src = 'ship'; return l[0]; }
 export function setSource(id) { const st = snr(); if (st.src === id) return; st.src = id; st.sweep = null; st.sel = null; st.scan = null; sim.touch(); }
+
+// ---- track designations (owner, 2026-11-29; how real crews do it: docs/CONTACT_TRACKING.md section 6) ----
+// Every new sonar contact gets the next Sierra number (S1, S2, ...), never reused. A contact regained while its identity holds (identified,
+// or a probable match) keeps its number; one that comes back as a stranger is a new track. The track log keeps the last 40 tracks.
+const TRACK_LOG = 40;
+const tracks = () => { let t = gameState.getProperty('progress.tracks'); if (!t || !t.log) { t = { n: 0, cur: {}, log: {} }; gameState.updateProperty('progress.tracks', t); } return t; };
+export const desigOf = (id) => tracks().cur[id] || null;
+export const trackLog = () => Object.entries(tracks().log).map(([d, r]) => ({ d, ...r })).sort((a, b) => b.last - a.last);
+function assignTrack(id, c) {
+  const T = tracks(), had = T.cur[id];
+  if (had && (c.kind === 'inst' || (c.ref && (c.ref.ident || c.ref.prob)))) return { d: had, regained: true };
+  T.n += 1; const d = 'S' + T.n; T.cur[id] = d;
+  T.log[d] = { id, first: sim.s.clock, last: sim.s.clock, brg: c.bearing, name: c.name, fix: !!c.pos, hist: [] };
+  const keys = Object.keys(T.log); if (keys.length > TRACK_LOG) { keys.sort((a, b) => T.log[a].last - T.log[b].last); for (const k of keys.slice(0, keys.length - TRACK_LOG)) delete T.log[k]; }
+  gameState.updateProperty('progress.tracks', T); return { d, regained: false };
+}
+let trackSaved = 0;
+function noteTrack(id, c) {   // keep a heard track's file up to date (a bearing every minute for its history)
+  const T = tracks(), d = T.cur[id], r = d && T.log[d]; if (!r) return;
+  r.last = sim.s.clock; r.brg = Math.round(c.bearing); r.name = c.name; r.fix = r.fix || !!c.pos;
+  if (!r.hist.length || sim.s.clock - r.hist[r.hist.length - 1][0] >= 60) { r.hist.push([Math.round(sim.s.clock), Math.round(c.bearing)]); if (r.hist.length > 12) r.hist.shift(); }
+  if (Date.now() - trackSaved > 3000) { trackSaved = Date.now(); gameState.updateProperty('progress.tracks', T); }
+}
 
 // ---- the contacts ----
 function shipContact(a, src, line) {
@@ -73,7 +97,7 @@ export function contactsFor(id) {
   const out = [];
   for (const [cid, { c, rank, lid }] of best) {
     const t = c.pos ? toward(src, c.pos) : null;
-    out.push({ ...c, bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost: rank < 4, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(wskrName) });
+    out.push({ ...c, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost: rank < 4, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(wskrName) });
   }
   out.sort((a, b) => (a.range != null && b.range != null ? a.range - b.range : a.range != null ? -1 : b.range != null ? 1 : a.age - b.age));
   return out;
@@ -102,7 +126,8 @@ export function toggleInvestigate() {
 export function sweeping() { return !!snr().sweep; }
 // A full sweep (owner, 2026-11-27: a mapping sweep with the ship's survey sensors, not the sonar) turns once round (360 / SWEEP_DPS = 36 s).
 // While it runs it draws a lot of power (sim.js) and the chart is filled in out to 12 nm (sim.fineNm, via sweepUntil). Hearing ships is the sonar's job.
-export function startSweep() { const st = snr(), src = source(); if (!src.ok) return false; st.sweep = { src: src.id, az: 0, t: sim.s.clock, pause: 0, seen: new Set(), found: 0 }; sim.s.sweepUntil = sim.s.clock + 360 / SWEEP_DPS + 60; sim.emit('sonar-sweep', {}); sim.touch(); return true; }
+export function startSweep() { const st = snr(), src = source(); if (!src.ok) return false; if (src.id === 'ship') { if (!sim.s.sonar) return false; sim.emit('map-sweep', {}); }   // the full map sweep is loud: everyone near hears it (traffic.js)
+  st.sweep = { src: src.id, az: 0, t: sim.s.clock, pause: 0, seen: new Set(), found: 0 }; sim.s.sweepUntil = sim.s.clock + 360 / SWEEP_DPS + 60; sim.emit('sonar-sweep', {}); sim.touch(); return true; }
 export function stopSweep() { snr().sweep = null; sim.s.sweepUntil = sim.s.clock; sim.touch(); }
 export function canScan() { const c = selected(); return !!c && !c.lost && !snr().scan; }
 export function startScan() {
@@ -156,10 +181,12 @@ function step() {
   for (const id of heard) if (!since.has(id)) since.set(id, now);
   for (const id of Object.keys(mem)) if (!list.some((x) => String(x.id) === id)) delete mem[id];   // a WSKR that is gone
   const after = new Set(Object.values(mem).flatMap((m) => [...m.keys()]));
-  const brgOf = (id) => { for (const m of Object.values(mem)) { const c = m.get(id); if (c && c.brg != null) return c.brg; } return lastBrg.get(id); };
-  for (const id of after) if (!before.has(id)) sim.emit('sonar-contact', { id, brg: brgOf(id) });
-  for (const id of before) if (!after.has(id)) sim.emit('sonar-lost', { id, brg: lastBrg.get(id) });
-  lastBrg.clear(); for (const m of Object.values(mem)) for (const [id, c] of m) if (c.brg != null) lastBrg.set(id, c.brg);   // a lost contact's last bearing
+  const brgOf = (id) => { for (const m of Object.values(mem)) { const c = m.get(id), b = c && (c.bearing ?? c.brg); if (b != null) return b; } return lastBrg.get(id); };
+  const cOf = (id) => { for (const m of Object.values(mem)) { const c = m.get(id); if (c) return c; } return null; };
+  for (const id of after) if (!before.has(id)) { const c = cOf(id), t = c ? assignTrack(id, c) : { d: null }; sim.emit('sonar-contact', { id, brg: brgOf(id), desig: t.d, regained: t.regained }); }
+  for (const id of heard) { const c = cOf(id); if (c) noteTrack(id, c); }
+  for (const id of before) if (!after.has(id)) sim.emit('sonar-lost', { id, brg: lastBrg.get(id), desig: desigOf(id) });
+  lastBrg.clear(); for (const m of Object.values(mem)) for (const [id, c] of m) { const b = c.bearing ?? c.brg; if (b != null) lastBrg.set(id, b); }   // a lost contact's last bearing
   const cur = list.find((x) => x.id === st.src);
   if (!cur || !cur.ok) { if (!cur) st.src = 'ship'; if (st.sweep) st.sweep = null; }
   if (st.sel && !contactsFor(st.src).some((c) => c.id === st.sel)) st.sel = null;

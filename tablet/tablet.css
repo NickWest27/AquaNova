@@ -439,6 +439,9 @@ textarea.field { min-height: 6rem; resize: none; }
 .bbtn { min-height: 76px; border-radius: 14px; border: 3px solid var(--cyan); background: #072236; color: var(--cyan); font: 800 24px/1.1 var(--font); letter-spacing: .04em; padding: 0 6px; }
 .bbtn:active { background: rgba(100,255,218,.3); }
 .bbtn.on { background: var(--cyan); color: #04121f; }
+.bbtn.warn { color: #ffb020; border-color: #ffb020; }   /* active sonar: everyone hears us */
+.bbtn.warn.on { background: #ffb020; color: #1a1204; }
+.bbtn.back { opacity: 0.85; }
 .bbtn.dim { opacity: .55; } .bbtn.sq { font-size: 46px; }
 .rngbox { text-align: center; } .rngbox small { display: block; font-size: 17px; color: var(--dim); letter-spacing: .12em; } .rngbox .rng { font-size: 34px; font-weight: 700; color: #fff; }
 .bc .cap { text-align: center; font-size: 26px; color: var(--dim); letter-spacing: .14em; }
@@ -1159,3 +1162,11 @@ body.on-bridge .dock-status { background: rgba(3,14,24,.82); border-radius: 0 0 
 body.show-labels .crew-sprite-img { filter: drop-shadow(0 0 4px #64ffda) drop-shadow(0 10px 6px rgba(0,0,0,0.45)); }
 .crew-sprite .tag { position: absolute; left: 50%; top: -60px; transform: translateX(-50%); white-space: nowrap; padding: 6px 22px; border-radius: 999px; border: 3px solid var(--cyan); background: rgba(4,16,31,0.82); color: var(--cyan); font: 800 30px/1.2 var(--font); letter-spacing: 0.12em; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 body.show-labels .crew-sprite .tag { opacity: 1; }
+
+/* sonar track log (sonarView.js): the TRACK LOG button beside the contact count, and one row per designated track */
+.snr-statrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.snr-logbtn { flex: none; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line-soft); background: transparent; color: var(--cyan); font: 700 13px/1.2 var(--font); letter-spacing: 0.1em; min-height: 32px; }
+.snr-logbtn.on { background: var(--cyan); color: #04121f; }
+.snr-logrow { padding: 6px 8px; border-bottom: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 2px; }
+.snr-logrow b { font-size: 15px; } .snr-logrow small { font-size: 12px; color: var(--dim); letter-spacing: 0.04em; }
+.snr-logrow.old { opacity: 0.6; }

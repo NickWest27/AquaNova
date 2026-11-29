@@ -4,6 +4,7 @@
 import { sim, wskrName, toward } from './sim.js';
 import { gameState } from './persist.js';
 import { traffic } from './traffic.js';
+import { desigOf } from './sonar.js';
 import { fill } from './player.js';
 import { cm, loadContacts, linkState, LINKS, antDepth, isActive, distNm } from './commsModel.js';
 
@@ -213,11 +214,12 @@ const courseLine = (s, c) => {
 const contactsLine = () => {   // grouped (owner, 2026-11-29): the ships we know by name, then the unidentified ones together
   const on = (traffic.active || []).filter((x) => x.shown).sort((a, b) => a.nm - b.nm);
   if (!on.length) return 'No vessels on the plot.';
-  const brg = (x) => `${String(Math.round(x.brg)).padStart(3, '0')}°`, where = (x) => (x.pos ? `${brg(x)} at ${x.nm < 1 ? x.nm.toFixed(1) : Math.round(x.nm)} nm` : `${brg(x)}, range unknown`);
+  const tag = (x) => { const d = desigOf('ship:' + x.v.id); return d ? `${d} ` : ''; };   // the track number, when sonar has given it one
+  const brg = (x) => `${String(Math.round(x.brg)).padStart(3, '0')}°`, where = (x) => (x.pos ? `${tag(x)}${brg(x)} at ${x.nm < 1 ? x.nm.toFixed(1) : Math.round(x.nm)} nm` : `${tag(x)}${brg(x)}, range unknown`);
   const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], count = (n) => words[n] || String(n);
   const known = on.filter((x) => x.v.ident), unknown = on.filter((x) => !x.v.ident);
   const list = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
-  const parts = known.slice(0, 4).map((x) => `${x.v.name}${x.ais ? ' (AIS)' : ''}, bearing ${where(x)}`);
+  const parts = known.slice(0, 4).map((x) => `${x.v.name}${x.ais ? ' (AIS)' : ''}, bearing ${where(x)}`);   // a named ship: its name first, its track number with the bearing
   if (known.length > 4) parts.push(`${count(known.length - 4)} more we know`);
   if (unknown.length) parts.push(`${count(unknown.length)} unidentified contact${unknown.length === 1 ? '' : 's'}, bearing ${list(unknown.slice(0, 4).map(where))}${unknown.length > 4 ? ' and more' : ''}`);
   return `On the plot: ${list(parts)}.`;

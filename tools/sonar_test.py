@@ -22,14 +22,14 @@ with sync_playwright() as p:
     tap = lambda t: pg.locator(f'.bbtn:visible:text-is("{t}")').first.dispatch_event("click")
     tap("SNR"); pg.wait_for_timeout(300)
     check("SNR shows the passive sonar page", pg.locator(".bd-snr:visible").count() >= 1 and "PASSIVE SONAR" in pg.inner_text(".bd-snr:visible .snr-head"))
-    check("right desk: Scan, Probe, Clear and two blanks (range is on the yellow keys, DSP on the trackpad)", pg.locator(".msc:visible .bbtn").count() == 5 and pg.locator(".msc:visible .bbtn.blank").count() == 2)
+    check("right desk: Scan, Probe, Clear and two blanks (the beam is aimed by tapping the scope)", pg.locator(".msc:visible .bbtn").count() == 5 and pg.locator(".msc:visible .bbtn.blank").count() == 2)
     # a quiet sea: nothing yet. Then a big ship 2.5 nm north.
     js("traffic = T.traffic; const s=sim.s; const k=Math.cos(s.lat*Math.PI/180)*60; const at=(n,e)=>({lat:s.lat+n/60,lon:s.lon+e/k}); window.__at=at; const A=at(2.5,0); traffic.cand=[{id:'t:1',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Container ship',size:3,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV Test',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}]; traffic.candKey=(()=>{const c=traffic.cfg.cell_nm;return Math.floor(s.lon/(c/(60*0.82)))+','+Math.floor(s.lat/(c/60))})()".replace("traffic = T.traffic;","const traffic=T.traffic;"))
     js("for(let i=0;i<3;i++) sim.step(1)"); pg.wait_for_timeout(200)
     r = js("const c=S.contactsFor('ship').filter(c=>c.id==='ship:t:1'); return c.map(x=>({id:x.id,range:x.range,brg:Math.round(x.bearing),name:x.name}))")
     check("a loud ship is heard as a bearing", len(r) == 1 and abs(r[0]["brg"] - 0) <= 3 or abs(r[0]["brg"] - 360) <= 3, str(r))
     check("with no second listener there is no range", r and r[0]["range"] is None, str(r))
-    check("the list shows it as Unknown contact with its age", "Unknown contact" in pg.inner_text(".bd-snr:visible .snr-list"))
+    check("the list shows it as Unknown contact with its age", "Unknown contact" in pg.inner_text(".bd-snr:visible .snr-list:not(.snr-log)"))
     # a WSKR 2.5 nm east crosses the bearing: a fix
     js("const s=sim.s; const p=window.__at(0,2.5); s.wskrs=[{n:1,lat:p.lat,lon:p.lon,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1)"); pg.wait_for_timeout(200)   # holding still: a WSKR rushing back in super cruise cannot hear (flow noise)
     r = js("const c=S.contactsFor('ship').filter(c=>c.id==='ship:t:1'); return c.map(x=>({range:x.range,pos:!!x.pos}))")
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     js("for(let i=0;i<12;i++) sim.step(1)"); pg.wait_for_timeout(200)
     check("a scan in range names the contact", js("return T.traffic.cand[0].ident") is True and "MV Test" in pg.inner_text(".bd-snr:visible .snr-info"))
     tap("Clear"); pg.wait_for_timeout(200)
-    check("Clear closes the info box", js("return S.snr().sel") is None and pg.locator(".bd-snr:visible .snr-list").is_visible())
+    check("Clear closes the info box", js("return S.snr().sel") is None and pg.locator(".bd-snr:visible .snr-list:not(.snr-log)").is_visible())
     # investigate: a WSKR goes to the picked contact, identifies it and stays with it until released
     js("const s=sim.s, A=window.__at(2.5,0), v=T.traffic.cand[0]; v.A=A; v.B=A; v.ident=false; T.traffic.known.delete(v.id); v.scanFixUntil=0; s.wskrs=[{n:1,lat:s.lat,lon:s.lon,mode:'escort',target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1); S.select('ship:t:1'); sim.step(1)"); pg.wait_for_timeout(300)
     check("Probe is offered with a WSKR out", pg.locator('.bbtn:visible:text-is("Probe")').count() == 1 and pg.locator('.bbtn:visible:text-is("Probe")').first.is_enabled())
@@ -76,7 +76,7 @@ with sync_playwright() as p:
     # active sonar (owner, 2026-11-27) doubles the hearing once its ripple has passed: a small ship at 10 nm (out of the passive ear) is found
     js("const A=window.__at(10,0); const v=T.traffic.cand[0]; v.A=A; v.B=A; v.size=0; v.ident=false; T.traffic.known.delete(v.id); v.scanFixUntil=0; sim.s.wskrs=[]; for(let i=0;i<3;i++) sim.step(1)")
     n0 = js("return S.contactsFor('ship').filter(c=>c.id==='ship:t:1').filter(c=>!c.lost).length")
-    tap("Active"); pg.wait_for_timeout(200); js("sim.step(1)")
+    tap("Passive"); pg.wait_for_timeout(200); tap("Active"); pg.wait_for_timeout(200); js("sim.step(1)")   # Mode opens Off / Passive / Active
     nEarly = js("return S.contactsFor('ship').filter(c=>c.id==='ship:t:1').filter(c=>!c.lost).length")   # the ripple has not reached it yet
     js("for(let i=0;i<9;i++) sim.step(1)")
     n1 = js("return S.contactsFor('ship').filter(c=>c.id==='ship:t:1').filter(c=>!c.lost).length")
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     check("the SNR page says ACTIVE SONAR", "ACTIVE SONAR" in pg.inner_text(".bd-snr:visible .snr-head"), pg.inner_text(".bd-snr:visible .snr-head"))
     r = js("let n=0; const f=(t)=>{ if(t==='sonar-ping') n++; }; sim.on(f); for(let i=0;i<41;i++) sim.step(1); return {n, power: sim.s.power}")
     check("active pings every 20 s", r["n"] == 2, r)
-    tap("Full sweep"); pg.wait_for_timeout(200); js("for(let i=0;i<20;i++) sim.step(1)")
+    tap("Map"); pg.wait_for_timeout(200); tap("Map sweep"); pg.wait_for_timeout(200); js("for(let i=0;i<20;i++) sim.step(1)")   # Map opens the mapping row
     az = js("return S.snr().sweep.az"); check("the sweep turns ten degrees a second", 190 <= az <= 215, str(az))
     js("S.snr().sweep.az=359.5")
     js("for(let i=0;i<12;i++) sim.step(1)")
@@ -96,10 +96,11 @@ with sync_playwright() as p:
     js("const s=sim.s, w=window.__at(0,2.5), A=window.__at(2.5,2.5), v=T.traffic.cand[0]; v.A=A; v.B=A; v.ident=false; T.traffic.known.delete(v.id); s.sonar=false; s.wskrs=[{n:1,lat:w.lat,lon:w.lon,mode:'escort',target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1)")
     r = js("const c=S.contactsFor('ship').filter(c=>c.id==='ship:t:1'); return c.map(x=>({remote:x.remote,lost:x.lost,by:x.byName,pos:!!x.pos}))")
     check("the ship's display shows what a WSKR hears", len(r) == 1 and r[0]["remote"] and not r[0]["lost"] and not r[0]["pos"], str(r))
-    pg.wait_for_timeout(300); check("and lists it", "Unknown contact" in pg.inner_text(".bd-snr:visible .snr-list"))
+    pg.wait_for_timeout(300); check("and lists it", "Unknown contact" in pg.inner_text(".bd-snr:visible .snr-list:not(.snr-log)"))
     js("sim.s.sonar=true; sim.s.wskrs=[]; sim.step(1)")
     # source: a WSKR
     js("const s=sim.s; const p=window.__at(0,2.5); s.wskrs=[{n:1,lat:p.lat,lon:p.lon,mode:'escort',target:null,busy:0,bat:100,heading:90}]; sim.step(1)")
+    if pg.locator('.bbtn:visible:text-is("Back")').count(): tap("Back"); pg.wait_for_timeout(200)   # close the Map row
     tap("Source"); pg.wait_for_timeout(200)
     check("Source lists the ship and the WSKR", pg.locator(".snr-srcs:visible .bbtn").count() == 2, pg.inner_text(".snr-srcs"))
     pg.locator(".snr-srcs:visible .bbtn").nth(1).dispatch_event("click"); pg.wait_for_timeout(200)
@@ -120,6 +121,7 @@ with sync_playwright() as p:
     # Scan site (moved from the old "Sites and scans" page): shown when the ship is at a site it has not scanned
     r = js("const s=sim.s, p=s.pois.find(q=>q.type!=='dock'); s.at=p; s.lat=p.lat; s.lon=p.lon; return p.name")
     pg.wait_for_timeout(1500)
+    pg.locator('#station .bc:visible button:text-is("Map")').first.tap(); pg.wait_for_timeout(300)
     site = pg.locator('#station .bc:visible button:text-is("Scan site")')
     vis = site.count() > 0 and site.first.is_visible()
     if vis: site.first.tap(); pg.wait_for_timeout(400)
@@ -137,7 +139,7 @@ with sync_playwright() as p:
       S.startSweep(); sim.step(1); const p1=s.power, f1=sim.fineNm(); const t0=s.clock; for(let i=0;i<120&&S.snr().sweep;i++) sim.step(1);
       const took=s.clock-t0; for(let i=0;i<10;i++) sim.step(1); return {p0,p1,f0,f1,took,f2:sim.fineNm()}""")
     check("full sweep: a big power draw while it runs", r["p1"] - r["p0"] >= 25, r)
-    check("full sweep: the chart fills in to 12 nm (4 nm normally), then back", r["f0"] == 4 and r["f1"] == 12 and r["f2"] == 4, r)
+    check("full map sweep: the chart fills in to 8 nm (4 nm normally), then back (owner, 2026-11-29: back to 8)", r["f0"] == 4 and r["f1"] == 8 and r["f2"] == 4, r)
     check("full sweep takes about 36 s", 34 <= r["took"] <= 40, r)
     # active costs: a poacher inside 24 nm runs, a hostile inside 36 nm comes for us
     r = js("""const s=sim.s, at=window.__at; const mk=(id,kind,n)=>({id,kind,faction:'x',factionName:'X',stance:'hostile',label:kind==='poacher'?'Poacher':'Raider',size:2,kt:12,A:at(n,0),B:at(n,0),L:1,phase:0,boldness:kind==='poacher'?1:0,ais:false,bias:0,name:id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9});

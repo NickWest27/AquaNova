@@ -2,7 +2,8 @@
 import { pendingDecisions, decide } from '../aria.js';
 import { fill } from '../player.js';
 import { reply as chatReply, statusReport } from '../chat.js';
-import { startSweep, setSource } from '../sonar.js';
+import { startSweep, setSource, selected as snrSelected } from '../sonar.js';
+const snrSelBearing = () => { try { const c = snrSelected(); return c && c.bearing != null ? c.bearing : null; } catch (e) { return null; } };
 import { sim, toward, wskrName, HUG_ALT, HUG_MIN_FLOOR, PERISCOPE_M, cruiseWhy, MAX_KT } from '../sim.js';
 import { jetTop } from '../trials.js';
 import { GATES_ON } from '../unlocks.js';
@@ -85,7 +86,7 @@ export const ordersWaiting = () => !!staged || queue.length > 0;
 // when the communicator closes. Picking the opposite of a waiting order (Disengage after Engage) cancels both. After the close an order
 // that could not be done is reported by whoever had it; one that worked is just carried out (its line goes in their history).
 const ASK_ONLY = new Set(['Status Report', 'Status report', 'Engineering status report', 'Crew health report', 'Report on the Tern', 'Request departure clearance']);   // questions: answered now
-const PAIRS = [['Engage super cruise', 'Disengage super cruise'], ['Sound General Alarm', 'Secure from General Alarm'], ['Open the bulkheads', 'Close the bulkheads'], ['Set up a relay', 'Stand down the relay'],
+const PAIRS = [['Mapping on', 'Mapping off'], ['Engage super cruise', 'Disengage super cruise'], ['Sound General Alarm', 'Secure from General Alarm'], ['Open the bulkheads', 'Close the bulkheads'], ['Set up a relay', 'Stand down the relay'],
   ['Override the bay speed limit', 'Restore the bay speed limit'], ['Launch all WSKRs', 'Recall all WSKRs'], ['Undock', 'Dock']];
 const opposite = (t) => { for (const [a, b] of PAIRS) { if (t === a) return b; if (t === b) return a; } return null; };
 const SAME = [['Go passive', 'Go active', 'Sonar off']];   // one setting: the latest wins
@@ -158,7 +159,7 @@ const ORDERS = {
   'Close the bulkheads': () => { E.setBulkhead('fwd', false); E.setBulkhead('aft', false); return 'Bulkheads closed fore and aft, Captain. Any flooding is contained.'; },
   'Open the bulkheads': () => { E.setBulkhead('fwd', true); E.setBulkhead('aft', true); return 'Bulkheads open, Captain.'; },
   'Emergency dive': () => { if (docked()) return no('We are docked, Captain.'); return dive(500, 'Diving!'); },
-  'Full sensor sweep': () => { setSource('ship'); return startSweep() ? 'Full mapping sweep, Captain. About forty seconds to go round, and it draws a lot of power. The chart fills in out to twelve miles.' : no('We cannot sweep right now, Captain.'); },
+  'Full sensor sweep': () => { setSource('ship'); return startSweep() ? 'Full map sweep, Captain. About forty seconds to go round. It draws a lot of power and it is loud: anyone near will hear it. The chart fills in out to eight miles.' : no(sim.s.sonar ? 'We cannot sweep right now, Captain.' : 'The sonar is off, Captain. Bring it up first.'); },
   'Launch all WSKRs': () => {
     const r = launchAllWskrs();
     if (r.ok) return `Launching ${r.count === 1 ? 'the last WSKR' : `all ${r.count} WSKRs`}, aye. The bay takes a minute each, so they go out one after another.`;
@@ -182,6 +183,10 @@ const ORDERS = {
     if (r.why === 'busy') return no('A transmission is already under way, Captain.');
     return no(`No ${r.L.label} link, Captain: ${r.st.status.toLowerCase()}. The antenna must be near the surface. Raise it, or pick another source on the Comms controls.`);
   },
+  'Listen all round': () => { if (!sim.s.sonar) return no('The sonar is off, Captain.'); sim.setBeam(null); return 'Listening all round, Captain.'; },
+  'Run a listen sweep': () => (sim.startListen() ? 'Listen sweep, Captain. I will turn the beam once round, about forty seconds; faint contacts come up as it passes them.' : no('The sonar is off, Captain. Bring it up first.')),
+  'Mapping on': () => { if (!sim.s.sonar) return no('The sonar is off, Captain. The mapping sonar runs with it.'); sim.setMapping(true); return 'Mapping sonar on, Captain. Quiet, high frequency: I chart the floor four miles round us as we go.'; },
+  'Mapping off': () => { sim.setMapping(false); return 'Mapping sonar off, Captain. We chart nothing new until it is back on.'; },
   'Go passive': () => { sim.setSonarMode('passive'); return 'Active sonar off, Captain. Passive, listening only.'; },
   'Go active': () => { sim.setSonarMode('active'); return 'Going active, Captain. We will hear a long way out, but everyone out there will hear us too. Poachers will run, and anything hostile will know where we are.'; },
   'Sonar off': () => { sim.setSonarMode('off'); return 'Sonar off, Captain. We are deaf past a mile, and we will lose our contacts.'; },
@@ -205,6 +210,10 @@ const PARAM = {
     }]) };
   },
 };
+PARAM['Focus the sonar'] = () => ({ title: 'Focus the sonar on …', opts: [
+  ...(snrSelBearing() != null ? [['The picked contact', () => { sim.setBeam(snrSelBearing()); return `Beam on the contact, bearing ${hdgText(sim.s.beam)}, Captain.`; }]] : []),
+  ['Dead ahead', () => { sim.setBeam(sim.s.heading); return `Beam dead ahead, ${hdgText(sim.s.beam)}, Captain.`; }],
+  ...HEADINGS.map(([l, v]) => [l, () => { sim.setBeam(v); return `Beam on ${hdgText(v)}, Captain.${sim.s.sonarActive ? ' Our pings go that way only now.' : ' We hear further that way, less elsewhere.'}`; }])] });
 // The Tern: by radio through Nicole when she is out, through Security when she is in the bay.
 const destOpts = (run) => destinations().map((d) => [`Go to ${d.name}`, () => run(d)]);
 PARAM['Order the Tern to'] = () => ({ title: 'Order the Tern to …', opts: [
@@ -228,7 +237,7 @@ ORDERS['Report on the Tern'] = () => ternReport();
 const SAY = {
   'Status Report': 'How is the ship, ARIA?', 'XO has the con': 'You have the con.',
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
-  'Full sensor sweep': 'Give me a full mapping sweep.', 'Launch all WSKRs': 'Launch the WSKRs.', 'Recall all WSKRs': 'Bring the WSKRs home.',
+  'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all WSKRs': 'Launch the WSKRs.', 'Recall all WSKRs': 'Bring the WSKRs home.',
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put a WSKR up as a relay.', 'Stand down the relay': 'Bring the relay down.',
   'Transmit a report': 'Send our report to OERA.', 'Hail the nearest contact': 'Call the nearest station.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
@@ -265,7 +274,8 @@ const TREE = {
     F('Ship', O('Status report')),
   ],
   sensors: () => [
-    F('Sonar', O('Full sensor sweep', underway), O('Go passive', () => !sim.s.sonar || !!sim.s.sonarActive), O('Go active', () => !sim.s.sonarActive), O('Sonar off', () => !!sim.s.sonar)),
+    F('Sonar', O('Go passive', () => !sim.s.sonar || !!sim.s.sonarActive), O('Go active', () => !sim.s.sonarActive), O('Sonar off', () => !!sim.s.sonar), O('Focus the sonar', () => !!sim.s.sonar), O('Listen all round', () => sim.s.sonar && sim.s.beam != null), O('Run a listen sweep', () => sim.s.sonar && !sim.s.sonarActive && !sim.s.listen)),
+    F('Mapping', O('Mapping on', () => sim.s.sonar && sim.s.mapping === false), O('Mapping off', () => sim.s.sonar && sim.s.mapping !== false), O('Full sensor sweep', () => underway() && sim.s.sonar)),
     F('WSKRs', O('Launch all WSKRs', underway), O('Recall all WSKRs', () => sim.s.wskrs.length > 0), O('Set up a relay', () => underway() && !relayOut()), O('Stand down the relay', relayOut)),
     F('Ship', O('Status report')),
   ],
@@ -418,7 +428,7 @@ export function mount(body, ctx, opts = {}) {
         line('Not yet', () => { page = 'crew'; render(); }, 'back')];
     } else if (page === 'param') {
       kids = [el('div', { class: 'comm-head', text: param.title }),
-        el('div', { class: 'comm-chips' }, ...param.opts.map(([l, fn, custom]) => line(l, () => { if (custom) return custom((text) => say(`${param.said}: ${l.replace(/ …$/, '').replace(/^Custom /, '')}`, text)); const r = STAGED_ORDERS.has(param.key) ? textOf(stage(() => fn(ctx))) : fn.length === 0 && /Tern/.test(param.key) && !/^Make |^Go to …|^Run a search/.test(l) ? enqueue(cur.id, `${param.key}: ${l}`, param.key, fn) : fn(ctx); if (r && typeof r === 'object') { param = { said: `${param.said}: ${l.replace(/ …$/, '')}`, key: param.key, ...r }; render(); } else say(`${param.said}: ${l}`, r); }, 'chip'))),
+        el('div', { class: 'comm-chips' }, ...param.opts.map(([l, fn, custom]) => line(l, () => { if (custom) return custom((text) => say(`${param.said}: ${l.replace(/ …$/, '').replace(/^Custom /, '')}`, text)); const r = STAGED_ORDERS.has(param.key) ? textOf(stage(() => fn(ctx))) : fn.length === 0 && /Tern|Focus the sonar/.test(param.key) && !/^Make |^Go to …|^Run a search/.test(l) ? enqueue(cur.id, `${param.key}: ${l}`, param.key, fn) : fn(ctx); if (r && typeof r === 'object') { param = { said: `${param.said}: ${l.replace(/ …$/, '')}`, key: param.key, ...r }; render(); } else say(`${param.said}: ${l}`, r); }, 'chip'))),
         line('Back', () => { page = 'lines'; render(); }, 'back')];
     } else {
       kids = [!reply.stub && logView(8, true),

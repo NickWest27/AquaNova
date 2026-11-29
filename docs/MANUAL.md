@@ -218,7 +218,7 @@ Three pads, **five buttons each**:
 | **NAV** | Dest, Route, Plot | PAN, SHW |
 | **HLM** | Port, Stbd, Stop, Slow, Fast | Up, Dn, Srfc, NOE, Cruise |
 | **TAC** | (not installed) | |
-| **SNR** | Source, Active, Full sweep, Scan site, Survey site | Scan, Probe, Clear |
+| **SNR** | Mode, Beam, Listen, Map, Source | Scan, Probe, Clear (aim the beam by tapping the scope) |
 | **VW** | Lights, camera or synthetic view | |
 | **SYS** | status, Lights, Sonar | |
 
@@ -304,15 +304,22 @@ The same family of sensors also **maps the sea floor**: fans of high-frequency s
 A new game starts with the **sonar off** at the pier. Once you are under way Alex reminds you and explains the modes; tell him, or tap **Sonar** on the SNR page.
 
 ### Sonar modes
-| Mode | What it does |
-|---|---|
-| **Off** | The ship hears only about 1 nm. Contacts fade away. |
-| **Passive** | Listening. The normal setting. |
-| **Active** | A ping every 20 seconds. Each ping spreads out like a ripple (1.5 nm a second, drawn on the sonar screen and the charts). Once the first ripple has passed a ship, she is heard **twice as far**. |
+| Mode | All round | Focused beam (tap a bearing on the scope) |
+|---|---|---|
+| **Off** | The ship hears only about 1 nm. Contacts fade away. Nothing is charted. | — |
+| **Passive** | Listening all round. The normal setting. Gives nothing away. | Hears about **1.6 times as far** inside the beam (40° wide), a little more than half as far outside it. |
+| **Active** | A ping every 20 seconds, spreading like a ripple (1.5 nm a second, drawn on the sonar screen and the charts). Once the first ripple has passed a ship, she is heard **twice as far**. | A **directed ping**: three times as far inside the beam, and **only ships inside the beam hear it** (a little further than an all-round ping). |
 
-**The cost of going active:** everyone hears the ping. **Poachers within 24 nm run.** **Other hostile ships within 36 nm turn toward you.** Alex says so when he can see it.
+**The cost of going active:** everyone who hears the ping learns you are there. **Poachers within 24 nm run.** **Other hostile ships within 36 nm turn toward you.** Alex says so when he can see it.
 
-Switch: the **Active** button (SNR page, Sensors station), or tell Alex **Go active / Go passive / Sonar off**.
+**Listen sweep** (passive): the beam turns once round from north, about 40 seconds. Each bearing is heard **twice as far** once the beam has passed it, so faint contacts come up one by one.
+
+### The mapping sonar
+A quiet, high-frequency mode that maps the sea floor. While the sonar is on and mapping is on, the ship charts **4 nm** round her as she goes (a dashed ring on the chart). Nobody hears it. Switch it off to save a little power, or to chart nothing.
+
+**Full map sweep:** the mapping sonar at full power, once round (about 40 seconds). It charts **8 nm** round the ship and **draws a lot of power**, and **it is loud**: like an active ping, poachers near you run and hostiles come to look. It needs the sonar on.
+
+[Diagram: Passive all round, passive focused beam, active ping and directed ping.]
 
 ### How hearing works
 - Hearing is a **chance**, not a wall. Each ship has a range where you hear it half the time: about **12 nm** for the ship's passive sonar (6 nm for a WSKR), larger for big or fast ships, smaller for small or slow ones, and less when you are fast (super cruise).
@@ -333,12 +340,25 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 - **Hail** her on VHF.
 
 ### Buttons on the sonar page
+**Centre pad:**
+- **Mode** (shows Off, Passive or Active): opens **Off / Passive / Active / Back**. Active shows in amber: everyone can hear you.
+- **Beam:** *Beam: all* listens or pings all round. Tap it to focus a 40° beam (on the picked contact, or dead ahead); it then shows the bearing (*Beam 060*). **Tap any bearing on the sonar scope to aim it there.** Tap the button again to go back to all round. The beam shows on the scope as a wedge.
+- **Listen:** run a listen sweep (passive only).
+- **Map:** opens **Mapping on/off / Map sweep / Scan site / Survey site / Back**.
+  - **Scan site** (at a site you have not scanned): file a scan.
+  - **Survey site** (at a site): hold station within 0.5 nm at 2 kt or less for **30 minutes**. The sea floor is charted in detail for 3 nm round it and a survey finding is filed.
 - **Source:** listen with the ship or a WSKR.
-- **Active:** see above.
-- **Full sweep:** a **mapping sweep** with the ship's mapping sonar. It turns once round (about 40 seconds), fills in the chart to **12 nm**, and **draws a lot of power**. It does not help hear ships.
-- **Scan site** (at a site you have not scanned): file a scan.
-- **Survey site** (at a site): hold station within 0.5 nm at 2 kt or less for **30 minutes**. The sea floor is charted in detail for 3 nm round it and a survey finding is filed.
-- **Scan, Probe, Clear** (a contact picked): Scan identifies; **Probe** sends a WSKR to look; Clear deselects.
+
+**Right pad** (a contact picked): **Scan** identifies; **Probe** sends a WSKR to look; **Clear** deselects.
+
+**Or tell Alex:** Go passive, Go active, Sonar off, Focus the sonar on … (the picked contact, dead ahead, or a compass point), Listen all round, Run a listen sweep, Mapping sonar on or off, Give me a full map sweep.
+
+### Track numbers and the track log
+Every new contact gets a **track number**: S1, S2, S3 and so on (S for Sierra, a sonar contact). Numbers are never used twice. The status console says **NEW CONTACT S7** with its bearing below, and **S7 FADED** when it drops below hearing. If a contact comes back while you still know (or can match) who she is, she keeps her number (**S7 REGAINED**); a stranger gets a new one. Alex uses the numbers in his reports.
+
+**TRACK LOG** (the button beside the contact count on the sonar page) lists the last 40 tracks, newest first: number, name, when first and last heard, the last bearing, whether you have a range or only a bearing, and its recent bearings. Watching how a bearing changes tells you which way a contact is moving.
+
+[Picture: The SNR page with a focused beam and the track log open.]
 
 ---
 
@@ -647,7 +667,7 @@ The **sound board** (PED → Settings → Sound) plays every sound and lets you 
 | Passive sonar half-chance range | about 12 nm |
 | Active sonar | ping every 20 s; ripple 1.5 nm/s; 2x hearing |
 | Active ping reaction | poachers run inside 24 nm; hostiles close inside 36 nm |
-| Mapping | 4 nm with the sonar on (nothing with it off); 12 nm during a full sweep |
+| Mapping | 4 nm with the sonar and mapping on; 8 nm during a full map sweep (loud) |
 | LPI range | 25 nm; 120 nm at 600 to 1200 m |
 | Remora tether / storage | 1 nm (1.5) / 3 samples |
 | Tern safe depth | 800 m |

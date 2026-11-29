@@ -468,8 +468,8 @@ async function boot() {
       // more of the library wired in (owner, 2026-11-27)
       else if (type === 'cruise-off') play('powerDown');
       else if (type === 'depth-cap') play('depthAlarm');
-      else if (type === 'sonar-contact' && sim.s.clock - (sfxAt.contact ?? -1e9) > 4) { sfxAt.contact = sim.s.clock; play('sonarContact', 0.7); contactNote('NEW CONTACT', data); }   // at most one blip (and note) every 4 game seconds
-      else if (type === 'sonar-lost' && sim.s.clock - (sfxAt.lost ?? -1e9) > 4) { sfxAt.lost = sim.s.clock; play('sonarLost', 0.6); contactNote('CONTACT FADED', data); }
+      else if (type === 'sonar-contact' && sim.s.clock - (sfxAt.contact ?? -1e9) > 4) { sfxAt.contact = sim.s.clock; play('sonarContact', 0.7); contactNote(data && data.desig ? (data.regained ? `${data.desig} REGAINED` : `NEW CONTACT ${data.desig}`) : 'NEW CONTACT', data); }   // at most one blip (and note) every 4 game seconds
+      else if (type === 'sonar-lost' && sim.s.clock - (sfxAt.lost ?? -1e9) > 4) { sfxAt.lost = sim.s.clock; play('sonarLost', 0.6); contactNote(data && data.desig ? `${data.desig} FADED` : 'CONTACT FADED', data); }
       else if (type === 'bay-launched') play(data && data.craft === 'wskr' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // a WSKR leaves its tube; the Tern or Remora clears the bay
     });
     // diving and surfacing, and the hull at depth

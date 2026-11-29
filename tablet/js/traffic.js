@@ -210,8 +210,11 @@ export function step() {
     const bearingFrom = (o, k, src) => { const dy = (p.lat - o.lat) * NM, dx = (p.lon - o.lon) * NM * SK; return { src, from: { lat: o.lat, lon: o.lon }, brg: ((Math.atan2(dx, dy) + noise(k)) * 180 / Math.PI + 360) % 360, nm: Math.hypot(dx, dy) }; };
     const brgOf = (o) => ((Math.atan2((p.lon - o.lon) * SK, p.lat - o.lat) * 180) / Math.PI + 360) % 360;
     const gain = (src, o) => snrGain(src, v.scanUntil, brgOf(o));   // the SNR page: a full sweep (once its beam has passed the bearing) or a scan doubles the sensitivity
-    const act = s.sonar && s.sonarActive && d <= sim.activeReach(s) ? ACTIVE_GAIN : 1;   // active sonar: once the first ripple has passed it
-    if (hears(v, 'ship', d, sonarNm(s) * loud * gain('ship', s) * act * flowFactor(s.speed), now)) ears.push(bearingFrom(s, 0, 'ship'));
+    const bShip = brgOf(s), inB = sim.inBeam(bShip, s);
+    const act = s.sonar && s.sonarActive && d <= sim.activeReach(s) ? (s.beam == null ? ACTIVE_GAIN : inB ? DIRECTED_GAIN : 1) : 1;   // active: once the first ripple has passed it; a directed ping reaches much further down its beam
+    const focus = !s.sonar || s.beam == null || s.sonarActive ? 1 : inB ? FOCUS_IN : FOCUS_OUT;   // passive focused on a bearing
+    const lsw = s.sonar && sim.listenPassed(bShip, s) ? 2 : 1;   // the passive listen sweep, once its beam has passed that bearing
+    if (hears(v, 'ship', d, sonarNm(s) * loud * gain('ship', s) * act * focus * lsw * flowFactor(s.speed), now)) ears.push(bearingFrom(s, 0, 'ship'));
     obs.forEach((w, i) => { if (hears(v, w.n, dist(w, p), sn.wskr_sonar_nm * loud * gain(w.n, w) * (w.super ? sn.flow_min : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
     // 3. a fix: two bearings from different places that cross at a good angle
     const fix = ais ? null : triangulate(ears);
@@ -283,14 +286,17 @@ sim.afterStep = sim.afterStep || []; sim.afterStep.push(step);
 
 // Everyone hears an active ping (owner, 2026-11-27). Poachers inside PING_SPOOK_NM run from us; other hostiles inside PING_HEARD_NM come to look.
 // Alex says so when he can see it happen (the vessel is on our sonar and identified).
-export const PING_SPOOK_NM = 24, PING_HEARD_NM = 36;
-sim.on((type) => {
-  if (type !== 'sonar-ping' || !traffic.ready) return;
+export const PING_SPOOK_NM = 24, PING_HEARD_NM = 36, DIRECTED_GAIN = 3, FOCUS_IN = 1.6, FOCUS_OUT = 0.6;
+// A directed ping is heard only by ships inside its beam (a little further than an all-round ping). A full map sweep is loud too (owner, 2026-11-29).
+sim.on((type, data) => {
+  if ((type !== 'sonar-ping' && type !== 'map-sweep') || !traffic.ready) return;
+  const beam = type === 'sonar-ping' && data && data.beam != null ? data.beam : null, far = beam != null ? 1.25 : 1;
   const s = sim.s, now = s.clock;
   for (const v of traffic.cand.concat(traffic.scripted || [], traffic.escorts || [])) {
     if (v.stance !== 'hostile' || traffic.sunk.has(v.id)) continue;
     const p = v.dyn || posAt(v, now), d = dist(s, p), poacher = v.kind === 'poacher';
-    if (poacher ? d > PING_SPOOK_NM : d > PING_HEARD_NM) continue;
+    if (beam != null && Math.abs(((((Math.atan2((p.lon - s.lon) * SK, p.lat - s.lat) * 180) / Math.PI + 360) % 360) - beam + 540) % 360 - 180) > 20) continue;   // outside the directed beam: did not hear it
+    if (poacher ? d > PING_SPOOK_NM * far : d > PING_HEARD_NM * far) continue;
     if (!v.dyn) v.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg };
     const was = poacher ? v.spooked : v.drawn; if (poacher) v.spooked = true; else v.drawn = true;
     const a = traffic.active.find((x) => x.v === v);
