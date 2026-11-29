@@ -18,12 +18,16 @@ const trialsRunning = () => (gameState.getProperty('mission.objectives') || []).
 
 // The jets test (owner, 2026-11-28). Depth is only a certification tick (300 m) and super cruise is not pushed. The hydro-jets are the real
 // test: after the full-speed trial Marcus keeps asking to try a knot more, each step riskier, until something gives. The last speed reached
-// without damage is the ship's top speed on the jets from then on (sim.jetTop). Stopping ("That will do") keeps the speed reached so far.
+// without damage is the ship's top speed on the jets from then on (sim.jetTop). Backing off keeps the speed reached so far.
 const STEP_KT = 1, RISK0 = 0.1, RISK_STEP = 0.12;   // 15 kt: 10%, 16 kt: 22%, 17 kt: 34% ...
+// Who says what (owner, 2026-11-29): Marcus tells ARIA how the helm is handling, Chief Doyle how the engine and jets are handling,
+// and ARIA puts it to the Captain: push her further, or back it off.
+const HELM = ['the helm answers cleanly and she tracks straight', 'she is a little light at the stern but still answering well', 'she is starting to buck and he is working for it', 'she is fighting him now, and he says so'];
+const JETS = ['the hydro-jets are running cool and he can take them past their rating', 'the jets are hot but inside his limits', 'the jets are near the red line and he would not stay there long', 'the jets are past anything he has seen and he does not like the noise'];
 export const TRIALS = {
   speed: { obj: 'seaTrials_speed', who: 'helm', name: 'Marcus', unit: 'kt', hit: ['propulsion'],
-    ask: (b, t) => `{captain}, Marcus has her at ${b} knots on the hydro-jets and says she has more in her. Chief Doyle can run the jets past their rating. He asks permission to try for ${t} knots.`,
-    ok: (t) => `${t} knots on the jets, Captain, and nothing gave. Chief Doyle says the jets are hot but happy. That is our new top speed.`,
+    ask: (b, t, step) => `{captain}, we are holding ${b} knots on the hydro-jets. Marcus reports ${HELM[Math.min(step, 3)]}. Chief Doyle reports ${JETS[Math.min(step, 3)]}. Shall we push her to ${t} knots, or back it off?`,
+    ok: (t) => `${t} knots on the jets, Captain. Holding her there.`,
     record: (t) => `Top speed on the hydro-jets: ${t} knots, found in the Sea Trials (rated ${MAX_KT}).` },
 };
 const DMG = [8, 18];   // light damage: this much health off one system
@@ -31,6 +35,7 @@ const DMG = [8, 18];   // light damage: this much health off one system
 const st = () => gameState.getProperty('progress.trials') || {};   // { speed: { top, done }, push: { kind, target } }
 const put = (v) => gameState.updateProperty('progress.trials', v);
 const objDone = (id) => ((gameState.getProperty('mission.objectives') || []).find((o) => o.id === id) || {}).status === 'completed';
+const commOpen = () => { const c = typeof document !== 'undefined' && document.getElementById('comm-pop'); return !!(c && !c.hidden); };
 const trialsOn = () => (gameState.getProperty('mission.objectives') || []).some((o) => o.missionId === 'seaTrials');
 
 /** The ship's records (logbook too). records().speed = top speed on the jets found in the trials. */
@@ -42,9 +47,9 @@ sim.jetTop = jetTop;
 const topNow = (t) => (t.speed && t.speed.top) || MAX_KT;
 function offer(top) {
   const to = top + STEP_KT;
-  return offerDecision({ id: `trials_speed_${to}`, text: TRIALS.speed.ask(top, to), options: [
+  return offerDecision({ id: `trials_speed_${to}`, text: TRIALS.speed.ask(top, to, Math.round((top - MAX_KT) / STEP_KT)), options: [
     { id: 'push', label: `Push her to ${to} kt`, reply: 'Aye, {captain}. Marcus is on it.', actions: [{ type: 'set_property', property: 'progress.trials.push', value: { kind: 'speed', target: to } }] },
-    { id: 'hold', label: 'That will do', reply: `Understood, {captain}. ${top} knots it is.`, actions: [{ type: 'set_property', property: 'progress.trials.speed', value: { top, done: true } }] },
+    { id: 'hold', label: 'Back it off', reply: `Backing her off, {captain}. ${top} knots is her top speed.`, actions: [{ type: 'set_property', property: 'progress.trials.speed', value: { top, done: true } }] },
   ] });
 }
 function setTop(kt) {
@@ -59,6 +64,7 @@ function check() {
   const s = sim.s, t = st();
   if (t.push) {   // a push in progress: Marcus runs the jets up, then we see what happened
     const T = TRIALS.speed, target = t.push.target, top = topNow(t), pk = 'speed' + target;
+    if (commOpen()) return;   // orders go once the communicator is closed (owner, 2026-11-29)
     if (said.start !== pk) { said.start = pk; said.wait = null; tell(T.who, `Opening up the jets, Captain. Going for ${target} knots. I will tell you when we make it.`, 'mission'); }
     if (s.cruise) { if (said.wait !== pk) { said.wait = pk; tell(T.who, `Take us out of super cruise, Captain. This one is on the hydro-jets alone. Then I will open them up to ${target} knots.`, 'mission'); } return; }
     s.overdrive = { kind: 'speed', f: target / MAX_KT }; s.throttle = 1;
@@ -75,7 +81,7 @@ function check() {
     } else {
       tell(T.who, T.ok(target), 'mission');
       setTop(target); put({ ...t, push: null, speed: { top: target, done: false } });
-      waitUntil = Date.now() + 20000;   // a breather before he asks again
+      waitUntil = Date.now() + 15000;   // a breather, then Marcus and Chief Doyle report through ARIA
     }
     return;
   }

@@ -52,6 +52,37 @@ function dive(want, lead) {
 const HEADINGS = [['North 000', 0], ['045', 45], ['East 090', 90], ['135', 135], ['South 180', 180], ['225', 225], ['West 270', 270], ['315', 315]];
 const hdgText = (h) => String(Math.round(((h % 360) + 360) % 360)).padStart(3, '0');
 
+// Helm orders wait until the communicator closes (owner, 2026-11-29). Each order runs against the ship as already ordered (so its reply and
+// "come left 10" build on earlier orders), but its changes are kept aside, not given to the ship. On close they go to the ship together:
+// for each setting the latest order wins (three speed orders: the last one), and other settings ordered meanwhile go with it.
+const STAGE_F = ['throttle', 'overdrive', 'cruise', 'targetHeading', 'targetDepth', 'hug', 'avoiding', 'wpt'];
+const STAGED_ORDERS = new Set(['Make your depth', 'Come left', 'Come right', 'Make your heading', 'Make your speed', 'All stop', 'All ahead flank', 'Make periscope depth', 'Hug the floor', 'Stop hugging the floor']);
+let staged = null;   // { field: value } waiting for the communicator to close
+function stage(fn) {
+  const s = sim.s, real = {}; STAGE_F.forEach((f) => { real[f] = s[f]; });
+  if (staged) Object.assign(s, staged);
+  const before = {}; STAGE_F.forEach((f) => { before[f] = s[f]; });
+  const emit = sim.emit; sim.emit = () => {};   // no 'cruise-off' sound or note for an order that has not gone yet
+  let out; try { out = fn(); } finally { sim.emit = emit; }
+  const diff = {}; STAGE_F.forEach((f) => { if (s[f] !== before[f]) diff[f] = s[f]; });
+  Object.assign(s, real);
+  if (Object.keys(diff).length) staged = { ...(staged || {}), ...diff };
+  return out;
+}
+/** Give the ship the helm orders said while the communicator was open. */
+export function flushOrders() {
+  if (!staged) return;
+  const s = sim.s, o = staged; staged = null;
+  if (s.docked) return;
+  const dropCruise = s.cruise && o.cruise === false;
+  Object.assign(s, o);
+  if (dropCruise) sim.emit('cruise-off', { why: 'throttle' });
+  sim.touch();
+}
+export const ordersWaiting = () => !!staged;
+/** Read the ship as already ordered (the menu offers Stop hugging the floor once Hug the floor is ordered). */
+function asOrdered(fn) { if (!staged) return fn(); const s = sim.s, real = {}; STAGE_F.forEach((f) => { real[f] = s[f]; }); Object.assign(s, staged); try { return fn(); } finally { Object.assign(s, real); } }
+
 // Orders that do something. Anything not listed here (or in PARAM) is shown in the "not yet" colour.
 // Orders added here show up even in old saves (a save keeps its own copy of the crew's lines).
 const unreadMail = () => (gameState.getProperty('mission.inbox') || []).filter((m) => !m.read).length;
@@ -126,7 +157,7 @@ const ORDERS = {
 };
 // Orders that need a number. Each option runs when picked.
 const PARAM = {
-  'Make your depth': () => ({ title: 'Make your depth …', opts: [['Surface', 0], ['30 m', 30], ['100 m', 100], ['300 m', 300], ['500 m', 500], ['1000 m', 1000], ['2000 m', 2000]].map(([l, v]) => [l, () => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.'))]).concat([['Custom depth …', null, (give) => askDepth((v) => give(docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.')), 'Make your depth')]]) }),
+  'Make your depth': () => ({ title: 'Make your depth …', opts: [['Surface', 0], ['30 m', 30], ['100 m', 100], ['300 m', 300], ['500 m', 500], ['1000 m', 1000], ['2000 m', 2000]].map(([l, v]) => [l, () => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.'))]).concat([['Custom depth …', null, (give) => askDepth((v) => give(stage(() => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.')))), 'Make your depth')]]) }),
   'Come left': () => ({ title: 'Come left …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading - d); sim.s.wpt = null; return `Coming left to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
   'Come right': () => ({ title: 'Come right …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading + d); sim.s.wpt = null; return `Coming right to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
   'Make your heading': () => ({ title: 'Make your heading …', opts: HEADINGS.map(([l, v]) => [l, () => { sim.setHeading(v); sim.s.wpt = null; return `Steering ${hdgText(v)}, aye.`; }]) }),
@@ -249,7 +280,7 @@ export function mount(body, ctx, opts = {}) {
   const cats = () => {
     const top = [];
     const ak = askKids(); if (ak.length) top.push({ folder: true, label: 'Ask about', title: `Ask ${first(cur)} about`, kids: ak });
-    const ok = orderKids(); if (ok.length) top.push({ folder: true, label: 'Orders', title: `Orders for ${first(cur)}`, kids: ok });
+    const ok = asOrdered(orderKids); if (ok.length) top.push({ folder: true, label: 'Orders', title: `Orders for ${first(cur)}`, kids: ok });
     const em = EMERGENCY[cur.id] ? EMERGENCY[cur.id]() : []; if (em.length) top.push({ folder: true, label: 'EMERGENCY', cls: 'danger', title: 'EMERGENCY', kids: em.map((t) => ({ label: t, cls: 'danger', run: () => speak(t) })) });
     return top;
   };
@@ -273,8 +304,8 @@ export function mount(body, ctx, opts = {}) {
     const o = cur.dialogueOptions || {};
     const spoken = sayFor(text, cur.id);
     logLine(cur.id, 'you', spoken);   // before the order runs, so the running notes it starts land after it
-    if (PARAM[text]) { const p = PARAM[text](); param = { said: spoken.replace(/ …$/, ''), ...p }; page = 'param'; render(); return; }
-    if (ORDERS[text]) { say(spoken, ORDERS[text](ctx, cur.id), false); return; }
+    if (PARAM[text]) { const p = PARAM[text](); param = { said: spoken.replace(/ …$/, ''), key: text, ...p }; page = 'param'; render(); return; }
+    if (ORDERS[text]) { const run = () => ORDERS[text](ctx, cur.id); say(spoken, STAGED_ORDERS.has(text) ? stage(run) : run(), false); return; }
     reply = { said: text, text: 'Say again, Captain?', stub: true }; page = 'reply'; render();
   }
 
@@ -336,7 +367,7 @@ export function mount(body, ctx, opts = {}) {
         line('Not yet', () => { page = 'crew'; render(); }, 'back')];
     } else if (page === 'param') {
       kids = [el('div', { class: 'comm-head', text: param.title }),
-        el('div', { class: 'comm-chips' }, ...param.opts.map(([l, fn, custom]) => line(l, () => { if (custom) return custom((text) => say(`${param.said}: ${l.replace(/ …$/, '').replace(/^Custom /, '')}`, text)); const r = fn(ctx); if (r && typeof r === 'object') { param = { said: `${param.said}: ${l.replace(/ …$/, '')}`, ...r }; render(); } else say(`${param.said}: ${l}`, r); }, 'chip'))),
+        el('div', { class: 'comm-chips' }, ...param.opts.map(([l, fn, custom]) => line(l, () => { if (custom) return custom((text) => say(`${param.said}: ${l.replace(/ …$/, '').replace(/^Custom /, '')}`, text)); const r = STAGED_ORDERS.has(param.key) ? stage(() => fn(ctx)) : fn(ctx); if (r && typeof r === 'object') { param = { said: `${param.said}: ${l.replace(/ …$/, '')}`, key: param.key, ...r }; render(); } else say(`${param.said}: ${l}`, r); }, 'chip'))),
         line('Back', () => { page = 'lines'; render(); }, 'back')];
     } else {
       kids = [!reply.stub && logView(8, true),
@@ -357,5 +388,5 @@ export function mount(body, ctx, opts = {}) {
   }
   const want = opts.who && crew.find((c) => c.id === opts.who);
   if (want) pick(want); else render();   // opened on one person: a tap on them on the bridge, or they called in
-  return { who: () => (page === 'crew' || !cur ? null : cur.id), update() {}, destroy() { setOpenCrew(null); document.removeEventListener('crew-line', onLine); document.removeEventListener('inbox-change', onDecision); } };
+  return { who: () => (page === 'crew' || !cur ? null : cur.id), update() {}, destroy() { flushOrders(); setOpenCrew(null); document.removeEventListener('crew-line', onLine); document.removeEventListener('inbox-change', onDecision); } };
 }
