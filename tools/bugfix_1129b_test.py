@@ -36,8 +36,13 @@ def main():
         page.evaluate("document.dispatchEvent(new CustomEvent('notice', {detail:{text:'DAMAGE: PROPULSION 12%', kind:'error'}}))"); page.wait_for_timeout(13500)
         t = page.inner_text(".bt-place") if page.locator(".bt-place").count() else ""
         check("a damage notice is still up after 13 s", "DAMAGE" in t, t)
-        page.locator(".bt-place").first.click(force=True); page.wait_for_timeout(400)
-        check("tapping the panel acknowledges it", "DAMAGE" not in page.inner_text(".bt-place"), page.inner_text(".bt-place"))
+        check("the alarm key flashes red", page.locator(".alarm-lamp.on").count() == 1)
+        page.locator("[aria-label='ALARM']").dispatch_event("click"); page.wait_for_timeout(500)
+        check("pressing the alarm key cancels the warning", "DAMAGE" not in page.inner_text(".bt-place") and page.locator(".alarm-lamp.on").count() == 0, page.inner_text(".bt-place"))
+        page.locator("[aria-label='ALARM']").dispatch_event("click"); page.wait_for_timeout(500)
+        check("pressed when dark, it sounds general quarters", js("return (await import('./js/engineering.js')).alarmOn()") is True and page.locator(".alarm-lamp.on").count() == 1)
+        page.locator("[aria-label='ALARM']").dispatch_event("click"); page.wait_for_timeout(500)
+        check("pressed again, it secures general quarters", js("return (await import('./js/engineering.js')).alarmOn()") is False)
         # antennas
         r = js("const C=await import('./js/commsModel.js'); Object.assign(sim.s,{depth:10,targetDepth:10,speed:5}); const ok=C.setAnt('buoy',40); C.setAnt('mast',12); for(let i=0;i<20;i++) sim.step(0.5); return {buoy: ok, mastDepth: C.antDepth('mast')}")
         check("the comm buoy goes out at 5 knots", r["buoy"] is True, r)

@@ -135,7 +135,13 @@ The book on the desk, right of the console, is this **Captain's Manual**. Tap it
 ### The overhead panel
 The status line: your place (or the next waypoint), position, date and time. Short **ship notices** show here one at a time, each held long enough to read (5 to 12 seconds); the next waits its turn: docking steps, **NEW CONTACT 123°** and **CONTACT LOST**, a WSKR away or recovered.
 
-**Warnings stay up.** A damage or error notice goes to the front, flashes red with a warning tone every few seconds, and stays until you **tap the panel** to acknowledge it.
+**Warnings stay up.** A damage or error notice goes to the front, flashes red with a warning tone every few seconds, and stays until you cancel it with the **alarm key**.
+
+### The alarm key
+The raised grey block of three keys on the desk, beside the coffee mug.
+- It **flashes red** while a warning is up or the general alarm is sounding.
+- **Press it while it flashes** to cancel: the warnings clear and the general alarm is secured. The general alarm will not secure while there is still fire or flooding aboard; ARIA tells you so.
+- **Press it when it is dark** to sound **general quarters**: three klaxon whoops, red lighting, and the crew close up at emergency stations. Press it again to stand down.
 
 ### The desk
 Three pads, **five buttons each**:
@@ -259,7 +265,7 @@ Four small autonomous sensor craft: **Scout** (charts a little further), **Lante
 | Link | **10 nm** from the ship or a relay WSKR |
 
 ### Launching and recovering
-Each WSKR launches from its own tube in **one minute**, below **8 kt** ("W1 away, good telemetry!"). A recovered WSKR goes to Chief Doyle for a look over. A recalled WSKR comes home, waits alongside, and is taken aboard when the ship is slow enough.
+Each WSKR launches from its own tube in **one minute**, below **8 kt** ("Scout away, good telemetry!"; each WSKR goes by its name: Scout, Lantern, Drifter and Sprat unless you rename them). A recovered WSKR goes to Chief Doyle for a look over. A recalled WSKR comes home, waits alongside, and is taken aboard when the ship is slow enough.
 
 ### Orders (WSKR page, or tell Alex)
 **Deploy, Recall all, Hold formation, Search pattern, Pattern… (planner), Set up a relay**, formation **Loose/Tight**, depth **Auto/Shallow/Deep**. For one WSKR: Hold formation, Manual control, Search pattern, Relay, Investigate (the selected contact), Recall.
@@ -402,7 +408,7 @@ Each system's page is a **live flow diagram**: tap pumps, valves and breakers to
 - **Repairs:** two damage-control teams; tap a system, then REPAIR (25 health an hour, 100 docked). The dock mends the hull.
 
 ### General alarm
-Sound it (ARIA's emergencies, or the button on the engineering computer) and the ship goes to red lighting. If it is already sounding when a fire or leak starts, the crew are ready: fire out in 8 s, a bulkhead closed in 15 s.
+Sound it (the alarm key on the bridge desk, ARIA's emergencies, or the button on the engineering computer) and the ship goes to red lighting; the same alarm key secures it. If it is already sounding when a fire or leak starts, the crew are ready: fire out in 8 s, a bulkhead closed in 15 s.
 
 ---
 

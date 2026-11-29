@@ -3,6 +3,7 @@ import { sim, toward, gameDateText } from './sim.js';
 import { el } from './util.js';
 import { artImg, getQuality } from './art.js';
 import * as E from './engineering.js';
+import { say } from './notify.js';
 import { createBridgeConsole } from './bridge.js';
 import { createQuartersScreen } from './quartersScreen.js';
 import { samples, sampleName, jobs, points, research, LABS, SAMPLE_KINDS } from './science.js';
@@ -74,6 +75,15 @@ export function createScene(stage, { onOpen }) {
   // pads (one row of buttons each), Nicole's and Alex's monitors, and Marcus's two small helm monitors.
   const hmL = el('div', { class: 'bstn helmmini' }), hmR = el('div', { class: 'bstn helmmini' });
   const keyCap = (t, corners) => slanted('keycap', el('div', { class: 'keycap-t', text: t }), 40, 28, corners);   // a + or − printed on a yellow key
+  // The alarm key (owner, 2026-11-29): the grey block of three keys beside the coffee mug. It flashes red while a warning or the general
+  // alarm is up; pressing it then cancels them (the general alarm secures only once fire and flooding are dealt with). Otherwise it sounds general quarters.
+  const alarmLamp = el('div', { class: 'alarm-lamp', style: 'left:378px;top:1165px;width:96px;height:48px' });
+  const pressAlarm = () => {
+    if (consoleApi.warning || E.alarmOn()) {
+      consoleApi.ackWarnings();
+      if (E.alarmOn()) { const r = E.secureAlarm(); if (!r.ok && r.why === 'casualty') say('aria', 'Not yet, {captain}. We still have fire or flooding aboard. The general alarm stays on.', 'error'); }
+    } else E.soundAlarm('captain');
+  };
   const tpLamp = el('div', { class: 'tp-lamp' + (consoleApi.dsp ? ' on' : ''), style: 'left:1339px;top:1169px;width:34px;height:9px' });   // the little lamp above the trackpad: lit while DSP is on
   bridge.append(
     el('div', { class: 'bridge-base' }),
@@ -97,7 +107,8 @@ export function createScene(stage, { onOpen }) {
     hs('◂ WALKWAY', 0, 1130, 230, 310, () => onOpen('walkway'), 'mid'),          // the bottom-left corner leaves the bridge
     // desk controls drawn in the art (owner, 2026-11-27): the two yellow keys left of the centre display step the range; the round trackpad right of it is DSP
     keyCap('+', [[532, 1176], [565, 1176], [558, 1202], [525, 1202]]), keyCap('−', [[516, 1226], [551, 1226], [544, 1254], [509, 1254]]),
-    tpLamp,
+    tpLamp, alarmLamp,
+    hs('ALARM', 360, 1150, 130, 80, pressAlarm, 'top', 'desk-key'),
     hs('RANGE +', 478, 1161, 125, 55, () => consoleApi.zoom(-1), 'top', 'desk-key'),
     hs('RANGE −', 464, 1216, 125, 64, () => consoleApi.zoom(1), 'bottom', 'desk-key'),
     hs('MANUAL', 1650, 1130, 260, 180, () => onOpen('manual'), 'top'),             // the book right of the desk: the Captain's Manual (owner, 2026-11-29)
@@ -340,7 +351,7 @@ export function createScene(stage, { onOpen }) {
       if (api.where === 'launchbay') { updateBay(); return; }
       if (api.where !== 'bridge') return;
       const s = sim.s;
-      consoleApi.update(); updateStations();
+      consoleApi.update(); updateStations(); { const on = consoleApi.warning || E.alarmOn(); if (alarmLamp.classList.contains('on') !== on) alarmLamp.classList.toggle('on', on); }
     },
     console: consoleApi,
     quartersScreen: qscreen,

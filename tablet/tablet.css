@@ -1066,6 +1066,10 @@ body.on-bridge .dock-status { background: rgba(3,14,24,.82); border-radius: 0 0 
 .keycap { pointer-events: none; } .keycap-t { width: 40px; height: 28px; display: flex; align-items: center; justify-content: center; font: 900 30px/1 var(--mono); color: #1a1204; }
 .tp-lamp { position: absolute; pointer-events: none; border-radius: 3px; background: transparent; }
 .tp-lamp.on { background: #64ffda; box-shadow: 0 0 10px #64ffda; }
+/* the alarm key (scene.js): the grey block of three keys beside the coffee mug flashes red while a warning or the general alarm is up */
+.alarm-lamp { position: absolute; pointer-events: none; border-radius: 4px; background: transparent; }
+.alarm-lamp.on { background: rgba(255, 40, 40, 0.55); box-shadow: 0 0 18px 4px rgba(255, 50, 50, 0.8); animation: alarm-flash 0.9s steps(2, jump-none) infinite; }
+@keyframes alarm-flash { 0% { opacity: 1; } 100% { opacity: 0.15; } }
 
 /* dialogue box placements for the crew scenes of 2026-11-27 (SCENE_BOX in art.js) */
 .rd.box-right-short .rd-box { bottom: 30%; }   /* Marcus: clear of his hand on the yoke */
@@ -1079,7 +1083,6 @@ body.on-bridge .dock-status { background: rgba(3,14,24,.82); border-radius: 0 0 
 /* overhead panel notices (owner, 2026-11-27): an error is a red warning, a caution amber */
 .bt.compact .bt-place.note.error { color: #fff; background: rgba(190, 28, 28, 0.6); border-radius: 6px; box-shadow: 0 0 18px rgba(255, 60, 60, 0.55); animation: bt-alert 1s ease-in-out 3; }
 .bt.compact .bt-place.note.error.sticky { animation: bt-alert 1s ease-in-out infinite; }   /* held until the Captain taps the panel */
-.bt.compact .bt-place.note.error.sticky::after { content: 'TAP TO ACKNOWLEDGE'; position: absolute; bottom: 2px; left: 0; right: 0; font-size: 13px; letter-spacing: 0.2em; opacity: 0.85; }
 .bt.compact .bt-place.note.warn { color: #1a1204; background: rgba(255, 176, 32, 0.85); border-radius: 6px; }
 @keyframes bt-alert { 50% { background: rgba(255, 50, 50, 0.85); } }
 

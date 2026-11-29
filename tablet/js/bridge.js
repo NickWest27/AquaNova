@@ -56,8 +56,9 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     else { noteQ.push(n); if (noteQ.length > 6) noteQ.shift(); }
     if (!note) nextNote();
   });
-  // A warning stays on the panel, flashing, with a warning tone every few seconds, until the Captain taps the panel.
-  top.addEventListener('click', () => { if (note && note.sticky) { note.sticky = false; nextNote(); update(); } });
+  // A warning stays on the panel, flashing, with a warning tone every few seconds, until the Captain presses the alarm key on the desk
+  // (scene.js: the grey block of three keys beside the coffee mug; owner, 2026-11-29: the panel itself is not something you tap).
+  const ackWarnings = () => { for (let i = noteQ.length - 1; i >= 0; i--) if (noteQ[i].sticky) noteQ.splice(i, 1); if (note && note.sticky) nextNote(); update(); };
   let toneAt = 0;
 
   const views = {};
@@ -370,5 +371,6 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   let saved = 'nav'; try { saved = localStorage.getItem(KEY) || 'nav'; } catch (e) { /* ignore */ }
   select(saved);
   return { select, update, get current() { return current; }, get main() { return mainId; }, get dsp() { return dspOn; }, nds: views.nav.nds,
-    toggleDsp: () => flip('dsp'), zoom: (dir) => views.nav.zoom(dir) };   // the trackpad and the yellow range keys in the desk art
+    toggleDsp: () => flip('dsp'), zoom: (dir) => views.nav.zoom(dir),
+    get warning() { return !!(note && note.sticky) || noteQ.some((q) => q.sticky); }, ackWarnings };   // the trackpad and the yellow range keys in the desk art
 }
