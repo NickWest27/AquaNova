@@ -3,6 +3,7 @@
 import { tell, say } from './notify.js';
 import { sim } from './sim.js';
 import { toast } from './util.js';
+import { sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
 import { hailContacts, gates } from './traffic.js';
 
@@ -12,8 +13,8 @@ export const CUTLER = { name: 'NAA CUTLER ME', lat: 44.645, lon: -67.281 };
 
 // ---- antennas: ext = metres of antenna above the hull, set = where it is being sent ----
 export const ANTS = {
-  mast: { label: 'Mast', note: 'HF, VHF, AM, laser head', max: 6, rate: 1.5, kt: 8 },
-  buoy: { label: 'Comm buoy', note: 'UHF satellite', max: 40, rate: 3, kt: 4 },
+  mast: { label: 'Mast', note: 'HF, VHF, AM, laser head', max: 12, rate: 2.5, kt: 8 },   // ext: metres above the keel line (depth is measured at the keel): at periscope depth, 10 m, the raised mast clears the surface (owner, 2026-11-29)
+  buoy: { label: 'Comm buoy', note: 'UHF satellite', max: 40, rate: 3, kt: 6 },   // deployable under 6 kt: the slowest ordered speed is 5 kt (owner, 2026-11-29)
   wire: { label: 'VLF wire', note: 'VLF, ELF', max: 100, rate: 5, kt: 6 },
 };
 sim.s.ants = sim.s.ants || { mast: { set: 0, ext: 0 }, buoy: { set: 0, ext: 0 }, wire: { set: 0, ext: 0 } };
@@ -27,7 +28,11 @@ export const setAnt = (k, m) => {
 /** Why a band cannot be used here, or null. */
 export const bandWhy = (id) => { const b = BANDS.find((x) => x.id === id); if (!b || antDepth(b.ant) <= b.max) return null; const D = ANTS[b.ant], room = Math.max(0, sim.s.depth - D.max); return `${id} needs the ${D.label.toLowerCase()} at ${b.max} m or shallower. It is at ${Math.round(antDepth(b.ant))} m${room > b.max ? `: come up to ${b.max + D.max} m or shallower and raise it` : sim.s.speed > D.kt ? `: slow below ${D.kt} knots and raise it` : ': raise it'}.`; };
 export const antDepth = (k, s = sim.s) => (k === 'hull' ? 0 : s === sim.s && sim.relayUp && sim.relayUp() ? 0 : Math.max(0, s.depth - ant(k).ext));   // a relay WSKR at the surface stands in for the antenna
+let motor = null;   // the hydraulics running while any antenna moves
 sim.hooks.push((dt) => {
+  const moving = Object.keys(ANTS).some((k) => Math.abs(ant(k).set - ant(k).ext) > 0.05);
+  if (moving && !motor) motor = sfxLoop('mastMotor', 0.5);
+  else if (!moving && motor) { motor.stop(); motor = null; sfx('mastStop', 0.6); }
   for (const k in ANTS) {
     const a = ant(k), D = ANTS[k];
     if ((a.ext > 0.2 || a.set > 0) && sim.s.speed > D.kt) { if (a.set > 0 || a.ext > 0.5) toast(`${D.label.toUpperCase()} PULLED IN: OVER ${D.kt} KT`, 'warn'); /* a ship message, not Nicole talking */ a.set = 0; }

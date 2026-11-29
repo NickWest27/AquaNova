@@ -35,6 +35,7 @@ export function snapshotSim() {
     gameState.updateProperty('navigation.fixes', s.fixes.map((f) => (f.type === 'waypoint' ? { name: f.name, id: f.id, lat: +f.lat.toFixed(5), lon: +f.lon.toFixed(5), depth: f.depth } : { poi: f.name })));
     gameState.updateProperty('navigation.wpN', s.wpN);
     gameState.updateProperty('navigation.docked', !!s.docked);
+    gameState.updateProperty('navigation.sonarMode', !s.sonar ? 'off' : s.sonarActive ? 'active' : 'passive');
     gameState.updateProperty('navigation.wskrs', s.wskrs.map((w) => ({ lat: +w.lat.toFixed(5), lon: +w.lon.toFixed(5), n: w.n, name: w.name, mode: w.mode, target: w.target, trail: w.mode === 'trail' ? w.trail : undefined, auto: w.mode === 'trail' && w.auto ? true : undefined, bat: +(w.bat == null ? 100 : w.bat).toFixed(1), dead: w.dead || undefined, heading: w.heading == null ? undefined : Math.round(w.heading), pat: w.pat ? { lat: +w.pat.lat.toFixed(5), lon: +w.pat.lon.toFixed(5), k: w.pat.k, t: 0, spec: w.pat.spec } : undefined })));
     gameState.updateProperty('navigation.bay', { doorDmg: +((s.bay && s.bay.doorDmg) || 0).toFixed(2), op: s.bay && s.bay.op ? { kind: s.bay.op.kind, craft: s.bay.op.craft, n: s.bay.op.n, t: Math.round(s.bay.op.t), dur: Math.round(s.bay.op.dur), air: s.bay.op.air || 0 } : null, base: (s.bay && s.bay.base) || 0, rearm: s.bay && s.bay.rearm ? { t: Math.round(s.bay.rearm.t), dur: Math.round(s.bay.rearm.dur), load: s.bay.rearm.load } : null, relaunch: (s.bay && s.bay.relaunch) || {}, launchAll: !!(s.bay && s.bay.launchAll), tetherFix: s.bay && s.bay.tetherFix ? { t: Math.round(s.bay.tetherFix.t), dur: s.bay.tetherFix.dur } : null, tetherBroken: !!(s.bay && s.bay.tetherBroken), tubes: Object.fromEntries(Object.entries((s.bay && s.bay.tubes) || {}).map(([n, t]) => [n, { kind: t.kind, craft: 'wskr', n: t.n, t: Math.round(t.t), dur: Math.round(t.dur) }])) });
     gameState.updateProperty('navigation.rack', s.rack || {});
@@ -93,6 +94,7 @@ export function restoreSim() {
   s.rov = nav.rov ? { cmd: { thr: 0, turn: 0, dive: 0 }, job: null, cargo: [], ...nav.rov } : null;
   const clk = gameState.getProperty('progress.gameClock'); if (typeof clk === 'number') s.clock = clk;
   s.wpN = nav.wpN || 0;
+  { const m = nav.sonarMode || 'off'; s.sonar = m !== 'off'; s.sonarActive = m === 'active'; }   // the sonar as it was left (a new game: off)
   s.fixes = (nav.fixes || []).map((f) => (f.poi ? s.pois.find((p) => p.name === f.poi) : { type: 'waypoint', text: 'Plotted position', ...f })).filter(Boolean);
   s.wpt = nav.destination && s.fixes.length ? s.fixes[s.fixes.length - 1] : null;
   dlog('persist: restored sim at', s.lat, s.lon);

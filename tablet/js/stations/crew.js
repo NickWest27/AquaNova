@@ -139,7 +139,7 @@ const ORDERS = {
       sim.setHeading(c.heading); sim.setDepth(0); sim.setThrottle(0.3); sim.s.wpt = null;
       return `Heading ${hdgText(c.heading)}, on the surface at about four knots. ${c.clearNm >= 9.9 ? 'Clear water for ten miles' : `${c.clearNm.toFixed(1)} miles of clear water ahead`}. We will go deeper once we are in open water.`;
     };
-    if (docked()) { setTimeout(() => toggleDock(() => crewSay('aria', go())), 600); return 'Undocking first, Captain. Then I will set a safe course out.'; }
+    if (docked()) { setTimeout(() => toggleDock(() => textOf(go())), 600); return 'Undocking first, Captain. Then I will set a safe course out.'; }   // her course goes in her 'clear of the berth' line
     return go();
   },
   'Make periscope depth': () => (docked() ? no('We are docked, Captain.') : dive(PERISCOPE_M, 'Periscope depth, aye.')),

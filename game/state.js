@@ -27,6 +27,7 @@ class GameState {
 
             // Ship navigation
             navigation: {
+                sonarMode: 'off',   // a new game starts with the sonar off at the pier; the Captain brings it up once under way (owner, 2026-11-29)
                 location: {
                     type: "Feature",
                     geometry: {

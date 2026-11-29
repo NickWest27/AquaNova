@@ -59,7 +59,7 @@ def main():
         check("the comm buoy is refused over its speed, with a reason", r is False)
         # 4: Alex counts the AIS escorts
         r = js("const T=(await import('./js/traffic.js')).traffic; T.active=[{v:{ident:true,name:'OERA Seaward'},shown:true,ais:true,nm:3.2,brg:120}]; const c=await import('./js/chat.js'); return c.statusReport('sensors',{})")
-        check("Alex's report lists ships on AIS", "on AIS" in r and "Seaward" in r, r)
+        check("Alex's report lists ships on AIS", "AIS" in r and "Seaward" in r, r)
         # 8: displays
         js("Object.assign(sim.s,{depth:100,targetDepth:300,speed:8,throttle:0.3}); return 1")
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(1500)

@@ -18,6 +18,7 @@ import { seafloor } from './seafloor.js';
 import { research } from './science.js';
 import { GATES_ON } from './unlocks.js';
 import { tell } from './notify.js';
+import { sfx } from './audio.js';
 import { createSnrView, setSnrRange, onSnrRange } from './sonarView.js';
 
 const KEY = 'aquaNova_bridgeDisplay';
@@ -51,9 +52,13 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     const d = e.detail || {}; if (!d.text) return;
     const n = { text: String(d.text), kind: d.kind || '' };
     if ((note && note.text === n.text) || noteQ.some((q) => q.text === n.text)) return;
-    noteQ.push(n); if (noteQ.length > 6) noteQ.shift();
+    if (n.kind === 'error') { n.sticky = true; noteQ.unshift(n); if (note && !note.sticky) nextNote(); }   // damage and errors go first and stay until acknowledged (owner, 2026-11-29)
+    else { noteQ.push(n); if (noteQ.length > 6) noteQ.shift(); }
     if (!note) nextNote();
   });
+  // A warning stays on the panel, flashing, with a warning tone every few seconds, until the Captain taps the panel.
+  top.addEventListener('click', () => { if (note && note.sticky) { note.sticky = false; nextNote(); update(); } });
+  let toneAt = 0;
 
   const views = {};
 
@@ -122,7 +127,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
         minus.disabled = edit.disabled = at < 0; up.disabled = at <= 0; down.disabled = at < 0 || at >= work.length - 1;
       };
       const mv = (d) => { const j = at + d; if (at < 0 || j < 0 || j >= work.length) return; [work[at], work[j]] = [work[j], work[at]]; at = j; draw(); };
-      const plus = el('button', { class: 'btn chip sym', text: '+', 'aria-label': 'Add a waypoint', onclick: () => fixDialog({ title: 'New waypoint', action: 'Done', onFix: (f) => { work.splice(at + 1, 0, f); at += 1; draw(); } }) });
+      const plus = el('button', { class: 'btn chip sym', text: '+', 'aria-label': 'Add a waypoint', onclick: () => fixDialog({ title: 'New waypoint', action: 'Done', taken: work, onFix: (f) => { work.splice(at + 1, 0, f); at += 1; draw(); } }) });
       const minus = el('button', { class: 'btn chip sym', text: '−', 'aria-label': 'Delete the waypoint', onclick: () => { if (at < 0) return; work.splice(at, 1); at = Math.min(at, work.length - 1); draw(); } });
       const up = el('button', { class: 'btn chip sym', text: '▲', 'aria-label': 'Move up', onclick: () => mv(-1) });
       const down = el('button', { class: 'btn chip sym', text: '▼', 'aria-label': 'Move down', onclick: () => mv(1) });
@@ -346,9 +351,10 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   }
   function update() {
     const s = sim.s;
-    if (note && Date.now() - note.at > readMs(note.text)) nextNote();
+    if (note && !note.sticky && Date.now() - note.at > readMs(note.text)) nextNote();
+    if (note && note.sticky && Date.now() - toneAt > 6000) { toneAt = Date.now(); sfx('collisionAlarm', 0.45); }
     set(tPlace, note ? note.text : s.docked ? 'DOCKED' + (s.at ? ' · ' + s.at.name.toUpperCase() : '') : s.at ? s.at.name.toUpperCase() : s.wpt ? 'EN ROUTE: ' + s.wpt.name.toUpperCase() : 'OPEN WATER');
-    const cls = 'bt-place' + (note ? ' note' : '') + (note && note.kind ? ' ' + note.kind : ''); if (tPlace.className !== cls) tPlace.className = cls; { const n = note ? note.text.length : 0, fs = !note ? '' : n <= 22 ? '38px' : n <= 30 ? '34px' : n <= 52 ? '30px' : '25px'; if (tPlace.style.getPropertyValue('--nfs') !== fs) tPlace.style.setProperty('--nfs', fs); }   // a notice is sized to fill the panel (owner, 2026-11-28)   // a notice wraps onto two lines and takes the whole panel
+    const cls = 'bt-place' + (note ? ' note' : '') + (note && note.kind ? ' ' + note.kind : '') + (note && note.sticky ? ' sticky' : ''); if (tPlace.className !== cls) tPlace.className = cls; { const n = note ? note.text.length : 0, fs = !note ? '' : n <= 22 ? '38px' : n <= 30 ? '34px' : n <= 52 ? '30px' : '25px'; if (tPlace.style.getPropertyValue('--nfs') !== fs) tPlace.style.setProperty('--nfs', fs); }   // a notice is sized to fill the panel (owner, 2026-11-28)   // a notice wraps onto two lines and takes the whole panel
     set(tPos, `${deg(s.lat, 'N', 'S', 2)}  ${deg(s.lon, 'E', 'W', 3)}  ·  ${gameDateText().slice(0, -3)}`);   // the overhead panel is the bridge's status strip (the screen-edge strip hides here)
     big[mainId].update(); if (current !== mainId) small[current].update(); else small[current].update();
     views[current].side();

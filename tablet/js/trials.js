@@ -4,6 +4,7 @@ import { sim, MAX_KT } from './sim.js';
 import { gameState } from './persist.js';
 import { offerDecision, pendingDecisions } from './aria.js';
 import { tell, say } from './notify.js';
+import { toast } from './util.js';
 import { sfx } from './audio.js';
 import { eng, SYSTEMS } from './engineering.js';
 import { traffic } from './traffic.js';
@@ -65,7 +66,7 @@ function check() {
   if (t.push) {   // a push in progress: Marcus runs the jets up, then we see what happened
     const T = TRIALS.speed, target = t.push.target, top = topNow(t), pk = 'speed' + target;
     if (commOpen()) return;   // orders go once the communicator is closed (owner, 2026-11-29)
-    if (said.start !== pk) { said.start = pk; said.wait = null; tell(T.who, `Opening up the jets, Captain. Going for ${target} knots. I will tell you when we make it.`, 'mission'); }
+    if (said.start !== pk) { said.start = pk; said.wait = null; }   // no 'opening up' line (owner, 2026-11-29: too much talk); ARIA's next question carries the report
     if (s.cruise) { if (said.wait !== pk) { said.wait = pk; tell(T.who, `Take us out of super cruise, Captain. This one is on the hydro-jets alone. Then I will open them up to ${target} knots.`, 'mission'); } return; }
     s.overdrive = { kind: 'speed', f: target / MAX_KT }; s.throttle = 1;
     if (s.speed < target - 0.3) return;
@@ -79,7 +80,7 @@ function check() {
       say('engineering', `We touched ${target} knots, Captain, but we paid for it. ${name} took ${d}% damage. It is on the engineering computer for a repair team. ${top} knots is her safe top speed. I would not push her past it.`, 'error', { notice: `DAMAGE: ${name.toUpperCase()} ${d}%` });
       setTop(top); put({ ...t, push: null, speed: { top, done: true } });
     } else {
-      tell(T.who, T.ok(target), 'mission');
+      toast(`JETS HOLDING ${target} KT`);   // a short ship notice instead of Marcus talking
       setTop(target); put({ ...t, push: null, speed: { top: target, done: false } });
       waitUntil = Date.now() + 15000;   // a breather, then Marcus and Chief Doyle report through ARIA
     }

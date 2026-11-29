@@ -210,12 +210,17 @@ const courseLine = (s, c) => {
   return `Course is plotted to ${s.wpt.name}, ${t.nm.toFixed(1)} nautical miles, bearing ${Math.round(t.brg)}.${eta != null ? ` Estimated arrival in ${dur(eta)}.` : ' We are not making way, so there is no arrival time.'}`;
 };
 // The vessels on the plot (owner, 2026-11-29: Alex said none while the two escorts were on AIS). The old line counted charted places.
-const contactsLine = () => {
-  const on = (traffic.active || []).filter((x) => x.shown), ais = on.filter((x) => x.ais), snr = on.filter((x) => !x.ais);
+const contactsLine = () => {   // grouped (owner, 2026-11-29): the ships we know by name, then the unidentified ones together
+  const on = (traffic.active || []).filter((x) => x.shown).sort((a, b) => a.nm - b.nm);
   if (!on.length) return 'No vessels on the plot.';
-  const nm = (x) => (x.v.ident ? x.v.name : 'an unidentified contact') + `, ${x.nm.toFixed(1)} miles, bearing ${String(Math.round(x.brg)).padStart(3, '0')}`;
-  const list = (l) => l.slice(0, 3).map(nm).join('; ') + (l.length > 3 ? `; and ${l.length - 3} more` : '');
-  return [ais.length ? `${ais.length === 1 ? 'One ship' : ais.length + ' ships'} on AIS: ${list(ais)}.` : null, snr.length ? `${snr.length === 1 ? 'One contact' : snr.length + ' contacts'} on sonar: ${list(snr)}.` : null].filter(Boolean).join(' ');
+  const brg = (x) => `${String(Math.round(x.brg)).padStart(3, '0')}°`, where = (x) => (x.pos ? `${brg(x)} at ${x.nm < 1 ? x.nm.toFixed(1) : Math.round(x.nm)} nm` : `${brg(x)}, range unknown`);
+  const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], count = (n) => words[n] || String(n);
+  const known = on.filter((x) => x.v.ident), unknown = on.filter((x) => !x.v.ident);
+  const list = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+  const parts = known.slice(0, 4).map((x) => `${x.v.name}${x.ais ? ' (AIS)' : ''}, bearing ${where(x)}`);
+  if (known.length > 4) parts.push(`${count(known.length - 4)} more we know`);
+  if (unknown.length) parts.push(`${count(unknown.length)} unidentified contact${unknown.length === 1 ? '' : 's'}, bearing ${list(unknown.slice(0, 4).map(where))}${unknown.length > 4 ? ' and more' : ''}`);
+  return `On the plot: ${list(parts)}.`;
 };
 const REPORT = {
   helm: (c, s) => [c.docked ? 'Helm report, Captain. We are docked and the lines are secure.' : `Helm report, Captain. Heading ${String(c.hdg).padStart(3, '0')}, ${c.kt} knots, ${c.depth} metres${c.under != null ? `, ${c.under} metres under the keel` : ''}.`,

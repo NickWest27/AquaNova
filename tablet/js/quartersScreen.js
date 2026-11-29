@@ -29,7 +29,7 @@ export function createQuartersScreen(W, H) {
   { const wrap = el('div', { class: 'qs-nd' }), info = el('div', { class: 'qs-info' }); const node = el('div', { class: 'qs-page qs-nav' }, wrap, info);
     let nd = null;
     pages.push({ id: 'nav', title: 'NAVIGATION', node, ok: () => true, update() {
-      if (!nd) { nd = createND(wrap, { stage: true, units: 1.6, rings: true, res: 0.3 }); nd.setRange(8); }
+      if (!nd) { nd = createND(wrap, { stage: true, units: 1.6, rings: false, contours: true, bare: true, res: 0.55 }); nd.setRange(8); }   // contours and our ship only, drawn sharper (owner, 2026-11-29: it was blurry)
       nd.redraw();
       const s = sim.s, w = s.wpt, t = w ? toward(s, w) : null;
       info.innerHTML = row('SPD', s.speed.toFixed(1) + ' KT') + row('DEP', Math.round(s.depth) + ' M') + row('HDG', pad3(s.heading) + '°') + row('DEST', w ? w.name : 'NONE') + (t ? row('DIST', t.nm.toFixed(1) + ' NM') : '');
@@ -44,7 +44,7 @@ export function createQuartersScreen(W, H) {
   // SONAR: the passive sonar picture and its contact list
   { const node = el('div', { class: 'qs-page qs-snr' }); let v = null;
     pages.push({ id: 'snr', title: 'SONAR', node, ok: () => true, update() {
-      if (!v) { v = createSnrView({ bbtn: (t, f, c = '') => el('button', { class: 'bb ' + c, text: t, onclick: f }) }).make(true, 0.3); node.append(v.m); }
+      if (!v) { v = createSnrView({ bbtn: (t, f, c = '') => el('button', { class: 'bb ' + c, text: t, onclick: f }) }).make(true, 0.55); node.append(v.m); }
       v.update();
     } }); }
   // WSKRS: where each drone is and how it is doing

@@ -13,7 +13,7 @@ const env = () => ({ ship: sim.s, pois: sim.s.pois, inside: seafloor.inside, flo
 
 /** preselect: a marker already picked on the map. onPlotted runs after the course is set.
  *  onFix(fix): make a fix instead of plotting. title and action name the dialog and its button; initial is a waypoint being edited. */
-export function openPlotDialog({ preselect = null, onPlotted, onFix = null, title = 'Plot a course', action = 'Plot course', initial = null } = {}) {
+export function openPlotDialog({ preselect = null, onPlotted, onFix = null, title = 'Plot a course', action = 'Plot course', initial = null, taken = [] } = {}) {
   let mode = preselect ? 'poi' : 'latlon';
   const known = el('select', { id: 'pc-known' }, sim.s.pois.map((p) => el('option', { value: String(p.id), text: p.name })));
   if (preselect) known.value = String(preselect.id);
@@ -40,7 +40,7 @@ export function openPlotDialog({ preselect = null, onPlotted, onFix = null, titl
   function makeFix(r) {
     const poi = r.poi && r.poi !== sim.s ? r.poi : null;
     if (onFix && mode === 'poi') return { fix: poi };                                                   // a known place is its own fix
-    if (onFix) return { fix: initial ? { ...initial, lat: r.point.lat, lon: r.point.lon } : sim.newFix({ lat: r.point.lat, lon: r.point.lon }) };   // a waypoint: no name, no depth
+    if (onFix) return { fix: initial ? { ...initial, lat: r.point.lat, lon: r.point.lon } : sim.newFix({ lat: r.point.lat, lon: r.point.lon }, taken) };   // a waypoint: no name, no depth
     const depth = fixDepth.value.trim() === '' ? null : Number(fixDepth.value), name = fixName.value.trim();
     if (depth !== null && !(depth >= 0)) return { error: 'Depth must be a number of metres, 0 or more.' };
     if (initial) return { fix: { ...initial, lat: r.point.lat, lon: r.point.lon, depth, name: name || initial.name } };

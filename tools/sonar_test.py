@@ -16,6 +16,8 @@ with sync_playwright() as p:
     pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
     if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
     js("const s=sim.s, c=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:c.lat-0.3,lon:c.lon-0.1,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0,depth:20,targetDepth:20,heading:0,targetHeading:0,wskrs:[],hull:100}); sim.setTimeScale&&sim.setTimeScale(1)")
+    check("a new game starts with the sonar off (owner, 2026-11-29)", js("return sim.s.sonar") is False)
+    js("sim.setSonarMode('passive'); return 1")   # bring it up, as the Captain does once under way
     pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(500)
     tap = lambda t: pg.locator(f'.bbtn:visible:text-is("{t}")').first.dispatch_event("click")
     tap("SNR"); pg.wait_for_timeout(300)

@@ -60,6 +60,7 @@ Your current task is always in **PED → Tasks**. One step shows at a time, with
 | Craft | Four **WSKRs**, the science ROV **Remora**, the shuttle **Tern** |
 
 ### Decks and rooms
+- **Quarters wall screen:** cycles the chart (sea floor and your ship only), the view ahead, the sonar, the WSKRs and the ship's state. Tap it for the next page.
 - **Walkway A1:** the straight corridor. **Bridge** at the end, **Science** (near left), **Medical** (far left), **Quarters** (near right).
 - **Walkway AN-1:** the hub. **Launch Bay** (the left end door), **Engineering** (near right).
 - Tap the floor at the bottom of a walkway to walk to the other walkway.
@@ -82,6 +83,8 @@ The fusion plant never needs fuel. The **battery** is the ship's reserve for eve
 | **Lt. Andre Washington** | Security; runs the launch bay and the Tern | The launch bay |
 
 ### The communicator
+The first time you open a station, the crew member who runs it tells you what it is for (Chief Doyle the engineering computer, Nicole Comms, and so on).
+
 Tap the **pin** to open it. Pick a crew member to talk. Each has:
 - **Ask about …** background topics: their history, the ship, the people.
 - **Where can I read up on this?** They name their chapter of this manual, and the book opens there when you close the communicator.
@@ -130,7 +133,9 @@ Speed tape on the left, heading dial in the middle, depth tape on the right. The
 The book on the desk, right of the console, is this **Captain's Manual**. Tap it to open it: a title page, the contents (tap a chapter to turn to it), then the chapters on numbered pages. Turn a page with **Next page** and **Previous page**, by tapping the right or left page, or with a swipe. **Contents** goes back to the start.
 
 ### The overhead panel
-The status line: your place (or the next waypoint), position, date and time. Short **ship notices** show here one at a time, each held long enough to read (5 to 12 seconds); the next waits its turn.
+The status line: your place (or the next waypoint), position, date and time. Short **ship notices** show here one at a time, each held long enough to read (5 to 12 seconds); the next waits its turn: docking steps, **NEW CONTACT 123°** and **CONTACT LOST**, a WSKR away or recovered.
+
+**Warnings stay up.** A damage or error notice goes to the front, flashes red with a warning tone every few seconds, and stays until you **tap the panel** to acknowledge it.
 
 ### The desk
 Three pads, **five buttons each**:
@@ -170,6 +175,8 @@ Three ways: **Place** (pick a charted place), **Lat / Long** (degrees and minute
 ### The route
 **Route** lists the waypoints. Tap a row, then **+** adds one after it, **−** deletes it, **▲ ▼** move it, **Edit** changes it. **Done** keeps it, **Cancel** drops it. **Plot** has the helm plan a path round the land.
 
+A waypoint you reach drops off the Route, even when you are steering by hand, and a new waypoint takes the lowest free number (WP1 again once the old WP1 is done).
+
 ### Speed orders
 Tell Marcus **Make your speed**: All stop, 5, 8 (bay safe), 10, **Full** (14 knots, the jets' rating), and **Flank** once the Sea Trials have found more (the top speed: the last speed reached without damage). **All ahead flank** is the same. On the Helm station's throttle lever, FLANK is the top and FULL is marked below it. The order starts when you close the communicator.
 
@@ -187,7 +194,7 @@ Tell Marcus **Make your speed**: All stop, 5, 8 (bay safe), 10, **Full** (14 kno
 - At speed the ship is noisy: she hears less (the sonar's range falls to 40% at 100 kt).
 
 ### Docking
-At a dock, under 1.5 kt and at 5 m or shallower: **Dock** (Helm station). Marcus says one line; you hear the fenders, four clamps and the shore power. Docked, the battery charges, the air refills, fresh scrubbers come aboard and the hull is repaired. **Undock** before you leave.
+At a dock, under 1.5 kt and at 5 m or shallower: **Dock** (Helm station, or tell Marcus). No conversation: the steps show on the overhead panel (ALONGSIDE, CLAMPS LATCHED, SHORE POWER CONNECTED) with their sounds, and then ARIA tells you where you are docked and that the resupply has started. Undocking works the same way, ending with ARIA's "We are clear of ...". Docked, the battery charges, the air refills, fresh scrubbers come aboard and the hull is repaired. **Undock** before you leave.
 
 ### Charts
 - **Colours:** bold dark yellow is **land**; light yellow is **shallow water** (20 m or less); blue lines are depth contours.
@@ -198,6 +205,8 @@ At a dock, under 1.5 kt and at 5 m or shallower: **Dock** (Helm station). Marcus
 ---
 
 ## 6. Sonar and the sensors
+
+A new game starts with the **sonar off** at the pier. Once you are under way Alex reminds you and explains the modes; tell him, or tap **Sonar** on the SNR page.
 
 ### Sonar modes
 | Mode | What it does |
@@ -250,7 +259,7 @@ Four small autonomous sensor craft: **Scout** (charts a little further), **Lante
 | Link | **10 nm** from the ship or a relay WSKR |
 
 ### Launching and recovering
-Each WSKR launches from its own tube in **one minute**, below **8 kt**. A recalled WSKR comes home, waits alongside, and is taken aboard when the ship is slow enough.
+Each WSKR launches from its own tube in **one minute**, below **8 kt** ("W1 away, good telemetry!"). A recovered WSKR goes to Chief Doyle for a look over. A recalled WSKR comes home, waits alongside, and is taken aboard when the ship is slow enough.
 
 ### Orders (WSKR page, or tell Alex)
 **Deploy, Recall all, Hold formation, Search pattern, Pattern… (planner), Set up a relay**, formation **Loose/Tight**, depth **Auto/Shallow/Deep**. For one WSKR: Hold formation, Manual control, Search pattern, Relay, Investigate (the selected contact), Recall.
@@ -281,7 +290,7 @@ A relay WSKR rides at the surface near the ship and **gives the ship its surface
 | **LPI** (acoustic) | Hull transducer | Any depth | Yes, but only to undersea places |
 
 ### Antennas
-Raise them on **Comms → Controls**. The **mast** comes in above 8 kt, the **comm buoy** above 4 kt (it floats up to 40 m above the ship), the **VLF wire** above 6 kt. Over those speeds Nicole refuses to send one out and tells you why; the antenna row says *too fast to raise*. Each antenna only reaches so far: the mast is 6 m, so HF and VHF need the ship at about 11 m or shallower; the buoy 40 m, so satellite works from about 55 m.
+Raise them on **Comms → Controls**. The **mast** comes in above 8 kt, the **comm buoy** above 6 kt (it floats up to 40 m above the ship), the **VLF wire** above 6 kt. Over those speeds Nicole refuses to send one out and tells you why; the antenna row says *too fast to raise*. Depth is measured at the keel. Each antenna only reaches so far: the mast stands 12 m above the keel, so at **periscope depth (10 m)** it clears the surface, and HF and VHF work down to about 17 m; the buoy floats up to 40 m above the ship, so satellite works from about 55 m.
 
 ### Staying in touch when deep
 - **Float the comm buoy**, **put a WSKR up as a relay**, or **put the Tern up as a relay** (both within 10 nm).

@@ -10,7 +10,7 @@ const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];   // the chart is about 
 
 // stage: the canvas sits inside the scaled 1920x1080 bridge stage. Sizes then come from layout (not the scaled
 // rectangle), and `units` makes text and markers bigger so they read at the stage's smaller on-screen size.
-export function createND(wrap, { onPick, stage = false, units = 1, contours = false, rings = true, craft = null, trackUp = false, focus = null, bigWskr = false, onWskr = null, res = 1 } = {}) {   // res: canvas resolution factor (below 1 = chunky pixels, the quarters screen)   // focus: () => a point to centre on (the ship keeps its place and, with trackUp, its heading is still up); bigWskr: WSKR diamonds carry their code; onWskr(q): a tap on a WSKR   // trackUp: the ship's heading is up (the map turns); contours stay north-up, so use it without them   // craft: () => { lat, lon, heading } centres the map on a craft (Remora, a WSKR) instead of the ship
+export function createND(wrap, { onPick, stage = false, units = 1, contours = false, rings = true, craft = null, trackUp = false, focus = null, bigWskr = false, onWskr = null, res = 1, bare = false } = {}) {   // bare: only the sea floor contours and our own ship (the quarters screen, owner 2026-11-29)   // res: canvas resolution factor (below 1 = chunky pixels, the quarters screen)   // focus: () => a point to centre on (the ship keeps its place and, with trackUp, its heading is still up); bigWskr: WSKR diamonds carry their code; onWskr(q): a tap on a WSKR   // trackUp: the ship's heading is up (the map turns); contours stay north-up, so use it without them   // craft: () => { lat, lon, heading } centres the map on a craft (Remora, a WSKR) instead of the ship
   const canvas = document.createElement('canvas');
   wrap.prepend(canvas);
   const ctx = canvas.getContext('2d');
@@ -128,6 +128,11 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     const hd = (c.heading * Math.PI) / 180;
     if (contours) { if (trackUp) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(-hd); ctx.translate(-cx, -cy); } drawSeafloor(w, h, R); if (trackUp) ctx.restore(); if (!rings) drawScale(w, h, R); }
     const shipPt = (() => { const t = turn(toward(c, s)), sc = R / nd.range; return { x: cx + t.dx * sc, y: cy - t.dy * sc }; })();   // where Aqua Nova is on this chart
+    if (bare) {   // the ship's mark and nothing else
+      ctx.save(); ctx.translate(shipPt.x, shipPt.y); ctx.rotate(((trackUp ? 0 : s.heading) * Math.PI) / 180); ctx.fillStyle = '#3ddc84'; ctx.strokeStyle = '#04101f'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(11, 14); ctx.lineTo(0, 8); ctx.lineTo(-11, 14); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      return;
+    }
     if (rings) {
     // range rings at a quarter, half or the whole range setting, at most six, carried out to the corners of the screen (contacts are drawn that far too)
     const far = Math.hypot(w / 2, h / 2), farNm = (far / R) * nd.range;

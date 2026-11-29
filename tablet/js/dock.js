@@ -6,19 +6,31 @@ import { liveNav } from './persist.js';
 import { sfx } from './audio.js';
 
 let busy = false;
-// One message for the whole sequence (owner, 2026-11-27: not a line per step). Marcus says it as it starts; the sounds play at their steps
-// (sfx.js: clamps, shore power), and the ship docks or undocks when the last step is done.
-const sequence = (text, sounds, done) => {
-  busy = true; say('helm', text);
-  let t = 0; for (const [at, snd] of sounds) { setTimeout(() => sfx(snd), at); t = Math.max(t, at); }
+// No crew dialogue during the sequence (owner, 2026-11-29): the steps show as short ship notices on the bridge's overhead panel, with
+// their sounds (sfx.js: clamps, shore power); when it is done ARIA says where we are. onChange may return a line to add to hers.
+const notice = (text) => document.dispatchEvent(new CustomEvent('notice', { detail: { text } }));
+const sequence = (steps, done) => {
+  busy = true; let t = 0;
+  for (const [at, snd, note] of steps) { setTimeout(() => { if (snd) sfx(snd); if (note) notice(note); }, at); t = Math.max(t, at); }
   setTimeout(() => { busy = false; done(); }, t + 1500);
 };
+const placeName = () => { const s = sim.s, p = s.at && s.at.type === 'dock' ? s.at : sim.dockPoi(); return (p && p.name) || 'the berth'; };
 
-/** onChange runs after the ship docks or undocks (the Helm resets its throttle lever there). */
+/** onChange runs after the ship docks or undocks (the Helm resets its throttle lever there); a text it returns is added to ARIA's line. */
 export function toggleDock(onChange = () => {}) {
   const s = sim.s;
   if (busy) return;
-  if (s.docked) return sequence('Undocking, Captain: disconnecting shore power and releasing the clamps.', [[200, 'shorePower'], [1500, 'clampRelease']], () => { s.docked = false; liveNav(); onChange(); });
+  if (s.docked) {
+    const where = placeName();
+    return sequence([[100, null, 'UNDOCKING'], [200, 'shorePower', 'SHORE POWER DISCONNECTED'], [1500, 'clampRelease', 'CLAMPS RELEASED'], [2600, null, 'CLEAR OF THE BERTH']], () => {
+      s.docked = false; liveNav(); sim.emit('undocked', { where }); const more = onChange();
+      say('aria', `We are clear of ${where}, {captain}. Lines are in and everyone is aboard.${typeof more === 'string' ? ' ' + more : ''}`);
+    });
+  }
   if (!sim.canDock()) { say('helm', s.at && s.at.type === 'dock' ? 'Slow to 1.5 knots and come to the surface to dock, Captain.' : 'We need to be at a dock first, Captain.', 'error'); return; }
-  sequence('Docking, Captain: bringing her alongside, latching the clamps and connecting shore power. The ship will charge at the berth.', [[200, 'dockBump'], [1200, 'dockClamps'], [4000, 'shorePower']], () => { s.docked = true; s.throttle = 0; s.speed = 0; liveNav(); onChange(); });
+  const where = placeName();
+  sequence([[100, null, 'DOCKING'], [200, 'dockBump', 'ALONGSIDE'], [1200, 'dockClamps', 'CLAMPS LATCHED'], [4000, 'shorePower', 'SHORE POWER CONNECTED']], () => {
+    s.docked = true; s.throttle = 0; s.speed = 0; liveNav(); const more = onChange();
+    say('aria', `We are docked at ${where}, {captain}. Shore power is on and she is charging. I will start the resupply, and the away team is going ashore.${typeof more === 'string' ? ' ' + more : ''}`);
+  });
 }

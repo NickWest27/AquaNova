@@ -6,8 +6,8 @@ import { viewProbe } from './util.js';
 import { gameState } from './persist.js';
 import { chirp, ping, actionTick } from './audio.js';
 
-const CREW_ID = { helm: 'helm', aria: 'executiveOfficer', sensors: 'sensors', engineering: 'engineering', comms: 'communications', science: 'science' };
-const FALLBACK = { helm: ['Helm', 'Helm officer'], aria: ['ARIA', 'Executive officer'], sensors: ['Sensors', 'Sensors officer'], engineering: ['Engineering', 'Engineer'], comms: ['Comms', 'Communications'], science: ['Science', 'Science officer'] };
+const CREW_ID = { helm: 'helm', aria: 'executiveOfficer', sensors: 'sensors', engineering: 'engineering', comms: 'communications', science: 'science', security: 'security' };   // security: Lt. Washington (his lines were not kept for the dialogue before 2026-11-29)
+const FALLBACK = { helm: ['Helm', 'Helm officer'], aria: ['ARIA', 'Executive officer'], sensors: ['Sensors', 'Sensors officer'], engineering: ['Engineering', 'Engineer'], comms: ['Comms', 'Communications'], science: ['Science', 'Science officer'], security: ['Security', 'Head of security'] };
 export const stats = { chirps: 0, shown: 0 };
 let lastChirp = -1e9, lastPing = -1e9;
 
@@ -50,7 +50,7 @@ const who = (role) => {
 export const hush = { fn: () => false };
 const BRIDGE_CREW = new Set(['executiveOfficer', 'helm', 'sensors', 'communications']);
 const inPerson = (id) => !!(viewProbe.bridge && viewProbe.bridge() && BRIDGE_CREW.has(id));
-const DEPT = { helm: 'The helm', sensors: 'Sensors', engineering: 'Engineering', comms: 'Comms', science: 'The lab' };
+const DEPT = { helm: 'The helm', sensors: 'Sensors', engineering: 'Engineering', comms: 'Comms', science: 'The lab', security: 'Security' };
 export function say(role, text, kind = '', opts = {}) {
   if (hush.fn()) return;
   // someone the Captain has not met yet (they join the communicator when he visits their room): ARIA passes the message on

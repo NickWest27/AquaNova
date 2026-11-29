@@ -40,6 +40,20 @@ const STATIONS = {
   manual: { title: "Captain's Manual", icon: 'log', hidden: true },   // the book on the bridge desk
 };
 const FILES = { sys: 'systems' };
+// The first time a station opens, the crew member who runs it says what it is for (owner, 2026-11-29: the Sea Trials step 'check the
+// engineering computer' was done the moment it opened, and nobody said what the console does).
+const STATION_INTRO = {
+  eng: ['engineering', "This is the engineering computer, Captain, and she is my pride and joy. The fusion drive and the battery are at the top. The systems list shows the health of everything aboard; a damaged system gets a repair team from here. The valves, the bulkheads, fire suppression and the air bank are all on it too. If something breaks, this is where we fix it."],
+  sys: ['engineering', 'Systems is the ship at a glance, Captain: power, air, the hull and every system. For repairs and valves, come down to the engineering computer.'],
+  helm: ['helm', 'The Helm, Captain. Left lever is speed, right lever is depth, the dial is the heading. The buttons do the quick jobs: surface, periscope depth, docking, super cruise and hugging the floor.'],
+  nav: ['helm', 'Navigation is the big chart, Captain. Tap a place to pick it, plot a course, and I steer it round the land.'],
+  sensors: ['sensors', 'Sensors, Captain: the sonar picture and the WSKRs. Contacts show on the scope; tap one to see what we know about it.'],
+  wskr: ['sensors', 'The WSKR page, Captain. Launch a drone, send it somewhere, and it listens and looks for us. Each card shows its range and charge.'],
+  comms: ['comms', 'Comms, Captain. Links shows which channels reach the surface, Controls raises the antennas and sends reports, Contacts is the radio, and Mail is our inbox.'],
+  lab: ['science', 'The lab, Captain. Samples come in from Remora, I analyse them on the benches, and research turns what we learn into new equipment.'],
+  remora: ['science', "Remora's controls, Captain: launch her, drive her on the tether, pick a tool and bring the samples home."],
+  bay: ['security', 'The bay console, Captain: the doors and every craft, the WSKR tubes, Remora and the Tern. Charging, and the speed limit while the doors are open, are here too.'],
+};
 const WHERE = { bridge: 'Bridge', quarters: 'Quarters', walkway: 'Walkway', walkway2: 'Walkway AN-1', science: 'Science Lab', medbay: 'Medbay', launchbay: 'Launch Bay', engineering: 'Engineering' };   // the back button returns to the room you came from
 const SYSTEM_TEXT = {
   communicator_tutorial: ['Communicator ready', 'Pin on. Tap the badge in the top-right corner to talk to your crew. ARIA, your executive officer, is waiting to hear from you.'],
@@ -131,7 +145,7 @@ async function togglePed() {
   root.replaceChildren(el('div', { class: 'ped-panel pda' },
     el('div', { class: 'pda-screen' },
       body),
-    el('img', { class: 'pda-frame', src: 'assets/pda-frame.webp', alt: '', draggable: 'false' })));
+    pdaFrame));   // one frame, decoded at start and reused: a new <img> each time showed the PED without its frame for a moment (owner, 2026-11-29)
   root.onclick = (e) => { if (e.target === root) closePed(); };   // tap outside the PDA
   root.hidden = false;
   try {
@@ -147,6 +161,9 @@ function closePed() {
 
 // ---------- Communicator: a voice channel, shown as a blurred overlay over the current screen ----------
 let comm = null;
+const pdaFrame = el('img', { class: 'pda-frame', src: 'assets/pda-frame.webp', alt: '', draggable: 'false', decoding: 'sync' }); try { pdaFrame.decode().catch(() => {}); } catch (e) { /* older browsers decode on show */ }
+// a brief ship note on the bridge's overhead panel for a new or lost sonar contact (owner, 2026-11-29)
+const contactNote = (what, d) => viewProbe.bridge && viewProbe.bridge() && document.dispatchEvent(new CustomEvent('notice', { detail: { text: d && d.brg != null ? `${what} ${String(Math.round(((d.brg % 360) + 360) % 360)).padStart(3, '0')}°` : what } }));
 const BRIDGE_CREW = new Set(['executiveOfficer', 'helm', 'sensors', 'communications']);   // they sit (or stand, ARIA) on the bridge
 // When the communicator opens by itself (a crew member calls), it ignores taps for TAP_GUARD_MS, so one meant for what was underneath does not close it or pick a line.
 document.getElementById('comm-pop').addEventListener('click', (e) => { const t = +(e.currentTarget.dataset.opened || 0); if (Date.now() - t < TAP_GUARD_MS) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -180,7 +197,9 @@ async function openStation(name) {
   if (current) closeStation();
   const def = STATIONS[name]; if (!def) return;
   if (!isCommissioned(name)) { say('aria', excuse(name)); return; }   // ARIA explains: she sees what is and is not commissioned
+  const firstTime = gameState.getProperty('tutorial.opened_' + name) !== true;
   flag('opened_' + name);
+  if (firstTime && STATION_INTRO[name]) setTimeout(() => say(STATION_INTRO[name][0], STATION_INTRO[name][1], 'mission'), 700);   // whoever runs it says what it is for, once (owner, 2026-11-29)
   if (name === 'log') gameState.updateProperty('progress.read_welcome', true);
   const root = $('#station');
   const chips = el('div', { class: 'st-chips' });
@@ -376,7 +395,9 @@ let limitsWarned = false;   // the en-route limits reminder, once a session
 function syncLessonFlags() {
   if (!missions) return;
   const s = sim.s, ledge = (p) => p && p.name === 'Vineyard Ledge';
-  if (ledge(s.wpt) || (ledge(s.at) && objStatus('navLesson_plot'))) { flag('plotted_ledge'); }
+  // a destination at the ledge counts however it was made: the charted place, or a Lat/Long or bearing waypoint within half a mile (owner, 2026-11-29)
+  const LP = s.pois.find(ledge), dest = s.wpt || (s.fixes && s.fixes[s.fixes.length - 1]), atLedge = (p) => !!p && (ledge(p) || (LP && p.lat != null && toward(p, LP).nm < 0.5));
+  if (atLedge(dest) || (ledge(s.at) && objStatus('navLesson_plot'))) { flag('plotted_ledge'); }
   if (ledge(s.at) && objStatus('navLesson_arrive') === 'active') flag('arrived_ledge');
   if (s.wskrs && s.wskrs.length) flag('wskr_out');
   // Sea Trials: the commissioning trip to the Trials AO
@@ -447,8 +468,8 @@ async function boot() {
       // more of the library wired in (owner, 2026-11-27)
       else if (type === 'cruise-off') play('powerDown');
       else if (type === 'depth-cap') play('depthAlarm');
-      else if (type === 'sonar-contact' && sim.s.clock - (sfxAt.contact ?? -1e9) > 4) { sfxAt.contact = sim.s.clock; play('sonarContact', 0.7); }   // at most one blip every 4 game seconds
-      else if (type === 'sonar-lost' && sim.s.clock - (sfxAt.lost ?? -1e9) > 4) { sfxAt.lost = sim.s.clock; play('sonarLost', 0.6); }
+      else if (type === 'sonar-contact' && sim.s.clock - (sfxAt.contact ?? -1e9) > 4) { sfxAt.contact = sim.s.clock; play('sonarContact', 0.7); contactNote('NEW CONTACT', data); }   // at most one blip (and note) every 4 game seconds
+      else if (type === 'sonar-lost' && sim.s.clock - (sfxAt.lost ?? -1e9) > 4) { sfxAt.lost = sim.s.clock; play('sonarLost', 0.6); contactNote('CONTACT LOST', data); }
       else if (type === 'bay-launched') play(data && data.craft === 'wskr' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // a WSKR leaves its tube; the Tern or Remora clears the bay
     });
     // diving and surfacing, and the hull at depth
@@ -552,7 +573,7 @@ async function boot() {
       else if (type === 'wskr-dead') say('sensors', `${wskrName(data)} has lost power and is adrift, Captain. Bring the ship alongside to recover it.`, 'mission');
       else if (type === 'shuttle-search-done') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. Search pattern finished. Holding position and waiting for orders.`, 'mission');
       else if (type === 'wskr-search-done') say('sensors', `${wskrName(data)} has finished its search pattern and is rejoining the formation.`);
-      else if (type === 'bay-launched') say(data.craft === 'shuttle' ? 'security' : data.craft === 'rov' ? 'science' : 'sensors', data.craft === 'shuttle' ? `${SHUTTLE_NAME} is away, Captain.` : data.craft === 'rov' ? 'Remora is away. The bay doors stay open for her tether until she is back aboard, Captain.' : `${wskrName(data)} is away.`, '', { action: true });
+      else if (type === 'bay-launched') say(data.craft === 'shuttle' ? 'security' : data.craft === 'rov' ? 'science' : 'sensors', data.craft === 'shuttle' ? `${SHUTTLE_NAME} is away, Captain.` : data.craft === 'rov' ? 'Remora is away. The bay doors stay open for her tether until she is back aboard, Captain.' : `${wskrName(data)} away, good telemetry!`, '', { action: true, notice: `${wskrName(data).toUpperCase()} AWAY` });
       else if (type === 'speed-cap') say('helm', `Captain, the outer bay doors are open. I am holding us at ${data.kt} knots to protect the ship and the doors. Tell me to override the limit, or use Systems, if you want more.`, 'mission');
       else if (type === 'speed-override') say('helm', 'Limit overridden, Captain. Speed is yours until the doors close. Watch the bay.');
       else if (type === 'bay-warn') say('engineering', `Captain, the bay doors are open and she is taking a beating at ${Math.round(data.kt)} knots. Come below ${BAY_SAFE_KT}, if ya please.`, 'mission');
@@ -575,7 +596,12 @@ async function boot() {
       else if (type === 'wskr-trail-lost') say('sensors', `${wskrName(data)} has lost the contact, Captain, and is back in formation.`);
       else if (type === 'wskr-relaunch-wait') say('sensors', `${wskrName(data)} is charged and ready to go back out, Captain. Slow below ${BAY_SAFE_KT} knots and the bay will launch it.`);
       else if (type === 'wskr-launchall-stop') say('sensors', data.why === 'charge' ? 'The rest of the WSKRs are still charging, Captain. I have stopped the launch.' : 'I have stopped the WSKR launch, Captain. The bay cannot send the next one.');
-      else if (type === 'wskr-recovered') say('sensors', `${wskrName(data)} is back in the launch bay.`);
+      else if (type === 'undocked' && !gameState.getProperty('progress.sonarIntro')) setTimeout(() => {   // the sonar was off at the pier: Alex explains the modes once we are under way (owner, 2026-11-29)
+        if (sim.s.sonar || sim.s.docked) return;
+        gameState.updateProperty('progress.sonarIntro', true);
+        say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it. Passive: we only listen, hear ships a good way off and give nothing away. That is how I would run her. Active: we ping, hear much further and sharper, but everyone out there hears us, and poachers run. Off: we are deaf past a mile. Say the word, or tap Sonar on the SNR page.', 'mission', { valid: () => !sim.s.sonar });
+      }, 30000);   // after ARIA's 'clear of the berth' and the first orders have settled
+      else if (type === 'wskr-recovered') say('sensors', `${wskrName(data)} is recovered, Captain. Chief Doyle is looking it over.`, '', { action: true, notice: `${wskrName(data).toUpperCase()} RECOVERED` });   // owner, 2026-11-29
       else if (type === 'bump') {
         const k = data.kind;
         if (k === 'edge') say('helm', 'That is the limit of our Area of Operations, Captain. We are not cleared to go further. All stop.', 'error');

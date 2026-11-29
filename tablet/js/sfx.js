@@ -25,6 +25,7 @@ export const SFX_LIST = {
   dockClamps: 'Docking clamps latching: four heavy metallic clamps, one after another, ringing',
   clampRelease: 'Docking clamps releasing: hydraulic hiss and four lighter clunks',
   shorePower: 'Shore power connector: a heavy clunk and the supply humming up',
+  mastStop: 'Mast or wire stops: a hydraulic clunk and a short hiss',
   hatchOpen: 'Launch bay hatch opening: clamps release, hydraulic hiss, a heavy grind, a boom as it stops',
   hatchClose: 'Launch bay hatch closing: the grind, a deep boom, clamps locking',
   airlockFlood: 'Airlock flooding: rising rumble and gurgle',
@@ -57,6 +58,7 @@ export const SFX_LIST = {
   ventilation: 'LOOP Ventilation: soft room air',
   engineRoom: 'LOOP Engine room: the fusion plant hum, pumps thumping, hiss',
   bayFlood: 'LOOP Launch bay flooding: water pouring in, gurgling, the hull taking the weight (the game holds it for most of the cycle)',
+  mastMotor: 'LOOP Mast, buoy or wire moving: a hydraulic ram whining and the winch ticking',
   bayPump: 'LOOP Launch bay pumping out: pumps thumping, water draining, air hissing in',
   radioStatic: 'LOOP Radio static with crackle',
   reactorHum: 'LOOP Reactor hum: deep pulsing drone',
@@ -205,6 +207,10 @@ const SHOTS = {
     hiss(k, t + 1.4, 0.5, 0.15, 'highpass', 2500, 0.7, 0.3, 0.05);
     return 2.2;
   },
+  mastStop(k, t) {   // owner, 2026-11-29: raising and lowering the masts and wire needed a sound
+    thud(k, t, 160, 70, 0.3, 0.35); hiss(k, t + 0.05, 0.35, 0.12, 'highpass', 2200, 0.7, 0.2, 0.02);
+    return 0.6;
+  },
   shorePower(k, t) {
     thud(k, t, 180, 70, 0.4, 0.8); hiss(k, t, 0.04, 0.35, 'bandpass', 2800, 2, 0.2, 0.001);
     const h = tone(k, 'sawtooth', 50, t + 0.2, 1.4, 0.07, 0.2, 0.5, 0.4); h.frequency.linearRampToValueAtTime(60, t + 1.6);
@@ -317,6 +323,16 @@ const LOOPS = {
     let t = ctx.currentTime + 0.2, live = true;
     const glug = () => { if (!live) return; while (t < (k.offline ? 8 : ctx.currentTime + 2)) { const f = 150 + Math.random() * 250, o = tone(k, 'sine', f, t, 0.08, 0.07, 0.5); o.frequency.exponentialRampToValueAtTime(f * 2.4, t + 0.08); if (Math.random() < 0.12) thud(k, t, 70, 40, 0.6, 0.15); t += 0.09 + Math.random() * 0.25; } if (!k.offline) setTimeout(glug, 1000); };   // gurgles, now and then the hull taking the weight
     glug();
+    return () => { live = false; for (const x of src) x.stop(); };
+  },
+  mastMotor(k) {   // a hydraulic ram and the winch, for as long as an antenna moves (commsModel.js)
+    const ctx = k.ctx, src = [];
+    const m = k.osc('sawtooth', 92), ml = k.filter('lowpass', 520, 1.4), mg = k.gain(0.07); m.connect(ml); ml.connect(mg); k.send(mg, 0.05); m.start(); src.push(m);
+    const w = k.osc('triangle', 610), wg = k.gain(0.02), lfo = k.osc('sine', 5), ld = k.gain(14); lfo.connect(ld); ld.connect(w.frequency); w.connect(wg); k.send(wg, 0.05); w.start(); lfo.start(); src.push(w, lfo);
+    const n = k.noise(), hp = k.filter('bandpass', 1800, 1), ng = k.gain(0.025); n.connect(hp); hp.connect(ng); k.send(ng, 0.05); n.start(); src.push(n);
+    let t = ctx.currentTime + 0.1, live = true;
+    const tick = () => { if (!live) return; while (t < (k.offline ? 8 : ctx.currentTime + 2)) { thud(k, t, 900, 600, 0.05, 0.03); t += 0.18; } if (!k.offline) setTimeout(tick, 1000); };   // the winch pawl
+    tick();
     return () => { live = false; for (const x of src) x.stop(); };
   },
   bayPump(k) {   // the pumps clearing the bay and air hissing back in

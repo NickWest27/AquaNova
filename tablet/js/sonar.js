@@ -12,6 +12,7 @@ import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';   // tell: the reply to a tap; say: a report that comes later (it opens the dialogue)
 
+const sonarLastBrg = new Map();   // contact id -> its last bearing, for the 'contact lost' notice
 export const SWEEP_DPS = 10, SWEEP_PAUSE_S = 2, SCAN_S = 10, SCAN_NM = 6, LOST_S = 120;
 const SIZE_CLASS = ['small craft', 'small vessel', 'medium vessel', 'large vessel'];
 const SIZE_NOISE = ['Light, high-pitched outboard whine', 'Small diesel, single screw', 'Medium diesel, steady three-blade beat', 'Heavy slow-turning screws, deep throb'];
@@ -140,6 +141,7 @@ function step() {
     }
     if (ears.length) { const fix = ss.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1 } : triangulate(ears); insts.push({ p, ears, pos: fix }); }
   }
+  const lastBrg = sonarLastBrg;
   const before = new Set(Object.values(mem).flatMap((m) => [...m.keys()]));   // for the new-contact and contact-lost blips (app.js)
   for (const L of list) {
     if (!mem[L.id]) mem[L.id] = new Map();
@@ -154,8 +156,10 @@ function step() {
   for (const id of heard) if (!since.has(id)) since.set(id, now);
   for (const id of Object.keys(mem)) if (!list.some((x) => String(x.id) === id)) delete mem[id];   // a WSKR that is gone
   const after = new Set(Object.values(mem).flatMap((m) => [...m.keys()]));
-  for (const id of after) if (!before.has(id)) sim.emit('sonar-contact', { id });
-  for (const id of before) if (!after.has(id)) sim.emit('sonar-lost', { id });
+  const brgOf = (id) => { for (const m of Object.values(mem)) { const c = m.get(id); if (c && c.brg != null) return c.brg; } return lastBrg.get(id); };
+  for (const id of after) if (!before.has(id)) sim.emit('sonar-contact', { id, brg: brgOf(id) });
+  for (const id of before) if (!after.has(id)) sim.emit('sonar-lost', { id, brg: lastBrg.get(id) });
+  lastBrg.clear(); for (const m of Object.values(mem)) for (const [id, c] of m) if (c.brg != null) lastBrg.set(id, c.brg);   // a lost contact's last bearing
   const cur = list.find((x) => x.id === st.src);
   if (!cur || !cur.ok) { if (!cur) st.src = 'ship'; if (st.sweep) st.sweep = null; }
   if (st.sel && !contactsFor(st.src).some((c) => c.id === st.sel)) st.sel = null;

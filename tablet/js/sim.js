@@ -181,7 +181,10 @@ sim.routeTo = (p) => (seafloor.ready ? planRoute(sim.s, p, sim.shipPassable) : [
 // Plotting turns it into s.route, which is what the helm steers through: the fixes themselves, plus turn points (tp) added where the
 // straight line between two fixes crosses land or shoals. s.wpt is the destination: the last fix, set only while a course is plotted.
 // Taking manual control clears s.wpt but keeps the fixes, so plotting again returns to the route from wherever the ship is.
-sim.newFix = ({ lat, lon, depth = null, name = '' }) => { const n = ++sim.s.wpN; return { id: 'wp' + n, type: 'waypoint', text: 'Plotted position', name: name.trim() || 'WP' + n, lat, lon, depth }; };
+sim.newFix = ({ lat, lon, depth = null, name = '' }, taken = []) => {   // taken: fixes not yet in the Route (the route editor's working list)
+  const used = new Set([...sim.s.fixes, ...taken].map((f) => f && f.name)); let k = 1; while (used.has('WP' + k)) k++;   // the lowest free name: a reached waypoint's name is used again (owner, 2026-11-29)
+  const n = ++sim.s.wpN;   // ids stay unique
+  return { id: 'wp' + n, type: 'waypoint', text: 'Plotted position', name: name.trim() || 'WP' + k, lat, lon, depth }; };
 /** Steering points for s.fixes from the ship: { ok, route, snapped } or { ok: false, why: 'empty' | 'blocked', fix }. */
 sim.legsFor = (fixes, from = sim.s) => {
   if (!fixes.length) return { ok: false, why: 'empty' };
@@ -515,7 +518,7 @@ const stepOnce = (dt) => {
   if (s.docked) { s.throttle = 0; s.speed = 0; s.targetDepth = 0; s.wpt = null; }   // clamps hold the ship
   // heading
   let capDist = Infinity;
-  if (!s.wpt) { s.route = []; s._routeFor = null; }
+  if (!s.wpt) { s.route = []; s._routeFor = null; if (s.fixes.length && s.fixes.some((f) => f.type === 'waypoint' && toward(s, f).nm < 0.3)) s.fixes = s.fixes.filter((f) => !(f.type === 'waypoint' && toward(s, f).nm < 0.3)); }   // steering by hand: a waypoint we reach is done with
   else {
     if (s._routeFor !== s.wpt) { if (s.fixes[s.fixes.length - 1] !== s.wpt) s.fixes = [s.wpt]; if (!sim.plotRoute().ok) s.wpt = null; }   // the destination is always the last fix; after a load the steering points are rebuilt from the Route
     while (s.route.length > 1 && toward(s, s.route[0]).nm < 0.25) { const q = s.route.shift(); if (q.fix) s.fixes = s.fixes.filter((f) => f.id !== q.fix); }   // a fix we have passed leaves the Route
