@@ -44,7 +44,7 @@ def main():
             check(f"a tap at the edge of the figure (pose {pose}, mirrored {flip}) opens the line", page.is_visible("#comm-pop"))
             if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
             page.mouse.click(*pts["corner"]); page.wait_for_timeout(500)
-            check(f"a tap on the empty corner of the picture does not open the line (pose {pose})", not page.is_visible("#comm-pop"))
+            check(f"a tap on the empty corner of the picture does not open his line (it goes to what is behind; pose {pose})", not page.is_visible("#comm-pop") or "WASHINGTON" not in page.inner_text("#comm-pop").upper())
             if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
             page.evaluate("document.querySelector('#station .st-head .btn') && document.querySelector('#station .st-head .btn').click()"); page.wait_for_timeout(300)
             page.evaluate("window.__aq.scene('launchbay')"); page.wait_for_timeout(300)

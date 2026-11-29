@@ -150,10 +150,10 @@ let comm = null;
 const BRIDGE_CREW = new Set(['executiveOfficer', 'helm', 'sensors', 'communications']);   // they sit (or stand, ARIA) on the bridge
 // When the communicator opens by itself (a crew member calls), it ignores taps for TAP_GUARD_MS, so one meant for what was underneath does not close it or pick a line.
 document.getElementById('comm-pop').addEventListener('click', (e) => { const t = +(e.currentTarget.dataset.opened || 0); if (Date.now() - t < TAP_GUARD_MS) { e.stopPropagation(); e.preventDefault(); } }, true);
-async function toggleComm(who = null) {
+async function toggleComm(who = null, face = false) {   // face: the Captain tapped them in the same room, so no communicator is needed
   if (comm) { if (!who) return closeComm(); closeComm(); }   // opened on someone: start again on them
-  if (commsLocked()) return;
-  gameState.updateProperty('tutorial.communicator_opened', true); // "First Contact" step 3
+  if (commsLocked() && !face) return;
+  if (!face) gameState.updateProperty('tutorial.communicator_opened', true); // "First Contact" step 3 (talking face to face does not count)
   const root = $('#comm-pop'), body = el('div', { class: 'st-body' });
   root.replaceChildren(el('div', { class: 'comm-panel' },
     el('div', { class: 'comm-top' }, el('small', { class: 'comm-live', text: '● voice channel open' })),
@@ -162,9 +162,9 @@ async function toggleComm(who = null) {
   root.hidden = false;
   try {
     modules.crew ||= await import('./stations/crew.js');
-    comm = { api: modules.crew.mount(body, ctx, { who }) };
-    const inPerson = who && viewProbe.bridge() && BRIDGE_CREW.has(who);   // owner, 2026-11-29: the people beside him on the bridge do not use the communicator
-    if (inPerson) root.querySelector('.comm-live').textContent = '● on the bridge'; else sfx('radioSquelch', 0.7);
+    comm = { api: modules.crew.mount(body, ctx, { who, face: face && commsLocked() }) };   // before the pin: only the person in front of him
+    const inPerson = who && (face || viewProbe.bridge() && BRIDGE_CREW.has(who));   // owner, 2026-11-29: the people beside him on the bridge do not use the communicator
+    if (inPerson) root.querySelector('.comm-live').textContent = viewProbe.bridge() ? '● on the bridge' : '● in person'; else sfx('radioSquelch', 0.7);
   } catch (e) { console.error('Communicator failed', e); toast('Could not open the communicator', 'error'); root.hidden = true; }
 }
 function closeComm() {
@@ -231,8 +231,7 @@ function openScene(name) {
   }
   visit(name);   // the people who work here are now on the communicator
   roomSound(name);
-  if (name.startsWith('talk-') && commsLocked()) { const c = gameState.getProperty(`contacts.crew.${name.slice(5)}`); toast(`${(c && c.name) || 'They'} gives you a nod. Pick up your communicator in your quarters to talk with the crew.`); return; }   // a tap on someone before the pin: not silence
-  if (name.startsWith('talk-')) { const id = name.slice(5); if (gameState.getProperty(`contacts.crew.${id}`)) gameState.updateProperty(`contacts.crew.${id}.known`, true); return toggleComm(id); }   // a tap on a crew member in a room opens the line to them (meeting them in person makes them reachable)
+  if (name.startsWith('talk-')) { const id = name.slice(5); if (gameState.getProperty(`contacts.crew.${id}`)) gameState.updateProperty(`contacts.crew.${id}.known`, true); return toggleComm(id, true); }   // a tap on a crew member in a room: talk to them in person (no communicator needed; owner, 2026-11-29) (meeting them in person makes them reachable)
   if (['bridge', 'walkway', 'walkway2', 'science', 'medbay', 'launchbay', 'engineering'].includes(name)) setTimeout(() => document.dispatchEvent(new CustomEvent('location-enter', { detail: { location: name } })), 0);
   if (name === 'quarters') {
     closeStation(); scene.show('quarters');

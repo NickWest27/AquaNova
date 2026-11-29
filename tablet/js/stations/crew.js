@@ -403,7 +403,7 @@ export function mount(body, ctx, opts = {}) {
         nextLine(),
         ...cats().map((f) => (f.folder ? line(sub(f.label), () => { trail = [f.label]; page = 'lines'; render(); }, f.cls || '') : line(f.label, f.run, f.cls || ''))),
         lastLine(cur.id) && line('Say that again', sayAgain, 'back'),
-        line('Call another station', () => { page = 'crew'; render(); }, 'back'), line("That's all", () => ctx.closeComm(), 'back')];
+        !opts.face && line('Call another station', () => { page = 'crew'; render(); }, 'back'), line("That's all", () => ctx.closeComm(), 'back')];
     } else if (page === 'lines') {
       const f = openFolder();
       if (!f) { trail = []; page = 'cat'; return render(); }
@@ -426,7 +426,7 @@ export function mount(body, ctx, opts = {}) {
         withFace(el('div', { class: 'comm-reply' + (reply.stub ? ' stub' : '') }, el('small', { text: cur.name }), el('p', { text: reply.text }))),
         nextLine(),
         line(reply.said ? 'Something else' : `${first(cur)}, I need something`, () => { page = 'cat'; render(); }, 'back'),
-        line('Call another station', () => { page = 'crew'; render(); }, 'back'),
+        !opts.face && line('Call another station', () => { page = 'crew'; render(); }, 'back'),   // face to face before the pin: nobody else to call
         line("That's all", () => ctx.closeComm(), 'back')];
     }
     if (sceneOn()) {   // the retro dialogue screen: tap a choice, or tap the picture to end the call (app.js closes on a tap outside buttons and text)
