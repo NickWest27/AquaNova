@@ -25,6 +25,8 @@ def main():
         page.tap("#board-btn"); page.wait_for_timeout(1200)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn")
         page.evaluate("window.__aq.toggleQuarters()"); page.wait_for_timeout(500)
+        for room in ("engineering", "launchbay"):   # the crew standing in these rooms (their sprites)
+            page.evaluate(f"window.__aq.scene('{room}')"); page.wait_for_timeout(500)
         for st in ("nav", "helm", "sys", "comms", "log", "manual"):
             page.evaluate(f"window.__aq.open('{st}')"); page.wait_for_timeout(500); page.tap("#station .st-head .btn")
         page.evaluate("window.__aq.open('ped')"); page.wait_for_timeout(500); page.evaluate("document.querySelector(\'#ped-pop\').click()")

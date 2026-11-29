@@ -29,7 +29,7 @@ export function takeHeld(id) { prune(); const l = held.get(id) || []; held.delet
 export function clearHeld() { held.clear(); emitChange(); }
 // The crew member whose communicator page is open right now: what they say meanwhile is read as it arrives.
 let openCrew = null;
-export const setOpenCrew = (id) => { openCrew = id; };
+export const setOpenCrew = (id) => { if (id === openCrew) return; openCrew = id; document.dispatchEvent(new CustomEvent('crew-talk', { detail: { id } })); };   // a crew member standing in the room turns to talk (scene.js)
 
 // The conversation with each crew member: what they said (including running notes such as the undocking sequence) and what the Captain said.
 // Kept in memory for the session; the communicator shows it as a transcript and updates it live.

@@ -1,7 +1,7 @@
 // Bridge and quarters scenes on the fixed 1920x1080 stage. Updates only touch text nodes that changed.
 import { sim, toward, gameDateText } from './sim.js';
 import { el } from './util.js';
-import { artImg } from './art.js';
+import { artImg, getQuality } from './art.js';
 import * as E from './engineering.js';
 import { createBridgeConsole } from './bridge.js';
 import { createQuartersScreen } from './quartersScreen.js';
@@ -112,7 +112,7 @@ export function createScene(stage, { onOpen }) {
   const flat = (cx, cy, w, h, rot, squash) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => {
     const a = rot * Math.PI / 180; return [cx + x * Math.cos(a) - y * Math.sin(a), cy + (x * Math.sin(a) + y * Math.cos(a)) * squash];
   });
-  const pinArt = el('div', { class: 'item-pin' }, el('img', { src: 'assets/comm-pin.webp', alt: '', draggable: 'false' }));
+  const pinArt = el('div', { class: 'item-pin' }, el('img', { src: 'assets/comm-pin-v2.webp', alt: '', draggable: 'false' }));
   const pedArt = el('div', { class: 'item-ped' }, el('i'), el('img', { src: 'assets/pda-frame.webp', alt: '', draggable: 'false' }));
   const pinVis = slanted('item', pinArt, 66, 100, flat(1466, 926, 66, 100, -10, 0.34));   // in the wedge of desk top left of the laptop (checked in a stage-size screenshot)
   const pedVis = slanted('item', pedArt, 120, 213, flat(470, 1068, 120, 213, 62, 0.37));   // on the blanket, clear of the mattress edge
@@ -197,6 +197,27 @@ export function createScene(stage, { onOpen }) {
     hs('◂ WALKWAY', 425, 460, 145, 320, () => onOpen('walkway2'), 'mid'),                  // the door right of the fire extinguisher
     hs('INNER AIRLOCK', 730, 490, 470, 350, () => onOpen('bay-airlock'), 'mid', 'locked'), // not built yet
     hs('REMORA', 1275, 640, 645, 375, () => onOpen('remora'), 'mid'));                     // the craft on the racks
+  // Crew in their rooms (owner, 2026-11-29: so Engineering and the launch bay are not deserted). Sprites from tools/sprite_art.py: [w, h, feet x]
+  // per pose, all at one scale. A crew member stands on the floor and changes pose now and then; a tap on them opens the line to them.
+  const SPRITES = { engineering: [[217, 504, 126], [184, 505, 97], [285, 509, 129], [190, 505, 107], [177, 507, 94], [286, 499, 130]],
+    security: [[196, 504, 97], [213, 502, 115], [282, 502, 117], [203, 502, 115], [176, 502, 90], [258, 496, 131]] };
+  function crewSprite(id, label, feetX, feetY, height) {
+    const frames = SPRITES[id], k = height / frames[0][1], img = el('img', { class: 'crew-sprite-img', alt: '', draggable: 'false' });
+    const box = el('button', { class: 'crew-sprite', 'aria-label': label, onclick: () => onOpen(`talk-${id}`) }, img, el('span', { class: 'tag top', text: label }));
+    let n = 0;
+    const show = (i) => {
+      n = i; const [w, h, fx] = frames[i], q = getQuality();
+      img.src = `retro/assets/crew/sprites/${id}_${i}.${q === 'retro' ? 'png' : 'webp'}`; img.classList.toggle('px', q === 'retro');
+      Object.assign(box.style, { left: `${Math.round(feetX - fx * k)}px`, top: `${Math.round(feetY - h * k)}px`, width: `${Math.round(w * k)}px`, height: `${Math.round(h * k)}px` });
+    };
+    const IDLE = [0, 1, 3, 4, 0, 1];   // mostly standing about; the hands-out and pointing poses are for talking
+    const next = () => { if (!talking && !box.closest('.scene[hidden]')) { box.classList.add('fade'); setTimeout(() => { show(IDLE[Math.floor(Math.random() * IDLE.length)]); box.classList.remove('fade'); }, 250); } setTimeout(next, 18000 + Math.random() * 22000); };
+    show(0); setTimeout(next, 15000); window.addEventListener('art-change', () => show(n));
+    let talking = false;
+    box.talk = (on) => { if (on === talking) return; talking = on; show(on ? (Math.random() < 0.5 ? 2 : 5) : 0); };
+    return box;
+  }
+  const doyle = crewSprite('engineering', 'CHIEF DOYLE', 1150, 1082, 470), washington = crewSprite('security', 'LT. WASHINGTON', 1265, 1078, 500);
   // engineering (the owner's picture, 1024x765; art px x 1.875 across, x 1.88 down): the console and the power cores open Systems,
   // the octagonal hatch goes back to walkway AN-1, the workbench is locked for now
   const eng = el('div', { class: 'scene engineering', hidden: true });
@@ -214,6 +235,8 @@ export function createScene(stage, { onOpen }) {
     hs('POWER CORES', 1022, 301, 553, 420, () => onOpen('eng'), 'mid'),
     hs('WORKBENCH', 1031, 725, 581, 273, () => onOpen('eng-bench'), 'mid', 'locked'),
     hs('◂ WALKWAY', 553, 480, 253, 320, () => onOpen('walkway2'), 'mid'));
+  eng.append(doyle); bay.append(washington);
+  document.addEventListener('crew-talk', (e) => { doyle.talk(e.detail.id === 'engineering'); washington.talk(e.detail.id === 'security'); });   // in front of the room's tap areas: a tap on them talks to them
   stage.append(bridge, quarters, walkway, walkway2, science, medbay, bay, eng);
   // Labels are hidden for immersion. Press and hold anywhere on the scene to show them (they stay a moment after release).
   { let t = null, off = null, shown = 0;

@@ -374,9 +374,9 @@ body.show-labels .hs, body.show-labels .door { border-color: rgba(100,255,218,0.
 
 
 /* ---------- Communicator pin (always on screen once picked up) ---------- */
-.pin { position: absolute; z-index: 30; top: 0.4rem; right: 0.7rem; width: 3.3rem; height: 4.95rem; border-radius: 0; padding: 0; border: 0; background: none; overflow: visible; clip-path: polygon(49.5% 8%, 90% 34.5%, 80% 40%, 80% 67%, 69% 79%, 53% 82.5%, 49.5% 79%, 17% 82%, 14% 75%, 10% 40%, 9% 34.5%); transition: transform 0.08s ease; }
+.pin { position: absolute; z-index: 30; top: 0.4rem; right: 0.7rem; width: 3.6rem; height: 4.4rem; border-radius: 0; padding: 0; border: 0; background: none; overflow: visible; transition: transform 0.08s ease; }   /* the squid pin (owner, 2026-11-29), cut out on transparency */
 .pin:active { transform: scale(0.93); } .pin { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
-.pin img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.pin img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6)); }
 
 @keyframes pinring { 0%, 100% { box-shadow: 0 0 14px rgba(230,200,70,0.55); } 50% { box-shadow: 0 0 34px rgba(255,235,120,1); } }
 .st-head { padding-right: 5.6rem; }
@@ -645,7 +645,7 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .sg-note .btn { align-self: flex-end; margin-top: auto; }
 .door.glow { border-color: var(--amber); animation: pulse 1.2s ease-in-out infinite; }
 .item { pointer-events: none; }
-.item-pin img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: screen; -webkit-mask-image: radial-gradient(ellipse at center, #000 55%, transparent 80%); mask-image: radial-gradient(ellipse at center, #000 55%, transparent 80%); filter: brightness(1.15); }
+.item-pin img { width: 100%; height: 100%; object-fit: contain; filter: brightness(1.1); }
 .item-ped { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.6)) brightness(1.25); }
 .item-ped i { position: absolute; left: 4%; right: 4%; top: 2.5%; bottom: 2.5%; background: linear-gradient(160deg, #1d7a96, #0a2c3c 75%); box-shadow: inset 0 0 18px rgba(100,255,218,0.7), 0 0 26px rgba(100,255,218,0.45); border-radius: 4px; }
 .item-ped img { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -1137,3 +1137,11 @@ body.on-bridge .dock-status { background: rgba(3,14,24,.82); border-radius: 0 0 
 .bk-bar { flex: none; display: flex; justify-content: center; gap: 0.8rem; }
 .bk-turn { min-height: 2.9rem; min-width: 9rem; padding: 0 1.1rem; border-radius: 0.5rem; border: 2px solid #C98E68; background: #5E2A19; color: #FFFDF5; font-family: Georgia, serif; font-size: 1.05rem; }
 .bk-turn:disabled { opacity: 0.35; }
+
+/* Crew standing in their rooms (scene.js crewSprite): Doyle in Engineering, Washington in the launch bay */
+.crew-sprite { position: absolute; padding: 0; border: none; background: transparent; z-index: 2; transition: opacity 0.25s; }
+.crew-sprite.fade { opacity: 0; }
+.crew-sprite-img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 6px rgba(0,0,0,0.45)); pointer-events: none; }
+.crew-sprite-img.px { image-rendering: pixelated; }
+.crew-sprite .tag { position: absolute; left: 50%; top: -60px; transform: translateX(-50%); white-space: nowrap; padding: 6px 22px; border-radius: 999px; border: 3px solid var(--cyan); background: rgba(4,16,31,0.82); color: var(--cyan); font: 800 30px/1.2 var(--font); letter-spacing: 0.12em; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+body.show-labels .crew-sprite .tag { opacity: 1; }

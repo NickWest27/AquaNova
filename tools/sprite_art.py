@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Crew sprites in their rooms (owner, 2026-11-29): Chief Doyle in Engineering, Lt. Washington in the launch bay.
+Source sheets art_src/crew/<id>_sprites.png: 5 x 2 poses on transparency. Frames used: the standing poses (top row) plus pointing (bottom right).
+Each frame is cropped to its figure; all keep one scale so the figure does not change size between poses.
+Writes tablet/retro/assets/crew/sprites/<id>_<n>.webp (smooth) and <id>_<n>.png (palette copy at the rooms' retro scale, 1/6),
+and prints the sizes for scene.js (SPRITES).   python3 tools/sprite_art.py"""
+import os, sys, json
+from PIL import Image
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC, OUT = os.path.join(ROOT, 'art_src', 'crew'), os.path.join(ROOT, 'tablet', 'retro', 'assets', 'crew', 'sprites')
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+from crew_art import snap
+FRAMES = [0, 1, 2, 3, 4, 9]   # row-major on the 5 x 2 sheet
+
+def repatch(fr):
+    """The sheets still have the old blue arrow badge on the sleeve: find it (the light-blue blob in the upper third) and stitch the new patch over it."""
+    import numpy as np
+    from PIL import ImageDraw
+    a = np.array(fr).astype(int); h = a.shape[0]
+    m = (a[..., 2] > 170) & (a[..., 0] < 140) & (a[..., 2] - a[..., 0] > 70) & (a[..., 3] > 0); m[h // 3:] = False
+    ys, xs = np.nonzero(m)
+    if len(xs) < 20: return fr
+    cx, cy = int(np.median(xs)), int(np.median(ys))
+    near = (abs(xs - cx) < 18) & (abs(ys - cy) < 18); xs, ys = xs[near], ys[near]
+    x0, x1, y0, y1 = xs.min() - 2, xs.max() + 3, ys.min() - 2, ys.max() + 3
+    w, hh = x1 - x0, y1 - y0
+    p = Image.open(os.path.join(SRC, 'uniform_patch.png')).convert('RGBA'); P = p.size[0]
+    mk = Image.new('L', p.size, 0); ImageDraw.Draw(mk).ellipse((P * 0.03, P * 0.03, P * 0.97, P * 0.97), fill=255); p.putalpha(mk)
+    small = Image.new('RGBA', (w, hh), (0, 0, 0, 0)); ImageDraw.Draw(small).ellipse((0, 0, w - 1, hh - 1), fill=(11, 15, 26, 255))
+    inner = p.resize((max(2, w - 2), max(2, hh - 2)), Image.LANCZOS)
+    q = inner.convert('RGB').quantize(colors=5, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB'); q.putalpha(inner.getchannel('A').point(lambda v: 255 if v > 110 else 0))
+    small.alpha_composite(q, (1, 1)); out = fr.copy(); out.alpha_composite(small, (int(x0), int(y0))); return out
+
+def main():
+    os.makedirs(OUT, exist_ok=True); info = {}
+    for cid in ('engineering', 'security'):
+        sheet = Image.open(os.path.join(SRC, f'{cid}_sprites.png')).convert('RGBA'); fh = sheet.height // 2
+        import numpy as np
+        figs = []   # each row split at the empty columns between figures (a hand can reach past the sheet's grid lines)
+        for r in range(2):
+            band = np.array(sheet.crop((0, r * fh, sheet.width, (r + 1) * fh)).getchannel('A')) > 60
+            cols = band.sum(0) > 2; runs, x = [], 0
+            while x < len(cols):
+                if cols[x]:
+                    x0 = x
+                    while x < len(cols) and cols[x]: x += 1
+                    runs.append([x0, x])
+                x += 1
+            merged = []   # join slivers (a dropped pixel) to their neighbour
+            for a0, a1 in runs:
+                if merged and (a0 - merged[-1][1] < 12 or a1 - a0 < 25): merged[-1][1] = a1
+                else: merged.append([a0, a1])
+            figs += [(x0, r * fh, x1, (r + 1) * fh) for x0, x1 in merged]
+        assert len(figs) == 10, (cid, len(figs), figs)
+        out = []
+        for n, f in enumerate(FRAMES):
+            fr = sheet.crop(figs[f])
+            a = fr.getchannel('A').point(lambda v: 0 if v < 60 else 255); fr.putalpha(a)   # no soft fringe from the sheet's background removal
+            m = np.array(a) > 0; rows, cols = np.nonzero(m.sum(1) > 3)[0], np.nonzero(m.sum(0) > 3)[0]   # stray specks left by the sheet do not count
+            bb = (cols[0], rows[0], cols[-1] + 1, rows[-1] + 1); fr = fr.crop(bb); m = m[bb[1]:bb[3], bb[0]:bb[2]]
+            feet = np.nonzero(m[-40:].any(0))[0]; fx = int((feet[0] + feet[-1]) / 2)   # where the figure stands: the middle of the feet
+            fr = repatch(fr)
+            fr.save(os.path.join(OUT, f'{cid}_{n}.webp'), lossless=True)
+            small = fr.resize((max(1, round(fr.width / 6)), max(1, round(fr.height / 6))), Image.LANCZOS)
+            rgb = snap(small.convert('RGB')); rgb.putalpha(small.getchannel('A').point(lambda v: 0 if v < 128 else 255)); rgb.save(os.path.join(OUT, f'{cid}_{n}.png'))
+            out.append([fr.width, fr.height, fx])
+        info[cid] = out
+    print(json.dumps(info))
+
+if __name__ == '__main__':
+    main()
