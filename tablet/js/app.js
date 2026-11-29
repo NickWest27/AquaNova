@@ -163,7 +163,7 @@ function closePed() {
 let comm = null;
 const pdaFrame = el('img', { class: 'pda-frame', src: 'assets/pda-frame.webp', alt: '', draggable: 'false', decoding: 'sync' }); try { pdaFrame.decode().catch(() => {}); } catch (e) { /* older browsers decode on show */ }
 // a brief ship note on the bridge's overhead panel for a new or lost sonar contact (owner, 2026-11-29)
-const contactNote = (what, d) => viewProbe.bridge && viewProbe.bridge() && document.dispatchEvent(new CustomEvent('notice', { detail: { text: d && d.brg != null ? `${what} ${String(Math.round(((d.brg % 360) + 360) % 360)).padStart(3, '0')}°` : what } }));
+const contactNote = (what, d) => viewProbe.bridge && viewProbe.bridge() && document.dispatchEvent(new CustomEvent('notice', { detail: { text: what, sub: d && d.brg != null ? `BEARING ${String(Math.round(((d.brg % 360) + 360) % 360)).padStart(3, '0')}°` : 'BEARING UNKNOWN' } }));   // two lines: what, then the bearing (owner, 2026-11-29)
 const BRIDGE_CREW = new Set(['executiveOfficer', 'helm', 'sensors', 'communications']);   // they sit (or stand, ARIA) on the bridge
 // When the communicator opens by itself (a crew member calls), it ignores taps for TAP_GUARD_MS, so one meant for what was underneath does not close it or pick a line.
 document.getElementById('comm-pop').addEventListener('click', (e) => { const t = +(e.currentTarget.dataset.opened || 0); if (Date.now() - t < TAP_GUARD_MS) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -469,7 +469,7 @@ async function boot() {
       else if (type === 'cruise-off') play('powerDown');
       else if (type === 'depth-cap') play('depthAlarm');
       else if (type === 'sonar-contact' && sim.s.clock - (sfxAt.contact ?? -1e9) > 4) { sfxAt.contact = sim.s.clock; play('sonarContact', 0.7); contactNote('NEW CONTACT', data); }   // at most one blip (and note) every 4 game seconds
-      else if (type === 'sonar-lost' && sim.s.clock - (sfxAt.lost ?? -1e9) > 4) { sfxAt.lost = sim.s.clock; play('sonarLost', 0.6); contactNote('CONTACT LOST', data); }
+      else if (type === 'sonar-lost' && sim.s.clock - (sfxAt.lost ?? -1e9) > 4) { sfxAt.lost = sim.s.clock; play('sonarLost', 0.6); contactNote('CONTACT FADED', data); }
       else if (type === 'bay-launched') play(data && data.craft === 'wskr' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // a WSKR leaves its tube; the Tern or Remora clears the bay
     });
     // diving and surfacing, and the hull at depth

@@ -165,7 +165,7 @@ export const WSKR_CHART_NM = 3;
 /** Record what the ship and the WSKRs can see as charted (the fog of war lifts for good). */
 function chartSurroundings() {
   const s = sim.s; if (!seafloor.ready) return;
-  seafloor.mark('ship', s.lat, s.lon, sim.fineNm(s));
+  if (s.sonar) seafloor.mark('ship', s.lat, s.lon, sim.fineNm(s));   // the sea floor is mapped by the sonar family of sensors: off, nothing new is charted (owner, 2026-11-29)
   for (const w of s.wskrs) if (!w.dead) seafloor.mark('w' + w.n, w.lat, w.lon, WSKR_CHART_NM + (wskrPerk(w).chart || 0));
 }
 

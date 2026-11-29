@@ -50,8 +50,9 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   const nextNote = () => { note = noteQ.length ? { ...noteQ.shift(), at: Date.now() } : null; };
   document.addEventListener('notice', (e) => {
     const d = e.detail || {}; if (!d.text) return;
-    const n = { text: String(d.text), kind: d.kind || '' };
-    if ((note && note.text === n.text) || noteQ.some((q) => q.text === n.text)) return;
+    const n = { text: String(d.text), sub: d.sub ? String(d.sub) : '', kind: d.kind || '' };   // sub: a smaller second line (a contact's bearing)
+    const same = (q) => q.text === n.text && q.sub === n.sub;
+    if ((note && same(note)) || noteQ.some(same)) return;
     if (n.kind === 'error') { n.sticky = true; noteQ.unshift(n); if (note && !note.sticky) nextNote(); }   // damage and errors go first and stay until acknowledged (owner, 2026-11-29)
     else { noteQ.push(n); if (noteQ.length > 6) noteQ.shift(); }
     if (!note) nextNote();
@@ -354,7 +355,8 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     const s = sim.s;
     if (note && !note.sticky && Date.now() - note.at > readMs(note.text)) nextNote();
     if (note && note.sticky && Date.now() - toneAt > 6000) { toneAt = Date.now(); sfx('collisionAlarm', 0.45); }
-    set(tPlace, note ? note.text : s.docked ? 'DOCKED' + (s.at ? ' · ' + s.at.name.toUpperCase() : '') : s.at ? s.at.name.toUpperCase() : s.wpt ? 'EN ROUTE: ' + s.wpt.name.toUpperCase() : 'OPEN WATER');
+    if (note && note.sub) { const v = note.text + '|' + note.sub; if (tPlace._v !== v) { tPlace._v = v; tPlace.replaceChildren(el('span', { text: note.text }), el('small', { class: 'bt-sub', text: note.sub })); } }
+    else set(tPlace, note ? note.text : s.docked ? 'DOCKED' + (s.at ? ' · ' + s.at.name.toUpperCase() : '') : s.at ? s.at.name.toUpperCase() : s.wpt ? 'EN ROUTE: ' + s.wpt.name.toUpperCase() : 'OPEN WATER');
     const cls = 'bt-place' + (note ? ' note' : '') + (note && note.kind ? ' ' + note.kind : '') + (note && note.sticky ? ' sticky' : ''); if (tPlace.className !== cls) tPlace.className = cls; { const n = note ? note.text.length : 0, fs = !note ? '' : n <= 22 ? '38px' : n <= 30 ? '34px' : n <= 52 ? '30px' : '25px'; if (tPlace.style.getPropertyValue('--nfs') !== fs) tPlace.style.setProperty('--nfs', fs); }   // a notice is sized to fill the panel (owner, 2026-11-28)   // a notice wraps onto two lines and takes the whole panel
     set(tPos, `${deg(s.lat, 'N', 'S', 2)}  ${deg(s.lon, 'E', 'W', 3)}  ·  ${gameDateText().slice(0, -3)}`);   // the overhead panel is the bridge's status strip (the screen-edge strip hides here)
     big[mainId].update(); if (current !== mainId) small[current].update(); else small[current].update();

@@ -1049,6 +1049,8 @@ button.route-row { width: 100%; text-align: left; color: var(--text); font: inhe
 .nav-prof .np-title { font-size: 15px; color: #8fa6bd; }
 .bt.compact .bt-place.note { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 20px; line-height: 24px; letter-spacing: .02em; text-align: center; }
 .bt.compact .bt-place.note + .bt-pos { display: none; }
+.bt.compact .bt-place.note .bt-sub { display: block; font-size: 0.62em; letter-spacing: 0.12em; opacity: 0.85; }   /* the second line of a notice: a contact's bearing */
+.bt.compact .bt-place.note:has(.bt-sub) { flex-direction: column; }
 /* no keyboard-style cursor arrow on the dialogue choices (owner, 2026-11-27: this is a touch screen); a press still highlights the line */
 
 /* bridge frame of 2026-11-27: the desk pads are wide and short, one row of buttons each */

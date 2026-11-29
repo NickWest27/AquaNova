@@ -133,7 +133,7 @@ Speed tape on the left, heading dial in the middle, depth tape on the right. The
 The book on the desk, right of the console, is this **Captain's Manual**. Tap it to open it: a title page, the contents (tap a chapter to turn to it), then the chapters on numbered pages. Turn a page with **Next page** and **Previous page**, by tapping the right or left page, or with a swipe. **Contents** goes back to the start.
 
 ### The overhead panel
-The status line: your place (or the next waypoint), position, date and time. Short **ship notices** show here one at a time, each held long enough to read (5 to 12 seconds); the next waits its turn: docking steps, **NEW CONTACT 123°** and **CONTACT LOST**, a WSKR away or recovered.
+The status line: your place (or the next waypoint), position, date and time. Short **ship notices** show here one at a time, each held long enough to read (5 to 12 seconds); the next waits its turn: docking steps, **NEW CONTACT** and **CONTACT FADED** (with the bearing on a second line), a WSKR away or recovered.
 
 **Warnings stay up.** A damage or error notice goes to the front, flashes red with a warning tone every few seconds, and stays until you cancel it with the **alarm key**.
 
@@ -204,7 +204,7 @@ At a dock, under 1.5 kt and at 5 m or shallower: **Dock** (Helm station, or tell
 
 ### Charts
 - **Colours:** bold dark yellow is **land**; light yellow is **shallow water** (20 m or less); blue lines are depth contours.
-- **Fog of war:** the chart starts rough. Wherever the ship (or a WSKR) has been, the sea floor stays charted in detail. The ship maps **4 nm** round her all the time, with her survey sensors (not the sonar).
+- **Fog of war:** the chart starts rough. Wherever the ship (or a WSKR) has been with her sonar on, the sea floor stays charted in detail. With the sonar on (passive or active) the ship maps **4 nm** round her, shown by a dashed ring; with the sonar **off** she charts nothing new and the ring is gone. WSKRs map round themselves.
 - **Area of Operations:** outside the charted area is hatched red. Missions may add a box (a trials or patrol area).
 - **Zoom:** 0.5 to 256 nm.
 
@@ -511,7 +511,7 @@ The **sound board** (PED → Settings → Sound) plays every sound and lets you 
 | Passive sonar half-chance range | about 12 nm |
 | Active sonar | ping every 20 s; ripple 1.5 nm/s; 2x hearing |
 | Active ping reaction | poachers run inside 24 nm; hostiles close inside 36 nm |
-| Mapping | 4 nm always; 12 nm during a full sweep |
+| Mapping | 4 nm with the sonar on (nothing with it off); 12 nm during a full sweep |
 | LPI range | 25 nm; 120 nm at 600 to 1200 m |
 | Remora tether / storage | 1 nm (1.5) / 3 samples |
 | Tern safe depth | 800 m |
