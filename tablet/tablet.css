@@ -1098,3 +1098,20 @@ body.on-bridge .dock-status { background: rgba(3,14,24,.82); border-radius: 0 0 
 .sl-note { margin: 0 0 .5rem; color: var(--dim); font-size: .95rem; }
 .sl-row { display: flex; flex-wrap: wrap; gap: .5rem; }
 .sl-btn { min-height: 52px; min-width: 76px; font-size: 1.05rem; }
+
+/* Captain's Manual (stations/manual.js): chapters on the left, the page on the right; both scroll by touch */
+.manual-st { display: grid; grid-template-columns: minmax(12rem, 30%) 1fr; gap: 0.8rem; height: 100%; min-height: 0; }
+.mn-list { overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 0.35rem; padding-right: 0.3rem; }
+.mn-ch { flex-shrink: 0; text-align: left; padding: 0.65rem 0.8rem; min-height: 2.75rem; border-radius: 0.5rem; border: 1px solid var(--line-soft); background: rgba(10, 31, 51, 0.7); color: inherit; font: inherit; font-size: 1.05rem; }
+.mn-ch.on { background: rgba(100, 255, 218, 0.18); border-color: #64ffda; color: #fff; }
+.mn-page { overflow-y: auto; -webkit-overflow-scrolling: touch; background: rgba(10, 31, 51, 0.7); border: 1px solid var(--line-soft); border-radius: 0.6rem; padding: 1rem 1.3rem; font-size: 1.15rem; line-height: 1.5; }
+.mn-page h2 { margin: 0 0 0.6rem; font-size: 1.6rem; color: #64ffda; }
+.mn-page h3 { margin: 1.1rem 0 0.4rem; font-size: 1.25rem; color: #ffe14a; }
+.mn-page p, .mn-page li { margin: 0.35rem 0; }
+.mn-page ul, .mn-page ol { padding-left: 1.4rem; margin: 0.4rem 0; }
+.mn-page code { font-family: ui-monospace, Menlo, monospace; font-size: 0.95em; color: #9ff3ff; }
+.mn-table { border-collapse: collapse; margin: 0.6rem 0; font-size: 1rem; width: 100%; }
+.mn-table th, .mn-table td { border: 1px solid var(--line-soft); padding: 0.35rem 0.5rem; text-align: left; vertical-align: top; }
+.mn-table th { color: #64ffda; }
+.mn-link { background: none; border: none; padding: 0; color: #64ffda; text-decoration: underline; font: inherit; cursor: pointer; }
+.mn-nav { display: flex; justify-content: space-between; gap: 0.6rem; margin-top: 1.2rem; flex-wrap: wrap; }

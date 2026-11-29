@@ -64,7 +64,8 @@ export function say(role, text, kind = '', opts = {}) {
   // A line marked hold: false (a hint, "Objective complete") is kept only briefly, so it is never shown late.
   // A line too long for the bridge's overhead panel (or a quick look at the pin) is a message, not a notice (owner, 2026-11-27): it opens the dialogue.
   const LONG = 80;
-  const keepIt = !!CREW_ID[role] && (!(opts.feedback || opts.action) || text.length > LONG) && CREW_ID[role] !== openCrew;
+  const refusal = kind === 'warn' || kind === 'error';   // something could not be done: the Captain must read why
+  const keepIt = !!CREW_ID[role] && (!(opts.feedback || opts.action) || text.length > LONG || refusal) && CREW_ID[role] !== openCrew;
   if (keepIt && opts.hold === false && !opts.ttl) opts = { ...opts, ttl: 30 };
   if (CREW_ID[role]) {
     if (!keepIt) logLine(CREW_ID[role], 'crew', text);   // the running notes belong in their communicator too. A kept message is filed when it is read.
@@ -83,11 +84,11 @@ export function say(role, text, kind = '', opts = {}) {
   stats.shown++;
   if (!keepIt) {   // a short line (the reply to a button press): on the bridge a notice on the overhead console. Nothing at the foot of the screen
     // any more (owner, 2026-11-27): the line is in that crew member's communicator log, and the pin pulses, unless the Captain is talking to them.
-    if (viewProbe.fn()) document.dispatchEvent(new CustomEvent('notice', { detail: { text: `${w.name.split(' ').pop().toUpperCase()}: ${text}`, kind } }));
-    else if (CREW_ID[role] !== openCrew) document.dispatchEvent(new CustomEvent('pin-pulse'));
+    // The overhead panel carries only short ship messages (opts.notice, toast), never crew speech (owner, 2026-11-29).
+    if (CREW_ID[role] !== openCrew) document.dispatchEvent(new CustomEvent('pin-pulse'));
   }
 
 }
 
 /** A crew member reports on what the Captain just did. Replaces the old pop-up toast. kind 'mission' keeps it until read. */
-export const tell = (role, text, kind = '', opts = {}) => say(role, text, kind === 'mission' ? 'mission' : '', kind === 'mission' ? opts : { feedback: true, ...opts });   // the reply to what the Captain just did: a short line, no dialogue (a 'mission' tell still opens it)
+export const tell = (role, text, kind = '', opts = {}) => say(role, text, kind === 'mission' || kind === 'warn' || kind === 'error' ? kind : '', kind === 'mission' ? opts : { feedback: true, ...opts });   // the reply to what the Captain just did: a short line, no dialogue (a 'mission' tell still opens it)

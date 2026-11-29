@@ -64,6 +64,7 @@ def main():
         line("Orders"); tap()
         # a short order list is flat (2026-11-27): no folder to open
         line("Tell the Tern to"); tap(); line("Hold position"); tap()
+        page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(500)   # orders go when the communicator closes
         check("Nicole passes an order to the Tern from the communicator", js("return sim.s.shuttle.mode") == "station", js("return sim.s.shuttle.mode"))
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         # 10. the Sensors WSKR page does not list her

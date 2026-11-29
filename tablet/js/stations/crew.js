@@ -71,6 +71,7 @@ function stage(fn) {
 }
 /** Give the ship the helm orders said while the communicator was open. */
 export function flushOrders() {
+  if (queue.length) setTimeout(runQueue, 0);   // after the communicator has gone, so a report can open it again
   if (!staged) return;
   const s = sim.s, o = staged; staged = null;
   if (s.docked) return;
@@ -79,19 +80,53 @@ export function flushOrders() {
   if (dropCruise) sim.emit('cruise-off', { why: 'throttle' });
   sim.touch();
 }
-export const ordersWaiting = () => !!staged;
+export const ordersWaiting = () => !!staged || queue.length > 0;
 /** Read the ship as already ordered (the menu offers Stop hugging the floor once Hug the floor is ordered). */
+// Every other order works the same way (owner, 2026-11-29: like ordering from a menu). The crew member acknowledges at once; the order goes
+// when the communicator closes. Picking the opposite of a waiting order (Disengage after Engage) cancels both. After the close an order
+// that could not be done is reported by whoever had it; one that worked is just carried out (its line goes in their history).
+const ASK_ONLY = new Set(['Status Report', 'Status report', 'Engineering status report', 'Crew health report', 'Report on the Tern', 'Request departure clearance']);   // questions: answered now
+const PAIRS = [['Engage super cruise', 'Disengage super cruise'], ['Sound General Alarm', 'Secure from General Alarm'], ['Open the bulkheads', 'Close the bulkheads'], ['Set up a relay', 'Stand down the relay'],
+  ['Override the bay speed limit', 'Restore the bay speed limit'], ['Launch all WSKRs', 'Recall all WSKRs'], ['Undock', 'Dock']];
+const opposite = (t) => { for (const [a, b] of PAIRS) { if (t === a) return b; if (t === b) return a; } return null; };
+const SAME = [['Go passive', 'Go active', 'Sonar off']];   // one setting: the latest wins
+const groupOf = (t) => { const g = SAME.find((l) => l.includes(t)); return g ? g[0] : t; };
+const ROLE = { executiveOfficer: 'aria', communications: 'comms' };
+const ACK = { executiveOfficer: 'Aye, Captain.', helm: 'Aye aye, Captain.', sensors: 'Aye, Captain.', engineering: 'Aye, Captain. On it.', communications: 'Aye, Captain.', security: 'Aye, sir.', science: 'Of course, Captain.' };
+let queue = [];   // [{ id, key, order, run }] waiting for the communicator to close
+/** Queue an order. Returns the acknowledgement. */
+function enqueue(id, order, key, run) {
+  const opp = opposite(order), was = queue.find((q) => q.order === opp && q.key === opp);
+  if (opp && was) { queue = queue.filter((q) => q !== was); return 'Belay that, aye. Cancelled.'; }
+  queue = queue.filter((q) => q.key !== key && groupOf(q.order) !== groupOf(order) || q.id !== id);
+  queue.push({ id, order, key, run });
+  return ACK[id] || 'Aye, Captain.';
+}
+const queued = (t) => queue.some((q) => q.order === t);
+function runQueue() {
+  const l = queue; queue = [];
+  for (const q of l) {
+    const done = (r) => {
+      if (r && typeof r === 'object' && r.ok === false) crewSay(ROLE[q.id] || q.id, r.text, 'mission');   // could not be done: they say why
+      else if (q.report) crewSay(ROLE[q.id] || q.id, textOf(r), 'mission');
+      else if (textOf(r)) logLine(q.id, 'crew', textOf(r));
+    };
+    try { const r = q.run(); if (r && typeof r.then === 'function') r.then(done); else done(r); } catch (e) { console.error('order', q.order, e); }
+  }
+}
 function asOrdered(fn) { if (!staged) return fn(); const s = sim.s, real = {}; STAGE_F.forEach((f) => { real[f] = s[f]; }); Object.assign(s, staged); try { return fn(); } finally { Object.assign(s, real); } }
 
 // Orders that do something. Anything not listed here (or in PARAM) is shown in the "not yet" colour.
 // Orders added here show up even in old saves (a save keeps its own copy of the crew's lines).
 const unreadMail = () => (gameState.getProperty('mission.inbox') || []).filter((m) => !m.read).length;
 const reportFor = (ctx, id) => statusReport(id, { mail: unreadMail(), objective: (() => { try { const o = ctx.objectives().find((x) => !x.done); return o ? o.text : null; } catch (e) { return null; } })() });
+const no = (text) => ({ ok: false, text });   // an order that cannot be done: the reason, which the crew member reports
+const textOf = (r) => (r && typeof r === 'object' ? r.text : r);
 const ORDERS = {
-  'Undock': () => { if (!docked()) return 'We are already undocked, Captain.'; setTimeout(() => toggleDock(), 600); return 'Undocking. Disconnecting shore power and releasing the clamps.'; },
+  'Undock': () => { if (!docked()) return no('We are already undocked, Captain.'); setTimeout(() => toggleDock(), 600); return 'Undocking. Disconnecting shore power and releasing the clamps.'; },
   'Dock': () => {
-    if (docked()) return 'We are already docked, Captain.';
-    if (!sim.canDock()) return sim.s.at && sim.s.at.type === 'dock' ? 'We need to be at the surface and under 1.5 knots to dock, Captain.' : 'We need to be at a dock first, Captain.';
+    if (docked()) return no('We are already docked, Captain.');
+    if (!sim.canDock()) return no((sim.s.at && sim.s.at.type === 'dock' ? 'We need to be at the surface and under 1.5 knots to dock, Captain.' : 'We need to be at a dock first, Captain.'));
     setTimeout(() => toggleDock(), 600); return 'Docking. Aligning with the berth.';
   },
   'Status Report': (ctx, id) => reportFor(ctx, id || 'executiveOfficer'),
@@ -100,58 +135,58 @@ const ORDERS = {
   "Let's take her to sea": (ctx) => {
     const go = () => {
       const c = sim.safeHeading();
-      if (!c || c.clearNm < 1) return 'I cannot find a mile of safe water in any direction, Captain. Better to plot a course ourselves.';
+      if (!c || c.clearNm < 1) return no('I cannot find a mile of safe water in any direction, Captain. Better to plot a course ourselves.');
       sim.setHeading(c.heading); sim.setDepth(0); sim.setThrottle(0.3); sim.s.wpt = null;
       return `Heading ${hdgText(c.heading)}, on the surface at about four knots. ${c.clearNm >= 9.9 ? 'Clear water for ten miles' : `${c.clearNm.toFixed(1)} miles of clear water ahead`}. We will go deeper once we are in open water.`;
     };
     if (docked()) { setTimeout(() => toggleDock(() => crewSay('aria', go())), 600); return 'Undocking first, Captain. Then I will set a safe course out.'; }
     return go();
   },
-  'Make periscope depth': () => (docked() ? 'We are docked, Captain.' : dive(PERISCOPE_M, 'Periscope depth, aye.')),
+  'Make periscope depth': () => (docked() ? no('We are docked, Captain.') : dive(PERISCOPE_M, 'Periscope depth, aye.')),
   "Let's go home": () => {
-    const dock = sim.dockPoi(); if (!dock) return 'No dock on the charts.';
-    if (docked()) return 'We are already at the dock, Captain.';
+    const dock = sim.dockPoi(); if (!dock) return no('No dock on the charts.');
+    if (docked()) return no('We are already at the dock, Captain.');
     sim.setWpt(dock); sim.setDepth(0); sim.setThrottle(0.5); return `Course set for ${dock.name}. ${toward(sim.s, dock).nm.toFixed(1)} nautical miles.`;
   },
   'XO has the con': (ctx) => { setTimeout(() => ctx.openScene('sleepAway'), 400); return 'Aye, Captain. I have the con. Choose how long I keep it.'; },
   'All stop': () => { sim.stop(); return 'All stop, aye.'; },
-  'All ahead flank': () => { if (docked()) return 'We are docked, Captain.'; sim.setThrottle(1); return `All ahead flank, ${jetTop()} knots!`; },
-  'Sound General Alarm': () => (soundAlarm('captain').ok ? 'Sounding the general alarm. All hands to emergency stations! Damage control teams are closing up, Captain.' : 'The general alarm is already sounding, Captain.'),
-  'Secure from General Alarm': () => { const r = secureAlarm(); return r.ok ? 'Securing from general alarm. Normal lighting is back and the crew are standing down, Captain.' : r.why === 'casualty' ? 'Not yet, Captain. We still have fire or flooding aboard.' : 'There is no alarm sounding, Captain.'; },
-  'Emergency blow': () => { const r = E.blow(); return r.ok ? 'Emergency blow! Air into every tank. We are going up fast, Captain.' : { air: 'Not enough air in the bank for an emergency blow, Captain. It recharges near the surface.', offline: 'The ballast system is down, Captain. I cannot blow.', valve: 'The air bank valve is shut, Captain. Open it on the engineering computer.', surfaced: 'We are already on the surface, Captain.' }[r.why] || 'I cannot blow the tanks right now, Captain.'; },
-  'Discharge fire suppression': () => { const r = E.discharge(); return r.ok ? 'Suppression discharged. The fire is out, Captain.' : { nofire: 'There is no fire, Captain.', agent: 'We are out of suppression agent, Captain.', offline: 'Fire suppression is down, Captain.', valve: 'The suppression main valve is shut, Captain.' }[r.why] || 'I cannot discharge right now, Captain.'; },
+  'All ahead flank': () => { if (docked()) return no('We are docked, Captain.'); sim.setThrottle(1); return `All ahead flank, ${jetTop()} knots!`; },
+  'Sound General Alarm': () => (soundAlarm('captain').ok ? 'Sounding the general alarm. All hands to emergency stations! Damage control teams are closing up, Captain.' : no('The general alarm is already sounding, Captain.')),
+  'Secure from General Alarm': () => { const r = secureAlarm(); return r.ok ? 'Securing from general alarm. Normal lighting is back and the crew are standing down, Captain.' : no((r.why === 'casualty' ? 'Not yet, Captain. We still have fire or flooding aboard.' : 'There is no alarm sounding, Captain.')); },
+  'Emergency blow': () => { const r = E.blow(); return r.ok ? 'Emergency blow! Air into every tank. We are going up fast, Captain.' : no({ air: 'Not enough air in the bank for an emergency blow, Captain. It recharges near the surface.', offline: 'The ballast system is down, Captain. I cannot blow.', valve: 'The air bank valve is shut, Captain. Open it on the engineering computer.', surfaced: 'We are already on the surface, Captain.' }[r.why] || 'I cannot blow the tanks right now, Captain.'); },
+  'Discharge fire suppression': () => { const r = E.discharge(); return r.ok ? 'Suppression discharged. The fire is out, Captain.' : no({ nofire: 'There is no fire, Captain.', agent: 'We are out of suppression agent, Captain.', offline: 'Fire suppression is down, Captain.', valve: 'The suppression main valve is shut, Captain.' }[r.why] || 'I cannot discharge right now, Captain.'); },
   'Close the bulkheads': () => { E.setBulkhead('fwd', false); E.setBulkhead('aft', false); return 'Bulkheads closed fore and aft, Captain. Any flooding is contained.'; },
   'Open the bulkheads': () => { E.setBulkhead('fwd', true); E.setBulkhead('aft', true); return 'Bulkheads open, Captain.'; },
-  'Emergency dive': () => { if (docked()) return 'We are docked, Captain.'; return dive(500, 'Diving!'); },
-  'Full sensor sweep': () => { setSource('ship'); return startSweep() ? 'Full mapping sweep, Captain. About forty seconds to go round, and it draws a lot of power. The chart fills in out to twelve miles.' : 'We cannot sweep right now, Captain.'; },
+  'Emergency dive': () => { if (docked()) return no('We are docked, Captain.'); return dive(500, 'Diving!'); },
+  'Full sensor sweep': () => { setSource('ship'); return startSweep() ? 'Full mapping sweep, Captain. About forty seconds to go round, and it draws a lot of power. The chart fills in out to twelve miles.' : no('We cannot sweep right now, Captain.'); },
   'Launch all WSKRs': () => {
     const r = launchAllWskrs();
     if (r.ok) return `Launching ${r.count === 1 ? 'the last WSKR' : `all ${r.count} WSKRs`}, aye. The bay takes a minute each, so they go out one after another.`;
-    return { docked: 'We are docked, Captain. Undock first.', fast: `We are over ${BAY_SAFE_KT} knots, Captain. Slow down and the bay will launch them.`, full: 'Every WSKR is already out, Captain.', charge: 'None of the WSKRs in the rack has the charge to launch, Captain. They need 20 percent.' }[r.why] || 'The bay cannot launch them now, Captain.';
+    return no({ docked: 'We are docked, Captain. Undock first.', fast: `We are over ${BAY_SAFE_KT} knots, Captain. Slow down and the bay will launch them.`, full: 'Every WSKR is already out, Captain.', charge: 'None of the WSKRs in the rack has the charge to launch, Captain. They need 20 percent.' }[r.why] || 'The bay cannot launch them now, Captain.');
   },
-  'Recall all WSKRs': () => { const n = sim.recallWskrs(); return n ? `Recalling ${n === 1 ? 'the WSKR' : `all ${n} WSKRs`}, aye. The bay takes each one aboard when we are under ${BAY_SAFE_KT} knots.` : 'No WSKRs are out, Captain.'; },
-  'Hug the floor': () => { const r = sim.setHug(true); return r.ok ? `Hugging the floor, aye. I will hold ${HUG_ALT} metres off the bottom and follow it.` : r.why === 'docked' ? 'We are docked, Captain.' : 'Not enough water here to hug the floor, Captain. I need at least ' + HUG_MIN_FLOOR + ' metres under us.'; },
-  'Stop hugging the floor': () => { if (!sim.s.hug) return 'We are not following the floor, Captain.'; sim.setHug(false); return `Leaving the floor, aye. Holding ${Math.round(sim.s.depth)} metres.`; },
-  'Engage super cruise': () => { const r = sim.setCruise(true); return r.ok ? 'Spooling up the drive, Captain. Eight seconds.' : cruiseWhy(r.why); },
+  'Recall all WSKRs': () => { const n = sim.recallWskrs(); return n ? `Recalling ${n === 1 ? 'the WSKR' : `all ${n} WSKRs`}, aye. The bay takes each one aboard when we are under ${BAY_SAFE_KT} knots.` : no('No WSKRs are out, Captain.'); },
+  'Hug the floor': () => { const r = sim.setHug(true); return r.ok ? `Hugging the floor, aye. I will hold ${HUG_ALT} metres off the bottom and follow it.` : r.why === 'docked' ? no('We are docked, Captain.') : no('Not enough water here to hug the floor, Captain. I need at least ' + HUG_MIN_FLOOR + ' metres under us.'); },
+  'Stop hugging the floor': () => { if (!sim.s.hug) return no('We are not following the floor, Captain.'); sim.setHug(false); return `Leaving the floor, aye. Holding ${Math.round(sim.s.depth)} metres.`; },
+  'Engage super cruise': () => { const r = sim.setCruise(true); return r.ok ? 'Spooling up the drive, Captain. Eight seconds.' : no(cruiseWhy(r.why)); },
   'Disengage super cruise': () => { sim.setCruise(false); return 'Out of super cruise, aye. Easing back to the jets.'; },
   'Set up a relay': () => {
-    if (GATES_ON && !research.has('wskr-orders')) return 'We have not got the relay procedures yet, Captain. Science needs to finish the WSKR orders research.';
+    if (GATES_ON && !research.has('wskr-orders')) return no('We have not got the relay procedures yet, Captain. Science needs to finish the WSKR orders research.');
     const r = sim.setupRelay();
     if (r.ok) return `${wskrName(r.wskr)} is going to the surface to follow us as a relay, Captain. Once it is up, comms and a GPS fix work at any depth.`;
-    return r.why === 'already' ? 'We already have a relay up, Captain.' : r.why === 'none' ? 'No WSKRs are out. Launch one from the Sensors station first.' : 'Every WSKR is busy, Captain. Recall one or let it finish.';
+    return no((r.why === 'already' ? 'We already have a relay up, Captain.' : r.why === 'none' ? 'No WSKRs are out. Launch one from the Sensors station first.' : 'Every WSKR is busy, Captain. Recall one or let it finish.'));
   },
-  'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${wskrName(r.wskr)} is rejoining the formation.` : 'There is no relay up, Captain.'; },
+  'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${wskrName(r.wskr)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
   'Transmit a report': () => {
     const r = startReport();
     if (r.ok) return `Sending it on ${r.L.label}, Captain. About ${Math.ceil(r.eta)} seconds to upload. The progress bar is on the Comms screen.`;
-    if (r.why === 'busy') return 'A transmission is already under way, Captain.';
-    return `No ${r.L.label} link, Captain: ${r.st.status.toLowerCase()}. The antenna must be near the surface. Raise it, or pick another source on the Comms controls.`;
+    if (r.why === 'busy') return no('A transmission is already under way, Captain.');
+    return no(`No ${r.L.label} link, Captain: ${r.st.status.toLowerCase()}. The antenna must be near the surface. Raise it, or pick another source on the Comms controls.`);
   },
   'Go passive': () => { sim.setSonarMode('passive'); return 'Active sonar off, Captain. Passive, listening only.'; },
   'Go active': () => { sim.setSonarMode('active'); return 'Going active, Captain. We will hear a long way out, but everyone out there will hear us too. Poachers will run, and anything hostile will know where we are.'; },
   'Sonar off': () => { sim.setSonarMode('off'); return 'Sonar off, Captain. We are deaf past a mile, and we will lose our contacts.'; },
-  'Override the bay speed limit': () => (setBayOverride(true) ? 'Aye, Captain. The bay speed limit is overridden until the doors close.' : 'The outer doors are closed, Captain. No limit to override.'),
-  'Restore the bay speed limit': () => (setBayOverride(false) ? 'Bay speed limit restored, Captain.' : 'The outer doors are closed, Captain.'),
+  'Override the bay speed limit': () => (setBayOverride(true) ? 'Aye, Captain. The bay speed limit is overridden until the doors close.' : no('The outer doors are closed, Captain. No limit to override.')),
+  'Restore the bay speed limit': () => (setBayOverride(false) ? 'Bay speed limit restored, Captain.' : no('The outer doors are closed, Captain.')),
   'Crew health report': () => 'Everyone is fit for duty, Captain. A couple of stiff necks from the bunks, nothing I need to see twice. Morale is good.',
   'Request departure clearance': () => (docked() ? 'Woods Hole Harbour Control has cleared us to depart at your discretion, Captain. Commander Mitchell says safe travels, and to bring her back in one piece.' : 'We are already under way, Captain. The harbour knows.'),
 };
@@ -173,21 +208,21 @@ const PARAM = {
 // The Tern: by radio through Nicole when she is out, through Security when she is in the bay.
 const destOpts = (run) => destinations().map((d) => [`Go to ${d.name}`, () => run(d)]);
 PARAM['Order the Tern to'] = () => ({ title: 'Order the Tern to …', opts: [
-  ['Hold position', () => orderTern({ kind: 'hold' }).text],
-  ['Surface', () => orderTern({ kind: 'surface' }).text],
-  ['Set up a relay', () => orderTern({ kind: 'relay' }).text],
-  ['Return to mission', () => orderTern({ kind: 'resume' }).text],
-  ['Make depth …', () => ({ title: 'Make depth …', opts: [10, 50, 100, 200, 400, 600, TERN_SAFE_M].map((m) => [`${m} m`, () => orderTern({ kind: 'depth', m }).text]) })],
-  ['Make heading …', () => ({ title: 'Make heading …', opts: HEADINGS.map(([l, v]) => [l, () => orderTern({ kind: 'heading', deg: v }).text]) })],
-  ['Make speed …', () => ({ title: 'Make speed …', opts: [['All stop', 0], ['5 knots', 5], ['10 knots', 10], ['15 knots', 15], ['20 knots', 20]].map(([l, kt]) => [l, () => orderTern({ kind: 'speed', kt }).text]) })],
-  ['Go to …', () => ({ title: 'Go to …', opts: destOpts((d) => orderTern({ kind: 'goto', dest: d }).text) })],
+  ['Hold position', () => orderTern({ kind: 'hold' })],
+  ['Surface', () => orderTern({ kind: 'surface' })],
+  ['Set up a relay', () => orderTern({ kind: 'relay' })],
+  ['Return to mission', () => orderTern({ kind: 'resume' })],
+  ['Make depth …', () => ({ title: 'Make depth …', opts: [10, 50, 100, 200, 400, 600, TERN_SAFE_M].map((m) => [`${m} m`, () => orderTern({ kind: 'depth', m })]) })],
+  ['Make heading …', () => ({ title: 'Make heading …', opts: HEADINGS.map(([l, v]) => [l, () => orderTern({ kind: 'heading', deg: v })]) })],
+  ['Make speed …', () => ({ title: 'Make speed …', opts: [['All stop', 0], ['5 knots', 5], ['10 knots', 10], ['15 knots', 15], ['20 knots', 20]].map(([l, kt]) => [l, () => orderTern({ kind: 'speed', kt })]) })],
+  ['Go to …', () => ({ title: 'Go to …', opts: destOpts((d) => orderTern({ kind: 'goto', dest: d })) })],
   ['Run a search pattern …', () => { openSearchDialog({ craft: 'tern' }); return 'Set the pattern and the datum, Captain. I will pass it to her.'; }]] });
 PARAM['Launch the Tern to'] = () => ({ title: 'Launch the Tern to …', opts: [
-  ['Supply run: closest dock', () => launchTern({ kind: 'supply' }).text],
-  ['Search and rescue', () => launchTern({ kind: 'sar' }).text],
-  ['Go to …', () => ({ title: 'Go to …', opts: destOpts((d) => launchTern({ kind: 'goto', dest: d }).text) })]] });
-ORDERS['Call back the Tern'] = () => callBackTern().text;
-ORDERS['Hail the nearest contact'] = async () => { const C = await import('../commsModel.js'); await C.loadContacts(); return C.hailNearest().text; };
+  ['Supply run: closest dock', () => launchTern({ kind: 'supply' })],
+  ['Search and rescue', () => launchTern({ kind: 'sar' })],
+  ['Go to …', () => ({ title: 'Go to …', opts: destOpts((d) => launchTern({ kind: 'goto', dest: d })) })]] });
+ORDERS['Call back the Tern'] = () => callBackTern();
+ORDERS['Hail the nearest contact'] = async () => { const C = await import('../commsModel.js'); await C.loadContacts(); return C.hailNearest(); };
 ORDERS['Report on the Tern'] = () => ternReport();
 // What the Captain says when picking an order: conversational, not a menu item (owner, 2026-11-27). The key is the order's id.
 const SAY = {
@@ -261,11 +296,13 @@ export function mount(body, ctx, opts = {}) {
   const unread = () => (cur ? transcript(cur.id).map((l, i) => ({ ...l, i })).slice(readTo).filter((l) => l.from === 'crew') : []);
   const nextLine = () => { const u = unread(); if (!u.length) return null; return line(`Continue${u.length > 1 ? ` (${u.length})` : ''}`, () => { reply = { said: null, text: u[0].text }; readTo = u[0].i + 1; page = 'reply'; render(); }); };
   // The menu is a tree of folders. A folder is { folder: true, label, title, kids }, a leaf is { label, run, cls }.
+  // the menu as ordered: a waiting order is replaced by its opposite (picking it cancels the order)
+  const swapQueued = (l) => [...new Set(l.map((t) => (queued(t) && opposite(t) ? opposite(t) : t)))];
   const orderLeaf = (t) => ({ label: sayFor(t, cur && cur.id), run: () => speak(t) });
   const orderKids = () => {   // the folders in TREE, each order shown only when it makes sense now
     const id = cur && cur.id, kids = [];
     for (const f of (TREE[id] ? TREE[id]() : [])) {
-      const shown = f.items.filter((i) => (i.text in ORDERS || i.text in PARAM) && i.show());
+      const shown = swapQueued(f.items.filter((i) => (i.text in ORDERS || i.text in PARAM) && i.show()).map((i) => i.text)).map((text) => ({ text }));
       if (shown.length) kids.push({ folder: true, label: f.label, title: f.label, kids: shown.map((i) => orderLeaf(i.text)) });
     }
     const all = kids.flatMap((k) => k.kids);
@@ -282,7 +319,7 @@ export function mount(body, ctx, opts = {}) {
     const top = [];
     const ak = askKids(); if (ak.length) top.push({ folder: true, label: 'Ask about', title: `Ask ${first(cur)} about`, kids: ak });
     const ok = asOrdered(orderKids); if (ok.length) top.push({ folder: true, label: 'Orders', title: `Orders for ${first(cur)}`, kids: ok });
-    const em = EMERGENCY[cur.id] ? EMERGENCY[cur.id]() : []; if (em.length) top.push({ folder: true, label: 'EMERGENCY', cls: 'danger', title: 'EMERGENCY', kids: em.map((t) => ({ label: t, cls: 'danger', run: () => speak(t) })) });
+    const em = EMERGENCY[cur.id] ? swapQueued(EMERGENCY[cur.id]()) : []; if (em.length) top.push({ folder: true, label: 'EMERGENCY', cls: 'danger', title: 'EMERGENCY', kids: em.map((t) => ({ label: t, cls: 'danger', run: () => speak(t) })) });
     return top;
   };
   let trail = [];   // labels of the folders open now, outermost first. Looked up again on every draw, so the menu follows the ship's state.
@@ -306,7 +343,14 @@ export function mount(body, ctx, opts = {}) {
     const spoken = sayFor(text, cur.id);
     logLine(cur.id, 'you', spoken);   // before the order runs, so the running notes it starts land after it
     if (PARAM[text]) { const p = PARAM[text](); param = { said: spoken.replace(/ …$/, ''), key: text, ...p }; page = 'param'; render(); return; }
-    if (ORDERS[text]) { const run = () => ORDERS[text](ctx, cur.id), r = STAGED_ORDERS.has(text) ? stage(run) : run(); if (r && typeof r.then === 'function') r.then((t) => say(spoken, t, false)); else say(spoken, r, false); return; }
+    if (ORDERS[text]) {
+      const id = cur.id, run = () => ORDERS[text](ctx, id);
+      if (STAGED_ORDERS.has(text)) { say(spoken, textOf(stage(run)), false); return; }
+      if (ASK_ONLY.has(text)) { say(spoken, textOf(run()), false); return; }
+      say(spoken, enqueue(id, text, text, run), false);
+      if (text === 'Hail the nearest contact') queue[queue.length - 1].report = true;   // what the station answers is worth hearing
+      return;
+    }
     reply = { said: text, text: 'Say again, Captain?', stub: true }; page = 'reply'; render();
   }
 
@@ -368,7 +412,7 @@ export function mount(body, ctx, opts = {}) {
         line('Not yet', () => { page = 'crew'; render(); }, 'back')];
     } else if (page === 'param') {
       kids = [el('div', { class: 'comm-head', text: param.title }),
-        el('div', { class: 'comm-chips' }, ...param.opts.map(([l, fn, custom]) => line(l, () => { if (custom) return custom((text) => say(`${param.said}: ${l.replace(/ …$/, '').replace(/^Custom /, '')}`, text)); const r = STAGED_ORDERS.has(param.key) ? stage(() => fn(ctx)) : fn(ctx); if (r && typeof r === 'object') { param = { said: `${param.said}: ${l.replace(/ …$/, '')}`, key: param.key, ...r }; render(); } else say(`${param.said}: ${l}`, r); }, 'chip'))),
+        el('div', { class: 'comm-chips' }, ...param.opts.map(([l, fn, custom]) => line(l, () => { if (custom) return custom((text) => say(`${param.said}: ${l.replace(/ …$/, '').replace(/^Custom /, '')}`, text)); const r = STAGED_ORDERS.has(param.key) ? textOf(stage(() => fn(ctx))) : fn.length === 0 && /Tern/.test(param.key) && !/^Make |^Go to …|^Run a search/.test(l) ? enqueue(cur.id, `${param.key}: ${l}`, param.key, fn) : fn(ctx); if (r && typeof r === 'object') { param = { said: `${param.said}: ${l.replace(/ …$/, '')}`, key: param.key, ...r }; render(); } else say(`${param.said}: ${l}`, r); }, 'chip'))),
         line('Back', () => { page = 'lines'; render(); }, 'back')];
     } else {
       kids = [!reply.stub && logView(8, true),

@@ -100,6 +100,7 @@ export function createScene(stage, { onOpen }) {
     tpLamp,
     hs('RANGE +', 478, 1161, 125, 55, () => consoleApi.zoom(-1), 'top', 'desk-key'),
     hs('RANGE −', 464, 1216, 125, 64, () => consoleApi.zoom(1), 'bottom', 'desk-key'),
+    hs('MANUAL', 1650, 1130, 260, 180, () => onOpen('manual'), 'top'),             // the book right of the desk: the Captain's Manual (owner, 2026-11-29)
     hs('DSP', 1322, 1161, 150, 118, () => { consoleApi.toggleDsp(); tpLamp.classList.toggle('on', consoleApi.dsp); }, 'top', 'desk-key'),
   );
 

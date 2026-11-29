@@ -88,15 +88,20 @@ Tap the **pin** to open it. Pick a crew member to talk. Each has:
 - **EMERGENCY …** real emergency actions (only for crew who have them).
 - **Call another station** and **That's all**.
 
-**Helm orders wait until you close the communicator.** Marcus answers each one at once, but the ship starts to move only when the communicator closes. If you give more than one order of a type (three speed orders, for example), he takes the last one. Orders of other types go too: speed, depth and heading all start together. Turns (Come left, Come right) add up. Other orders (launches, sonar, comms, emergencies) go at once.
+**Orders go when you close the communicator.** Think of a restaurant menu: you give your orders, change your mind if you like, and the kitchen gets them when you finish. The crew member says "Aye" at once; when the communicator closes, you watch the orders being carried out.
+- If you give more than one order of a type (three speed orders, for example), the last one counts. Orders of other types go too: speed, depth and heading all start together. Turns (Come left, Come right) add up.
+- The menu shows what you have ordered: after *Hug the floor* it offers *Stop hugging the floor*, after *Launch the WSKRs* it offers *Bring the WSKRs home*. Picking the opposite cancels the order ("Belay that").
+- Questions (status reports, the Tern report) are answered at once.
+- If an order cannot be done when it goes (no WSKR has the charge, the doors are shut), the crew member comes back and tells you why. If it works, you just see it happen.
 
 You can reach a crew member only after you have met them in their room. Until then, ARIA passes on what they say ("Engineering reports: …").
 
 ### Messages
 - **Important messages open the conversation** with that crew member. If you are reading, a new line waits behind **Continue**; nothing is lost.
 - **Say that again:** each crew member's menu has *Say that again* (their last message), and the crew list has *Repeat the last message* (the latest from anyone). A message that pops up by itself ignores taps for a moment, so a tap meant for something else does not dismiss it.
-- **Short replies** (to a button you pressed) and routine reports do not open a conversation. On the bridge they show on the **overhead panel**; elsewhere they go into that crew member's history and the **pin pulses**.
-- Anything longer than a short line opens the conversation instead, so nothing important is squeezed onto the panel.
+- **Short replies** (to a button you pressed) and routine reports do not open a conversation: they go into that crew member's history and the **pin pulses**. A reply that says something **could not be done** opens the conversation, so you see why.
+- Anything longer than a short line opens the conversation too.
+- The **overhead panel** on the bridge carries only short ship messages (DAMAGE, MAST PULLED IN, ARIA NEEDS A DECISION), never the crew talking.
 - **Warnings on the panel:** red for damage and errors (it flashes), amber for cautions.
 
 ### Who tells you what
@@ -119,8 +124,11 @@ Shows the **nav chart** (or the page you put there with DSP), with the speed, de
 ### The HLM page
 Speed tape on the left, heading dial in the middle, depth tape on the right. The box in the middle of a tape is the actual value; the orange triangle is the ordered value. While the two differ, an orange dashed line crosses the tape at the ordered value and its number shows in a box above the tape.
 
+### The book
+The book on the desk, right of the console, is this **Captain's Manual**. Tap it to read it on board, chapter by chapter.
+
 ### The overhead panel
-The status line: your place (or the next waypoint), position, date and time. **Notices** from the crew show here one at a time, each held long enough to read (5 to 12 seconds); the next waits its turn.
+The status line: your place (or the next waypoint), position, date and time. Short **ship notices** show here one at a time, each held long enough to read (5 to 12 seconds); the next waits its turn.
 
 ### The desk
 Three pads, **five buttons each**:
