@@ -29,7 +29,7 @@ def main():
         page.locator('.hs[aria-label="LOGBOOK"]:visible').tap(force=True); page.wait_for_timeout(600)
         check("logbook opens from its hotspot", page.is_visible("#station .st-head"))
         check("back button says Quarters", page.inner_text("#station .st-head .btn").strip().lower() == "‹ quarters", page.inner_text("#station .st-head .btn"))
-        check("round PED button hidden inside a station", not page.is_visible("#ped-btn"))
+        check("PED button stays in its corner inside a station", page.is_visible("#ped-btn"))
         page.tap("#station .st-head .btn"); page.wait_for_timeout(300)
         check("back returns to the quarters", page.is_visible('.hs[aria-label="SLEEP"]'))
         # bridge: nav opens from its hotspot, Back says Bridge

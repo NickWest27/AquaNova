@@ -198,26 +198,38 @@ export function createScene(stage, { onOpen }) {
     hs('INNER AIRLOCK', 730, 490, 470, 350, () => onOpen('bay-airlock'), 'mid', 'locked'), // not built yet
     hs('REMORA', 1275, 640, 645, 375, () => onOpen('remora'), 'mid'));                     // the craft on the racks
   // Crew in their rooms (owner, 2026-11-29: so Engineering and the launch bay are not deserted). Sprites from tools/sprite_art.py: [w, h, feet x]
-  // per pose, all at one scale. A crew member stands on the floor and changes pose now and then; a tap on them opens the line to them.
-  const SPRITES = { engineering: [[217, 504, 126], [184, 505, 97], [285, 509, 129], [190, 505, 107], [177, 507, 94], [286, 499, 130]],
-    security: [[196, 504, 97], [213, 502, 115], [282, 502, 117], [203, 502, 115], [176, 502, 90], [258, 496, 131]] };
-  function crewSprite(id, label, feetX, feetY, height) {
-    const frames = SPRITES[id], k = height / frames[0][1], img = el('img', { class: 'crew-sprite-img', alt: '', draggable: 'false' });
-    const box = el('button', { class: 'crew-sprite', 'aria-label': label, onclick: () => onOpen(`talk-${id}`) }, img, el('span', { class: 'tag top', text: label }));
-    let n = 0;
-    const show = (i) => {
-      n = i; const [w, h, fx] = frames[i], q = getQuality();
-      img.src = `retro/assets/crew/sprites/${id}_${i}.${q === 'retro' ? 'png' : 'webp'}`; img.classList.toggle('px', q === 'retro');
-      Object.assign(box.style, { left: `${Math.round(feetX - fx * k)}px`, top: `${Math.round(feetY - h * k)}px`, width: `${Math.round(w * k)}px`, height: `${Math.round(h * k)}px` });
+  // per pose (the whole 5 x 2 sheet), all at one scale. A crew member is placed only when nobody can see it happen: on entering the room, and while
+  // the communicator covers the screen. Each time: a random spot on the floor (sized for its distance), a random pose, sometimes mirrored.
+  // Only the figure's middle takes taps, and the spots keep clear of the room's working tap areas (consoles, Remora).
+  const SPRITES = { engineering: [[217, 504, 126], [184, 505, 97], [285, 509, 129], [190, 505, 107], [177, 507, 94], [248, 478, 130], [262, 441, 133], [313, 362, 156], [187, 499, 107], [286, 499, 130]],
+    security: [[196, 504, 97], [213, 502, 115], [282, 502, 117], [203, 502, 115], [176, 502, 90], [286, 485, 140], [293, 484, 146], [272, 490, 143], [204, 496, 109], [258, 496, 131]] };
+  const POSES = [0, 1, 3, 4, 5, 6, 7, 8];   // the open-hand (2) and pointing (9) poses are for talking to someone, not standing about
+  // floor spots: feet x, feet y on the stage; heights follow the room's perspective (horizon y, and a height at a reference y)
+  const ROOMS_FLOOR = {
+    engineering: { horizon: 527, refY: 1082, refH: 470, spots: [[1150, 1082], [1700, 1095], [1360, 1240], [1560, 1170], [1250, 1120]] },
+    security: { horizon: 580, refY: 1078, refH: 500, spots: [[1150, 1078], [980, 1180], [1080, 1300], [860, 1250], [1180, 1150]] },
+  };
+  function crewSprite(id, label) {
+    const frames = SPRITES[id], floor = ROOMS_FLOOR[id], img = el('img', { class: 'crew-sprite-img', alt: '', draggable: 'false' });
+    const hit = el('button', { class: 'crew-sprite-hit', 'aria-label': label, onclick: () => onOpen(`talk-${id}`) }, el('span', { class: 'tag top', text: label }));
+    const box = el('div', { class: 'crew-sprite' }, img, hit);
+    let cur = { pose: 0, spot: floor.spots[0], flip: false };
+    const draw = () => {
+      const { pose, spot: [fx0, fy], flip } = cur, [w, h, fx] = frames[pose], q = getQuality();
+      const k = Math.min(1.3, (fy - floor.horizon) / (floor.refY - floor.horizon)) * floor.refH / frames[0][1];
+      const left = flip ? fx0 - (w - fx) * k : fx0 - fx * k;   // the feet stay on the spot whichever way they face
+      img.src = `retro/assets/crew/sprites/${id}_${pose}.${q === 'retro' ? 'png' : 'webp'}`; img.classList.toggle('px', q === 'retro'); img.classList.toggle('flip', flip);
+      Object.assign(box.style, { left: `${Math.round(left)}px`, top: `${Math.round(fy - h * k)}px`, width: `${Math.round(w * k)}px`, height: `${Math.round(h * k)}px`, zIndex: String(2 + Math.round(fy / 100)) });
     };
-    const IDLE = [0, 1, 3, 4, 0, 1];   // mostly standing about; the hands-out and pointing poses are for talking
-    const next = () => { if (!talking && !box.closest('.scene[hidden]')) { box.classList.add('fade'); setTimeout(() => { show(IDLE[Math.floor(Math.random() * IDLE.length)]); box.classList.remove('fade'); }, 250); } setTimeout(next, 18000 + Math.random() * 22000); };
-    show(0); setTimeout(next, 15000); window.addEventListener('art-change', () => show(n));
-    let talking = false;
-    box.talk = (on) => { if (on === talking) return; talking = on; show(on ? (Math.random() < 0.5 ? 2 : 5) : 0); };
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    box.place = () => { const spots = floor.spots.filter((p) => p !== cur.spot); cur = { pose: pick(POSES), spot: pick(spots), flip: Math.random() < 0.5 }; draw(); };
+    draw(); window.addEventListener('art-change', draw);
+    box.setFor = (c) => { cur = c; draw(); };   // tests: a chosen spot and pose
+    box.spots = floor.spots;
     return box;
   }
-  const doyle = crewSprite('engineering', 'CHIEF DOYLE', 1150, 1082, 470), washington = crewSprite('security', 'LT. WASHINGTON', 1265, 1078, 500);
+  const doyle = crewSprite('engineering', 'CHIEF DOYLE'), washington = crewSprite('security', 'LT. WASHINGTON');
+  window.__crewSprites = { engineering: doyle, security: washington };   // tests
   // engineering (the owner's picture, 1024x765; art px x 1.875 across, x 1.88 down): the console and the power cores open Systems,
   // the octagonal hatch goes back to walkway AN-1, the workbench is locked for now
   const eng = el('div', { class: 'scene engineering', hidden: true });
@@ -236,7 +248,7 @@ export function createScene(stage, { onOpen }) {
     hs('WORKBENCH', 1031, 725, 581, 273, () => onOpen('eng-bench'), 'mid', 'locked'),
     hs('◂ WALKWAY', 553, 480, 253, 320, () => onOpen('walkway2'), 'mid'));
   eng.append(doyle); bay.append(washington);
-  document.addEventListener('crew-talk', (e) => { doyle.talk(e.detail.id === 'engineering'); washington.talk(e.detail.id === 'security'); });   // in front of the room's tap areas: a tap on them talks to them
+  document.addEventListener('crew-talk', (e) => { if (e.detail.id) { doyle.place(); washington.place(); } });   // the communicator covers the room: move them now, unseen   // in front of the room's tap areas: a tap on them talks to them
   stage.append(bridge, quarters, walkway, walkway2, science, medbay, bay, eng);
   // Labels are hidden for immersion. Press and hold anywhere on the scene to show them (they stay a moment after release).
   { let t = null, off = null, shown = 0;
@@ -292,6 +304,7 @@ export function createScene(stage, { onOpen }) {
     inQuarters: false, where: 'bridge',
     show(which) {
       api.where = which; api.inQuarters = which === 'quarters';
+      if (which === 'engineering') doyle.place(); if (which === 'launchbay') washington.place();   // a fresh spot and pose each time the Captain walks in
       document.body.classList.toggle('on-bridge', which === 'bridge');   // the bridge desk reaches the bottom edge: the status strip moves to the top there
       document.body.classList.toggle('stage-4x3', ['bridge', 'walkway', 'walkway2', 'quarters', 'science', 'launchbay', 'medbay', 'engineering'].includes(which));   // the retro scenes are 4:3, the others are still 16:9
       window.dispatchEvent(new Event('resize'));

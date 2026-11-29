@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Chief Doyle stands in Engineering and Lt. Washington in the launch bay; a tap on them opens the line, and they turn to talk.
+"""Chief Doyle stands in Engineering and Lt. Washington in the launch bay; placed afresh (spot, pose, facing) only on entering the room or while the communicator covers it.
 python3 tools/crew_sprite_test.py"""
 import importlib.util, sys, os
 from playwright.sync_api import sync_playwright
@@ -21,14 +21,17 @@ def main():
         for room, label, cid in (("engineering", "CHIEF DOYLE", "engineering"), ("launchbay", "LT. WASHINGTON", "security")):
             page.evaluate(f"window.__aq.scene('{room}')"); page.wait_for_timeout(700)
             spr = page.locator(f"[aria-label='{label}']")
-            check(f"{label} stands in the {room}", spr.is_visible() and page.evaluate(f"document.querySelector(\"[aria-label='{label}'] img\").naturalWidth") > 0)
-            spr.tap(); page.wait_for_timeout(900)
+            check(f"{label} stands in the {room}", spr.is_visible() and page.evaluate(f"document.querySelector(\"[aria-label='{label}']\").parentNode.querySelector('img').naturalWidth") > 0)
+            look = lambda: page.evaluate(f"(()=>{{const b=document.querySelector(\"[aria-label='{label}']\").parentNode; return b.style.cssText + b.querySelector('img').src + b.querySelector('img').className}})()")
+            seen = {look()}
+            for _ in range(3):   # walking in again puts them somewhere new (or in a new pose)
+                page.evaluate("window.__aq.scene('walkway2')"); page.wait_for_timeout(200); page.evaluate(f"window.__aq.scene('{room}')"); page.wait_for_timeout(300); seen.add(look())
+            check(f"{label} is placed afresh on entering the room", len(seen) >= 2, len(seen))
+            before = look(); spr.tap(); page.wait_for_timeout(900)
             check(f"a tap on {label} opens the line to them", page.is_visible("#comm-pop"))
-            src = page.evaluate(f"document.querySelector(\"[aria-label='{label}'] img\").src")
-            check(f"{label} turns to talk", src.endswith(f"{cid}_2.webp") or src.endswith(f"{cid}_5.webp"), src)
-            page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(500)
-            src = page.evaluate(f"document.querySelector(\"[aria-label='{label}'] img\").src")
-            check(f"{label} back to standing when the line closes", src.endswith(f"{cid}_0.webp"), src)
+            check(f"{label} moves while the communicator covers the room", look() != before)
+            during = look(); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(500)
+            check(f"nothing changes as the line closes (no visible jump)", look() == during)
         check("no errors", not errs, str(errs))
     server.shutdown()
     print("\nAll checks passed." if not fails else f"\n{len(fails)} failed"); sys.exit(1 if fails else 0)

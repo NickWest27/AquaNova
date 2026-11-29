@@ -2,7 +2,7 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = '3c6750a9d7';
+const VERSION = '9a07e103e2';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -169,13 +169,16 @@ const ASSETS = [
  "tablet/assets/bridge.webp",
  "tablet/assets/comm-pin-v2.webp",
  "tablet/assets/comm-pin.webp",
+ "tablet/assets/fonts/VT323-LICENSE.txt",
  "tablet/assets/fonts/aqpixel.ttf",
+ "tablet/assets/fonts/vt323.woff2",
  "tablet/assets/icon-180.png",
  "tablet/assets/icon-v2-180.png",
  "tablet/assets/icon-v3-180.png",
  "tablet/assets/launchbay.webp",
  "tablet/assets/medbay.webp",
  "tablet/assets/pda-frame.webp",
+ "tablet/assets/pda-icon.png",
  "tablet/assets/quarters.webp",
  "tablet/assets/science.webp",
  "tablet/assets/splash.webp",
@@ -303,6 +306,14 @@ const ASSETS = [
  "tablet/retro/assets/crew/sprites/engineering_4.webp",
  "tablet/retro/assets/crew/sprites/engineering_5.png",
  "tablet/retro/assets/crew/sprites/engineering_5.webp",
+ "tablet/retro/assets/crew/sprites/engineering_6.png",
+ "tablet/retro/assets/crew/sprites/engineering_6.webp",
+ "tablet/retro/assets/crew/sprites/engineering_7.png",
+ "tablet/retro/assets/crew/sprites/engineering_7.webp",
+ "tablet/retro/assets/crew/sprites/engineering_8.png",
+ "tablet/retro/assets/crew/sprites/engineering_8.webp",
+ "tablet/retro/assets/crew/sprites/engineering_9.png",
+ "tablet/retro/assets/crew/sprites/engineering_9.webp",
  "tablet/retro/assets/crew/sprites/security_0.png",
  "tablet/retro/assets/crew/sprites/security_0.webp",
  "tablet/retro/assets/crew/sprites/security_1.png",
@@ -315,6 +326,14 @@ const ASSETS = [
  "tablet/retro/assets/crew/sprites/security_4.webp",
  "tablet/retro/assets/crew/sprites/security_5.png",
  "tablet/retro/assets/crew/sprites/security_5.webp",
+ "tablet/retro/assets/crew/sprites/security_6.png",
+ "tablet/retro/assets/crew/sprites/security_6.webp",
+ "tablet/retro/assets/crew/sprites/security_7.png",
+ "tablet/retro/assets/crew/sprites/security_7.webp",
+ "tablet/retro/assets/crew/sprites/security_8.png",
+ "tablet/retro/assets/crew/sprites/security_8.webp",
+ "tablet/retro/assets/crew/sprites/security_9.png",
+ "tablet/retro/assets/crew/sprites/security_9.webp",
  "tablet/retro/assets/engineering.png",
  "tablet/retro/assets/engineering_original.jpg",
  "tablet/retro/assets/launchbay.png",

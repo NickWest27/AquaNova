@@ -173,7 +173,8 @@ export function mount(body, ctx = {}) {
   spreadBox.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) { e.preventDefault(); turn(dx < 0 ? 1 : -1); } });
 
   spreadBox.append(el('div', { class: 'bk-page left' }, el('div', { class: 'bk-text' }, el('p', { text: 'Opening the manual…' }))));
-  load().then((md) => requestAnimationFrame(() => {
+  const fonts = () => (document.fonts && document.fonts.load ? Promise.all([document.fonts.load("22px 'VT323'"), document.fonts.load("20px 'AQ Pixel'")]).catch(() => {}) : Promise.resolve());   // measure pages with the book's own type
+  Promise.all([load(), fonts()]).then(([md]) => requestAnimationFrame(() => {
     // the pager measures with a hidden page exactly the size of a real one
     const blank = () => el('div', { class: 'bk-page' }, el('div', { class: 'bk-head', text: 'x' }), el('div', { class: 'bk-text' }), el('div', { class: 'bk-foot', text: '1' }));
     const a = blank(); spreadBox.replaceChildren(a, el('div', { class: 'bk-spine' }), blank());

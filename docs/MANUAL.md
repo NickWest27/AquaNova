@@ -111,7 +111,7 @@ You can reach a crew member only after you have met them in their room. Until th
 - **Nicole:** mail, reports, the surface link lost and back, the Tern by radio.
 - **Alex:** contacts (hostiles too), WSKRs, the sonar.
 - **Dr. Patel:** Remora launches and recoveries, samples, analysis.
-- **Chief Doyle works in Engineering and Lt. Washington in the launch bay.** You will find them there; tap one to talk. They turn to you while you talk.
+- **Chief Doyle works in Engineering and Lt. Washington in the launch bay.** You will find them somewhere in their room, busy with something different each time you come in; tap one to talk.
 - **Marcus, Alex, Nicole and ARIA sit on the bridge.** While you are on the bridge they speak to you in person: no communicator chirp (the box reads *on the bridge*).
 - **Chief Doyle:** engineering, damage reports (including a jets push that goes wrong).
 - **Lt. Washington:** the Tern's launches and recoveries, a parted Remora tether.
@@ -267,6 +267,9 @@ A relay WSKR rides at the surface near the ship and **gives the ship its surface
 ---
 
 ## 8. Communications
+
+### Mail
+**Comms → Mail.** Tap a message to open it; tap the letter again (anywhere but its buttons) to put it away.
 
 ### The links
 | Link | Antenna | Works to | Sends? |
@@ -451,7 +454,7 @@ Both kinds of sleep work the same way: **the XO has the con**, the crew run the 
 
 ## 15. The PED
 
-Your personal tablet (top corner button):
+Your personal tablet (the PED button in the top corner, next to the communicator pin; it stays there over every station):
 - **Status:** the ship at a glance.
 - **Missions:** active, available and completed.
 - **Tasks:** the current step of each mission (and your own tasks).

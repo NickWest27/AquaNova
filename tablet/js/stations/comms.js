@@ -89,7 +89,7 @@ export function mount(body) {
     if (reading) return;
     if (!m.read) { setInbox(inbox().map((x) => x.id === m.id ? { ...x, read: true } : x)); m = { ...m, read: true }; }
     const host = container(), mid = m.missionId || MISSION_OF[m.id];
-    const back = el('div', { class: 'mail-back', onclick: (e) => { if (e.target === back) closeMessage(); } });
+    const back = el('div', { class: 'mail-back', onclick: (e) => { if (!e.target.closest('button')) closeMessage(); } });   // a tap on the letter or around it puts it away (owner, 2026-11-29); its buttons still work
     const field = (k, v) => el('div', { class: 'mail-field' }, el('span', { text: k }), el('b', { text: v }));
     const tail = el('div', { class: 'mail-tail' });
     const fillTail = () => { const st = mid ? stateOf(mid) : null; tail.replaceChildren(...(!mid ? [] : st === 'new'

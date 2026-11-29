@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = os.path.join(ROOT, 'art_src', 'crew'), os.path.join(ROOT, 'tablet', 'retro', 'assets', 'crew', 'sprites')
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from crew_art import snap
-FRAMES = [0, 1, 2, 3, 4, 9]   # row-major on the 5 x 2 sheet
+FRAMES = list(range(10))   # every pose, row-major on the 5 x 2 sheet (owner, 2026-11-29: use the full sheet)
 
 def repatch(fr):
     """The sheets still have the old blue arrow badge on the sleeve: find it (the light-blue blob in the upper third) and stitch the new patch over it."""

@@ -95,7 +95,7 @@ const syncUI = frameThrottle(() => {
   scene.glow('LOGBOOK', inside && locked && !readLog);   // a new game: the laptop glows until the welcome entry is read
   const toQuarters = locked && !!getPlayer() && objStatus('meetTheCrew_find_communicator') !== 'completed';   // told to report to quarters: light the way
   scene.glow('A1 DECK ▼', toQuarters); scene.glow('QUARTERS', toQuarters);
-  if ($('#station').hidden) $('#ped-btn').hidden = !hasPed();   // a station covers the screen: no round button
+  $('#ped-btn').hidden = !hasPed();   // the PED button stays in its corner over a station too, framed as everywhere (owner, 2026-11-29)
   const unread = (gameState.getProperty('mission.inbox') || []).filter((m) => !m.read).length;
   scene.glow('COMMS', unread > 0);   // new mail: the comms station glows on the bridge
   const pin = $('#pin');
@@ -186,8 +186,8 @@ async function openStation(name) {
   const chips = el('div', { class: 'st-chips' });
   const body = el('div', { class: 'st-body' });
   root.replaceChildren(el('header', { class: 'st-head' },
-    el('button', { class: 'btn', text: '‹ ' + (WHERE[scene.where] || 'Back'), onclick: closeStation }), el('div', { class: 'st-title', text: def.title }), chips, el('button', { class: 'btn', text: 'PED', onclick: togglePed })), body);
-  root.hidden = false; $('#ped-btn').hidden = true; document.body.classList.add('has-line');
+    el('button', { class: 'btn', text: '‹ ' + (WHERE[scene.where] || 'Back'), onclick: closeStation }), el('div', { class: 'st-title', text: def.title }), chips), body);
+  root.hidden = false; document.body.classList.add('has-line');
   try {
     modules[name] ||= await import(`./stations/${FILES[name] || name}.js`);
     current = { name, api: modules[name].mount(body, ctx), chips };
