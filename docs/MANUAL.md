@@ -2,11 +2,12 @@
 
 *The player's guide to the Aqua Nova, and the reference for how her systems work.*
 Kept up to date as the game changes (see "Keeping this manual current" at the end). Numbers are the current tuning and may change.
-Last updated: 2026-11-27.
+Last updated: 2026-11-29. Pictures and diagrams marked *to come* are placeholders for the screens and drawings still to be made.
 
 ---
 
 ## Contents
+- [Prologue: Beneath the Waves](#prologue-beneath-the-waves)
 1. [Welcome aboard](#1-welcome-aboard)
 2. [The ship](#2-the-ship)
 3. [The crew and the communicator](#3-the-crew-and-the-communicator)
@@ -28,7 +29,47 @@ Last updated: 2026-11-27.
 
 ---
 
+## Prologue: Beneath the Waves
+
+*The story so far. Read this before your first watch.*
+
+### The year is 2076
+Half the planet is ocean nobody has seen. The deep floor holds things the surface wants: metals for the colonies' reactors, fresh-water vents, life that may rewrite medicine, wrecks that some would rather stay lost. Mining consortia already scrape the shelves. Poachers net what is left in the shallows. Under the waves, the rules are still being written.
+
+### O.E.R.A.
+The **Oceanic Exploration and Research Alliance** is the answer several nations gave: one agency, one charter, to explore, rescue and protect. It answers to a board and to the governments that fund it, and they do not always want the same thing. Its Director of Operations, **Admiral Catherine Okafor**, argued for years for a ship that could go where no one else can, and come back.
+
+### The Aqua Nova
+That ship is the **DSV Aqua Nova**, built at Woods Hole and the most advanced submarine ever launched. A supercavitating hull skin, twin quantum fusion cores, hydro-jets, a hull rated for the deepest trench on Earth, and a family of craft to go where even she cannot: four WSKR scout drones, the science ROV Remora and the shuttle Tern. Her mission statement is Okafor's own:
+
+> *"Seek out new life where no light has ever reached. Explore, rescue and protect. Become the guardian of the ocean, for beneath the waves lies our future."*
+
+The charter allows her only one stretch of sea, the **Area of Operations**: a box drawn by the funding nations, from the American shelf east to the Azores. The ship could go further. She is not allowed to.
+
+### A change of command
+The Aqua Nova was to sail under **Captain Elena Voss**, a Navy veteran who shaped the project and insisted on a security officer and a hull that could do more than research. A few days before her sea trials, Voss was relieved of command. No reason was given. The ship's AI was in the room. It has not said what it saw.
+
+### You
+You are a retired naval captain with a systems background, brought in to help bring the ship's systems online. You were an outsider. This morning Admiral Okafor gave you command. You believe the sea is worth understanding before it is worth using. The deep will test that.
+
+### Your crew
+- **ARIA**, Executive Officer. The ship's artificial intelligence, built from decades of deep-sea mission records to be a crew member, not a tool. Calm, candid, allowed to disagree with you on the record. She will never lie to you; she may decline to answer.
+- **Marcus Chen**, Helm. Nine years a Navy coxswain on small boats in bad water. Precise, dry, hates being rushed in harbour, and he notices when you push the boat too hard.
+- **Nicole Brooks**, Communications. A signals officer who spent four years at a polar station with one satellite window a day. She knows what a late message costs, and she hears the old frequencies first.
+- **Alex Torres**, Sensors. Six years in a Navy sonar shack. He reports only when he is sure, and he will tell you when he is not.
+- **Dr. Samira Patel**, Science and Medical. An emergency doctor turned marine biologist, chosen by Voss herself. First to ask what a discovery might cost.
+- **Chief Ryan Doyle**, Engineering. Boston Irish, twenty years in merchant engine rooms, then the team that commissioned the fusion plant. Talks to his reactor like a horse. Do not touch the lucky wrench.
+- **Lt. Andre Washington**, Security. Twelve years a Marine. Runs the launch bay and the Tern. Voss wanted him aboard over the scientists' objections; he believes a ship that goes deeper than anyone will one day meet something it cannot talk to.
+
+### Your first orders
+Commission her. Take the Aqua Nova out of Woods Hole, through her sea trials and back, and prove her ready. Everything after that is up to you.
+
+---
+
 ## 1. Welcome aboard
+
+### Overview
+This manual is your ship's copy of the Aqua Nova's operating guide. Each chapter starts with an **overview**: what the system is for and the ideas behind it. Then come the details: the screens, the buttons and the numbers. You do not need to read it all before you sail. Your crew will point you to the right chapter when you ask them, *"Where can I read up on this?"*
 
 You are the new Captain of the **DSV Aqua Nova**, a deep-submergence research vessel run by **O.E.R.A.** (the Oceanic Exploration and Research Alliance). Admiral Catherine Okafor has brought you out of retirement to commission her: to take her through her trials and prove her ready.
 
@@ -49,6 +90,16 @@ Your current task is always in **PED → Tasks**. One step shows at a time, with
 ---
 
 ## 2. The ship
+
+### Overview
+A submarine stays down by being exactly as heavy as the water she displaces. **Ballast tanks** take in sea water to dive and blow it out with compressed air to rise; the jets and the hull's shape then hold her at the ordered depth. Every 10 m of water adds about one atmosphere of pressure, so at 1,000 m the hull carries a hundred times the pressure at the surface. The Aqua Nova's depth readout is measured at her **keel**, the lowest point of the hull.
+
+She has two ways to move. The **hydro-jets** push water like a jet ski's: quiet, efficient, about 14 knots. For **super cruise** the fusion drive forces gas through the hull skin until the ship rides in a bubble of her own making (**supercavitation**). Water barely touches her, drag falls away, and she can make 100 knots or more, at the price of noise, power and a blind spot behind her.
+
+Power comes from twin **quantum fusion** cores that never need refuelling. The **battery** is the buffer that runs everything else (the "hotel load": lights, air, sonar, the cabins) and smooths out what the plant delivers.
+
+[Diagram: How a submarine dives and surfaces: ballast tanks flooding and blowing.]
+[Picture: The Aqua Nova from the side, with her rooms and craft labelled.]
 
 | | |
 |---|---|
@@ -71,6 +122,13 @@ The fusion plant never needs fuel. The **battery** is the ship's reserve for eve
 ---
 
 ## 3. The crew and the communicator
+
+### Overview
+No captain runs a submarine alone. You give orders and make decisions; each department head runs their part of the ship and reports back. On the Aqua Nova they talk to you through the **communicator**, the pin you wear: a voice channel to anyone aboard. On the bridge, and in any room where you can see them, they simply speak to you in person.
+
+Orders work like ordering at a restaurant. You give your list, change your mind if you like, and the crew start work when you close the conversation. Then you watch it happen.
+
+[Picture: The communicator: the crew list, a crew member's dialogue screen and the order menu.]
 
 | Crew member | Job | Where you meet them |
 |---|---|---|
@@ -123,6 +181,12 @@ You can reach a crew member only after you have met them in their room. Until th
 
 ## 4. The bridge
 
+### Overview
+The bridge is the ship's nerve centre. Marcus steers from the centre seat, Nicole runs communications on the left, Alex the sensors on the right. The big **main screen** shows the chart or whichever page you choose; the **overhead panel** carries short ship messages; the **desk** in front of you has three button pads and the centre display. Almost everything the ship can do can be done from here, by a button or by a word to the right crew member.
+
+[Picture: The bridge, with every tap zone outlined and named.]
+[Picture: The desk: the three pads, the centre display, the range keys, the trackpad and the alarm key.]
+
 ### The main screen
 Shows the **nav chart** (or the page you put there with DSP), with the speed, depth, floor and heading on the left and the **vertical profile** on the right: the sea floor ahead, with yellow and red warning lines. The dashed path from the ship climbs or dives at the rate your speed allows, then levels at the depth the helm is steering for. A thin yellow dashed line marked **ORD** shows the ordered depth while you are not there yet.
 
@@ -169,6 +233,16 @@ Tap **Marcus**, **Nicole** or **Alex** to talk. Tap Marcus's left monitor for th
 
 ## 5. Helm and navigation
 
+### Overview
+At sea, distance is measured in **nautical miles** (nm). One nautical mile is one minute of latitude, 1,852 metres, and a **knot** is one nautical mile an hour. Position is given in **latitude and longitude**: degrees and minutes north or south of the equator, east or west of Greenwich.
+
+Navigating is two jobs. **Where are we?** Satellites give an exact fix only near the surface; deep down the ship keeps track of her own movement (*dead reckoning*). **Where are we going?** You choose a destination and a route; the helm plans round land and shallow water and steers it. Course and speed are separate decisions: a course says which way, the speed is yours to set.
+
+Under water, the sea floor is the danger. The **vertical profile** shows the floor ahead and the path the ship will take; terrain protection holds her clear of the bottom even when your ordered depth would not.
+
+[Picture: The NAV page with Dest, Route and Plot, and the route editor.]
+[Picture: The Helm station: the speed and depth levers, the heading dial and the buttons.]
+
 ### Course and speed are separate
 - **Plotting a course steers.** It does not change the speed. Set a speed at the Helm too.
 - **Changing speed keeps the course.**
@@ -212,6 +286,21 @@ At a dock, under 1.5 kt and at 5 m or shallower: **Dock** (Helm station, or tell
 
 ## 6. Sonar and the sensors
 
+### Overview
+Light dies within a few hundred metres of the surface. Sound does not. It travels through sea water at about **1,500 metres a second**, four times faster than in air, and can carry for tens or even hundreds of miles. A submarine sees with her ears.
+
+**Passive sonar** listens. Every ship makes noise: propellers, engines, pumps, the hull moving through water. Passive sonar hears that noise and tells you **which way** it is coming from (a *bearing*), but not how far away. You learn the range by taking a second bearing from somewhere else and seeing where the lines cross (a WSKR helps), or by watching how the bearing changes over time. Passive sonar gives nothing away: you hear them, they do not hear you.
+
+**Active sonar** shouts. The ship sends out a pulse of sound (a *ping*) and listens for the echo. The time the echo takes gives the **range**, the direction gives the bearing, and you hear much further. But everyone in the water hears the ping too. They learn that you are there and where you are.
+
+How far you hear depends on how loud the other ship is, how quiet you are, and the sea itself. A big, fast ship is heard further than a small, slow one; your own speed adds flow noise that drowns out faint sounds. Contacts at the edge of hearing fade in and out.
+
+The same family of sensors also **maps the sea floor**: fans of high-frequency sound that measure the depth below and around the ship as she goes.
+
+[Diagram: Passive sonar hears a bearing; active sonar times an echo.]
+[Diagram: Two bearings from the ship and a WSKR cross to fix a contact's position.]
+[Picture: The SNR page, with its buttons and the contact list.]
+
 A new game starts with the **sonar off** at the pier. Once you are under way Alex reminds you and explains the modes; tell him, or tap **Sonar** on the SNR page.
 
 ### Sonar modes
@@ -246,7 +335,7 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 ### Buttons on the sonar page
 - **Source:** listen with the ship or a WSKR.
 - **Active:** see above.
-- **Full sweep:** a **mapping sweep** with the ship's survey sensors. It turns once round (about 40 seconds), fills in the chart to **12 nm**, and **draws a lot of power**. It does not help hear ships.
+- **Full sweep:** a **mapping sweep** with the ship's mapping sonar. It turns once round (about 40 seconds), fills in the chart to **12 nm**, and **draws a lot of power**. It does not help hear ships.
 - **Scan site** (at a site you have not scanned): file a scan.
 - **Survey site** (at a site): hold station within 0.5 nm at 2 kt or less for **30 minutes**. The sea floor is charted in detail for 3 nm round it and a survey finding is filed.
 - **Scan, Probe, Clear** (a contact picked): Scan identifies; **Probe** sends a WSKR to look; Clear deselects.
@@ -254,6 +343,11 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 ---
 
 ## 7. WSKRs
+
+### Overview
+The Aqua Nova's own noise and speed limit what she can hear. A **WSKR** (pronounced "whisker") is a small autonomous scout that carries its own sensors away from that noise. It extends your hearing and your charts, gives you a second bearing on a contact so you can fix its position, and can surface to relay your messages when you are deep. WSKRs stay in touch over an acoustic link of about 10 nm.
+
+[Picture: The WSKR page: the cards, the orders and the formation.]
 
 Four small autonomous sensor craft: **Scout** (charts a little further), **Lantern** (holds the lead), **Drifter** (swings wide), **Sprat** (faster). Each has its own launch tube.
 
@@ -282,6 +376,14 @@ A relay WSKR rides at the surface near the ship and **gives the ship its surface
 ---
 
 ## 8. Communications
+
+### Overview
+Radio does not go through sea water. A few metres down, ordinary radio, satellite and laser links are cut off. Only **very low frequency** (VLF) signals reach a submerged ship, slowly and one way. So to talk to the surface world, something must reach the surface: a **mast** at periscope depth, the floating **comm buoy** on its cable, or a **relay** (a WSKR or the Tern at the surface, close by).
+
+Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** link (low probability of intercept) whispers a signal spread below the ocean's own background noise, so nobody hears it as a ping. It reaches the undersea colonies and mines, never the surface.
+
+[Diagram: Which antenna reaches the surface at which depth.]
+[Picture: The Comms station: Links, Controls, Contacts and Mail.]
 
 ### Mail
 **Comms → Mail.** Tap a message to open it; tap the letter again (anywhere but its buttons) to put it away.
@@ -317,6 +419,13 @@ Or ask Nicole: **Orders → Radio → Hail the nearest contact.** She calls the 
 ---
 
 ## 9. The launch bay, Remora and the Tern
+
+### Overview
+Everything that leaves the ship leaves through the **launch bay**: a chamber that floods to the pressure outside, opens its outer doors, and drains again once a craft is home. Launches take time because the water has to come in and go out, and the outer doors cannot stay open at speed: the sea tears at them.
+
+**Remora** is a small science ROV on a tether. She goes where the ship cannot: down to the floor, into a wreck, close to a vent, and brings samples home. The **Tern** is the ship's shuttle: an away team, supplies, a rescue.
+
+[Picture: The launch bay console and the bay doors.]
 
 ### The main bay
 Shared by **Remora** and the **Tern**, one craft at a time. (WSKRs have their own tubes.)
@@ -354,6 +463,11 @@ A shuttle for crew, supplies, away teams and rescues.
 
 ## 10. The science lab
 
+### Overview
+Science is why the Aqua Nova exists. Samples from Remora, scans of sites and survey data come to Dr. Patel's lab. Analysis turns them into findings; findings feed **research**, and research turns what you learn into new equipment: longer WSKR batteries, a longer tether, better sensors. The more you explore, the more the ship can do.
+
+[Picture: The lab: the samples, the analysis benches and the research tree.]
+
 ### Samples and analysis
 Samples come from Remora. Each instrument runs one job at a time:
 
@@ -385,6 +499,11 @@ Spend points on **Research** (lab, research computer):
 
 ## 11. Engineering
 
+### Overview
+A ship is a set of systems that depend on each other: power, propulsion, ballast, air, sensors, communications. Each system draws power through a **relay** and has a **health**. Damaged systems work worse, then stop; a repair team can bring them back. **Bulkheads** divide the hull into compartments so that one leak cannot sink the ship. Fire suppression, the emergency **air bank** that can blow the ballast tanks in one go, and the **general alarm** are the last lines of defence. Chief Doyle runs all of it from the **engineering computer**.
+
+[Picture: The engineering computer, with the systems, relays, valves and repair teams.]
+
 The **engineering computer** (the console in Engineering) shows ten systems, each with a health (below 50 degraded, 0 offline), on four power relays. **An untouched ship runs exactly as normal**; the systems matter when you switch something off or something is damaged.
 
 | System | What it does |
@@ -414,6 +533,9 @@ Sound it (the alarm key on the bridge desk, ARIA's emergencies, or the button on
 
 ## 12. Air and life support
 
+### Overview
+Sealed under water, the crew breathe the same air over and over. **Oxygen** is made from sea water by the fusion plant; the carbon dioxide the crew breathe out is taken out by **CO2 scrubbers**, which wear out while the ship is submerged and need fresh cartridges from a dock or a supply run.
+
 - **CO2 scrubbers** are single-use canisters, enough for about **90 days** submerged. They wear only below 3 m. While they last, oxygen holds.
 - **At the surface** the air is refreshed (about 30% an hour).
 - **Docked:** oxygen refills and fresh scrubbers come aboard. A supply run with the Tern restocks them too.
@@ -422,6 +544,9 @@ Sound it (the alarm key on the bridge desk, ARIA's emergencies, or the button on
 ---
 
 ## 13. Missions, OERA and the factions
+
+### Overview
+You answer to Admiral Okafor and O.E.R.A. They send orders and offers by mail: surveys, searches, rescues, patrols. Accepting a mission is a promise; completing it earns standing with O.E.R.A. and with the people it helps. Other groups share the sea: harbour authorities, colonies, miners, navies, poachers and pirates. Some are friends, some are wary, some are hostile, and some decisions will cost you one friend to keep another.
 
 ### Commissioning (the opening missions)
 1. **First Contact:** find the pin, call ARIA.
@@ -451,6 +576,9 @@ What you do changes your **standing** with each (Logbook → Standings).
 
 ## 14. Time, sleep and saving
 
+### Overview
+The ocean is big and the ship is slow on her jets. Game time runs faster than real time, and you can hand the ship to your XO and sleep through a long passage, either jumping ahead at once or letting time pass for real while you are away. The game saves as you play; the logbook keeps save points you can go back to.
+
 ### Time
 The game runs in **real time** by default. **PED → Settings → Time compression:** 5x to 120x. Handling (turns, dives) stays in real seconds at any setting.
 
@@ -469,6 +597,11 @@ Both kinds of sleep work the same way: **the XO has the con**, the crew run the 
 
 ## 15. The PED
 
+### Overview
+Your **PED** (Personal Electronic Device) is your own handheld: tasks, missions, findings, your journal and the game's settings, wherever you are on the ship. A companion version runs on your phone.
+
+[Picture: The PED's pages.]
+
 Your personal tablet (the PED button in the top corner, next to the communicator pin; it stays there over every station):
 - **Status:** the ship at a glance.
 - **Missions:** active, available and completed.
@@ -484,6 +617,9 @@ Your personal tablet (the PED button in the top corner, next to the communicator
 A companion app for your phone (the same PED, portrait). It shows what the iPad last reported: status, an **Alerts** card (alarms, fire, flooding, damage, no surface link, active sonar), a nav chart, missions, findings, and your tasks and journal (these two sync both ways). Connect it in its Settings with the same GitHub token and passphrase as the iPad (PED → Settings → Sync with the iPhone PED). While the crew have the con and the iPad is closed, the phone estimates where the ship is; anything that happens aboard shows when the iPad is opened again.
 
 ## 16. Sound
+
+### Overview
+A submarine crew listens all the time. In the Aqua Nova, sounds tell you what is happening before a screen does: the hull groaning under pressure, a contact blip, the bay flooding, the alarm. Each sound plays where it would really be heard: sonar blips on the bridge, the bay in the bay, the hull everywhere.
 
 All sounds are made by the game, in a 16-bit style. Sliders in **PED → Settings → Sound**: Master, Ship, Ambient, Communicator, Notices, Interface, Effects.
 
@@ -536,3 +672,8 @@ The **sound board** (PED → Settings → Sound) plays every sound and lets you 
 
 ## Keeping this manual current
 Any change a player would notice updates this manual in the same session. The book on the bridge is set from this file, so the ship's copy is always current. The developer notes in `docs/` hold the code details; this manual holds what a Captain needs to know.
+
+How it is laid out (owner, 2026-11-29: a game manual, not a reference sheet):
+- **Prologue** first: the story, the ship and the crew, for the player.
+- Every chapter opens with **### Overview**: what the system is for and the ideas behind it (how sonar works, why radio stops at the surface), in plain words. The details follow.
+- **Pictures and diagrams still to be made** are marked on a line of their own: `[Picture: what it shows]` for a screen picture (with its tap zones and buttons), `[Diagram: what it shows]` for a drawing. The book on the bridge draws them as labelled frames until the art exists; when it does, the line will be swapped for the image.

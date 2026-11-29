@@ -34,6 +34,9 @@ function blocks(lines, go) {
     const ln = lines[n];
     if (!ln.trim() || /^---+$/.test(ln.trim())) { flush(); continue; }
     if (ln.startsWith('### ')) { flush(); out.push({ kind: 'h3', node: el('h3', { text: ln.slice(4) }), keep: true }); continue; }
+    { const f = ln.trim().match(/^\[(Picture|Diagram):\s*(.+?)\]$/); if (f) {   // a screen picture or a diagram still to be made: a labelled frame on the page
+      flush(); out.push({ kind: 'fig', node: el('div', { class: 'bk-fig' }, el('b', { text: `${f[1].toUpperCase()} TO COME` }), el('span', { text: f[2] })) }); continue; } }
+    if (ln.startsWith('> ')) { flush(); out.push({ kind: 'fig', node: withText('blockquote', ln.slice(2), go, 'bk-quote') }); continue; }   // a quotation, kept whole
     if (/^\s*([-*]|\d+\.) /.test(ln)) {
       flush(); const ordered = /^\s*\d+\. /.test(ln), items = [];
       while (n < lines.length && /^\s*([-*]|\d+\.) /.test(lines[n])) { items.push(lines[n].replace(/^\s*([-*]|\d+\.) /, '')); n++; }
@@ -82,20 +85,23 @@ export function mount(body, ctx = {}) {
       const bl = blocks(ch.lines, go);
       for (let i = 0; i < bl.length; i++) {
         const b = bl[i];
+        if (b.kind === 'fig') { if (!place(b.node)) { newPage(); place(b.node) || cur.nodes.push(b.node); } continue; }
         if (b.kind === 'h3') {   // a heading never sits alone at the foot of a page: it needs at least its next block's first line under it
-          const probe = el('div', {}, b.node.cloneNode(true), el('p', { text: 'x' }));
+          const nx = bl[i + 1], firstOf = !nx ? el('p', { text: 'x' }) : nx.kind === 'list' ? listNode(nx, nx.items.slice(0, 1), 1) : nx.kind === 'p' ? withText('p', nx.text.split(' ').slice(0, 12).join(' '), go) : nx.node ? nx.node.cloneNode(true) : el('p', { text: 'x' });
+          const probe = el('div', {}, b.node.cloneNode(true), firstOf);   // the heading plus the start of what follows it
           if (!place(probe)) { newPage(); } else { text.removeChild(probe); cur.nodes.pop(); }
           if (!place(b.node)) { newPage(); place(b.node); }
           continue;
         }
         if (b.kind === 'p') {
-          if (place(b.node)) continue;
+          const P = (t) => withText('p', t, go, b.cls);
+          if (place(b.node || P(b.text))) continue;
           const words = b.text.split(' '); let lo = 0;   // split a paragraph over the page turn, at a word
           while (lo < words.length) {
             let hi = words.length, best = 0;
-            while (best < hi) { const mid = Math.ceil((best + hi) / 2), n = withText('p', words.slice(lo, lo + mid).join(' '), go); text.append(n); const ok = fits(); text.removeChild(n); if (ok) best = mid; else hi = mid - 1; }
+            while (best < hi) { const mid = Math.ceil((best + hi) / 2), n = P(words.slice(lo, lo + mid).join(' ')); text.append(n); const ok = fits(); text.removeChild(n); if (ok) best = mid; else hi = mid - 1; }
             if (best === 0) { if (cur.nodes.length) { newPage(); continue; } best = 1; }
-            place(withText('p', words.slice(lo, lo + best).join(' '), go)) || cur.nodes.push(withText('p', words.slice(lo, lo + best).join(' '), go));
+            place(P(words.slice(lo, lo + best).join(' '))) || cur.nodes.push(P(words.slice(lo, lo + best).join(' ')));
             lo += best; if (lo < words.length) newPage();
           }
           continue;
@@ -103,11 +109,19 @@ export function mount(body, ctx = {}) {
         if (b.kind === 'list') {   // items one by one; a list carries on over the page with its numbering
           let k = 0;
           while (k < b.items.length) {
-            let n = 0; const l = listNode(b, [], k + 1); text.append(l);
+            let n = 0; const l = listNode(b, [], (b.start || 1) + k); text.append(l);
             while (k + n < b.items.length) { l.append(withText('li', b.items[k + n], go)); if (!fits()) { l.removeChild(l.lastChild); break; } n++; }
             text.removeChild(l);
-            if (!n) { if (cur.nodes.length) { newPage(); continue; } n = 1; }
-            const done = listNode(b, [], k + 1); b.items.slice(k, k + n).forEach((t) => done.append(withText('li', t, go)));
+            if (!n && cur.nodes.length) { newPage(); continue; }
+            if (!n) {   // one item taller than a page: as much as fits, then the rest carries on, indented, over the page turn
+              const words = b.items[k].split(' '); let lo2 = 1, hi2 = words.length - 1, best2 = 1;
+              while (lo2 <= hi2) { const mid = (lo2 + hi2) >> 1, l2 = listNode(b, [words.slice(0, mid).join(' ')], (b.start || 1) + k); text.append(l2); const ok = fits(); text.removeChild(l2); if (ok) { best2 = mid; lo2 = mid + 1; } else hi2 = mid - 1; }
+              const head = listNode(b, [words.slice(0, best2).join(' ')], (b.start || 1) + k); text.append(head); cur.nodes.push(head);
+              const rest = b.items.slice(k + 1);
+              bl.splice(i + 1, 0, { kind: 'p', text: words.slice(best2).join(' '), cls: 'bk-cont' }, ...(rest.length ? [{ kind: 'list', ordered: b.ordered, items: rest, start: (b.start || 1) + k + 1 }] : []));
+              newPage(); k = b.items.length; break;
+            }
+            const done = listNode(b, [], (b.start || 1) + k); b.items.slice(k, k + n).forEach((t) => done.append(withText('li', t, go)));
             text.append(done); cur.nodes.push(done); k += n; if (k < b.items.length) newPage();
           }
           continue;

@@ -11,7 +11,7 @@ Read `ProjectNorms.txt` for code style and `DEVELOPMENT.md` for decisions and kn
 - **Starting a session:** read `docs/HANDOFF.md` and `docs/RETRO_SKIN_PLAN.md` first, then `git status` and `git log -5`.
 
 ## Docs
-- **The Captain's Manual is `docs/MANUAL.md`** (player-facing, chapters per system; also our reference for how the systems work). It is also the in-game book on the bridge (`tablet/js/stations/manual.js` sets its pages from the file). **Any change a player would notice updates the manual in the same session.** (The crew's how-to guides were retired on 2026-11-29; the crew point to their chapter instead.)
+- **The Captain's Manual is `docs/MANUAL.md`** (player-facing, chapters per system; also our reference for how the systems work). It is also the in-game book on the bridge (`tablet/js/stations/manual.js` sets its pages from the file). **Any change a player would notice updates the manual in the same session.** It is a game manual: a Prologue (story, ship, crew), an `### Overview` at the start of each chapter teaching the system and its theory, and `[Picture: ...]` / `[Diagram: ...]` lines where the owner's screen pictures and drawings will go. (The crew's how-to guides were retired on 2026-11-29; the crew point to their chapter instead.)
 - All project docs live in the repo, in `docs/` (the hub is `docs/DEVELOPMENT.md`; the root `DEVELOPMENT.md` is an old stub). Keep the Claude Project copy (`claude/...`) the same when you change one. Art guide: `Guides/ASSET_SPEC.md`.
 - **Retro is a RESKIN, not a redesign.** Same game, same screens; only frames and art change. Read `docs/RETRO_SKIN_PLAN.md` before touching art.
 
