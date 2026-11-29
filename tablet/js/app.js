@@ -231,6 +231,7 @@ function openScene(name) {
   }
   visit(name);   // the people who work here are now on the communicator
   roomSound(name);
+  if (name.startsWith('talk-') && commsLocked()) { const c = gameState.getProperty(`contacts.crew.${name.slice(5)}`); toast(`${(c && c.name) || 'They'} gives you a nod. Pick up your communicator in your quarters to talk with the crew.`); return; }   // a tap on someone before the pin: not silence
   if (name.startsWith('talk-')) { const id = name.slice(5); if (gameState.getProperty(`contacts.crew.${id}`)) gameState.updateProperty(`contacts.crew.${id}.known`, true); return toggleComm(id); }   // a tap on a crew member in a room opens the line to them (meeting them in person makes them reachable)
   if (['bridge', 'walkway', 'walkway2', 'science', 'medbay', 'launchbay', 'engineering'].includes(name)) setTimeout(() => document.dispatchEvent(new CustomEvent('location-enter', { detail: { location: name } })), 0);
   if (name === 'quarters') {

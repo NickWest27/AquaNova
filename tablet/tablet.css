@@ -1139,12 +1139,11 @@ body.on-bridge .dock-status { background: rgba(3,14,24,.82); border-radius: 0 0 
 .bk-turn { min-height: 2.9rem; min-width: 9rem; padding: 0 1.1rem; border-radius: 0.5rem; border: 2px solid #C98E68; background: #5E2A19; color: #FFFDF5; font-family: 'AQ Pixel', monospace; font-size: 1.15rem; }
 .bk-turn:disabled { opacity: 0.35; }
 
-/* Crew standing in their rooms (scene.js crewSprite): Doyle in Engineering, Washington in the launch bay. Only the middle of the figure takes taps. */
-.crew-sprite { position: absolute; pointer-events: none; }
-.crew-sprite-img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 6px rgba(0,0,0,0.45)); }
+/* Crew standing in their rooms (scene.js crewSprite): Doyle in Engineering, Washington in the launch bay. The figure takes taps (scene.js tests the picture's alpha). */
+.crew-sprite { position: absolute; padding: 0; border: none; background: transparent; }
+.crew-sprite-img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 6px rgba(0,0,0,0.45)); pointer-events: none; }
 .crew-sprite-img.px { image-rendering: pixelated; }
 .crew-sprite-img.flip { transform: scaleX(-1); }
-.crew-sprite-hit { position: absolute; left: 28%; width: 44%; top: 6%; height: 92%; padding: 0; border: 3px solid transparent; border-radius: 26px; background: transparent; pointer-events: auto; }
-body.show-labels .crew-sprite-hit { border-color: rgba(100,255,218,0.55); }
+body.show-labels .crew-sprite-img { filter: drop-shadow(0 0 4px #64ffda) drop-shadow(0 10px 6px rgba(0,0,0,0.45)); }
 .crew-sprite .tag { position: absolute; left: 50%; top: -60px; transform: translateX(-50%); white-space: nowrap; padding: 6px 22px; border-radius: 999px; border: 3px solid var(--cyan); background: rgba(4,16,31,0.82); color: var(--cyan); font: 800 30px/1.2 var(--font); letter-spacing: 0.12em; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 body.show-labels .crew-sprite .tag { opacity: 1; }

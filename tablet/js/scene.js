@@ -211,14 +211,31 @@ export function createScene(stage, { onOpen }) {
   };
   function crewSprite(id, label) {
     const frames = SPRITES[id], floor = ROOMS_FLOOR[id], img = el('img', { class: 'crew-sprite-img', alt: '', draggable: 'false' });
-    const hit = el('button', { class: 'crew-sprite-hit', 'aria-label': label, onclick: () => onOpen(`talk-${id}`) }, el('span', { class: 'tag top', text: label }));
-    const box = el('div', { class: 'crew-sprite' }, img, hit);
+    // The whole figure takes taps, pixel by pixel (owner, 2026-11-29: a tap on Washington's arm missed the old middle strip). A tap on the
+    // transparent space around the figure goes through to whatever is behind it (a console, Remora), so the sprite never blocks a tap area.
+    const box = el('button', { class: 'crew-sprite', 'aria-label': label, onclick: (e) => tapped(e) }, img, el('span', { class: 'tag top', text: label }));
+    const alphaCv = document.createElement('canvas'), actx = alphaCv.getContext('2d', { willReadFrequently: true }); let alphaFor = '';
+    const onFigure = (e) => {
+      if (!img.complete || !img.naturalWidth) return true;
+      if (alphaFor !== img.src) { alphaCv.width = img.naturalWidth; alphaCv.height = img.naturalHeight; actx.clearRect(0, 0, alphaCv.width, alphaCv.height); actx.drawImage(img, 0, 0); alphaFor = img.src; }
+      const r = img.getBoundingClientRect(); let u = (e.clientX - r.left) / r.width; const v = (e.clientY - r.top) / r.height;
+      if (cur.flip) u = 1 - u;
+      const x = u * alphaCv.width, y = v * alphaCv.height, m = alphaCv.width * 0.06;   // a finger's width of margin around the figure
+      try { for (const [dx, dy] of [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m], [m, m], [-m, -m], [m, -m], [-m, m]]) { const px = Math.round(x + dx), py = Math.round(y + dy); if (px >= 0 && py >= 0 && px < alphaCv.width && py < alphaCv.height && actx.getImageData(px, py, 1, 1).data[3] > 40) return true; } } catch (err) { return true; }
+      return false;
+    };
+    const tapped = (e) => {
+      if (!e.clientX && !e.clientY) { onOpen(`talk-${id}`); return; }   // a keyboard or scripted press
+      if (onFigure(e)) { onOpen(`talk-${id}`); return; }
+      box.style.pointerEvents = 'none'; const under = document.elementFromPoint(e.clientX, e.clientY); box.style.pointerEvents = '';
+      const target = under && under.closest('button'); if (target && target !== box) target.click();
+    };
     let cur = { pose: 0, spot: floor.spots[0], flip: false };
     const draw = () => {
       const { pose, spot: [fx0, fy], flip } = cur, [w, h, fx] = frames[pose], q = getQuality();
       const k = Math.min(1.3, (fy - floor.horizon) / (floor.refY - floor.horizon)) * floor.refH / frames[0][1];
       const left = flip ? fx0 - (w - fx) * k : fx0 - fx * k;   // the feet stay on the spot whichever way they face
-      img.src = `retro/assets/crew/sprites/${id}_${pose}.${q === 'retro' ? 'png' : 'webp'}`; img.classList.toggle('px', q === 'retro'); img.classList.toggle('flip', flip);
+      img.src = `retro/assets/crew/sprites/${id}_${pose}.${q === 'retro' ? 'png' : 'webp'}`; alphaFor = ''; img.classList.toggle('px', q === 'retro'); img.classList.toggle('flip', flip);
       Object.assign(box.style, { left: `${Math.round(left)}px`, top: `${Math.round(fy - h * k)}px`, width: `${Math.round(w * k)}px`, height: `${Math.round(h * k)}px`, zIndex: String(2 + Math.round(fy / 100)) });
     };
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
