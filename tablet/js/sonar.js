@@ -51,22 +51,48 @@ function assignTrack(id, c) {
   const T = tracks(), had = T.cur[id];
   if (had && (c.kind === 'inst' || (c.ref && (c.ref.ident || c.ref.prob)))) return { d: had, regained: true };
   T.n += 1; const d = 'S' + T.n; T.cur[id] = d;
-  T.log[d] = { id, first: sim.s.clock, last: sim.s.clock, brg: c.bearing, name: c.name, fix: !!c.pos, hist: [] };
+  T.log[d] = { id, first: sim.s.clock, last: sim.s.clock, brg: c.bearing, name: c.name, fix: !!(c.pos && !c.pos.tma), tma: null, hist: [] };
   const keys = Object.keys(T.log); if (keys.length > TRACK_LOG) { keys.sort((a, b) => T.log[a].last - T.log[b].last); for (const k of keys.slice(0, keys.length - TRACK_LOG)) delete T.log[k]; }
   gameState.updateProperty('progress.tracks', T); return { d, regained: false };
 }
 let trackSaved = 0;
 function noteTrack(id, c) {   // keep a heard track's file up to date (a bearing every minute for its history)
   const T = tracks(), d = T.cur[id], r = d && T.log[d]; if (!r) return;
-  r.last = sim.s.clock; r.brg = Math.round(c.bearing); r.name = c.name; r.fix = r.fix || !!c.pos;
+  r.last = sim.s.clock; r.brg = Math.round(c.bearing); r.name = c.name; r.fix = r.fix || !!(c.pos && !c.pos.tma); if (c.pos && c.pos.tma) r.tma = Math.round(c.pos.tma * 100);
   if (!r.hist.length || sim.s.clock - r.hist[r.hist.length - 1][0] >= 60) { r.hist.push([Math.round(sim.s.clock), Math.round(c.bearing)]); if (r.hist.length > 12) r.hist.shift(); }
   if (Date.now() - trackSaved > 3000) { trackSaved = Date.now(); gameState.updateProperty('progress.tracks', T); }
 }
 
+// ---- Target Motion Analysis (owner, 2026-11-29) ----
+// A bearing-only contact heard by the ship gains a range estimate. Bearings alone cannot give a range while both ships hold course; it comes from
+// the ship's own movement ACROSS the line of bearing (a manoeuvre, or a long steady leg) and from time. The solution quality q (0 to 0.95) grows with
+// that cross-bearing baseline compared with the range, and with time held. From q 0.5 a position is shown along the bearing at the estimated range,
+// with an error ring; the estimate's error (a fixed bias per contact, shrinking as q grows) narrows to the truth. Course and speed follow from q 0.8.
+// A game model of the real thing: the geometry (time and cross-bearing movement) drives it, not a full least-squares fit.
+const tmaS = new Map();   // contact id -> { t0, base, lat, lon, seed, seed2, said, q, nm }
+const hashSeed = (id, k) => { let h = 2166136261 ^ k; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h >>> 0) % 2001) / 1000 - 1; };   // -1..1, fixed per contact
+export const TMA_SHOW = 0.5, TMA_COURSE = 0.8;
+function tmaFix(id, brg, trueNm, trueHdg, trueKt) {
+  const s = sim.s, now = s.clock; let st = tmaS.get(id);
+  if (!st || now - st.lastT > 300) { st = { t0: now, base: 0, lat: s.lat, lon: s.lon, lastT: now, seed: hashSeed(id, 1), seed2: hashSeed(id, 2), said: false, q: 0, nm: null }; tmaS.set(id, st); }   // lost for 5 minutes: start again
+  const k = Math.cos((s.lat * Math.PI) / 180), dy = (s.lat - st.lat) * 60, dx = (s.lon - st.lon) * 60 * k, b = (brg * Math.PI) / 180;
+  st.base += Math.abs(dx * Math.cos(b) - dy * Math.sin(b)); st.lat = s.lat; st.lon = s.lon; st.lastT = now;   // own movement across the line of bearing
+  const geo = 1 - Math.exp(-st.base / Math.max(0.5, 0.25 * trueNm)), time = Math.min(1, (now - st.t0) / 600);   // a manoeuvre of a quarter of the range does most of it; ten minutes on one leg helps a little
+  st.q = Math.min(0.95, Math.max(geo, 0.35 * time) * (0.5 + 0.5 * Math.min(1, (now - st.t0) / 120)));
+  if (st.q < TMA_SHOW) { st.nm = null; return null; }
+  const nm = Math.max(0.2, trueNm * (1 + 0.6 * st.seed * (1 - st.q) / (1 - TMA_SHOW)));
+  st.nm = nm;
+  if (!st.said) { st.said = true; sim.emit('tma-solution', { id, desig: desigOf(id), nm, brg }); }
+  return { lat: s.lat + (nm * Math.cos(b)) / 60, lon: s.lon + (nm * Math.sin(b)) / (60 * k), err: Math.max(0.15, nm * 0.5 * (1 - st.q)), tma: st.q,
+    hdg: st.q >= TMA_COURSE && trueHdg != null ? (trueHdg + st.seed2 * 90 * (1 - st.q) + 360) % 360 : null, kt: st.q >= TMA_COURSE ? trueKt * (1 + 0.4 * st.seed2 * (1 - st.q)) : null };
+}
+/** The TMA solution for a contact: { q, nm } (nm null until there is one), or null if none started. */
+export const tmaFor = (id) => { const st = tmaS.get(id); return st ? { q: st.q, nm: st.nm } : null; };
+
 // ---- the contacts ----
 function shipContact(a, src, line) {
   const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = v.dyn ? v.kt * 1.2 : v.kt;
-  const pos = a.pos, range = pos ? toward(src, pos).nm : null;
+  const pos = a.pos || (src.id === 'ship' && !a.ais ? tmaFix('ship:' + v.id, line.brg, a.nm, a.hdg, kt) : null), range = pos ? toward(src, pos).nm : null;   // no fix: the ship's TMA estimate, once it has one
   return {
     id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: iconOf(ident ? affiliation(v) : 'unknown', 'surface'), bearing: line.brg, range, pos, ident,
     name: ident ? v.name : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), type: ident ? v.label : `Surface vessel (${SIZE_CLASS[v.size]})`, side: ident ? (v.stance === 'hostile' ? 'Hostile' : v.stance === 'wary' ? 'Unfriendly' : v.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + v.factionName : 'Unknown',

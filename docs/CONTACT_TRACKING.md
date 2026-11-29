@@ -83,7 +83,7 @@ Real crews give each new contact a designation by sensor: **Sierra** for sonar (
 - A contact regained while its identity holds (identified, or a probable match from section 3) keeps its number ("S7 REGAINED"); a stranger gets a new one.
 - Notices: "NEW CONTACT S7" / "S7 FADED" / "S7 REGAINED", the bearing on a second line (bridge only). The contact list, the info box and Alex's reports show the number.
 - The **track log** (TRACK LOG on the SNR page) keeps the last 40 tracks: first and last heard, last bearing, range fixed or bearing only, and a bearing a minute (last 12).
-- Not built: Target Motion Analysis (a bearing-only track gaining a range from its bearing history).
+- **Target Motion Analysis** (owner, 2026-11-29; `sonar.js` `tmaFix`, `tmaFor`): a game model driven by the real geometry. For a bearing-only ship heard by the Aqua Nova, the ship's own movement across the line of bearing is summed (`base`, nm). Quality q = min(0.95, max(1 − e^(−base / (0.25 × range)), 0.35 × min(1, t/600 s)) × (0.5 + 0.5 × min(1, t/120 s))). From q 0.5 a position along the bearing at range × (1 + 0.6 × bias × (1 − q) / 0.5), bias fixed per contact in −1..1, error ring range × 0.5 × (1 − q) (at least 0.15 nm); course and speed from q 0.8. Lost 5 minutes: the solution starts again. A real fix replaces it. Event `tma-solution` (notice "S7 SOLUTION / RANGE ABOUT N NM"). Not saved over a reload.
 
 ## 7. Sonar modes (owner, 2026-11-29)
 `sim.js` (`s.beam`, `s.listen`, `s.mapping`, `sim.inBeam`, `sim.setBeam`, `sim.startListen`, `sim.setMapping`), `traffic.js` (gains, ping reactions), `sonarView.js` (controls, wedge, tap to aim).

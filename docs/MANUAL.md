@@ -289,7 +289,7 @@ At a dock, under 1.5 kt and at 5 m or shallower: **Dock** (Helm station, or tell
 ### Overview
 Light dies within a few hundred metres of the surface. Sound does not. It travels through sea water at about **1,500 metres a second**, four times faster than in air, and can carry for tens or even hundreds of miles. A submarine sees with her ears.
 
-**Passive sonar** listens. Every ship makes noise: propellers, engines, pumps, the hull moving through water. Passive sonar hears that noise and tells you **which way** it is coming from (a *bearing*), but not how far away. You learn the range by taking a second bearing from somewhere else and seeing where the lines cross (a WSKR helps), or by watching how the bearing changes over time. Passive sonar gives nothing away: you hear them, they do not hear you.
+**Passive sonar** listens. Every ship makes noise: propellers, engines, pumps, the hull moving through water. Passive sonar hears that noise and tells you **which way** it is coming from (a *bearing*), but not how far away. You learn the range by taking a second bearing from somewhere else and seeing where the lines cross (a WSKR helps), or by watching how the bearing changes as you manoeuvre: **Target Motion Analysis**. Passive sonar gives nothing away: you hear them, they do not hear you.
 
 **Active sonar** shouts. The ship sends out a pulse of sound (a *ping*) and listens for the echo. The time the echo takes gives the **range**, the direction gives the bearing, and you hear much further. But everyone in the water hears the ping too. They learn that you are there and where you are.
 
@@ -356,7 +356,18 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 ### Track numbers and the track log
 Every new contact gets a **track number**: S1, S2, S3 and so on (S for Sierra, a sonar contact). Numbers are never used twice. The status console says **NEW CONTACT S7** with its bearing below, and **S7 FADED** when it drops below hearing. If a contact comes back while you still know (or can match) who she is, she keeps her number (**S7 REGAINED**); a stranger gets a new one. Alex uses the numbers in his reports.
 
-**TRACK LOG** (the button beside the contact count on the sonar page) lists the last 40 tracks, newest first: number, name, when first and last heard, the last bearing, whether you have a range or only a bearing, and its recent bearings. Watching how a bearing changes tells you which way a contact is moving.
+**TRACK LOG** (the button beside the contact count on the sonar page) lists the last 40 tracks, newest first: number, name, when first and last heard, the last bearing, whether you have a range (fixed, or *TMA* with its quality) or only a bearing, and its recent bearings. Watching how a bearing changes tells you which way a contact is moving.
+
+### Target Motion Analysis (TMA)
+A contact you only hear has a bearing but no range. **TMA** works the range out from how the bearing behaves while *your* ship moves. Holding a steady course, bearings alone say very little. **Turn across the line of bearing** (or run a long leg across it) and the geometry gives the range away.
+- Each bearing-only contact the ship hears builds a solution. Its **quality** rises with how far you have moved across its bearing (compared with how far away it is) and with time.
+- At **50%** the contact gets a position: placed along its bearing at the estimated range, with an error ring. The status console says **S7 SOLUTION**, with *range about N nm* below. Ranges from TMA show with a **~** (for example *~6.2 nm*), and the info box shows the quality (*TMA 70%*).
+- As the quality rises, the error ring shrinks and the range closes on the truth. From **80%** the course and speed are estimated too.
+- A real fix (two bearings crossing, AIS, a scan, or sight) replaces the estimate. Lose the contact for five minutes and its solution starts again.
+
+**Tip:** to range a contact quickly, turn 60 to 90 degrees off its bearing and run a couple of miles. That is what a real sub does.
+
+[Diagram: TMA: the ship's leg across the line of bearing, and the bearings converging on the contact.]
 
 [Picture: The SNR page with a focused beam and the track log open.]
 

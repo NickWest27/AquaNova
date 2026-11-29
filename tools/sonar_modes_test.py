@@ -65,6 +65,17 @@ with sync_playwright() as p:
     check("when it fades, the notice names the track", any(n.startswith(f"{d1} FADED") for n in r), r[-3:])
     r = js((SHIP % ("6", "0", "cargo", "neutral")).replace("return 1", "return S.contactsFor('ship').find(c=>c.id==='ship:t:9').desig"))
     check("a stranger coming back gets a new number (never reused)", r and r != d1, f"{d1} -> {r}")
+    # Target Motion Analysis: a bearing-only contact gains a range from the ship's movement across the bearing
+    js("T.traffic.cand=[]; for(let i=0;i<130;i++) sim.step(1); sim.setBeam(null); return 1")
+    js(SHIP % ("8", "0", "cargo", "neutral"))
+    r = js("for(let i=0;i<150;i++) sim.step(1); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:9'); return {pos: !!(c&&c.pos), t: S.tmaFor('ship:t:9')}")
+    check("holding still, bearings alone give no range yet", r["pos"] is False, r)
+    r = js("const k=Math.cos(sim.s.lat*Math.PI/180)*60; for(let i=0;i<20;i++){ sim.s.lon += 0.1/k; T.traffic.candKey=(()=>{const c=T.traffic.cfg.cell_nm;return Math.floor(sim.s.lon/(c/(60*0.82)))+','+Math.floor(sim.s.lat/(c/60))})(); sim.step(1); } const c=S.contactsFor('ship').find(c=>c.id==='ship:t:9'); const tw=(await import('./js/sim.js')).toward; return {q: c&&c.pos&&c.pos.tma, est: c&&c.range, real: tw(sim.s, T.traffic.cand[0].A).nm}")
+    check("moving 2 nm across the bearing gives a TMA solution", r["q"] and r["q"] >= 0.5, r)
+    check("the estimate is near the real range (within 35%)", r["est"] and abs(r["est"] - r["real"]) <= 0.35 * r["real"], r)
+    r = js("const k=Math.cos(sim.s.lat*Math.PI/180)*60; for(let i=0;i<30;i++){ sim.s.lon += 0.1/k; T.traffic.candKey=(()=>{const c=T.traffic.cfg.cell_nm;return Math.floor(sim.s.lon/(c/(60*0.82)))+','+Math.floor(sim.s.lat/(c/60))})(); sim.step(1); } const c=S.contactsFor('ship').find(c=>c.id==='ship:t:9'); const tw=(await import('./js/sim.js')).toward; return {q: c.pos.tma, est: c.range, real: tw(sim.s, T.traffic.cand[0].A).nm, log: S.trackLog().find(t=>t.id==='ship:t:9')}")
+    check("more movement firms it up (better quality, closer range)", r["q"] > 0.8 and abs(r["est"] - r["real"]) <= 0.15 * r["real"], r)
+    check("the track log shows the TMA quality", r["log"] and r["log"].get("tma"), r["log"])
     # the controls
     tap = lambda t: pg.locator(f'.bbtn:visible:text-is("{t}")').first.dispatch_event("click")
     tap("SNR"); pg.wait_for_timeout(300)

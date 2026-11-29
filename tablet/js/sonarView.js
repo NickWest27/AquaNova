@@ -155,7 +155,7 @@ export function createSnrView({ bbtn }) {
         if (logBox._sig !== sig) { logBox._sig = sig;
           logBox.replaceChildren(...(L.length ? L.map((r) => { const live = sim.s.clock - r.last < 5, hist = (r.hist || []).slice(-4).map(([, b]) => pad3(b)).join(' › ');
             return el('div', { class: 'snr-logrow' + (live ? '' : ' old') }, el('b', { text: `${r.d}  ${r.name}` }),
-              el('small', { text: `${live ? 'HEARD NOW' : 'LAST ' + clockText(r.last).replace(/^Day \d+ /, '')} · FIRST ${clockText(r.first).replace(/^Day \d+ /, '')} · BRG ${pad3(r.brg)}° · ${r.fix ? 'RANGE FIXED' : 'BEARING ONLY'}` }),
+              el('small', { text: `${live ? 'HEARD NOW' : 'LAST ' + clockText(r.last).replace(/^Day \d+ /, '')} · FIRST ${clockText(r.first).replace(/^Day \d+ /, '')} · BRG ${pad3(r.brg)}° · ${r.fix ? 'RANGE FIXED' : r.tma ? 'TMA ' + r.tma + '%' : 'BEARING ONLY'}` }),
               hist ? el('small', { text: `BEARINGS ${hist}` }) : null); }) : [el('div', { class: 'snr-empty', text: 'NO TRACKS YET' })]));
         }
         return;
@@ -166,7 +166,7 @@ export function createSnrView({ bbtn }) {
         const tag = (sel.lost ? 'SIGNAL LOST' : sel.scanned ? 'SCANNED' : '');
         set(iName, `${sel.desig ? sel.desig + ' · ' : ''}${sel.name}`); iName.style.color = sel.hostile ? '#ff7a7a' : '';
         set(iType, [sel.type, sel.side === 'Unknown' ? '' : sel.side.split(' · ')[0], tag].filter(Boolean).join(' · '));
-        set(iVals.brg, pad3(sel.bearing) + '°'); set(iVals.rng, sel.range == null ? 'NO FIX' : sel.range.toFixed(1) + ' nm'); set(iVals.dep, sel.depth); set(iVals.spd, sel.speed);
+        set(iVals.brg, pad3(sel.bearing) + '°'); set(iVals.rng, sel.range == null ? 'NO FIX' : sel.pos && sel.pos.tma ? `~${sel.range.toFixed(1)} nm · TMA ${Math.round(sel.pos.tma * 100)}%` : sel.range.toFixed(1) + ' nm'); set(iVals.dep, sel.depth); set(iVals.spd, sel.speed);
         set(iVals.crs, sel.course == null ? '—' : pad3(sel.course) + '°'); set(iVals.age, ageText(sel.age));
         set(iNotes, [...sel.notes, sel.inv.length ? `${sel.inv.join(', ')} investigating` : sel.remote ? `Heard by ${sel.byName}` : ''].filter(Boolean).join('\n'));
         return;
@@ -176,7 +176,7 @@ export function createSnrView({ bbtn }) {
         const r = rowFor(c); keep.add(c.id);
         const key = c.icon.type + c.icon.aff + (c.pos ? 'f' : 'u') + (c.lost ? 'l' : '');
         if (r.key !== key) { r.key = key; r.ic.innerHTML = contactSvg(c.pos ? c.icon.type : 'unknown', c.pos ? c.icon.aff : 'unknown', 34); }
-        set(r.nm, `${c.desig ? c.desig + ' · ' : ''}${c.pos ? c.name : 'Unknown contact'}`); set(r.sub, `BRG ${pad3(c.bearing)}°${c.lost ? ' · LOST' : c.remote ? ' · ' + c.byName : c.inv.length ? ' · WSKR' : ''}`); set(r.rg, c.range != null ? c.range.toFixed(1) + ' nm' : ageText(c.age));
+        set(r.nm, `${c.desig ? c.desig + ' · ' : ''}${c.pos ? c.name : 'Unknown contact'}`); set(r.sub, `BRG ${pad3(c.bearing)}°${c.lost ? ' · LOST' : c.remote ? ' · ' + c.byName : c.inv.length ? ' · WSKR' : ''}`); set(r.rg, c.range != null ? (c.pos && c.pos.tma ? '~' : '') + c.range.toFixed(1) + ' nm' : ageText(c.age));
         r.b.classList.toggle('lost', c.lost); r.b.style.setProperty('--col', frameColour(c.icon.aff));
       }
       for (const [id, r] of rows) if (!keep.has(id)) { r.b.remove(); rows.delete(id); }
