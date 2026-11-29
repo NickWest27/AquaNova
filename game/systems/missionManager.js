@@ -47,7 +47,16 @@ class MissionManager {
         this.completedMissions.clear();
         const done = gameStateInstance.getProperty('mission.completedIds') || [];
         done.forEach(id => this.completedMissions.add(id));
-        const objectives = gameStateInstance.getProperty('mission.objectives') || [];
+        let objectives = gameStateInstance.getProperty('mission.objectives') || [];
+        // A step the mission no longer has (removed from its JSON after the save was made) can never complete, so it would hold the
+        // mission open for ever (owner, 2026-11-29: Sea Trials' old 30 m step kept the report from being answered). Drop it.
+        const kept = objectives.filter(obj => { const m = obj.missionId && this.missions.get(obj.missionId); return !m || !Array.isArray(m.objectives) || m.objectives.some(d => `${obj.missionId}_${d.id}` === obj.id); });
+        if (kept.length !== objectives.length) {
+            for (const d of [...this.missions.values()]) for (const o of (d.objectives || [])) {   // a step that waited on a dropped one is now current
+                const e = kept.find(x => x.id === `${d.id}_${o.id}`); if (e && e.status === 'waiting' && this.objectiveUnlocked(d, o, kept)) e.status = 'active';
+            }
+            objectives = kept; gameStateInstance.updateProperty('mission.objectives', kept);
+        }
         objectives.forEach(obj => {
             if (obj.missionId && this.missions.has(obj.missionId) && !this.completedMissions.has(obj.missionId)) {
                 this.activeMissions.add(obj.missionId);

@@ -1,5 +1,5 @@
 import { askDepth } from '../depthPad.js';
-import { sim, SUPER_KT, PERISCOPE_M, cruiseWhy } from '../sim.js';
+import { sim, SUPER_KT, PERISCOPE_M, cruiseWhy, MAX_KT } from '../sim.js';
 import { tell } from '../notify.js';
 import { createLever, createDial } from '../ui.js';
 import { el } from '../util.js';
@@ -7,7 +7,11 @@ import { toggleDock } from '../dock.js';
 
 export function mount(body) {
   body.classList.add('helm-st');
-  const thr = createLever({ ticks: [{ v: 1, label: 'FULL' }, { v: 0.5, label: 'HALF' }, { v: 0, label: 'STOP' }], onInput: (v) => { sim.setThrottle(Math.round(v * 20) / 20); } });
+  // Full is the jets' rating (14 kt); once the Sea Trials found more, the top of the lever is Flank (owner, 2026-11-29)
+  const top = sim.jetTop(), full = MAX_KT / top, flank = top > MAX_KT + 0.01;
+  const ticks = flank ? [{ v: 1, label: 'FLANK' }, { v: full, label: 'FULL' }, { v: full / 2, label: 'HALF' }, { v: 0, label: 'STOP' }] : [{ v: 1, label: 'FULL' }, { v: 0.5, label: 'HALF' }, { v: 0, label: 'STOP' }];
+  const snap = (v) => { for (const t of ticks) if (Math.abs(v - t.v) < 0.03) return t.v; return Math.round(v * 20) / 20; };
+  const thr = createLever({ ticks, onInput: (v) => { sim.setThrottle(snap(v)); } });
   const dep = createLever({ ticks: [{ v: 1, label: '0' }, { v: 0.5, label: '3000' }, { v: 0, label: '6000' }], onInput: (v) => sim.setDepth(Math.round((1 - v) * 600) * 10) });
   const dial = createDial({ onInput: (h) => { sim.setHeading(h); sim.s.wpt = null; } });
   const spd = el('div', { class: 'num' }), dp = el('div', { class: 'num' });

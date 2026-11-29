@@ -46,7 +46,7 @@ export function mountControls(host, api) {
 
   function update() {
     const s = sim.s;
-    for (const r of antRows) { const a = ant(r.k), D = ANTS[r.k]; r.fill.style.width = `${(a.ext / D.max) * 100}%`; r.txt.textContent = `${a.ext.toFixed(0)} / ${D.max} m${Math.abs(a.set - a.ext) > 0.3 ? (a.set > a.ext ? ' ▲' : ' ▼') : ''}`; r.dep.textContent = `Antenna depth ${antDepth(r.k, s).toFixed(0)} m`; }
+    for (const r of antRows) { const a = ant(r.k), D = ANTS[r.k]; r.fill.style.width = `${(a.ext / D.max) * 100}%`; r.txt.textContent = `${a.ext.toFixed(0)} / ${D.max} m${Math.abs(a.set - a.ext) > 0.3 ? (a.set > a.ext ? ' ▲' : ' ▼') : ''}`; r.dep.textContent = `Antenna depth ${antDepth(r.k, s).toFixed(0)} m${s.speed > D.kt ? ` · too fast to raise (over ${D.kt} kt)` : ''}`; }
     for (const q of srcBtns) { const L = LINKS[q.x.link - 1], st = linkState(L); q.b.classList.toggle('on', cm.source === q.x.id); q.st.textContent = `${st.status}${st.dB == null ? '' : `  ${st.dB} dB`}`; }
     const L = activeLink(), st = linkState(L);
     if (L.relay) { aimOut.textContent = `AIM ${deg3(st.aim)}  ·  SAT ${deg3(st.brg)}`; aimNote.textContent = cm.auto ? 'Auto track on. The dish follows the satellite.' : `Off by ${Math.round(st.off)}°. ${st.off <= st.tol ? 'On target.' : 'Turn the dish.'}`; }

@@ -560,6 +560,7 @@ const stepOnce = (dt) => {
   } else s.avoiding = false;
   for (const f of sim.depthCaps) { const c = f(s); if (c != null && want > c) { want = c; if (!s.capSaid) { s.capSaid = true; sim.emit('depth-cap', { depth: c }); } } }
   if (want <= 0 || s.depth < 5) s.capSaid = false;
+  s.wantDepth = want;   // what the helm is steering for now (the order, or less to clear the floor): the vertical profile draws the path to it
   const dd = want - s.depth;
   const vz = diveRate(s.speed, s.cruise) * dt * pace();
   s.depth = clamp(s.depth + clamp(dd, -vz, vz), 0, 6000);

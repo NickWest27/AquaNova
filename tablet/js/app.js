@@ -67,6 +67,7 @@ const commsLocked = () => ['active', 'waiting'].includes(objStatus('meetTheCrew_
 hush.fn = () => commsLocked() && !(navigator.webdriver && !/[?&]intake=1/.test(location.search));
 
 viewProbe.fn = () => boarded && !!scene && scene.where === 'bridge' && !current && !ped && !comm;
+viewProbe.bridge = () => boarded && !!scene && scene.where === 'bridge';   // the Captain is on the bridge (a station open or not): the crew who sit there talk to him in person
 
 const flag = (k) => { if (gameState.getProperty('tutorial.' + k) !== true) { gameState.updateProperty('tutorial.' + k, true); gameState.updateProperty('progress.flags', { ...(gameState.getProperty('progress.flags') || {}), [k]: true }); } };   // saved, so a reload does not forget what the Captain has done   // lesson steps watch these
 const ctx = {
@@ -145,6 +146,7 @@ function closePed() {
 
 // ---------- Communicator: a voice channel, shown as a blurred overlay over the current screen ----------
 let comm = null;
+const BRIDGE_CREW = new Set(['executiveOfficer', 'helm', 'sensors', 'communications']);   // they sit (or stand, ARIA) on the bridge
 // When the communicator opens by itself (a crew member calls), it ignores taps for TAP_GUARD_MS, so one meant for what was underneath does not close it or pick a line.
 document.getElementById('comm-pop').addEventListener('click', (e) => { const t = +(e.currentTarget.dataset.opened || 0); if (Date.now() - t < TAP_GUARD_MS) { e.stopPropagation(); e.preventDefault(); } }, true);
 async function toggleComm(who = null) {
@@ -160,7 +162,8 @@ async function toggleComm(who = null) {
   try {
     modules.crew ||= await import('./stations/crew.js');
     comm = { api: modules.crew.mount(body, ctx, { who }) };
-    sfx('radioSquelch', 0.7);
+    const inPerson = who && viewProbe.bridge() && BRIDGE_CREW.has(who);   // owner, 2026-11-29: the people beside him on the bridge do not use the communicator
+    if (inPerson) root.querySelector('.comm-live').textContent = '● on the bridge'; else sfx('radioSquelch', 0.7);
   } catch (e) { console.error('Communicator failed', e); toast('Could not open the communicator', 'error'); root.hidden = true; }
 }
 function closeComm() {

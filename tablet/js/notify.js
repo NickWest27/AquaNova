@@ -48,6 +48,8 @@ const who = (role) => {
 /** role: 'helm' | 'aria' | 'sensors' | 'engineering' | 'comms' | 'science'. kind: '' | 'mission' | 'error'. */
 /** While hush.fn() is true nobody calls in: no chirps, no console lines, no ARIA guidance. (Before the communicator pin is picked up.) */
 export const hush = { fn: () => false };
+const BRIDGE_CREW = new Set(['executiveOfficer', 'helm', 'sensors', 'communications']);
+const inPerson = (id) => !!(viewProbe.bridge && viewProbe.bridge() && BRIDGE_CREW.has(id));
 const DEPT = { helm: 'The helm', sensors: 'Sensors', engineering: 'Engineering', comms: 'Comms', science: 'The lab' };
 export function say(role, text, kind = '', opts = {}) {
   if (hush.fn()) return;
@@ -76,6 +78,7 @@ export function say(role, text, kind = '', opts = {}) {
     document.dispatchEvent(new CustomEvent('notice', { detail: { text: opts.notice, kind, who: w.name.split(' ').pop().toUpperCase() } }));
   }
   if (opts.action) { actionTick(); }   // a routine action report: a short tick, not the communicator
+  else if (inPerson(CREW_ID[role])) { /* beside him on the bridge: they just speak, no communicator chirp */ }
   else if (now - lastChirp > 20000) { lastChirp = now; stats.chirps++; chirp(); }
   stats.shown++;
   if (!keepIt) {   // a short line (the reply to a button press): on the bridge a notice on the overhead console. Nothing at the foot of the screen

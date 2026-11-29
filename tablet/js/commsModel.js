@@ -18,7 +18,14 @@ export const ANTS = {
 };
 sim.s.ants = sim.s.ants || { mast: { set: 0, ext: 0 }, buoy: { set: 0, ext: 0 }, wire: { set: 0, ext: 0 } };
 export const ant = (k) => sim.s.ants[k];
-export const setAnt = (k, m) => { ant(k).set = Math.max(0, Math.min(ANTS[k].max, m)); };
+/** Send an antenna out or in. Out is refused above its speed limit (owner, 2026-11-29: it looked as if the buttons did nothing). */
+export const setAnt = (k, m) => {
+  const D = ANTS[k], a = ant(k), want = Math.max(0, Math.min(D.max, m));
+  if (want > a.set && sim.s.speed > D.kt) { tell('comms', `Too fast for the ${D.label.toLowerCase()}, Captain. Slow below ${D.kt} knots and I can send it out.`, 'warn'); return false; }
+  a.set = want; return true;
+};
+/** Why a band cannot be used here, or null. */
+export const bandWhy = (id) => { const b = BANDS.find((x) => x.id === id); if (!b || antDepth(b.ant) <= b.max) return null; const D = ANTS[b.ant], room = Math.max(0, sim.s.depth - D.max); return `${id} needs the ${D.label.toLowerCase()} at ${b.max} m or shallower. It is at ${Math.round(antDepth(b.ant))} m${room > b.max ? `: come up to ${b.max + D.max} m or shallower and raise it` : sim.s.speed > D.kt ? `: slow below ${D.kt} knots and raise it` : ': raise it'}.`; };
 export const antDepth = (k, s = sim.s) => (k === 'hull' ? 0 : s === sim.s && sim.relayUp && sim.relayUp() ? 0 : Math.max(0, s.depth - ant(k).ext));   // a relay WSKR at the surface stands in for the antenna
 sim.hooks.push((dt) => {
   for (const k in ANTS) {
@@ -136,14 +143,14 @@ const sig = (c, s = sim.s) => Math.max(1, Math.round(44 - 16 * Math.log10(1 + di
 
 export function scan() {
   const s = sim.s;
-  if (!bandOpen(cm.band)) { cm.found = []; return { ok: false, msg: `Antenna too deep for ${cm.band}.` }; }
+  if (!bandOpen(cm.band)) { cm.found = []; return { ok: false, msg: bandWhy(cm.band) }; }
   cm.found = [...(cm.contacts || []), ...hailContacts()].filter((c) => isActive(c) && c.band === cm.band && distNm(s, c) <= rangeOf(c))
     .map((c) => ({ id: c.id, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress }));
   return { ok: true, msg: cm.found.length ? `${cm.found.length} carrier${cm.found.length === 1 ? '' : 's'} found on ${cm.band}.` : `No carriers on ${cm.band}.` };
 }
 export function hail() {
   const s = sim.s;
-  if (!bandOpen(cm.band)) return { ok: false, msg: `Antenna too deep for ${cm.band}. Raise it.` };
+  if (!bandOpen(cm.band)) return { ok: false, msg: bandWhy(cm.band) };
   const step = DIAL[cm.band].fine;
   const c = [...(cm.contacts || []), ...hailContacts()].find((x) => isActive(x) && x.band === cm.band && Math.abs(x.mhz - cm.mhz) < step * 0.6);
   if (!c) return { ok: false, msg: 'Only static. Nobody answers on this frequency.' };
@@ -169,4 +176,18 @@ export function emf(s = sim.s) {
   }
   return { uT: Math.round(uT), brg: best ? Math.round(bearing(s, best.p)) : null, d: best ? best.d : null,
     what: best ? (best.p.type === 'wreck' ? 'Large metal mass' : 'Power cable') : null, name: best && best.d < 0.4 ? best.p.name : null };
+}
+
+/** Nicole hails the nearest station that can hear us now, on whichever band reaches it (owner, 2026-11-29). */
+export function hailNearest() {
+  const s = sim.s, all = [...(cm.contacts || []), ...hailContacts()].filter((c) => isActive(c) && c.band in DIAL).sort((a, b) => distNm(s, a) - distNm(s, b));
+  const ok = all.find((c) => bandOpen(c.band) && distNm(s, c) <= rangeOf(c));
+  if (!ok) {
+    const near = all[0];
+    if (!near) return { ok: false, text: 'There is nobody on the directory to call, Captain.' };
+    return { ok: false, text: `Nobody can hear us right now, Captain. The nearest is ${near.name}, ${Math.round(distNm(s, near))} miles off on ${near.band}. ${bandOpen(near.band) ? 'Out of range.' : bandWhy(near.band)}` };
+  }
+  tune(ok.band, ok.mhz);
+  const r = hail();
+  return r.ok ? { ok: true, text: `I called ${ok.name} on ${ok.band}, ${Math.round(distNm(s, ok))} miles off. They answer: "${r.entry.text}" It is on the Comms screen.` } : { ok: false, text: r.msg };
 }

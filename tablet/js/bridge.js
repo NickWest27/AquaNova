@@ -155,7 +155,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     const mono = { 'font-family': 'ui-monospace, Menlo, monospace', 'font-weight': 700 };
     return {
       svg,
-      update({ cur, set, rate, ground = null, span, step, major, fmt = (v) => String(Math.round(v)), unit = '' }) {   // rate: change per second
+      update({ cur, set, rate, ground = null, span, step, major, fmt = (v) => String(Math.round(v)), unit = '', eps = 0.5 }) {   // rate: change per second. eps: how far apart set and actual must be to show the ordered value
         const k = TAPE_H / span, Y = (v) => MID + (up ? -1 : 1) * (v - cur) * k, kids = [];
         const band = [X(70), X(128)].sort((a, b) => a - b);
         kids.push(sv('rect', { x: band[0], y: 0, width: band[1] - band[0], height: TAPE_H, fill: 'rgba(6,21,35,0.85)', stroke: '#2b4a63', 'stroke-width': 2 }));
@@ -174,7 +174,11 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
         if (Math.abs(dv) > 2) kids.push(sv('line', { x1: X(14), y1: MID, x2: X(14), y2: MID + dv, stroke: '#3ddc84', 'stroke-width': 5 }), sv('polygon', { points: `${X(14) - 7},${MID + dv - Math.sign(dv) * 1} ${X(14) + 7},${MID + dv - Math.sign(dv) * 1} ${X(14)},${MID + dv + Math.sign(dv) * 12}`, fill: '#3ddc84' }));
         kids.push(sv('line', { x1: X(6), y1: MID, x2: X(22), y2: MID, stroke: '#4c6a85', 'stroke-width': 2 }));
         kids.push(sv('rect', { x: band[0] - 4, y: MID - 19, width: band[1] - band[0] + 8, height: 38, fill: '#031018', stroke: '#64ffda', 'stroke-width': 3 }), sv('text', { x: (band[0] + band[1]) / 2, y: MID + 9, 'text-anchor': 'middle', fill: '#fff', 'font-size': 28, ...mono }, fmt(cur)));
-        if (unit) kids.push(sv('text', { x: (band[0] + band[1]) / 2, y: 14, 'text-anchor': 'middle', fill: '#8fa6bd', 'font-size': 13, ...mono }, unit));
+        // the ordered value (owner, 2026-11-29): a dashed line across the tape at it, and its number in a box above the tape, while it differs from the actual
+        const apart = Math.abs(set - cur) > eps;
+        if (apart) { const y = Y(set); if (y > 0 && y < TAPE_H) kids.splice(1, 0, sv('line', { x1: band[0], y1: y, x2: band[1], y2: y, stroke: '#ffb020', 'stroke-width': 2, 'stroke-dasharray': '6 5' })); }
+        if (apart) kids.push(sv('rect', { x: band[0] - 4, y: 2, width: band[1] - band[0] + 8, height: 30, fill: '#031018', stroke: '#ffb020', 'stroke-width': 2 }), sv('text', { x: (band[0] + band[1]) / 2, y: 25, 'text-anchor': 'middle', fill: '#ffb020', 'font-size': 20, ...mono }, `${fmt(set)}${unit ? ' ' + unit : ''}`));
+        else if (unit) kids.push(sv('text', { x: (band[0] + band[1]) / 2, y: 14, 'text-anchor': 'middle', fill: '#8fa6bd', 'font-size': 13, ...mono }, unit));
         g.replaceChildren(...kids);
       },
     };
@@ -193,8 +197,8 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
         else if (!last) last = { t: now, speed: s.speed, depth: s.depth };
         if (rt) { set(rt, `HDG ${pad(s.heading)} > ${pad(s.targetHeading)}\nSPD ${s.speed.toFixed(1)} > ${(s.throttle * sim.maxKt()).toFixed(1)}\nDEP ${Math.round(s.depth)} > ${Math.round(s.targetDepth)}`); return; }
         dial.update(s.heading, s.targetHeading);
-        spd.update({ cur: s.speed, set: s.throttle * sim.maxKt(), rate: as, span: s.cruise ? 80 : 20, step: s.cruise ? 5 : 1, major: s.cruise ? 20 : 5, fmt: (v) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)), unit: 'KT' });
-        dep.update({ cur: s.depth, set: s.targetDepth, rate: vs, ground: s.floor, span: 120, step: 10, major: 20, unit: 'M' });
+        spd.update({ cur: s.speed, set: s.throttle * sim.maxKt(), rate: as, span: s.cruise ? 80 : 20, step: s.cruise ? 5 : 1, major: s.cruise ? 20 : 5, fmt: (v) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)), unit: 'KT', eps: 0.2 });
+        dep.update({ cur: s.depth, set: s.targetDepth, rate: vs, ground: s.floor, span: 120, step: 10, major: 20, unit: 'M', eps: 2 });
       } };
     };
     // Controls. Every button does one thing; Dock is a spoken order now.

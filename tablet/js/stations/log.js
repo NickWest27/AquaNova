@@ -1,3 +1,4 @@
+import { clearHeld } from '../notify.js';
 import { fill } from '../player.js';
 import { el, modal, toast } from '../util.js';
 import { saveManager, gameState, addLogEntry, snapshotSim, restoreSim, restartGame } from '../persist.js';
@@ -56,7 +57,7 @@ export function mount(body, ctx) {
   function revert(entry) {
     modal({ title: 'Revert to this entry?', body: el('p', { text: 'The ship and mission return to this moment. Later entries are removed.' }),
       actions: [{ label: 'Cancel' }, { label: 'Revert', primary: true, kind: 'danger', run: () => {
-        try { saveManager.revertToEntry(entry.logbook.entryId); restoreSim(); missionManager.restoreFromState(); sim.touch(); requestSync(); toast('Reverted'); ctx.refreshScene && ctx.refreshScene(); render(); } catch (e) { toast(e.message, 'error'); }
+        try { saveManager.revertToEntry(entry.logbook.entryId); restoreSim(); missionManager.restoreFromState(); clearHeld(); document.dispatchEvent(new CustomEvent('game-reverted')); sim.touch(); requestSync(); toast('Reverted'); ctx.refreshScene && ctx.refreshScene(); render(); } catch (e) { toast(e.message, 'error'); }
       } }] });
   }
 

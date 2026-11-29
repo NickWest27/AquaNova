@@ -3,6 +3,7 @@
 // Memory is saved under progress.talk.<id> = { n, used: { intent: [index, ...] } }.
 import { sim, wskrName, toward } from './sim.js';
 import { gameState } from './persist.js';
+import { traffic } from './traffic.js';
 import { fill } from './player.js';
 import { cm, loadContacts, linkState, LINKS, antDepth, isActive, distNm } from './commsModel.js';
 
@@ -208,6 +209,14 @@ const courseLine = (s, c) => {
   const t = toward(s, s.wpt), eta = c.moving ? sim.etaHours() : null;
   return `Course is plotted to ${s.wpt.name}, ${t.nm.toFixed(1)} nautical miles, bearing ${Math.round(t.brg)}.${eta != null ? ` Estimated arrival in ${dur(eta)}.` : ' We are not making way, so there is no arrival time.'}`;
 };
+// The vessels on the plot (owner, 2026-11-29: Alex said none while the two escorts were on AIS). The old line counted charted places.
+const contactsLine = () => {
+  const on = (traffic.active || []).filter((x) => x.shown), ais = on.filter((x) => x.ais), snr = on.filter((x) => !x.ais);
+  if (!on.length) return 'No vessels on the plot.';
+  const nm = (x) => (x.v.ident ? x.v.name : 'an unidentified contact') + `, ${x.nm.toFixed(1)} miles, bearing ${String(Math.round(x.brg)).padStart(3, '0')}`;
+  const list = (l) => l.slice(0, 3).map(nm).join('; ') + (l.length > 3 ? `; and ${l.length - 3} more` : '');
+  return [ais.length ? `${ais.length === 1 ? 'One ship' : ais.length + ' ships'} on AIS: ${list(ais)}.` : null, snr.length ? `${snr.length === 1 ? 'One contact' : snr.length + ' contacts'} on sonar: ${list(snr)}.` : null].filter(Boolean).join(' ');
+};
 const REPORT = {
   helm: (c, s) => [c.docked ? 'Helm report, Captain. We are docked and the lines are secure.' : `Helm report, Captain. Heading ${String(c.hdg).padStart(3, '0')}, ${c.kt} knots, ${c.depth} metres${c.under != null ? `, ${c.under} metres under the keel` : ''}.`,
     `Throttle is at ${Math.round(s.throttle * 100)} percent. Ordered depth is ${Math.round(s.targetDepth)} metres.`, courseLine(s, c),
@@ -215,7 +224,7 @@ const REPORT = {
   sensors: (c, s) => [`Sensors report, Captain. ${!s.sonar ? 'The sonar is off. We are deaf past a mile.' : s.sonarActive ? 'We are pinging active.' : 'We are listening passively.'}${s.snr && s.snr.sweep ? ' A mapping sweep is running.' : ''}`,
     c.floor != null ? `The floor is ${c.floor} metres below the surface here.` : null,
     `${c.wskrs ? (c.wskrs === 1 ? 'One WSKR is' : c.wskrs + ' WSKRs are') + ' out: ' + (s.wskrs || []).map((w) => wskrName(w)).join(', ') + '.' : 'No WSKRs are out.'}`,
-    c.rov ? 'Remora is on the tether.' : null, `${(s.pois || []).filter((p) => toward(s, p).nm <= 4).length} known contacts within four miles.`],
+    c.rov ? 'Remora is on the tether.' : null, contactsLine()],
   engineering: (c, s) => [`Engineering report, Captain. Battery is at ${c.bat} percent and power draw is ${Math.round(s.power || 0)} kilowatts.`,
     c.docked ? 'We are on shore power.' : `The plant is steady at ${c.kt} knots.`, `Hull integrity is ${c.hull} percent.`, `Oxygen is ${c.o2} percent.`,
     c.cruise ? 'Super cruise is drawing heavily.' : null, c.bat < 30 ? 'The battery is low. I would not stay out long.' : null],

@@ -115,7 +115,7 @@ const ORDERS = {
   },
   'XO has the con': (ctx) => { setTimeout(() => ctx.openScene('sleepAway'), 400); return 'Aye, Captain. I have the con. Choose how long I keep it.'; },
   'All stop': () => { sim.stop(); return 'All stop, aye.'; },
-  'All ahead flank': () => { if (docked()) return 'We are docked, Captain.'; sim.setThrottle(1); return 'All ahead flank!'; },
+  'All ahead flank': () => { if (docked()) return 'We are docked, Captain.'; sim.setThrottle(1); return `All ahead flank, ${jetTop()} knots!`; },
   'Sound General Alarm': () => (soundAlarm('captain').ok ? 'Sounding the general alarm. All hands to emergency stations! Damage control teams are closing up, Captain.' : 'The general alarm is already sounding, Captain.'),
   'Secure from General Alarm': () => { const r = secureAlarm(); return r.ok ? 'Securing from general alarm. Normal lighting is back and the crew are standing down, Captain.' : r.why === 'casualty' ? 'Not yet, Captain. We still have fire or flooding aboard.' : 'There is no alarm sounding, Captain.'; },
   'Emergency blow': () => { const r = E.blow(); return r.ok ? 'Emergency blow! Air into every tank. We are going up fast, Captain.' : { air: 'Not enough air in the bank for an emergency blow, Captain. It recharges near the surface.', offline: 'The ballast system is down, Captain. I cannot blow.', valve: 'The air bank valve is shut, Captain. Open it on the engineering computer.', surfaced: 'We are already on the surface, Captain.' }[r.why] || 'I cannot blow the tanks right now, Captain.'; },
@@ -161,12 +161,12 @@ const PARAM = {
   'Come left': () => ({ title: 'Come left …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading - d); sim.s.wpt = null; return `Coming left to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
   'Come right': () => ({ title: 'Come right …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading + d); sim.s.wpt = null; return `Coming right to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
   'Make your heading': () => ({ title: 'Make your heading …', opts: HEADINGS.map(([l, v]) => [l, () => { sim.setHeading(v); sim.s.wpt = null; return `Steering ${hdgText(v)}, aye.`; }]) }),
-  'Make your speed': () => {   // in knots (owner, 2026-11-27). Full is the jets' top speed, which the Sea Trials can raise past their rating.
-    const top = jetTop(), kts = [['All stop', 0], ['5 knots', 5], ['8 knots (bay safe)', 8], ['10 knots', 10], [`Full: ${top} knots`, top]];
+  'Make your speed': () => {   // in knots (owner, 2026-11-27). Full is the jets' rating, 14 kt; Flank is the top speed the Sea Trials found, when that is more (owner, 2026-11-29).
+    const top = jetTop(), kts = [['All stop', 0], ['5 knots', 5], ['8 knots (bay safe)', 8], ['10 knots', 10], [`Full: ${MAX_KT} knots`, MAX_KT], ...(top > MAX_KT ? [[`Flank: ${top} knots`, top]] : [])];
     return { title: 'Make your speed …', opts: kts.map(([l, kt]) => [l, () => {
       if (docked()) return 'We are docked, Captain.';
       if (!kt) { sim.stop(); return 'All stop, aye.'; }
-      sim.setThrottle(kt / top); return kt === top ? `Full speed, ${kt} knots, aye.` : `Making ${kt} knots, aye.`;
+      sim.setThrottle(kt / top); return kt === top && top > MAX_KT ? `All ahead flank, ${kt} knots, aye.` : kt === MAX_KT ? `Full speed, ${kt} knots, aye.` : `Making ${kt} knots, aye.`;
     }]) };
   },
 };
@@ -187,6 +187,7 @@ PARAM['Launch the Tern to'] = () => ({ title: 'Launch the Tern to …', opts: [
   ['Search and rescue', () => launchTern({ kind: 'sar' }).text],
   ['Go to …', () => ({ title: 'Go to …', opts: destOpts((d) => launchTern({ kind: 'goto', dest: d }).text) })]] });
 ORDERS['Call back the Tern'] = () => callBackTern().text;
+ORDERS['Hail the nearest contact'] = async () => { const C = await import('../commsModel.js'); await C.loadContacts(); return C.hailNearest().text; };
 ORDERS['Report on the Tern'] = () => ternReport();
 // What the Captain says when picking an order: conversational, not a menu item (owner, 2026-11-27). The key is the order's id.
 const SAY = {
@@ -194,7 +195,7 @@ const SAY = {
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
   'Full sensor sweep': 'Give me a full mapping sweep.', 'Launch all WSKRs': 'Launch the WSKRs.', 'Recall all WSKRs': 'Bring the WSKRs home.',
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put a WSKR up as a relay.', 'Stand down the relay': 'Bring the relay down.',
-  'Transmit a report': 'Send our report to OERA.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
+  'Transmit a report': 'Send our report to OERA.', 'Hail the nearest contact': 'Call the nearest station.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
@@ -236,7 +237,7 @@ const TREE = {
   engineering: () => [F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
   science: () => [F('Ship', O('Status report'), O('Crew health report'))],
   communications: () => [
-    F('Radio', O('Transmit a report'), O('Request departure clearance', docked)),
+    F('Radio', O('Hail the nearest contact'), O('Transmit a report'), O('Request departure clearance', docked)),
     F('The Tern', O('Order the Tern to', ternOut), O('Call back the Tern', ternOut), O('Report on the Tern', ternOut)),
     F('Ship', O('Status report')),
   ],
@@ -305,7 +306,7 @@ export function mount(body, ctx, opts = {}) {
     const spoken = sayFor(text, cur.id);
     logLine(cur.id, 'you', spoken);   // before the order runs, so the running notes it starts land after it
     if (PARAM[text]) { const p = PARAM[text](); param = { said: spoken.replace(/ …$/, ''), key: text, ...p }; page = 'param'; render(); return; }
-    if (ORDERS[text]) { const run = () => ORDERS[text](ctx, cur.id); say(spoken, STAGED_ORDERS.has(text) ? stage(run) : run(), false); return; }
+    if (ORDERS[text]) { const run = () => ORDERS[text](ctx, cur.id), r = STAGED_ORDERS.has(text) ? stage(run) : run(); if (r && typeof r.then === 'function') r.then((t) => say(spoken, t, false)); else say(spoken, r, false); return; }
     reply = { said: text, text: 'Say again, Captain?', stub: true }; page = 'reply'; render();
   }
 

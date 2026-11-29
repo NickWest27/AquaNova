@@ -93,5 +93,7 @@ function check() {
 }
 /** Tests: skip the breather between offers. */
 export const skipWait = () => { waitUntil = 0; };
+// A logbook revert puts the game back before the trials: forget what was said and any push in hand.
+if (typeof document !== 'undefined') document.addEventListener('game-reverted', () => { waitUntil = 0; said.start = null; said.wait = null; sim.s.overdrive = null; });
 let acc = 0;
 sim.hooks.push((dt) => { acc += dt; if (acc < 1) return; acc = 0; try { traffic.escorts = trialsRunning() ? ESCORTS : []; check(); } catch (e) { console.warn('trials', e); } });
