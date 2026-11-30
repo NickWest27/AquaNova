@@ -31,7 +31,7 @@ def repatch(fr):
     q = inner.convert('RGB').quantize(colors=5, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB'); q.putalpha(inner.getchannel('A').point(lambda v: 255 if v > 110 else 0))
     small.alpha_composite(q, (1, 1)); out = fr.copy(); out.alpha_composite(small, (int(x0), int(y0))); return out
 
-ROOM = { 'engineering': 'engineering_original.jpg', 'security': 'launchbay_original.jpg' }
+ROOM = { 'engineering': 'engineering_original.jpg', 'security': 'launchbay_original.jpg', 'security_vest': 'launchbay_original.jpg' }
 def tone(fr, cid):
     """Grade the figure to its room (owner, 2026-11-30: the sprites looked out of place, darker and more saturated than the rooms):
     lift the shadows a little, take 20% off the colour, and pull the colour a quarter of the way toward the room's average."""
@@ -44,8 +44,9 @@ def tone(fr, cid):
 
 def main():
     os.makedirs(OUT, exist_ok=True); info = {}
-    for cid in ('engineering', 'security'):
-        sheet = Image.open(os.path.join(SRC, f'{cid}_sprites.png')).convert('RGBA'); fh = sheet.height // 2
+    # security_vest (owner, 2026-11-30): Washington in his vest, the tape relettered AQUA NOVA by tools/vest_tape.py (run that first)
+    for cid, sheet_file in (('engineering', 'engineering_sprites.png'), ('security', 'security_sprites.png'), ('security_vest', 'security_vest_aquanova.png')):
+        sheet = Image.open(os.path.join(SRC, sheet_file)).convert('RGBA'); fh = sheet.height // 2
         import numpy as np
         figs = []   # each row split at the empty columns between figures (a hand can reach past the sheet's grid lines)
         for r in range(2):
@@ -61,6 +62,10 @@ def main():
             for a0, a1 in runs:
                 if merged and (a0 - merged[-1][1] < 12 or a1 - a0 < 25): merged[-1][1] = a1
                 else: merged.append([a0, a1])
+            colsum = band.sum(0)
+            while len(merged) < 5:   # two figures touching (an outstretched hand): split the widest run at its thinnest column
+                i = max(range(len(merged)), key=lambda k: merged[k][1] - merged[k][0]); a0, a1 = merged[i]; lo, hi = a0 + (a1 - a0) // 5, a1 - (a1 - a0) // 5
+                cut = lo + int(np.argmin(colsum[lo:hi])); merged[i:i + 1] = [[a0, cut], [cut + 1, a1]]
             figs += [(x0, r * fh, x1, (r + 1) * fh) for x0, x1 in merged]
         assert len(figs) == 10, (cid, len(figs), figs)
         out = []

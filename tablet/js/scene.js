@@ -215,7 +215,8 @@ export function createScene(stage, { onOpen }) {
   // the communicator covers the screen. Each time: a random spot on the floor (sized for its distance), a random pose, sometimes mirrored.
   // Only the figure's middle takes taps, and the spots keep clear of the room's working tap areas (consoles, Remora).
   const SPRITES = { engineering: [[217, 504, 126], [184, 505, 97], [285, 509, 129], [190, 505, 107], [177, 507, 94], [248, 478, 130], [262, 441, 133], [313, 362, 156], [187, 481, 107], [286, 480, 130]],
-    security: [[196, 504, 97], [213, 502, 115], [282, 502, 117], [203, 502, 115], [176, 502, 90], [286, 471, 140], [293, 464, 146], [272, 470, 143], [204, 482, 109], [258, 482, 131]] };
+    security: [[196, 504, 97], [213, 502, 115], [282, 502, 117], [203, 502, 115], [176, 502, 90], [286, 471, 140], [293, 464, 146], [272, 470, 143], [204, 482, 109], [258, 482, 131]],
+    security_vest: [[231, 509, 119], [204, 506, 104], [326, 506, 145], [230, 508, 125], [212, 508, 114], [311, 495, 158], [296, 473, 146], [290, 476, 147], [242, 485, 115], [287, 482, 141]] };
   const POSES = [0, 1, 3, 4, 6, 7, 8];   // the open-hand (2) and pointing (9) poses are for talking to someone; the walking pose (5) looked odd standing still (owner, 2026-11-30)
   // floor spots: feet x, feet y on the stage; heights follow the room's perspective (horizon y, and a height at a reference y)
   const ROOMS_FLOOR = {
@@ -223,7 +224,9 @@ export function createScene(stage, { onOpen }) {
     security: { horizon: 580, refY: 1078, refH: 500, spots: [[1150, 1078], [980, 1180], [1080, 1300], [860, 1250], [1180, 1150]] },
   };
   function crewSprite(id, label) {
-    const frames = SPRITES[id], floor = ROOMS_FLOOR[id], img = el('img', { class: 'crew-sprite-img', alt: '', draggable: 'false' });
+    // Washington wears his vest (AQUA NOVA on the tape) while the general alarm is on (owner, 2026-11-30)
+    const sheetId = () => (id === 'security' && E.alarmOn() ? 'security_vest' : id);
+    let frames = SPRITES[id]; const floor = ROOMS_FLOOR[id], img = el('img', { class: 'crew-sprite-img', alt: '', draggable: 'false' });
     // The whole figure takes taps, pixel by pixel (owner, 2026-11-29: a tap on Washington's arm missed the old middle strip). A tap on the
     // transparent space around the figure goes through to whatever is behind it (a console, Remora), so the sprite never blocks a tap area.
     const box = el('button', { class: 'crew-sprite', 'aria-label': label, onclick: (e) => tapped(e) }, img, el('span', { class: 'tag top', text: label }));
@@ -232,7 +235,7 @@ export function createScene(stage, { onOpen }) {
       if (!img.complete || !img.naturalWidth) return true;
       if (alphaFor !== img.src) { alphaCv.width = img.naturalWidth; alphaCv.height = img.naturalHeight; actx.clearRect(0, 0, alphaCv.width, alphaCv.height); actx.drawImage(img, 0, 0); alphaFor = img.src; }
       const r = img.getBoundingClientRect(); let u = (e.clientX - r.left) / r.width; const v = (e.clientY - r.top) / r.height;
-      if (cur.flip) u = 1 - u;
+      if (drawnFlip) u = 1 - u;
       const x = u * alphaCv.width, y = v * alphaCv.height, m = alphaCv.width * 0.06;   // a finger's width of margin around the figure
       try { for (const [dx, dy] of [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m], [m, m], [-m, -m], [m, -m], [-m, m]]) { const px = Math.round(x + dx), py = Math.round(y + dy); if (px >= 0 && py >= 0 && px < alphaCv.width && py < alphaCv.height && actx.getImageData(px, py, 1, 1).data[3] > 40) return true; } } catch (err) { return true; }
       return false;
@@ -243,17 +246,19 @@ export function createScene(stage, { onOpen }) {
       box.style.pointerEvents = 'none'; const under = document.elementFromPoint(e.clientX, e.clientY); box.style.pointerEvents = '';
       const target = under && under.closest('button'); if (target && target !== box) target.click();
     };
-    let cur = { pose: 0, spot: floor.spots[0], flip: false };
+    let cur = { pose: 0, spot: floor.spots[0], flip: false }, drawnFlip = false;
     const draw = () => {
-      const { pose, spot: [fx0, fy], flip } = cur, [w, h, fx] = frames[pose], q = getQuality();
+      const sid = sheetId(); frames = SPRITES[sid];
+      const { pose, spot: [fx0, fy] } = cur, flip = cur.flip && sid !== 'security_vest', [w, h, fx] = frames[pose], q = getQuality(); drawnFlip = flip;   // the vest is never mirrored: its lettering would read backwards
       const k = Math.min(1.3, (fy - floor.horizon) / (floor.refY - floor.horizon)) * floor.refH / frames[0][1];
       const left = flip ? fx0 - (w - fx) * k : fx0 - fx * k;   // the feet stay on the spot whichever way they face
-      img.src = `retro/assets/crew/sprites/${id}_${pose}.${q === 'retro' ? 'png' : 'webp'}`; alphaFor = ''; img.classList.toggle('px', q === 'retro'); img.classList.toggle('flip', flip);
+      img.src = `retro/assets/crew/sprites/${sid}_${pose}.${q === 'retro' ? 'png' : 'webp'}`; alphaFor = ''; img.classList.toggle('px', q === 'retro'); img.classList.toggle('flip', flip);
       Object.assign(box.style, { left: `${Math.round(left)}px`, top: `${Math.round(fy - h * k)}px`, width: `${Math.round(w * k)}px`, height: `${Math.round(h * k)}px`, zIndex: String(2 + Math.round(fy / 100)) });
     };
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
     box.place = () => { const spots = floor.spots.filter((p) => p !== cur.spot); cur = { pose: pick(POSES), spot: pick(spots), flip: Math.random() < 0.5 }; draw(); };
     draw(); window.addEventListener('art-change', draw);
+    if (id === 'security') sim.on((type) => { if (type === 'general-alarm') draw(); });   // into the vest, or out of it
     box.setFor = (c) => { cur = c; draw(); };   // tests: a chosen spot and pose
     box.spots = floor.spots;
     return box;

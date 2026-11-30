@@ -2,7 +2,7 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = '02d8fd868d';
+const VERSION = '78eb889d8f';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -337,6 +337,26 @@ const ASSETS = [
  "tablet/retro/assets/crew/sprites/security_8.webp",
  "tablet/retro/assets/crew/sprites/security_9.png",
  "tablet/retro/assets/crew/sprites/security_9.webp",
+ "tablet/retro/assets/crew/sprites/security_vest_0.png",
+ "tablet/retro/assets/crew/sprites/security_vest_0.webp",
+ "tablet/retro/assets/crew/sprites/security_vest_1.png",
+ "tablet/retro/assets/crew/sprites/security_vest_1.webp",
+ "tablet/retro/assets/crew/sprites/security_vest_2.png",
+ "tablet/retro/assets/crew/sprites/security_vest_2.webp",
+ "tablet/retro/assets/crew/sprites/security_vest_3.png",
+ "tablet/retro/assets/crew/sprites/security_vest_3.webp",
+ "tablet/retro/assets/crew/sprites/security_vest_4.png",
+ "tablet/retro/assets/crew/sprites/security_vest_4.webp",
+ "tablet/retro/assets/crew/sprites/security_vest_5.png",
+ "tablet/retro/assets/crew/sprites/security_vest_5.webp",
+ "tablet/retro/assets/crew/sprites/security_vest_6.png",
+ "tablet/retro/assets/crew/sprites/security_vest_6.webp",
+ "tablet/retro/assets/crew/sprites/security_vest_7.png",
+ "tablet/retro/assets/crew/sprites/security_vest_7.webp",
+ "tablet/retro/assets/crew/sprites/security_vest_8.png",
+ "tablet/retro/assets/crew/sprites/security_vest_8.webp",
+ "tablet/retro/assets/crew/sprites/security_vest_9.png",
+ "tablet/retro/assets/crew/sprites/security_vest_9.webp",
  "tablet/retro/assets/engineering.png",
  "tablet/retro/assets/engineering_original.jpg",
  "tablet/retro/assets/launchbay.png",
