@@ -94,7 +94,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     const D = trackUp ? Math.hypot(w, h) : 0, ox = trackUp ? (D - w) / 2 : 0, oy = trackUp ? (D - h) / 2 : 0;   // track up turns the chart, so its corners reach further
     strokeLevels(seafloor.rough, p, w, h, false, ox, oy);
     drawLimit(w, h, p, s, kx, ky, ox, oy);
-    const src = [...(sh.sonar ? [{ lat: sh.lat, lon: sh.lon, nm: fineNm(sh) }] : []), ...(sh.auras || []).map((q) => ({ lat: q.lat, lon: q.lon, nm: AURA_NM }))];   // sonar off: no mapping ring round the ship
+    const src = [...(sh.sonar ? [{ lat: sh.lat, lon: sh.lon, nm: fineNm(sh) }] : []), ...(sh.auras || []).filter((q) => !q.dark).map((q) => ({ lat: q.lat, lon: q.lon, nm: AURA_NM }))];   // sonar off: no mapping ring round the ship
     // Fine contours show wherever we have charted (fog of war) plus what the sonar and AURAs see right now. At very wide ranges they would only clutter.
     const dLonV = (D || w) / 2 / kx, dLatV = (D || h) / 2 / ky;
     const view = nd.range <= 16 ? seafloor.chartView(s.lat - dLatV, s.lat + dLatV, s.lon - dLonV, s.lon + dLonV) : { runs: [], keys: [] };
@@ -166,8 +166,16 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
       }
     }
     // AURAs (deployed sensor probes): diamonds
-    for (const q of s.auras || []) {
+    for (const q0 of s.auras || []) {   // drawn where we believe it is: no link, its last known position with a '?' (owner, 2026-11-30)
+      const seen = sim.auraSeen(q0), q = { ...q0, lat: seen.lat, lon: seen.lon }, lost = !seen.known;
       const t = turn(toward(c, q)), scale = R / nd.range, x = w / 2 + t.dx * scale, y = h / 2 - t.dy * scale;
+      if (lost && !(x < -20 || x > w + 20 || y < -20 || y > h + 20)) {
+        const k = bigAura ? 17 : 8; if (bigAura && nd.selAura === q.n) { ctx.strokeStyle = '#64ffda'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, k + 9, 0, 6.2832); ctx.stroke(); }
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.fillStyle = 'rgba(40,48,60,0.85)'; ctx.strokeStyle = '#9aa7b8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - k); ctx.lineTo(x + k, y); ctx.lineTo(x, y + k); ctx.lineTo(x - k, y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = '#e6f1ff'; ctx.font = `800 ${bigAura ? 18 : 11}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('?', x, y + (bigAura ? 6 : 4));
+        ctx.fillStyle = '#9aa7b8'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'left'; ctx.fillText(`${AURA_CODES[q.n - 1] || 'A' + q.n}?`, x + k + 4, y + 5);
+        continue;
+      }
       if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
       if (bigAura) {
         const k = 17, col = q.dead ? '#ff6b6b' : (q.mode === 'task' || q.mode === 'trail') ? '#ff9f43' : '#ffd666';
@@ -299,7 +307,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
   canvas.addEventListener('pointerdown', (e) => {
     const r = canvas.getBoundingClientRect();
     const x = (e.clientX - r.left) * (nd.w / r.width), y = (e.clientY - r.top) * (nd.h / r.height);   // into canvas units
-    if (onAura) { let bw = null, dw = 40; for (const q of sim.s.auras || []) { const t = toward(ctr(), q), tt = turn(t), sc = (Math.min(nd.w, nd.h) / 2 - 24) / nd.range, d = Math.hypot(nd.w / 2 + tt.dx * sc - x, nd.h / 2 - tt.dy * sc - y); if (d < dw) { dw = d; bw = q; } } if (bw) { onAura(bw); return; } }
+    if (onAura) { let bw = null, dw = 40; for (const q of sim.s.auras || []) { const t = toward(ctr(), sim.auraSeen(q)), tt = turn(t), sc = (Math.min(nd.w, nd.h) / 2 - 24) / nd.range, d = Math.hypot(nd.w / 2 + tt.dx * sc - x, nd.h / 2 - tt.dy * sc - y); if (d < dw) { dw = d; bw = q; } } if (bw) { onAura(bw); return; } }
     let best = null, bd = 44 / ((r.width / (wrap.offsetWidth || r.width)) * units); // a finger-sized pick radius, in canvas units
     for (const poi of sim.s.pois) { const p = px(poi); const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = poi; } }
     nd.sel = best; nd.draw(); onPick && onPick(best);

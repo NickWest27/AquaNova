@@ -178,7 +178,7 @@ export const AURA_CHART_NM = 3;
 function chartSurroundings() {
   const s = sim.s; if (!seafloor.ready) return;
   if (s.sonar && s.mapping !== false) seafloor.mark('ship', s.lat, s.lon, sim.fineNm(s));   // the sea floor is mapped by the sonar family of sensors: off, nothing new is charted (owner, 2026-11-29)
-  for (const w of s.auras) if (!w.dead) seafloor.mark('w' + w.n, w.lat, w.lon, AURA_CHART_NM + (auraPerk(w).chart || 0));
+  for (const w of s.auras) if (!w.dead && !w.dark) seafloor.mark('w' + w.n, w.lat, w.lon, AURA_CHART_NM + (auraPerk(w).chart || 0));
 }
 
 /** Is this point safe water for the ship? (Inside the dredged harbour only land stops us.) */
@@ -304,10 +304,10 @@ export function auraDepthFor(w) {
   return Math.max(2, Math.min(bot, Math.round(lo + ((hi - lo) * (i + 0.5)) / N)));
 }
 export const auraCraft = (w) => ({ lat: w.lat, lon: w.lon, heading: w.heading == null ? sim.s.heading : w.heading, depth: auraDepthFor(w), kt: w.moving ? (w.super ? AURA_SUPER_KT * ((auraPerk(w).kt || AURA_KT) / AURA_KT) : w.kt || auraPerk(w).kt || AURA_KT) : 0 });
-sim.recallAura = (n) => { const w = sim.s.auras.find((q) => q.n === n); if (!w) return false; w.mode = 'recall'; w.target = null; w.route = null; sim.touch(); return true; };
+sim.recallAura = (n) => { const w = sim.s.auras.find((q) => q.n === n); if (!w || w.dark) return false; w.mode = 'recall'; w.target = null; w.route = null; sim.touch(); return true; };
 /** Give an order to one AURA. order: 'escort' | 'manual' | 'search' | 'relay'. Returns false if there is no such AURA. */
 sim.orderAura = (n, order, opts = {}) => {
-  const w = sim.s.auras.find((q) => q.n === n); if (!w || !['escort', 'manual', 'search', 'relay'].includes(order)) return false;
+  const w = sim.s.auras.find((q) => q.n === n); if (!w || w.dark || !['escort', 'manual', 'search', 'relay'].includes(order)) return false;   // no link: it cannot hear the order
   w.mode = order; w.target = null; w.route = null; w.thr = 0; w.turn = 0; w.limited = false; w.cruise = false;
   if (w.heading == null) w.heading = sim.s.heading;
   if (order === 'search') { const d = opts.datum || w; w.pat = { lat: d.lat, lon: d.lon, k: 1, t: 0, spec: normPattern(opts.spec || LEGACY_SEARCH) }; }
@@ -325,6 +325,8 @@ sim.auraHelm = (n, { turn, thr } = {}) => { const w = sim.s.auras.find((q) => q.
  *  surface: the AURA has surfaced to call in, and the ship can hear the surface (at periscope depth, or a relay is up).
  *  ok: any of the three. See stepAuras for the protocol and docs/MANUAL.md, AURAs, "Lost link". */
 export const AURA_LOST_MIN = 10, AURA_LPI_NM = 25, AURA_PING_NM = 40;
+/** Where the ship believes an AURA is: its real position while a link is up, else its last known one ({ known: false, at }). */
+sim.auraSeen = (w) => (!w.dark ? { lat: w.lat, lon: w.lon, known: true, at: sim.s.clock } : { ...(w.known || { lat: w.lat, lon: w.lon, at: sim.s.clock }), known: false });
 const shipHearsSurface = () => sim.s.depth <= PERISCOPE_M || (sim.relayUp ? sim.relayUp() : false);
 sim.auraLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.auras) if (r !== w && r.mode === 'relay' && !r.dead) nm = Math.min(nm, toward(r, at).nm); const raw = nm <= AURA_LINK_NM, lpi = !raw && toward(s, at).nm <= AURA_LPI_NM, surf = !raw && !lpi && !!w.surfaced && shipHearsSurface();
   return { nm, max: AURA_LINK_NM, raw, lpi, ok: raw || lpi || surf, surfaced: !!w.surfaced, via: raw ? 'link' : lpi ? 'lpi' : surf ? 'surface' : null }; };
@@ -335,7 +337,7 @@ sim.hasGps = () => sim.s.depth <= 15 || sim.relayUp();
 sim.setupRelay = () => {
   const s = sim.s; if (s.auras.some((w) => w.mode === 'relay' && !w.dead)) return { ok: false, why: 'already' };
   if (!s.auras.length) return { ok: false, why: 'none' };
-  const free = s.auras.filter((w) => (w.mode === 'escort' || w.mode === 'search') && !w.dead).sort((a, b) => toward(s, a).nm - toward(s, b).nm)[0];
+  const free = s.auras.filter((w) => (w.mode === 'escort' || w.mode === 'search') && !w.dead && !w.dark).sort((a, b) => toward(s, a).nm - toward(s, b).nm)[0];
   if (!free) return { ok: false, why: 'busy' };
   sim.orderAura(free.n, 'relay'); return { ok: true, aura: free };
 };
@@ -356,14 +358,14 @@ sim.deployAura = (want) => {
   s.auras.push({ n, lat: s.lat, lon: s.lon, mode: 'escort', target: null, busy: 0, bat }); sim.touch(); return { ok: true, n };
 };
 sim.taskAura = (poi, n) => {
-  const w = sim.s.auras.find((q) => (n ? q.n === n && !q.dead && q.mode !== 'recall' && !q.arrived : q.mode === 'escort'));
+  const w = sim.s.auras.find((q) => !q.dark && (n ? q.n === n && !q.dead && q.mode !== 'recall' && !q.arrived : q.mode === 'escort'));
   if (!w) return null;
   w.mode = 'task'; w.target = poi.id; w.busy = 0; w.route = null; sim.touch(); return w;
 };
 /** Send an AURA to investigate a sonar contact (ref { kind: 'ship' | 'inst', id }). It closes to AURA_TRAIL_NM (inside camera range, so it can identify), then stays with the contact
  *  until it is released (sim.orderAura, recall, or another task), or until the contact has been out of sight for 2 minutes. n: a particular AURA, else the nearest free one. */
 sim.trailAura = (ref, n) => {
-  const s = sim.s, free = s.auras.filter((q) => !q.dead && !q.arrived && (n ? q.n === n && q.mode !== 'recall' : q.mode === 'escort')).sort((a, b) => toward(s, a).nm - toward(s, b).nm);
+  const s = sim.s, free = s.auras.filter((q) => !q.dead && !q.arrived && !q.dark && (n ? q.n === n && q.mode !== 'recall' : q.mode === 'escort')).sort((a, b) => toward(s, a).nm - toward(s, b).nm);
   const w = free[0]; if (!w) return null;
   w.mode = 'trail'; w.trail = { kind: ref.kind, id: String(ref.id), last: null, seen: s.clock, said: false }; w.target = null; w.route = null; sim.touch(); return w;
 };
@@ -376,7 +378,7 @@ function trailPoint(w) {
   return s.clock - tr.seen < 120 ? tr.last : null;
 }
 sim.trailing = (kind, id) => sim.s.auras.filter((w) => w.mode === 'trail' && w.trail && w.trail.kind === kind && w.trail.id === String(id));
-sim.recallAuras = () => { sim.s.auras.forEach((w) => { w.mode = 'recall'; w.target = null; w.route = null; }); sim.touch(); return sim.s.auras.length; };
+sim.recallAuras = () => { const hear = sim.s.auras.filter((w) => !w.dark); hear.forEach((w) => { w.mode = 'recall'; w.target = null; w.route = null; }); sim.touch(); return hear.length; };   // an AURA with no link does not hear the recall
 const auraPassable = (lat, lon) => (seafloor.depthAt(lat, lon) ?? 0) >= 3;
 /** Nearest point of water (at least 3 m deep) within about 1.5 nm, searching outward in rings. */
 function nearestWater(lat, lon) {
@@ -419,17 +421,31 @@ function stepAuras(dt) {
       //    with a relay up. Anyone on the surface may see it.
       // 4. One ping: still nothing after twice AURA_LOST_MIN, it dives and sends a single active ping, once every AURA_LOST_MIN. The ship's
       //    sonar hears it within AURA_PING_NM and gets its bearing; so may anyone else (traffic.js). It keeps heading for the ship.
-      const lk = sim.auraLink(w);
-      if (lk.raw) { w.lostAt = null; w.lostFrom = null; if (w.lost || w.surfaced) { w.lost = null; w.surfaced = false; w.route = null; sim.emit('aura-link-back', w); } }
+      // What the ship knows (owner, 2026-11-30): only what the AURA last reported. While no link is up we do not know where it is or which
+      // step it has reached: the maps show it at its last known position with a '?', and Comms reports by the protocol's clock ('aura-comms').
+      const lk = sim.auraLink(w), wasLpi = w.lost === 'lpi';
+      if (lk.raw) { w.lostAt = null; w.lostFrom = null; if (w.lost || w.surfaced) { w.lost = null; w.surfaced = false; w.route = null; if (!w.dark) sim.emit('aura-link-back', w); } }
       else {
         if (w.lostAt == null) { w.lostAt = s.clock; w.lostFrom = { lat: s.lat, lon: s.lon, heading: s.heading, kt: s.speed, at: s.clock }; sim.emit('aura-link-lost', w); }
         const mins = (s.clock - w.lostAt) / 60, was = w.lost;
         if (lk.lpi) { w.lost = 'lpi'; w.surfaced = false; }
         else if (lk.via === 'surface') w.lost = 'surface';
-        else if (mins >= 2 * AURA_LOST_MIN) { w.lost = 'ping'; w.surfaced = false; if (w.pingAt == null || s.clock - w.pingAt >= AURA_LOST_MIN * 60) { w.pingAt = s.clock; sim.emit('aura-ping', w); } }
+        else if (mins >= 2 * AURA_LOST_MIN) { w.lost = 'ping'; w.surfaced = false; if (w.pingAt == null || s.clock - w.pingAt >= AURA_LOST_MIN * 60) { w.pingAt = s.clock; const heard = s.sonar && toward(s, w).nm <= AURA_PING_NM; if (w.loss) w.loss.pings++; if (heard) w.known = { lat: w.lat, lon: w.lon, at: s.clock, ping: true }; sim.emit('aura-ping', Object.assign(w, { pingHeard: heard })); } }
         else if (mins >= AURA_LOST_MIN) { w.lost = 'surface'; w.surfaced = true; }
         else w.lost = 'return';
-        if (was !== w.lost) { w.route = null; sim.emit('aura-lost-step', w); }
+        if (was !== w.lost) { w.route = null; if (w.loss) w.loss.steps.push(w.lost); sim.emit('aura-lost-step', w); }
+        if (!wasLpi && w.lost === 'lpi' && !w.dark) sim.emit('aura-comms', { aura: w, kind: 'lpi' });
+      }
+      const okNow = sim.auraLink(w).ok;
+      if (okNow) {
+        if (w.dark) { const loss = w.loss; w.dark = false; w.loss = null; w.route = null; sim.emit('aura-comms', { aura: w, kind: 'relinked', via: sim.auraLink(w).via, loss }); }
+        w.known = { lat: w.lat, lon: w.lon, at: s.clock };
+      } else if (!w.dark) {
+        w.dark = true; w.loss = { at: s.clock, mode: w.mode, target: w.target, trail: w.trail ? { ...w.trail } : null, from: { ...(w.known || { lat: w.lat, lon: w.lon, at: s.clock }) }, steps: [w.lost], pings: 0, said: 0 };
+        sim.emit('aura-comms', { aura: w, kind: 'lost' });
+      } else if (w.loss) {   // still dark: an update when the protocol says it should be surfacing (10 min) and pinging (20 min)
+        const mins = (s.clock - w.lostAt) / 60, due = mins >= 2 * AURA_LOST_MIN ? 2 : mins >= AURA_LOST_MIN ? 1 : 0;
+        if (due > w.loss.said) { w.loss.said = due; sim.emit('aura-comms', { aura: w, kind: due === 1 ? 'overdue-surface' : 'overdue-ping' }); }
       }
     }
     const homing = w.lost && w.lost !== 'lpi' && !sim.auraLink(w).ok;   // the protocol is running: head for the ship's predicted position

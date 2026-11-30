@@ -20,6 +20,7 @@ import { openSearchDialog } from '../searchDialog.js';
 
 export const ordersOk = () => !GATES_ON || research.has('aura-orders');
 const CODES = ['Sc', 'La', 'Dr', 'Sp'];
+const hhmm = (t) => `${String(Math.floor(t / 3600) % 24).padStart(2, '0')}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
 const hm = (m) => { const t = Math.max(0, Math.round(m)); return t >= 60 ? `${Math.floor(t / 60)} h ${t % 60} min` : `${t} min`; };   // rounded once, so never "1 h 60 min"
 const lat = (v) => `${Math.abs(v).toFixed(3)}°${v >= 0 ? 'N' : 'S'}`, lon = (v) => `${Math.abs(v).toFixed(3)}°${v >= 0 ? 'E' : 'W'}`;
 // what an AURA is chasing, by name once it is identified, else by its track number (owner, 2026-11-30)
@@ -35,7 +36,7 @@ export function mountAuraPanel(body) {
   const cur = () => (sel ? out(sel) : null);
   const mapBox = el('div', { class: 'wk-map' }), side = el('div', { class: 'wk-side' }), cmds = el('div', { class: 'wk-cmds' });
   body.append(el('div', { class: 'wk' }, mapBox, side, cmds));
-  const nd = createND(mapBox, { trackUp: true, contours: true, rings: false, bigAura: true, focus: () => cur(), onAura: (q) => toggle(q.n), onPick: (p) => { if (p && sim.s.selContact !== 'poi:' + p.id) selectContact('poi:' + p.id); drawKey = ''; update(); } });   // tap a site: it becomes the selected contact (Investigate)
+  const nd = createND(mapBox, { trackUp: true, contours: true, rings: false, bigAura: true, focus: () => { const w = cur(); return w && sim.auraSeen(w); }, onAura: (q) => toggle(q.n), onPick: (p) => { if (p && sim.s.selContact !== 'poi:' + p.id) selectContact('poi:' + p.id); drawKey = ''; update(); } });   // tap a site: it becomes the selected contact (Investigate)
   nd.range = range;
   const zoom = (d) => { const i = RANGES.indexOf(range); range = RANGES[Math.max(0, Math.min(RANGES.length - 1, i + d))]; nd.setRange(range); drawKey = ''; update(); };
   const zc = mapZoom(zoom), rangeLbl = zc.label; mapBox.append(zc.box);
@@ -51,9 +52,11 @@ export function mountAuraPanel(body) {
     return b;
   };
   const dia = (n, dead) => el('span', { class: 'wk-dia' + (dead ? ' dead' : '') }, el('i'), el('b', { text: CODES[n - 1] || 'W' + n }));
-  const lostText = (w, l) => { const m = w.lostAt != null ? (sim.s.clock - w.lostAt) / 60 : 0, left = (k) => Math.max(1, Math.ceil(k * AURA_LOST_MIN - m));   // the lost-link protocol (sim.js)
-    return l.via === 'lpi' ? `LPI link only (${l.nm.toFixed(1)} nm): orders, no manual control` : l.via === 'surface' ? `Surfaced: surface link (${l.nm.toFixed(1)} nm out)`
-      : w.lost === 'ping' ? 'NO LINK: pinging once every 10 min, heading for us' : w.lost === 'surface' ? `NO LINK: surfaced to call us; pings in ${left(2)} min` : `NO LINK: running quietly toward us; surfaces in ${left(1)} min`; };
+  // No link: the ship does not know where the AURA is or which step of the protocol it is on, only how long it has been and what the
+  // protocol says it should be doing by now (owner, 2026-11-30).
+  const darkMin = (w) => Math.max(0, Math.floor((sim.s.clock - (w.loss ? w.loss.at : w.lostAt || sim.s.clock)) / 60));
+  const expect = (w) => { const m = w.lostAt != null ? (sim.s.clock - w.lostAt) / 60 : 0; return m >= 2 * AURA_LOST_MIN ? `should be pinging every ${AURA_LOST_MIN} min as it heads for us` : m >= AURA_LOST_MIN ? 'should be surfacing to call us' : 'should be running quietly toward us'; };
+  const lostText = (w, l) => (l.via === 'lpi' ? `LPI link only (${l.nm.toFixed(1)} nm): orders, no manual control` : l.via === 'surface' ? `Surfaced: surface link (${l.nm.toFixed(1)} nm out)` : `NO COMMS for ${darkMin(w)} min. By protocol it ${expect(w)}`);
   const linkText = (w) => { const l = sim.auraLink(w); return l.raw ? `Link up (${l.nm.toFixed(1)} of ${l.max} nm)` : lostText(w, l); };
   const orderText = (w) => { const poi = w.target != null ? sim.s.pois.find((p) => p.id === w.target) : null; return w.dead ? 'ADRIFT: no power' : w.arrived ? 'Alongside, waiting to be taken aboard' : w.mode === 'task' ? `Investigating ${poi ? poi.name : 'a site'}` : w.mode === 'trail' ? `Investigating ${trailName(w)}` : SAY[w.mode] || w.mode; };
   const bayText = (n) => { const b = rackBat(n); return b >= 99.5 ? 'In the bay, fully charged' : `In the bay, charging ${Math.round(b)}%, full in ${hm(((100 - b) / 100) * AURA_CHARGE_H * 60)}`; };
@@ -70,6 +73,8 @@ export function mountAuraPanel(body) {
     if (!q) { set('wk-l1', bayText(n)); set('wk-l2', AURA_PERKS[n].text); set('wk-l3', ''); return; }
     const m = auraMinutes(q), bat = Math.round(q.bat == null ? 100 : q.bat);
     const lk = sim.auraLink(q);   // three lines so four tiles fit the column: position; order; battery and link
+    const dg = t.querySelector('.wk-dia'); dg.classList.toggle('lost', !!q.dark); dg.querySelector('b').textContent = q.dark ? '?' : CODES[n - 1] || 'W' + n;
+    if (q.dark) { const k = sim.auraSeen(q); set('wk-l1', `LAST KNOWN: ${lat(k.lat)}  ${lon(k.lon)} at ${hhmm(k.at)}`); set('wk-l2', `NO COMMS for ${darkMin(q)} min`, 'warn'); set('wk-l3', `By protocol it ${expect(q)}`, 'warn'); return; }
     set('wk-l1', `PSN: ${lat(q.lat)}  ${lon(q.lon)}`); set('wk-l2', orderText(q));
     set('wk-l3', `BAT ${bat}% · ${hm(m.empty)} left · ${lk.raw ? `link ${lk.nm.toFixed(1)}/${lk.max} nm` : lk.via === 'lpi' ? 'LPI link' : lk.via === 'surface' ? 'surface link' : 'NO LINK'}`, bat <= AURA_LOW_PCT ? 'bad' : lk.raw ? '' : 'warn');
   };
@@ -82,6 +87,15 @@ export function mountAuraPanel(body) {
   const fillBig = (t) => {
     const q = out(sel); if (!q) return;
     const m = auraMinutes(q), c = auraCraft(q), tw = toward(sim.s, q), bat = Math.round(q.bat == null ? 100 : q.bat), l = sim.auraLink(q);
+    viewBox.classList.toggle('nolink', !!q.dark); t.querySelector('.wk-dia b').textContent = q.dark ? '?' : CODES[sel - 1] || 'W' + sel; t.querySelector('.wk-dia').classList.toggle('lost', !!q.dark);
+    if (q.dark) {   // what we know: where it was, when, and what the protocol says
+      const k = sim.auraSeen(q), kt = toward(sim.s, k), f = q.loss || {};
+      const rows = [['LAST KNOWN', `${lat(k.lat)}  ${lon(k.lon)}`], ['AT', hhmm(k.at) + (k.ping ? ' (ping)' : '')], ['FROM SHIP', `BRG ${String(Math.round(kt.brg) % 360).padStart(3, '0')}° · ${kt.nm.toFixed(1)} nm (then)`], ['ORDER', `Was: ${orderText({ ...q, mode: f.mode || q.mode, target: f.target })}`], ['LINK', `NO COMMS for ${darkMin(q)} min`], ['EXPECTED', `By protocol it ${expect(q)}`]];
+      const WIDE = ['ORDER', 'LINK', 'EXPECTED'];
+      t.querySelector('.wk-grid').replaceChildren(...rows.flatMap(([kk, v]) => [el('span', { class: 'k' + (WIDE.includes(kk) ? ' wide' : ''), text: kk }), el('span', { class: 'v' + (WIDE.includes(kk) ? ' wide' : '') + (kk === 'LINK' ? ' warn' : ''), text: v })]));
+      t.querySelector('.wk-note').textContent = `No link: we do not know where ${auraName(q)} is now. The '?' on the map is where it last reported. Comms will tell you when it checks in.`;
+      return;
+    }
     const rows = [['PSN LAT', lat(q.lat)], ['PSN LNG', lon(q.lon)], ['FROM SHIP', `BRG ${String(Math.round(tw.brg) % 360).padStart(3, '0')}° · ${tw.nm.toFixed(1)} nm`], ['ORDER', orderText(q)],
       ['DEPTH', `${Math.round(c.depth)} m`], ['SPEED', `${c.kt.toFixed(1)} kt${q.super ? ' (super)' : q.kt > (AURA_PERKS[q.n].kt || 16) ? ' (boost)' : ''}`], ['HEADING', `${String(Math.round(c.heading)).padStart(3, '0')}°`], ['LINK', linkText(q)],
       ['BATTERY', `${bat}% · ${hm(m.empty)} left`], ['AUTO RECALL', `in about ${hm(m.recall)} (at ${AURA_LOW_PCT}%)`], ['CELL LIFE', `${auraBatteryHours()} h at base speed`]];
@@ -115,13 +129,13 @@ export function mountAuraPanel(body) {
       const b = rackBat(sel);
       list = [act('Launch', false, () => say(launchText(launchAura(sel))), s.docked || s.auras.length >= 4 || tubeBusy(sel) || b < MIN_LAUNCH_PCT)];
     } else {
-      const poi = c && c.poi && c.poi.type !== 'dock' ? c.poi : null, off = !ok || w.dead || w.arrived;
+      const poi = c && c.poi && c.poi.type !== 'dock' ? c.poi : null, off = !ok || w.dead || w.arrived || w.dark;
       list = [act(w.mode === 'escort' ? 'In formation' : 'Rejoin formation', w.mode === 'escort', () => { sim.orderAura(w.n, 'escort'); say(`${auraName(w)} rejoining formation`); }, off || w.mode === 'escort'),
         act('Manual control', w.mode === 'manual', () => { sim.orderAura(w.n, 'manual'); say(`${auraName(w)} is yours, Captain`); }, off),
         act('Search…', w.mode === 'search', () => openSearchDialog({ craft: 'w' + w.n }), off),
         act('Relay', w.mode === 'relay', () => { sim.orderAura(w.n, 'relay'); say(`${auraName(w)} going up as a relay`); }, off),
         act(poi ? `Investigate ${c.label}` : 'Investigate (tap a site)', w.mode === 'task' && poi && w.target === poi.id, () => { sim.taskAura(poi, w.n); say(`${auraName(w)} sent to ${poi.name}`); }, off || !poi),
-        act('Recall', w.mode === 'recall', () => { sim.recallAura(w.n); say(`${auraName(w)} recalled`); }, w.dead || w.arrived)];
+        act('Recall', w.mode === 'recall', () => { sim.recallAura(w.n); say(`${auraName(w)} recalled`); }, w.dead || w.arrived || w.dark)];
       if (w.mode === 'manual') list.push(el('span', { class: 'wk-sep', text: 'Helm' }), hold('Turn left', (d) => sim.auraHelm(w.n, { turn: d ? -1 : 0 })), hold('Turn right', (d) => sim.auraHelm(w.n, { turn: d ? 1 : 0 })),
         el('button', { class: 'btn chip', text: 'Slower', onclick: () => sim.auraHelm(w.n, { thr: (cur().thr || 0) - 0.25 }) }), el('button', { class: 'btn chip', text: 'Faster', onclick: () => sim.auraHelm(w.n, { thr: (cur().thr || 0) + 0.25 }) }),
         el('button', { class: 'btn chip', text: 'Stop', onclick: () => sim.auraHelm(w.n, { thr: 0 }) }), act('Super cruise', !!w.cruise, () => { w.cruise = !w.cruise; say(`${auraName(w)} super cruise ${w.cruise ? 'on' : 'off'}`); }));

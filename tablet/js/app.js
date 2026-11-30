@@ -4,7 +4,7 @@ import './sonar.js'   // passive sonar: contacts, sweep and scan run every step
 import { loadReputation } from './reputation.js';
 import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
-import { sim, clockText, toward, auraName, AURA_PING_NM } from './sim.js';
+import { sim, clockText, toward, auraName, AURA_LOST_MIN } from './sim.js';
 import { createScene } from './scene.js';
 import { say, hush, unreadCount, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
@@ -280,6 +280,33 @@ function openScene(name) {
 }
 
 // ---------- sleep: jump the game clock forward ----------
+// ---- AURA lost-link reports (owner, 2026-11-30). Nicole reports what the ship knows: when the link went, what the protocol says the AURA
+// should be doing by now, and, when it is back, the AURA's own account of what it did. Map: the last known position with a '?'. ----
+function auraDoing(m, aura) {
+  const poi = m.target != null ? sim.s.pois.find((p) => p.id === m.target) : null;
+  return { escort: 'holding formation', task: `investigating ${poi ? poi.name : 'a site'}`, search: 'running a search pattern', trail: 'trailing a contact', relay: 'relaying for us', recall: 'coming home', manual: 'under manual control' }[m.mode] || 'on its order';
+}
+function auraComms({ aura: w, kind, via, loss }) {
+  const n = auraName(w), hhmm = (t) => clockText(t).slice(-5);
+  if (kind === 'lpi') { say('comms', `Captain, ${n} is past the ${sim.auraLink(w).max}-mile control link. It has checked in on LPI: it takes orders, but no manual control. It carries on ${auraDoing(w)}.`); return; }
+  if (kind === 'lost') {
+    const f = loss || w.loss || {}, k = f.from ? toward(sim.s, f.from) : null;
+    say('comms', `Captain, we have lost all communication with ${n}. Last contact ${f.from ? `at ${hhmm(f.from.at)}, bearing ${String(Math.round(k.brg)).padStart(3, '0')}, ${k.nm.toFixed(1)} miles` : 'just now'}, ${auraDoing(f)}. Its protocol is to try LPI, then make its way quietly toward where we should be. If it has not checked in within ${AURA_LOST_MIN} minutes it will surface and call. I will let you know as soon as we re-establish comms.`, 'mission', { notice: `${n.toUpperCase()}: NO COMMS` });
+    return;
+  }
+  if (kind === 'overdue-surface') { say('comms', `Still no comms with ${n}, Captain, and it has been ${AURA_LOST_MIN} minutes. It will be falling back to the surface to call us, and we only hear that at periscope depth or with a relay up. I will let you know when we re-establish comms.`, 'mission'); return; }
+  if (kind === 'overdue-ping') { say('comms', `${2 * AURA_LOST_MIN} minutes and still nothing from ${n}, Captain. It will be falling back to a single ping every ${AURA_LOST_MIN} minutes as it heads our way. Alex is listening for it. I will let you know when we re-establish comms.`, 'mission'); return; }
+  if (kind === 'relinked') {
+    const f = loss || {}, st = f.steps || [], mins = Math.max(1, Math.round((sim.s.clock - (f.at || sim.s.clock)) / 60));
+    const means = { link: 'the control link', lpi: 'LPI', surface: 'the surface link' }[via] || 'a link';
+    const did = [st.includes('return') && 'it got no answer on LPI, left its order and ran quietly toward our predicted position', st.includes('surface') && 'surfaced to call', f.pings > 1 ? `sent ${f.pings} pings` : f.pings || st.includes('ping') ? 'sent a single ping' : null].filter(Boolean);
+    const report = did.length ? `It reports ${did.length > 1 ? did.slice(0, -1).join(', ') + ', then ' + did[did.length - 1] : did[0]}.` : 'It reports nothing out of the ordinary.';
+    const changed = w.mode !== f.mode ? ` Its order has changed since: it is now ${auraDoing(w)}${w.low ? ', battery low' : ''}.` : '';
+    const now = w.mode === f.mode ? ` Now it goes back to ${auraDoing(w)}.` : changed;
+    say('comms', `Captain, ${n} has re-established a link on ${means}, after ${mins} minute${mins === 1 ? '' : 's'}. When we lost it, it was ${auraDoing(f)}. ${report}${now}${via === 'lpi' ? ' It is on LPI, so no manual control until it is inside the control link.' : via === 'surface' ? ' It is talking from the surface, so stay shallow or keep a relay up.' : ''}`, 'mission', { notice: `${n.toUpperCase()}: COMMS BACK` });
+  }
+}
+
 function sleepDialog() {
   // One tap per choice (owner, 2026-11-28: better buttons). Both kinds run the passage with the XO in charge and end with the XO's briefing.
   const s = sim.s;
@@ -574,14 +601,9 @@ async function boot() {
       else if (type === 'avoid-on') say('helm', `Captain, the sea floor is rising ahead. We would hit it within a minute at ${data.ordered} metres. I am holding ${data.hold} metres, ${data.margin || 10} off the bottom, and will go back to ${data.ordered} when it falls away.`, 'error', { notice: 'COLLISION AVOIDANCE', hold: false });
       else if (type === 'avoid-off') say('helm', `The floor has dropped away, Captain. Continuing to ${data.ordered} metres.`, '', { hold: false });
       else if (type === 'cruise-off') say('helm', data.why === 'shallow' ? 'Shallow water ahead, Captain. Dropping out of super cruise.' : data.why === 'docked' ? 'Super cruise disengaged.' : 'Power is gone. Super cruise is off.', 'mission');
-      else if (type === 'aura-lost-step') {   // the lost-link protocol (sim.js stepAuras): one report per step
-        const n = auraName(data), t = toward(sim.s, data);
-        if (data.lost === 'lpi') say('sensors', `${n} is out of control link range, Captain. It is talking to us on LPI: slow, but it takes orders. No manual control until it is back inside ${sim.auraLink(data).max} miles.`);
-        else if (data.lost === 'return') say('sensors', `We have lost ${n}, Captain. No answer on LPI either. It is running quietly toward where we should be by now.`, 'mission');
-        else if (data.lost === 'surface') say('sensors', sim.auraLink(data).via === 'surface' ? `${n} has surfaced and is calling in over the surface link, Captain, ${Math.round(t.nm)} miles out. It takes orders from here.` : `${n} will have surfaced by now to call us, Captain. We only hear the surface link at periscope depth or with a relay up.`, 'mission');
-      }
-      else if (type === 'aura-ping') { const t = toward(sim.s, data); if (sim.s.sonar && t.nm <= AURA_PING_NM) say('sensors', `Single ping from ${auraName(data)}, Captain: bearing ${String(Math.round(t.brg)).padStart(3, '0')}, ${Math.round(t.nm)} miles. It is coming for us. Anyone close by heard it too.`, 'mission'); }
-      else if (type === 'aura-link-back') say('sensors', `${auraName(data)} is back in link range, Captain. It picks up its order again.`);
+      else if (type === 'aura-comms') auraComms(data);   // the lost-link reports (Comms; owner, 2026-11-30)
+      else if (type === 'aura-ping') { const t = toward(sim.s, data); if (data.pingHeard) say('sensors', `Single ping, bearing ${String(Math.round(t.brg)).padStart(3, '0')}, ${Math.round(t.nm)} miles, Captain. That will be ${auraName(data)}. I have marked it on the chart. Anyone close to it heard it too.`, 'mission'); }
+      else if (type === 'aura-link-back') say('comms', `${auraName(data)} is back on the control link, Captain.`);
       else if (type === 'aura-low') say('sensors', `${auraName(data)} is down to its last charge, Captain. Recalling it.`, 'mission');
       else if (type === 'aura-dead') say('sensors', `${auraName(data)} has lost power and is adrift, Captain. Bring the ship alongside to recover it.`, 'mission');
       else if (type === 'shuttle-search-done') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. Search pattern finished. Holding position and waiting for orders.`, 'mission');

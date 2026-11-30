@@ -412,9 +412,16 @@ The control link reaches **10 nm**. Beyond that an AURA works through four steps
 1. **LPI (quiet).** It calls on the LPI acoustic link, the same quiet underwater phone the ship uses. Within **25 nm** of the ship that works: it keeps to its order and takes new ones, but there is **no manual control** (LPI is too slow for the sticks). The status shows *LPI link*.
 2. **Silent return (quiet).** No answer on LPI: it leaves its order and runs quietly toward **where the ship should be by now**. It works that out from your position, course and speed when the link was lost. If you have turned since, it will look in the wrong place, so do not wander far.
 3. **Surface (noisy).** Still nothing after **10 minutes**: it comes up and calls on the surface link. You hear it only at **periscope depth** or with a **relay** up. While you hear it, it takes orders. Anyone on the surface may see it.
-4. **One ping (noisy).** Still nothing after **20 minutes**: it dives and sends a **single active ping**, once every 10 minutes, and keeps heading for you. With the sonar on, Alex hears it within **40 nm** and gives you its bearing and range. Hostiles and poachers close to the AURA may hear it too.
+4. **One ping (noisy).** Still nothing after **20 minutes**: it dives and sends a **single active ping**, once every 10 minutes, and keeps heading for you. With the sonar on, Alex hears it within **40 nm**. Hostiles and poachers close to the AURA may hear it too.
 
-As soon as it is back inside the control link, the protocol ends and it **picks up its order again**. Alex reports each step.
+As soon as it is back inside the control link, the protocol ends and it **picks up its order again**.
+
+**What you know while it is lost.** Nothing, except what the protocol says. With no link you do not know where the AURA is or which step it has reached:
+- On every map it stays at its **last known position**, as a grey diamond with a **?**. Its card on the AURA page says **NO COMMS** and how long, the last known position and time, and what the protocol says it should be doing by now. Its camera view is blank.
+- It cannot hear orders, including a recall.
+- **Nicole (Comms)** reports the loss, with the last contact and what the AURA was doing. At 10 minutes and at 20 minutes she tells you there is still no contact and what it will be falling back to.
+- If Alex hears its ping, he gives you the bearing and range, and the **?** moves to where the ping came from.
+- When the AURA **re-establishes a link**, Nicole tells you how it got through (control link, LPI or surface link) and passes on its report: what it was doing when the link went, what it did after that, and what it does now.
 
 [Diagram: the four steps of the lost-link protocol, from quiet to noisy, with the 10, 25 and 40 nm rings]
 

@@ -41,7 +41,7 @@ export function buildStatus() {
     craft: [
       ...(s.rov ? [{ k: 'Remora', lat: +s.rov.lat.toFixed(4), lon: +s.rov.lon.toFixed(4) }] : []),
       ...(s.shuttle && s.shuttle.state === 'out' ? [{ k: 'Tern', lat: +s.shuttle.lat.toFixed(4), lon: +s.shuttle.lon.toFixed(4) }] : []),
-      ...(s.auras || []).filter((w) => !w.dead).map((w) => ({ k: AURA_CODES[w.n - 1] || 'A' + w.n, lat: +w.lat.toFixed(4), lon: +w.lon.toFixed(4) })),
+      ...(s.auras || []).filter((w) => !w.dead).map((w) => { const k = sim.auraSeen(w); return { k: (AURA_CODES[w.n - 1] || 'A' + w.n) + (w.dark ? '?' : ''), lat: +k.lat.toFixed(4), lon: +k.lon.toFixed(4) }; }),   // no link: the last known position
     ],
     objectives: (gameState.getProperty('mission.objectives') || []).filter((o) => o.status !== 'waiting').map((o) => ({ text: o.description, done: o.status === 'completed', m: o.missionId })),   // as the iPad PED shows them: done and current steps
     upcoming: (gameState.getProperty('mission.objectives') || []).filter((o) => o.status === 'waiting').length,
