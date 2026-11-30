@@ -140,12 +140,16 @@ export function mountAuraPanel(body) {
         el('button', { class: 'btn chip', text: 'Slower', onclick: () => sim.auraHelm(w.n, { thr: (cur().thr || 0) - 0.25 }) }), el('button', { class: 'btn chip', text: 'Faster', onclick: () => sim.auraHelm(w.n, { thr: (cur().thr || 0) + 0.25 }) }),
         el('button', { class: 'btn chip', text: 'Stop', onclick: () => sim.auraHelm(w.n, { thr: 0 }) }), act('Super cruise', !!w.cruise, () => { w.cruise = !w.cruise; say(`${auraName(w)} super cruise ${w.cruise ? 'on' : 'off'}`); }));
     }
+    if (w && w.dark) {   // a lost AURA hears nothing; the one thing we can do is send another out as a relay (Alex offers it too)
+      const helping = s.auras.find((q) => q.mode === 'reach' && q.reachFor === w.n);
+      list = [act(helping ? `${auraName(helping)} is reaching for it` : 'Send a relay toward it', !!helping, () => { s.reachOffer = { lost: w.n, at: s.clock }; const o = sim.acceptReach(); say(o ? `${auraName(o.helper)} going out as a relay toward ${auraName(w)}` : 'No AURA is free to send (it needs its own link and 40% charge), or a hostile is near'); }, !!helping || !sim.acceptReach)];
+    }
     cmds.replaceChildren(label, ...list);
   };
 
   function update() {
     const s = sim.s, c = selectedContact();
-    const next = JSON.stringify([sel, ordersOk(), s.auraForm, s.auraDepth, s.docked, noBay(), Object.keys(sim.s.bay && sim.s.bay.tubes || {}).join(), s.auras.map((q) => [q.n, q.mode, q.target, !!q.dead, !!q.arrived]), c && c.id, Math.round(rackBat(sel || 1) / 20)]);
+    const next = JSON.stringify([sel, ordersOk(), s.auraForm, s.auraDepth, s.docked, noBay(), Object.keys(sim.s.bay && sim.s.bay.tubes || {}).join(), s.auras.map((q) => [q.n, q.mode, q.target, !!q.dead, !!q.arrived, !!q.dark, q.reachFor]), c && c.id, Math.round(rackBat(sel || 1) / 20)]);
     if (next !== sig) {
       sig = next;
       const w = cur(), outCount = s.auras.length;

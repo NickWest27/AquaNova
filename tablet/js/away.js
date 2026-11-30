@@ -89,7 +89,7 @@ function hold(kind, surface = false) {
   s.throttle = 0; s.cruise = false; sim.cancelCourse();
   if (surface && !s.docked) s.targetDepth = 0;
 }
-const note = (text) => { const a = sim.away; if (a && a.log.length < 40) a.log.push({ c: sim.s.clock, t: text }); };
+export const note = (text) => { const a = sim.away; if (a && a.log.length < 40) a.log.push({ c: sim.s.clock, t: text }); };
 
 const listener = (type, data) => {
   const a = sim.away; if (!a) return;

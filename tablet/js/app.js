@@ -24,7 +24,7 @@ import { getPlayer, setPlayer, fill } from './player.js';
 import { runIntake } from './intake.js';
 import { startAria } from './aria.js';
 import { applyFit } from './art.js';
-import { armAway, catchUp, wakeNow, briefing, onWake, AWAY_CAPS, skipTime, peekAway } from './away.js';
+import { armAway, catchUp, wakeNow, briefing, onWake, AWAY_CAPS, skipTime, peekAway, note as awayNote } from './away.js';
 import { isCommissioned, excuse } from './unlocks.js';
 import { isOpen, visit, LOCKED } from './rooms.js';
 sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned('cruise') ? null : 'commission'));   // super cruise is commissioned in the trials area
@@ -296,13 +296,27 @@ function noteLoss(w) {
   } else if (f.mode === 'task' && f.target != null) { const p = sim.s.pois.find((q) => q.id === f.target); if (p) f.contact = { site: p.name, brg: toward(sim.s, p).brg }; }
   f.why = ['trail', 'task', 'search'].includes(f.mode) ? 'its work took it out past our link range' : sim.s.speed > 12 ? 'we left it behind' : 'it fell outside our link range';
 }
-/** Pick an AURA to reach out as a relay toward a lost one: a free one with its own link and the charge for it; not into a hostile's arms. */
-function sendReach(w) {
-  const s = sim.s, k = sim.auraSeen(w), hostile = traffic.traffic.active.some((a) => a.v.stance === 'hostile' && a.v.ident && toward(a, k).nm < 3);
-  if (hostile) return { why: 'hostile' };
+/** A helper for a lost AURA: a free one with its own link and the charge for it; nobody if a known hostile is near the lost one's last position. */
+function reachHelper(w) {
+  const s = sim.s, k = sim.auraSeen(w);
+  if (traffic.traffic.active.some((a) => a.v.stance === 'hostile' && a.v.ident && toward(a, k).nm < 3)) return { why: 'hostile' };
   const h = s.auras.filter((q) => q !== w && q.mode === 'escort' && !q.dark && !q.dead && !q.arrived && (q.bat == null ? 100 : q.bat) >= 40 && sim.auraLink(q).raw).sort((a, b) => toward(a, k).nm - toward(b, k).nm)[0];
-  if (!h) return { why: 'none' };
-  sim.reachFor(h.n, w.n); return { helper: h };
+  return h ? { helper: h } : { why: 'none' };
+}
+// Alex (sensors) runs the AURAs and offers to send a second one out as a relay; the Captain decides (owner, 2026-11-30). While the
+// Captain sleeps, ARIA decides for him. The offer stands until it is answered, the lost AURA is back, or the helper is no longer free.
+sim.reachOffer = () => { const o = sim.s.reachOffer; if (!o) return null; const lost = sim.s.auras.find((q) => q.n === o.lost); if (!lost || !lost.dark) { sim.s.reachOffer = null; return null; } const r = reachHelper(lost); return r.helper ? { lost, helper: r.helper } : null; };
+sim.acceptReach = () => { const o = sim.reachOffer(); sim.s.reachOffer = null; if (!o) return null; sim.reachFor(o.helper.n, o.lost.n); return o; };
+sim.declineReach = () => { const o = sim.reachOffer(); sim.s.reachOffer = null; return o; };
+function offerReach(w) {
+  const r = reachHelper(w);
+  if (!r.helper) { if (r.why === 'hostile') say('sensors', `There is a hostile near ${auraName(w)}'s last position, Captain. I am not sending another AURA after it.`); return; }
+  sim.s.reachOffer = { lost: w.n, at: sim.s.clock };
+  if (sim.away) {   // the Captain is asleep: ARIA has the con and makes the call
+    const o = sim.acceptReach(); if (o) awayNote(`ARIA sent ${auraName(o.helper)} out as a relay toward ${auraName(o.lost)}.`);
+    return;
+  }
+  say('sensors', `Captain, I can send ${auraName(r.helper)} out along ${auraName(w)}'s last bearing as a relay. It stays inside our own link, so we will not lose two. Your call: tell me on the communicator, or use the AURA page.`, 'mission', { notice: 'SENSORS: RELAY?' });
 }
 // ---- AURA lost telemetry (owner, 2026-11-30). Uncrewed craft have telemetry; the Tern has comms. Nicole reports what the ship knows:
 // when the link went, what the protocol says the AURA should be doing by now, and, when it is back, the AURA's own account. ----
@@ -310,9 +324,9 @@ function auraComms({ aura: w, kind, via, loss }) {
   const n = auraName(w), hhmm = (t) => clockText(t).slice(-5);
   if (kind === 'lpi') { say('comms', `Captain, ${n} is past the ${sim.auraLink(w).max}-mile control link. Its telemetry is coming over LPI: it takes orders, but no manual control. It carries on ${auraDoing(w)}.`); return; }
   if (kind === 'lost') {
-    noteLoss(w); const f = w.loss || {}, k = f.from ? toward(sim.s, f.from) : null, r = sendReach(w);
-    const help = r.helper ? ` I am sending ${auraName(r.helper)} out along its last bearing as a relay. It stays inside our own link, so we do not lose two.` : r.why === 'hostile' ? ' There is a hostile near its last position, so I am not sending another AURA after it.' : '';
-    say('comms', `Captain, we have lost telemetry with ${n}. Last contact ${f.from ? `at ${hhmm(f.from.at)}, bearing ${pad3b(k.brg)}, ${k.nm.toFixed(1)} miles` : 'just now'}, ${auraDoing(f)}. Its protocol is to try LPI, then quietly try to return to us on an intercept of our course. If it has not checked in within ${AURA_LOST_MIN} minutes it will surface and call.${help} I will let you know as soon as we re-establish telemetry.`, 'mission', { notice: `${n.toUpperCase()}: NO TELEMETRY` });
+    noteLoss(w); const f = w.loss || {}, k = f.from ? toward(sim.s, f.from) : null;
+    say('comms', `Captain, we have lost telemetry with ${n}. Last contact ${f.from ? `at ${hhmm(f.from.at)}, bearing ${pad3b(k.brg)}, ${k.nm.toFixed(1)} miles` : 'just now'}, ${auraDoing(f)}. Its protocol is to try LPI, then quietly try to return to us on an intercept of our course. If it has not checked in within ${AURA_LOST_MIN} minutes it will surface and call. I will let you know as soon as we re-establish telemetry.`, 'mission', { notice: `${n.toUpperCase()}: NO TELEMETRY` });
+    offerReach(w);
     return;
   }
   if (kind === 'overdue-surface') { say('comms', `Still no telemetry from ${n}, Captain, and it has been ${AURA_LOST_MIN} minutes. It will be falling back to the surface to call us, and we only hear that at periscope depth or with a relay up. I will let you know when we re-establish telemetry.`, 'mission'); return; }

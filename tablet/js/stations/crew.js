@@ -335,6 +335,12 @@ export function mount(body, ctx, opts = {}) {
     const ak = askKids(); if (ak.length) top.push({ folder: true, label: 'Ask about', title: `Ask ${first(cur)} about`, kids: ak });
     if (READ_UP[cur.id]) top.push({ label: 'Where can I read up on this?', run: () => readUp() });
     const ok = asOrdered(orderKids); if (ok.length) top.push({ folder: true, label: 'Orders', title: `Orders for ${first(cur)}`, kids: ok });
+    const ro = cur.id === 'sensors' && sim.reachOffer ? sim.reachOffer() : null;   // Alex's offer to send a relay toward a lost AURA: the Captain decides (owner, 2026-11-30)
+    if (ro) {
+      const h = auraName(ro.helper), l = auraName(ro.lost);
+      top.unshift({ label: `Send ${h} as a relay toward ${l}`, cls: 'decide', run: () => { sim.acceptReach(); say(`Send ${h} as a relay toward ${l}.`, `Aye, Captain. ${h} is going out along ${l}'s last bearing. It stops short of our link limit, so we keep it.`); } },
+        { label: `Keep ${h} in formation`, cls: 'decide', run: () => { sim.declineReach(); say(`Keep ${h} in formation.`, `Aye, Captain. ${h} stays with us. ${l} will have to find its own way back.`); } });
+    }
     const em = EMERGENCY[cur.id] ? swapQueued(EMERGENCY[cur.id]()) : []; if (em.length) top.push({ folder: true, label: 'EMERGENCY', cls: 'danger', title: 'EMERGENCY', kids: em.map((t) => ({ label: t, cls: 'danger', run: () => speak(t) })) });
     return top;
   };
