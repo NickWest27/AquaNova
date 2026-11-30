@@ -23,8 +23,8 @@ It then opens full screen, works offline, and keeps your saves safe.
 - **Command a crew.** Give orders to your helmsman, sonar operator, communications officer, chief engineer, scientist, security chief and ARIA, the ship's AI.
 - **Navigate the deep.** Plot courses round the sea floor, dive, surface and super-cruise at over 100 knots.
 - **Hunt by sound.** Passive and active sonar, focused beams, contact tracking and target motion analysis.
-- **Launch drones and craft.** Four WSKR scouts, the Remora science ROV and the Tern shuttle.
-- **Explore, rescue and protect.** Missions from O.E.R.A., distress calls, surveys, poachers and pirates.
+- **Launch drones and craft.** Four AURA scouts, the Remora science ROV and the Tern shuttle.
+- **Explore, rescue and protect.** Missions from U.O.A., distress calls, surveys, poachers and pirates.
 - **Read the manual.** A full Captain's Manual waits on the bridge, the way games used to come with one.
 
 ## Status
