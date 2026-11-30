@@ -175,9 +175,14 @@ sim.rippleNm = (s = sim.s) => (s.sonar && s.sonarActive ? (s.clock - s.pingAt) *
 sim.activeReach = (s = sim.s) => (s.sonar && s.sonarActive ? (s.clock - (s.activeSince || 0)) * RIPPLE_NMPS : 0);
 export const AURA_CHART_NM = 3;
 /** Record what the ship and the AURAs can see as charted (the fog of war lifts for good). */
-function chartSurroundings() {
+// The mapping sonar charts as its pulse goes out (owner, 2026-11-30: a contour shows only once the sound has been over it). A pulse
+// rings out to the mapping range every MAP_PULSE_S real seconds (s.mapPulse is how far out it is, 0..1; nd.js draws it). A long step
+// (time warp, a catch-up after sleep) charts the whole range at once.
+export const MAP_PULSE_S = 7;
+function chartSurroundings(dt = 0) {
   const s = sim.s; if (!seafloor.ready) return;
-  if (s.sonar && s.mapping !== false) seafloor.mark('ship', s.lat, s.lon, sim.fineNm(s));   // the sea floor is mapped by the sonar family of sensors: off, nothing new is charted (owner, 2026-11-29)
+  s.mapPulse = ((s.mapPulse || 0) + dt / MAP_PULSE_S) % 1;
+  if (s.sonar && s.mapping !== false) { const range = sim.fineNm(s), r = dt >= 2 ? range : Math.min(range, s.mapPulse * (range + 1.2)); if (r > 0.05) seafloor.mark('ship', s.lat, s.lon, r); }   // the sea floor is mapped by the sonar family of sensors: off, nothing new is charted (owner, 2026-11-29)
   for (const w of s.auras) if (!w.dead && !w.dark) seafloor.mark('w' + w.n, w.lat, w.lon, AURA_CHART_NM + (auraPerk(w).chart || 0));
 }
 
@@ -711,7 +716,7 @@ const stepOnce = (dt) => {
   s.floor = seafloor.ready ? seafloor.depthAt(s.lat, s.lon) : null;
   stepAuras(dt);
   for (const h of sim.hooks) h(dt);
-  chartSurroundings();
+  chartSurroundings(dt);
   // systems
   s.power = Math.min(100, 8 + (Math.min(s.speed, MAX_KT) / MAX_KT) * 70 + (s.lights ? 5 : 0) + (s.sonar ? 4 : 0) + (s.sonar && s.sonarActive ? 6 : 0) + (s.snr && s.snr.sweep ? 30 : 0) + (s.sonar && s.mapping !== false ? 2 : 0) + Math.max(0, s.speed - MAX_KT) / (SUPER_KT - MAX_KT) * 18);
   if (s.docked) { // shore power and air: about 20% battery and 30% oxygen per game hour

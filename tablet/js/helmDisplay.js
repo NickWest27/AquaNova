@@ -18,6 +18,53 @@ const C = { lbl: '#9fb8ff', val: '#ffe14a', ord: '#ffb020', line: '#5a7bd8', dim
 const MONO = { 'font-family': 'VT323, ui-monospace, Menlo, monospace', 'font-weight': 700 };
 const MAX_DEFL = 30;   // degrees of control surface deflection shown at the ends of a scale
 
+// ---- the ship's attitude and her control surfaces (owner, 2026-11-30), worked out from her motion. One copy for every screen that shows them:
+// the HLM panel and Marcus's two small monitors. Called by each; within 30 ms it hands back the same answer.
+let mLast = null, mVs = 0, mTr = 0, mMemo = null;
+export function helmModel() {
+  const nowMs = performance.now(); if (mMemo && nowMs - mMemo.at < 30) return mMemo;
+    const s = sim.s, now = nowMs;
+    if (mLast) { const dt = Math.max(0.05, (now - mLast.t) / 1000); mVs = mVs * 0.85 + 0.15 * ((s.depth - mLast.depth) / dt); let dh = ((s.heading - mLast.heading + 540) % 360) - 180; mTr = mTr * 0.85 + 0.15 * (dh / dt); }
+    mLast = { t: now, depth: s.depth, heading: s.heading }; const vs = mVs, tr = mTr;
+    const v = Math.max(0.3, s.speed * KT_MPS), t = now / 1000;
+    // turbulence (owner, 2026-11-30): a little always (eddies and currents), more with speed, a lot in super cruise, and the sea state near
+    // the surface. Smooth, not jumpy: a few slow waves mixed. It moves the horizon, and the autopilot's planes and rudders fight it.
+    const surf = s.docked ? 0 : clamp(1 - s.depth / 40, 0, 1), A = s.docked ? 0.15 : 0.25 + 0.7 * Math.min(1, s.speed / 14) + (s.cruise ? 2.2 * Math.min(1, s.speed / 100) : 0) + 2.2 * surf;
+    const wave = (a, b, c) => (Math.sin(1.3 * t + a) + 0.6 * Math.sin(2.9 * t + b) + 0.8 * Math.sin(0.47 * t + c)) / 2.4;
+    const tp = A * wave(0.3, 1.7, 4.1), tro = A * 1.4 * wave(2.2, 0.4, 5.3), ty = A * 0.4 * wave(4.4, 3.1, 0.9);
+    const pitch0 = s.docked ? 0 : clamp((-Math.atan2(vs, v) * 180) / Math.PI, -20, 20);   // nose up = positive (climbing: depth falling)
+    const pitch = clamp(pitch0 + tp, -25, 25), roll = s.docked ? tro * 0.3 : clamp(tr * 2.2 * Math.min(1, s.speed / 8) + tro, -25, 25);
+    const dz = s.targetDepth - s.depth, dhd = ((s.targetHeading - s.heading + 540) % 360) - 180;
+    // the control model: an autopilot on the planes and rudders. The planes hold the small steady angle a climb or dive needs, plus a
+    // correction for the error and the turbulence; the rudders hold a steady angle in a turn. At rest every surface sits in the middle
+    // of its scale, twitching against the sea.
+    const pitchCmd = s.docked ? 0 : clamp(-dz / 40, -1, 1) * 20;                     // the pitch wanted (nose up to climb)
+    const turnCmd = s.docked ? 0 : clamp(dhd / 10, -1, 1) * 3;                       // the turn rate wanted, degrees a second
+    const planes = s.docked ? 0 : clamp(0.35 * pitchCmd + 0.9 * (pitchCmd - pitch0) - 1.6 * tp, -MAX_DEFL, MAX_DEFL);   // + = nose up
+    const rud = s.docked ? 0 : clamp(4 * turnCmd + 3 * (turnCmd - tr) - 2.5 * ty, -MAX_DEFL, MAX_DEFL);              // + = to starboard
+    const diff = clamp(-roll * 0.5, -8, 8);                                          // the stern planes work against each other to hold her level
+  mMemo = { at: nowMs, pitch, roll, planes, rud, diff, A, ty, dhd, pitchCmd,
+    aft: [-(planes + diff), rud, -(planes - diff), rud], bow: [-clamp(0.8 * planes - 0.5 * diff, -MAX_DEFL, MAX_DEFL), -clamp(0.8 * planes + 0.5 * diff, -MAX_DEFL, MAX_DEFL)] };
+  return mMemo;
+}
+
+/** Marcus's two small monitors (owner, 2026-11-30): a mini horizon on the left, the four aft control surfaces on the right. SVG text. */
+export function miniHorizon() {
+  const m = helmModel(), W = 150, H = 96, cx = 75, cy = 48, R = 38, k = 2.2;
+  const lad = [-10, -5, 5, 10].map((p) => `<line x1="${cx - (p % 10 ? 8 : 14)}" y1="${cy - p * k}" x2="${cx + (p % 10 ? 8 : 14)}" y2="${cy - p * k}" stroke="#e6f1ff" stroke-width="1.2"${p < 0 ? ' stroke-dasharray="3 2"' : ''}/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><defs><clipPath id="mhc"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs><rect width="${W}" height="${H}" fill="#120e1c"/>`
+    + `<g clip-path="url(#mhc)"><g transform="rotate(${(-m.roll).toFixed(1)} ${cx} ${cy}) translate(0 ${(m.pitch * k).toFixed(1)})"><rect x="0" y="-200" width="${W}" height="${200 + cy}" fill="#2f5fcf"/><rect x="0" y="${cy}" width="${W}" height="200" fill="#123a6b"/><line x1="0" y1="${cy}" x2="${W}" y2="${cy}" stroke="#e6f1ff" stroke-width="2"/>${lad}</g></g>`
+    + `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#9fb8ff" stroke-width="2"/><path d="M ${cx - 24} ${cy} H ${cx - 8} L ${cx} ${cy + 6} L ${cx + 8} ${cy} H ${cx + 24}" fill="none" stroke="#ffe14a" stroke-width="3"/></svg>`;
+}
+export function miniSteering() {
+  const m = helmModel(), W = 150, H = 96, labels = ['1', '2', '3', '4'];
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><rect width="${W}" height="${H}" fill="#120e1c"/>` + m.aft.map((d, i) => {
+    const x = 12 + i * 34, y0 = 16, h = 70, mid = y0 + h / 2, y = mid + clamp(d / MAX_DEFL, -1, 1) * (h / 2 - 4);
+    return `<rect x="${x}" y="${y0}" width="24" height="${h}" fill="none" stroke="#5a7bd8" stroke-width="2" rx="3"/><line x1="${x + 2}" y1="${mid}" x2="${x + 22}" y2="${mid}" stroke="#4c5f8a" stroke-width="1.5"/>`
+      + `<line x1="${x + 3}" y1="${y.toFixed(1)}" x2="${x + 21}" y2="${y.toFixed(1)}" stroke="#ff7ad9" stroke-width="3"/><text x="${x + 12}" y="12" fill="#9fb8ff" font-size="11" font-family="VT323, ui-monospace, monospace" font-weight="700" text-anchor="middle">${labels[i]}</text>`;
+  }).join('') + '</svg>';
+}
+
 export function createHelmDisplay({ compact = false, onHeading } = {}) {
   const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'hlm2', preserveAspectRatio: 'xMidYMid meet' });
   const T = (x, y, s, fill, size, anchor = 'start') => sv('text', { x, y, fill, 'font-size': size, 'text-anchor': anchor, ...MONO }, s);
@@ -80,32 +127,13 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
 
   const api = { state: {} };
   // ---- state for rates ----
-  let last = null, vs = 0, tr = 0, cardKey = '';
+  let cardKey = '';
   function update() {
-    const s = sim.s, now = performance.now();
-    if (last) { const dt = Math.max(0.05, (now - last.t) / 1000); vs = vs * 0.85 + 0.15 * ((s.depth - last.depth) / dt); let dh = ((s.heading - last.heading + 540) % 360) - 180; tr = tr * 0.85 + 0.15 * (dh / dt); }
-    last = { t: now, depth: s.depth, heading: s.heading };
-    const v = Math.max(0.3, s.speed * KT_MPS), t = now / 1000;
-    // turbulence (owner, 2026-11-30): a little always (eddies and currents), more with speed, a lot in super cruise, and the sea state near
-    // the surface. Smooth, not jumpy: a few slow waves mixed. It moves the horizon, and the autopilot's planes and rudders fight it.
-    const surf = s.docked ? 0 : clamp(1 - s.depth / 40, 0, 1), A = s.docked ? 0.15 : 0.25 + 0.7 * Math.min(1, s.speed / 14) + (s.cruise ? 2.2 * Math.min(1, s.speed / 100) : 0) + 2.2 * surf;
-    const wave = (a, b, c) => (Math.sin(1.3 * t + a) + 0.6 * Math.sin(2.9 * t + b) + 0.8 * Math.sin(0.47 * t + c)) / 2.4;
-    const tp = A * wave(0.3, 1.7, 4.1), tro = A * 1.4 * wave(2.2, 0.4, 5.3), ty = A * 0.4 * wave(4.4, 3.1, 0.9);
-    const pitch0 = s.docked ? 0 : clamp((-Math.atan2(vs, v) * 180) / Math.PI, -20, 20);   // nose up = positive (climbing: depth falling)
-    const pitch = clamp(pitch0 + tp, -25, 25), roll = s.docked ? tro * 0.3 : clamp(tr * 2.2 * Math.min(1, s.speed / 8) + tro, -25, 25);
-    const dz = s.targetDepth - s.depth, dhd = ((s.targetHeading - s.heading + 540) % 360) - 180;
-    // the control model: an autopilot on the planes and rudders. The planes hold the small steady angle a climb or dive needs, plus a
-    // correction for the error and the turbulence; the rudders hold a steady angle in a turn. At rest every surface sits in the middle
-    // of its scale, twitching against the sea.
-    const pitchCmd = s.docked ? 0 : clamp(-dz / 40, -1, 1) * 20;                     // the pitch wanted (nose up to climb)
-    const turnCmd = s.docked ? 0 : clamp(dhd / 10, -1, 1) * 3;                       // the turn rate wanted, degrees a second
-    const planes = s.docked ? 0 : clamp(0.35 * pitchCmd + 0.9 * (pitchCmd - pitch0) - 1.6 * tp, -MAX_DEFL, MAX_DEFL);   // + = nose up
-    const rud = s.docked ? 0 : clamp(4 * turnCmd + 3 * (turnCmd - tr) - 2.5 * ty, -MAX_DEFL, MAX_DEFL);              // + = to starboard
-    const diff = clamp(-roll * 0.5, -8, 8);                                          // the stern planes work against each other to hold her level
+    const now = performance.now(), m = helmModel(), s = sim.s, { pitch, roll, planes, rud, diff, A, ty, dhd, pitchCmd } = m;
     // a scale shows + below its middle line, so the planes are drawn with the sign turned: nose-up plane above the middle
-    aft[0](-(planes + diff)); aft[1](rud); aft[2](-(planes - diff)); aft[3](rud);
+    m.aft.forEach((d, i) => aft[i](d));
     api.state = { planes, rud, pitch, roll, A };   // for tests
-    bow[0](-clamp(0.8 * planes - 0.5 * diff, -MAX_DEFL, MAX_DEFL)); bow[1](-clamp(0.8 * planes + 0.5 * diff, -MAX_DEFL, MAX_DEFL));
+    m.bow.forEach((d, i) => bow[i](d));
     // read-outs: actual, and what is ordered when it differs
     const ord = (a, b, f) => (Math.abs(a - b) > (f || 0.5) ? b : null);
     const line = (y, k, val, o) => [T(20, y, k, C.lbl, 30), T(170, y, val, C.val, 34, 'end'), o != null ? T(288, y, `>${o}`, C.ord, 26, 'end') : null].filter(Boolean);

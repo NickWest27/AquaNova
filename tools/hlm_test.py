@@ -33,12 +33,12 @@ with sync_playwright() as p:
     tr = pg.evaluate("(()=>{const g=[...document.querySelectorAll('.bdisp svg.hlm2 g')].find(x=>x.getAttribute('transform')&&x.getAttribute('transform').includes('rotate')); return g && g.getAttribute('transform')})()")
     check("the horizon moves with the ship (pitch and roll)", tr and "translate" in tr, tr)
     # the control model and the flutter (owner, 2026-11-30)
-    probe = """const H=await import('./js/helmDisplay.js'); const d=H.createHelmDisplay(); document.body.append(d.m); const out=[]; for(let i=0;i<40;i++){ d.update(); out.push({...d.state}); await new Promise(r=>setTimeout(r,25)); } d.m.remove();
+    probe = """const H=await import('./js/helmDisplay.js'); const d=H.createHelmDisplay(); document.body.append(d.m); for(let i=0;i<60;i++){ d.update(); await new Promise(r=>setTimeout(r,35)); } const out=[]; for(let i=0;i<40;i++){ d.update(); out.push({...d.state}); await new Promise(r=>setTimeout(r,35)); } d.m.remove();
       const mx=(k)=>Math.max(...out.map(o=>Math.abs(o[k]))), spread=(k)=>Math.max(...out.map(o=>o[k]))-Math.min(...out.map(o=>o[k])); return {planes:mx('planes'), rud:mx('rud'), A:out[0].A, wob:spread('pitch'), rudLast:out[out.length-1].rud};"""
     r = js("Object.assign(s,{depth:300,targetDepth:300,heading:90,targetHeading:90,speed:5,throttle:0.35,cruise:false}); " + probe)
     check("holding course and depth deep and slow, the surfaces stay near the middle", r["planes"] < 4 and r["rud"] < 4 and r["A"] < 1, r)
     r = js("Object.assign(s,{targetHeading:150}); " + probe)
-    check("ordering a turn puts the rudders over", r["rudLast"] > 10, r)
+    check("ordering a turn puts the rudders over (a steady angle while she turns)", r["rudLast"] > 5, r)
     r = js("Object.assign(s,{targetHeading:90,heading:90,depth:15,targetDepth:15,speed:14,throttle:1}); " + probe)
     check("near the surface at speed the ship is buffeted: more flutter", r["A"] > 1.5 and r["wob"] > 0.2, r)
     check("no page errors", not errs, errs)

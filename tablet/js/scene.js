@@ -1,5 +1,6 @@
 // Bridge and quarters scenes on the fixed 1920x1080 stage. Updates only touch text nodes that changed.
 import { activeDef } from './missionGen.js';
+import { miniHorizon, miniSteering } from './helmDisplay.js';
 import { traffic } from './traffic.js';
 import { enemyDock } from './reputation.js';
 import { money, installs } from './economy.js';
@@ -65,8 +66,8 @@ export function createScene(stage, { onOpen }) {
   const mini = (node, key, html) => { if (cache.get(key) !== html) { cache.set(key, html); node.innerHTML = html; } };
   function updateStations() {
     const s = sim.s, act = activeLink();
-    mini(hmL, 'hmL', `<div><span>SPD</span><b>${s.speed.toFixed(1)}</b></div><div><span>DEP</span><b>${Math.round(s.depth)}</b></div>`);   // speed, depth | floor, heading: the standard order
-    mini(hmR, 'hmR', `<div><span>FLR</span><b>${s.floor != null ? Math.round(s.floor) : '—'}</b></div><div><span>HDG</span><b>${String(Math.round(((s.heading % 360) + 360) % 360)).padStart(3, '0')}°</b></div>`);
+    // Marcus's two small monitors (owner, 2026-11-30): a mini horizon, and the four aft control surfaces (1 L plane, 2 upper rudder, 3 R plane, 4 lower rudder)
+    hmL.innerHTML = miniHorizon(); hmR.innerHTML = miniSteering();
     mini(stnL, 'stnL', `<h5>COMMS · LINKS</h5>${LINKS.map((L) => { const st = linkState(L); return `<div class="${st.up ? 'ok' : st.fading ? 'warn' : 'bad'}"><span>${L === act ? '▸' : ' '}${L.n} ${L.label}</span><b>${st.status}</b></div>`; }).join('')}`);
     const near = s.sonar ? s.pois.map((p) => ({ p, ...toward(s, p) })).sort((a, b) => a.nm - b.nm)[0] : null;
     const inRange = s.sonar ? s.pois.filter((p) => toward(s, p).nm <= 4).length : 0, sweeping = s.clock < (s.sweepUntil || 0);
@@ -96,8 +97,8 @@ export function createScene(stage, { onOpen }) {
     slanted('bdispbox', dispD, 592, 183, rect(664, 1065, 1256, 1248)),                                   // centre display
     slanted('', stnL, 200, 92, rect(255, 700, 411, 772)),                                                // Nicole's monitor: comms links
     slanted('', stnR, 200, 92, rect(1508, 700, 1663, 772)),                                              // Alex's monitor: sensors
-    slanted('', hmL, 150, 96, rect(728, 781, 827, 845)),                                                 // Marcus's left monitor: heading and speed
-    slanted('', hmR, 150, 96, rect(1095, 781, 1194, 845)),                                               // Marcus's right monitor: depth and floor
+    slanted('', hmL, 150, 96, rect(728, 781, 827, 845)),                                                 // Marcus's left monitor: a mini horizon
+    slanted('', hmR, 150, 96, rect(1095, 781, 1194, 845)),                                               // Marcus's right monitor: the aft steering
     slanted('', leftD, 592, 125, [[297, 1310], [690, 1310], [658, 1406], [240, 1406]]),                                // left pad: the page selector
     slanted('', ctrD, 690, 125, [[723, 1310], [1193, 1310], [1220, 1406], [698, 1406]]),                                 // centre pad: the page's own controls
     slanted('', rightD, 590, 125, [[1230, 1310], [1620, 1310], [1679, 1406], [1260, 1406]]),                                // right pad: range, display and more

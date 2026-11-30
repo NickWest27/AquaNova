@@ -112,7 +112,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     const rotOn = up !== 'north', D = rotOn ? Math.hypot(w, h) : 0, ox = rotOn ? (D - w) / 2 : 0, oy = rotOn ? (D - h) / 2 : 0;   // track up turns the chart, so its corners reach further
     strokeLevels(seafloor.rough, p, w, h, false, ox, oy);
     drawLimit(w, h, p, s, kx, ky, ox, oy);
-    const src = [...(sh.sonar ? [{ lat: sh.lat, lon: sh.lon, nm: fineNm(sh) }] : []), ...(sh.auras || []).filter((q) => !q.dark).map((q) => ({ lat: q.lat, lon: q.lon, nm: AURA_NM }))];   // sonar off: no mapping ring round the ship
+    const src = [...(sh.sonar ? [{ lat: sh.lat, lon: sh.lon, nm: fineNm(sh), ship: true }] : []), ...(sh.auras || []).filter((q) => !q.dark).map((q) => ({ lat: q.lat, lon: q.lon, nm: AURA_NM }))];   // sonar off: no mapping ring round the ship
     // Fine contours show wherever we have charted (fog of war) plus what the sonar and AURAs see right now. At very wide ranges they would only clutter.
     const dLonV = (D || w) / 2 / kx, dLatV = (D || h) / 2 / ky;
     const view = nd.range <= 16 ? seafloor.chartView(s.lat - dLatV, s.lat + dLatV, s.lon - dLonV, s.lon + dLonV) : { runs: [], keys: [] };
@@ -120,7 +120,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     if (tiles.length) {
       ctx.save(); const clip = new Path2D();
       for (const r of view.runs) clip.rect(p.x(r.lon0), p.y(r.lat1), (r.lon1 - r.lon0) * kx, (r.lat1 - r.lat0) * ky);
-      for (const q of src) { const cx = p.x(q.lon), cy = p.y(q.lat); clip.moveTo(cx + q.nm * scale, cy); clip.arc(cx, cy, q.nm * scale, 0, 6.2832); }
+      for (const q of src) { if (q.ship) continue; const cx = p.x(q.lon), cy = p.y(q.lat); clip.moveTo(cx + q.nm * scale, cy); clip.arc(cx, cy, q.nm * scale, 0, 6.2832); }   // round the ship only what its pulse has charted (owner, 2026-11-30)
       ctx.clip(clip);
       for (const t of tiles) strokeLevels(t, p, w, h, true, ox, oy);
       // the mapping sonar at work (owner, 2026-11-30): the contours light up as the sound passes over them, then dim back.
@@ -134,7 +134,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
         const az = sw.az || 0;
         glow(wedge(az - 40, az - 12, MAP_SWEEP_NM), 'rgba(255,200,90,0.45)', 1.2); glow(wedge(az - 12, az, MAP_SWEEP_NM), 'rgba(255,225,140,0.95)', 1.8);
       } else if (sh.sonar && sh.mapping !== false) {
-        const PERIOD = 7, r = ((now % PERIOD) / PERIOD) * (fineNm(sh) + 1.2);   // a little past the range, so the tail clears it
+        const r = (sh.mapPulse || 0) * (fineNm(sh) + 1.2);   // the pulse the sim charts with (sim.js chartSurroundings); a little past the range, so the tail clears it
         glow(ring(r - 1.1, r - 0.3), 'rgba(150,235,255,0.4)', 1.1); glow(ring(r - 0.3, Math.min(r, fineNm(sh))), 'rgba(190,248,255,0.95)', 1.7);
       }
       ctx.restore();

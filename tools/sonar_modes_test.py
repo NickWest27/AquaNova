@@ -50,6 +50,9 @@ with sync_playwright() as p:
     # mapping on/off
     r = js("sim.setMapping(false); const a=sf.chartedCount(); sim.s.lat+=0.2; sim.step(0.1); const b2=sf.chartedCount(); sim.setMapping(true); sim.s.lat+=0.2; sim.step(0.1); return [a,b2,sf.chartedCount()]")
     check("mapping sonar off: nothing new charted; on: charted again", r[0] == r[1] and r[2] > r[1], r)
+    # the mapping pulse charts as it goes out (owner, 2026-11-30): nothing appears before the sound has been there
+    r = js("sim.setSonarMode('passive'); sim.setMapping(true); sim.s.lat-=0.3; sf.clearChart(); sim.s.mapPulse=0; sim.step(0.5); const a=sf.chartedCount(); sim.step(1); sim.step(1); const b=sf.chartedCount(); for(let i=0;i<6;i++) sim.step(1); return {a, b, c: sf.chartedCount()}")
+    check("the mapping pulse charts outward a little at a time, then the whole 4 nm", r["a"] < r["b"] < r["c"] and r["a"] < r["c"] * 0.2, r)
     # track designations
     js("sim.s.lat-=0.4; sim.setSonarMode('passive'); return 1")
     js("window.__notes=[]; document.addEventListener('notice', e=>window.__notes.push(e.detail.text+'/'+(e.detail.sub||''))); return 1")
