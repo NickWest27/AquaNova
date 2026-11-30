@@ -289,6 +289,7 @@ Tell Marcus **Make your speed**: All stop, 5, 8 (bay safe), 10, **Full** (14 kno
 - The fusion drive takes her to **100 kt**. It **spools up for 8 seconds**, then eases up to speed (and eases down after).
 - Needs: undocked, power, and at least **120 m of water** under the ship and ahead. If the water ahead gets shallow, she drops out on her own.
 - **Any other power setting** (Slow, Fast, Stop, a speed order) drops super cruise.
+- **The AURAs close in.** Their control link is acoustic, and the drive's roar cuts it to a quarter: about **2.5 nm** (5 nm with **high-speed hearing** on both the ship and the AURAs). From the moment you order super cruise the screen pulls in to about 70% of that, and **Marcus holds the drive at the jets** while they close up (two minutes at most) before he opens it up. An AURA working further out (on a search, a task or a contact) will lose its link until you slow down. Alex tells you when they pull in and when they open out again.
 - At speed the ship is deaf and loud. She hears less: the sonar's range falls to 40% at 100 kt (70% with **high-speed hearing**). Once a minute anyone near hears her go by: poachers within about **12 nm** run and hostiles within about **18 nm** come to look, as if you had pinged at half power. **Quiet super cruise** (research) ends that.
 
 ### Docking
@@ -406,7 +407,7 @@ Four small autonomous sensor craft: **Scout** (charts a little further), **Lante
 | Noise | Super cruise is loud: poachers within about 6 nm run and hostiles within about 9 nm come to look, unless you have **quiet super cruise**. In super cruise an AURA hears at 40% of its range (70% with **high-speed hearing**) |
 | Battery | 6 h to start (12 h, then 24 h with research). Recalled by itself at 15%. At 0% it is adrift until picked up |
 | Charge | In its tube: full in 2 hours. Needs 20% to launch |
-| Link | **10 nm** from the ship or a relay AURA; LPI to 25 nm (orders only) |
+| Link | **10 nm** from the ship or a relay AURA; LPI to 25 nm (orders only). Both are acoustic: in super cruise they reach a **quarter** as far (2.5 nm and about 6 nm), half with **high-speed hearing** on the ship and the AURAs |
 
 ### Launching and recovering
 Each AURA launches from its own tube in **one minute**, below **8 kt** ("Scout away, good telemetry!"; each AURA goes by its name: Scout, Lantern, Drifter and Sprat unless you rename them). A recovered AURA goes to Chief Doyle for a look over. A recalled AURA comes home, waits alongside, and is taken aboard when the ship is slow enough.
@@ -479,7 +480,7 @@ Raise them on **Comms → Controls**. The **mast** comes in above 8 kt, the **co
 ### LPI: the quiet undersea link
 A spread-spectrum signal **below the ocean's own noise**. It works at any depth, needs no antenna, and **nobody hears it** (unlike active sonar, it does not give you away). It reaches **undersea colonies and mines**: about **25 nm**, or about **120 nm in the deep sound channel** (600 to 1200 m down). It does not reach the surface network.
 
-**Super cruise drowns it.** LPI is acoustic, and the roar of a ship in super cruise swamps it. While **either end** is in super cruise (the ship, or an AURA), LPI reaches only **a quarter** of its range: about **6 nm** instead of 25. **High-speed hearing** (an upgrade) on the noisy craft makes that **half**. Go fast, or stay in touch.
+**Super cruise drowns it** (and the AURAs' control link, which is acoustic too). LPI is acoustic, and the roar of a ship in super cruise swamps it. While **either end** is in super cruise (the ship, or an AURA), LPI reaches only **a quarter** of its range: about **6 nm** instead of 25. **High-speed hearing** (an upgrade) on the noisy craft makes that **half**. Go fast, or stay in touch.
 
 ### Hailing
 **Comms → Contacts.** Pick a band (VHF, HF, UHF, LPI), tune to a contact (or **Scan band**), tap **Hail**. VHF needs the mast up. If a band cannot be used, Scan and Hail say which antenna is too deep and what to do. Meridian Habitat answers on VHF 156.825 MHz and LPI 13.3 kHz.

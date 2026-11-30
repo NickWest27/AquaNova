@@ -23,7 +23,7 @@ export const CRUSH_M = 11000, DEEPEST_KNOWN_M = 10935, PERISCOPE_M = 10;   // cr
 export const SURFACE_M = 3, SURFACE_KT = 7;   // above 3 m the ship is on the surface, where she is limited to 7 knots (built for sub-sea movement)
 /** Super cruise: Aqua Nova can run at 100 kt in deep water. It drops out on its own when the water ahead is shallow. AURAs have one too (120 kt). */
 export const SPOOL_S = 8;   // seconds for super cruise to spool up
-export const SUPER_KT = 100, SUPER_MIN_FLOOR = 120, SUPER_LOOK_NM = [3, 6, 9], AURA_SUPER_KT = 120, AURA_SUPER_MIN_KT = 90, AURA_FAR_NM = 6;   // AURA super cruise: 90 kt manoeuvring, up to 120 kt on a long run (owner, 2026-11-30)
+export const CRUISE_HOLD_S = 120, SUPER_KT = 100, SUPER_MIN_FLOOR = 120, SUPER_LOOK_NM = [3, 6, 9], AURA_SUPER_KT = 120, AURA_SUPER_MIN_KT = 90, AURA_FAR_NM = 6;   // AURA super cruise: 90 kt manoeuvring, up to 120 kt on a long run (owner, 2026-11-30)
 const NM_PER_DEG_LAT = 60;
 const POI_RADIUS_NM = 0.3;
 const KEEL = 8;             // metres the ship needs under it (hull height plus a margin)
@@ -93,7 +93,7 @@ sim.setCruise = (on) => {
   if (s.battery <= 0) return { ok: false, why: 'power' };
   for (const f of sim.cruiseGate || []) { const why = f(); if (why) return { ok: false, why }; }   // e.g. the fusion drive offline (engineering.js)
   if (!superWaterAhead()) return { ok: false, why: 'shallow' };
-  s.cruise = true; s.spool = 0; s.throttle = 1; sim.touch(); sim.emit('cruise-on', {}); return { ok: true };   // super cruise is a power setting of its own: full, after the spool-up
+  s.cruise = true; s.spool = 0; s.cruiseAt = s.clock; s.holdSaid = false; s.throttle = 1; sim.touch(); sim.emit('cruise-on', {}); return { ok: true };   // super cruise is a power setting of its own: full, after the spool-up
 };
 /** Is there deep water under the ship and along the heading (3, 6 and 9 nm ahead)? */
 function superWaterAhead() {
@@ -284,7 +284,10 @@ export function ringDistance(r1, r2, frac) {
 export const auraRingNm = (w) => AURA_CHART_NM + (auraPerk(w).chart || 0);
 /** How far from Aqua Nova an AURA holds: its scan ring overlaps the SHIP's scan ring (sonar: 4 nm on, 0.8 off, 8 sweep) by 5% (loose) or 50% (tight).
  *  The AURAs then space themselves evenly round the ship. */
-export const formationRadius = (form, w) => ringDistance(sim.fineNm(sim.s), auraRingNm(w), AURA_OVERLAP[form] ?? AURA_OVERLAP.loose);
+/** The control link in super cruise (ship and escorts both at speed): a quarter of AURA_LINK_NM, half with high-speed hearing on both. */
+export const cruiseLinkNm = () => AURA_LINK_NM * (sim.researched && sim.researched('ship-fast-ears') && sim.researched('aura-fast-ears') ? 0.5 : 0.25);
+/** Ring distance of the screen. From the moment super cruise is ordered the escorts close in to keep their link (owner, 2026-11-30). */
+export const formationRadius = (form, w) => { const d = ringDistance(sim.fineNm(sim.s), auraRingNm(w), AURA_OVERLAP[form] ?? AURA_OVERLAP.loose); return sim.s.cruise ? Math.min(d, cruiseLinkNm() * 0.7) : d; };
 export const AURA_DEPTHS = { auto: 'Auto', shallow: 'Shallow', deep: 'Deep' };
 export const AURA_NAMES = ['Scout', 'Lantern', 'Drifter', 'Sprat'];
 export const AURA_CODES = ['Sc', 'La', 'Dr', 'Sp'];   // two-letter labels on the navigation display   // placeholders, our own names
@@ -332,7 +335,7 @@ sim.auraHelm = (n, { turn, thr } = {}) => { const w = sim.s.auras.find((q) => q.
 export const AURA_LOST_MIN = 10, AURA_LPI_NM = 25, AURA_PING_NM = 40, LINK_GRACE_S = 30, RELINK_S = 15;
 /** Where the ship believes an AURA is: its real position while a link is up, else its last known one ({ known: false, at }). */
 sim.auraSeen = (w) => (!w.dark ? { lat: w.lat, lon: w.lon, known: true, at: sim.s.clock } : { ...(w.known || { lat: w.lat, lon: w.lon, at: sim.s.clock }), known: false });
-/** LPI is acoustic: the flow noise of super cruise drowns it (owner, 2026-11-30). While either end is in super cruise it reaches a quarter
+/** LPI, and the AURA control link, are acoustic: the flow noise of super cruise drowns them (owner, 2026-11-30). While either end is in super cruise it reaches a quarter
  *  of its range; high-speed hearing on the noisy craft makes that a half. */
 export const shipCruising = (s = sim.s) => !!s.cruise && s.speed > 30;
 sim.lpiFactor = (w) => {
@@ -341,8 +344,8 @@ sim.lpiFactor = (w) => {
   return (!ship || r('ship-fast-ears')) && (!aura || r('aura-fast-ears')) ? 0.5 : 0.25;
 };
 const shipHearsSurface = () => sim.s.depth <= PERISCOPE_M || (sim.relayUp ? sim.relayUp() : false);
-sim.auraLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.auras) if (r !== w && (r.mode === 'relay' || r.mode === 'reach') && !r.dead && !r.dark) nm = Math.min(nm, toward(r, at).nm); const raw = nm <= AURA_LINK_NM, lpi = !raw && toward(s, at).nm <= AURA_LPI_NM * sim.lpiFactor(w), surf = !raw && !lpi && !!w.surfaced && shipHearsSurface();
-  return { nm, max: AURA_LINK_NM, raw, lpi, ok: raw || lpi || surf, surfaced: !!w.surfaced, via: raw ? 'link' : lpi ? 'lpi' : surf ? 'surface' : null }; };
+sim.auraLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.auras) if (r !== w && (r.mode === 'relay' || r.mode === 'reach') && !r.dead && !r.dark) nm = Math.min(nm, toward(r, at).nm); const linkMax = AURA_LINK_NM * sim.lpiFactor(w), raw = nm <= linkMax, lpi = !raw && toward(s, at).nm <= AURA_LPI_NM * sim.lpiFactor(w), surf = !raw && !lpi && !!w.surfaced && shipHearsSurface();
+  return { nm, max: +linkMax.toFixed(1), raw, lpi, ok: raw || lpi || surf, surfaced: !!w.surfaced, via: raw ? 'link' : lpi ? 'lpi' : surf ? 'surface' : null }; };
 /** A relay AURA following within link range lets the ship use its antennas as if it were at the surface (comms) and gives a GPS fix. */
 sim.relayUp = () => { const s = sim.s, t = s.shuttle; return s.depth <= 2000 && (s.auras.some((w) => w.mode === 'relay' && !w.dead && toward(s, w).nm <= AURA_LINK_NM) || !!(t && t.state === 'out' && t.mode === 'relay' && !t.dead && (t.depth || 0) < 3 && toward(s, t).nm <= AURA_LINK_NM)); };   // a relay AURA, or the Tern up at the surface as a relay
 sim.hasGps = () => sim.s.depth <= 15 || sim.relayUp();
@@ -511,7 +514,7 @@ function stepAuras(dt) {
     w.super = !!s.cruise || toward(w, goal).nm > AURA_FAR_NM;      // far to go, or the ship is in super cruise: super cruise too
     if (homing && !auraQuietCruise()) w.super = false;   // lost: it comes back quietly at base speed (super cruise is loud), unless its super cruise is the quiet kind
     w.kt = baseKt;
-    if (w.super) { const far = clamp((toward(w, goal).nm - 0.5) / 3, 0, 1); w.superKt = AURA_SUPER_MIN_KT + (AURA_SUPER_KT - AURA_SUPER_MIN_KT) * far; step = (w.superKt * kf * dt * TIMESCALE) / 3600; }
+    if (w.super) { const far = clamp((toward(w, goal).nm - 0.5) / 3, 0, 1); w.superKt = Math.min(AURA_SUPER_KT, Math.max(AURA_SUPER_MIN_KT + (AURA_SUPER_KT - AURA_SUPER_MIN_KT) * far, w.mode === 'escort' && s.cruise ? s.speed + 10 : 0)); /* an escort never falls behind a ship in super cruise */ step = (w.superKt * kf * dt * TIMESCALE) / 3600; }
     else {
       // Base speed 20 kt (Sprat 24; doubled by drive tuning). A recall boosts it to 1.25 times. Escorts and relays that fall behind a fast ship boost too, up to ship speed + 4.
       const boost = w.kt * AURA_BOOST, far = toward(w, goal).nm > 0.3;
@@ -605,6 +608,8 @@ sim.etaHours = (maxHours = 96) => {
 };
 
 sim.hooks = [];   // extra per-step work added by other modules (the Science ROV)
+let cruiseWas = null;
+sim.hooks.push(() => { const c = !!sim.s.cruise; if (cruiseWas !== null && c !== cruiseWas) sim.emit('cruise-change', { on: c }); cruiseWas = c; });   // however it starts or stops
 sim.hooks.push(() => {   // active sonar pings on a clock; with the sonar off it stops
   const s = sim.s; if (!s.sonar) { s.sonarActive = false; return; }
   if (s.sonarActive && s.clock - s.pingAt >= ACTIVE_PING_S) { s.pingAt = s.clock; sim.emit('sonar-ping', { beam: s.beam }); }
@@ -642,7 +647,10 @@ const stepOnce = (dt) => {
   if (s.wpt) wantKt = Math.min(wantKt, autopilotCap(Math.abs(turn), capDist));
   // super cruise spools up first (like a turbo: SPOOL_S seconds at full jets before the drive bites), then speed eases in and out:
   // fast while far from the target, gentle as it closes (owner, 2026-11-27)
-  if (s.cruise) { const was = s.spool || 0; s.spool = Math.min(1, was + (dt * pace()) / SPOOL_S); if (was < 1 && s.spool >= 1) sim.emit('cruise-spooled', {}); if (s.spool < 1) wantKt = Math.min(wantKt, MAX_KT); }
+  // the helm holds the drive at the jets (at most CRUISE_HOLD_S) while the AURA screen closes up inside the super-cruise link (owner, 2026-11-30)
+  const screenOut = s.cruise && (s.spool || 0) < 1 && s.clock - (s.cruiseAt || 0) < CRUISE_HOLD_S && s.auras.some((w) => w.mode === 'escort' && !w.dead && !w.dark && !w.arrived && toward(s, w).nm > cruiseLinkNm() * 0.9);
+  if (screenOut && !s.holdSaid) { s.holdSaid = true; sim.emit('cruise-hold', {}); }
+  if (s.cruise) { const was = s.spool || 0; s.spool = screenOut ? Math.min(was, 0.95) + Math.min(0.95 - Math.min(was, 0.95), (dt * pace()) / SPOOL_S) : Math.min(1, was + (dt * pace()) / SPOOL_S); if (was < 1 && s.spool >= 1) sim.emit('cruise-spooled', {}); if (s.spool < 1) wantKt = Math.min(wantKt, MAX_KT); }
   else s.spool = 0;
   { const d = wantKt - s.speed, fast = s.speed > MAX_KT + 0.5 || wantKt > MAX_KT + 0.5;
     const up = fast ? Math.max(0.6, d * 0.16) : 1.2, down = fast ? Math.max(0.8, -d * 0.12) : 2;
