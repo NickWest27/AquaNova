@@ -3,6 +3,7 @@
 // offers (accept-by time, optional deadline), a 0-12 h timer after a report, "request new orders", decline/expire/quit with
 // consequences, a route-time check (super cruise on deep legs), scripted vessels, and reputation outcomes.
 // State lives in `mission.gen` (saved): { n, nextAt, offer, active, defs, vessels, mem, done }. Times are game seconds.
+import { earn, money, OUTCOME_PAY, QUIT_FINE } from './economy.js';
 import { sim, toward, clockText, SUPER_KT, MAX_KT } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { traffic } from './traffic.js';
@@ -127,7 +128,7 @@ export function generate(seed, { type, compulsory, distress, reason: forced } = 
     take(g, rng, type === 'contact' ? `ask.contact.${reason}` : type === 'patrol' ? 'ask.patrol' : type === 'mapping' ? 'ask.mapping' : 'ask.survey', vars), '',
     take(g, rng, distress ? 'time.distress' : type === 'patrol' ? 'time.patrol' : deadlineH ? 'time.deadline' : 'time.soft', vars), take(g, rng, distress ? 'limit.distress' : 'limit.expires', vars),
     ...(distress ? [] : [take(g, rng, comp ? 'limit.compulsory' : 'limit.optional', vars)]), '', take(g, rng, `close.${req}`, vars), '', R.sign].join('\n');
-  const facts = `Reported position: ${loc.short}${type === 'survey' || type === 'patrol' || type === 'mapping' ? ' (centre of the area)' : ''}. ${loc.how === 'bearing' ? 'Plot it from that place with a bearing and distance on the course page' : 'Enter it as a waypoint on the course page'}, then navigate there yourself. Travel about ${route < 1 ? Math.round(route * 60) + ' minutes' : route.toFixed(1) + ' hours'} by the planned route.`;
+  let facts = `Reported position: ${loc.short}${type === 'survey' || type === 'patrol' || type === 'mapping' ? ' (centre of the area)' : ''}. ${loc.how === 'bearing' ? 'Plot it from that place with a bearing and distance on the course page' : 'Enter it as a waypoint on the course page'}, then navigate there yourself. Travel about ${route < 1 ? Math.round(route * 60) + ' minutes' : route.toFixed(1) + ' hours'} by the planned route.`;
   const name = type === 'patrol' ? `Patrol: ${poi.name}` : type === 'contact' ? { adrift: 'Vessel in trouble', lost_survey: 'Silent survey ship', poaching: 'Poachers in the closed area', patrol: `Patrol: ${poi && poi.name}`, sinking: 'MAYDAY: yacht sinking', survivors: 'MAYDAY: survivors in a raft', disabled_ship: 'MAYDAY: disabled ship', disabled_sub: 'MAYDAY: submarine on the bottom' }[reason] : type === 'mapping' ? `Seabed survey: ${poi.name}` : `Survey: ${poi.name}`;
   const objectives = type === 'patrol' ? [
     { id: 'arrive', description: `Enter the patrol area round ${poi.name} (${fmtPos(spot.p)})`, required: true, triggers: [{ type: 'property_at_least', property: `${KEY}Flags.${id}.inside`, value: 1 }] },
@@ -152,8 +153,11 @@ export function generate(seed, { type, compulsory, distress, reason: forced } = 
     { id: 'analyse', description: 'Take a sample there and analyse it in the Science Lab', required: true, after: 'go', triggers: [{ type: 'property_at_least', property: 'mission.science.stats.analysed', value: 99999 }] },   // value set at acceptance (baseline + 1)
     { id: 'report', description: 'Send your findings from Comms', required: true, after: 'analyse', triggers: [{ type: 'report_sent' }] },
   ];
+  // contract money (owner, 2026-11-30): by type, more for priority and distress, a little more for a long way out; scaled by the outcome at the end
+  const pay = Math.round(((type === 'patrol' ? 90000 : type === 'contact' ? 70000 : 60000) * (urgency === 'priority' ? 1.3 : 1) * (distress ? 1.25 : 1) + Math.min(40000, route * 2000)) / 5000) * 5000;
+  facts += `\nContract: ${money(pay)} on a good result; less for a poor one.`;
   const def = { id, name, description: facts, category: 'generated', priority: urgency === 'priority' ? 'high' : 'normal', autoStart: false, prerequisites: [], objectives, onComplete: [],
-    gen: { type, reason, urgency, compulsory: comp, requester: req, faction: req === 'fisheries' || req === 'harbour' || req === 'coastguard' ? 'civil' : 'oera', target: spot.p, place, routeH: +route.toFixed(2), seed, durH, area: type === 'patrol' ? { name: poi.name, lat: poi.lat, lon: poi.lon, radius: poi.radius || 10 } : null } };
+    gen: { pay, type, reason, urgency, compulsory: comp, requester: req, faction: req === 'fisheries' || req === 'harbour' || req === 'coastguard' ? 'civil' : 'oera', target: spot.p, place, routeH: +route.toFixed(2), seed, durH, area: type === 'patrol' ? { name: poi.name, lat: poi.lat, lon: poi.lon, radius: poi.radius || 10 } : null } };
   const offer = { id, expiresH, deadlineH, durH, routeH: route, delivered: false, offeredAt: null, expiresAt: null, deadlineAt: null };
   const message = { id: `offer-${id}`, from: R.from, subject: distress ? name : `${comp ? 'Orders' : 'Request'}: ${name}`, text: text + '\n\n' + facts, missionId: id, offer: true, compulsory: comp };
   return { def, offer, message, vessel: type === 'contact' ? makeVessel(id, reason, spot.p, rng) : null };
@@ -214,6 +218,7 @@ export function declineOffer(id, why = 'declined') {
   const g = st(); if (!g.offer || g.offer.id !== id) return false;
   const def = g.defs[id]; g.offer = null; delete g.pendingVessel; g.done = [...g.done, { id, outcome: why, c: sim.s.clock }].slice(-40); scheduleNext(g); save(g);
   if (def.gen.compulsory) applyOutcome(why === 'expired' ? 'expired' : 'declined', {}, `${why}: ${def.name}`);
+  if (def.gen.compulsory) earn(-QUIT_FINE, `Penalty: orders ${why}: ${def.name}`);
   return true;
 }
 const LATENCY_GS = { 1: 3, 2: 2, 3: 4 }, DOWN_GS = { 1: 8, 2: 3, 3: 20 };
@@ -243,6 +248,9 @@ function finish(id, outcome, { forced = false, key = null } = {}) {
   const g = st(), def = g.defs[id]; if (!def || g.active !== id) return;
   const O = outcome, extra = (FACTION_EXTRA[def.gen.reason] || {})[O] || {};
   applyOutcome(key || O, extra, `${def.name}, ${OUTCOME_WORD[O] || O}`);
+  { const pay = Math.round(((def.gen.pay || 60000) * (OUTCOME_PAY[key || O] ?? OUTCOME_PAY[O] ?? 0.5)) / 1000) * 1000;   // contract money for the outcome
+    if (pay > 0) earn(pay, `Contract: ${def.name} (${OUTCOME_WORD[O] || O})`); else if (def.gen.compulsory && /^quit/.test(key || O)) earn(-QUIT_FINE, `Penalty: ${def.name} abandoned`);
+    def.gen.paid = pay; }
   if (forced) {   // the manager did not finish it (quit or too late): take it down by hand
     missionManager.activeMissions.delete(id); missionManager.completedMissions.add(id);
     const done = gameState.getProperty('mission.completedIds') || []; if (!done.includes(id)) gameState.updateProperty('mission.completedIds', [...done, id]);
@@ -250,7 +258,7 @@ function finish(id, outcome, { forced = false, key = null } = {}) {
   }
   removeScripted(g, id); g.patrol = null; sim.tempAOs = []; g.active = null; g.done = [...g.done, { id, outcome: O, c: sim.s.clock }].slice(-40); scheduleNext(g); save(g);
   const cas = (g.vessels.find((x) => x.mission === id) || {}).casualty, lines = P.debrief[key || O] || P.debrief[O] || P.debrief.document, rng = mulberry(def.gen.seed + 1);
-  mail({ id: `debrief-${id}`, from: P.requesters[def.gen.requester].from, subject: `Re: ${def.name}`, text: `${fill('{captain}')},\n\n${pick(rng, lines)}${cas && cas.started ? ` Saved: ${cas.saved} of ${cas.n}.` : ''}\n\n${P.requesters[def.gen.requester].sign}` });
+  mail({ id: `debrief-${id}`, from: P.requesters[def.gen.requester].from, subject: `Re: ${def.name}`, text: `${fill('{captain}')},\n\n${pick(rng, lines)}${cas && cas.started ? ` Saved: ${cas.saved} of ${cas.n}.` : ''}${def.gen.paid ? ` Contract payment: ${money(def.gen.paid)}.` : ''}\n\n${P.requesters[def.gen.requester].sign}` });
   sim.emit('mission-ended', { id, outcome: O });
 }
 /** The Captain quits an accepted mission. Compulsory costs more; a started rescue costs the most. */

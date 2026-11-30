@@ -38,7 +38,7 @@ export function mount(body) {
     }[id];
     const ctl = id === 'hvac' ? [act('Cooler', () => setCabin(e.set - 1)), act('Warmer', () => setCabin(e.set + 1))] : [];
     if (!powered(id) && x.relay) ctl.push(lamp(`RELAY ${x.relay} OPEN`, 'bad'));
-    const fix = team ? act('Stand down', () => standDown(id)) : act('Repair', () => repair(id), { off: h >= 100 || busyTeams() >= TEAMS, why: (w) => (w === 'teams' ? 'Both teams are busy' : '') });
+    const fix = team ? act('Stand down', () => standDown(id)) : act('Repair', () => repair(id), { off: h >= 100 || busyTeams() >= TEAMS, why: (w) => (w === 'teams' ? 'Both teams are busy' : w === 'supplies' ? 'No supplies for repairs: resupply first' : '') });
     return [head, gauge('HEALTH', h / 100, `${Math.round(h)}%`, lvl(h)), pic, field('READING', sum), el('div', { class: 'row craft-btns' }, ...ctl, fix, team ? lamp('TEAM WORKING', 'warn') : null)];
   }
 

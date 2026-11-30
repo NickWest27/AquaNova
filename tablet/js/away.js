@@ -9,6 +9,7 @@
 //   at a point of interest the science team take samples; and if a port is close by, an away team goes in the Tern for supplies.
 // Nothing random happens: only things the game can compute (sea floor, the limit, battery, air, hull, craft already launched).
 // The plan is saved in navigation.away, so a reload or a closed app still wakes up properly, and it goes to the iPhone PED with a forecast.
+import { resupply, money } from './economy.js';
 import { sim, toward, clockText, auraName, TIMESCALE } from './sim.js';
 import { enemyDock } from './reputation.js';
 import { seafloor } from './seafloor.js';
@@ -143,7 +144,7 @@ function rules(a, s) {
   if (a.trip && !a.trip.fin && s.clock >= a.trip.done) {
     a.trip.fin = true; s.scrubbers = 100;   // fresh scrubber canisters
     const sh = shuttle(); sh.bat = Math.max(20, (sh.bat == null ? 100 : sh.bat) - (a.trip.nm / SHUTTLE_KT / shuttleHours()) * 100);
-    note(`The away team is back from ${a.trip.dock} with supplies: food, science equipment, mail and fresh CO2 scrubbers. ${SHUTTLE_NAME} is on charge.`);
+    { const rs = resupply(a.trip.dock); note(`The away team is back from ${a.trip.dock} with supplies: food, science equipment, mail and fresh CO2 scrubbers${rs.pct ? ` (${Math.round(rs.pct)}% for ${money(rs.cost)})` : rs.broke ? ' (we could not pay for more)' : ''}. ${SHUTTLE_NAME} is on charge.`); }
   }
 }
 

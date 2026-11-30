@@ -332,8 +332,16 @@ sim.auraHelm = (n, { turn, thr } = {}) => { const w = sim.s.auras.find((q) => q.
 export const AURA_LOST_MIN = 10, AURA_LPI_NM = 25, AURA_PING_NM = 40;
 /** Where the ship believes an AURA is: its real position while a link is up, else its last known one ({ known: false, at }). */
 sim.auraSeen = (w) => (!w.dark ? { lat: w.lat, lon: w.lon, known: true, at: sim.s.clock } : { ...(w.known || { lat: w.lat, lon: w.lon, at: sim.s.clock }), known: false });
+/** LPI is acoustic: the flow noise of super cruise drowns it (owner, 2026-11-30). While either end is in super cruise it reaches a quarter
+ *  of its range; high-speed hearing on the noisy craft makes that a half. */
+export const shipCruising = (s = sim.s) => !!s.cruise && s.speed > 30;
+sim.lpiFactor = (w) => {
+  const r = (id) => !!(sim.researched && sim.researched(id)), ship = shipCruising(), aura = !!(w && w.super && w.moving);
+  if (!ship && !aura) return 1;
+  return (!ship || r('ship-fast-ears')) && (!aura || r('aura-fast-ears')) ? 0.5 : 0.25;
+};
 const shipHearsSurface = () => sim.s.depth <= PERISCOPE_M || (sim.relayUp ? sim.relayUp() : false);
-sim.auraLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.auras) if (r !== w && (r.mode === 'relay' || r.mode === 'reach') && !r.dead && !r.dark) nm = Math.min(nm, toward(r, at).nm); const raw = nm <= AURA_LINK_NM, lpi = !raw && toward(s, at).nm <= AURA_LPI_NM, surf = !raw && !lpi && !!w.surfaced && shipHearsSurface();
+sim.auraLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.auras) if (r !== w && (r.mode === 'relay' || r.mode === 'reach') && !r.dead && !r.dark) nm = Math.min(nm, toward(r, at).nm); const raw = nm <= AURA_LINK_NM, lpi = !raw && toward(s, at).nm <= AURA_LPI_NM * sim.lpiFactor(w), surf = !raw && !lpi && !!w.surfaced && shipHearsSurface();
   return { nm, max: AURA_LINK_NM, raw, lpi, ok: raw || lpi || surf, surfaced: !!w.surfaced, via: raw ? 'link' : lpi ? 'lpi' : surf ? 'surface' : null }; };
 /** A relay AURA following within link range lets the ship use its antennas as if it were at the surface (comms) and gives a GPS fix. */
 sim.relayUp = () => { const s = sim.s, t = s.shuttle; return s.depth <= 2000 && (s.auras.some((w) => w.mode === 'relay' && !w.dead && toward(s, w).nm <= AURA_LINK_NM) || !!(t && t.state === 'out' && t.mode === 'relay' && !t.dead && (t.depth || 0) < 3 && toward(s, t).nm <= AURA_LINK_NM)); };   // a relay AURA, or the Tern up at the surface as a relay

@@ -1,5 +1,6 @@
 // The engineering model (docs/ENGINEERING.md): ten systems on four power relays, damage, fire, flooding and repairs.
 // Rule: with every system healthy and on, the ship behaves exactly as before. State: sim.s.eng (saved as navigation.eng).
+import { supplies } from './economy.js';
 import { sim, MAX_KT, TIMESCALE } from './sim.js';
 
 export const SYSTEMS = [
@@ -97,6 +98,7 @@ export function blow() {
 export function repair(id) {
   const e = eng(); if (e.health[id] >= 100) return { ok: false, why: 'full' }; if (e.repairs.some((r) => r.id === id)) return { ok: false, why: 'already' };
   if (e.repairs.length >= TEAMS) return { ok: false, why: 'teams' };
+  if (!sim.s.docked && supplies() <= 0) return { ok: false, why: 'supplies' };   // no spares left (owner, 2026-11-30)
   e.repairs.push({ id }); sim.touch(); return { ok: true };
 }
 export function standDown(id) { const e = eng(); e.repairs = e.repairs.filter((r) => r.id !== id); sim.touch(); }

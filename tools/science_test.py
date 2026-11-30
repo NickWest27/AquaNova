@@ -38,11 +38,11 @@ def main():
         check("the sample reaches the lab once she is aboard", r == 1, r)
         # analysis and research
         r = js("""const id=sc.samples()[0].id; const ok=sc.startAnalysis(id); const dup=sc.startAnalysis(id); sim.s.clock+=5000; const done=sc.tickLab(); return {ok,dup,done:done.length,pts:sc.points(),disc:(await import('./js/findings.js')).findings().filter(f=>f.type==='sample').length}""")
-        check("analysis runs and files a finding", r["ok"] and not r["dup"] and r["done"] == 1 and r["pts"] == 1 and r["disc"] == 1, r)
+        check("analysis runs and files a finding", r["ok"] and not r["dup"] and r["done"] == 1 and r["pts"] == 210000 and r["disc"] == 1, r)
         r = js("""sc.addSample('rock',null,'drill'); sc.addSample('bio',null,'collector'); for (const q of sc.samples()) sc.startAnalysis(q.id); sim.s.clock+=9000; sc.tickLab(); sc.tickLab(); sim.s.clock+=9000; sc.tickLab(); return {pts:sc.points(), left:sc.jobs().length}""")
-        check("points collect", r["pts"] >= 3, r)
-        r = js("""const ok=sc.startTopic('rov-range'); return {ok, has:sc.research.has('rov-range')}""")
-        check("research unlocks a topic", r["ok"] and r["has"], r)
+        check("research grants collect ($10,000 an analysis)", r["pts"] >= 230000, r)
+        r = js("""const ok=sc.startTopic('rov-range').ok; return {ok, has:sc.research.has('rov-range'), q:(await import('./js/economy.js')).installs().map(j=>j.id)}""")
+        check("buying an upgrade queues its install (a dry-dock job)", r["ok"] and not r["has"] and "rov-range" in r["q"], r)
         # AURA perks: Lantern leads, Drifter swings wide, Sprat is quicker, Scout charts further
         r = js("""const s=sim.s; const reef=s.pois.find(p=>p.name==='Canyon Head'); Object.assign(s,{lat:reef.lat,lon:reef.lon,docked:false,rov:null,auras:[],wpt:null,speed:0,throttle:0,heading:90,targetHeading:90});
           for(let i=0;i<4;i++) sim.deployAura();
@@ -76,7 +76,7 @@ def main():
         check("to walkway", tap("TO WALKWAY") or tap("WALKWAY")); page.wait_for_timeout(300)
         check("walkway to science", tap("SCIENCE")); page.wait_for_timeout(500)
         page.screenshot(path=os.path.join(ROOT, "tools", "shots", "science_room.png"))
-        for label, text in [("SAMPLES", "science lab"), ("ANALYSIS", "Analysis"), ("RESEARCH", "Research"), ("ROV STATION", "Remora")]:
+        for label, text in [("SAMPLES", "science lab"), ("ANALYSIS", "Analysis"), ("UPGRADES", "Upgrades"), ("ROV STATION", "Remora")]:
             check("open " + label, tap(label)); page.wait_for_timeout(600)
             check(label + " station shows", page.is_visible("#station") and text.lower() in page.inner_text("#station").lower(), page.inner_text("#station")[:80])
             page.screenshot(path=os.path.join(ROOT, "tools", "shots", "science_" + label.lower().replace(" ", "_") + ".png"))

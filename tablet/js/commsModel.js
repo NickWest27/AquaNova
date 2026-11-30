@@ -118,7 +118,7 @@ export const DIAL = {   // per band: tuning range, coarse and fine steps (MHz)
 // any depth with no antenna, nobody can hear it as a ping (it does not give the ship away, unlike active sonar), and it reaches the undersea
 // colonies and mines. Range LPI_NM, or LPI_SOFAR_NM when the ship is in the deep sound channel (SOFAR, SOFAR_M), where sound carries for miles.
 export const LPI_NM = 25, LPI_SOFAR_NM = 120, SOFAR_M = [600, 1200];
-export const lpiRange = (s = sim.s) => (s.depth >= SOFAR_M[0] && s.depth <= SOFAR_M[1] ? LPI_SOFAR_NM : LPI_NM);
+export const lpiRange = (s = sim.s) => Math.round((s.depth >= SOFAR_M[0] && s.depth <= SOFAR_M[1] ? LPI_SOFAR_NM : LPI_NM) * (s === sim.s && sim.lpiFactor ? sim.lpiFactor(null) : 1));   // super cruise drowns it (sim.lpiFactor)
 const UNDERSEA = new Set(['colony', 'mine']);   // places that live on the sea floor answer on LPI as well as VHF
 const rangeOf = (c) => (c.band === 'LPI' ? lpiRange() : c.range);
 export async function loadContacts() {

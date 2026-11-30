@@ -2,6 +2,7 @@ import '../../utils/debugPanel.js';
 import * as traffic from './traffic.js';
 import { desigOf } from './sonar.js'   // passive sonar: contacts, sweep and scan run every step
 import { loadReputation } from './reputation.js';
+import { installs as econInstalls, resupply as econResupply, money as econMoney, supplies as econSupplies } from './economy.js';
 import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
 import { sim, clockText, toward, auraName, AURA_LOST_MIN } from './sim.js';
@@ -597,7 +598,7 @@ async function boot() {
       if (type === 'tick') {
         const s = sim.s;
         document.body.classList.toggle('general-alarm', !!(s.eng && s.eng.general)); scene.update(); updateChips(); current && current.api.update(); ped && ped.api.update(); updateHum(s.speed);
-        if (++tickN % 5 === 0) { liveNav(); if (sim.s.wpt) flag('plotted'); syncLessonFlags(); if (awardSurveyBonus()) say('science', 'UOA has granted a research budget for the survey, Captain: 3 research points. Check the Research tab.', 'mission'); for (const q of tickLab()) say('science', `Analysis of sample #${q.id} (${SAMPLE_KINDS[q.kind].label.toLowerCase()}) is done: ${q.result} Finding filed.`, 'mission'); }            // about once a second
+        if (++tickN % 5 === 0) { liveNav(); if (sim.s.wpt) flag('plotted'); syncLessonFlags(); if (awardSurveyBonus()) say('science', 'UOA has granted a research grant for the survey, Captain: $30,000. Upgrades are in the Lab, on the Upgrades tab.', 'mission'); for (const q of tickLab()) say('science', `Analysis of sample #${q.id} (${SAMPLE_KINDS[q.kind].label.toLowerCase()}) is done: ${q.result} Finding filed.`, 'mission'); }            // about once a second
         const t = `${s.lat.toFixed(3)}°N ${Math.abs(s.lon).toFixed(3)}°W`;
         if (st.pos.textContent !== t) st.pos.textContent = t;
         const ck = clockText() + (s.docked ? ' · DOCKED' : ''); if (st.clock.textContent !== ck) st.clock.textContent = ck;
@@ -641,7 +642,11 @@ async function boot() {
       else if (type === 'shuttle-blocked') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. We cannot go further on this heading: shoal water or the edge of our Area of Operations. Holding position.`, 'mission');
       else if (type === 'shuttle-orders-sent') say('comms', `${SHUTTLE_NAME} has our orders, Captain. ${data.lines.join(' ')}`, 'mission');
       else if (type === 'shuttle-mission-fail') say('security', data.why === 'enemy' ? `Captain, I will not send ${SHUTTLE_NAME} to an enemy port for supplies. She is staying alongside.` : `Captain, ${SHUTTLE_NAME} could not start her mission. She is staying alongside.`, 'error');
-      else if (type === 'supplies-delivered') { checkpoint(); say('security', `The away team is back with ${SHUTTLE_NAME}, Captain, with supplies: food, science equipment, mail and fresh CO2 scrubbers. The scrubbers are changed.`, 'mission'); }   // resupply by the Tern: an autosave too (owner, 2026-11-29)
+      else if (type === 'upgrade-installed') say(data.where === 'sea' ? 'engineering' : 'aria', data.where === 'sea' ? `${data.name} is in and tested, Captain. My team is free again.` : `The yard has finished: ${data.name} is installed, {captain}.`, 'mission', { notice: 'UPGRADE INSTALLED' });
+      else if (type === 'install-stalled') say('engineering', `I have stopped work on ${data.name}, Captain. We are out of the supplies it needs. It picks up again after a resupply.`, 'mission');
+      else if (type === 'supplies-low') say('aria', data.mark === 0 ? 'We are out of supplies, {captain}. No repairs or installs at sea until we resupply: a friendly port, or a Tern supply run.' : `Supplies are down to ${Math.round(data.pct)}%, {captain}. Each day at sea uses about 5%. A friendly port or a Tern supply run will top us up, at a price.`, data.mark <= 10 ? 'mission' : '', { notice: `SUPPLIES ${Math.round(data.pct)}%` });
+      else if (type === 'undocked' && econInstalls().some((j) => j.where === 'dock')) say('aria', `Yard work stops while we are away, {captain}: ${econInstalls().filter((j) => j.where === 'dock').map((j) => `${j.name} (${Math.ceil(j.left / 3600)} h left)`).join(', ')}. It carries on when we are back alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.`, 'mission');
+      else if (type === 'supplies-delivered') { const rs = econResupply(data.dest ? data.dest.name : 'port'); if (rs.pct) say('aria', `The supply run cost ${econMoney(rs.cost)}. Supplies are at ${Math.round(econSupplies())}%.`, '', { hold: false }); checkpoint(); say('security', `The away team is back with ${SHUTTLE_NAME}, Captain, with supplies: food, science equipment, mail and fresh CO2 scrubbers. The scrubbers are changed.`, 'mission'); }   // resupply by the Tern: an autosave too (owner, 2026-11-29)
       else if (type === 'shuttle-clear') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. You are above 800 metres. We are closing and ready to dock.`, 'mission');
       else if (type === 'avoid-on') say('helm', `Captain, the sea floor is rising ahead. We would hit it within a minute at ${data.ordered} metres. I am holding ${data.hold} metres, ${data.margin || 10} off the bottom, and will go back to ${data.ordered} when it falls away.`, 'error', { notice: 'COLLISION AVOIDANCE', hold: false });
       else if (type === 'avoid-off') say('helm', `The floor has dropped away, Captain. Continuing to ${data.ordered} metres.`, '', { hold: false });

@@ -4,6 +4,7 @@ import { toast } from './util.js';
 import { say } from './notify.js';
 import { liveNav, checkpoint } from './persist.js';
 import { sfx } from './audio.js';
+import { enemyDock } from './reputation.js';
 
 let busy = false;
 // No crew dialogue during the sequence (owner, 2026-11-29): the steps show as short ship notices on the bridge's overhead panel, with
@@ -30,7 +31,8 @@ export function toggleDock(onChange = () => {}) {
   if (!sim.canDock()) { say('helm', s.at && s.at.type === 'dock' ? 'Slow to 1.5 knots and come to the surface to dock, Captain.' : 'We need to be at a dock first, Captain.', 'error'); return; }
   const where = placeName();
   sequence([[100, null, 'DOCKING'], [200, 'dockBump', 'ALONGSIDE'], [1200, 'dockClamps', 'CLAMPS LATCHED'], [4000, 'shorePower', 'SHORE POWER CONNECTED']], () => {
-    s.docked = true; s.throttle = 0; s.speed = 0; liveNav(); checkpoint();   // resupply at the pier: an autosave, written to the database at once (owner, 2026-11-29)
+    s.docked = true; s.throttle = 0; s.speed = 0; liveNav(); checkpoint();
+    if (!(s.at && enemyDock(s.at))) sim.emit('docked-resupply', { where });   // the pier sells supplies (economy.js); never an enemy's   // resupply at the pier: an autosave, written to the database at once (owner, 2026-11-29)
     const more = onChange();
     say('aria', `We are docked at ${where}, {captain}. Shore power is on and she is charging. I will start the resupply, and the away team is going ashore.${typeof more === 'string' ? ' ' + more : ''}`);
   });

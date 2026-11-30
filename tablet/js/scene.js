@@ -1,4 +1,5 @@
 // Bridge and quarters scenes on the fixed 1920x1080 stage. Updates only touch text nodes that changed.
+import { money, installs } from './economy.js';
 import { sim, toward, gameDateText } from './sim.js';
 import { el } from './util.js';
 import { artImg, getQuality } from './art.js';
@@ -304,7 +305,7 @@ export function createScene(stage, { onOpen }) {
     // Main Computer: whatever is being worked on now
     put('analysis', `<h4>MAIN COMPUTER</h4>${j0 && q0 ? `<p class="big">${LABS[j0.lab] ? LABS[j0.lab].name : j0.lab}</p><p>${sampleName(q0, sm)}</p><span class="pbar"><i style="width:${pct(j0)}%"></i></span>${row('Done', pct(j0) + '%')}${row('Time left', left(j0))}${jb.length > 1 ? row('Queued', jb.length - 1) : ''}` : `<p class="big">No analysis running</p><p class="dim">Tap to start one</p>`}`);
     // Research Computer
-    put('research', `<h4>RESEARCH</h4>${row('Points', points())}${row('Done', done.length)}`);
+    put('research', `<h4>UPGRADES</h4>${row('Funds', money(points()))}${row('Installed', done.length)}${installs().length ? row('Installing', installs().length) : ''}`);
     // ROV Station
     put('remora', `<h4>ROV STATION</h4>${row('Remora', rovTxt)}${r ? row('Tether', tether + '%') : ''}${row('Storage', `${held} of 3`)}`);
   }

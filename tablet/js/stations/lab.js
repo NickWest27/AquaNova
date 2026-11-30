@@ -3,6 +3,7 @@ import { tell } from '../notify.js';
 import { sim } from '../sim.js';
 import { el, toast } from '../util.js';
 import { drawScreen } from '../analysisView.js';
+import { funds, supplies, money, installs, priceOf, atDryDock, bought, RELATED_OFF, GRANT_ANALYSIS } from '../economy.js';
 import { SAMPLE_KINDS, LABS, TOPICS, samples, sampleName, jobs, points, research, startAnalysis, startTopic, tickLab } from '../science.js';
 
 const fmt = (secs) => { const m = Math.max(0, Math.ceil(secs / 60)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
@@ -19,10 +20,10 @@ export function mount(body, ctx) {
   function update() {
     tickLab();
     const s = sim.s, sm = samples(), jb = jobs(), pts = points(), done = research.done();
-    const next = JSON.stringify([tab, sm, jb.map((j) => [j.sample, Math.floor((j.end - s.clock) / 60)]), pts, done]);
+    const next = JSON.stringify([tab, sm, jb.map((j) => [j.sample, Math.floor((j.end - s.clock) / 60)]), pts, done, Math.round(supplies()), installs().map((j) => [j.id, Math.ceil(j.left / 3600), !!j.stalled]), atDryDock()]);
     if (next === sig) return;
     sig = next;
-    tabs.replaceChildren(...[['samples', 'Samples'], ['analysis', 'Analysis'], ['research', 'Research']].map(([id, label]) =>
+    tabs.replaceChildren(...[['samples', 'Samples'], ['analysis', 'Analysis'], ['research', 'Upgrades']].map(([id, label]) =>
       el('button', { class: 'btn chip' + (tab === id ? ' on' : ''), text: label, onclick: () => go(id) })));
     screens = []; view.className = 'tab-body' + (tab === 'research' ? ' bay-grid lab-res' : tab === 'analysis' ? ' lab-an' : '');   // laid out to fit the screen without scrolling
     if (tab === 'samples') {
@@ -46,12 +47,23 @@ export function mount(body, ctx) {
           !job && !raw.length && !finished.length && el('p', { style: 'color:var(--dim)', text: 'No samples for this instrument.' })));   // screen on the left, words and buttons on the right
       }));
     } else {
-      view.replaceChildren(el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Research points' }), el('div', { class: 'num', text: String(pts) }),
-        el('p', { style: 'color:var(--dim);margin-top:0.4rem', text: 'Each finished analysis gives one point.' })),
-        ...TOPICS.map((t) => el('div', { class: 'card task' },
-          el('div', { class: 'grow' }, el('h3', { text: t.name }), el('p', { style: 'color:var(--dim)', text: `${t.text} Cost: ${t.cost}.` })),
-          done.includes(t.id) ? el('span', { class: 'ok', text: 'Done' }) : el('button', { class: 'btn chip', text: 'Research', disabled: pts < t.cost || (t.requires && !done.includes(t.requires)), onclick: () => {
-            if (startTopic(t.id)) tell('science', `Research complete: ${t.name}`, 'mission'); sig = ''; update(); } }))));
+      // Upgrades (owner, 2026-11-30): bought with money, then installed in the dry dock at the UOA base or at sea by Engineering
+      const ins = installs(), hrs = (sec) => { const h = Math.ceil(sec / 3600); return h >= 48 ? `${Math.round(h / 24)} days` : `${h} h`; };
+      view.replaceChildren(el('div', { class: 'card econ' },
+          el('div', {}, el('div', { class: 'lbl', text: 'Funds' }), el('div', { class: 'num', text: money(funds()) })),
+          el('div', {}, el('div', { class: 'lbl', text: 'Supplies' }), el('div', { class: 'num', text: `${Math.round(supplies())}%` })),
+          el('p', { style: 'color:var(--dim)', text: `Grants: ${money(GRANT_ANALYSIS)} per analysis. Contracts pay for missions. Dry-dock work needs the ship alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the UOA base'}${atDryDock() ? ' (we are there)' : ''}.` })),
+        ...TOPICS.map((t) => {
+          const j = ins.find((x) => x.id === t.id), p = priceOf(t), off = p < t.price, how = t.install.where === 'dock' ? `Dry dock, ${hrs(t.install.h * 3600)}` : `At sea by Engineering, ${hrs(t.install.h * 3600)}, ${t.install.sup || 0}% supplies`;
+          const state = done.includes(t.id) ? el('span', { class: 'ok', text: 'Installed' })
+            : j ? el('span', { class: 'warn', text: j.where === 'dock' ? (atDryDock() ? `Yard: ${hrs(j.left)} left` : `Waiting for the dry dock (${hrs(j.left)})`) : j.stalled ? 'Stopped: no supplies' : `Engineering: ${hrs(j.left)} left` })
+            : el('button', { class: 'btn chip', text: `Buy ${money(p)}`, disabled: funds() < p || (t.requires && !done.includes(t.requires) && !bought(t.requires)), onclick: () => {
+              const r = startTopic(t.id);
+              if (r.ok) tell('science', t.install.where === 'dock' ? `Bought ${t.name}. The yard fits it when we are alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.` : `Bought ${t.name}. Chief Doyle's team starts fitting it.`, 'mission');
+              sig = ''; update(); } });
+          return el('div', { class: 'card task' },
+            el('div', { class: 'grow' }, el('h3', { text: t.name }), el('p', { style: 'color:var(--dim)', text: `${t.text} ${how}.${off ? ` ${Math.round(RELATED_OFF * 100)}% off: we already have the related technology.` : ''}` })), state);
+        }));
     }
   }
   // the instrument screens animate on their own clock; progress comes from the running job

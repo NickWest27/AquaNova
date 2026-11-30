@@ -1,5 +1,6 @@
 // PED (personal electronic device): ship status, missions, findings, tasks, journal, settings.
 // The iPhone PED (ped/ at the site root) shows the same things, kept in step through GitHub.
+import { funds, supplies, money } from '../economy.js';
 import { fill } from '../player.js';
 import { el, pad, toast } from '../util.js';
 import { getQuality, setQuality, getFit, setFit } from '../art.js';
@@ -69,7 +70,7 @@ export function mount(body, ctx) {
     status() {
       refs = {};
       return [el('div', { class: 'readouts', style: 'grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))' },
-        stat('Location', 'loc'), stat('Position', 'pos'), stat('Depth', 'dep'), stat('Heading', 'hdg'), stat('Speed', 'spd'), stat('Battery', 'bat'), stat('Oxygen', 'o2'), stat('Hull', 'hull'))];
+        stat('Location', 'loc'), stat('Position', 'pos'), stat('Depth', 'dep'), stat('Heading', 'hdg'), stat('Speed', 'spd'), stat('Battery', 'bat'), stat('Oxygen', 'o2'), stat('Hull', 'hull'), stat('Funds', 'funds'), stat('Supplies', 'sup'))];
     },
     missions() {
       const active = missionManager.getActiveMissions().filter(Boolean);
@@ -248,7 +249,7 @@ export function mount(body, ctx) {
     refs.loc.textContent = s.at ? s.at.name : 'Open water'; refs.loc.style.fontSize = '1.2rem';
     refs.pos.innerHTML = `${s.lat.toFixed(3)}°N<br>${Math.abs(s.lon).toFixed(3)}°W`; refs.pos.style.fontSize = '1.3rem';
     refs.dep.innerHTML = `${Math.round(s.depth)}<small>m</small>`; refs.hdg.textContent = pad(s.heading) + '°'; refs.spd.innerHTML = `${s.speed.toFixed(1)}<small>kt</small>`;
-    refs.bat.textContent = Math.round(s.battery) + '%'; refs.o2.textContent = Math.round(s.oxygen) + '%'; refs.hull.textContent = Math.round(s.hull) + '%';
+    refs.bat.textContent = Math.round(s.battery) + '%'; refs.o2.textContent = Math.round(s.oxygen) + '%'; refs.hull.textContent = Math.round(s.hull) + '%'; if (refs.funds) { refs.funds.textContent = money(funds()); refs.sup.textContent = Math.round(supplies()) + '%'; }
   }
   const off = onSyncChange(() => { if (syncLine) syncLine.textContent = syncText(); if (syncState.status === 'syncing') return;
     const f = tb.querySelector('input,textarea');

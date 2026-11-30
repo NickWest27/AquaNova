@@ -25,7 +25,7 @@ def main():
         # battery research
         check("battery base 6 h", js("return sim.batteryHours()") == 6)
         js("const r=S.research; const g=(await import('./js/state.js')); return 1") if False else None
-        r = js("const m=await import('./js/science.js'); const t=m.TOPICS.find(x=>x.id==='aura-battery-24'); const t12=m.TOPICS.find(x=>x.id==='aura-battery-12'); return {t24:!!t&&t.requires, t12:!!t12&&t12.cost}")
+        r = js("const m=await import('./js/science.js'); const t=m.TOPICS.find(x=>x.id==='aura-battery-24'); const t12=m.TOPICS.find(x=>x.id==='aura-battery-12'); return {t24:!!t&&t.requires, t12:!!t12&&t12.price}")
         check("research topics exist (12 h then 24 h requires 12 h)", r["t24"] == "aura-battery-12" and r["t12"], str(r))
         js("const m=await import('./js/science.js'); const gs=(await import('./js/gameState.js')).default||null; return 1") if False else None
         # page

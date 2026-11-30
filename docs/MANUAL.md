@@ -467,6 +467,8 @@ Raise them on **Comms → Controls**. The **mast** comes in above 8 kt, the **co
 ### LPI: the quiet undersea link
 A spread-spectrum signal **below the ocean's own noise**. It works at any depth, needs no antenna, and **nobody hears it** (unlike active sonar, it does not give you away). It reaches **undersea colonies and mines**: about **25 nm**, or about **120 nm in the deep sound channel** (600 to 1200 m down). It does not reach the surface network.
 
+**Super cruise drowns it.** LPI is acoustic, and the roar of a ship in super cruise swamps it. While **either end** is in super cruise (the ship, or an AURA), LPI reaches only **a quarter** of its range: about **6 nm** instead of 25. **High-speed hearing** (an upgrade) on the noisy craft makes that **half**. Go fast, or stay in touch.
+
 ### Hailing
 **Comms → Contacts.** Pick a band (VHF, HF, UHF, LPI), tune to a contact (or **Scan band**), tap **Hail**. VHF needs the mast up. If a band cannot be used, Scan and Hail say which antenna is too deep and what to do. Meridian Habitat answers on VHF 156.825 MHz and LPI 13.3 kHz.
 
@@ -524,7 +526,7 @@ A shuttle for crew, supplies, away teams and rescues.
 ## 10. The science lab
 
 ### Overview
-Science is why the Aqua Nova exists. Samples from Remora, scans of sites and survey data come to Dr. Patel's lab. Analysis turns them into findings; findings feed **research**, and research turns what you learn into new equipment: longer AURA batteries, a longer tether, better sensors. The more you explore, the more the ship can do.
+Science is why the Aqua Nova exists. Samples from Remora, scans of sites and survey data come to Dr. Patel's lab. Analysis turns them into findings; findings earn **research grants**, and the money buys **upgrades** that turn what you learn into new equipment: longer AURA batteries, a longer tether, better sensors. The more you explore, the more the ship can do.
 
 [Picture: The lab: the samples, the analysis benches and the research tree.]
 
@@ -537,28 +539,33 @@ Samples come from Remora. Each instrument runs one job at a time:
 | **Spectral Analysis** | water, magnetic reading | 15 min |
 | **Gene Sequencing** | biological | 30 min |
 
-Each has a live display. A finished analysis files a **finding** (PED → Findings) and earns **research points**.
+Each has a live display. A finished analysis files a **finding** (PED → Findings) and UOA pays a **research grant** of **$10,000**.
 
-### Research
-Spend points on **Research** (lab, research computer):
+### Upgrades
+New equipment is bought with **money** (see chapter 13, Money and supplies) on the lab's **Upgrades** tab, and then it has to be **installed**. It works only once it is in.
+- **Dry dock:** most upgrades are fitted by the yard at the UOA base, **Woods Hole**. The work runs only while the ship is **docked there**. Undock and it stops; come back and it carries on.
+- **At sea:** a few are fitted by **Chief Doyle's team** anywhere, one at a time. They use **supplies** as they go and stop if supplies run out.
+- **Related technology costs less:** once you have bought one of a pair, the other is **40% off** (for example AURA and Aqua Nova quiet super cruise).
 
-| Topic | Cost | Effect |
-|---|---|---|
-| Longer tether | 2 | Remora works 1.5 nm out |
-| AURA formations and orders | 4 | More AURA orders |
-| AURA long-life cells | 3 | AURA battery 12 h |
-| AURA deep-cycle cells | 5 | AURA battery 24 h (needs long-life) |
-| AURA drive tuning | 3 | AURA base speed doubles: 20 to 40 kt (Sprat 24 to 48) |
-| AURA quiet super cruise | 6 | AURA super cruise no longer gives it away; a lost AURA may come home in super cruise (needs drive tuning) |
-| AURA high-speed hearing | 4 | An AURA in super cruise hears at 70% of its range, not 40% |
-| Aqua Nova quiet super cruise | 8 | The ship's super cruise no longer gives her away |
-| Aqua Nova high-speed hearing | 5 | At speed the ship keeps at least 70% of her sonar range, not 40% |
-| Tern long-life cells | 3 | Tern battery 3 h |
-| Tern deep-cycle cells | 5 | Tern battery 6 h (needs long-life) |
-| Tern air scrubbers | 3 | Tern air 9 h |
-| Synthetic forward view | 5 | A forward view built from the chart (VW page) |
+| Upgrade | Price | Fitted | Effect |
+|---|---|---|---|
+| Longer tether | $80,000 | Dry dock, 12 h | Remora works 1.5 nm out |
+| AURA formations and orders | $150,000 | At sea, 2 h, 1% supplies | More AURA orders |
+| AURA long-life cells | $120,000 | Dry dock, 8 h | AURA battery 12 h |
+| AURA deep-cycle cells | $200,000 | Dry dock, 12 h | AURA battery 24 h (needs long-life) |
+| AURA drive tuning | $120,000 | At sea, 8 h, 6% supplies | AURA base speed doubles: 20 to 40 kt (Sprat 24 to 48) |
+| AURA quiet super cruise | $240,000 | Dry dock, 24 h | AURA super cruise no longer gives it away; a lost AURA may come home in super cruise (needs drive tuning) |
+| AURA high-speed hearing | $160,000 | At sea, 6 h, 4% supplies | In super cruise an AURA hears 70% of its range (not 40%) and its LPI reaches half as far (not a quarter) |
+| Aqua Nova quiet super cruise | $400,000 | Dry dock, 3 days | The ship's super cruise no longer gives her away |
+| Aqua Nova high-speed hearing | $200,000 | Dry dock, 36 h | At speed she keeps 70% of her sonar range (not 40%); in super cruise her LPI reaches half as far (not a quarter) |
+| Tern long-life cells | $120,000 | Dry dock, 8 h | Tern battery 3 h |
+| Tern deep-cycle cells | $200,000 | Dry dock, 12 h | Tern battery 6 h (needs long-life) |
+| Tern air scrubbers | $100,000 | At sea, 6 h, 5% supplies | Tern air 9 h |
+| Synthetic forward view | $200,000 | At sea, 4 h, 2% supplies | A forward view built from the chart (VW page) |
 
-(Deep sonar sweep, 3 points, has no effect yet.)
+(Deep sonar sweep, $120,000, has no effect yet.)
+
+[Picture: The lab's Upgrades tab: funds and supplies at the top, an upgrade waiting for the dry dock, one being fitted at sea.]
 
 ---
 
@@ -589,7 +596,8 @@ Each system's page is a **live flow diagram**: tap pumps, valves and breakers to
 ### Damage
 - Every **impact** damages the hull and a system.
 - A hard hit (about 9 kt or faster) starts a **fire**; harder (about 12 kt) opens a **leak**. Close the bulkhead to contain a leak (the crew close it after a minute if you do not).
-- **Repairs:** two damage-control teams; tap a system, then REPAIR (25 health an hour, 100 docked). The dock mends the hull.
+- **Repairs:** two damage-control teams; tap a system, then REPAIR (25 health an hour, 100 docked). The dock mends the hull. A repair at sea uses 3% of **supplies**; with none left the teams cannot repair until you resupply.
+- **Upgrades at sea:** Chief Doyle's team also fits the upgrades marked *At sea* on the lab's Upgrades tab, one at a time, using supplies. He tells you when one is in.
 
 ### General alarm
 Sound it (the alarm key on the bridge desk, ARIA's emergencies, or the button on the engineering computer) and the ship goes to red lighting; the same alarm key secures it. If it is already sounding when a fire or leak starts, the crew are ready: fire out in 8 s, a bulkhead closed in 15 s.
@@ -638,6 +646,25 @@ After the first survey UOA sends **offers** by mail: unknown contacts, site surv
 What you do changes your **standing** with each (Logbook → Standings).
 
 ---
+
+### Money and supplies
+The Aqua Nova runs on UOA money. The PED's **Status** page and the lab's **Upgrades** tab show your **funds** and **supplies**. You start with **$200,000** and full supplies.
+
+**Money comes in from:**
+- **Research grants:** $10,000 for each finished analysis; $30,000 for your first survey.
+- **Contracts:** each mission order says what it pays ("Contract: $80,000 on a good result"). A good result pays it all; a poor one pays less (warned off three quarters, patrol in part half, withdrew less than half, too late very little). Abandoning **orders**, or letting them expire, costs a **$15,000** penalty. Story missions pay too: Sea Trials $250,000, First Survey $100,000.
+
+**Money goes on:** upgrades (chapter 10), and **supplies**.
+
+**Supplies** (food, spares, sample gear, scrubbers) are counted in percent. They are used by:
+- **days at sea:** about **5% a day** away from a dock;
+- **repairs at sea:** 3% for each finished repair (docked repairs are free);
+- **re-equipping the Remora** after each dive: 2%;
+- **upgrades fitted at sea** (the percent shown on each).
+
+**Resupply** costs **$1,500 for each percent**. You can resupply at any **friendly dock** (on docking, at once), by a **Tern supply run**, or when the away team takes the Tern ashore while you sleep. If the money runs short you get what you can pay for. ARIA warns you at 25%, 10% and 0%. With **no supplies** the engineers cannot repair at sea and upgrades at sea stop.
+
+[Diagram: money in (grants, contracts) and out (upgrades, supplies); supplies used by days at sea, repairs, the Remora and at-sea upgrades.]
 
 ## 14. Time, sleep and saving
 
