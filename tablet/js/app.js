@@ -310,6 +310,9 @@ sim.reachOffer = () => { const o = sim.s.reachOffer; if (!o) return null; const 
 sim.acceptReach = () => { const o = sim.reachOffer(); sim.s.reachOffer = null; if (!o) return null; sim.reachFor(o.helper.n, o.lost.n); return o; };
 sim.declineReach = () => { const o = sim.reachOffer(); sim.s.reachOffer = null; return o; };
 function offerReach(w) {
+  const s0 = sim.s;   // once per loss: not again while an offer stands, a helper is already out, or Alex asked in the last 10 minutes
+  if ((s0.reachOffer && s0.reachOffer.lost === w.n) || s0.auras.some((q) => q.mode === 'reach' && q.reachFor === w.n) || s0.clock - (w.offerAt || -1e9) < 600) return;
+  w.offerAt = s0.clock;
   const r = reachHelper(w);
   if (!r.helper) { if (r.why === 'hostile') say('sensors', `There is a hostile near ${auraName(w)}'s last position, Captain. I am not sending another AURA after it.`); return; }
   sim.s.reachOffer = { lost: w.n, at: sim.s.clock };

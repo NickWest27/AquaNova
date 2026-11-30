@@ -185,5 +185,5 @@ sim.hooks.push((dt) => {
     if (r.id === 'bulkheads' && e.health.bulkheads >= repairCap('bulkheads')) { e.leak.fwd = e.leak.aft = false; }   // patched at sea seals the leak
   }
   if (e.general && e.casualty && !e.fire && !e.leak.fwd && !e.leak.aft) { e.casualty = false; sim.emit('general-alarm-clear', {}); }   // the XO suggests securing
-  const done = e.repairs.filter((r) => e.health[r.id] >= repairCap(r.id)); if (done.length) { e.repairs = e.repairs.filter((r) => e.health[r.id] < repairCap(r.id)); done.forEach((r) => sim.emit('eng-repaired', { id: r.id, name: SYSTEMS.find((x) => x.id === r.id).name, partial: e.health[r.id] < 100 ? Math.round(e.health[r.id]) : null })); }
+  const done = e.repairs.filter((r) => e.health[r.id] >= repairCap(r.id)); if (done.length) { e.repairs = e.repairs.filter((r) => e.health[r.id] < repairCap(r.id)); done.forEach((r) => sim.emit('eng-repaired', { id: r.id, name: SYSTEMS.find((x) => x.id === r.id).name, partial: e.health[r.id] < 99.5 ? Math.floor(e.health[r.id]) : null })); }
 });

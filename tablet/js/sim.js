@@ -23,7 +23,7 @@ export const CRUSH_M = 11000, DEEPEST_KNOWN_M = 10935, PERISCOPE_M = 10;   // cr
 export const SURFACE_M = 3, SURFACE_KT = 7;   // above 3 m the ship is on the surface, where she is limited to 7 knots (built for sub-sea movement)
 /** Super cruise: Aqua Nova can run at 100 kt in deep water. It drops out on its own when the water ahead is shallow. AURAs have one too (120 kt). */
 export const SPOOL_S = 8;   // seconds for super cruise to spool up
-export const SUPER_KT = 100, SUPER_MIN_FLOOR = 120, SUPER_LOOK_NM = [3, 6, 9], AURA_SUPER_KT = 120, AURA_FAR_NM = 6;
+export const SUPER_KT = 100, SUPER_MIN_FLOOR = 120, SUPER_LOOK_NM = [3, 6, 9], AURA_SUPER_KT = 120, AURA_SUPER_MIN_KT = 90, AURA_FAR_NM = 6;   // AURA super cruise: 90 kt manoeuvring, up to 120 kt on a long run (owner, 2026-11-30)
 const NM_PER_DEG_LAT = 60;
 const POI_RADIUS_NM = 0.3;
 const KEEL = 8;             // metres the ship needs under it (hull height plus a margin)
@@ -308,7 +308,7 @@ export function auraDepthFor(w) {
   else if (st.auraDepth === 'deep') lo = Math.min(bot, Math.max(2, st.depth - AURA_STAGGER_M));
   return Math.max(2, Math.min(bot, Math.round(lo + ((hi - lo) * (i + 0.5)) / N)));
 }
-export const auraCraft = (w) => ({ lat: w.lat, lon: w.lon, heading: w.heading == null ? sim.s.heading : w.heading, depth: auraDepthFor(w), kt: w.moving ? (w.super ? AURA_SUPER_KT : w.kt || auraBaseKt(w)) : 0 });
+export const auraCraft = (w) => ({ lat: w.lat, lon: w.lon, heading: w.heading == null ? sim.s.heading : w.heading, depth: auraDepthFor(w), kt: w.moving ? (w.super ? w.superKt || AURA_SUPER_KT : w.kt || auraBaseKt(w)) : 0 });
 sim.recallAura = (n) => { const w = sim.s.auras.find((q) => q.n === n); if (!w || w.dark) return false; w.mode = 'recall'; w.target = null; w.route = null; sim.touch(); return true; };
 /** Give an order to one AURA. order: 'escort' | 'manual' | 'search' | 'relay'. Returns false if there is no such AURA. */
 sim.orderAura = (n, order, opts = {}) => {
@@ -329,7 +329,7 @@ sim.auraHelm = (n, { turn, thr } = {}) => { const w = sim.s.auras.find((q) => q.
  *  lpi: out of the control link but within AURA_LPI_NM of the ship: the quiet acoustic LPI link carries orders and reports (slowly). Manual control needs the raw link.
  *  surface: the AURA has surfaced to call in, and the ship can hear the surface (at periscope depth, or a relay is up).
  *  ok: any of the three. See stepAuras for the protocol and docs/MANUAL.md, AURAs, "Lost link". */
-export const AURA_LOST_MIN = 10, AURA_LPI_NM = 25, AURA_PING_NM = 40;
+export const AURA_LOST_MIN = 10, AURA_LPI_NM = 25, AURA_PING_NM = 40, LINK_GRACE_S = 30, RELINK_S = 15;
 /** Where the ship believes an AURA is: its real position while a link is up, else its last known one ({ known: false, at }). */
 sim.auraSeen = (w) => (!w.dark ? { lat: w.lat, lon: w.lon, known: true, at: sim.s.clock } : { ...(w.known || { lat: w.lat, lon: w.lon, at: sim.s.clock }), known: false });
 /** LPI is acoustic: the flow noise of super cruise drowns it (owner, 2026-11-30). While either end is in super cruise it reaches a quarter
@@ -453,7 +453,7 @@ function stepAuras(dt) {
       // What the ship knows (owner, 2026-11-30): only what the AURA last reported. While no link is up we do not know where it is or which
       // step it has reached: the maps show it at its last known position with a '?', and Comms reports by the protocol's clock ('aura-comms').
       const lk = sim.auraLink(w), wasLpi = w.lost === 'lpi';
-      if (lk.raw) { w.lostAt = null; w.lostFrom = null; if (w.lost || w.surfaced) { w.lost = null; w.surfaced = false; w.route = null; if (!w.dark) sim.emit('aura-link-back', w); } }
+      if (lk.raw) { w.lostAt = null; w.lostFrom = null; if (w.lost || w.surfaced) { w.lost = null; w.surfaced = false; w.route = null; if (!w.dark && s.clock - (w.backSaid || -1e9) > 300) { w.backSaid = s.clock; sim.emit('aura-link-back', w); } } }
       else {
         if (w.lostAt == null) { w.lostAt = s.clock; w.lostFrom = { lat: s.lat, lon: s.lon, heading: s.heading, kt: s.speed, at: s.clock }; sim.emit('aura-link-lost', w); }
         const mins = (s.clock - w.lostAt) / 60, was = w.lost;
@@ -463,12 +463,16 @@ function stepAuras(dt) {
         else if (mins >= AURA_LOST_MIN) { w.lost = 'surface'; w.surfaced = true; }
         else w.lost = 'return';
         if (was !== w.lost) { w.route = null; if (w.loss) w.loss.steps.push(w.lost); sim.emit('aura-lost-step', w); }
-        if (!wasLpi && w.lost === 'lpi' && !w.dark) sim.emit('aura-comms', { aura: w, kind: 'lpi' });
+        if (!wasLpi && w.lost === 'lpi' && !w.dark && s.clock - (w.lpiSaid || -1e9) > 300) { w.lpiSaid = s.clock; sim.emit('aura-comms', { aura: w, kind: 'lpi' }); }   // at most once in 5 minutes (owner, 2026-11-30: it flickered at the edge)
       }
-      const okNow = sim.auraLink(w).ok;
+      // Steady reports (owner, 2026-11-30: at the edge of range the link flickered and Comms repeated itself): the ship counts an AURA as
+      // lost only after LINK_GRACE_S without any link, and as back only after RELINK_S with one.
+      const okRaw = sim.auraLink(w).ok, gs = dt * TIMESCALE;
+      w.goodFor = okRaw ? (w.goodFor || 0) + gs : 0; w.badFor = okRaw ? 0 : (w.badFor || 0) + gs;
+      const okNow = w.dark ? w.goodFor >= RELINK_S : w.badFor < LINK_GRACE_S;
       if (okNow) {
         if (w.dark) { const loss = w.loss; w.dark = false; w.loss = null; w.route = null; sim.emit('aura-comms', { aura: w, kind: 'relinked', via: sim.auraLink(w).via, loss }); }
-        w.known = { lat: w.lat, lon: w.lon, at: s.clock };
+        if (okRaw) w.known = { lat: w.lat, lon: w.lon, at: s.clock };
       } else if (!w.dark) {
         w.dark = true; w.loss = { at: s.clock, mode: w.mode, target: w.target, trail: w.trail ? { ...w.trail } : null, from: { ...(w.known || { lat: w.lat, lon: w.lon, at: s.clock }) }, steps: [w.lost], pings: 0, said: 0 };
         sim.emit('aura-comms', { aura: w, kind: 'lost' });
@@ -507,7 +511,7 @@ function stepAuras(dt) {
     w.super = !!s.cruise || toward(w, goal).nm > AURA_FAR_NM;      // far to go, or the ship is in super cruise: super cruise too
     if (homing && !auraQuietCruise()) w.super = false;   // lost: it comes back quietly at base speed (super cruise is loud), unless its super cruise is the quiet kind
     w.kt = baseKt;
-    if (w.super) step = (AURA_SUPER_KT * kf * dt * TIMESCALE) / 3600;
+    if (w.super) { const far = clamp((toward(w, goal).nm - 0.5) / 3, 0, 1); w.superKt = AURA_SUPER_MIN_KT + (AURA_SUPER_KT - AURA_SUPER_MIN_KT) * far; step = (w.superKt * kf * dt * TIMESCALE) / 3600; }
     else {
       // Base speed 20 kt (Sprat 24; doubled by drive tuning). A recall boosts it to 1.25 times. Escorts and relays that fall behind a fast ship boost too, up to ship speed + 4.
       const boost = w.kt * AURA_BOOST, far = toward(w, goal).nm > 0.3;

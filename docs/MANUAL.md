@@ -402,7 +402,7 @@ Four small autonomous sensor craft: **Scout** (charts a little further), **Lante
 
 | | |
 |---|---|
-| Speed | **20 kt** (Sprat 24), doubled by **drive tuning**; **120 kt** super cruise when far from where they must go, or when the ship is in super cruise (so they keep up with her 100 kt) |
+| Speed | **20 kt** (Sprat 24), doubled by **drive tuning**; super cruise when far from where they must go, or when the ship is in super cruise: **90 kt** while manoeuvring close to where they are going, up to **120 kt** on a long run, so they keep up with her 100 kt |
 | Noise | Super cruise is loud: poachers within about 6 nm run and hostiles within about 9 nm come to look, unless you have **quiet super cruise**. In super cruise an AURA hears at 40% of its range (70% with **high-speed hearing**) |
 | Battery | 6 h to start (12 h, then 24 h with research). Recalled by itself at 15%. At 0% it is adrift until picked up |
 | Charge | In its tube: full in 2 hours. Needs 20% to launch |
@@ -430,6 +430,8 @@ The control link reaches **10 nm**. Beyond that an AURA works through four steps
 **A second AURA can reach out (your call).** When an AURA is lost, **Alex** (Sensors runs the AURAs) offers to send a free one out along the lost one's last bearing as a relay. A free AURA is one holding formation, with its own link and at least 40% charge. **You decide**: answer Alex on the communicator (*Send … as a relay* or *Keep … in formation*), or tap the lost AURA on the AURA page and use **Send a relay toward it**. While you sleep, **ARIA** decides for you, and the briefing says so. The helper goes no further than **8.5 nm** from the ship, so it never loses its own link, and it aims at the lost one's last known position (or its ping). If the ship runs away from it, it comes back rather than become a second lost AURA. If a hostile is near the lost one's last position, Alex will not offer. The helper's card says *Relay: reaching toward …*. It rejoins the formation as soon as the lost AURA is back.
 
 As soon as the AURA has a link again, the protocol ends and it **picks up its order again**.
+
+**Short drop-outs do not count.** Comms counts an AURA as lost only after **30 seconds** with no link of any kind, and as back only after **15 seconds** of steady link, so an AURA at the very edge of range does not set off a string of reports. Alex offers a relay once for each loss.
 
 **What you know while it is lost.** Nothing, except what the protocol says. With no telemetry you do not know where the AURA is or which step it has reached:
 - On every map it stays at its **last known position**, as a grey diamond with a **?**. Its card on the AURA page says **NO TELEMETRY** and for how long, the last known position and time, and what the protocol says it should be doing by now. Its camera view is blank.
