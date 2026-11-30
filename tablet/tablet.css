@@ -934,7 +934,9 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .rd-box .comm-line:active, .rd-box .comm-line:focus-visible { background: rgba(100,255,218,0.14); }
 .rd-box .comm-line.back { color: var(--dim); border: 0; }
 .rd-box .comm-line.danger { color: var(--red, #ff5c5c); }
-.rd-box .comm-chips { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.4rem; }   /* number choices in two columns: the Back line stays on screen (owner, 2026-11-30) */
+.rd-box .comm-chips { display: flex; flex-direction: column; align-items: stretch; width: 100%; max-width: none; gap: 0; }   /* one list that scrolls; the ▼ shows there is more (owner, 2026-11-30) */
+.rd-more { position: sticky; bottom: -1rem; align-self: stretch; flex: none; height: 2rem; margin: -2rem -1.1rem -1rem; border: 0; padding: 0; background: linear-gradient(rgba(3,10,22,0), rgba(3,10,22,0.95) 55%); color: var(--amber); font: 700 1.1rem var(--mono); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.rd-more.on { opacity: 1; pointer-events: auto; }
 #comm-pop.rd-on { box-shadow: 0 0 0 4000px #02070d; }
 /* desk pads (2026-11-26): the side pads are 230 x 200, so the selector and the right bank are three buttons wide, two high, compact */
 .bleft .selector { padding: 10px 12px; gap: 7px; } .bleft .selector .bbtn { font-size: 21px; border-width: 2px; border-radius: 10px; padding: 0; }
@@ -1084,9 +1086,8 @@ body.on-bridge .dock-status { background: rgba(3,14,24,.82); border-radius: 0 0 
 
 /* dialogue box placements for the crew scenes of 2026-11-27 (SCENE_BOX in art.js) */
 .rd.box-right-short .rd-box { bottom: 30%; }   /* Marcus: clear of his hand on the yoke */
-.rd.box-bottom .rd-box { left: 3%; right: 3%; top: 60%; bottom: 3%; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; column-gap: 1.4rem; row-gap: 0; align-content: start; background: rgba(2, 10, 18, 0.9); }   /* Chief Doyle: across the lower third, the choices in two columns */
-.rd.box-bottom .rd-box > * { grid-column: 1 / -1; } .rd.box-bottom .rd-box > .comm-line { grid-column: auto; min-height: 2.2rem; }   /* the choices in two columns */
-.rd.box-bottom .rd-box > .comm-chips { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.4rem; }
+.rd.box-bottom .rd-box { left: 3%; right: 3%; top: 60%; bottom: 3%; background: rgba(2, 10, 18, 0.9); }   /* Chief Doyle: across the lower third; one list that scrolls (owner, 2026-11-30) */
+.rd.box-bottom .rd-box > .comm-line { min-height: 2.2rem; }
 
 /* no status strip at the foot (or top) of the screen (owner, 2026-11-27); the bridge's overhead panel carries the status */
 .dock { display: none !important; }

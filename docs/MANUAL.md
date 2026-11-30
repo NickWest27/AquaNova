@@ -158,6 +158,8 @@ Tap the **pin** to open it. Pick a crew member to talk. Each has:
 - **EMERGENCY …** real emergency actions (only for crew who have them).
 - **Call another station** and **That's all**.
 
+The choices are one list. If there are more than fit, a **▼** shows at the bottom of the box: swipe up, or tap the ▼, to see the rest.
+
 **Orders go when you close the communicator.** Think of a restaurant menu: you give your orders, change your mind if you like, and the kitchen gets them when you finish. The crew member says "Aye" at once; when the communicator closes, you watch the orders being carried out.
 - If you give more than one order of a type (three speed orders, for example), the last one counts. Orders of other types go too: speed, depth and heading all start together. Turns (Come left, Come right) add up.
 - The menu shows what you have ordered: after *Hug the floor* it offers *Stop hugging the floor*, after *Launch the AURAs* it offers *Bring the AURAs home*. Picking the opposite cancels the order ("Belay that").

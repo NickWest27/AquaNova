@@ -448,6 +448,9 @@ export function mount(body, ctx, opts = {}) {
     if (sceneOn()) {   // the retro dialogue screen: tap a choice, or tap the picture to end the call (app.js closes on a tap outside buttons and text)
       body.closest('#comm-pop')?.classList.add('rd-on');
       body.replaceChildren(el('div', { class: 'rd box-' + (SCENE_BOX[cur.id] || 'right') }, scenePic(cur.id), el('div', { class: 'rd-box comm-page' }, el('div', { class: 'rd-name', text: cur.name.toUpperCase() }), ...kids.filter(Boolean))));
+      const box = body.querySelector('.rd-box'), more = el('button', { class: 'rd-more', text: '▼', 'aria-label': 'More', onclick: () => box.scrollBy({ top: box.clientHeight * 0.7, behavior: 'smooth' }) });
+      box.append(more); const chk = () => more.classList.toggle('on', box.scrollTop + box.clientHeight < box.scrollHeight - 6);   // more below: show the arrow
+      box.addEventListener('scroll', chk, { passive: true }); requestAnimationFrame(chk);
     } else {
       body.closest('#comm-pop')?.classList.remove('rd-on');
       body.replaceChildren(el('div', { class: 'comm-page' }, ...kids.filter(Boolean)));
