@@ -236,12 +236,17 @@ Three pads, **five buttons each**:
 
 | Page | Centre pad | Right pad |
 |---|---|---|
-| **NAV** | Dest, Route, Plot | PAN, SHW |
+| **NAV** | Dest, Route, Plot | PAN, SHW, CTR/AHD, N UP/HDG/TRK |
 | **HLM** | Port, Stbd, Stop, Slow, Fast | Up, Dn, Srfc, NOE, Cruise |
 | **TAC** | (not installed) | |
 | **SNR** | Mode, Beam, Listen, Map, Source | Scan, Probe, Clear (aim the beam by tapping the scope) |
 | **VW** | Lights, camera or synthetic view | |
 | **SYS** | status, Lights, Sonar | |
+
+**The NAV view buttons** (they change only the picture; the ship goes on as she was):
+- **CTR / AHD:** **CTR** keeps the ship in the middle of the chart. **AHD** (look-ahead) draws her back from the middle, away from where she is going, so more of the chart **ahead** shows: heading east, she sits to the left. The range rings stay round the ship.
+- **N UP / HDG / TRK:** tap to step through. **N UP**: north at the top. **HDG**: the ship's heading at the top (the chart turns as she turns). **TRK**: the track at the top: the course she is steering to, so the chart stays steady while she settles on a new heading. A small **N** shows where north is, and the corner of the chart says which view is on.
+- The NAV displays on the main screen and the console follow the same settings, and the iPad remembers them.
 
 Also on the desk:
 - **Two yellow keys** (left of the centre display): **+** zooms in, **−** zooms out (one range for every page).

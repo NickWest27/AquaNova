@@ -323,14 +323,23 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   const dspBs = [], panBs = [], shwBs = [];
   const mkBtn = (label, list, toggle) => { const b = bbtn(label, toggle); list.push(b); return b; };
   const flip = (which) => { if (which === 'dsp') dspOn = !dspOn; else if (which === 'pan') { panOn = !panOn; shwOn = false; if (!panOn) views.nav.panOff(); } else { shwOn = !shwOn; panOn = false; views.nav.panOff(); } paint(); update(); };
+  // NAV view (owner, 2026-11-30): CTR / AHD puts the ship in the middle or back from it (look-ahead: more chart ahead; the ship does not
+  // move); N UP / HDG / TRK turns the chart north up, heading up, or track up (the course she is steering). Remembered on this device.
+  const navPref = (() => { try { return JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; } catch (e) { return {}; } })();
+  let navUp = ['north', 'hdg', 'trk'].includes(navPref.up) ? navPref.up : 'north', navAhead = !!navPref.ahead;
+  const UPS = { north: 'N UP', hdg: 'HDG', trk: 'TRK' };
+  const applyNav = () => { views.nav.nds.forEach((n) => { if (n.setUp) n.setUp(navUp); if (n.setAhead) n.setAhead(navAhead); }); ctrB.textContent = navAhead ? 'AHD' : 'CTR'; upB.textContent = UPS[navUp]; ctrB.classList.toggle('on', navAhead); upB.classList.toggle('on', navUp !== 'north');
+    try { localStorage.setItem('aquaNova_navView', JSON.stringify({ up: navUp, ahead: navAhead })); } catch (e) { /* the choice lasts until reload */ } };
+  const ctrB = bbtn('CTR', () => { navAhead = !navAhead; applyNav(); }), upB = bbtn('N UP', () => { navUp = { north: 'hdg', hdg: 'trk', trk: 'north' }[navUp]; applyNav(); });
   const BANK = 5;   // each desk pad is a bank of five in one row (owner, 2026-11-27); a page with fewer buttons leaves blank place holders
   const blank = () => Object.assign(bbtn('', () => {}, 'blank'), { disabled: true, tabIndex: -1 });
   for (const id of order) {
-    const items = [...views[id].v, ...(id === 'nav' ? [mkBtn('PAN', panBs, () => flip('pan')), mkBtn('SHW', shwBs, () => flip('shw'))] : [])];
+    const items = [...views[id].v, ...(id === 'nav' ? [mkBtn('PAN', panBs, () => flip('pan')), mkBtn('SHW', shwBs, () => flip('shw')), ctrB, upB] : [])];
     while (items.length < BANK) items.push(blank());
     views[id].vc = el('div', { class: 'bc msc' }, el('div', { class: 'rowN' }, ...items.slice(0, BANK)));   // one row of five: the desk pads are wide and short
     right.append(views[id].vc);
   }
+  applyNav();
   // Pan arrows replace the controls on the centre desk while PAN is on
   const arrow = (t, dx, dy, label) => el('button', { class: 'bbtn sq', text: t, 'aria-label': label, onclick: () => { const k = views.nav.panStep(); views.nav.panBy(dx * k, dy * k); } });
   const panC = el('div', { class: 'bc pan' }, el('div', { class: 'rowN' }, arrow('◀', -1, 0, 'Pan west'), arrow('▲', 0, 1, 'Pan north'), arrow('▼', 0, -1, 'Pan south'), arrow('▶', 1, 0, 'Pan east')));

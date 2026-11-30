@@ -14,9 +14,25 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
   const canvas = document.createElement('canvas');
   wrap.prepend(canvas);
   const ctx = canvas.getContext('2d');
-  const ctr = () => { if (nd.pan) return { lat: nd.pan.lat, lon: nd.pan.lon, heading: sim.s.heading }; const f = focus && focus(); return f ? { lat: f.lat, lon: f.lon, heading: sim.s.heading } : (craft && craft()) || sim.s; };
+  const ctr = () => {
+    if (nd.pan) return { lat: nd.pan.lat, lon: nd.pan.lon, heading: sim.s.heading };
+    const f = focus && focus(); if (f) return { lat: f.lat, lon: f.lon, heading: sim.s.heading };
+    if (craft) { const k = craft(); if (k) return k; }
+    const s = sim.s;
+    if (nd.ahead) {   // look-ahead (owner, 2026-11-30): the middle of the chart is half a range ahead of the ship, so the ship is drawn back from the middle and more of the chart ahead shows. The ship does not move.
+      // how far: 60% of the room on the screen in the direction of travel (a wide screen has more room sideways than up)
+      const upA = up === 'north' ? 0 : up === 'trk' ? s.targetHeading : s.heading, sa = ((s.heading - upA) * Math.PI) / 180, w = nd.w || 400, h = nd.h || 300, R = Math.max(20, Math.min(w, h) / 2 - 24);
+      const room = Math.min(Math.abs(Math.sin(sa)) > 1e-3 ? w / 2 / Math.abs(Math.sin(sa)) : Infinity, Math.abs(Math.cos(sa)) > 1e-3 ? h / 2 / Math.abs(Math.cos(sa)) : Infinity);
+      const d = Math.min(nd.range * 1.5, (0.6 * room / R) * nd.range), a = (s.heading * Math.PI) / 180;
+      return { lat: s.lat + (Math.cos(a) * d) / 60, lon: s.lon + (Math.sin(a) * d) / (60 * Math.cos((s.lat * Math.PI) / 180)), heading: s.heading };
+    }
+    return s;
+  };
+  // which way is up (owner, 2026-11-30): 'north', 'hdg' (the ship's heading) or 'trk' (the track she is steering: the ordered course)
+  let up = trackUp ? 'hdg' : 'north';
+  const upDeg = () => (up === 'north' ? 0 : up === 'trk' && !craft && !focus ? sim.s.targetHeading : ctr().heading);
   // rotate an east/north offset so the ship's heading points up (track up), or leave it north up
-  const turn = (t) => { if (!trackUp) return t; const h = (ctr().heading * Math.PI) / 180, c = Math.cos(h), s = Math.sin(h); return { ...t, dx: t.dx * c - t.dy * s, dy: t.dx * s + t.dy * c }; };
+  const turn = (t) => { if (up === 'north') return t; const h = (upDeg() * Math.PI) / 180, c = Math.cos(h), s = Math.sin(h); return { ...t, dx: t.dx * c - t.dy * s, dy: t.dx * s + t.dy * c }; };
   const nd = { range: 2, sel: null, selAura: null, show: { ships: true, subs: true, base: true, orgs: true, labels: true }, w: 0, h: 0, canvas };
 
   function resize() {
@@ -91,7 +107,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     if (!seafloor.ready) return;
     const s = ctr(), sh = sim.s, scale = R / nd.range, kx = 60 * Math.cos((s.lat * Math.PI) / 180) * scale, ky = 60 * scale;
     const p = { x: (lon) => w / 2 + (lon - s.lon) * kx, y: (lat) => h / 2 - (lat - s.lat) * ky };
-    const D = trackUp ? Math.hypot(w, h) : 0, ox = trackUp ? (D - w) / 2 : 0, oy = trackUp ? (D - h) / 2 : 0;   // track up turns the chart, so its corners reach further
+    const rotOn = up !== 'north', D = rotOn ? Math.hypot(w, h) : 0, ox = rotOn ? (D - w) / 2 : 0, oy = rotOn ? (D - h) / 2 : 0;   // track up turns the chart, so its corners reach further
     strokeLevels(seafloor.rough, p, w, h, false, ox, oy);
     drawLimit(w, h, p, s, kx, ky, ox, oy);
     const src = [...(sh.sonar ? [{ lat: sh.lat, lon: sh.lon, nm: fineNm(sh) }] : []), ...(sh.auras || []).filter((q) => !q.dark).map((q) => ({ lat: q.lat, lon: q.lon, nm: AURA_NM }))];   // sonar off: no mapping ring round the ship
@@ -125,29 +141,29 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     if (R < 20) return; // not laid out yet (hidden)
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#03121c'; ctx.fillRect(0, 0, w, h);
-    const hd = (c.heading * Math.PI) / 180;
-    if (contours) { if (trackUp) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(-hd); ctx.translate(-cx, -cy); } drawSeafloor(w, h, R); if (trackUp) ctx.restore(); if (!rings) drawScale(w, h, R); }
+    const hd = (upDeg() * Math.PI) / 180, rotOn = up !== 'north';
+    if (contours) { if (rotOn) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(-hd); ctx.translate(-cx, -cy); } drawSeafloor(w, h, R); if (rotOn) ctx.restore(); if (!rings) drawScale(w, h, R); }
     const shipPt = (() => { const t = turn(toward(c, s)), sc = R / nd.range; return { x: cx + t.dx * sc, y: cy - t.dy * sc }; })();   // where Aqua Nova is on this chart
     if (bare) {   // the ship's mark and nothing else
-      ctx.save(); ctx.translate(shipPt.x, shipPt.y); ctx.rotate(((trackUp ? 0 : s.heading) * Math.PI) / 180); ctx.fillStyle = '#3ddc84'; ctx.strokeStyle = '#04101f'; ctx.lineWidth = 2;
+      ctx.save(); ctx.translate(shipPt.x, shipPt.y); ctx.rotate(((s.heading - upDeg()) * Math.PI) / 180); ctx.fillStyle = '#3ddc84'; ctx.strokeStyle = '#04101f'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(11, 14); ctx.lineTo(0, 8); ctx.lineTo(-11, 14); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
       return;
     }
     if (rings) {
     // range rings at a quarter, half or the whole range setting, at most six, carried out to the corners of the screen (contacts are drawn that far too)
-    const far = Math.hypot(w / 2, h / 2), farNm = (far / R) * nd.range;
+    const rx = shipPt.x, ry = shipPt.y, far = Math.max(Math.hypot(rx, ry), Math.hypot(w - rx, ry), Math.hypot(rx, h - ry), Math.hypot(w - rx, h - ry)), farNm = (far / R) * nd.range;   // round the ship (it is off the middle in look-ahead)
     const stepNm = (nd.range / 4) * ([1, 2, 4, 8].find((m) => farNm / ((nd.range / 4) * m) <= 6) || 16), step = (stepNm / nd.range) * R, nR = Math.ceil(far / step);   // a ring always falls on the range setting
     ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(100,255,218,0.25)';
-    for (let i = 1; i <= nR; i++) { ctx.beginPath(); ctx.arc(cx, cy, step * i, 0, 6.2832); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+    for (let i = 1; i <= nR; i++) { ctx.beginPath(); ctx.arc(rx, ry, step * i, 0, 6.2832); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(w, ry); ctx.moveTo(rx, 0); ctx.lineTo(rx, h); ctx.stroke();
     ctx.fillStyle = '#8fa6bd'; ctx.font = '600 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left';
-    for (let i = 1; i <= nR; i++) { const x = cx + step * i * 0.7071 + 4, y = cy - step * i * 0.7071 - 4; if (x < w - 40 && y > 14) ctx.fillText(+(stepNm * i).toFixed(2) + ' nm', x, y); }   // labels on the north-east diagonal, clear of the cross
+    for (let i = 1; i <= nR; i++) { const x = rx + step * i * 0.7071 + 4, y = ry - step * i * 0.7071 - 4; if (x < w - 40 && y > 14) ctx.fillText(+(stepNm * i).toFixed(2) + ' nm', x, y); }   // labels on the north-east diagonal, clear of the cross
     ctx.textAlign = 'center'; ctx.fillStyle = '#64ffda'; ctx.font = '800 18px system-ui';
-    if (trackUp) { const hh = (c.heading * Math.PI) / 180; ctx.fillText('N', cx - (R + 12) * Math.sin(hh), cy - (R + 12) * Math.cos(hh) + 6); } else ctx.fillText('N', cx, cy - R - 6);
+    if (up !== 'north') { const hh = (upDeg() * Math.PI) / 180; ctx.fillText('N', rx - (R + 12) * Math.sin(hh), ry - (R + 12) * Math.cos(hh) + 6); } else ctx.fillText('N', rx, Math.max(14, ry - R - 6));
     }
     { const rip = sim.rippleNm(s); if (rip != null && rip < nd.range * 1.6) {   // active sonar: the ping's ripple spreading out from the ship
-      const rr = (rip / nd.range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (nd.range * 1.6)); ctx.strokeStyle = '#9ff3ff'; ctx.lineWidth = 2.5; ctx.beginPath(); if (s.beam == null) ctx.arc(shipPt.x, shipPt.y, rr, 0, 6.2832); else { const off = trackUp ? (c.heading * Math.PI) / 180 : 0; ctx.arc(shipPt.x, shipPt.y, rr, ((s.beam - 20) * Math.PI) / 180 - Math.PI / 2 - off, ((s.beam + 20) * Math.PI) / 180 - Math.PI / 2 - off); } ctx.stroke(); ctx.restore(); } }   // a directed ping: an arc down its beam
-    if (trackUp) { ctx.fillStyle = '#8fa6bd'; ctx.font = '700 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; ctx.fillText('TRACK UP', 10, 20); }
+      const rr = (rip / nd.range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (nd.range * 1.6)); ctx.strokeStyle = '#9ff3ff'; ctx.lineWidth = 2.5; ctx.beginPath(); if (s.beam == null) ctx.arc(shipPt.x, shipPt.y, rr, 0, 6.2832); else { const off = (upDeg() * Math.PI) / 180; ctx.arc(shipPt.x, shipPt.y, rr, ((s.beam - 20) * Math.PI) / 180 - Math.PI / 2 - off, ((s.beam + 20) * Math.PI) / 180 - Math.PI / 2 - off); } ctx.stroke(); ctx.restore(); } }   // a directed ping: an arc down its beam
+    { const lbl = [up === 'hdg' ? (craft || focus ? 'TRACK UP' : 'HDG UP') : up === 'trk' ? 'TRK UP' : '', nd.ahead && !nd.pan ? 'AHEAD' : ''].filter(Boolean).join(' · '); if (lbl) { ctx.fillStyle = '#8fa6bd'; ctx.font = '700 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; ctx.fillText(lbl, Math.max(10, w * 0.07), 22); } }
     // The Route: a line through the fixes (amber once plotted, with the turn points the helm will steer through; a dim straight preview until then),
     // a cross and name for each waypoint, and a small square for each turn point.
     if (!craft && (s.fixes.length || s.wpt)) {
@@ -201,7 +217,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
       if (sh && sh.state === 'out' && sh.lat != null && !craft) {
         const scale = R / nd.range, tt = turn(toward(c, sh)), x = w / 2 + tt.dx * scale, y = h / 2 - tt.dy * scale;
         if (x > -20 && x < w + 20 && y > -20 && y < h + 20) {
-          const k = bigAura ? 15 : 12, a = (((sh.heading || 0) - (trackUp ? c.heading : 0)) * Math.PI) / 180;
+          const k = bigAura ? 15 : 12, a = (((sh.heading || 0) - upDeg()) * Math.PI) / 180;
           ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = sh.dead ? '#5a2a3a' : '#4a1d38'; ctx.strokeStyle = sh.dead ? '#ff6b6b' : '#ff7eb6'; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.moveTo(0, -k * 1.2); ctx.lineTo(k, k); ctx.lineTo(0, k * 0.5); ctx.lineTo(-k, k); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
           ctx.fillStyle = '#ffd0e6'; ctx.font = `800 ${bigAura ? 14 : 12}px system-ui`; ctx.textAlign = 'left'; ctx.fillText('Tn', x + k + 3, y + 4);
@@ -214,7 +230,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
       const a = px({ lat: b.lat1, lon: b.lon0 }), c = px({ lat: b.lat0, lon: b.lon1 });
       if (c.x < -20 || a.x > w + 20 || c.y < -20 || a.y > h + 20) continue;
       ctx.save(); ctx.strokeStyle = '#ffb020'; ctx.lineWidth = b.dashed ? 2 : 3; ctx.setLineDash(b.dashed ? [10, 8] : []); ctx.globalAlpha = 0.85;
-      if (trackUp) { const q = [px({ lat: b.lat1, lon: b.lon0 }), px({ lat: b.lat1, lon: b.lon1 }), px({ lat: b.lat0, lon: b.lon1 }), px({ lat: b.lat0, lon: b.lon0 })]; ctx.beginPath(); q.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.stroke(); }
+      if (up !== 'north') { const q = [px({ lat: b.lat1, lon: b.lon0 }), px({ lat: b.lat1, lon: b.lon1 }), px({ lat: b.lat0, lon: b.lon1 }), px({ lat: b.lat0, lon: b.lon0 })]; ctx.beginPath(); q.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.stroke(); }
       else ctx.strokeRect(a.x, a.y, Math.max(6, c.x - a.x), Math.max(6, c.y - a.y));
       ctx.setLineDash([]); ctx.fillStyle = '#ffb020'; ctx.font = '700 15px system-ui'; ctx.textAlign = 'left'; ctx.fillText(b.name, Math.max(4, a.x + 4), Math.max(16, a.y - 8)); ctx.restore();
     }
@@ -244,7 +260,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
       if (!a.pos) {
         const ln = a.lines.find((l) => l.src === 'ship') || a.lines[0]; if (!ln) continue;
         ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.globalAlpha = 0.75 * fade; ctx.lineWidth = 1.5; ctx.setLineDash([7, 5]); ctx.font = `700 ${12 * kf}px ui-monospace, Menlo, monospace`; ctx.textAlign = 'left';
-        const o = px(ln.from), th = ((ln.brg - (trackUp ? c.heading : 0)) * Math.PI) / 180, ux = Math.sin(th), uy = -Math.cos(th), len = Math.min(w, h) / 2 - 20;
+        const o = px(ln.from), th = ((ln.brg - upDeg()) * Math.PI) / 180, ux = Math.sin(th), uy = -Math.cos(th), len = Math.min(w, h) / 2 - 20;
         // the marker sits on the line where it crosses 80% of the chart radius (kept inside the chart); the line runs from the listener through it
         let k = len * 0.8; const lim = (x, a0, a1) => Math.max(a0, Math.min(a1, x));
         for (const [p0, d, a0, a1] of [[o.x, ux, 18, w - 18], [o.y, uy, 18, h - 18]]) if (d) { const t = ((d > 0 ? a1 : a0) - p0) / d; if (t > 0) k = Math.min(k, t); }
@@ -260,7 +276,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
       const isSel = s.selContact === 'ship:' + v.id, fixOnly = !a.ais && a.pos.err > 0.05;
       if (fixOnly) { const er = Math.max(r + 4, (a.pos.err / nd.range) * (Math.min(w, h) / 2 - 24)); ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = 0.7; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(q.x, q.y, er, 0, 6.2832); ctx.stroke(); ctx.restore(); }
       if (a.pos.hdg != null && v.kt > 0.3) {   // course vector: longer for a faster ship
-        const th = ((a.pos.hdg - (trackUp ? c.heading : 0)) * Math.PI) / 180, L = r + (6 + v.kt * 1.6) * ik;
+        const th = ((a.pos.hdg - upDeg()) * Math.PI) / 180, L = r + (6 + v.kt * 1.6) * ik;
         ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(q.x + Math.sin(th) * r, q.y - Math.cos(th) * r); ctx.lineTo(q.x + Math.sin(th) * L, q.y - Math.cos(th) * L); ctx.stroke(); ctx.restore();
       }
       ctx.save(); ctx.translate(q.x, q.y); drawContact(ctx, 'surface', aff, r, { faint: fixOnly }); ctx.restore();
@@ -286,17 +302,20 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     if (craft) {
       const t = toward(c, s), scale = R / nd.range; mark(w / 2 + t.dx * scale, h / 2 - t.dy * scale, s.heading, '#3ddc84', false);
       mark(cx, cy, c.heading, '#ffb020', true);
-    } else mark(shipPt.x, shipPt.y, trackUp ? 0 : s.heading, '#3ddc84', true);
+    } else mark(shipPt.x, shipPt.y, s.heading - upDeg(), '#3ddc84', true);
     // where we will be in an hour at the present speed: a light dashed vector from the ship
     if (!craft && s.speed > 0.2) {
-      const nm = s.speed, a = ((trackUp ? 0 : s.heading) * Math.PI) / 180, scale = R / nd.range, ex = shipPt.x + Math.sin(a) * nm * scale, ey = shipPt.y - Math.cos(a) * nm * scale;
+      const nm = s.speed, a = ((s.heading - upDeg()) * Math.PI) / 180, scale = R / nd.range, ex = shipPt.x + Math.sin(a) * nm * scale, ey = shipPt.y - Math.cos(a) * nm * scale;
       ctx.save(); ctx.strokeStyle = 'rgba(190,235,255,0.65)'; ctx.lineWidth = 1.5; ctx.setLineDash([7, 7]); ctx.beginPath(); ctx.moveTo(shipPt.x + Math.sin(a) * 18, shipPt.y - Math.cos(a) * 18); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
       if (ex > 0 && ex < w && ey > 0 && ey < h) { ctx.beginPath(); ctx.arc(ex, ey, 4, 0, 6.2832); ctx.stroke(); ctx.fillStyle = 'rgba(190,235,255,0.85)'; ctx.font = '600 13px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; ctx.fillText(`1 h · ${nm.toFixed(1)} nm`, ex + 8, ey - 6); }
       ctx.restore();
     }
   };
 
-  nd.setPan = (p) => { nd.pan = p; nd.draw(); };   // centre the chart on a point (null = back on the ship)
+  nd.setPan = (p) => { nd.pan = p; nd.draw(); };
+  nd.setUp = (u) => { up = u; nd.draw(); };   // 'north' | 'hdg' | 'trk'
+  nd.getUp = () => up;
+  nd.setAhead = (on) => { nd.ahead = !!on; nd.draw(); };   // centre the chart on a point (null = back on the ship)
   nd.setRange = (r) => { nd.range = r; nd.draw(); };
   nd.zoom = (dir) => {
     const i = RANGES.indexOf(nd.range);
