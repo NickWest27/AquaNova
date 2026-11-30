@@ -126,7 +126,7 @@ def main():
         r = js("sim.recallAuras(); for(let i=0;i<600;i++) sim.step(0.2); return sim.s.auras.length")
         check("recalled AURAs come home", r == 0, r)
         page.evaluate("window.__aq.open('sensors')"); page.wait_for_timeout(500)
-        check("Sensors station offers Deploy AURA", page.is_visible('#station button:text-is("Deploy AURA")'))
+        check("Sensors station offers Deploy all", page.is_visible('#station button:text-is("Deploy all")'))
         page.screenshot(path=os.path.join(ROOT, "tools", "shots", "sensors_aura.png"))
         check("no console errors", not errors, errors)
         browser.close()

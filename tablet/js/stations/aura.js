@@ -6,7 +6,7 @@
 import { tell } from '../notify.js';
 import { sim, auraMinutes, auraName, auraCraft, auraDepthFor, AURA_PERKS, AURA_DEPTHS, AURA_LINK_NM, AURA_LOST_MIN, AURA_LOW_PCT, toward, auraBatteryHours } from '../sim.js';
 import { selectedContact, selectContact, targetOf } from '../contacts.js';
-import { launchAura, launchText, rackBat, tubeBusy, MIN_LAUNCH_PCT } from '../bayops.js';
+import { launchAura, launchAllAuras, launchText, rackBat, tubeBusy, MIN_LAUNCH_PCT, BAY_SAFE_KT } from '../bayops.js';
 const noBay = () => [1, 2, 3, 4].every((n) => sim.s.auras.some((w) => w.n === n) || tubeBusy(n));   // every AURA is out or its own launch bay is cycling
 import { AURA_CHARGE_H } from '../sim.js';
 import { mountCraftView } from '../craftview.js';
@@ -15,12 +15,16 @@ import { createND } from '../nd.js';
 import { GATES_ON } from '../unlocks.js';
 import { research } from '../science.js';
 import { el } from '../util.js';
+import { desigOf } from '../sonar.js';
 import { openSearchDialog } from '../searchDialog.js';
 
 export const ordersOk = () => !GATES_ON || research.has('aura-orders');
 const CODES = ['Sc', 'La', 'Dr', 'Sp'];
 const hm = (m) => { const t = Math.max(0, Math.round(m)); return t >= 60 ? `${Math.floor(t / 60)} h ${t % 60} min` : `${t} min`; };   // rounded once, so never "1 h 60 min"
 const lat = (v) => `${Math.abs(v).toFixed(3)}°${v >= 0 ? 'N' : 'S'}`, lon = (v) => `${Math.abs(v).toFixed(3)}°${v >= 0 ? 'E' : 'W'}`;
+// what an AURA is chasing, by name once it is identified, else by its track number (owner, 2026-11-30)
+const trailName = (w) => { const t = w.trail; if (!t) return 'a contact'; const id = `${t.kind}:${t.id}`, v = t.kind === 'ship' && sim.traffic ? sim.traffic.cand.concat(sim.traffic.scripted || [], sim.traffic.escorts || []).find((x) => String(x.id) === t.id) : null;
+  if (v && v.ident) return v.name; if (t.kind === 'inst') { const p = sim.s.pois.find((q) => String(q.id) === t.id); if (p) return p.name; } const d = desigOf(id); return d ? `${d}, unidentified` : 'an unidentified contact'; };
 const SAY = { escort: 'Holding formation', manual: 'Manual control', search: 'Search pattern', relay: 'Relay', recall: 'Returning to the bay', task: 'Investigating a contact', trail: 'Investigating a sonar contact' };
 const RANGES = [1, 2, 4, 8, 16];
 
@@ -47,8 +51,11 @@ export function mountAuraPanel(body) {
     return b;
   };
   const dia = (n, dead) => el('span', { class: 'wk-dia' + (dead ? ' dead' : '') }, el('i'), el('b', { text: CODES[n - 1] || 'W' + n }));
-  const linkText = (w) => { const l = sim.auraLink(w); return l.raw ? `Link up (${l.nm.toFixed(1)} of ${l.max} nm)` : l.surfaced ? `Surfaced: surface link (${l.nm.toFixed(1)} nm out)` : w.lostAt != null ? `Out of link range (${l.nm.toFixed(1)} of ${l.max} nm). Surfaces in ${Math.max(1, Math.ceil((AURA_LOST_MIN * 60 - (sim.s.clock - w.lostAt)) / 60))} min` : `Out of link range (${l.nm.toFixed(1)} of ${l.max} nm)`; };
-  const orderText = (w) => { const poi = w.target != null ? sim.s.pois.find((p) => p.id === w.target) : null; return w.dead ? 'ADRIFT: no power' : w.arrived ? 'Alongside, waiting to be taken aboard' : w.mode === 'task' ? `Investigating ${poi ? poi.name : 'a contact'}` : SAY[w.mode] || w.mode; };
+  const lostText = (w, l) => { const m = w.lostAt != null ? (sim.s.clock - w.lostAt) / 60 : 0, left = (k) => Math.max(1, Math.ceil(k * AURA_LOST_MIN - m));   // the lost-link protocol (sim.js)
+    return l.via === 'lpi' ? `LPI link only (${l.nm.toFixed(1)} nm): orders, no manual control` : l.via === 'surface' ? `Surfaced: surface link (${l.nm.toFixed(1)} nm out)`
+      : w.lost === 'ping' ? 'NO LINK: pinging once every 10 min, heading for us' : w.lost === 'surface' ? `NO LINK: surfaced to call us; pings in ${left(2)} min` : `NO LINK: running quietly toward us; surfaces in ${left(1)} min`; };
+  const linkText = (w) => { const l = sim.auraLink(w); return l.raw ? `Link up (${l.nm.toFixed(1)} of ${l.max} nm)` : lostText(w, l); };
+  const orderText = (w) => { const poi = w.target != null ? sim.s.pois.find((p) => p.id === w.target) : null; return w.dead ? 'ADRIFT: no power' : w.arrived ? 'Alongside, waiting to be taken aboard' : w.mode === 'task' ? `Investigating ${poi ? poi.name : 'a site'}` : w.mode === 'trail' ? `Investigating ${trailName(w)}` : SAY[w.mode] || w.mode; };
   const bayText = (n) => { const b = rackBat(n); return b >= 99.5 ? 'In the bay, fully charged' : `In the bay, charging ${Math.round(b)}%, full in ${hm(((100 - b) / 100) * AURA_CHARGE_H * 60)}`; };
 
   // ---- the right side: tiles, or one big tile ----
@@ -59,16 +66,16 @@ export function mountAuraPanel(body) {
   };
   const fillTile = (t, n) => {
     const q = out(n), set = (c, v, cls = '') => { const e = t.querySelector('.' + c); e.textContent = v; e.className = c + ' ' + cls; };
-    set('wk-h', `AURA #${n}: ${auraName(q || { n }).toUpperCase()}`);
+    set('wk-h', auraName(q || { n }).toUpperCase());
     if (!q) { set('wk-l1', bayText(n)); set('wk-l2', AURA_PERKS[n].text); set('wk-l3', ''); return; }
     const m = auraMinutes(q), bat = Math.round(q.bat == null ? 100 : q.bat);
     const lk = sim.auraLink(q);   // three lines so four tiles fit the column: position; order; battery and link
     set('wk-l1', `PSN: ${lat(q.lat)}  ${lon(q.lon)}`); set('wk-l2', orderText(q));
-    set('wk-l3', `BAT ${bat}% · ${hm(m.empty)} left · ${lk.raw ? `link ${lk.nm.toFixed(1)}/${lk.max} nm` : 'NO LINK'}`, bat <= AURA_LOW_PCT ? 'bad' : lk.raw ? '' : 'warn');
+    set('wk-l3', `BAT ${bat}% · ${hm(m.empty)} left · ${lk.raw ? `link ${lk.nm.toFixed(1)}/${lk.max} nm` : lk.via === 'lpi' ? 'LPI link' : lk.via === 'surface' ? 'surface link' : 'NO LINK'}`, bat <= AURA_LOW_PCT ? 'bad' : lk.raw ? '' : 'warn');
   };
   const big = () => {
     const n = sel, q = out(n), t = el('button', { class: 'wk-big', onclick: () => toggle(n) });
-    t.append(el('div', { class: 'wk-bh' }, dia(n, q && q.dead), el('div', {}, el('b', { class: 'wk-h', text: `AURA #${n}: ${auraName(q || { n }).toUpperCase()}` }), el('span', { class: 'wk-perk', text: AURA_PERKS[n].text }))),
+    t.append(el('div', { class: 'wk-bh' }, dia(n, q && q.dead), el('div', {}, el('b', { class: 'wk-h', text: auraName(q || { n }).toUpperCase() }), el('span', { class: 'wk-perk', text: AURA_PERKS[n].text }))),
       q ? viewBox : el('div', { class: 'wk-bay', text: bayText(n) }), el('div', { class: 'wk-grid' }), el('div', { class: 'wk-note' }));
     return t;
   };
@@ -82,7 +89,7 @@ export function mountAuraPanel(body) {
     rows.sort((a, b) => WIDE.includes(a[0]) - WIDE.includes(b[0]));
     t.querySelector('.wk-grid').replaceChildren(...rows.flatMap(([k, v]) => [el('span', { class: 'k' + (WIDE.includes(k) ? ' wide' : ''), text: k }), el('span', { class: 'v' + (WIDE.includes(k) ? ' wide' : '') + (k === 'BATTERY' && bat <= AURA_LOW_PCT ? ' bad' : k === 'LINK' && !l.raw ? ' warn' : ''), text: v })]));
     const poi = q.target != null ? sim.s.pois.find((p) => p.id === q.target) : null;
-    t.querySelector('.wk-note').textContent = !l.raw && q.mode !== 'manual' ? `Beyond the ${l.max} nm control link. It keeps to its order. ${l.surfaced ? 'It has surfaced and is talking over the surface link.' : `After ${AURA_LOST_MIN} minutes without a link it surfaces to get comms back.`}`
+    t.querySelector('.wk-note').textContent = !l.raw && q.mode !== 'manual' ? (l.via === 'lpi' ? 'Beyond the control link, on the quiet LPI link: it keeps to its order and takes new ones.' : l.via === 'surface' ? 'It has surfaced and talks over the surface link: it keeps to its order and takes new ones.' : `Lost link: it has left its order and is ${l.via === 'surface' ? 'calling us from the surface' : q.lost === 'ping' ? 'pinging once every ' + AURA_LOST_MIN + ' minutes as it comes back' : 'running quietly toward where the ship should be'}. It picks the order up again when the link is back.`)
       : q.mode === 'manual' ? `Manual: hold the turn buttons below. ${q.limited ? 'At the link limit: bring a relay out or turn back. ' : ''}${q.blockedNow ? 'Shallows ahead. ' : ''}Link reaches ${AURA_LINK_NM} nm from the ship or a relay.`
       : q.mode === 'relay' ? (sim.relayUp() ? 'Relay up: comms and GPS work at any depth.' : 'Moving up to the surface to relay.') : q.mode === 'task' && poi ? `Going to investigate ${poi.name}.` : '';
   };
@@ -90,11 +97,13 @@ export function mountAuraPanel(body) {
   // ---- commands along the bottom: all AURAs, or the selected one ----
   const buildCmds = () => {
     const s = sim.s, ok = ordersOk(), w = cur(), c = selectedContact();
-    const label = el('span', { class: 'wk-for', text: sel ? `AURA #${sel} ${auraName(w || { n: sel }).toUpperCase()}` : 'ALL AURAS' });
+    const label = el('span', { class: 'wk-for', text: sel ? auraName(w || { n: sel }).toUpperCase() : 'ALL AURAS' });
     let list;
     if (!sel) {
       const live = s.auras.filter((q) => !q.dead);
-      list = [act('Deploy AURA', false, () => say(launchText(launchAura())), s.docked || s.auras.length >= 4 || noBay()),
+      const deployAll = () => { const r = launchAllAuras(); say(r.ok ? `Launching ${r.count === 1 ? 'the last AURA' : `${r.count} AURAs`}, one a minute` : { docked: 'Docked: undock first', fast: `Slow to ${BAY_SAFE_KT} kt to launch`, full: 'Every AURA is out', charge: 'No AURA in the rack has 20% charge' }[r.why] || 'The bay cannot launch now'); };
+      // all shown: Deploy all launches every AURA in the rack, one a minute; one picked: Launch sends only that one (owner, 2026-11-30)
+      list = [act('Deploy all', false, deployAll, s.docked || s.auras.length >= 4 || noBay()),
         act('Recall all', false, () => { sim.recallAuras(); say('AURAs recalled'); }, !s.auras.length),
         act(live.length && live.every((q) => q.mode === 'escort') ? 'In formation' : 'Rejoin formation', live.length > 0 && live.every((q) => q.mode === 'escort'), () => { live.forEach((q) => sim.orderAura(q.n, 'escort')); say('All AURAs rejoining formation'); }, !ok || !live.length || live.every((q) => q.mode === 'escort')),
         act('Search…', false, () => openSearchDialog({ craft: 'wall' }), !ok || !live.length),

@@ -3,11 +3,12 @@
 // The pattern itself comes from searchPattern.js. The craft follow it their own way: the ship plots it as its Route,
 // an AURA follows it as its search order, and the Tern gets it by radio from Nicole.
 import { tell } from './notify.js';
-import { sim } from './sim.js';
+import { sim, auraName } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { el, modal } from './util.js';
 import { resolveTarget } from './plotmath.js';
 import { shuttle } from './bayops.js';
+import { selected as snrSelected } from './sonar.js';
 import { orderTern } from './tern.js';
 import { KINDS, DEFAULTS, normalize, build, project, lengthNm, describe } from './searchPattern.js';
 
@@ -17,7 +18,7 @@ const env = () => ({ ship: sim.s, pois: sim.s.pois, inside: seafloor.inside, flo
 /** The craft a pattern can be given to now: [{ id, name }]. */
 export function craftChoices() {
   const s = sim.s, live = s.auras.filter((w) => !w.dead), out = [{ id: 'ship', name: 'Aqua Nova' }];
-  for (const w of live) out.push({ id: 'w' + w.n, name: `AURA ${w.n}` });
+  for (const w of live) out.push({ id: 'w' + w.n, name: auraName(w) });
   if (live.length > 1) out.push({ id: 'wall', name: 'All AURAs' });
   const sh = shuttle(); if (sh && sh.state === 'out') out.push({ id: 'tern', name: 'The Tern' });
   return out;
@@ -43,7 +44,7 @@ export function assignPattern(craft, spec, datum) {
   const live = sim.s.auras.filter((w) => !w.dead), list = craft === 'wall' ? live : live.filter((w) => 'w' + w.n === craft);
   if (!list.length) return { ok: false, text: 'That AURA is not out.' };
   list.forEach((w, i) => { const p = splitSpec(o, datum, i, list.length); sim.orderAura(w.n, 'search', p); });
-  return { ok: true, text: `${list.length > 1 ? 'All AURAs' : `AURA ${list[0].n}`} starting a search. ${describe(o)}.` };
+  return { ok: true, text: `${list.length > 1 ? 'All AURAs' : auraName(list[0])} starting a search. ${describe(o)}.` };
 }
 
 /** craft: which craft is picked at first ('ship', 'w1', 'wall', 'tern'). */
@@ -60,6 +61,11 @@ export function openSearchDialog({ craft = 'ship', spec = null } = {}) {
   const place = el('select', {}, el('option', { value: 'ship', text: 'Own ship' }), sim.s.pois.map((p) => el('option', { value: String(p.id), text: p.name })));
   const pBrg = el('input', { type: 'text', inputmode: 'decimal', placeholder: 'optional, 0 to 360', autocomplete: 'off' });
   const pDist = el('input', { type: 'text', inputmode: 'decimal', placeholder: 'optional, nm', autocomplete: 'off' });
+  // owner, 2026-11-30: search round a waypoint on the Route, or round the picked sonar contact
+  const fixes = (sim.s.fixes || []).filter((f) => f && f.lat != null);
+  const wptSel = el('select', {}, ...fixes.map((f, i) => el('option', { value: String(i), text: f.name || `Waypoint ${i + 1}` })));
+  const contact = (() => { try { const c = snrSelected(); return c && c.pos ? { name: `${c.desig ? c.desig + ' · ' : ''}${c.name}`, lat: c.pos.lat, lon: c.pos.lon } : null; } catch (e) { return null; } })();
+  const wpBox = el('div', { class: 'pc-box' }, row('Waypoint', wptSel));
   const msg = el('div', { class: 'pc-msg' });
   const whoRow = el('div', { class: 'row sp-chips' }), kindRow = el('div', { class: 'row sp-chips' }), dRow = el('div', { class: 'row sp-chips' });
   const hint = el('p', { class: 'pc-hint' }), fields = el('div', { class: 'pc-box' });
@@ -70,6 +76,8 @@ export function openSearchDialog({ craft = 'ship', spec = null } = {}) {
   const hereOf = () => { if (who === 'tern') { const sh = shuttle(); return { lat: sh.lat, lon: sh.lon }; } if (who[0] === 'w' && who !== 'wall') { const w = sim.s.auras.find((q) => 'w' + q.n === who); if (w) return { lat: w.lat, lon: w.lon }; } return { lat: sim.s.lat, lon: sim.s.lon }; };
   const datum = () => {
     if (dMode === 'here') return { ok: true, point: hereOf() };
+    if (dMode === 'wpt') { const f = fixes[+wptSel.value]; return f ? { ok: true, point: { lat: f.lat, lon: f.lon } } : { ok: false, error: 'There is no waypoint on the Route.' }; }
+    if (dMode === 'contact') return contact ? { ok: true, point: { lat: contact.lat, lon: contact.lon } } : { ok: false, error: 'Pick a sonar contact with a position first.' };
     return resolveTarget(dMode === 'latlon' ? { mode: 'latlon', lat: lat.value, lon: lon.value } : { mode: 'place', place: place.value, bearing: pBrg.value, distance: pDist.value }, env());
   };
   const specNow = () => ({ kind, brg: ins.brg.value, side: sideSel.value, ...Object.fromEntries(KINDS[kind].fields.map((k) => [k, ins[k].value])) });
@@ -84,13 +92,13 @@ export function openSearchDialog({ craft = 'ship', spec = null } = {}) {
   function paint() {
     whoRow.replaceChildren(...choices.map((c) => chip(c.name, c.id === who, () => { who = c.id; paint(); }, c.id)));
     kindRow.replaceChildren(...Object.entries(KINDS).map(([k, v]) => chip(v.name, k === kind, () => { kind = k; paint(); }, k)));
-    dRow.replaceChildren(chip('Here', dMode === 'here', () => { dMode = 'here'; paint(); }), chip('Lat / Long', dMode === 'latlon', () => { dMode = 'latlon'; paint(); }), chip('Place / Bearing', dMode === 'place', () => { dMode = 'place'; paint(); }));
-    llBox.hidden = dMode !== 'latlon'; plBox.hidden = dMode !== 'place';
+    dRow.replaceChildren(chip('Here', dMode === 'here', () => { dMode = 'here'; paint(); }), chip('Lat / Long', dMode === 'latlon', () => { dMode = 'latlon'; paint(); }), ...(fixes.length ? [chip('Waypoint', dMode === 'wpt', () => { dMode = 'wpt'; paint(); })] : []), ...(contact ? [chip(`Contact ${contact.name}`, dMode === 'contact', () => { dMode = 'contact'; paint(); })] : []), chip('Place / Bearing', dMode === 'place', () => { dMode = 'place'; paint(); }));
+    llBox.hidden = dMode !== 'latlon'; plBox.hidden = dMode !== 'place'; wpBox.hidden = dMode !== 'wpt';
     hint.textContent = KINDS[kind].use;
     fields.replaceChildren(...KINDS[kind].fields.map((k) => row(LABEL[k], ins[k])), row(kind === 'square' || kind === 'sector' ? 'First leg °' : 'Bearing °', ins.brg), row('Turns', sideSel));
     preview();
   }
-  for (const n of [...Object.values(ins), sideSel, lat, lon, place, pBrg, pDist]) { n.addEventListener('input', preview); n.addEventListener('change', preview); }
+  for (const n of [...Object.values(ins), sideSel, lat, lon, place, pBrg, pDist, wptSel]) { n.addEventListener('input', preview); n.addEventListener('change', preview); }
   let close = () => {};
   const go = el('button', { class: 'btn primary grow', text: 'Start search', onclick: () => {
     const p = preview(); if (!p) return;
@@ -99,7 +107,7 @@ export function openSearchDialog({ craft = 'ship', spec = null } = {}) {
     close(); tell(who === 'ship' ? 'helm' : who === 'tern' ? 'comms' : 'sensors', r.text);
   } });
   const body = el('div', { class: 'pc sp' },
-    el('div', { class: 'sp-scroll' }, el('div', { class: 'lbl', text: 'Craft' }), whoRow, el('div', { class: 'lbl', text: 'Pattern' }), kindRow, hint, fields, el('div', { class: 'lbl', text: 'Datum (the centre)' }), dRow, llBox, plBox),
+    el('div', { class: 'sp-scroll' }, el('div', { class: 'lbl', text: 'Craft' }), whoRow, el('div', { class: 'lbl', text: 'Pattern' }), kindRow, hint, fields, el('div', { class: 'lbl', text: 'Datum (the centre)' }), dRow, llBox, plBox, wpBox),
     el('div', { class: 'sp-foot' }, msg, el('div', { class: 'row' }, go, el('button', { class: 'btn', text: 'Cancel', onclick: () => close() }))));
   close = modal({ title: 'Search pattern', body, actions: [] });
   paint();

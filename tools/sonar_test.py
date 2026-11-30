@@ -84,7 +84,7 @@ with sync_playwright() as p:
     check("the SNR page says ACTIVE SONAR", "ACTIVE SONAR" in pg.inner_text(".bd-snr:visible .snr-head"), pg.inner_text(".bd-snr:visible .snr-head"))
     r = js("let n=0; const f=(t)=>{ if(t==='sonar-ping') n++; }; sim.on(f); for(let i=0;i<41;i++) sim.step(1); return {n, power: sim.s.power}")
     check("active pings every 20 s", r["n"] == 2, r)
-    tap("Map"); pg.wait_for_timeout(200); tap("Map sweep"); pg.wait_for_timeout(200); js("for(let i=0;i<20;i++) sim.step(1)")   # Map opens the mapping row
+    pg.locator('.bbtn:visible[data-k="MAPPING"]').first.dispatch_event("click"); pg.wait_for_timeout(200); tap("Map sweep"); pg.wait_for_timeout(200); js("for(let i=0;i<20;i++) sim.step(1)")   # Map opens the mapping row
     az = js("return S.snr().sweep.az"); check("the sweep turns ten degrees a second", 190 <= az <= 215, str(az))
     js("S.snr().sweep.az=359.5")
     js("for(let i=0;i<12;i++) sim.step(1)")
@@ -101,7 +101,7 @@ with sync_playwright() as p:
     # source: an AURA
     js("const s=sim.s; const p=window.__at(0,2.5); s.auras=[{n:1,lat:p.lat,lon:p.lon,mode:'escort',target:null,busy:0,bat:100,heading:90}]; sim.step(1)")
     if pg.locator('.bbtn:visible:text-is("Back")').count(): tap("Back"); pg.wait_for_timeout(200)   # close the Map row
-    tap("Source"); pg.wait_for_timeout(200)
+    pg.locator('.bbtn:visible[data-k="SOURCE"]').first.dispatch_event("click"); pg.wait_for_timeout(200)
     check("Source lists the ship and the AURA", pg.locator(".snr-srcs:visible .bbtn").count() == 2, pg.inner_text(".snr-srcs"))
     pg.locator(".snr-srcs:visible .bbtn").nth(1).dispatch_event("click"); pg.wait_for_timeout(200)
     check("the map takes the AURA as its source", js("return S.source().id") == 1 and "AURA" in pg.inner_text(".bd-snr:visible .snr-head").upper() or "ALPHA" in pg.inner_text(".bd-snr:visible .snr-head").upper() or js("return S.source().id") == 1)
@@ -121,7 +121,7 @@ with sync_playwright() as p:
     # Scan site (moved from the old "Sites and scans" page): shown when the ship is at a site it has not scanned
     r = js("const s=sim.s, p=s.pois.find(q=>q.type!=='dock'); s.at=p; s.lat=p.lat; s.lon=p.lon; return p.name")
     pg.wait_for_timeout(1500)
-    pg.locator('#station .bc:visible button:text-is("Map")').first.tap(); pg.wait_for_timeout(300)
+    pg.locator('#station .bc:visible button[data-k="MAPPING"]').first.tap(); pg.wait_for_timeout(300)
     site = pg.locator('#station .bc:visible button:text-is("Scan site")')
     vis = site.count() > 0 and site.first.is_visible()
     if vis: site.first.tap(); pg.wait_for_timeout(400)
@@ -139,7 +139,7 @@ with sync_playwright() as p:
       S.startSweep(); sim.step(1); const p1=s.power, f1=sim.fineNm(); const t0=s.clock; for(let i=0;i<120&&S.snr().sweep;i++) sim.step(1);
       const took=s.clock-t0; for(let i=0;i<10;i++) sim.step(1); return {p0,p1,f0,f1,took,f2:sim.fineNm()}""")
     check("full sweep: a big power draw while it runs", r["p1"] - r["p0"] >= 25, r)
-    check("full map sweep: the chart fills in to 8 nm (4 nm normally), then back (owner, 2026-11-29: back to 8)", r["f0"] == 4 and r["f1"] == 8 and r["f2"] == 4, r)
+    check("full map sweep: the live mapping ring stays 4 nm (the sweep charts out to 8 nm wedge by wedge: sonar_modes_test)", r["f0"] == 4 and r["f1"] == 4 and r["f2"] == 4, r)
     check("full sweep takes about 36 s", 34 <= r["took"] <= 40, r)
     # active costs: a poacher inside 24 nm runs, a hostile inside 36 nm comes for us
     r = js("""const s=sim.s, at=window.__at; const mk=(id,kind,n)=>({id,kind,faction:'x',factionName:'X',stance:'hostile',label:kind==='poacher'?'Poacher':'Raider',size:2,kt:12,A:at(n,0),B:at(n,0),L:1,phase:0,boldness:kind==='poacher'?1:0,ais:false,bias:0,name:id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9});

@@ -6,7 +6,7 @@
 //   Full sweep: a 360 degree sweep at 10 degrees a second. Sensitivity of the sweeping listener doubles. It stops for 2 s on every contact it passes.
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
-import { sim, toward, auraName } from './sim.js';
+import { sim, toward, auraName, MAP_SWEEP_NM } from './sim.js';
 import { traffic, sonarNm, snrGain, triangulate, onFile, probName } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
@@ -41,16 +41,21 @@ export function source() { const st = snr(), l = sources(); const f = l.find((x)
 export function setSource(id) { const st = snr(); if (st.src === id) return; st.src = id; st.sweep = null; st.sel = null; st.scan = null; sim.touch(); }
 
 // ---- track designations (owner, 2026-11-29; how real crews do it: docs/CONTACT_TRACKING.md section 6) ----
-// Every new sonar contact gets the next Sierra number (S1, S2, ...), never reused. A contact regained while its identity holds (identified,
-// or a probable match) keeps its number; one that comes back as a stranger is a new track. The track log keeps the last 40 tracks.
+// Every new sonar contact gets the lowest Sierra number (S1, S2, ...) that no contact on the screen holds: a number comes free when its
+// contact is dropped (owner, 2026-11-30: they had climbed past S170). A contact regained while its identity holds (identified, or a probable
+// match) keeps its number if nobody else has taken it; one that comes back as a stranger is a new track. The track log keeps the last 40
+// tracks; a reused number replaces the old track's entry.
 const TRACK_LOG = 40;
 const tracks = () => { let t = gameState.getProperty('progress.tracks'); if (!t || !t.log) { t = { n: 0, cur: {}, log: {} }; gameState.updateProperty('progress.tracks', t); } return t; };
 export const desigOf = (id) => tracks().cur[id] || null;
 export const trackLog = () => Object.entries(tracks().log).map(([d, r]) => ({ d, ...r })).sort((a, b) => b.last - a.last);
-function assignTrack(id, c) {
+function assignTrack(id, c, held = []) {
   const T = tracks(), had = T.cur[id];
-  if (had && (c.kind === 'inst' || (c.ref && (c.ref.ident || c.ref.prob)))) return { d: had, regained: true };
-  T.n += 1; const d = 'S' + T.n; T.cur[id] = d;
+  const taken = new Set(held.filter((x) => x !== id).map((x) => T.cur[x]).filter(Boolean));
+  if (had && !taken.has(had) && (c.kind === 'inst' || (c.ref && (c.ref.ident || c.ref.prob)))) return { d: had, regained: true };
+  let n = 1; while (taken.has('S' + n)) n += 1;
+  T.n = Math.max(T.n || 0, n); const d = 'S' + n; T.cur[id] = d;
+  for (const k of Object.keys(T.cur)) if (k !== id && T.cur[k] === d) delete T.cur[k];   // the old holder of a reused number lets go of it
   T.log[d] = { id, first: sim.s.clock, last: sim.s.clock, brg: c.bearing, name: c.name, fix: !!(c.pos && !c.pos.tma), tma: null, hist: [] };
   const keys = Object.keys(T.log); if (keys.length > TRACK_LOG) { keys.sort((a, b) => T.log[a].last - T.log[b].last); for (const k of keys.slice(0, keys.length - TRACK_LOG)) delete T.log[k]; }
   gameState.updateProperty('progress.tracks', T); return { d, regained: false };
@@ -151,7 +156,7 @@ export function toggleInvestigate() {
 // ---- the sweep and the scan ----
 export function sweeping() { return !!snr().sweep; }
 // A full sweep (owner, 2026-11-27: a mapping sweep with the ship's survey sensors, not the sonar) turns once round (360 / SWEEP_DPS = 36 s).
-// While it runs it draws a lot of power (sim.js) and the chart is filled in out to 12 nm (sim.fineNm, via sweepUntil). Hearing ships is the sonar's job.
+// While it runs it draws a lot of power (sim.js) and the chart is filled in out to MAP_SWEEP_NM, wedge by wedge as the beam turns (seafloor.markWedge). Hearing ships is the sonar's job.
 export function startSweep() { const st = snr(), src = source(); if (!src.ok) return false; if (src.id === 'ship') { if (!sim.s.sonar) return false; sim.emit('map-sweep', {}); }   // the full map sweep is loud: everyone near hears it (traffic.js)
   st.sweep = { src: src.id, az: 0, t: sim.s.clock, pause: 0, seen: new Set(), found: 0 }; sim.s.sweepUntil = sim.s.clock + 360 / SWEEP_DPS + 60; sim.emit('sonar-sweep', {}); sim.touch(); return true; }
 export function stopSweep() { snr().sweep = null; sim.s.sweepUntil = sim.s.clock; sim.touch(); }
@@ -209,7 +214,7 @@ function step() {
   const after = new Set(Object.values(mem).flatMap((m) => [...m.keys()]));
   const brgOf = (id) => { for (const m of Object.values(mem)) { const c = m.get(id), b = c && (c.bearing ?? c.brg); if (b != null) return b; } return lastBrg.get(id); };
   const cOf = (id) => { for (const m of Object.values(mem)) { const c = m.get(id); if (c) return c; } return null; };
-  for (const id of after) if (!before.has(id)) { const c = cOf(id), t = c ? assignTrack(id, c) : { d: null }; sim.emit('sonar-contact', { id, brg: brgOf(id), desig: t.d, regained: t.regained }); }
+  for (const id of after) if (!before.has(id)) { const c = cOf(id), t = c ? assignTrack(id, c, [...after]) : { d: null }; sim.emit('sonar-contact', { id, brg: brgOf(id), desig: t.d, regained: t.regained }); }
   for (const id of heard) { const c = cOf(id); if (c) noteTrack(id, c); }
   for (const id of before) if (!after.has(id)) sim.emit('sonar-lost', { id, brg: lastBrg.get(id), desig: desigOf(id) });
   lastBrg.clear(); for (const m of Object.values(mem)) for (const [id, c] of m) { const b = c.bearing ?? c.brg; if (b != null) lastBrg.set(id, b); }   // a lost contact's last bearing
@@ -220,10 +225,11 @@ function step() {
   let sw = st.sweep;
   if (sw) {
     let t = now - sw.t; sw.t = now;
-    const done = () => { tell('sensors', 'Full sweep complete. Chart filled in to 12 miles.'); st.sweep = sw = null; s.sweepUntil = now + 5; };
+    const done = () => { tell('sensors', `Full sweep complete. Chart filled in to ${MAP_SWEEP_NM} miles.`); st.sweep = sw = null; s.sweepUntil = now + 5; };
     while (t > 0 && sw) {
       if (sw.pause > 0) { const u = Math.min(t, sw.pause); sw.pause -= u; t -= u; if (sw.pause <= 0 && sw.az >= 360) done(); continue; }
-      const a = Math.min(t, 1); sw.az += a * SWEEP_DPS; t -= a;
+      const a = Math.min(t, 1), az0 = sw.az; sw.az += a * SWEEP_DPS; t -= a;
+      if (cur) seafloor.markWedge(cur.lat, cur.lon, MAP_SWEEP_NM, az0, Math.min(360, sw.az));   // the chart fills in behind the turning beam
       if (sw.az >= 360 && sw.pause <= 0) done();
     }
   }

@@ -101,7 +101,8 @@ const listener = (type, data) => {
   else if (type === 'bay-slowing') note(`Marcus slowed the ship to ${data.kt} knots for the launch bay.`);
   else if (type === 'aura-relaunch') note(`${auraName(data)} was fully charged and went back out.`);
   else if (type === 'aura-link-lost') note(`${auraName(data)} went out of link range.`);
-  else if (type === 'aura-surfaced') note(`${auraName(data)} surfaced to call in.`);
+  else if (type === 'aura-lost-step' && data.lost !== 'lpi') note(`${auraName(data)}: ${data.lost === 'return' ? 'no LPI answer, running quietly toward us' : 'surfaced to call in'}.`);
+  else if (type === 'aura-ping') note(`${auraName(data)} sent a single ping to find us.`);
   else if (type === 'aura-dead') { note(`${auraName(data)} lost power and is adrift.`); hold('craft'); if (a.stop) a.stop.name = auraName(data); }
   else if (type === 'shuttle-dead' || type === 'shuttle-o2-out') { note(`${SHUTTLE_NAME} is adrift.`); hold('craft'); if (a.stop) a.stop.name = SHUTTLE_NAME; }
   else if (type === 'mission-offer') { note(`A mission offer arrived: ${data.name}. The XO held the ship for your decision.`); hold('offer'); }

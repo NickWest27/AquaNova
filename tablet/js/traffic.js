@@ -289,9 +289,10 @@ sim.afterStep = sim.afterStep || []; sim.afterStep.push(step);
 export const PING_SPOOK_NM = 24, PING_HEARD_NM = 36, DIRECTED_GAIN = 3, FOCUS_IN = 1.6, FOCUS_OUT = 0.6;
 // A directed ping is heard only by ships inside its beam (a little further than an all-round ping). A full map sweep is loud too (owner, 2026-11-29).
 sim.on((type, data) => {
-  if ((type !== 'sonar-ping' && type !== 'map-sweep') || !traffic.ready) return;
-  const beam = type === 'sonar-ping' && data && data.beam != null ? data.beam : null, far = beam != null ? 1.25 : 1;
-  const s = sim.s, now = s.clock;
+  if ((type !== 'sonar-ping' && type !== 'map-sweep' && type !== 'aura-ping') || !traffic.ready) return;
+  const aura = type === 'aura-ping';   // a lost AURA's single ping (sim.js): a small source, heard half as far, from where the AURA is
+  const beam = type === 'sonar-ping' && data && data.beam != null ? data.beam : null, far = aura ? 0.5 : beam != null ? 1.25 : 1;
+  const s = aura ? { lat: data.lat, lon: data.lon } : sim.s, now = sim.s.clock;
   for (const v of traffic.cand.concat(traffic.scripted || [], traffic.escorts || [])) {
     if (v.stance !== 'hostile' || traffic.sunk.has(v.id)) continue;
     const p = v.dyn || posAt(v, now), d = dist(s, p), poacher = v.kind === 'poacher';
@@ -300,7 +301,7 @@ sim.on((type, data) => {
     if (!v.dyn) v.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg };
     const was = poacher ? v.spooked : v.drawn; if (poacher) v.spooked = true; else v.drawn = true;
     const a = traffic.active.find((x) => x.v === v);
-    if (!was && a && a.shown && v.ident) { const bb = String(Math.round(a.brg)).padStart(3, '0');
+    if (!was && a && a.shown && v.ident && !aura) { const bb = String(Math.round(a.brg)).padStart(3, '0');
       say('sensors', poacher ? `The ${v.label.toLowerCase()} bearing ${bb} heard our ping, Captain. She is running.` : `Captain, the ${v.label.toLowerCase()} bearing ${bb} heard our ping. She has turned toward us.`, poacher ? '' : 'mission', { notice: poacher ? 'POACHER RUNNING' : 'HOSTILE CLOSING' }); }
   }
 });

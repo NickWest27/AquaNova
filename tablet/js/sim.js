@@ -145,7 +145,7 @@ const hugHold = () => {
   return { t: Math.max(0, t), g };
 };
 /** Radius (nm) the ship charts in fine detail: 4 nm, from the mapping sensors (not the sonar: owner, 2026-11-27), 12 during a full sweep. */
-sim.fineNm = (s = sim.s) => (s.clock < (s.sweepUntil || 0) ? MAP_SWEEP_NM : MAP_NM);   // the mapping sonar: 4 nm quietly, 8 nm during a full map sweep (8 again, owner 2026-11-29)
+sim.fineNm = () => MAP_NM;   // the mapping sonar charts 4 nm round the ship. A full map sweep charts out to MAP_SWEEP_NM as its beam turns (sonar.js, seafloor.markWedge; owner, 2026-11-30)
 export const MAP_NM = 4, MAP_SWEEP_NM = 8, BEAM_HALF = 20, LISTEN_DPS = 10;
 // Sonar model (owner, 2026-11-29). Passive listens all round, or FOCUSED on a bearing (s.beam: hears further inside the beam, less outside),
 // or runs a LISTEN SWEEP (s.listen: a focused beam turning once round, each bearing heard twice as far once it has passed). Active pings all
@@ -177,7 +177,7 @@ export const AURA_CHART_NM = 3;
 /** Record what the ship and the AURAs can see as charted (the fog of war lifts for good). */
 function chartSurroundings() {
   const s = sim.s; if (!seafloor.ready) return;
-  if (s.sonar && (s.mapping !== false || s.clock < (s.sweepUntil || 0))) seafloor.mark('ship', s.lat, s.lon, sim.fineNm(s));   // the sea floor is mapped by the sonar family of sensors: off, nothing new is charted (owner, 2026-11-29)
+  if (s.sonar && s.mapping !== false) seafloor.mark('ship', s.lat, s.lon, sim.fineNm(s));   // the sea floor is mapped by the sonar family of sensors: off, nothing new is charted (owner, 2026-11-29)
   for (const w of s.auras) if (!w.dead) seafloor.mark('w' + w.n, w.lat, w.lon, AURA_CHART_NM + (auraPerk(w).chart || 0));
 }
 
@@ -187,7 +187,8 @@ sim.shipPassable = (lat, lon) => {
   const dock = sim.dockPoi(); return fl >= (dock && toward({ lat, lon }, dock).nm < HARBOR_NM ? 3 : KEEL + 2);
 };
 /** Turning points to steer through to reach p without crossing land or shoals: [] = straight line, null = no safe route. */
-sim.routeTo = (p) => (seafloor.ready ? planRoute(sim.s, p, sim.shipPassable) : []);
+const ROUTE_OPTS = { clear: (a, b) => !seafloor.crossesCoast(a, b, 0.3) };   // and no leg drawn across the coastline
+sim.routeTo = (p) => (seafloor.ready ? planRoute(sim.s, p, sim.shipPassable, ROUTE_OPTS) : []);
 // ---------- the Route ----------
 // s.fixes is the Route: an ordered list of fixes from the ship to the destination. A fix is a charted place or a waypoint (WP1, WP2, ...).
 // Plotting turns it into s.route, which is what the helm steers through: the fixes themselves, plus turn points (tp) added where the
@@ -202,7 +203,7 @@ sim.legsFor = (fixes, from = sim.s) => {
   if (!fixes.length) return { ok: false, why: 'empty' };
   const route = []; let snapped = false;
   for (const f of fixes) {
-    const r = seafloor.ready ? planRoute(from, f, sim.shipPassable) : [];
+    const r = seafloor.ready ? planRoute(from, f, sim.shipPassable, ROUTE_OPTS) : [];
     if (r === null) return { ok: false, why: 'blocked', fix: f };
     for (const q of r.slice(0, -1)) route.push({ lat: q.lat, lon: q.lon, tp: true });
     const end = r.length ? r[r.length - 1] : f; snapped = snapped || !!r.snapped;
@@ -318,9 +319,15 @@ sim.setAuraForm = (f) => { if (f !== 'loose' && f !== 'tight') return false; sim
 /** Manual helm: turn -1/0/1 (held), thr 0..1 (share of top speed). */
 sim.auraHelm = (n, { turn, thr } = {}) => { const w = sim.s.auras.find((q) => q.n === n); if (!w || w.mode !== 'manual') return false; if (turn != null) w.turn = turn; if (thr != null) w.thr = Math.max(0, Math.min(1, thr)); return true; };
 /** Control link: distance to the nearest of the ship and any relay AURA (not itself). */
-/** Control link to an AURA. `raw` = within range of the ship or a relay. An AURA that has surfaced after losing the link for AURA_LOST_MIN game minutes talks over the surface link, so `ok` holds until it is back in range. */
-export const AURA_LOST_MIN = 10;
-sim.auraLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.auras) if (r !== w && r.mode === 'relay' && !r.dead) nm = Math.min(nm, toward(r, at).nm); const raw = nm <= AURA_LINK_NM; return { nm, max: AURA_LINK_NM, raw, ok: raw || !!w.surfaced, surfaced: !!w.surfaced }; };
+/** Control link to an AURA (owner, 2026-11-30: the lost-link protocol; quiet ways first, noisy ones only as a fallback).
+ *  raw: within AURA_LINK_NM of the ship or a relay, the normal control link.
+ *  lpi: out of the control link but within AURA_LPI_NM of the ship: the quiet acoustic LPI link carries orders and reports (slowly). Manual control needs the raw link.
+ *  surface: the AURA has surfaced to call in, and the ship can hear the surface (at periscope depth, or a relay is up).
+ *  ok: any of the three. See stepAuras for the protocol and docs/MANUAL.md, AURAs, "Lost link". */
+export const AURA_LOST_MIN = 10, AURA_LPI_NM = 25, AURA_PING_NM = 40;
+const shipHearsSurface = () => sim.s.depth <= PERISCOPE_M || (sim.relayUp ? sim.relayUp() : false);
+sim.auraLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.auras) if (r !== w && r.mode === 'relay' && !r.dead) nm = Math.min(nm, toward(r, at).nm); const raw = nm <= AURA_LINK_NM, lpi = !raw && toward(s, at).nm <= AURA_LPI_NM, surf = !raw && !lpi && !!w.surfaced && shipHearsSurface();
+  return { nm, max: AURA_LINK_NM, raw, lpi, ok: raw || lpi || surf, surfaced: !!w.surfaced, via: raw ? 'link' : lpi ? 'lpi' : surf ? 'surface' : null }; };
 /** A relay AURA following within link range lets the ship use its antennas as if it were at the surface (comms) and gives a GPS fix. */
 sim.relayUp = () => { const s = sim.s, t = s.shuttle; return s.depth <= 2000 && (s.auras.some((w) => w.mode === 'relay' && !w.dead && toward(s, w).nm <= AURA_LINK_NM) || !!(t && t.state === 'out' && t.mode === 'relay' && !t.dead && (t.depth || 0) < 3 && toward(s, t).nm <= AURA_LINK_NM)); };   // a relay AURA, or the Tern up at the surface as a relay
 sim.hasGps = () => sim.s.depth <= 15 || sim.relayUp();
@@ -379,6 +386,14 @@ function nearestWater(lat, lon) {
   }
   return null;
 }
+/** Where the ship should be by now, as a lost AURA works it out: her position, course and speed when the link was lost, run forward
+ *  (at most two hours: after that she has surely changed something). */
+function shipPredicted(w) {
+  const f = w.lostFrom; if (!f) return sim.s;
+  const nm = (f.kt * Math.min(7200, sim.s.clock - f.at)) / 3600, a = (f.heading * Math.PI) / 180;
+  const p = { lat: f.lat + (Math.cos(a) * nm) / NM_PER_DEG_LAT, lon: f.lon + (Math.sin(a) * nm) / (NM_PER_DEG_LAT * Math.cos((f.lat * Math.PI) / 180)) };
+  return seafloor.ready && !auraPassable(p.lat, p.lon) ? (nearestWater(p.lat, p.lon) || { lat: f.lat, lon: f.lon }) : p;
+}
 function stepAuras(dt) {
   const s = sim.s; if (!s.auras.length) return;
   const esc = s.auras.filter((w) => w.mode === 'escort').sort((a, b) => (auraPerk(b).lead ? 1 : 0) - (auraPerk(a).lead ? 1 : 0));
@@ -396,13 +411,29 @@ function stepAuras(dt) {
       if (w.bat <= 0) { w.dead = true; w.mode = 'recall'; w.route = null; sim.emit('aura-dead', w); return true; }
       if (w.bat <= AURA_LOW_PCT && w.mode !== 'recall') { w.mode = 'recall'; w.target = null; w.route = null; w.thr = 0; w.low = true; sim.emit('aura-low', w); }   // low: the bay sends it out again once it is charged
     }
-    { // control link: 10 game minutes out of range and the AURA surfaces to get comms back; back in range, it dives again
+    { // control link and the lost-link protocol (owner, 2026-11-30). Quiet ways first; noisy ones only when the quiet ones fail.
+      // 1. LPI: out of the control link, it calls on the quiet acoustic link. Within AURA_LPI_NM of the ship that works: it keeps to its order.
+      // 2. Silent return: no LPI answer, it leaves its order and runs quietly toward where the ship should be by now (her position, course
+      //    and speed when the link was lost, run forward). It picks the order up again when the link comes back.
+      // 3. Surface: still nothing after AURA_LOST_MIN, it comes up and calls on the surface link. The ship hears it at periscope depth or
+      //    with a relay up. Anyone on the surface may see it.
+      // 4. One ping: still nothing after twice AURA_LOST_MIN, it dives and sends a single active ping, once every AURA_LOST_MIN. The ship's
+      //    sonar hears it within AURA_PING_NM and gets its bearing; so may anyone else (traffic.js). It keeps heading for the ship.
       const lk = sim.auraLink(w);
-      if (lk.raw) { w.lostAt = null; if (w.surfaced) { w.surfaced = false; sim.emit('aura-link-back', w); } }
-      else if (w.lostAt == null) { w.lostAt = s.clock; sim.emit('aura-link-lost', w); }
-      else if (!w.surfaced && s.clock - w.lostAt >= AURA_LOST_MIN * 60) { w.surfaced = true; sim.emit('aura-surfaced', w); }
+      if (lk.raw) { w.lostAt = null; w.lostFrom = null; if (w.lost || w.surfaced) { w.lost = null; w.surfaced = false; w.route = null; sim.emit('aura-link-back', w); } }
+      else {
+        if (w.lostAt == null) { w.lostAt = s.clock; w.lostFrom = { lat: s.lat, lon: s.lon, heading: s.heading, kt: s.speed, at: s.clock }; sim.emit('aura-link-lost', w); }
+        const mins = (s.clock - w.lostAt) / 60, was = w.lost;
+        if (lk.lpi) { w.lost = 'lpi'; w.surfaced = false; }
+        else if (lk.via === 'surface') w.lost = 'surface';
+        else if (mins >= 2 * AURA_LOST_MIN) { w.lost = 'ping'; w.surfaced = false; if (w.pingAt == null || s.clock - w.pingAt >= AURA_LOST_MIN * 60) { w.pingAt = s.clock; sim.emit('aura-ping', w); } }
+        else if (mins >= AURA_LOST_MIN) { w.lost = 'surface'; w.surfaced = true; }
+        else w.lost = 'return';
+        if (was !== w.lost) { w.route = null; sim.emit('aura-lost-step', w); }
+      }
     }
-    if (w.mode === 'manual') {
+    const homing = w.lost && w.lost !== 'lpi' && !sim.auraLink(w).ok;   // the protocol is running: head for the ship's predicted position
+    if (w.mode === 'manual' && !homing) {
       w.super = !!w.cruise; const kt = (w.cruise ? AURA_SUPER_KT * kf : (perk.kt || AURA_KT)) * (w.thr || 0), nm = (kt * dt * TIMESCALE) / 3600;
       w.heading = (((w.heading == null ? s.heading : w.heading) + (w.turn || 0) * AURA_TURN_DPS * dt * pace()) % 360 + 360) % 360;
       if (nm > 0 && seafloor.ready) {
@@ -411,7 +442,7 @@ function stepAuras(dt) {
         let clear = true, nl; const pieces = Math.max(1, Math.ceil(nm / 0.02));
         for (let k = 1; clear && k <= pieces; k++) clear = auraPassable(w.lat + ((lat - w.lat) * k) / pieces, w.lon + ((lon - w.lon) * k) / pieces);
         if (!clear) { w.thr = 0; w.blockedNow = true; }
-        else if (!(nl = sim.auraLink(w, { lat, lon })).ok && nl.nm > sim.auraLink(w).nm) { w.thr = 0; w.limited = true; }
+        else if (!(nl = sim.auraLink(w, { lat, lon })).raw && nl.nm > sim.auraLink(w).nm) { w.thr = 0; w.limited = true; }   // manual control needs the control link itself
         else { w.lat = lat; w.lon = lon; w.moving = true; w.blockedNow = false; }
       }
       return true;
@@ -422,6 +453,7 @@ function stepAuras(dt) {
     else if (w.mode === 'trail') { goal = trailPoint(w); if (!goal) { w.mode = 'escort'; w.trail = null; w.route = null; sim.emit('aura-trail-lost', w); return true; } }
     else if (w.mode === 'task') { goal = s.pois.find((p) => p.id === w.target); if (!goal) { w.mode = 'escort'; return true; } }
     else goal = s;
+    if (homing) goal = shipPredicted(w);
     w.super = !!s.cruise || toward(w, goal).nm > AURA_FAR_NM;      // far to go, or the ship is in super cruise: super cruise too
     w.kt = perk.kt || AURA_KT;
     if (w.super) step = (AURA_SUPER_KT * kf * dt * TIMESCALE) / 3600;
@@ -441,13 +473,14 @@ function stepAuras(dt) {
     while (w.route.length > 1 && toward(w, w.route[0]).nm < 0.12) w.route.shift();
     const end = w.route.length ? w.route[w.route.length - 1] : goal, t = toward(w, goal), te = toward(w, end);
     const onSite = w.routeSnapped ? te.nm < 0.12 : t.nm < 0.12;
-    if (w.mode === 'recall' && (t.nm < 0.15 || (w.routeSnapped && te.nm < 0.15))) { w.arrived = true; w.moving = false; return true; }
-    if (w.mode === 'task' && onSite) {          // on site: investigate, then file the scan and rejoin
+    if (homing) { /* on the way to the ship's predicted position: no order runs */ }
+    else if (w.mode === 'recall' && (t.nm < 0.15 || (w.routeSnapped && te.nm < 0.15))) { w.arrived = true; w.moving = false; return true; }
+    else if (w.mode === 'task' && onSite) {          // on site: investigate, then file the scan and rejoin
       w.busy += dt * TIMESCALE;
       if (w.busy >= (perk.investigate || AURA_INVESTIGATE_S)) { const p = s.pois.find((q) => q.id === w.target); w.mode = 'escort'; w.target = null; w.route = null; sim.emit('aura-found', { aura: w, poi: p }); }
       return true;
     }
-    if (w.mode === 'search') {                  // expanding square: next corner when this one is reached (or after 30 game minutes)
+    if (w.mode === 'search' && !homing) {                  // expanding square: next corner when this one is reached (or after 30 game minutes)
       w.pat.t += dt * TIMESCALE;
       if (onSite || w.pat.t > 1800) { w.pat.k++; w.pat.t = 0; w.route = null; if (w.pat.k > patternPoints(w.pat).length) { w.mode = 'escort'; w.pat = null; sim.emit('aura-search-done', w); } return true; }
     }

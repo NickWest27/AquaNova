@@ -43,8 +43,11 @@ def main():
             page.mouse.click(*pts["edge"]); page.wait_for_timeout(700)
             check(f"a tap at the edge of the figure (pose {pose}, mirrored {flip}) opens the line", page.is_visible("#comm-pop"))
             if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
+            page.evaluate("document.querySelectorAll('.hs').forEach(h=>h.style.pointerEvents='none')")   # only the sprite is tested here: a door behind it may answer in Washington's voice
             page.mouse.click(*pts["corner"]); page.wait_for_timeout(500)
-            check(f"a tap on the empty corner of the picture does not open his line (it goes to what is behind; pose {pose})", not page.is_visible("#comm-pop") or "WASHINGTON" not in page.inner_text("#comm-pop").upper())
+            check(f"a tap on the empty corner of the picture does not open his line (it goes to what is behind; pose {pose})", not page.is_visible("#comm-pop"))
+            page.evaluate("document.querySelectorAll('.hs').forEach(h=>h.style.pointerEvents='')")
+            if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
             if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
             page.evaluate("document.querySelector('#station .st-head .btn') && document.querySelector('#station .st-head .btn').click()"); page.wait_for_timeout(300)
             page.evaluate("window.__aq.scene('launchbay')"); page.wait_for_timeout(300)

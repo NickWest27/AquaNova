@@ -325,7 +325,7 @@ A new game starts with the **sonar off** at the pier. Once you are under way Ale
 ### The mapping sonar
 A quiet, high-frequency mode that maps the sea floor. While the sonar is on and mapping is on, the ship charts **4 nm** round her as she goes (a dashed ring on the chart). Nobody hears it. Switch it off to save a little power, or to chart nothing.
 
-**Full map sweep:** the mapping sonar at full power, once round (about 40 seconds). It charts **8 nm** round the ship and **draws a lot of power**, and **it is loud**: like an active ping, poachers near you run and hostiles come to look. It needs the sonar on.
+**Full map sweep:** the mapping sonar at full power, once round (about 40 seconds). It charts out to **8 nm** round the ship, wedge by wedge behind the turning beam, and **draws a lot of power**, and **it is loud**: like an active ping, poachers near you run and hostiles come to look. It needs the sonar on.
 
 [Diagram: Passive all round, passive focused beam, active ping and directed ping.]
 
@@ -348,21 +348,21 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 - **Hail** her on VHF.
 
 ### Buttons on the sonar page
-**Centre pad:**
-- **Mode** (shows Off, Passive or Active): opens **Off / Passive / Active / Back**. Active shows in amber: everyone can hear you.
-- **Beam:** *Beam: all* listens or pings all round. Tap it to focus a 40° beam (on the picked contact, or dead ahead); it then shows the bearing (*Beam 060*). **Tap any bearing on the sonar scope to aim it there.** Tap the button again to go back to all round. The beam shows on the scope as a wedge.
-- **Listen:** run a listen sweep (passive only).
-- **Map:** opens **Mapping on/off / Map sweep / Scan site / Survey site / Back**.
+**Centre pad:** each button shows the name of its setting in small letters above what it is set to now (MODE *Passive*, BEAM *All*, LISTEN *Off*, MAPPING *On*, SOURCE *Ship*).
+- **Mode** (Off, Passive or Active): opens **Off / Passive / Active / Back**. Active shows in amber: everyone can hear you.
+- **Beam:** *All* listens or pings all round. Tap it to focus a 40° beam (on the picked contact, or dead ahead); it then shows the bearing (*060°*). **Tap any bearing on the sonar scope to aim it there.** Tap the button again to go back to all round. The beam shows on the scope as a wedge.
+- **Listen:** run a listen sweep (passive only). It shows *Sweeping* while the beam turns.
+- **Mapping** (On, Off or Sweeping): opens **Mapping on/off / Map sweep / Scan site / Survey site / Back**.
   - **Scan site** (at a site you have not scanned): file a scan.
   - **Survey site** (at a site): hold station within 0.5 nm at 2 kt or less for **30 minutes**. The sea floor is charted in detail for 3 nm round it and a survey finding is filed.
-- **Source:** listen with the ship or an AURA.
+- **Source** (Ship or the AURA's name): listen with the ship or an AURA.
 
 **Right pad** (a contact picked): **Scan** identifies; **Probe** sends an AURA to look; **Clear** deselects.
 
 **Or tell Alex:** Go passive, Go active, Sonar off, Focus the sonar on … (the picked contact, dead ahead, or a compass point), Listen all round, Run a listen sweep, Mapping sonar on or off, Give me a full map sweep.
 
 ### Track numbers and the track log
-Every new contact gets a **track number**: S1, S2, S3 and so on (S for Sierra, a sonar contact). Numbers are never used twice. The status console says **NEW CONTACT S7** with its bearing below, and **S7 FADED** when it drops below hearing. If a contact comes back while you still know (or can match) who she is, she keeps her number (**S7 REGAINED**); a stranger gets a new one. Alex uses the numbers in his reports.
+Every new contact gets a **track number**: S1, S2, S3 and so on (S for Sierra, a sonar contact). When a contact is dropped from the screen its number comes free, and the next new contact takes the lowest free number. That keeps the numbers short. The status console says **NEW CONTACT S7** with its bearing below, and **S7 FADED** when it drops below hearing. If a contact comes back while you still know (or can match) who she is, she keeps her number (**S7 REGAINED**); a stranger gets a new one. Alex uses the numbers in his reports.
 
 **TRACK LOG** (the button beside the contact count on the sonar page) lists the last 40 tracks, newest first: number, name, when first and last heard, the last bearing, whether you have a range (fixed, or *TMA* with its quality) or only a bearing, and its recent bearings. Watching how a bearing changes tells you which way a contact is moving.
 
@@ -395,19 +395,28 @@ Four small autonomous sensor craft: **Scout** (charts a little further), **Lante
 | Speed | 16 kt (Sprat 19); 120 kt super speed when far from where they must go |
 | Battery | 6 h to start (12 h, then 24 h with research). Recalled by itself at 15%. At 0% it is adrift until picked up |
 | Charge | In its tube: full in 2 hours. Needs 20% to launch |
-| Link | **10 nm** from the ship or a relay AURA |
+| Link | **10 nm** from the ship or a relay AURA; LPI to 25 nm (orders only) |
 
 ### Launching and recovering
 Each AURA launches from its own tube in **one minute**, below **8 kt** ("Scout away, good telemetry!"; each AURA goes by its name: Scout, Lantern, Drifter and Sprat unless you rename them). A recovered AURA goes to Chief Doyle for a look over. A recalled AURA comes home, waits alongside, and is taken aboard when the ship is slow enough.
 
 ### Orders (AURA page, or tell Alex)
-**Deploy, Recall all, Hold formation, Search pattern, Pattern… (planner), Set up a relay**, formation **Loose/Tight**, depth **Auto/Shallow/Deep**. For one AURA: Hold formation, Manual control, Search pattern, Relay, Investigate (the selected contact), Recall.
+With **ALL AURAS** shown: **Deploy all** (every AURA in the rack goes out, one a minute), **Recall all, Rejoin formation, Search…, Set up a relay, Auto-intercept**, screen **Wide/Narrow**, depth **Auto/Shallow/Deep**. Tap one AURA to give orders to it alone: in the rack it offers **Launch** (that one only); out, it offers Rejoin formation, Manual control, Search…, Relay, Investigate (the selected contact), Recall. While an AURA works a contact or a site, its status line says **Investigating** and the name.
 
 ### The screen
 AURAs ride round the ship as a listening screen. With auto-intercept on, a free AURA closes on an unidentified ship within 6 nm to identify her, then comes back.
 
-### Out of link range
-An AURA keeps its order. After 10 minutes without contact it surfaces and calls in over the surface link; it dives again when back in range.
+### Out of link range: the lost-link protocol
+The control link reaches **10 nm**. Beyond that an AURA works through four steps to find you again. The quiet ways come first, because a hunting AURA should not tell the whole ocean where it is. The noisy ways are the fallback.
+
+1. **LPI (quiet).** It calls on the LPI acoustic link, the same quiet underwater phone the ship uses. Within **25 nm** of the ship that works: it keeps to its order and takes new ones, but there is **no manual control** (LPI is too slow for the sticks). The status shows *LPI link*.
+2. **Silent return (quiet).** No answer on LPI: it leaves its order and runs quietly toward **where the ship should be by now**. It works that out from your position, course and speed when the link was lost. If you have turned since, it will look in the wrong place, so do not wander far.
+3. **Surface (noisy).** Still nothing after **10 minutes**: it comes up and calls on the surface link. You hear it only at **periscope depth** or with a **relay** up. While you hear it, it takes orders. Anyone on the surface may see it.
+4. **One ping (noisy).** Still nothing after **20 minutes**: it dives and sends a **single active ping**, once every 10 minutes, and keeps heading for you. With the sonar on, Alex hears it within **40 nm** and gives you its bearing and range. Hostiles and poachers close to the AURA may hear it too.
+
+As soon as it is back inside the control link, the protocol ends and it **picks up its order again**. Alex reports each step.
+
+[Diagram: the four steps of the lost-link protocol, from quiet to noisy, with the 10, 25 and 40 nm rings]
 
 ### Relay
 A relay AURA rides at the surface near the ship and **gives the ship its surface link and a GPS fix**, at any depth, **as long as it is within 10 nm**.
@@ -623,8 +632,9 @@ The game runs in **real time** by default. **PED → Settings → Time compressi
 
 ### Sleep (your quarters)
 Both kinds of sleep work the same way: **the XO has the con**, the crew run the ship under their standing orders, and you wake to the XO's **briefing** of the passage, in time order.
-- **Jump ahead:** *Until arrival* (when a course is set), *Until 06:00*, or 2, 4 or 8 hours. One tap: the time passes at once.
-- **Sleep for real:** tap how long the crew keep going (4, 8, 12 or 24 hours), then **close the app**. When you open the app again the game catches the ship up to now (and sends the iPhone PED the new position), then asks **Still asleep, Captain**: where you are, your ETA, and **Take the con** (the XO's briefing) or **Keep sleeping** (close the app again).
+At the top, pick **Time warp** or **Sleep**. Then tap a length under **How long**; that starts it.
+- **Time warp:** *Until arrival* (when a course is set), or 1, 2, 4, 8 or 12 hours. The time passes at once.
+- **Sleep:** tap how long the crew keep going (4, 8, 12 or 24 hours), then **close the app**. When you open the app again the game catches the ship up to now (and sends the iPhone PED the new position), then asks **Still asleep, Captain**: where you are, your ETA, and **Take the con** (the XO's briefing) or **Keep sleeping** (close the app again).
 
 **The standing orders:** keep your course and speed; stop on arrival, short of the Area of Operations limit, before shallow water, or when a craft is lost; bring her up and hold if air, scrubbers or battery run low, or hold if the hull is weak; stand down at your limit. **If you arrive while asleep, the science team send Remora down at the site after an hour, if they can**, and an away team may take the Tern for supplies if a port is near.
 
@@ -650,7 +660,7 @@ Your personal tablet (the PED button in the top corner, next to the communicator
 - **Contacts:** the crew you have met, with their bios.
 - **Findings:** survey and science results.
 - **Journal:** your notes, and arrival notes.
-- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, text size, display pictures (smooth or retro), sync with the iPhone PED, game version, bug notes.
+- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, text size, display pictures (smooth or retro), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version, bug notes.
 
 ---
 
@@ -688,7 +698,7 @@ The **sound board** (PED → Settings → Sound) plays every sound and lets you 
 | Passive sonar half-chance range | about 12 nm |
 | Active sonar | ping every 20 s; ripple 1.5 nm/s; 2x hearing |
 | Active ping reaction | poachers run inside 24 nm; hostiles close inside 36 nm |
-| Mapping | 4 nm with the sonar and mapping on; 8 nm during a full map sweep (loud) |
+| Mapping | 4 nm with the sonar and mapping on; a full map sweep (loud) charts out to 8 nm as its beam turns |
 | LPI range | 25 nm; 120 nm at 600 to 1200 m |
 | Remora tether / storage | 1 nm (1.5) / 3 samples |
 | Tern safe depth | 800 m |

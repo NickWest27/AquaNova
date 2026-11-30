@@ -79,7 +79,7 @@ The traffic is rebuilt from the world seed on each load. `world.known` holds, fo
 
 ## 6. Track designations (owner, 2026-11-29)
 Real crews give each new contact a designation by sensor: **Sierra** for sonar (S1, S2, ...), Victor for visual, and Master once sensors agree; numbers are not reused on a patrol, and each track keeps its history (bearings over time, classification, a solution). The game does the Sierra part (`sonar.js`: `assignTrack`, `noteTrack`, `desigOf`, `trackLog`; saved in `progress.tracks`):
-- Every new sonar contact gets the next number, never reused.
+- Every new sonar contact gets the lowest number no contact on the screen holds. A number comes free when its contact is dropped (owner, 2026-11-30).
 - A contact regained while its identity holds (identified, or a probable match from section 3) keeps its number ("S7 REGAINED"); a stranger gets a new one.
 - Notices: "NEW CONTACT S7" / "S7 FADED" / "S7 REGAINED", the bearing on a second line (bridge only). The contact list, the info box and Alex's reports show the number.
 - The **track log** (TRACK LOG on the SNR page) keeps the last 40 tracks: first and last heard, last bearing, range fixed or bearing only, and a bearing a minute (last 12).

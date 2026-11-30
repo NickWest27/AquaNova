@@ -43,9 +43,9 @@ with sync_playwright() as p:
     # the loud map sweep
     js("sim.setSonarMode('passive'); sim.setBeam(null); return 1")
     js(SHIP % ("0", "20", "poacher", "hostile"))
-    r = js("T.traffic.cand[0].spooked=false; S.setSource('ship'); S.startSweep(); return {sp: !!T.traffic.cand[0].spooked, nm: sim.fineNm()}")
+    r = js("T.traffic.cand[0].spooked=false; sf.clearChart(); S.setSource('ship'); S.startSweep(); const c0=sf.chartedCount(); for(let i=0;i<9;i++) sim.step(1); const c1=sf.chartedCount(); for(let i=0;i<60;i++) sim.step(1); return {sp: !!T.traffic.cand[0].spooked, c0, c1, c2: sf.chartedCount(), sweep: !!S.snr().sweep}")
     check("a full map sweep is loud: a poacher 20 nm off runs", r["sp"] is True, r)
-    check("and charts 8 nm", r["nm"] == 8, r)
+    check("it charts gradually as the beam turns (a quarter turn charts much less than the whole)", r["c0"] < r["c1"] < r["c2"] * 0.5 and not r["sweep"], r)
     js("S.stopSweep(); return 1")
     # mapping on/off
     r = js("sim.setMapping(false); const a=sf.chartedCount(); sim.s.lat+=0.2; sim.step(0.1); const b2=sf.chartedCount(); sim.setMapping(true); sim.s.lat+=0.2; sim.step(0.1); return [a,b2,sf.chartedCount()]")
@@ -63,8 +63,8 @@ with sync_playwright() as p:
     d1 = r["d"]
     r = js("T.traffic.cand=[]; for(let i=0;i<130;i++) sim.step(1); return window.__notes")
     check("when it fades, the notice names the track", any(n.startswith(f"{d1} FADED") for n in r), r[-3:])
-    r = js((SHIP % ("6", "0", "cargo", "neutral")).replace("return 1", "return S.contactsFor('ship').find(c=>c.id==='ship:t:9').desig"))
-    check("a stranger coming back gets a new number (never reused)", r and r != d1, f"{d1} -> {r}")
+    r = js((SHIP % ("6", "0", "cargo", "neutral")).replace("return 1", "const L=S.contactsFor('ship'), held=new Set(L.filter(c=>c.id!=='ship:t:9').map(c=>c.desig)); let n=1; while(held.has('S'+n)) n++; return {d: L.find(c=>c.id==='ship:t:9').desig, want: 'S'+n}"))
+    check("a new contact takes the lowest free number (numbers are reused once dropped)", r["d"] == r["want"], r)
     # Target Motion Analysis: a bearing-only contact gains a range from the ship's movement across the bearing
     js("T.traffic.cand=[]; for(let i=0;i<130;i++) sim.step(1); sim.setBeam(null); return 1")
     js(SHIP % ("8", "0", "cargo", "neutral"))
@@ -79,8 +79,8 @@ with sync_playwright() as p:
     # the controls
     tap = lambda t: pg.locator(f'.bbtn:visible:text-is("{t}")').first.dispatch_event("click")
     tap("SNR"); pg.wait_for_timeout(300)
-    check("centre pad: Mode, Beam, Listen, Map, Source", all(pg.locator(f'.bbtn:visible:text-is("{t}")').count() for t in ["Passive", "Beam: all", "Listen", "Map", "Source"]))
-    tap("Beam: all"); pg.wait_for_timeout(200)
+    check("centre pad: Mode, Beam, Listen, Map, Source", all(pg.locator(f'.bbtn:visible:text-is("{t}")').count() for t in ["Passive", "All", "Off", "On", "Ship"]))
+    tap("All"); pg.wait_for_timeout(200)
     check("Beam focuses (on the heading)", js("return sim.s.beam") == 0)
     box = pg.locator(".bd-snr:visible canvas").first.bounding_box()   # tap the scope due east of the centre (track up, heading 000)
     pg.mouse.click(box["x"] + box["width"] / 2 + box["height"] * 0.3, box["y"] + box["height"] / 2); pg.wait_for_timeout(300)

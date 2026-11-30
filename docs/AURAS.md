@@ -10,7 +10,7 @@ Sensors → **AURAs** tab (`stations/aura.js`). Three areas:
 - **Left half: navigation chart** (`nd.js` options `trackUp`, `bigAura`, `focus`, `onAura`). **Aqua Nova track up**: the ship points up and the contours turn with her heading. AURAs show as diamonds with their two-letter code; the selected one has a ring. Zoom − and + (1 to 16 nm). Tapping a diamond selects that AURA.
 - **Right half: tiles.** Nothing selected: one tile per slot (four), each with the diamond, `AURA #n: NAME`, position, order, battery % and time left, link state. A racked AURA shows its charge in the bay and time to full. **Tap a tile to select.**
 - **Selected:** the chart **centres on that AURA** (Aqua Nova still track up, shown where she is) and the right side becomes **one big tile**: perk text, the AURA's synthetic view with the two readouts, then position, bearing and range from Aqua Nova, order, depth, speed, heading, link, battery, when it recalls itself, cell life, and a note (out of range, relay, task). **Tap the big tile again to deselect.**
-- **Bottom: commands.** Nothing selected = **ALL AURAS**: Deploy AURA, Recall all, Hold formation, Search pattern, **Pattern…**, Set up a relay, formation Loose/Tight, depth Auto/Shallow/Deep. One selected = **that AURA**: Hold formation, Manual control (adds Turn left, Turn right, Slower, Faster, Stop, Super cruise), Search pattern, **Pattern…**, Relay, **Investigate <selected contact>** (`sim.taskAura(poi, n)`), Recall. A racked slot shows Launch. Orders need the research "AURA formations and orders" when gates are on (Recall and Launch always work).
+- **Bottom: commands.** Nothing selected = **ALL AURAS**: Deploy all (launches every racked AURA, one a minute), Recall all, Hold formation, Search pattern, **Pattern…**, Set up a relay, formation Loose/Tight, depth Auto/Shallow/Deep. One selected = **that AURA**: Hold formation, Manual control (adds Turn left, Turn right, Slower, Faster, Stop, Super cruise), Search pattern, **Pattern…**, Relay, **Investigate <selected contact>** (`sim.taskAura(poi, n)`), Recall. A racked slot shows Launch. Orders need the research "AURA formations and orders" when gates are on (Recall and Launch always work).
 - Not built here: dragging the chart, tapping contacts on this chart.
 
 ## Speed and battery (owner, 2026-11-19)
@@ -22,8 +22,12 @@ Sensors → **AURAs** tab (`stations/aura.js`). Three areas:
 
 ## Control link, losing it, surfacing (owner, 2026-11-19)
 - The link reaches **10 nm** from the ship or a relay AURA (`AURA_LINK_NM`). `sim.auraLink(w)` returns `{ nm, max, raw, ok, surfaced }` (`raw` = in range).
-- **Out of range:** the AURA keeps its order. Recall, search, task and hold orders never need the link. Only manual steering is refused when it would go farther out. The tile reads `Out of link range (12.4 of 10 nm). Surfaces in N min`.
-- **Loss timer:** when the link drops the AURA starts a timer (`w.lostAt`, game clock) and ARIA's sensors officer says so. After **10 game minutes** (`AURA_LOST_MIN`) without contact it **surfaces** (`w.surfaced`; depth 1 m via `auraDepthFor`), talks over the surface link (`ok` is true, so manual control works), and says it is calling in. When it is back in range it dives to its layer again and reports. Events: `aura-link-lost`, `aura-surfaced`, `aura-link-back`. Not saved: the timer and surfaced flag reset on a reload.
+- **Lost-link protocol (owner, 2026-11-30; replaces the 2026-11-19 surfacing rule).** Quiet ways first, noisy as fallback. `sim.auraLink(w)` now returns `{ nm, max, raw, lpi, ok, surfaced, via }` with `via` = 'link' | 'lpi' | 'surface' | null; `w.lost` holds the step.
+  1. `lpi`: beyond 10 nm but within `AURA_LPI_NM` (25) of the ship: link ok, keeps its order; manual control needs `raw`.
+  2. `return`: no LPI: leaves its order (`homing` in `stepAuras`) and runs toward `shipPredicted(w)` (the ship's position, course and speed at `w.lostFrom`, run forward, at most 2 h).
+  3. `surface`: after `AURA_LOST_MIN` (10) minutes: `w.surfaced`, depth 1 m. Link ok (`via: 'surface'`) only while the ship is at periscope depth or a relay is up; then it keeps its order.
+  4. `ping`: after 20 minutes: dives, emits `aura-ping` once every 10 minutes. app.js: Alex gives bearing and range if the sonar is on and within `AURA_PING_NM` (40). traffic.js treats it as a ping from the AURA's position at half range.
+  - Back inside the raw link: `w.lost` clears, `aura-link-back`, the order resumes. Events: `aura-link-lost`, `aura-lost-step`, `aura-ping`, `aura-link-back`. Test: `tools/aura_lost_test.py`.
 - A **relay** extends the range only if it is near the far AURA. A relay follows the ship, so today it adds almost nothing.
 
 ## Craft view readouts and contact selection (owner, 2026-11-19)

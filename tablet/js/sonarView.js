@@ -190,7 +190,7 @@ export function createSnrView({ bbtn }) {
 
   // ---- controls (owner, 2026-11-29). Centre pad: Mode, Beam, Listen, Map, Source. Mode and Map open a row of their own.
   // Right pad: for the picked contact, Scan, Probe and Clear. A focused beam is aimed by tapping its bearing on the scope (owner, 2026-11-29). ----
-  const MODES = { off: 'Sonar off', passive: 'Passive', active: 'Active' };
+  const MODES = { off: 'Off', passive: 'Passive', active: 'Active' };
   const modeB = bbtn('Passive', () => { row = row === 'mode' ? null : 'mode'; side(); });
   const offB = bbtn('Off', () => setMode('off')), pasB = bbtn('Passive', () => setMode('passive')), actB = bbtn('Active', () => setMode('active'));
   const setMode = (m) => { const was = sonarMode(); sim.setSonarMode(m); row = null; if (m !== was) tell('sensors', m === 'active' ? (sim.s.beam == null ? 'Going active, Captain. We will hear a long way, and everyone out there will hear us.' : `Directed ping down ${pad3(sim.s.beam)}, Captain. Only that sector hears us.`) : m === 'passive' ? 'Passive, Captain. Listening only.' : 'Sonar off, Captain.'); side(); };
@@ -209,6 +209,8 @@ export function createSnrView({ bbtn }) {
   const scanB = bbtn('Scan', () => { startScan(); side(); });
   const clearB = bbtn('Clear', () => { const st = snr(); if (st.sel) select(st.sel); side(); });
   const invB = bbtn('Probe', () => { toggleInvestigate(); side(); sim.touch(); });
+  // each centre button names its setting above its value, as on the AURA page (owner, 2026-11-30): MODE Passive, BEAM All round, ...
+  for (const [b, k] of [[modeB, 'MODE'], [beamB, 'BEAM'], [listenB, 'LISTEN'], [mapB, 'MAPPING'], [srcB, 'SOURCE']]) { b.dataset.k = k; b.classList.add('kv'); }
   const r1 = el('div', { class: 'rowN' }, modeB, beamB, listenB, mapB, srcB);
   const rMode = el('div', { class: 'rowN' }, offB, pasB, actB, backB());
   const rMap = el('div', { class: 'rowN' }, mapOnB, sweepB, siteB, survB, backB());
@@ -218,14 +220,14 @@ export function createSnrView({ bbtn }) {
   function side() {
     const st = snr(), sel = selected(), srcs = sources(), s = sim.s, m = sonarMode(), focused = s.sonar && s.beam != null;
     set(rangeTxt, view.range + ' NM');
-    modeB.textContent = MODES[m] || 'Sonar'; modeB.classList.toggle('on', row === 'mode'); modeB.classList.toggle('warn', m === 'active');
+    modeB.textContent = MODES[m] || 'Off'; modeB.classList.toggle('on', row === 'mode'); modeB.classList.toggle('warn', m === 'active');
     for (const [b, k] of [[offB, 'off'], [pasB, 'passive'], [actB, 'active']]) b.classList.toggle('on', m === k);
-    beamB.disabled = !s.sonar; beamB.textContent = s.beam == null ? 'Beam: all' : `Beam ${pad3(s.beam)}`; beamB.classList.toggle('on', focused);
-    listenB.disabled = !s.sonar || s.sonarActive; listenB.classList.toggle('on', !!s.listen); listenB.textContent = s.listen ? 'Listening' : 'Listen';
-    mapB.classList.toggle('on', row === 'map' || !!st.sweep);
+    beamB.disabled = !s.sonar; beamB.textContent = s.beam == null ? 'All' : `${pad3(s.beam)}°`; beamB.classList.toggle('on', focused);
+    listenB.disabled = !s.sonar || s.sonarActive; listenB.classList.toggle('on', !!s.listen); listenB.textContent = s.listen ? 'Sweeping' : 'Off';
+    mapB.classList.toggle('on', row === 'map' || !!st.sweep); mapB.textContent = st.sweep ? 'Sweeping' : s.mapping === false || !s.sonar ? 'Off' : 'On';
     mapOnB.textContent = s.mapping === false ? 'Mapping off' : 'Mapping on'; mapOnB.classList.toggle('on', s.mapping !== false && s.sonar); mapOnB.disabled = !s.sonar;
     sweepB.classList.toggle('on', !!st.sweep); sweepB.textContent = st.sweep ? 'Stop sweep' : 'Map sweep'; sweepB.disabled = (!source().ok || (source().id === 'ship' && !s.sonar)) && !st.sweep;
-    srcB.classList.toggle('on', row === 'src');
+    srcB.classList.toggle('on', row === 'src'); srcB.textContent = st.src && st.src !== 'ship' ? ((srcs.find((x) => x.id === st.src) || {}).name || 'Ship') : 'Ship';
     r1.hidden = !!row; rMode.hidden = row !== 'mode'; rMap.hidden = row !== 'map'; srcList.hidden = row !== 'src';
     siteB.hidden = !atSite();
     const sv = surveying(); survB.hidden = !sv && !surveySite(); survB.classList.toggle('on', !!sv); survB.textContent = sv ? `Surveying ${Math.max(1, Math.ceil((sv.end - sim.s.clock) / 60))} min` : 'Survey site';

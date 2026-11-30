@@ -212,9 +212,9 @@ export function createScene(stage, { onOpen }) {
   // per pose (the whole 5 x 2 sheet), all at one scale. A crew member is placed only when nobody can see it happen: on entering the room, and while
   // the communicator covers the screen. Each time: a random spot on the floor (sized for its distance), a random pose, sometimes mirrored.
   // Only the figure's middle takes taps, and the spots keep clear of the room's working tap areas (consoles, Remora).
-  const SPRITES = { engineering: [[217, 504, 126], [184, 505, 97], [285, 509, 129], [190, 505, 107], [177, 507, 94], [248, 478, 130], [262, 441, 133], [313, 362, 156], [187, 499, 107], [286, 499, 130]],
-    security: [[196, 504, 97], [213, 502, 115], [282, 502, 117], [203, 502, 115], [176, 502, 90], [286, 485, 140], [293, 484, 146], [272, 490, 143], [204, 496, 109], [258, 496, 131]] };
-  const POSES = [0, 1, 3, 4, 5, 6, 7, 8];   // the open-hand (2) and pointing (9) poses are for talking to someone, not standing about
+  const SPRITES = { engineering: [[217, 504, 126], [184, 505, 97], [285, 509, 129], [190, 505, 107], [177, 507, 94], [248, 478, 130], [262, 441, 133], [313, 362, 156], [187, 481, 107], [286, 480, 130]],
+    security: [[196, 504, 97], [213, 502, 115], [282, 502, 117], [203, 502, 115], [176, 502, 90], [286, 471, 140], [293, 464, 146], [272, 470, 143], [204, 482, 109], [258, 482, 131]] };
+  const POSES = [0, 1, 3, 4, 6, 7, 8];   // the open-hand (2) and pointing (9) poses are for talking to someone; the walking pose (5) looked odd standing still (owner, 2026-11-30)
   // floor spots: feet x, feet y on the stage; heights follow the room's perspective (horizon y, and a height at a reference y)
   const ROOMS_FLOOR = {
     engineering: { horizon: 527, refY: 1082, refH: 470, spots: [[1150, 1082], [1700, 1095], [1360, 1240], [1560, 1170], [1250, 1120]] },
@@ -335,6 +335,7 @@ export function createScene(stage, { onOpen }) {
       if (which === 'engineering') doyle.place(); if (which === 'launchbay') washington.place();   // a fresh spot and pose each time the Captain walks in
       document.body.classList.toggle('on-bridge', which === 'bridge');   // the bridge desk reaches the bottom edge: the status strip moves to the top there
       document.body.classList.toggle('stage-4x3', ['bridge', 'walkway', 'walkway2', 'quarters', 'science', 'launchbay', 'medbay', 'engineering'].includes(which));   // the retro scenes are 4:3, the others are still 16:9
+      window.dispatchEvent(new Event('resize'));   // full screen: the stage height changed, the scale must follow
       window.dispatchEvent(new Event('resize'));
       bridge.hidden = which !== 'bridge'; quarters.hidden = which !== 'quarters'; walkway.hidden = which !== 'walkway'; walkway2.hidden = which !== 'walkway2'; science.hidden = which !== 'science'; medbay.hidden = which !== 'medbay'; bay.hidden = which !== 'launchbay'; eng.hidden = which !== 'engineering';
       cache.clear(); api.update();

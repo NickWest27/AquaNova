@@ -17,6 +17,16 @@ export function setQuality(q) {
   window.dispatchEvent(new Event('art-change'));
 }
 
+// Display > Screen (owner, 2026-11-30): "original" keeps the picture's shape with black bars at the sides; "full" stretches the rooms to fill the screen.
+// Station pages, the PED and the communicator keep their 4:3 shape either way (stretched text is hard to read).
+const FIT_KEY = 'aquaNova_screen';
+export const getFit = () => { try { return localStorage.getItem(FIT_KEY) === 'full' ? 'full' : 'original'; } catch (e) { return 'original'; } };
+export function setFit(f) {
+  try { localStorage.setItem(FIT_KEY, f === 'full' ? 'full' : 'original'); } catch (e) { /* the choice then lasts until reload */ }
+  applyFit();
+}
+export function applyFit() { document.body.classList.toggle('screen-full', getFit() === 'full'); window.dispatchEvent(new Event('resize')); }
+
 /** A frame <img> for a scene that follows the setting live. */
 export function artImg(name) {
   const img = el('img', { class: 'frame retro', alt: '', draggable: 'false', decoding: 'async' });

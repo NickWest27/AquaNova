@@ -17,7 +17,7 @@ def repatch(fr):
     import numpy as np
     from PIL import ImageDraw
     a = np.array(fr).astype(int); h = a.shape[0]
-    m = (a[..., 2] > 170) & (a[..., 0] < 140) & (a[..., 2] - a[..., 0] > 70) & (a[..., 3] > 0); m[h // 3:] = False
+    m = (a[..., 2] > 170) & (a[..., 0] < 140) & (a[..., 2] - a[..., 0] > 70) & (a[..., 3] > 0); m[h // 2:] = False   # upper half: a kneeling figure's sleeve is lower (owner, 2026-11-30: the kneeling pose kept the old badge)
     ys, xs = np.nonzero(m)
     if len(xs) < 20: return fr
     cx, cy = int(np.median(xs)), int(np.median(ys))
@@ -30,6 +30,17 @@ def repatch(fr):
     inner = p.resize((max(2, w - 2), max(2, hh - 2)), Image.LANCZOS)
     q = inner.convert('RGB').quantize(colors=5, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB'); q.putalpha(inner.getchannel('A').point(lambda v: 255 if v > 110 else 0))
     small.alpha_composite(q, (1, 1)); out = fr.copy(); out.alpha_composite(small, (int(x0), int(y0))); return out
+
+ROOM = { 'engineering': 'engineering_original.jpg', 'security': 'launchbay_original.jpg' }
+def tone(fr, cid):
+    """Grade the figure to its room (owner, 2026-11-30: the sprites looked out of place, darker and more saturated than the rooms):
+    lift the shadows a little, take 20% off the colour, and pull the colour a quarter of the way toward the room's average."""
+    import numpy as np
+    import even_palette as ep
+    _, rr, ra = ep.load(os.path.join(ROOT, 'tablet', 'retro', 'assets', ROOM[cid])); room = ep.to_lab(rr)[ra > 8][:, 1:].mean(0)
+    a = np.array(fr).astype(float); lab = ep.to_lab(a[..., :3])
+    lab[..., 0] += 6 * (1 - lab[..., 0] / 100); lab[..., 1:] *= 0.8; lab[..., 1:] += (room - lab[..., 1:]) * 0.25
+    return Image.fromarray(np.dstack([ep.to_rgb(lab).clip(0, 255), a[..., 3]]).astype('uint8'), 'RGBA')
 
 def main():
     os.makedirs(OUT, exist_ok=True); info = {}
@@ -58,8 +69,10 @@ def main():
             a = fr.getchannel('A').point(lambda v: 0 if v < 60 else 255); fr.putalpha(a)   # no soft fringe from the sheet's background removal
             m = np.array(a) > 0; rows, cols = np.nonzero(m.sum(1) > 3)[0], np.nonzero(m.sum(0) > 3)[0]   # stray specks left by the sheet do not count
             bb = (cols[0], rows[0], cols[-1] + 1, rows[-1] + 1); fr = fr.crop(bb); m = m[bb[1]:bb[3], bb[0]:bb[2]]
+            gap = [y for y in range(min(20, m.shape[0])) if not m[y].any()]   # a thin stray line above the head (a bit of the row above): cut it off
+            if gap: top = gap[-1] + 1; fr = fr.crop((0, top, fr.width, fr.height)); m = m[top:]
             feet = np.nonzero(m[-40:].any(0))[0]; fx = int((feet[0] + feet[-1]) / 2)   # where the figure stands: the middle of the feet
-            fr = repatch(fr)
+            fr = tone(repatch(fr), cid)
             fr.save(os.path.join(OUT, f'{cid}_{n}.webp'), lossless=True)
             small = fr.resize((max(1, round(fr.width / 6)), max(1, round(fr.height / 6))), Image.LANCZOS)
             rgb = snap(small.convert('RGB')); rgb.putalpha(small.getchannel('A').point(lambda v: 0 if v < 128 else 255)); rgb.save(os.path.join(OUT, f'{cid}_{n}.png'))

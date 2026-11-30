@@ -4,7 +4,7 @@ import './sonar.js'   // passive sonar: contacts, sweep and scan run every step
 import { loadReputation } from './reputation.js';
 import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
-import { sim, clockText, toward, auraName } from './sim.js';
+import { sim, clockText, toward, auraName, AURA_PING_NM } from './sim.js';
 import { createScene } from './scene.js';
 import { say, hush, unreadCount, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
@@ -23,6 +23,7 @@ import { startSync, syncAtBoot } from './sync.js';
 import { getPlayer, setPlayer, fill } from './player.js';
 import { runIntake } from './intake.js';
 import { startAria } from './aria.js';
+import { applyFit } from './art.js';
 import { armAway, catchUp, wakeNow, briefing, onWake, AWAY_CAPS, skipTime, peekAway } from './away.js';
 import { isCommissioned, excuse } from './unlocks.js';
 import { isOpen, visit, LOCKED } from './rooms.js';
@@ -125,7 +126,10 @@ const PAGE_W = 1024, PAGE_H = 768;   // station pages: 4:3, the stage's 1920x144
 let safe = null;
 function fit() {
   const wrap = $('#scene-wrap'), stage = $('#stage');
-  if (wrap && stage) { const w = wrap.clientWidth; if (w) stage.style.transform = `scale(${w / 1920})`; }
+  if (wrap && stage) {
+    const w = wrap.clientWidth, h = wrap.clientHeight, sh = document.body.classList.contains('stage-4x3') ? 1440 : 1080;
+    if (w) stage.style.transform = document.body.classList.contains('screen-full') && h ? `scale(${w / 1920}, ${h / sh})` : `scale(${w / 1920})`;   // full screen: the room stretches to the screen's shape
+  }
   // the station page: the largest 4:3 box inside the safe area, centred, scaled by one transform
   const boxes = ['#station', '#ped-pop', '#comm-pop', '#hud'].map((q) => $(q)).filter(Boolean); if (!boxes.length) return;
   if (!safe) { safe = document.createElement('div'); safe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(safe); }
@@ -283,23 +287,26 @@ function sleepDialog() {
   const eh = s.wpt && kt > 0.5 && !s.docked ? sim.etaHours() : null;
   const eta = eh == null ? null : Math.min(96, Math.ceil(eh * 10) / 10 + 0.1);
   const fmt = (h) => { const m = Math.round(h * 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
-  let morning = ((6 * 3600 - (s.clock % 86400)) + 86400) % 86400 / 3600; if (morning < 1) morning += 24;   // to the next 06:00
   const big = (text, fn, cls = '') => el('button', { class: `btn sl-btn ${cls}`, text, onclick: fn });
   let close = () => {};
   const jump = (h) => { close(); saveBeforeSleep(); showBriefing(skipTime(h)); ping(); liveNav(); syncUI(); scene.update(); };
   const real = (cap) => { close(); saveBeforeSleep(); armAway(cap); awayScreen(cap); syncUI(); };
   const status = `${clockText()}${s.docked ? ' · docked: shore power charges the ship' : s.wpt ? ` · ${s.wpt.name}${eta ? ` in ${fmt(eta)}` : ''}` : ' · no course set'}`;
+  // A toggle, Time warp or Sleep, then one tap on a length starts it (owner, 2026-11-30: tidier; "Until 06:00" removed).
+  const NOTE = { warp: 'Time warp: the time passes at once. The XO runs the ship and briefs you.', sleep: 'Sleep: close the app. When you come back the game catches up the time that passed. The crew keep the con for up to the length you pick.' };
+  const warpB = big('Time warp', () => pick('warp')), sleepB = big('Sleep', () => pick('sleep'));
+  const note = el('p', { class: 'sl-note' }), lens = el('div', { class: 'sl-row' });
+  const pick = (k) => {
+    warpB.classList.toggle('primary', k === 'warp'); sleepB.classList.toggle('primary', k === 'sleep'); note.textContent = NOTE[k];
+    lens.replaceChildren(...(k === 'warp' ? [eta && big(`Until arrival · ${fmt(eta)}`, () => jump(eta), 'primary'), ...[1, 2, 4, 8, 12].map((h) => big(`${h} h`, () => jump(h)))] : AWAY_CAPS.map((h) => big(`${h} h`, () => real(h)))).filter(Boolean));
+  };
   const body = el('div', { class: 'sl' },
     el('p', { class: 'sl-status', text: status }),
-    el('div', { class: 'sl-h', text: 'Jump ahead' }),
-    el('p', { class: 'sl-note', text: 'The time passes at once. The XO runs the ship and briefs you.' }),
-    el('div', { class: 'sl-row' },
-      eta && big(`Until arrival · ${fmt(eta)}`, () => jump(eta), 'primary'),
-      big(`Until 06:00 · ${fmt(morning)}`, () => jump(morning)),
-      ...[2, 4, 8].map((h) => big(`${h} h`, () => jump(h)))),
-    el('div', { class: 'sl-h', text: 'Sleep for real' }),
-    el('p', { class: 'sl-note', text: 'Close the app. When you come back the game catches up the time that passed. The crew keep going for up to:' }),
-    el('div', { class: 'sl-row' }, ...AWAY_CAPS.map((h) => big(`${h} h`, () => real(h)))));
+    el('div', { class: 'sl-mode' }, warpB, sleepB),
+    note,
+    el('div', { class: 'sl-h', text: 'How long' }),
+    lens);
+  pick('warp');
   close = modal({ title: 'Sleep', body, actions: [{ label: 'Cancel' }] });
 }
 
@@ -440,7 +447,7 @@ async function boot() {
     $('#splash').hidden = true; $('#shell').hidden = false;
     scene = createScene($('#stage'), { onOpen: openScene });
     const st = buildDock();
-    new ResizeObserver(fit).observe($('#scene-wrap')); window.addEventListener('resize', fit); fit();
+    new ResizeObserver(fit).observe($('#scene-wrap')); window.addEventListener('resize', fit); applyFit(); fit();
     boarded = true;
     const awayRep = peekAway();   // the app was closed while the crew had the con: catch up, but ask before waking (owner, 2026-11-28)
     if (awayRep) pendingModals.push(() => stillAsleep(awayRep));
@@ -567,9 +574,14 @@ async function boot() {
       else if (type === 'avoid-on') say('helm', `Captain, the sea floor is rising ahead. We would hit it within a minute at ${data.ordered} metres. I am holding ${data.hold} metres, ${data.margin || 10} off the bottom, and will go back to ${data.ordered} when it falls away.`, 'error', { notice: 'COLLISION AVOIDANCE', hold: false });
       else if (type === 'avoid-off') say('helm', `The floor has dropped away, Captain. Continuing to ${data.ordered} metres.`, '', { hold: false });
       else if (type === 'cruise-off') say('helm', data.why === 'shallow' ? 'Shallow water ahead, Captain. Dropping out of super cruise.' : data.why === 'docked' ? 'Super cruise disengaged.' : 'Power is gone. Super cruise is off.', 'mission');
-      else if (type === 'aura-link-lost') say('sensors', `${auraName(data)} has gone out of link range, Captain. If we do not regain contact in ten minutes it will surface to call us.`);
-      else if (type === 'aura-surfaced') say('sensors', `${auraName(data)} has surfaced and is calling in over the surface link, Captain. It will dive again when it is back in range.`, 'mission');
-      else if (type === 'aura-link-back') say('sensors', `${auraName(data)} is back in link range, Captain.`);
+      else if (type === 'aura-lost-step') {   // the lost-link protocol (sim.js stepAuras): one report per step
+        const n = auraName(data), t = toward(sim.s, data);
+        if (data.lost === 'lpi') say('sensors', `${n} is out of control link range, Captain. It is talking to us on LPI: slow, but it takes orders. No manual control until it is back inside ${sim.auraLink(data).max} miles.`);
+        else if (data.lost === 'return') say('sensors', `We have lost ${n}, Captain. No answer on LPI either. It is running quietly toward where we should be by now.`, 'mission');
+        else if (data.lost === 'surface') say('sensors', sim.auraLink(data).via === 'surface' ? `${n} has surfaced and is calling in over the surface link, Captain, ${Math.round(t.nm)} miles out. It takes orders from here.` : `${n} will have surfaced by now to call us, Captain. We only hear the surface link at periscope depth or with a relay up.`, 'mission');
+      }
+      else if (type === 'aura-ping') { const t = toward(sim.s, data); if (sim.s.sonar && t.nm <= AURA_PING_NM) say('sensors', `Single ping from ${auraName(data)}, Captain: bearing ${String(Math.round(t.brg)).padStart(3, '0')}, ${Math.round(t.nm)} miles. It is coming for us. Anyone close by heard it too.`, 'mission'); }
+      else if (type === 'aura-link-back') say('sensors', `${auraName(data)} is back in link range, Captain. It picks up its order again.`);
       else if (type === 'aura-low') say('sensors', `${auraName(data)} is down to its last charge, Captain. Recalling it.`, 'mission');
       else if (type === 'aura-dead') say('sensors', `${auraName(data)} has lost power and is adrift, Captain. Bring the ship alongside to recover it.`, 'mission');
       else if (type === 'shuttle-search-done') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. Search pattern finished. Holding position and waiting for orders.`, 'mission');

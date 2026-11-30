@@ -52,6 +52,25 @@ function sample(g, lat, lon) {
 }
 const NODATA = 65535;
 /** Water depth in metres (bilinear), 0 on land, null outside the chart, where there is no source data, or before the data has loaded. */
+/** Does the straight line a -> b cross the drawn coastline? Crossings within skipNm of a are left out (the ship may sit at a pier the
+ *  coastline drawing puts on land). The depth grid is coarser than the drawn coast in places, so a line the grid calls clear could still
+ *  be drawn over land (owner, 2026-11-30: the first plot from Woods Hole cut across the shore). */
+seafloor.crossesCoast = (a, b, skipNm = 0) => {
+  const coast = seafloor.rough && seafloor.rough.find((l) => l.l === 0); if (!coast) return false;
+  const x0 = Math.min(a.lon, b.lon), x1 = Math.max(a.lon, b.lon), y0 = Math.min(a.lat, b.lat), y1 = Math.max(a.lat, b.lat);
+  const kx = Math.cos((a.lat * Math.PI) / 180), dx = b.lon - a.lon, dy = b.lat - a.lat, len = Math.hypot(dx * kx, dy) * NM_PER_DEG, tSkip = len > 0 ? skipNm / len : 1;
+  for (const ln of coast.lines) {
+    if (ln.x1 < x0 || ln.x0 > x1 || ln.y1 < y0 || ln.y0 > y1) continue;
+    const q = ln.a;
+    for (let i = 0; i + 3 < q.length; i += 2) {
+      const ex = q[i + 2] - q[i], ey = q[i + 3] - q[i + 1], d = dx * ey - dy * ex; if (!d) continue;
+      const fx = q[i] - a.lon, fy = q[i + 1] - a.lat, t = (fx * ey - fy * ex) / d, u = (fx * dy - fy * dx) / d;
+      if (t >= tSkip && t <= 1 && u >= 0 && u <= 1) return true;
+    }
+  }
+  return false;
+};
+
 seafloor.depthAt = (lat, lon) => {
   if (!seafloor.ready) return null;
   for (const g of seafloor.grids) if (inBox(lat, lon, g.bounds)) { const v = sample(g, lat, lon); return v < 0 ? null : v / 10; }
@@ -116,6 +135,21 @@ seafloor.mark = (key, lat, lon, nm) => {
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const cl = N - (j + 0.5) * CC, co = W + (i + 0.5) * CC;
     if (Math.hypot((cl - lat) * NM_PER_DEG, (co - lon) * NM_PER_DEG * kx) <= nm + 0.15 && !chart.bits[j * chart.nx + i]) { chart.bits[j * chart.nx + i] = 1; chart.version++; }
+  }
+};
+/** Chart a wedge out to nm, between true bearings a0 and a1 (degrees, a1 > a0): the full map sweep fills the chart in as its beam turns
+ *  (owner, 2026-11-30: it used to give all the contours at once). */
+seafloor.markWedge = (lat, lon, nm, a0, a1) => {
+  if (!chart.bits || a1 <= a0) return;
+  const [W, , , N] = seafloor.idx.bounds, kx = Math.cos((lat * Math.PI) / 180), dLat = nm / NM_PER_DEG, dLon = dLat / kx, span = a1 - a0;
+  const i0 = Math.max(0, Math.floor((lon - dLon - W) / CC)), i1 = Math.min(chart.nx - 1, Math.floor((lon + dLon - W) / CC));
+  const j0 = Math.max(0, Math.floor((N - lat - dLat) / CC)), j1 = Math.min(chart.ny - 1, Math.floor((N - lat + dLat) / CC));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const k = j * chart.nx + i; if (chart.bits[k]) continue;
+    const e = (W + (i + 0.5) * CC - lon) * NM_PER_DEG * kx, n = (N - (j + 0.5) * CC - lat) * NM_PER_DEG, r = Math.hypot(e, n);
+    if (r > nm + 0.15) continue;
+    const b = (((Math.atan2(e, n) * 180) / Math.PI) + 360) % 360;
+    if (r < 0.3 || span >= 360 || (((b - a0) % 360) + 360) % 360 <= span) { chart.bits[k] = 1; chart.version++; }
   }
 };
 seafloor.clearChart = () => { if (chart.bits) { chart.bits.fill(0); chart.last.clear(); chart.version++; } };

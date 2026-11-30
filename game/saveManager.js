@@ -298,6 +298,27 @@ class SaveManager {
     /** Start the active logbook again from its very first entry (M.LOG-0001).
      *  Removes every later entry, the journal notes and the tasks, restores the first snapshot,
      *  and marks the time (`resetAt`) so synced devices drop their older notes and tasks. */
+    /** Restart from the beginning with a fresh copy of the starting logbook from the game's data, so new letters and texts are used
+     *  (owner, 2026-11-30: a restart kept the save's own old copy of the welcome letter). Same logbook id, so the iPhone PED stays linked;
+     *  the revision goes up so synced devices drop the old entries. Falls back to resetToStart() if the data cannot be loaded. */
+    async restartFresh() {
+        const old = this.getActiveLogbook();
+        if (!old) throw new Error('No active logbook');
+        try {
+            const r = await fetch(BOOTSTRAP_PATH, { cache: 'no-store' }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const lb = await r.json(); if (!this.validateLogbook(lb)) throw new Error('Bootstrap logbook failed validation');
+            lb.id = old.id; lb.schemaVersion = SCHEMA_VERSION; lb.created = lb.created || new Date().toISOString();
+            lb.revision = (old.revision || 0) + 1; lb.resetAt = new Date().toISOString(); lb.checkpoint = null; lb.pedTasks = [];
+            this.bookshelf = this.bookshelf.map((l) => (l.id === old.id ? lb : l));
+            this.saveBookshelf(); await this.flush();
+            dlog('Logbook restarted from a fresh copy');
+            return true;
+        } catch (e) {
+            console.warn('Fresh restart failed, resetting the saved logbook instead', e);
+            this.resetToStart(); await this.flush(); return true;
+        }
+    }
+
     resetToStart() {
         const logbook = this.getActiveLogbook();
         if (!logbook) throw new Error('No active logbook');

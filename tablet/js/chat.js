@@ -27,7 +27,7 @@ function comms(s) {
 const CHATTER = {
   'rv-gannet': 'I have RV Gannet on VHF. They are recovering a CTD cast and sound unbothered by it.',
   'fv-marguerite': 'FV Marguerite is on VHF with her nets out. The skipper asked us, politely, to stay well below her.',
-  'dsv-meridian': 'DSV Meridian is on HF, on a survey line at depth. Not much chat, but it is nice to know they are there.',
+  'dsv-meridian': 'DSV Meridian is on LPI, the underwater phone, on a survey line at depth. We have to be under water and within 25 miles to reach her. Not much chat, but it is nice to know they are there.',
   'cg-sector': 'The Coast Guard sector is working its usual traffic on 156.8. Nothing for us, which is how we like it.',
   nantucket: 'Nantucket Harbor Office is reporting sea state two and no traffic concerns.',
   'oera-woodshole': 'Woods Hole Station is reporting fair weather ashore and a quiet night shift.',

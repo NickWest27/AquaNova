@@ -37,7 +37,7 @@ def main():
         n = page.locator(".wk-tile").count()
         check("four tiles, map and a command bar", n == 4 and page.locator(".wk-map canvas").count() >= 1 and page.locator(".wk-cmds").count() == 1, str(n))
         txt = page.inner_text(".wk-cmds").lower()
-        check("no selection: commands are for ALL", "all auras" in txt and "recall all" in txt and "deploy aura" in txt, txt[:120])
+        check("no selection: commands are for ALL", "all auras" in txt and "recall all" in txt and "deploy all" in txt, txt[:120])
         page.locator(".wk-tile").nth(0).tap(); page.wait_for_timeout(700)
         page.screenshot(path=os.path.join(SHOTS, "aura_page_sel.png"))
         check("tapping a tile shows the big tile", page.locator(".wk-big").count() == 1 and page.locator(".wk-tile").count() == 0)

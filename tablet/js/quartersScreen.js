@@ -2,7 +2,7 @@
 // NAV chart, forward view (synthetic vision once researched), passive sonar, AURAs, ship status. A tap shows the next page.
 // Display only: nothing on it gives orders (the bridge and the communicator do that).
 // Low definition on purpose (owner, 2026-11-27): canvases drawn at about a third of the resolution and shown in big pixels, in the pixel font.
-import { sim, toward } from './sim.js';
+import { sim, toward, auraName } from './sim.js';
 import { el } from './util.js';
 import { createND } from './nd.js';
 import { createSynth } from './synth.js';
@@ -51,7 +51,7 @@ export function createQuartersScreen(W, H) {
   { const node = el('div', { class: 'qs-page qs-wk' });
     pages.push({ id: 'aura', title: 'AURAS', node, ok: () => true, update() {
       const s = sim.s, ws = (s.auras || []).filter((w) => !w.dead);
-      node.innerHTML = ws.length ? ws.map((w) => { const t = toward(s, w); return `<div class="qs-wr"><b>AURA ${w.n}</b><span>${String(w.mode || '').toUpperCase()}</span><span>BRG ${pad3(t.brg)}° ${t.nm.toFixed(1)} NM</span><span>BAT ${Math.round(w.bat)}%</span></div>`; }).join('')
+      node.innerHTML = ws.length ? ws.map((w) => { const t = toward(s, w); return `<div class="qs-wr"><b>${auraName(w).toUpperCase()}</b><span>${String(w.mode || '').toUpperCase()}</span><span>BRG ${pad3(t.brg)}° ${t.nm.toFixed(1)} NM</span><span>BAT ${Math.round(w.bat)}%</span></div>`; }).join('')
         : '<div class="qs-none">ALL AURAS IN THEIR BAYS</div>';
     } }); }
   // SHIP: the numbers the Captain checks before sleeping

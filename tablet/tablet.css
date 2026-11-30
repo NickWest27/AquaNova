@@ -120,6 +120,7 @@ textarea, input { font: inherit; font-size: 16px; user-select: text; -webkit-use
 .stage .scene { position: absolute; inset: 0; }
 body.stage-4x3 .stage { height: 1440px; }
 body.stage-4x3 .scene-wrap { aspect-ratio: 4 / 3; width: min(100%, calc((100vh - var(--dock-min)) * 4 / 3)); width: min(100%, calc((100dvh - var(--dock-min) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 4 / 3)); }
+body.screen-full .scene-wrap, body.screen-full.stage-4x3 .scene-wrap { flex: 1 1 auto; width: 100%; height: auto; aspect-ratio: auto; margin: 0; }   /* Display > Screen: Full screen */
 .stage .frame.retro { height: 1440px; image-rendering: pixelated; }
 .stage .frame.retro.hires { image-rendering: auto; }   /* an original smooth picture: scale it smoothly, not in blocks */
 .bridge-base { position: absolute; inset: 0; background: #0c213d; }
@@ -442,6 +443,7 @@ textarea.field { min-height: 6rem; resize: none; }
 .bbtn.warn { color: #ffb020; border-color: #ffb020; }   /* active sonar: everyone hears us */
 .bbtn.warn.on { background: #ffb020; color: #1a1204; }
 .bbtn.back { opacity: 0.85; }
+.bbtn.kv { line-height: 1; } .bbtn.kv::before { content: attr(data-k); display: block; font-size: 15px; letter-spacing: .12em; opacity: .7; margin-bottom: 3px; }   /* a setting's name above its value (sonar desk pad) */
 .bbtn.dim { opacity: .55; } .bbtn.sq { font-size: 46px; }
 .rngbox { text-align: center; } .rngbox small { display: block; font-size: 17px; color: var(--dim); letter-spacing: .12em; } .rngbox .rng { font-size: 34px; font-weight: 700; color: #fff; }
 .bc .cap { text-align: center; font-size: 26px; color: var(--dim); letter-spacing: .14em; }
@@ -891,6 +893,8 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 /* ---------- The standard target readout (readout.js): arrow, then NAME, BRG, RNG, DEP, SPD stacked ---------- */
 .ro { display: flex; flex-direction: column; align-items: center; min-width: 7.5rem; padding: 0.35rem 0.6rem; border-radius: 8px; background: rgba(4, 16, 31, 0.78); border: 1px solid var(--line-soft); font: 700 0.78rem var(--mono); letter-spacing: 0.04em; color: #e6f1ff; }
 .ro-arrow { font-size: 1.2rem; line-height: 1.1; color: #3ddc84; display: inline-block; } .ro.tgt .ro-arrow { color: #ffe14a; }
+.ro-arrow svg { display: block; }
+.ro.empty { min-width: 0; } .ro.empty .ro-arrow { display: none; } .ro.empty .ro-row { display: block; text-align: center; } .ro.empty .ro-row i { display: none; } .ro.empty .ro-row ~ .ro-row { display: none; } .ro.empty .ro-row span { color: var(--dim); }
 .ro-name { letter-spacing: 0.06em; margin-bottom: 0.1rem; white-space: nowrap; }
 .ro-row { display: grid; grid-template-columns: 2.4rem auto; gap: 0.3rem; width: 100%; } .ro-row i { font-style: normal; color: var(--dim); } .ro-row span { text-align: right; white-space: nowrap; }
 .cv-synth .ro { position: absolute; bottom: 8px; } .cv-synth .ro.l { left: 8px; } .cv-synth .ro.r { right: 8px; }   /* the standard readouts over a craft's view */
@@ -928,7 +932,7 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .rd-box .comm-line:active, .rd-box .comm-line:focus-visible { background: rgba(100,255,218,0.14); }
 .rd-box .comm-line.back { color: var(--dim); border: 0; }
 .rd-box .comm-line.danger { color: var(--red, #ff5c5c); }
-.rd-box .comm-chips { display: flex; flex-direction: column; }
+.rd-box .comm-chips { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.4rem; }   /* number choices in two columns: the Back line stays on screen (owner, 2026-11-30) */
 #comm-pop.rd-on { box-shadow: 0 0 0 4000px #02070d; }
 /* desk pads (2026-11-26): the side pads are 230 x 200, so the selector and the right bank are three buttons wide, two high, compact */
 .bleft .selector { padding: 10px 12px; gap: 7px; } .bleft .selector .bbtn { font-size: 21px; border-width: 2px; border-radius: 10px; padding: 0; }
@@ -1106,6 +1110,7 @@ body.on-bridge .dock-status { background: rgba(3,14,24,.82); border-radius: 0 0 
 .sl-status { margin: 0 0 .6rem; color: var(--cyan); font-weight: 700; }
 .sl-h { margin: .8rem 0 .1rem; font: 800 .95rem var(--font); letter-spacing: .12em; text-transform: uppercase; color: #e6f1ff; }
 .sl-note { margin: 0 0 .5rem; color: var(--dim); font-size: .95rem; }
+.sl-mode { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .4rem; } .sl-mode .sl-btn { font-weight: 800; }
 .sl-row { display: flex; flex-wrap: wrap; gap: .5rem; }
 .sl-btn { min-height: 52px; min-width: 76px; font-size: 1.05rem; }
 
@@ -1156,7 +1161,8 @@ body.on-bridge .dock-status { background: rgba(3,14,24,.82); border-radius: 0 0 
 
 /* Crew standing in their rooms (scene.js crewSprite): Doyle in Engineering, Washington in the launch bay. The figure takes taps (scene.js tests the picture's alpha). */
 .crew-sprite { position: absolute; padding: 0; border: none; background: transparent; }
-.crew-sprite-img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 6px rgba(0,0,0,0.45)); pointer-events: none; }
+.crew-sprite::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: -2%; height: 5%; border-radius: 50%; background: radial-gradient(closest-side, rgba(4,10,20,.55), rgba(4,10,20,0)); pointer-events: none; }   /* a contact shadow on the floor: the figure stands in the room (owner, 2026-11-30) */
+.crew-sprite-img { position: relative; width: 100%; height: 100%; display: block; filter: drop-shadow(0 6px 4px rgba(0,0,0,0.3)); pointer-events: none; }
 .crew-sprite-img.px { image-rendering: pixelated; }
 .crew-sprite-img.flip { transform: scaleX(-1); }
 body.show-labels .crew-sprite-img { filter: drop-shadow(0 0 4px #64ffda) drop-shadow(0 10px 6px rgba(0,0,0,0.45)); }

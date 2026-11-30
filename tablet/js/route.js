@@ -5,7 +5,8 @@
 // not scrape past corners.
 const NM = 60, CELL = 0.005;   // grid cell in degrees of latitude (about 0.3 nm)
 
-export function planRoute(from, to, passable, { pad = 0.3, inflate = true, maxSnapCells = 8 } = {}) {
+// clear(a, b), if given, is a second test for a straight line between two points (sim.js: it must not cross the drawn coastline).
+export function planRoute(from, to, passable, { pad = 0.3, inflate = true, maxSnapCells = 8, clear = null } = {}) {
   const midLat = (from.lat + to.lat) / 2, kx = Math.cos((midLat * Math.PI) / 180);
   // the grid is at most 400 cells each way: on a long trip the cells grow so the whole trip fits (before 2026-11-27 a trip of more than
   // about 120 nm fell off the edge of the grid and was reported as blocked)
@@ -40,7 +41,7 @@ export function planRoute(from, to, passable, { pad = 0.3, inflate = true, maxSn
   const los = (a, b) => {   // a straight line between two points stays in safe cells
     const [ax, ay] = cellOf(a), [bx, by] = cellOf(b), n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * 2));
     for (let i = 0; i <= n; i++) { const x = Math.round(ax + ((bx - ax) * i) / n), y = Math.round(ay + ((by - ay) * i) / n); if (!ok(x, y)) return false; }
-    return true;
+    return !clear || clear(a, b);
   };
   if (!snapped && los(from, to)) return [];
   // A* over 8 neighbours
@@ -59,7 +60,7 @@ export function planRoute(from, to, passable, { pad = 0.3, inflate = true, maxSn
       if (ng < g[idx(nx, ny)]) { g[idx(nx, ny)] = ng; prev[idx(nx, ny)] = i; push(ng + h(nx, ny), idx(nx, ny)); }
     }
   }
-  if (!found) return inflate ? planRoute(from, to, passable, { pad: pad * 2, inflate: false, maxSnapCells }) : null;
+  if (!found) return inflate ? planRoute(from, to, passable, { pad: pad * 2, inflate: false, maxSnapCells, clear }) : null;
   const cells = []; for (let i = idx(gx, gy); i >= 0; i = prev[i]) cells.push(at(i % W, (i / W) | 0)); cells.reverse();
   // string pulling: keep only the turns that matter
   const pts = [from]; let a = 0;
