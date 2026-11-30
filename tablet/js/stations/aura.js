@@ -4,7 +4,7 @@
 //  becomes one big tile with more detail and the craft's synthetic view. Tap the big tile again to deselect.
 //  Along the bottom: commands. With nothing selected they act on every AURA; with one selected they act on it.
 import { tell } from '../notify.js';
-import { sim, auraMinutes, auraName, auraCraft, auraDepthFor, AURA_PERKS, AURA_DEPTHS, AURA_LINK_NM, AURA_LOST_MIN, AURA_LOW_PCT, toward, auraBatteryHours } from '../sim.js';
+import { auraBaseKt, sim, auraMinutes, auraName, auraCraft, auraDepthFor, AURA_PERKS, AURA_DEPTHS, AURA_LINK_NM, AURA_LOST_MIN, AURA_LOW_PCT, toward, auraBatteryHours } from '../sim.js';
 import { selectedContact, selectContact, targetOf } from '../contacts.js';
 import { launchAura, launchAllAuras, launchText, rackBat, tubeBusy, MIN_LAUNCH_PCT, BAY_SAFE_KT } from '../bayops.js';
 const noBay = () => [1, 2, 3, 4].every((n) => sim.s.auras.some((w) => w.n === n) || tubeBusy(n));   // every AURA is out or its own launch bay is cycling
@@ -97,7 +97,7 @@ export function mountAuraPanel(body) {
       return;
     }
     const rows = [['PSN LAT', lat(q.lat)], ['PSN LNG', lon(q.lon)], ['FROM SHIP', `BRG ${String(Math.round(tw.brg) % 360).padStart(3, '0')}° · ${tw.nm.toFixed(1)} nm`], ['ORDER', orderText(q)],
-      ['DEPTH', `${Math.round(c.depth)} m`], ['SPEED', `${c.kt.toFixed(1)} kt${q.super ? ' (super)' : q.kt > (AURA_PERKS[q.n].kt || 16) ? ' (boost)' : ''}`], ['HEADING', `${String(Math.round(c.heading)).padStart(3, '0')}°`], ['LINK', linkText(q)],
+      ['DEPTH', `${Math.round(c.depth)} m`], ['SPEED', `${c.kt.toFixed(1)} kt${q.super ? ' (super)' : q.kt > auraBaseKt(q) ? ' (boost)' : ''}`], ['HEADING', `${String(Math.round(c.heading)).padStart(3, '0')}°`], ['LINK', linkText(q)],
       ['BATTERY', `${bat}% · ${hm(m.empty)} left`], ['AUTO RECALL', `in about ${hm(m.recall)} (at ${AURA_LOW_PCT}%)`], ['CELL LIFE', `${auraBatteryHours()} h at base speed`]];
     const WIDE = ['ORDER', 'LINK', 'BATTERY', 'AUTO RECALL'];   // two pairs to a row; the long ones take a whole row (the page fits without scrolling)
     rows.sort((a, b) => WIDE.includes(a[0]) - WIDE.includes(b[0]));

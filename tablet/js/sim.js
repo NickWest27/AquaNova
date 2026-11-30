@@ -234,7 +234,9 @@ sim.cancelCourse = () => { sim.s.wpt = null; sim.touch(); };   // steering by ha
 /** AURAs: autonomous remote sensors. They hold a ring formation round the ship (better readings, stereoscopic data),
  *  can be sent to investigate a site, and can be recalled. Launched only from the Sensors station. Up to 4.
  *  Each: { n, lat, lon, mode: 'escort' | 'task' | 'recall', target: poi id | null, busy: game seconds spent investigating } */
-const AURA_KT = 16, AURA_BOOST = 1.25, AURA_RING_NM = 1.5, AURA_INVESTIGATE_S = 90;
+// AURA speeds (owner, 2026-11-30): base 20 kt (Sprat 24); research 'aura-drive' doubles it. Super cruise is 120 kt for every AURA, so it
+// keeps up with the Aqua Nova's 100 kt; it is loud unless 'aura-quiet-cruise' has been researched.
+const AURA_KT = 20, AURA_BOOST = 1.25, AURA_RING_NM = 1.5, AURA_INVESTIGATE_S = 90;
 export const AURA_LINK_NM = 10, SEARCH_LEG_NM = 0.45, SEARCH_LEGS = 14, AURA_TURN_DPS = 30;
 /** Orders: escort (hold formation), manual (touch control, link range 3 nm from the ship or a relay), search (expanding square),
  *  relay (follows the ship just below the surface and carries comms and a GPS fix when Aqua Nova is deep), task, recall.
@@ -243,8 +245,11 @@ export const AURA_LINK_NM = 10, SEARCH_LEG_NM = 0.45, SEARCH_LEGS = 14, AURA_TUR
  *  Formation is one fleet setting, set by how much each AURA's scan ring overlaps Aqua Nova's: loose 5%, tight 50%; the AURAs space themselves evenly round the ship.
  *  Battery: 6 hours at normal draw (base speed), 12 and 24 with research; a full recharge in the bay takes 2 hours, in proportion to what was used (`AURA_BATTERY_H`; research can change it later). */
 /** Battery draw factor for an AURA right now (1 = normal). */
+/** An AURA's base speed now (its own, doubled by drive tuning). */
+export const auraBaseKt = (w) => ((AURA_PERKS[w.n] && AURA_PERKS[w.n].kt) || AURA_KT) * (sim.researched && sim.researched('aura-drive') ? 2 : 1);
+export const auraQuietCruise = () => !!(sim.researched && sim.researched('aura-quiet-cruise'));
 export const auraDraw = (w) => {
-  const base = (AURA_PERKS[w.n] && AURA_PERKS[w.n].kt) || AURA_KT, fast = w.moving && !w.super && w.mode !== 'manual' && w.kt ? (w.kt / base) ** 2 : 1;   // draw rises with the square of speed: 20 kt on a 16 kt craft draws 1.56
+  const base = auraBaseKt(w), fast = w.moving && !w.super && w.mode !== 'manual' && w.kt ? (w.kt / base) ** 2 : 1;   // draw rises with the square of speed: 20 kt on a 16 kt craft draws 1.56
   return (w.mode === 'relay' ? 0.6 : w.mode === 'manual' ? 0.7 + 0.6 * (w.thr || 0) : w.moving ? 1 : 0.8) * (w.moving && w.super ? 2.2 : 1) * fast;
 };
 /** Game minutes of battery left at the current draw (to 0%), and to the 15% auto-recall. */
@@ -288,7 +293,7 @@ export const AURA_PERKS = {
   1: { text: 'Scout charts the sea floor further out (+0.6 nm).', chart: 0.6 },
   2: { text: 'Lantern holds the lead, ahead of the ship.', lead: true },
   3: { text: 'Drifter swings wide, drifting in and out of the loose formation.', drift: true },
-  4: { text: 'Sprat is quicker (19 kt) and finishes a site in 70 s.', kt: 19, investigate: 70 },
+  4: { text: 'Sprat is quicker (24 kt) and finishes a site in 70 s.', kt: 24, investigate: 70 },
 };
 /** An AURA as a craft for the craft page: position, heading, depth (about 12 m above the floor, at most 40 m) and speed. */
 /** Depth of an AURA: relays sit just under the surface; the rest are staggered through their band. */
@@ -303,7 +308,7 @@ export function auraDepthFor(w) {
   else if (st.auraDepth === 'deep') lo = Math.min(bot, Math.max(2, st.depth - AURA_STAGGER_M));
   return Math.max(2, Math.min(bot, Math.round(lo + ((hi - lo) * (i + 0.5)) / N)));
 }
-export const auraCraft = (w) => ({ lat: w.lat, lon: w.lon, heading: w.heading == null ? sim.s.heading : w.heading, depth: auraDepthFor(w), kt: w.moving ? (w.super ? AURA_SUPER_KT * ((auraPerk(w).kt || AURA_KT) / AURA_KT) : w.kt || auraPerk(w).kt || AURA_KT) : 0 });
+export const auraCraft = (w) => ({ lat: w.lat, lon: w.lon, heading: w.heading == null ? sim.s.heading : w.heading, depth: auraDepthFor(w), kt: w.moving ? (w.super ? AURA_SUPER_KT : w.kt || auraBaseKt(w)) : 0 });
 sim.recallAura = (n) => { const w = sim.s.auras.find((q) => q.n === n); if (!w || w.dark) return false; w.mode = 'recall'; w.target = null; w.route = null; sim.touch(); return true; };
 /** Give an order to one AURA. order: 'escort' | 'manual' | 'search' | 'relay'. Returns false if there is no such AURA. */
 sim.orderAura = (n, order, opts = {}) => {
@@ -395,7 +400,7 @@ function shipIntercept(w) {
   const f = w.lostFrom; if (!f) return sim.s;
   const at = (t) => { const nm = (f.kt * Math.min(7200, t - f.at)) / 3600, a = (f.heading * Math.PI) / 180;
     return { lat: f.lat + (Math.cos(a) * nm) / NM_PER_DEG_LAT, lon: f.lon + (Math.sin(a) * nm) / (NM_PER_DEG_LAT * Math.cos((f.lat * Math.PI) / 180)) }; };
-  const now = sim.s.clock, kt = AURA_KT;   // quietly: base speed
+  const now = sim.s.clock, kt = auraQuietCruise() && toward(w, at(now)).nm > AURA_FAR_NM ? AURA_SUPER_KT : auraBaseKt(w);   // quietly: base speed, or quiet super cruise
   let p = at(f.at + 7200);
   for (let t = now; t <= f.at + 7200; t += 60) { const q = at(t); if (toward(w, q).nm <= (kt * (t - now)) / 3600) { p = q; break; } }
   return seafloor.ready && !auraPassable(p.lat, p.lon) ? (nearestWater(p.lat, p.lon) || { lat: f.lat, lon: f.lon }) : p;
@@ -421,7 +426,7 @@ function stepAuras(dt) {
     if (w.arrived) { w.lat = s.lat; w.lon = s.lon; return true; }   // alongside the bay, waiting to be taken aboard (bayops.js)
     if (w.dead) { if (toward(s, w).nm < 0.15) w.arrived = true; return true; }   // adrift: the ship must come to it
     if (seafloor.ready && !auraPassable(w.lat, w.lon)) { const sp = nearestWater(w.lat, w.lon); if (sp) { w.lat = sp.lat; w.lon = sp.lon; w.route = null; } }   // never sit on land (after a load, a ship move, or a thin spit)
-    let goal = null; const perk = auraPerk(w), kf = (perk.kt || AURA_KT) / AURA_KT; let step = (((perk.kt || AURA_KT) * dt) * TIMESCALE) / 3600;
+    let goal = null; const perk = auraPerk(w), kf = 1, baseKt = auraBaseKt(w); let step = ((baseKt * dt) * TIMESCALE) / 3600;
     const ring = formationRadius(s.auraForm, w) * (perk.drift && s.auraForm !== 'tight' ? 1 + 0.35 * (0.5 + 0.5 * Math.sin((s.clock / 3600) * 2 * Math.PI)) : 1);
     { // battery: 6 h at normal draw; holding station and relaying draw less, hard running draws more
       const draw = auraDraw(w);
@@ -466,7 +471,7 @@ function stepAuras(dt) {
     }
     const homing = w.lost && w.lost !== 'lpi' && !sim.auraLink(w).ok;   // the protocol is running: head for the ship's predicted position
     if (w.mode === 'manual' && !homing) {
-      w.super = !!w.cruise; const kt = (w.cruise ? AURA_SUPER_KT * kf : (perk.kt || AURA_KT)) * (w.thr || 0), nm = (kt * dt * TIMESCALE) / 3600;
+      w.super = !!w.cruise; const kt = (w.cruise ? AURA_SUPER_KT * kf : baseKt) * (w.thr || 0), nm = (kt * dt * TIMESCALE) / 3600;
       w.heading = (((w.heading == null ? s.heading : w.heading) + (w.turn || 0) * AURA_TURN_DPS * dt * pace()) % 360 + 360) % 360;
       if (nm > 0 && seafloor.ready) {
         w.limited = false;
@@ -492,17 +497,18 @@ function stepAuras(dt) {
     else goal = s;
     if (homing) goal = shipIntercept(w);
     w.super = !!s.cruise || toward(w, goal).nm > AURA_FAR_NM;      // far to go, or the ship is in super cruise: super cruise too
-    if (homing) w.super = false;   // lost: it comes back quietly, at base speed (super cruise is loud)
-    w.kt = perk.kt || AURA_KT;
+    if (homing && !auraQuietCruise()) w.super = false;   // lost: it comes back quietly at base speed (super cruise is loud), unless its super cruise is the quiet kind
+    w.kt = baseKt;
     if (w.super) step = (AURA_SUPER_KT * kf * dt * TIMESCALE) / 3600;
     else {
-      // Base speed 16 kt (Sprat 19). A recall boosts it to 1.25 times (20 kt). Escorts and relays that fall behind a fast ship boost too, up to ship speed + 4.
+      // Base speed 20 kt (Sprat 24; doubled by drive tuning). A recall boosts it to 1.25 times. Escorts and relays that fall behind a fast ship boost too, up to ship speed + 4.
       const boost = w.kt * AURA_BOOST, far = toward(w, goal).nm > 0.3;
       if (w.mode === 'recall') w.kt = boost;
       else if ((w.mode === 'escort' || w.mode === 'relay') && far && s.speed > w.kt - 3) w.kt = Math.min(boost, Math.max(w.kt, s.speed + 4));
       step = (w.kt * dt * TIMESCALE) / 3600;
     }
-    w.chase = w.kt > (perk.kt || AURA_KT) ? w.kt : 0;
+    w.chase = w.kt > baseKt ? w.kt : 0;
+    if (w.super && !auraQuietCruise() && s.clock - (w.noiseAt || 0) >= 60) { w.noiseAt = s.clock; sim.emit('cruise-noise', { lat: w.lat, lon: w.lon, far: 0.25, aura: w.n }); }   // an AURA in super cruise is heard too
     // Route round land. Replanned when the goal has moved on (escorts and recalls follow the ship) or after a failed attempt.
     if (!w.route || (w.routeGoal && toward(w.routeGoal, goal).nm > 0.6) || (w.routeRetry != null && s.clock >= w.routeRetry)) {
       const r = seafloor.ready ? planRoute(w, goal, auraPassable) : [];
@@ -590,6 +596,8 @@ sim.hooks = [];   // extra per-step work added by other modules (the Science ROV
 sim.hooks.push(() => {   // active sonar pings on a clock; with the sonar off it stops
   const s = sim.s; if (!s.sonar) { s.sonarActive = false; return; }
   if (s.sonarActive && s.clock - s.pingAt >= ACTIVE_PING_S) { s.pingAt = s.clock; sim.emit('sonar-ping', { beam: s.beam }); }
+  // super cruise is loud (owner, 2026-11-30): once a minute, whoever is near hears us go by (traffic.js), unless the drive is the quiet kind
+  if (s.cruise && s.speed > 30 && !(sim.researched && sim.researched('ship-quiet-cruise')) && s.clock - (s.cruiseNoiseAt || 0) >= 60) { s.cruiseNoiseAt = s.clock; sim.emit('cruise-noise', { lat: s.lat, lon: s.lon, far: 0.5, ship: true }); }
   if (s.listen && (s.clock - s.listen.t0) * LISTEN_DPS >= 360 + 30) s.listen = null;   // the listen sweep has gone once round
 });
 const stepOnce = (dt) => {

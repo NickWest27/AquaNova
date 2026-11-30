@@ -73,8 +73,8 @@ def main():
             check("battery lasts about 6 hours", 4.5 < r["hours"] < 8, r)
             r = js("const s=sim.s; const w=s.auras[0]; w.bat=15.1; sim.orderAura(w.n,'escort'); for(let i=0;i<300;i++) sim.step(0.1); return {mode:w.mode, bat:w.bat}")
             check("low battery recalls the AURA", r["mode"] == "recall", r)
-            r = js("const s=sim.s; const w=s.auras[1]; w.bat=0.01; sim.orderAura(w.n,'escort'); for(let i=0;i<60;i++) sim.step(0.1); const dead=w.dead; const n=s.auras.length; w.lat=s.lat; w.lon=s.lon; for(let i=0;i<5;i++) sim.step(0.1); return {dead, n, after:s.auras.length}")
-            check("flat battery leaves it adrift until the ship comes alongside", r["dead"] and r["after"] == r["n"] and js("return !!sim.s.auras[1].arrived"), r)
+            r = js("const s=sim.s; const w=s.auras.find(q=>q.n===2); w.bat=0.01; sim.orderAura(w.n,'escort'); for(let i=0;i<60;i++) sim.step(0.1); const dead=w.dead; const n=s.auras.length; w.lat=s.lat; w.lon=s.lon; for(let i=0;i<5;i++) sim.step(0.1); return {dead, n, after:s.auras.length}")
+            check("flat battery leaves it adrift until the ship comes alongside", r["dead"] and r["after"] == r["n"] and js("return !!sim.s.auras.find(q=>q.n===2).arrived"), r)
             # the communicator order
             js("const s=sim.s; s.auras=[]; sim.deployAura(); sim.deployAura(); s.depth=20; return 1")
             # save/load keeps orders

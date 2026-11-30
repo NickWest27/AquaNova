@@ -215,8 +215,8 @@ export function step() {
     const act = s.sonar && s.sonarActive && d <= sim.activeReach(s) ? (s.beam == null ? ACTIVE_GAIN : inB ? DIRECTED_GAIN : 1) : 1;   // active: once the first ripple has passed it; a directed ping reaches much further down its beam
     const focus = !s.sonar || s.beam == null || s.sonarActive ? 1 : inB ? FOCUS_IN : FOCUS_OUT;   // passive focused on a bearing
     const lsw = s.sonar && sim.listenPassed(bShip, s) ? 2 : 1;   // the passive listen sweep, once its beam has passed that bearing
-    if (hears(v, 'ship', d, sonarNm(s) * loud * gain('ship', s) * act * focus * lsw * flowFactor(s.speed), now)) ears.push(bearingFrom(s, 0, 'ship'));
-    obs.forEach((w, i) => { if (hears(v, w.n, dist(w, p), sn.aura_sonar_nm * loud * gain(w.n, w) * (w.super ? sn.flow_min : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
+    if (hears(v, 'ship', d, sonarNm(s) * loud * gain('ship', s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now)) ears.push(bearingFrom(s, 0, 'ship'));
+    obs.forEach((w, i) => { if (hears(v, w.n, dist(w, p), sn.aura_sonar_nm * loud * gain(w.n, w) * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
     // 3. a fix: two bearings from different places that cross at a good angle
     const fix = ais ? null : triangulate(ears);
     // 4. identity: AIS, inside 4 nm, an AURA within 2 nm, a hail answered on VHF, or a sensor sweep (started from Sensors, ship inside 8 nm)
@@ -291,10 +291,11 @@ sim.afterStep = sim.afterStep || []; sim.afterStep.push(step);
 export const PING_SPOOK_NM = 24, PING_HEARD_NM = 36, DIRECTED_GAIN = 3, FOCUS_IN = 1.6, FOCUS_OUT = 0.6;
 // A directed ping is heard only by ships inside its beam (a little further than an all-round ping). A full map sweep is loud too (owner, 2026-11-29).
 sim.on((type, data) => {
-  if ((type !== 'sonar-ping' && type !== 'map-sweep' && type !== 'aura-ping') || !traffic.ready) return;
-  const aura = type === 'aura-ping';   // a lost AURA's single ping (sim.js): a small source, heard half as far, from where the AURA is
-  const beam = type === 'sonar-ping' && data && data.beam != null ? data.beam : null, far = aura ? 0.5 : beam != null ? 1.25 : 1;
-  const s = aura ? { lat: data.lat, lon: data.lon } : sim.s, now = sim.s.clock;
+  if ((type !== 'sonar-ping' && type !== 'map-sweep' && type !== 'aura-ping' && type !== 'cruise-noise') || !traffic.ready) return;
+  const cruise = type === 'cruise-noise';   // a noisy super cruise (sim.js): the ship at half ping range, an AURA at a quarter
+  const aura = type === 'aura-ping' || (cruise && data.aura != null);   // from an AURA: where the AURA is, and no report of it
+  const beam = type === 'sonar-ping' && data && data.beam != null ? data.beam : null, far = cruise ? data.far : aura ? 0.5 : beam != null ? 1.25 : 1;
+  const s = cruise || aura ? { lat: data.lat, lon: data.lon } : sim.s, now = sim.s.clock;
   for (const v of traffic.cand.concat(traffic.scripted || [], traffic.escorts || [])) {
     if (v.stance !== 'hostile' || traffic.sunk.has(v.id)) continue;
     const p = v.dyn || posAt(v, now), d = dist(s, p), poacher = v.kind === 'poacher';
@@ -304,7 +305,7 @@ sim.on((type, data) => {
     const was = poacher ? v.spooked : v.drawn; if (poacher) v.spooked = true; else v.drawn = true;
     const a = traffic.active.find((x) => x.v === v);
     if (!was && a && a.shown && v.ident && !aura) { const bb = String(Math.round(a.brg)).padStart(3, '0');
-      say('sensors', poacher ? `The ${v.label.toLowerCase()} bearing ${bb} heard our ping, Captain. She is running.` : `Captain, the ${v.label.toLowerCase()} bearing ${bb} heard our ping. She has turned toward us.`, poacher ? '' : 'mission', { notice: poacher ? 'POACHER RUNNING' : 'HOSTILE CLOSING' }); }
+      say('sensors', poacher ? `The ${v.label.toLowerCase()} bearing ${bb} heard ${cruise ? 'us go by in super cruise' : 'our ping'}, Captain. She is running.` : `Captain, the ${v.label.toLowerCase()} bearing ${bb} heard ${cruise ? 'us go by in super cruise' : 'our ping'}. She has turned toward us.`, poacher ? '' : 'mission', { notice: poacher ? 'POACHER RUNNING' : 'HOSTILE CLOSING' }); }
   }
 });
 sim.traffic = traffic;

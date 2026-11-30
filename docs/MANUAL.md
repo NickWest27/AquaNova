@@ -279,7 +279,7 @@ Tell Marcus **Make your speed**: All stop, 5, 8 (bay safe), 10, **Full** (14 kno
 - The fusion drive takes her to **100 kt**. It **spools up for 8 seconds**, then eases up to speed (and eases down after).
 - Needs: undocked, power, and at least **120 m of water** under the ship and ahead. If the water ahead gets shallow, she drops out on her own.
 - **Any other power setting** (Slow, Fast, Stop, a speed order) drops super cruise.
-- At speed the ship is noisy: she hears less (the sonar's range falls to 40% at 100 kt).
+- At speed the ship is deaf and loud. She hears less: the sonar's range falls to 40% at 100 kt (70% with **high-speed hearing**). Once a minute anyone near hears her go by: poachers within about **12 nm** run and hostiles within about **18 nm** come to look, as if you had pinged at half power. **Quiet super cruise** (research) ends that.
 
 ### Docking
 At a dock, under 1.5 kt and at 5 m or shallower: **Dock** (Helm station, or tell Marcus). No conversation: the steps show on the overhead panel (ALONGSIDE, CLAMPS LATCHED, SHORE POWER CONNECTED) with their sounds, and then ARIA tells you where you are docked and that the resupply has started. Undocking works the same way, ending with ARIA's "We are clear of ...". Docked, the battery charges, the air refills, fresh scrubbers come aboard and the hull is repaired. **Undock** before you leave.
@@ -392,7 +392,8 @@ Four small autonomous sensor craft: **Scout** (charts a little further), **Lante
 
 | | |
 |---|---|
-| Speed | 16 kt (Sprat 19); 120 kt super speed when far from where they must go |
+| Speed | **20 kt** (Sprat 24), doubled by **drive tuning**; **120 kt** super cruise when far from where they must go, or when the ship is in super cruise (so they keep up with her 100 kt) |
+| Noise | Super cruise is loud: poachers within about 6 nm run and hostiles within about 9 nm come to look, unless you have **quiet super cruise**. In super cruise an AURA hears at 40% of its range (70% with **high-speed hearing**) |
 | Battery | 6 h to start (12 h, then 24 h with research). Recalled by itself at 15%. At 0% it is adrift until picked up |
 | Charge | In its tube: full in 2 hours. Needs 20% to launch |
 | Link | **10 nm** from the ship or a relay AURA; LPI to 25 nm (orders only) |
@@ -412,7 +413,7 @@ An AURA is uncrewed, so what links it to the ship is its **telemetry**: its data
 The control link reaches **10 nm**. Beyond that an AURA works through four steps to find you again. The quiet ways come first, because a hunting AURA should not tell the whole ocean where it is. The noisy ways are the fallback.
 
 1. **LPI (quiet).** It calls on the LPI acoustic link, the same quiet underwater phone the ship uses. Within **25 nm** of the ship that works: its telemetry comes over LPI, it keeps to its order and takes new ones, but there is **no manual control** (LPI is too slow for the sticks).
-2. **Quiet return (quiet).** No answer on LPI: it leaves its order and quietly tries to return to you **on an intercept of your course**. It works out your track from your position, course and speed when the link went, and heads for the first point on it that it can reach in time, at its quiet base speed (never super cruise). If you have turned since, it will look in the wrong place, so do not wander far.
+2. **Quiet return (quiet).** No answer on LPI: it leaves its order and quietly tries to return to you **on an intercept of your course**. It works out your track from your position, course and speed when the link went, and heads for the first point on it that it can reach in time, at its quiet base speed. It uses super cruise only if you have researched **AURA quiet super cruise**. If you have turned since, it will look in the wrong place, so do not wander far.
 3. **Surface (noisy).** Still nothing after **10 minutes**: it comes up and calls on the surface link. You hear it only at **periscope depth** or with a **relay** up. While you hear it, it takes orders. Anyone on the surface may see it.
 4. **One ping (noisy).** Still nothing after **20 minutes**: it dives and sends a **single active ping**, once every 10 minutes, and keeps heading for you. A ping is **not a link**: it only tells you where the AURA is. With the sonar on, Alex hears it within **40 nm** and moves its mark on the chart. Hostiles and poachers close to the AURA may hear it too.
 
@@ -547,6 +548,11 @@ Spend points on **Research** (lab, research computer):
 | AURA formations and orders | 4 | More AURA orders |
 | AURA long-life cells | 3 | AURA battery 12 h |
 | AURA deep-cycle cells | 5 | AURA battery 24 h (needs long-life) |
+| AURA drive tuning | 3 | AURA base speed doubles: 20 to 40 kt (Sprat 24 to 48) |
+| AURA quiet super cruise | 6 | AURA super cruise no longer gives it away; a lost AURA may come home in super cruise (needs drive tuning) |
+| AURA high-speed hearing | 4 | An AURA in super cruise hears at 70% of its range, not 40% |
+| Aqua Nova quiet super cruise | 8 | The ship's super cruise no longer gives her away |
+| Aqua Nova high-speed hearing | 5 | At speed the ship keeps at least 70% of her sonar range, not 40% |
 | Tern long-life cells | 3 | Tern battery 3 h |
 | Tern deep-cycle cells | 5 | Tern battery 6 h (needs long-life) |
 | Tern air scrubbers | 3 | Tern air 9 h |

@@ -12,7 +12,7 @@ spec = importlib.util.spec_from_file_location("smoke", os.path.join(ROOT, "tools
 smoke = importlib.util.module_from_spec(spec); spec.loader.exec_module(smoke)
 VIEW = {"width": 1180, "height": 820}
 # pages that are allowed to scroll: station/tab names
-ALLOWED = {"log/entries", "log/standings", "comms/mail", "comms/contacts", "ped/findings", "ped/journal", "ped/contacts", "ped/tasks", "ped/settings"}   # the PED is a small handheld screen   # the logbook and lists
+ALLOWED = {"lab/research", "log/entries", "log/standings", "comms/mail", "comms/contacts", "ped/findings", "ped/journal", "ped/contacts", "ped/tasks", "ped/settings"}   # the PED is a small handheld screen   # the logbook and lists
 fails = []
 def check(name, ok, extra=""):
     print(("ok   " if ok else "FAIL ") + name + (f"  {extra}" if extra and not ok else ""))

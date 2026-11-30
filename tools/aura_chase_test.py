@@ -36,7 +36,7 @@ def main():
             check("battery draw rises with speed", r["d2"]>r["d1"]*1.4, str(r))
             js("sim.s.speed=0; sim.s.throttle=0; const w=sim.s.auras[0]; w.mode='escort'; w.lat=sim.s.lat; w.lon=sim.s.lon+0.5; w.route=null; return 1"); page.wait_for_timeout(1500)
             r=js("const w=sim.s.auras[0]; return {kt:w.kt, super:w.super}")
-            check("escort at rest has base speed 16 (or super when far)", r["kt"]==16, str(r))
+            check("escort at rest has base speed 20 (or super when far)", r["kt"]==20, str(r))
             js("const s=sim.s, w=s.auras[0]; Object.assign(s,{speed:0,throttle:0}); w.mode='manual'; w.thr=0; w.lat=s.lat; w.lon=s.lon+12/(60*Math.cos(s.lat*Math.PI/180)); w.lostAt=null; w.surfaced=false; return 1"); page.wait_for_timeout(1500)
             r=js("const w=sim.s.auras[0]; return {lost:w.lostAt!=null, surf:!!w.surfaced, ok:sim.auraLink(w).ok, via:sim.auraLink(w).via}")
             check("out of range starts the loss timer; within 25 nm it talks on LPI (lost-link protocol, 2026-11-30)", r["lost"] and not r["surf"] and r["ok"] and r["via"]=="lpi", str(r))

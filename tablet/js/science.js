@@ -36,6 +36,12 @@ export const TOPICS = [
   { id: 'aura-orders', name: 'AURA formations and orders', cost: 4, text: 'Unlocks AURA orders on the AURA page: manual control, search pattern, relay, tight or loose formation, and shallow or deep running.' },
   { id: 'aura-battery-12', name: 'AURA long-life cells', cost: 3, text: 'AURA battery life goes from 6 hours to 12 hours.' },
   { id: 'aura-battery-24', name: 'AURA deep-cycle cells', cost: 5, requires: 'aura-battery-12', text: 'AURA battery life goes from 12 hours to 24 hours. Needs the long-life cells first.' },
+  // speed, stealth and hearing at speed (owner, 2026-11-30); the Aqua Nova has her own versions
+  { id: 'aura-drive', name: 'AURA drive tuning', cost: 3, text: 'AURA base speed doubles: 20 kt to 40 kt (Sprat 24 to 48). Super cruise stays 120 kt.' },
+  { id: 'aura-quiet-cruise', name: 'AURA quiet super cruise', cost: 6, requires: 'aura-drive', text: 'AURA super cruise no longer gives it away, and a lost AURA may come home in super cruise. Needs drive tuning first.' },
+  { id: 'aura-fast-ears', name: 'AURA high-speed hearing', cost: 4, text: 'An AURA in super cruise hears at 70% of its range instead of 40%.' },
+  { id: 'ship-quiet-cruise', name: 'Aqua Nova quiet super cruise', cost: 8, text: 'The Aqua Nova in super cruise no longer gives herself away.' },
+  { id: 'ship-fast-ears', name: 'Aqua Nova high-speed hearing', cost: 5, text: 'At speed the Aqua Nova keeps at least 70% of her sonar range instead of 40%.' },
   { id: 'shuttle-battery-3', name: 'Tern long-life cells', cost: 3, text: 'The shuttle Tern runs 3 hours on a charge instead of 1.' },
   { id: 'shuttle-battery-6', name: 'Tern deep-cycle cells', cost: 5, requires: 'shuttle-battery-3', text: 'Tern runs 6 hours on a charge instead of 3. Needs the long-life cells first.' },
   { id: 'shuttle-o2', name: 'Tern air scrubbers', cost: 3, text: 'Tern carries air for 9 hours with all eight seats taken, instead of 7.' },
@@ -51,6 +57,7 @@ export const samples = () => root().samples;
 export const jobs = () => root().jobs;
 export const points = () => root().points;
 export const research = { has: (id) => root().done.includes(id), done: () => root().done };
+sim.researched = (id) => research.has(id);   // for modules that cannot import this one (sim.js)
 sim.batteryHours = () => (research.has('aura-battery-24') ? 24 : research.has('aura-battery-12') ? 12 : 6);   // AURA battery life
 
 /** Add a raw sample. Returns it. */
