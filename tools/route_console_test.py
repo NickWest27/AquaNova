@@ -87,7 +87,7 @@ with sync_playwright() as p:
     tap("SHW")
     # HLM
     pg.locator(".selector .bbtn", has_text="HLM").tap(); pg.wait_for_timeout(400)
-    check("HLM shows the heading dial and both tapes", pg.locator(".bdisp .bd-helm .dial").count() == 1 and pg.locator(".bdisp .bd-helm svg.tape").count() == 2)
+    check("HLM shows the ship-control panel (horizon, compass card, steering)", pg.locator(".bdisp .bd-helm2 svg.hlm2").count() == 1 and "AFT STEERING" in pg.inner_text(".bdisp .bd-helm2"))
     check("HLM has no Dock button", pg.locator('.bbtn:visible:text-is("Dock")').count() == 0)
     check("HLM has all ten controls", all(pg.locator(f'.bbtn:visible:text-is("{t}")').count() == 1 for t in ("Port", "Stbd", "Stop", "Slow", "Fast", "Up", "Dn", "Srfc", "NOE", "Cruise")))
     js("sim.s.throttle=0.3"); tap("Fast"); r = st(); check("Fast adds 10%", abs(r["thr"] - 0.4) < 0.001, str(r))

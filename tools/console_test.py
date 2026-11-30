@@ -38,7 +38,7 @@ def main():
         r0 = page.inner_text(".bc:visible .rng"); page.locator('.bc:visible .bbtn:text-is("+")').tap(); page.wait_for_timeout(200)
         r1 = page.inner_text(".bc:visible .rng")
         check("+ zooms in on the console (shorter range)", float(r1.split()[0]) < float(r0.split()[0]), (r0, r1))
-        for name, sel in (("HLM", ".bdisp .bd-helm"), ("SYS", ".bdisp .bd-sys"), ("VW", ".bdisp .bd.view"), ("NAV", ".bdisp .bd-nav")):
+        for name, sel in (("HLM", ".bdisp .bd-helm2"), ("SYS", ".bdisp .bd-sys"), ("VW", ".bdisp .bd.view"), ("NAV", ".bdisp .bd-nav")):
             page.locator(f'.selector .bbtn:text-is("{name}")').tap(); page.wait_for_timeout(300)
             check(f"{name} shows on the main screen", page.is_visible(sel))
             if name == "HLM": page.screenshot(path=os.path.join(ROOT, "tools", "shots", "console_helm.png"))
@@ -66,11 +66,11 @@ def main():
         page.locator('.bc:visible .bbtn:text-is("Faster")').tap(); page.wait_for_timeout(300)
         check("Faster raises throttle", "10%" in page.inner_text(".br:visible") or "%" in page.inner_text(".br:visible"))
         page.locator(".bdisp .bd-promote").tap(); page.wait_for_timeout(300)
-        check("MAIN sends helm to the main screen", page.is_visible(".bmain .bd-helm"))
+        check("MAIN sends helm to the main screen", page.is_visible(".bmain .bd-helm2"))
         page.locator(".bd-expand:visible").tap(); page.wait_for_timeout(700)
         check("expand opens the full station", page.is_visible("#station .st-head"))
         page.tap("#station .st-head .btn"); page.wait_for_timeout(400)
-        check("selection kept after returning", page.is_visible(".bdisp .bd-helm"))
+        check("selection kept after returning", page.is_visible(".bdisp .bd-helm2"))
         check("no page errors", not errors, errors)
         browser.close()
     server.shutdown()

@@ -10,6 +10,7 @@ import { sim, toward, gameDateText, clockText, cruiseWhy } from './sim.js';
 import { createND } from './nd.js';
 import { routeLength } from './route.js';
 import { createDial } from './ui.js';
+import { createHelmDisplay } from './helmDisplay.js';
 import { el, pad, modal, toast } from './util.js';
 import { createProfile } from './profile.js';
 import { openPlotDialog } from './plot.js';
@@ -192,6 +193,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   }
   views.hlm = (() => {
     const make = (compact) => {
+      if (!retro) return createHelmDisplay({ compact, onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } });   // the ship-control panel (helmDisplay.js; owner, 2026-11-30)
       const m = el('div', { class: 'bd bd-helm' + (compact ? ' compact' : '') });
       const dial = createDial({ onInput: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
       const spd = createTape({ mirror: false, up: true }), dep = createTape({ mirror: true, up: false });

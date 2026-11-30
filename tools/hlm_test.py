@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Bridge HLM ship-control panel (owner, 2026-11-30): artificial horizon and pitch ladder in a compass card (tap to order a heading),
+aft steering 1-4, bow planes, ballast, thrust, profile.   python3 tools/hlm_test.py"""
+import importlib.util, sys
+from playwright.sync_api import sync_playwright
+spec = importlib.util.spec_from_file_location("smoke", __file__.replace("hlm_test.py", "smoke.py")); sm = importlib.util.module_from_spec(spec); spec.loader.exec_module(sm)
+fails = []
+def check(n, ok, x=""):
+    print(("ok   " if ok else "FAIL ") + n + (f"  {x}" if x and not ok else ""))
+    if not ok: fails.append(n)
+server, site = sm.start_server(); base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?intake=0"
+with sync_playwright() as p:
+    b = sm.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
+    js = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim; const s=sim.s;" + code + "})()")
+    pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
+    if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
+    js("Object.assign(s,{lat:39.9,lon:-71.2,docked:false,at:null,wpt:null,fixes:[],depth:120,targetDepth:120,heading:90,targetHeading:90,throttle:0.5,speed:7}); return 1")
+    pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(500)
+    pg.locator(".selector .bbtn", has_text="HLM").first.dispatch_event("click"); pg.wait_for_timeout(1200)
+    t = pg.inner_text(".bdisp .bd-helm2")
+    check("the panel has its parts", all(x in t for x in ["DEPTH", "HDG", "SPEED", "BALLAST", "AFT STEERING", "BOW PLANES", "THRUST", "PROFILE", "L PLANE", "U RUDDER", "R PLANE", "L RUDDER"]), t[:300])
+    check("the heading is shown at the top of the card", "090" in t, t[:200])
+    # tap the compass card on its right-hand side: 90 degrees to starboard of the heading
+    r = pg.evaluate("""(()=>{const sv=document.querySelector('.bdisp svg.hlm2'); const m=sv.getScreenCTM(); const p=new DOMPoint(455+112, 288).matrixTransform(m); return {x:p.x, y:p.y};})()""")
+    pg.mouse.click(r["x"], r["y"]); pg.wait_for_timeout(300)
+    h = js("return s.targetHeading")
+    check("a tap on the card's right side orders a heading 90 degrees to starboard", abs(((h - 180 + 540) % 360) - 180) <= 6, h)
+    pg.wait_for_timeout(800)
+    t = pg.inner_text(".bdisp .bd-helm2")
+    t = pg.evaluate("[...document.querySelectorAll('.bdisp svg.hlm2 text')].map(x=>x.textContent).join('|')"); check("the ordered heading shows beside the actual", ">18" in t or ">17" in t, t[:300])
+    js("s.targetDepth=600; return 1"); pg.wait_for_timeout(1500)
+    tr = pg.evaluate("(()=>{const g=[...document.querySelectorAll('.bdisp svg.hlm2 g')].find(x=>x.getAttribute('transform')&&x.getAttribute('transform').includes('rotate')); return g && g.getAttribute('transform')})()")
+    check("the horizon moves with the ship (pitch and roll)", tr and "translate" in tr, tr)
+    check("no page errors", not errs, errs)
+    b.close()
+server.shutdown()
+print("\nAll checks passed." if not fails else f"\n{len(fails)} failure(s)"); sys.exit(1 if fails else 0)

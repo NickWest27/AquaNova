@@ -199,7 +199,17 @@ The bridge is the ship's nerve centre. Marcus steers from the centre seat, Nicol
 Shows the **nav chart** (or the page you put there with DSP), with the speed, depth, floor and heading on the left and the **vertical profile** on the right: the sea floor ahead, with yellow and red warning lines. The dashed path from the ship climbs or dives at the rate your speed allows, then levels at the depth the helm is steering for. A thin yellow dashed line marked **ORD** shows the ordered depth while you are not there yet.
 
 ### The HLM page
-Speed tape on the left, heading dial in the middle, depth tape on the right. The box in the middle of a tape is the actual value; the orange triangle is the ordered value. While the two differ, an orange dashed line crosses the tape at the ordered value and its number shows in a box above the tape.
+The ship-control panel. Yellow numbers are what the ship is doing; orange is what you have ordered.
+- **Top left:** **DEPTH**, **HDG** (heading) and **SPEED**, with the ordered value in orange beside each while they differ.
+- **Ballast:** the four trim tanks: 1 and 2 forward, 3 and 4 aft. To dive, water moves forward; to climb, aft. An emergency blow empties them all (red, BLOWING).
+- **Centre: the artificial horizon.** Sky above, sea below, a **pitch ladder** every 5° (dashed below the horizon). It tilts as she turns and rises or falls as she climbs or dives. The yellow symbol in the middle is the ship.
+- **Around it: the compass card.** It turns with the ship; the heading is in the box at the top. The **orange caret** is the ordered heading. **Tap anywhere on the card** to order that heading: the helm turns to it.
+- **Aft steering:** four scales. **1** left stern plane, **2** upper rudder, **3** right stern plane, **4** lower rudder. The marker shows how far each is over. The rudders swing when she turns; the stern planes tilt to climb or dive (and work against each other a little to hold her level in a turn).
+- **Bow planes:** port (P) and starboard (S), the forward diving planes.
+- **Thrust:** the port and starboard jets (green: how hard they push; orange caret: the power ordered; OFF if a jet is out), or the **fusion drive** in super cruise.
+- **Profile:** the sea floor along your heading, 4 nm ahead, with the ordered depth as a dashed line. It turns orange when the floor comes within 20 m of your depth.
+
+[Picture: The HLM panel, with the horizon, the compass card and the aft steering scales.]
 
 ### The book
 The book on the desk, right of the console, is this **Captain's Manual**. Tap it to open it: a title page, the contents (tap a chapter to turn to it), then the chapters on numbered pages. Turn a page with **Next page** and **Previous page**, by tapping the right or left page, or with a swipe. **Contents** goes back to the start.
