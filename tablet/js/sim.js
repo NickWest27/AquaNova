@@ -716,7 +716,7 @@ const stepOnce = (dt) => {
   }
   s.co2 = clamp(0.04 + (100 - (s.scrubbers == null ? 100 : s.scrubbers)) * 0.012 + (100 - s.oxygen) * 0.012 + ((s.eng && s.eng.co2x) || 0), 0, 5);   // co2x: scrubbers off or out (engineering.js)
   s.temp = clamp(20 - Math.sqrt(s.depth) * 0.28, 1.5, 20);
-  if (s.docked) s.damage = Math.max(0, s.damage - 6 * (dt * TIMESCALE) / 3600);   // the dock crew repair about 6% an hour
+  if (s.docked && s.at && sim.dockPoi() && s.at.id === sim.dockPoi().id) s.damage = Math.max(0, s.damage - 6 * (dt * TIMESCALE) / 3600);   // the hull is the yard's work: only in the dry dock at the UOA base, about 6% an hour (owner, 2026-11-30)
   s.hull = clamp(100 - s.damage - Math.max(0, s.depth - CRUSH_M * 0.8) / 30, 0, 100);   // pressure strain starts at 80% of crush depth
   // arrival at POI
   let here = null;

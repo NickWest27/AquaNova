@@ -3,7 +3,7 @@ import { tell } from '../notify.js';
 import { sim } from '../sim.js';
 import { el, toast } from '../util.js';
 import { drawScreen } from '../analysisView.js';
-import { funds, supplies, money, installs, priceOf, atDryDock, bought, RELATED_OFF, GRANT_ANALYSIS } from '../economy.js';
+import { funds, supplies, money, installs, priceOf, atDryDock, researching, researched, reorder, RELATED_OFF, GRANT_ANALYSIS } from '../economy.js';
 import { SAMPLE_KINDS, LABS, TOPICS, samples, sampleName, jobs, points, research, startAnalysis, startTopic, tickLab } from '../science.js';
 
 const fmt = (secs) => { const m = Math.max(0, Math.ceil(secs / 60)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
@@ -20,7 +20,7 @@ export function mount(body, ctx) {
   function update() {
     tickLab();
     const s = sim.s, sm = samples(), jb = jobs(), pts = points(), done = research.done();
-    const next = JSON.stringify([tab, sm, jb.map((j) => [j.sample, Math.floor((j.end - s.clock) / 60)]), pts, done, Math.round(supplies()), installs().map((j) => [j.id, Math.ceil(j.left / 3600), !!j.stalled]), atDryDock()]);
+    const next = JSON.stringify([tab, sm, jb.map((j) => [j.sample, Math.floor((j.end - s.clock) / 60)]), pts, done, Math.round(supplies()), installs().map((j) => [j.id, Math.ceil(j.left / 3600), !!j.stalled, !!j.paused]), researching().map((r) => [r.id, Math.ceil(r.left / 3600)]), atDryDock()]);
     if (next === sig) return;
     sig = next;
     tabs.replaceChildren(...[['samples', 'Samples'], ['analysis', 'Analysis'], ['research', 'Upgrades']].map(([id, label]) =>
@@ -52,14 +52,17 @@ export function mount(body, ctx) {
       view.replaceChildren(el('div', { class: 'card econ' },
           el('div', {}, el('div', { class: 'lbl', text: 'Funds' }), el('div', { class: 'num', text: money(funds()) })),
           el('div', {}, el('div', { class: 'lbl', text: 'Supplies' }), el('div', { class: 'num', text: `${Math.round(supplies())}%` })),
-          el('p', { style: 'color:var(--dim)', text: `Grants: ${money(GRANT_ANALYSIS)} per analysis. Contracts pay for missions. Dry-dock work needs the ship alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the UOA base'}${atDryDock() ? ' (we are there)' : ''}.` })),
+          el('p', { style: 'color:var(--dim)', text: `Fund an upgrade, then I research it here (analysis comes first), then it is fitted. Grants: ${money(GRANT_ANALYSIS)} for each new finding. Dry-dock work needs the ship alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the UOA base'}${atDryDock() ? ' (we are there)' : ''}.` })),
         ...TOPICS.map((t) => {
-          const j = ins.find((x) => x.id === t.id), p = priceOf(t), off = p < t.price, how = t.install.where === 'dock' ? `Dry dock, ${hrs(t.install.h * 3600)}` : `At sea by Engineering, ${hrs(t.install.h * 3600)}, ${t.install.sup || 0}% supplies`;
+          const rq = researching(), ri = rq.findIndex((x) => x.id === t.id), j = ins.find((x) => x.id === t.id), p = priceOf(t), off = p < t.price;
+          const how = `Research ${t.rh || 6} h, then ${t.install.where === 'dock' ? `the dry dock, ${hrs(t.install.h * 3600)}` : `Engineering at sea, ${hrs(t.install.h * 3600)}, ${t.install.sup || 0}% supplies`}`;
+          const mv = (d) => el('button', { class: 'btn chip', text: d < 0 ? '▲' : '▼', disabled: d < 0 ? ri === 0 : ri === rq.length - 1, onclick: () => { reorder('res', t.id, d); sig = ''; update(); } });
           const state = done.includes(t.id) ? el('span', { class: 'ok', text: 'Installed' })
-            : j ? el('span', { class: 'warn', text: j.where === 'dock' ? (atDryDock() ? `Yard: ${hrs(j.left)} left` : `Waiting for the dry dock (${hrs(j.left)})`) : j.stalled ? 'Stopped: no supplies' : `Engineering: ${hrs(j.left)} left` })
-            : el('button', { class: 'btn chip', text: `Buy ${money(p)}`, disabled: funds() < p || (t.requires && !done.includes(t.requires) && !bought(t.requires)), onclick: () => {
+            : ri >= 0 ? el('div', { class: 'row' }, el('span', { class: 'warn', text: ri ? `Research queued (#${ri + 1})` : jb.length ? 'Research waits: analysis first' : `Researching: ${hrs(rq[0].left)} left` }), rq.length > 1 ? mv(-1) : null, rq.length > 1 ? mv(1) : null)
+            : j ? el('span', { class: 'warn', text: j.where === 'dock' ? (atDryDock() ? `Unlocked. Yard: ${hrs(j.left)} left` : `Unlocked. Waiting for the dry dock (${hrs(j.left)})`) : j.stalled ? 'Unlocked. Fitting stopped: no supplies' : j.paused ? 'Unlocked. Engineering: repairs first' : `Unlocked. Engineering: ${hrs(j.left)} on its list` })
+            : el('button', { class: 'btn chip', text: `Fund ${money(p)}`, disabled: funds() < p || (t.requires && !done.includes(t.requires) && !researched(t.requires)), onclick: () => {
               const r = startTopic(t.id);
-              if (r.ok) tell('science', t.install.where === 'dock' ? `Bought ${t.name}. The yard fits it when we are alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.` : `Bought ${t.name}. Chief Doyle's team starts fitting it.`, 'mission');
+              if (r.ok) tell('science', `Funded: ${t.name}. It goes on my research list. Analysis comes first, then research.`, 'mission');
               sig = ''; update(); } });
           return el('div', { class: 'card task' },
             el('div', { class: 'grow' }, el('h3', { text: t.name }), el('p', { style: 'color:var(--dim)', text: `${t.text} ${how}.${off ? ` ${Math.round(RELATED_OFF * 100)}% off: we already have the related technology.` : ''}` })), state);

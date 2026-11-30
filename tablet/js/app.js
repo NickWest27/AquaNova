@@ -619,7 +619,8 @@ async function boot() {
       else if (type === 'eng-fire-out') say('engineering', data.auto ? 'Fire suppression has put the fire out, Captain.' : 'Fire is out, Captain.', '');
       else if (type === 'eng-leak') say('engineering', `We are taking on water in the ${data.comp === 'fwd' ? 'forward' : 'aft'} compartment, Captain! Close that bulkhead.`, 'error', { notice: 'FLOODING' });
       else if (type === 'eng-bulkhead-auto') say('engineering', `Damage control has closed the ${data.c === 'fwd' ? 'forward' : 'aft'} bulkhead, Captain. The flooding is contained. We need a repair team on the Bulkheads to seal the leak.`, 'error');
-      else if (type === 'eng-repaired') say('engineering', `${data.name} back to full, Captain.`, '');
+      else if (type === 'eng-repaired') say('engineering', data.partial != null ? `${data.name} is patched up to ${data.partial}%, Captain. That is as far as we can take it at sea; the rest needs a dock.` : `${data.name} back to full, Captain.`, data.partial != null ? 'mission' : '');
+      else if (type === 'research-done') say('science', `Research complete: ${data.name}, Captain. ${data.where === 'dock' ? `It is unlocked; the yard fits it when we are alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.` : 'It is unlocked and on Chief Doyle\'s work list to fit.'}`, 'mission');
       else if (type === 'eng-cruise-lost') say('engineering', 'The fusion drive is down, Captain. Super cruise is out until it is back.', 'error');
       else if (type === 'survey-start') { /* told by the SONAR page */ }
       else if (type === 'survey-done') say('sensors', `Survey of ${data.name} complete, Captain. The sea floor is charted in detail round it, and the survey is filed in Findings.`, 'mission', { notice: 'SURVEY COMPLETE' });

@@ -15,7 +15,7 @@ export const START_FUNDS = 200000, START_SUPPLIES = 100;
 export const SUPPLY_PER_DAY = 5;            // % used per day away from a dock
 export const SUPPLY_PRICE = 1500;           // $ per % of supplies
 export const REPAIR_SUPPLY = 3, REMORA_SUPPLY = 2;   // % for one finished repair; % to re-equip the Remora after a dive
-export const GRANT_ANALYSIS = 10000, GRANT_SURVEY = 30000;
+export const GRANT_ANALYSIS = 10000, GRANT_REPEAT = 1000, GRANT_SURVEY = 30000;
 // Related technology: one already bought makes the other cheaper (owner, 2026-11-30).
 export const RELATED = { 'ship-quiet-cruise': 'aura-quiet-cruise', 'aura-quiet-cruise': 'ship-quiet-cruise', 'ship-fast-ears': 'aura-fast-ears', 'aura-fast-ears': 'ship-fast-ears',
   'aura-battery-12': 'shuttle-battery-3', 'shuttle-battery-3': 'aura-battery-12', 'aura-battery-24': 'shuttle-battery-6', 'shuttle-battery-6': 'aura-battery-24' };
@@ -23,8 +23,8 @@ export const RELATED_OFF = 0.4;
 
 const st = () => {
   let e = gameState.getProperty(KEY);
-  if (!e || e.funds == null) { e = { funds: START_FUNDS, supplies: START_SUPPLIES, log: [], installs: [], bought: [] }; gameState.updateProperty(KEY, e); }
-  if (!e.installs) e.installs = []; if (!e.bought) e.bought = []; if (!e.log) e.log = [];
+  if (!e || e.funds == null) { e = { funds: START_FUNDS, supplies: START_SUPPLIES, log: [], installs: [], bought: [], res: [], researched: [], paid: [] }; gameState.updateProperty(KEY, e); }
+  for (const k of ['installs', 'bought', 'log', 'res', 'researched', 'paid']) if (!e[k]) e[k] = [];
   return e;
 };
 const save = (e) => gameState.updateProperty(KEY, e);
@@ -33,11 +33,21 @@ export const supplies = () => st().supplies;
 export const ledger = () => st().log;
 export const installs = () => st().installs;
 export const bought = (id) => st().bought.includes(id);
+export const researching = () => st().res;
+export const researched = (id) => st().researched.includes(id);
+/** Grant for an analysis (owner, 2026-11-30, second pass): a new finding (a kind of sample from a place not analysed before) pays the
+ *  full grant; a repeat pays little, so collecting the same mud again is not a business. Returns the amount. */
+export function grantFor(key) { const e = st(); if (e.paid.includes(key)) return GRANT_REPEAT; e.paid = [...e.paid, key].slice(-400); save(e); return GRANT_ANALYSIS; }
+/** Move a job up (-1) or down (+1) its priority list: 'res' (the lab's research) or 'installs' (Engineering's at-sea work). */
+export function reorder(list, id, dir) {
+  const e = st(), L = [...e[list]], i = L.findIndex((j) => j.id === id), k = i + dir; if (i < 0 || k < 0 || k >= L.length) return false;
+  [L[i], L[k]] = [L[k], L[i]]; e[list] = L; save(e); sim.touch(); return true;
+}
 export const money = (n) => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 
 /** Money in (+) or out (-), with a line for the ledger. */
 export function earn(amount, why) {
-  const e = st(); e.funds = Math.round(e.funds + amount); e.log = [...e.log, { c: sim.s.clock, a: Math.round(amount), why }].slice(-60); save(e);
+  const e = st(); e.funds = Math.round(e.funds + amount); e.log = [...e.log, { c: sim.s.clock, a: Math.round(amount), why }].slice(-150); save(e);
   document.dispatchEvent(new CustomEvent('funds-change', { detail: { amount, why } }));
   return e.funds;
 }
@@ -60,30 +70,50 @@ export function resupply(where) {
 /** Price of a topic now: its list price, less RELATED_OFF if the related technology has been bought. */
 export const priceOf = (t) => Math.round(t.price * (RELATED[t.id] && bought(RELATED[t.id]) ? 1 - RELATED_OFF : 1));
 export const atDryDock = () => { const s = sim.s, home = sim.dockPoi(); return !!(s.docked && home && s.at && s.at.id === home.id); };
-/** Buy a topic: pay, then queue its installation. Returns { ok, why }. */
+// The pipeline (owner, 2026-11-30, second pass): fund it (money) -> the lab researches it (time; analysis comes first) -> unlocked ->
+// installed: by the yard in the dry dock, or at sea by Engineering (one job at a time, after any repairs; it has its own priority list).
+/** Fund a topic's research. Returns { ok, why, price }. */
 export function buy(t, has) {
   const e = st(), p = priceOf(t);
   if (bought(t.id)) return { ok: false, why: 'bought' };
-  if (t.requires && !has(t.requires)) return { ok: false, why: 'requires' };
+  if (t.requires && !has(t.requires) && !researched(t.requires)) return { ok: false, why: 'requires' };
   if (e.funds < p) return { ok: false, why: 'funds' };
-  e.bought = [...e.bought, t.id]; e.installs = [...e.installs, { id: t.id, name: t.name, where: t.install.where, left: t.install.h * 3600, total: t.install.h * 3600, sup: t.install.sup || 0 }]; save(e);
-  earn(-p, `Bought: ${t.name}`);
+  e.bought = [...e.bought, t.id]; e.res = [...e.res, { id: t.id, name: t.name, left: (t.rh || 6) * 3600, total: (t.rh || 6) * 3600, t: { id: t.id, name: t.name, install: t.install } }]; save(e);
+  earn(-p, `Research funded: ${t.name}`);
   return { ok: true, price: p };
 }
-/** Install progress for one step of dt game seconds. Dry-dock work runs only alongside at the UOA base; at-sea work runs one job at a
- *  time, using its supplies as it goes. Calls done(id) when an upgrade is in. */
-export function tickInstalls(dtGame, done) {
-  const e = st(); if (!e.installs.length) return;
-  let sea = false, changed = false;
+const engBusy = () => !!(sim.s.eng && sim.s.eng.repairs && sim.s.eng.repairs.length);   // damage control comes first
+/** One step of dt game seconds: the lab's research (only while no analysis runs), then installs (the yard alongside at the UOA base;
+ *  Engineering at sea, top of its list, only while no repair runs, using supplies). done(id) runs when an upgrade is in. */
+export function tickInstalls(dtGame, done, labBusy = false) {
+  const e = st(); let changed = false;
+  if (e.res.length) {
+    const r = e.res[0], was = r.waiting; r.waiting = labBusy;
+    if (!labBusy) { r.left -= dtGame; changed = true; } else if (!was) changed = true;
+    if (r.left <= 0) {
+      e.res = e.res.slice(1); e.researched = [...e.researched, r.id];
+      const t = r.t; e.installs = [...e.installs, { id: t.id, name: t.name, where: t.install.where, left: t.install.h * 3600, total: t.install.h * 3600, sup: t.install.sup || 0 }];
+      save(e); sim.emit('research-done', { id: r.id, name: r.name, where: t.install.where }); changed = false;
+    }
+  }
+  let sea = false;
   for (const j of e.installs) {
     if (j.where === 'dock') { if (!atDryDock()) continue; }
-    else { if (sea) continue; sea = true; const use = (j.sup * dtGame) / j.total; if (j.sup && e.supplies < use) { if (!j.stalled) { j.stalled = true; changed = true; sim.emit('install-stalled', j); } continue; } e.supplies = Math.max(0, e.supplies - use); j.stalled = false; }
+    else {
+      if (sea) continue; sea = true;
+      if (engBusy()) { if (!j.paused) { j.paused = true; changed = true; } continue; } j.paused = false;
+      const use = (j.sup * dtGame) / j.total; if (j.sup && e.supplies < use) { if (!j.stalled) { j.stalled = true; changed = true; sim.emit('install-stalled', j); } continue; } e.supplies = Math.max(0, e.supplies - use); j.stalled = false;
+    }
     j.left -= dtGame; changed = true;
   }
   const fin = e.installs.filter((j) => j.left <= 0);
   if (fin.length) e.installs = e.installs.filter((j) => j.left > 0);
-  if (changed) save(e);
+  if (changed || fin.length) save(e);
   for (const j of fin) { done(j.id); sim.emit('upgrade-installed', j); }
+}
+/** UOA mail: payments come with a letter (owner, 2026-11-30, second pass). */
+export function payLetter(subject, text) {
+  import('../../game/systems/missionManager.js').then((m) => m.default.sendMessage({ id: `pay-${sim.s.clock | 0}-${Math.random().toString(36).slice(2, 6)}`, from: 'UOA Finance', subject, text })).catch(() => {});
 }
 
 // ---- supplies used by time at sea ----
@@ -117,5 +147,8 @@ export const QUIT_FINE = 15000;
 // a story mission with a money reward pays on completion (missionManager's 'mission-completed'; data/missions/*.json rewards.money)
 document.addEventListener('mission-completed', async (e) => {
   const mm = (await import('../../game/systems/missionManager.js')).default, m = mm.missions.get(e.detail.id);
-  if (m && m.rewards && m.rewards.money) { earn(m.rewards.money, `Contract: ${m.name}`); say('comms', `UOA has paid the contract for ${m.name}, Captain: ${money(m.rewards.money)}.`, '', { hold: false }); }
+  if (m && m.rewards && m.rewards.money) {
+    earn(m.rewards.money, `Contract: ${m.name}`);
+    payLetter(`Contract payment: ${m.name}`, `Captain,\n\nUOA has paid the contract for ${m.name}: ${money(m.rewards.money)}. It is in the ship's account now.\n\nYour funds stand at ${money(funds())}.\n\nUOA Finance`);
+  }
 });

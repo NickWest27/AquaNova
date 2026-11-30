@@ -2,11 +2,12 @@
 // Top: fusion drive, battery, power, damage-control teams, alarms. Left: the ten systems (tap one). Right: its instruments and controls.
 import { sim, MAX_KT, SUPER_KT } from '../sim.js';
 import { el } from '../util.js';
+import { installs, supplies, reorder } from '../economy.js';
 import { tell } from '../notify.js';
 import { gauge, field, lamp } from '../instruments.js';
 import { drawSchematic } from '../schematic.js';
 import { DIAGRAMS } from '../engDiagrams.js';
-import { SYSTEMS, COMPS, TEAMS, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, setCabin, repair, standDown } from '../engineering.js';
+import { repairCap, SYSTEMS, COMPS, TEAMS, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, setCabin, repair, standDown } from '../engineering.js';
 
 const LAMP = { ok: ['OK', 'ok'], degraded: ['DEGRADED', 'warn'], offline: ['OFFLINE', 'bad'], fire: ['FIRE', 'bad'] };
 const lvl = (h) => (h < 25 ? 'bad' : h < 50 ? 'warn' : '');
@@ -19,6 +20,20 @@ export function mount(body) {
   const act = (label, fn, opts = {}) => el('button', { class: 'btn chip' + (opts.on ? ' on' : '') + (opts.cls ? ' ' + opts.cls : ''), text: label, disabled: !!opts.off, onclick: () => { const r = fn(); if (r && r.ok === false && opts.why) tell('engineering', opts.why(r.why), 'error'); sig = ''; update(); } });
   const toggle = (label, on, fn, off) => act(`${label}: ${on ? 'ON' : 'OFF'}`, fn, { on, off });
 
+  // the work list (owner, 2026-11-30): damage control first, then the upgrades to fit at sea in the Captain's order, one at a time
+  function workList() {
+    const e = eng(), jobs = installs(), sea = jobs.filter((j) => j.where === 'sea'), yard = jobs.filter((j) => j.where === 'dock'), hrs = (x) => `${Math.max(1, Math.ceil(x / 3600))} h`;
+    const head = el('div', { class: 'craft-hd' }, el('b', { text: 'WORK LIST' }), el('span', { class: 'gz-k', text: `SUPPLIES ${Math.round(supplies())}%` }));
+    const rows = [
+      ...e.repairs.map((r) => el('div', { class: 'eng-job' }, el('b', { text: `REPAIR: ${SYSTEMS.find((x) => x.id === r.id).name.toUpperCase()}` }), el('span', { text: `${Math.round(e.health[r.id])}% → ${repairCap(r.id)}%` }), lamp('FIRST', 'warn'))),
+      ...sea.map((j, i) => el('div', { class: 'eng-job' }, el('b', { text: `FIT: ${j.name.toUpperCase()}` }),
+        el('span', { text: i ? `waiting, ${hrs(j.left)}` : j.paused ? `paused for repairs, ${hrs(j.left)} left` : j.stalled ? 'stopped: no supplies' : `${hrs(j.left)} left · ${j.sup}% supplies` }),
+        act('▲', () => reorder('installs', j.id, -1), { off: i === 0 }), act('▼', () => reorder('installs', j.id, 1), { off: i === sea.length - 1 }))),
+      ...yard.map((j) => el('div', { class: 'eng-job dim' }, el('b', { text: `YARD: ${j.name.toUpperCase()}` }), el('span', { text: `${hrs(j.left)} in the dry dock` }))),
+    ];
+    return [head, ...(rows.length ? rows : [el('p', { style: 'color:var(--dim)', text: 'Nothing to do. Repairs come first; upgrades unlocked in the lab come here to be fitted at sea, or go to the yard.' })]),
+      el('p', { class: 'eng-note', text: `At sea a team can patch some systems only so far: propulsion to 70%, relays and bulkheads to 85%, ballast to 80%, air charge to 90%. A dock finishes them. The hull is yard work.` })];
+  }
   function detailFor(id) {
     const e = eng(), s = sim.s, x = SYSTEMS.find((q) => q.id === id), h = e.health[id], st = status(id), team = e.repairs.some((r) => r.id === id);
     const head = el('div', { class: 'craft-hd' }, el('b', { text: x.name.toUpperCase() }), el('span', { class: 'gz-k', text: `${COMPS[x.comp].toUpperCase()}${x.relay ? ` · RELAY ${x.relay}` : ''}` }), lamp(...LAMP[st]));
@@ -38,13 +53,13 @@ export function mount(body) {
     }[id];
     const ctl = id === 'hvac' ? [act('Cooler', () => setCabin(e.set - 1)), act('Warmer', () => setCabin(e.set + 1))] : [];
     if (!powered(id) && x.relay) ctl.push(lamp(`RELAY ${x.relay} OPEN`, 'bad'));
-    const fix = team ? act('Stand down', () => standDown(id)) : act('Repair', () => repair(id), { off: h >= 100 || busyTeams() >= TEAMS, why: (w) => (w === 'teams' ? 'Both teams are busy' : w === 'supplies' ? 'No supplies for repairs: resupply first' : '') });
+    const cap = repairCap(id), fix = team ? act('Stand down', () => standDown(id)) : act(h < 100 && h >= cap ? `Needs a dock (sea limit ${cap}%)` : 'Repair', () => repair(id), { off: h >= cap || busyTeams() >= TEAMS, why: (w) => (w === 'teams' ? 'Both teams are busy' : w === 'supplies' ? 'No supplies for repairs: resupply first' : w === 'cap' ? `That is as far as it goes at sea (${cap}%). The rest needs a dock.` : '') });
     return [head, gauge('HEALTH', h / 100, `${Math.round(h)}%`, lvl(h)), pic, field('READING', sum), el('div', { class: 'row craft-btns' }, ...ctl, fix, team ? lamp('TEAM WORKING', 'warn') : null)];
   }
 
   function update() {
     const e = eng(), s = sim.s;
-    const next = JSON.stringify([sel, e, Math.round(s.battery), Math.round(s.power), Math.round(s.speed * 2), s.cruise, Math.round(s.oxygen), s.co2.toFixed(2), Math.round(s.scrubbers ?? 100), Math.round(s.depth / 5), s.targetDepth, s.temp.toFixed(1), Math.round(s.speed)].map((v) => (typeof v === 'object' ? JSON.stringify(v, (k, x) => (typeof x === 'number' ? Math.round(x) : x)) : v)));
+    const next = JSON.stringify([sel, e, installs().map((j) => [j.id, Math.ceil(j.left / 3600), !!j.paused, !!j.stalled]), Math.round(supplies()), Math.round(s.battery), Math.round(s.power), Math.round(s.speed * 2), s.cruise, Math.round(s.oxygen), s.co2.toFixed(2), Math.round(s.scrubbers ?? 100), Math.round(s.depth / 5), s.targetDepth, s.temp.toFixed(1), Math.round(s.speed)].map((v) => (typeof v === 'object' ? JSON.stringify(v, (k, x) => (typeof x === 'number' ? Math.round(x) : x)) : v)));
     if (next === sig) return; sig = next;
     const flood = e.flood.fwd > 0 || e.flood.aft > 0 || e.leak.fwd || e.leak.aft;
     top.replaceChildren(
@@ -52,12 +67,13 @@ export function mount(body) {
         e.fire ? lamp('FIRE', 'bad') : null, flood ? lamp('FLOODING', 'bad') : null, lamp(`TEAMS ${TEAMS - busyTeams()}/${TEAMS} FREE`, busyTeams() >= TEAMS ? 'warn' : 'ok'),
         alarmOn() ? act('Secure alarm', secureAlarm, { cls: 'gen-alarm-btn lit', why: (w) => (w === 'casualty' ? 'Not while there is fire or flooding' : '') }) : act('General alarm', () => soundAlarm('captain'), { cls: 'gen-alarm-btn' })),
       el('div', { class: 'eng-2' }, gauge('BATTERY', s.battery / 100, `${Math.round(s.battery)}%`, lvl(s.battery)), gauge('POWER DRAW', s.power / 100, `${Math.round(s.power)} kW`)));
-    list.replaceChildren(...SYSTEMS.map((x) => {
+    const nJobs = e.repairs.length + installs().filter((j) => j.where === 'sea').length;
+    list.replaceChildren(el('button', { class: 'eng-sys' + (sel === 'work' ? ' sel' : ''), onclick: () => { sel = 'work'; sig = ''; update(); } }, el('div', { class: 'craft-hd' }, el('b', { text: 'WORK LIST' }), lamp(nJobs ? `${nJobs} JOB${nJobs > 1 ? 'S' : ''}` : 'CLEAR', nJobs ? 'warn' : 'ok'))), ...SYSTEMS.map((x) => {
       const st = status(x.id), h = e.health[x.id];
       return el('button', { class: 'eng-sys' + (x.id === sel ? ' sel' : ''), onclick: () => { sel = x.id; sig = ''; update(); } },
         el('div', { class: 'craft-hd' }, el('b', { text: x.name.toUpperCase() }), lamp(...LAMP[st])), el('span', { class: 'gz-bar' }, el('i', { style: `width:${Math.round(h)}%`, class: lvl(h) })));
     }));
-    detail.replaceChildren(...detailFor(sel));
+    detail.replaceChildren(...(sel === 'work' ? workList() : detailFor(sel)));
   }
   update();
   return { update, destroy() {} };

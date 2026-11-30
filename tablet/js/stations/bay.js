@@ -2,6 +2,8 @@
 // The MAIN bay (outer door and airlock) is shared by Remora and the Tern, one craft at a time. Each AURA has its own launch bay.
 // Rules and numbers: bayops.js. AURAs are flown from Sensors, Remora from the Science Lab; the Tern is sent from here.
 import { tell } from '../notify.js';
+import { supplies, money, SUPPLY_PRICE } from '../economy.js';
+import { launchTern } from '../tern.js';
 import { sim, toward, auraName, AURA_CHARGE_H } from '../sim.js';
 import { ROV_NAME, rovRange, REMORA_STORE } from '../rov.js';
 import { TOOLS } from '../science.js';
@@ -24,7 +26,7 @@ export function mount(body) {
     const s = sim.s, w = s.auras, r = s.rov, b = bay(), sh = shuttle(), op = b.op, rr = remoraRearm();
     const o2 = sh.o2 == null ? 100 : sh.o2, pilots = sh.pilots == null ? 2 : sh.pilots, pax = sh.pax || 0;
     const tw = sh.state === 'out' ? toward(s, sh) : null;
-    const next = JSON.stringify([!!r, r && r.lost, b.tetherBroken, b.tetherFix && Math.round(b.tetherFix.t / 30), !!sh.carry, r && Math.round(toward(s, r).nm * 100), r && (r.cargo || []).map((c) => c.kind).join(), r && r.job && Math.ceil((r.job.end - s.clock) / 60), rr && (rr.cargo || []).length, w.map((q) => [q.n, q.mode, !!q.arrived, Math.round(q.bat || 0)]), s.docked, Math.round(s.speed * 2), op && [op.kind, op.craft, Math.round(op.t)],
+    const next = JSON.stringify([Math.round(supplies()), !!r, r && r.lost, b.tetherBroken, b.tetherFix && Math.round(b.tetherFix.t / 30), !!sh.carry, r && Math.round(toward(s, r).nm * 100), r && (r.cargo || []).map((c) => c.kind).join(), r && r.job && Math.ceil((r.job.end - s.clock) / 60), rr && (rr.cargo || []).length, w.map((q) => [q.n, q.mode, !!q.arrived, Math.round(q.bat || 0)]), s.docked, Math.round(s.speed * 2), op && [op.kind, op.craft, Math.round(op.t)],
       Object.values(b.tubes).map((t) => [t.n, t.kind, Math.round(t.t)]), Math.round(b.doorDmg), sh.state, sh.mode, sh.dead, Math.round(sh.bat), Math.round(o2), rr && Math.round(rr.t / 10), pilots, pax, sh.ashore,
       [1, 2, 3, 4].map((n) => Math.round(rackBat(n))), tw && [Math.round(tw.brg), Math.round(tw.nm * 100), Math.round(sh.depth || 0)]]);
     if (next === sig) return; sig = next;
@@ -37,7 +39,11 @@ export function mount(body) {
       el('div', { class: 'bay-hd' }, el('b', { text: 'MAIN BAY' }), el('span', { class: 'gz-k', text: 'OUTER DOOR' }), doorLamp,
         op ? el('span', { class: 'bay-op', text: `${op.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING'} ${CRAFT[op.craft]}${op.air && op.t > op.dur ? ' · AIRLOCK' : ''}` }) : null),
       airlock(op),
-      el('div', { class: 'bay-hd' }, el('span', { class: 'gz-k', text: 'SHIP SPEED' }), fast ? lamp('TOO FAST', 'bad') : lamp('OK', 'ok')));   // over bay speed: red
+      el('div', { class: 'bay-hd' }, el('span', { class: 'gz-k', text: 'SHIP SPEED' }), fast ? lamp('TOO FAST', 'bad') : lamp('OK', 'ok')),   // over bay speed: red
+      // stores (owner, 2026-11-30: the launch bay computer handles the supplies): what is left, what a top-up costs, and a Tern supply run
+      (() => { const sp = Math.round(supplies()), need = Math.max(0, 100 - sp);
+        return el('div', { class: 'bay-hd' }, el('span', { class: 'gz-k', text: 'STORES' }), lamp(`${sp}%`, sp <= 10 ? 'bad' : sp <= 25 ? 'warn' : 'ok'), el('span', { class: 'gz-k', text: need ? `TOP-UP ${money(need * SUPPLY_PRICE)}` : 'FULL' }),
+          s.docked ? null : act('Supply run', () => { const x = launchTern({ kind: 'supply' }); tell('security', x.text || (x.ok ? 'Supply run under way' : 'The Tern cannot go now'), x.ok ? 'mission' : 'error'); }, !need || sh.state !== 'bay')); })());
 
     // ---- Remora ----
     const launchRov = () => { const x = launchRemora(); tell('science', x.ok ? `${ROV_NAME} is being readied. About ${Math.round(x.secs)} seconds.` : ({ docked: 'Undock first', fast: 'Slow below 8 kt first', out: 'Already out', busy: 'The bay is busy with another craft', doors: 'The bay doors are too damaged to open', rearm: `The team are still unloading and re-equipping her: about ${x.mins} min`, tetherfix: `Engineering are splicing a new tether: about ${x.mins} min`, lost: 'Remora is lost. Send the Tern to fetch her' })[x.why] || 'Cannot launch now', x.ok ? 'mission' : 'error', { key: 'bay' }); };

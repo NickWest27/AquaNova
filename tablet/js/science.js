@@ -1,7 +1,7 @@
 // Science model: samples, lab analysis and research. Saved under mission.science.
 // A sample comes from the Science ROV. The lab analyses it over game time and files a finding.
 // Findings earn research grants (money, economy.js). Upgrades are bought and installed; other modules ask research.has(id) (installed).
-import { buy, tickInstalls, setInstallHook, earn, funds, GRANT_ANALYSIS, GRANT_SURVEY } from './economy.js';
+import { buy, tickInstalls, setInstallHook, earn, funds, grantFor, payLetter, money, GRANT_ANALYSIS, GRANT_REPEAT, GRANT_SURVEY } from './economy.js';
 import { sim } from './sim.js';
 import { gameState } from './persist.js';
 
@@ -31,23 +31,23 @@ export const TOOLS = {
   spectrometer: { name: 'Spectrometer', secs: 180, needsFloor: false, pick: ['water'], remora: false },
   magnetometer: { name: 'Magnetometer', secs: 180, needsFloor: false, pick: ['magnetic'], remora: true },
 };
-// Upgrades (owner, 2026-11-30): bought with money, then installed. install.where: 'dock' = the dry dock at the UOA base (Woods Hole), only
+// Upgrades (owner, 2026-11-30): funded with money, researched in the lab (rh hours, only while no analysis runs), then installed. install.where: 'dock' = the dry dock at the UOA base (Woods Hole), only
 // while alongside; 'sea' = the engineering team, anywhere, using supplies (sup, %). h = hours of work. economy.js runs the installs.
 export const TOPICS = [
-  { id: 'rov-range', name: 'Longer tether', price: 80000, install: { where: 'dock', h: 12 }, text: 'A better tether lets the Remora work 1.5 nm from the ship.' },
-  { id: 'sonar-sweep', name: 'Deep sonar sweep', price: 120000, install: { where: 'dock', h: 24 }, text: 'Lets the full sweep chart further. (Effect comes later.)' },
-  { id: 'aura-orders', name: 'AURA formations and orders', price: 150000, install: { where: 'sea', h: 2, sup: 1 }, text: 'Unlocks AURA orders on the AURA page: manual control, search pattern, relay, tight or loose formation, and shallow or deep running.' },
-  { id: 'aura-battery-12', name: 'AURA long-life cells', price: 120000, install: { where: 'dock', h: 8 }, text: 'AURA battery life goes from 6 hours to 12 hours.' },
-  { id: 'aura-battery-24', name: 'AURA deep-cycle cells', price: 200000, requires: 'aura-battery-12', install: { where: 'dock', h: 12 }, text: 'AURA battery life goes from 12 hours to 24 hours. Needs the long-life cells first.' },
-  { id: 'aura-drive', name: 'AURA drive tuning', price: 120000, install: { where: 'sea', h: 8, sup: 6 }, text: 'AURA base speed doubles: 20 kt to 40 kt (Sprat 24 to 48). Super cruise stays 120 kt.' },
-  { id: 'aura-quiet-cruise', name: 'AURA quiet super cruise', price: 240000, requires: 'aura-drive', install: { where: 'dock', h: 24 }, text: 'AURA super cruise no longer gives it away, and a lost AURA may come home in super cruise. Needs drive tuning first.' },
-  { id: 'aura-fast-ears', name: 'AURA high-speed hearing', price: 160000, install: { where: 'sea', h: 6, sup: 4 }, text: 'An AURA in super cruise hears at 70% of its range instead of 40%, and its LPI link reaches half as far instead of a quarter.' },
-  { id: 'ship-quiet-cruise', name: 'Aqua Nova quiet super cruise', price: 400000, install: { where: 'dock', h: 72 }, text: 'The Aqua Nova in super cruise no longer gives herself away.' },
-  { id: 'ship-fast-ears', name: 'Aqua Nova high-speed hearing', price: 200000, install: { where: 'dock', h: 36 }, text: 'At speed the Aqua Nova keeps at least 70% of her sonar range instead of 40%, and her LPI reaches half as far in super cruise instead of a quarter.' },
-  { id: 'shuttle-battery-3', name: 'Tern long-life cells', price: 120000, install: { where: 'dock', h: 8 }, text: 'The shuttle Tern runs 3 hours on a charge instead of 1.' },
-  { id: 'shuttle-battery-6', name: 'Tern deep-cycle cells', price: 200000, requires: 'shuttle-battery-3', install: { where: 'dock', h: 12 }, text: 'Tern runs 6 hours on a charge instead of 3. Needs the long-life cells first.' },
-  { id: 'shuttle-o2', name: 'Tern air scrubbers', price: 100000, install: { where: 'sea', h: 6, sup: 5 }, text: 'Tern carries air for 9 hours with all eight seats taken, instead of 7.' },
-  { id: 'synthetic-view', name: 'Synthetic forward view', price: 200000, install: { where: 'sea', h: 4, sup: 2 }, text: 'Builds a forward view on the bridge VIEW screen from charted sea floor, with known and interpolated contour lines.' },
+  { id: 'rov-range', name: 'Longer tether', rh: 6, price: 80000, install: { where: 'dock', h: 12 }, text: 'A better tether lets the Remora work 1.5 nm from the ship.' },
+  { id: 'sonar-sweep', name: 'Deep sonar sweep', rh: 12, price: 120000, install: { where: 'dock', h: 24 }, text: 'Lets the full sweep chart further. (Effect comes later.)' },
+  { id: 'aura-orders', name: 'AURA formations and orders', rh: 4, price: 150000, install: { where: 'sea', h: 2, sup: 1 }, text: 'Unlocks AURA orders on the AURA page: manual control, search pattern, relay, tight or loose formation, and shallow or deep running.' },
+  { id: 'aura-battery-12', name: 'AURA long-life cells', rh: 8, price: 120000, install: { where: 'dock', h: 8 }, text: 'AURA battery life goes from 6 hours to 12 hours.' },
+  { id: 'aura-battery-24', name: 'AURA deep-cycle cells', rh: 16, price: 200000, requires: 'aura-battery-12', install: { where: 'dock', h: 12 }, text: 'AURA battery life goes from 12 hours to 24 hours. Needs the long-life cells first.' },
+  { id: 'aura-drive', name: 'AURA drive tuning', rh: 8, price: 120000, install: { where: 'sea', h: 8, sup: 6 }, text: 'AURA base speed doubles: 20 kt to 40 kt (Sprat 24 to 48). Super cruise stays 120 kt.' },
+  { id: 'aura-quiet-cruise', name: 'AURA quiet super cruise', rh: 24, price: 240000, requires: 'aura-drive', install: { where: 'dock', h: 24 }, text: 'AURA super cruise no longer gives it away, and a lost AURA may come home in super cruise. Needs drive tuning first.' },
+  { id: 'aura-fast-ears', name: 'AURA high-speed hearing', rh: 12, price: 160000, install: { where: 'sea', h: 6, sup: 4 }, text: 'An AURA in super cruise hears at 70% of its range instead of 40%, and its LPI link reaches half as far instead of a quarter.' },
+  { id: 'ship-quiet-cruise', name: 'Aqua Nova quiet super cruise', rh: 48, price: 400000, install: { where: 'dock', h: 72 }, text: 'The Aqua Nova in super cruise no longer gives herself away.' },
+  { id: 'ship-fast-ears', name: 'Aqua Nova high-speed hearing', rh: 24, price: 200000, install: { where: 'dock', h: 36 }, text: 'At speed the Aqua Nova keeps at least 70% of her sonar range instead of 40%, and her LPI reaches half as far in super cruise instead of a quarter.' },
+  { id: 'shuttle-battery-3', name: 'Tern long-life cells', rh: 8, price: 120000, install: { where: 'dock', h: 8 }, text: 'The shuttle Tern runs 3 hours on a charge instead of 1.' },
+  { id: 'shuttle-battery-6', name: 'Tern deep-cycle cells', rh: 16, price: 200000, requires: 'shuttle-battery-3', install: { where: 'dock', h: 12 }, text: 'Tern runs 6 hours on a charge instead of 3. Needs the long-life cells first.' },
+  { id: 'shuttle-o2', name: 'Tern air scrubbers', rh: 6, price: 100000, install: { where: 'sea', h: 6, sup: 5 }, text: 'Tern carries air for 9 hours with all eight seats taken, instead of 7.' },
+  { id: 'synthetic-view', name: 'Synthetic forward view', rh: 12, price: 200000, install: { where: 'sea', h: 4, sup: 2 }, text: 'Builds a forward view on the bridge VIEW screen from charted sea floor, with known and interpolated contour lines.' },
 ];
 
 const root = () => ({ samples: [], jobs: [], done: [], points: 0, seq: 0, stats: {}, bonus: {}, ...(gameState.getProperty('mission.science') || {}) });
@@ -110,7 +110,10 @@ export function tickLab() {
     found.push({ id: `sample-${q.id}`, name: `${SAMPLE_KINDS[q.kind].label} sample, ${q.site}`, description: res, type: 'sample', scannedAt: new Date().toISOString() });
     return n;
   });
-  if (out.length) earn(GRANT_ANALYSIS * out.length, `Research grant: ${out.length} analysis${out.length > 1 ? 'es' : ''}`);
+  for (const q of out) {   // a grant per finding: in full for something new, a token for a repeat (economy.grantFor); UOA writes for a new one
+    const g = grantFor(`${q.kind}_${slug(q.site)}`); earn(g, `Research grant: ${SAMPLE_KINDS[q.kind].label.toLowerCase()} sample, ${q.site}`);
+    if (g >= GRANT_ANALYSIS) payLetter(`Research grant: ${SAMPLE_KINDS[q.kind].label} sample, ${q.site}`, `Captain,\n\nThe Science Directorate has reviewed Dr. Patel's analysis (${SAMPLE_KINDS[q.kind].label.toLowerCase()} sample, ${q.site}) and released a research grant of ${money(g)}.\n\nRepeat samples from a place we already have pay a token ${money(GRANT_REPEAT)}.\n\nUOA Finance`);
+  }
   save({ ...r, samples: smp, jobs: r.jobs.filter((j) => !due.includes(j)), stats: { ...r.stats, analysed: (r.stats.analysed || 0) + out.length } });
   const d = gameState.getProperty('mission.discoveries') || [];
   gameState.updateProperty('mission.discoveries', [...d, ...found]);
@@ -122,10 +125,10 @@ export function startTopic(id) {
   return buy(t, (x) => research.has(x));
 }
 // an upgrade that has been installed joins research.done
-setInstallHook((g) => tickInstalls(g, (id) => { const r = root(); if (!r.done.includes(id)) save({ ...r, done: [...r.done, id] }); }));
+setInstallHook((g) => tickInstalls(g, (id) => { const r = root(); if (!r.done.includes(id)) save({ ...r, done: [...r.done, id] }); }, root().jobs.length > 0));   // analysis comes first
 
 /** A finished survey pays a research budget, once. Returns the points granted (0 if none due). */
 export function awardSurveyBonus() {
   const r = root(); if (r.bonus.firstSurvey || !gameState.getProperty('progress.firstSurveyComplete')) return 0;
-  save({ ...r, bonus: { ...r.bonus, firstSurvey: true } }); earn(GRANT_SURVEY, 'Research grant: first survey'); return GRANT_SURVEY;
+  save({ ...r, bonus: { ...r.bonus, firstSurvey: true } }); earn(GRANT_SURVEY, 'Research grant: first survey'); payLetter('Research grant: first survey', `Captain,\n\nThe Science Directorate has released a research grant of ${money(GRANT_SURVEY)} for the first survey.\n\nUOA Finance`); return GRANT_SURVEY;
 }

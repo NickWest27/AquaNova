@@ -2,6 +2,7 @@
 // NAV chart, forward view (synthetic vision once researched), passive sonar, AURAs, ship status. A tap shows the next page.
 // Display only: nothing on it gives orders (the bridge and the communicator do that).
 // Low definition on purpose (owner, 2026-11-27): canvases drawn at about a third of the resolution and shown in big pixels, in the pixel font.
+import { ledger, funds, supplies, money } from './economy.js';
 import { sim, toward, auraName } from './sim.js';
 import { el } from './util.js';
 import { createND } from './nd.js';
@@ -62,6 +63,14 @@ export function createQuartersScreen(W, H) {
       node.innerHTML = `<div class="qs-col">${row('FUSION', fusion, fusion === 'ONLINE' ? 'ok' : 'bad')}${row('BATTERY', Math.round(s.battery) + '%', s.battery < 20 ? 'bad' : '')}${row('HULL', Math.round(s.hull ?? 100) + '%', (s.hull ?? 100) < 50 ? 'bad' : '')}${row('REPAIRS', e.repairs.length ? e.repairs.length + ' TEAM' + (e.repairs.length > 1 ? 'S' : '') : 'NONE')}</div>`
         + `<div class="qs-col">${row('O2', Math.round(s.oxygen) + '%', s.oxygen < 90 ? 'bad' : '')}${row('CO2', s.co2.toFixed(2) + '%', s.co2 > 1 ? 'bad' : '')}${row('CABIN', e.cabin.toFixed(1) + '°C')}${row(e.fire ? 'FIRE' : flood ? 'FLOOD' : 'ALARMS', e.fire || flood ? 'YES' : e.general ? 'GENERAL' : 'NONE', e.fire || flood || e.general ? 'bad' : 'ok')}</div>`
         + `<div class="qs-col">${row('WORST', worst && worst[1] < 100 ? worst[0].toUpperCase() + ' ' + Math.round(worst[1]) + '%' : 'ALL 100%', worst && worst[1] < 50 ? 'bad' : '')}${row('SPEED', s.cruise ? 'SUPER CRUISE' : s.speed.toFixed(1) + ' KT')}${row('DEPTH', Math.round(s.depth) + ' M')}</div>`;
+    } }); }
+
+  // ACCOUNTS (owner, 2026-11-30): the Captain's ledger. Funds and supplies, and the latest money in and out.
+  { const node = el('div', { class: 'qs-page qs-ledger' });
+    pages.push({ id: 'ledger', title: 'ACCOUNTS', node, ok: () => true, update() {
+      const L = ledger().slice(-7).reverse(), t = (c) => `D${Math.floor(c / 86400) + 1} ${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
+      node.innerHTML = `<div class="qs-col">${row('FUNDS', money(funds()), funds() < 0 ? 'bad' : 'ok')}${row('SUPPLIES', Math.round(supplies()) + '%', supplies() < 25 ? 'bad' : '')}</div>`
+        + `<div class="qs-ledg">${L.length ? L.map((x) => `<div class="qs-lr"><span>${t(x.c)}</span><b class="${x.a < 0 ? 'out' : 'in'}">${x.a < 0 ? '−' : '+'}${money(Math.abs(x.a))}</b><i>${x.why.replace(/[<>&]/g, '')}</i></div>`).join('') : '<div class="qs-none">NO ENTRIES YET</div>'}</div>`;
     } }); }
 
   for (const p of pages) { p.node.hidden = true; body.append(p.node); }

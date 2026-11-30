@@ -17,6 +17,10 @@ export const SYSTEMS = [
 ];
 export const RELAYS = { A: 'Propulsion', B: 'Life support', C: 'Sensors and comms', D: 'Hotel' };
 export const COMPS = { fwd: 'Forward', mid: 'Midships', aft: 'Aft' };
+// What a damage-control team can do at sea (owner, 2026-11-30): some systems can only be patched to a point and need a dock for the rest.
+// The hull is the yard's work alone (sim.js: only in the dry dock at the UOA base).
+export const SEA_CAP = { propulsion: 70, relays: 85, ballast: 80, bulkheads: 85, air: 90 };
+export const repairCap = (id) => (sim.s.docked ? 100 : SEA_CAP[id] ?? 100);
 export const AUTO_CLOSE_S = 60, TEAMS = 2, REPAIR_PER_H = 25, DOCK_REPAIR_PER_H = 100, FIRE_AUTO_S = 20, FIRE_AGENT = 25, BLOW_AIR = 60;
 // General alarm: a crew already at emergency stations when a fire or leak starts answer it much faster.
 export const READY_FIRE_S = 8, READY_CLOSE_S = 15;
@@ -97,6 +101,7 @@ export function blow() {
 }
 export function repair(id) {
   const e = eng(); if (e.health[id] >= 100) return { ok: false, why: 'full' }; if (e.repairs.some((r) => r.id === id)) return { ok: false, why: 'already' };
+  if (e.health[id] >= repairCap(id)) return { ok: false, why: 'cap', cap: repairCap(id) };   // as far as it goes at sea
   if (e.repairs.length >= TEAMS) return { ok: false, why: 'teams' };
   if (!sim.s.docked && supplies() <= 0) return { ok: false, why: 'supplies' };   // no spares left (owner, 2026-11-30)
   e.repairs.push({ id }); sim.touch(); return { ok: true };
@@ -167,9 +172,9 @@ sim.hooks.push((dt) => {
   // repairs
   const rate = (s.docked ? DOCK_REPAIR_PER_H : REPAIR_PER_H) * h;
   for (const r of e.repairs) {
-    e.health[r.id] = clamp(e.health[r.id] + rate, 0, 100);
-    if (r.id === 'bulkheads' && e.health.bulkheads >= 100) { e.leak.fwd = e.leak.aft = false; }
+    e.health[r.id] = clamp(e.health[r.id] + rate, 0, Math.max(e.health[r.id], repairCap(r.id)));
+    if (r.id === 'bulkheads' && e.health.bulkheads >= repairCap('bulkheads')) { e.leak.fwd = e.leak.aft = false; }   // patched at sea seals the leak
   }
   if (e.general && e.casualty && !e.fire && !e.leak.fwd && !e.leak.aft) { e.casualty = false; sim.emit('general-alarm-clear', {}); }   // the XO suggests securing
-  const done = e.repairs.filter((r) => e.health[r.id] >= 100); if (done.length) { e.repairs = e.repairs.filter((r) => e.health[r.id] < 100); done.forEach((r) => sim.emit('eng-repaired', { id: r.id, name: SYSTEMS.find((x) => x.id === r.id).name })); }
+  const done = e.repairs.filter((r) => e.health[r.id] >= repairCap(r.id)); if (done.length) { e.repairs = e.repairs.filter((r) => e.health[r.id] < repairCap(r.id)); done.forEach((r) => sim.emit('eng-repaired', { id: r.id, name: SYSTEMS.find((x) => x.id === r.id).name, partial: e.health[r.id] < 100 ? Math.round(e.health[r.id]) : null })); }
 });

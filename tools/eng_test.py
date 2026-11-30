@@ -52,7 +52,7 @@ def main():
         check("left open, the damage-control crew close the bulkhead after a minute", r["auto"], r)
         check("closed, the flooding is contained (no more hull loss)", abs(r["d3"] - r["d2"]) < 0.01, r)
         r = js("const e=E.eng(); const x=E.repair('bulkheads'); for(let i=0;i<120;i++) sim.step(60); return {ok:x.ok, leak:e.leak.fwd||e.leak.aft, flood:Math.max(e.flood.fwd,e.flood.aft), hp:e.health.bulkheads}")
-        check("repairing Bulkheads seals the leak and the pumps clear the water", r["ok"] and not r["leak"] and r["flood"] == 0 and r["hp"] == 100, r)
+        check("repairing Bulkheads seals the leak and the pumps clear the water", r["ok"] and not r["leak"] and r["flood"] == 0 and r["hp"] >= 85, r)   # at sea it is patched to 85% (owner, 2026-11-30); a dock does the rest
         # general alarm: sounded before the casualty, the crew answer faster; not sounded, the crew sound it themselves
         r = js(fresh + "for(let i=0;i<31;i++) sim.step(1); const a=E.soundAlarm('captain'); const red=document.body.classList.contains('general-alarm'); sim.hurt(10,'test'); for(let i=0;i<9;i++) sim.step(1); return {ok:a.ok, red, out:!E.eng().fire}")
         check("general alarm sounded: red lighting, and a fire is out in 8 s (not 20)", r["ok"] and r["red"] and r["out"], r)

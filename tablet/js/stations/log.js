@@ -1,3 +1,4 @@
+import { ledger, funds, supplies, money, researching, installs } from '../economy.js';
 import { clearHeld } from '../notify.js';
 import { fill } from '../player.js';
 import { el, modal, toast } from '../util.js';
@@ -34,12 +35,12 @@ export function mount(body, ctx) {
   const title = el('div', { class: 'lbl grow' });
   // two pages: the entries, and Standings (how the groups think of us: quiet, no numbers)
   const entriesPane = el('div', { style: 'display:flex;flex-direction:column;flex:1;min-height:0;gap:0.7rem' }, el('div', { class: 'row' }, add, exp, imp, file, title), list);
-  const standPane = el('div', { class: 'log-list', style: 'display:none' });
+  const standPane = el('div', { class: 'log-list', style: 'display:none' }), accPane = el('div', { class: 'log-list', style: 'display:none' });
   let page = 'entries';
   const tabs = el('div', { class: 'tabs' });
   const paintTabs = () => {
-    tabs.replaceChildren(...[['entries', 'Entries'], ['standings', 'Standings']].map(([id, t]) => el('button', { class: 'btn chip' + (page === id ? ' on' : ''), text: t, onclick: () => { page = id; paintTabs(); if (id === 'standings') paintStandings(); } })));
-    entriesPane.style.display = page === 'entries' ? 'flex' : 'none'; standPane.style.display = page === 'standings' ? '' : 'none';
+    tabs.replaceChildren(...[['entries', 'Entries'], ['standings', 'Standings'], ['accounts', 'Accounts']].map(([id, t]) => el('button', { class: 'btn chip' + (page === id ? ' on' : ''), text: t, onclick: () => { page = id; paintTabs(); if (id === 'standings') paintStandings(); if (id === 'accounts') paintAccounts(); } })));
+    entriesPane.style.display = page === 'entries' ? 'flex' : 'none'; standPane.style.display = page === 'standings' ? '' : 'none'; accPane.style.display = page === 'accounts' ? '' : 'none';
   };
   const WORDS = { Hostile: 'They will not deal with us.', Cold: 'They keep us at arm\'s length.', Neutral: 'No opinion either way.', Warm: 'They speak well of us.', Trusted: 'They would vouch for us.' };
   function paintStandings() {
@@ -52,7 +53,18 @@ export function mount(body, ctx) {
       el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Recent' }),
         ...(hist.length ? hist.map((h) => el('p', { style: 'margin-top:0.5rem;' + dim, text: `${h.why}: ` + Object.entries(h.d).filter(([, d]) => Math.abs(d) >= 1.5).map(([g, d]) => `${repLabel(g)} ${d > 0 ? 'up' : 'down'}`).join(', ') })) : [el('p', { style: 'margin-top:0.5rem;' + dim, text: 'Nothing yet.' })])));
   }
-  body.append(tabs, entriesPane, standPane); paintTabs();
+  // Accounts (owner, 2026-11-30): the ship's money. Funds and supplies, what is being researched and fitted, and every payment in and out.
+  function paintAccounts() {
+    const dim = 'color:var(--dim)', when = (c) => `Day ${Math.floor(c / 86400) + 1} ${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
+    const L = ledger().slice().reverse(), inn = L.filter((x) => x.a > 0).reduce((a, x) => a + x.a, 0), out = L.filter((x) => x.a < 0).reduce((a, x) => a - x.a, 0);
+    const work = [...researching().map((r, i) => `Lab: ${r.name} (${i ? 'queued' : `${Math.ceil(r.left / 3600)} h research left`})`), ...installs().map((j) => `${j.where === 'dock' ? 'Dry dock' : 'Engineering'}: ${j.name} (${Math.ceil(j.left / 3600)} h to fit)`)];
+    accPane.replaceChildren(
+      el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'The ship\'s account' }),
+        el('div', { style: 'display:flex;gap:2.5rem;margin-top:0.5rem;align-items:baseline' }, el('b', { style: 'font-size:1.6rem', text: money(funds()) }), el('span', { text: `Supplies ${Math.round(supplies())}%` }), el('span', { style: dim, text: `Shown: ${money(inn)} in, ${money(out)} out` }))),
+      el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Under way' }), ...(work.length ? work.map((w) => el('p', { style: 'margin-top:0.4rem', text: w })) : [el('p', { style: 'margin-top:0.4rem;' + dim, text: 'No research or fitting under way.' })])),
+      el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Ledger' }), ...(L.length ? L.map((x) => el('div', { class: 'acc-row' }, el('span', { style: dim, text: when(x.c) }), el('b', { class: x.a < 0 ? 'out' : 'in', text: `${x.a < 0 ? '−' : '+'}${money(Math.abs(x.a))}` }), el('span', { text: x.why }))) : [el('p', { style: 'margin-top:0.4rem;' + dim, text: 'Nothing yet.' })])));
+  }
+  body.append(tabs, entriesPane, standPane, accPane); paintTabs();
 
   function revert(entry) {
     modal({ title: 'Revert to this entry?', body: el('p', { text: 'The ship and mission return to this moment. Later entries are removed.' }),

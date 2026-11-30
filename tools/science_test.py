@@ -41,8 +41,8 @@ def main():
         check("analysis runs and files a finding", r["ok"] and not r["dup"] and r["done"] == 1 and r["pts"] == 210000 and r["disc"] == 1, r)
         r = js("""sc.addSample('rock',null,'drill'); sc.addSample('bio',null,'collector'); for (const q of sc.samples()) sc.startAnalysis(q.id); sim.s.clock+=9000; sc.tickLab(); sc.tickLab(); sim.s.clock+=9000; sc.tickLab(); return {pts:sc.points(), left:sc.jobs().length}""")
         check("research grants collect ($10,000 an analysis)", r["pts"] >= 230000, r)
-        r = js("""const ok=sc.startTopic('rov-range').ok; return {ok, has:sc.research.has('rov-range'), q:(await import('./js/economy.js')).installs().map(j=>j.id)}""")
-        check("buying an upgrade queues its install (a dry-dock job)", r["ok"] and not r["has"] and "rov-range" in r["q"], r)
+        r = js("""const ok=sc.startTopic('rov-range').ok; return {ok, has:sc.research.has('rov-range'), q:(await import('./js/economy.js')).researching().map(j=>j.id)}""")
+        check("funding an upgrade puts it on the lab's research list", r["ok"] and not r["has"] and "rov-range" in r["q"], r)
         # AURA perks: Lantern leads, Drifter swings wide, Sprat is quicker, Scout charts further
         r = js("""const s=sim.s; const reef=s.pois.find(p=>p.name==='Canyon Head'); Object.assign(s,{lat:reef.lat,lon:reef.lon,docked:false,rov:null,auras:[],wpt:null,speed:0,throttle:0,heading:90,targetHeading:90});
           for(let i=0;i<4;i++) sim.deployAura();

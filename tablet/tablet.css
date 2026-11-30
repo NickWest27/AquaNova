@@ -1185,3 +1185,6 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 
 /* Lab > Upgrades: funds and supplies (owner, 2026-11-30) */
 .card.econ { display: grid; grid-template-columns: auto auto 1fr; gap: .3rem 1.6rem; align-items: center; grid-column: 1 / -1; } .card.econ p { margin: 0; }
+.eng-job { display: grid; grid-template-columns: 1fr auto auto auto; gap: .4rem; align-items: center; padding: .35rem 0; border-bottom: 1px solid var(--line-soft); font-size: .9rem; } .eng-job.dim { opacity: .7; } .eng-job .btn.chip { min-width: 2.6rem; padding: 0 .5rem; } .eng-note { color: var(--dim); font-size: .85rem; margin-top: .5rem; }
+.qs-ledger { display: flex; gap: 24px; } .qs-ledger .qs-col { flex: 0 0 260px; } .qs-ledg { flex: 1; min-width: 0; } .qs-lr { display: grid; grid-template-columns: 90px 130px 1fr; gap: 10px; font-size: 17px; line-height: 1.55; color: var(--dim); white-space: nowrap; } .qs-lr i { font-style: normal; overflow: hidden; text-overflow: ellipsis; } .qs-lr b.in { color: #3ddc84; } .qs-lr b.out { color: #ffb020; }
+.acc-row { display: grid; grid-template-columns: 9rem 8rem 1fr; gap: .8rem; margin-top: .35rem; } .acc-row b.in { color: #3ddc84; } .acc-row b.out { color: #ffb020; }

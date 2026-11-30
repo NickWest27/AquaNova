@@ -3,7 +3,7 @@
 // offers (accept-by time, optional deadline), a 0-12 h timer after a report, "request new orders", decline/expire/quit with
 // consequences, a route-time check (super cruise on deep legs), scripted vessels, and reputation outcomes.
 // State lives in `mission.gen` (saved): { n, nextAt, offer, active, defs, vessels, mem, done }. Times are game seconds.
-import { earn, money, OUTCOME_PAY, QUIT_FINE } from './economy.js';
+import { earn, money, funds, OUTCOME_PAY, QUIT_FINE } from './economy.js';
 import { sim, toward, clockText, SUPER_KT, MAX_KT } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { traffic } from './traffic.js';
@@ -248,8 +248,9 @@ function finish(id, outcome, { forced = false, key = null } = {}) {
   const g = st(), def = g.defs[id]; if (!def || g.active !== id) return;
   const O = outcome, extra = (FACTION_EXTRA[def.gen.reason] || {})[O] || {};
   applyOutcome(key || O, extra, `${def.name}, ${OUTCOME_WORD[O] || O}`);
-  { const pay = Math.round(((def.gen.pay || 60000) * (OUTCOME_PAY[key || O] ?? OUTCOME_PAY[O] ?? 0.5)) / 1000) * 1000;   // contract money for the outcome
-    if (pay > 0) earn(pay, `Contract: ${def.name} (${OUTCOME_WORD[O] || O})`); else if (def.gen.compulsory && /^quit/.test(key || O)) earn(-QUIT_FINE, `Penalty: ${def.name} abandoned`);
+  { const cs = (g.vessels.find((x) => x.mission === id) || {}).casualty, lives = cs && cs.started && cs.n ? 0.4 + 0.6 * (cs.saved || 0) / cs.n : 1;   // a rescue pays by the people saved
+    const pay = Math.round(((def.gen.pay || 60000) * (OUTCOME_PAY[key || O] ?? OUTCOME_PAY[O] ?? 0.5) * lives) / 1000) * 1000;   // contract money for the outcome
+    if (pay > 0) earn(pay, `Contract: ${def.name} (${OUTCOME_WORD[O] || O})`); else if (def.gen.compulsory && /^quit/.test(key || O)) { earn(-QUIT_FINE, `Penalty: ${def.name} abandoned`); def.gen.fined = QUIT_FINE; }
     def.gen.paid = pay; }
   if (forced) {   // the manager did not finish it (quit or too late): take it down by hand
     missionManager.activeMissions.delete(id); missionManager.completedMissions.add(id);
@@ -258,7 +259,7 @@ function finish(id, outcome, { forced = false, key = null } = {}) {
   }
   removeScripted(g, id); g.patrol = null; sim.tempAOs = []; g.active = null; g.done = [...g.done, { id, outcome: O, c: sim.s.clock }].slice(-40); scheduleNext(g); save(g);
   const cas = (g.vessels.find((x) => x.mission === id) || {}).casualty, lines = P.debrief[key || O] || P.debrief[O] || P.debrief.document, rng = mulberry(def.gen.seed + 1);
-  mail({ id: `debrief-${id}`, from: P.requesters[def.gen.requester].from, subject: `Re: ${def.name}`, text: `${fill('{captain}')},\n\n${pick(rng, lines)}${cas && cas.started ? ` Saved: ${cas.saved} of ${cas.n}.` : ''}${def.gen.paid ? ` Contract payment: ${money(def.gen.paid)}.` : ''}\n\n${P.requesters[def.gen.requester].sign}` });
+  mail({ id: `debrief-${id}`, from: P.requesters[def.gen.requester].from, subject: `Re: ${def.name}`, text: `${fill('{captain}')},\n\n${pick(rng, lines)}${cas && cas.started ? ` Saved: ${cas.saved} of ${cas.n}.` : ''}${def.gen.paid ? `\n\nContract payment: ${money(def.gen.paid)}${def.gen.pay && def.gen.paid < def.gen.pay ? ` of the ${money(def.gen.pay)} offered, for the result we got` : ''}. Your funds stand at ${money(funds())}.` : def.gen.fined ? `\n\nNo payment, and a penalty of ${money(def.gen.fined)} for orders not carried out.` : '\n\nNo payment for this result.'}\n\n${P.requesters[def.gen.requester].sign}` });
   sim.emit('mission-ended', { id, outcome: O });
 }
 /** The Captain quits an accepted mission. Compulsory costs more; a started rescue costs the most. */
