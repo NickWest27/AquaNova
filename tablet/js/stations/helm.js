@@ -1,7 +1,8 @@
 import { askDepth } from '../depthPad.js';
 import { sim, SUPER_KT, PERISCOPE_M, cruiseWhy, MAX_KT } from '../sim.js';
 import { tell } from '../notify.js';
-import { createLever, createDial } from '../ui.js';
+import { createLever } from '../ui.js';
+import { createHelmDisplay } from '../helmDisplay.js';
 import { el } from '../util.js';
 import { toggleDock } from '../dock.js';
 
@@ -13,7 +14,8 @@ export function mount(body) {
   const snap = (v) => { for (const t of ticks) if (Math.abs(v - t.v) < 0.03) return t.v; return Math.round(v * 20) / 20; };
   const thr = createLever({ ticks, onInput: (v) => { sim.setThrottle(snap(v)); } });
   const dep = createLever({ ticks: [{ v: 1, label: '0' }, { v: 0.5, label: '3000' }, { v: 0, label: '6000' }], onInput: (v) => sim.setDepth(Math.round((1 - v) * 600) * 10) });
-  const dial = createDial({ onInput: (h) => { sim.setHeading(h); sim.s.wpt = null; } });
+  // the big ship-control panel (helmDisplay.js; owner, 2026-11-30): the HLM page at full width; tap its compass card to order a heading
+  const panel = createHelmDisplay({ onHeading: (h) => { sim.setHeading(h); sim.s.wpt = null; } });
   const spd = el('div', { class: 'num' }), dp = el('div', { class: 'num' });
   const card = (t, read, lever) => el('div', { class: 'helm-col lever-col' }, el('div', { class: 'card lever-card' }, el('div', { class: 'big-read' }, el('div', { class: 'lbl', text: t }), read), lever.root));
   const presets = el('div', { class: 'helm-presets' },
@@ -30,12 +32,12 @@ export function mount(body) {
     tell('helm', r.ok ? 'Hugging the floor, Captain. Ten metres off the bottom.' : r.why === 'docked' ? 'We are docked, Captain.' : 'Not enough water here to follow the floor, Captain.');
   } });
   presets.append(dockBtn, cruiseBtn, hugBtn);
-  body.append(card('Throttle', spd, thr), el('div', { class: 'helm-col dial-col' }, dial.root, presets), card('Depth', dp, dep));
+  body.append(el('div', { class: 'helm-panel' }, panel.m), el('div', { class: 'helm-row' }, card('Throttle', spd, thr), el('div', { class: 'helm-col dial-col' }, presets), card('Depth', dp, dep)));
   requestAnimationFrame(() => { thr.set(sim.s.throttle); dep.set(1 - sim.s.targetDepth / 6000); update(); });
   function update() {
     const s = sim.s;
     spd.innerHTML = `${s.speed.toFixed(1)}<small>kt</small>`; dp.innerHTML = `${Math.round(s.depth)}<small>m</small>`;
-    dial.update(s.heading, s.targetHeading);
+    panel.update();
     body.classList.toggle('docked-st', !!s.docked);
     dockBtn.classList.toggle('on', !!s.docked); cruiseBtn.classList.toggle('on', !!s.cruise); hugBtn.classList.toggle('on', !!s.hug);
     thr.setActual(Math.min(1, s.speed / sim.maxKt())); dep.setActual(1 - s.depth / 6000);

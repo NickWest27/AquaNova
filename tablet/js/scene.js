@@ -105,6 +105,7 @@ export function createScene(stage, { onOpen }) {
     hs('ALEX', 1670, 590, 250, 520, () => onOpen('talk-sensors'), 'top'),          // Alex at sensors
     hs('MARCUS', 860, 700, 200, 330, () => onOpen('talk-helm'), 'top'),           // Marcus at the helm, centre
     hs('HELM', 700, 760, 150, 110, () => onOpen('helm'), 'top'),                  // his left monitor opens the Helm station
+    hs('HELM ', 1070, 760, 150, 110, () => onOpen('helm'), 'top'),                // and his right one (owner, 2026-11-30: the big view of the HLM panel)
     hs('◂ WALKWAY', 0, 1130, 230, 310, () => onOpen('walkway'), 'mid'),          // the bottom-left corner leaves the bridge
     // desk controls drawn in the art (owner, 2026-11-27): the two yellow keys left of the centre display step the range; the round trackpad right of it is DSP
     keyCap('+', [[532, 1176], [565, 1176], [558, 1202], [525, 1202]]), keyCap('−', [[516, 1226], [551, 1226], [544, 1254], [509, 1254]]),

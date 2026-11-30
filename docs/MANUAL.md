@@ -202,12 +202,15 @@ Shows the **nav chart** (or the page you put there with DSP), with the speed, de
 The ship-control panel. Yellow numbers are what the ship is doing; orange is what you have ordered.
 - **Top left:** **DEPTH**, **HDG** (heading) and **SPEED**, with the ordered value in orange beside each while they differ.
 - **Ballast:** the four trim tanks: 1 and 2 forward, 3 and 4 aft. To dive, water moves forward; to climb, aft. An emergency blow empties them all (red, BLOWING).
-- **Centre: the artificial horizon.** Sky above, sea below, a **pitch ladder** every 5° (dashed below the horizon). It tilts as she turns and rises or falls as she climbs or dives. The yellow symbol in the middle is the ship.
+- **Centre: the artificial horizon.** Sky above, sea below, a **pitch ladder** every 2.5° (numbers every 5°; dashed below the horizon). It tilts as she turns and rises or falls as she climbs or dives. The yellow symbol in the middle is the ship.
 - **Around it: the compass card.** It turns with the ship; the heading is in the box at the top. The **orange caret** is the ordered heading. **Tap anywhere on the card** to order that heading: the helm turns to it.
-- **Aft steering:** four scales. **1** left stern plane, **2** upper rudder, **3** right stern plane, **4** lower rudder. The marker shows how far each is over. The rudders swing when she turns; the stern planes tilt to climb or dive (and work against each other a little to hold her level in a turn).
+- **Aft steering:** four scales. **1** left stern plane, **2** upper rudder, **3** right stern plane, **4** lower rudder. The middle line is the surface straight; the marker shows how far it is over, either way. The autopilot works them like a helmsman: a quick deflection to start a climb, dive or turn, a small steady angle while it goes on, back to the middle when she settles. The stern planes also work against each other a little to hold her level in a turn.
 - **Bow planes:** port (P) and starboard (S), the forward diving planes.
+- **The sea pushes back.** Currents and eddies always nudge her a little; more at speed, a lot in super cruise, and most near the surface (the sea state, above about 40 m). The horizon and the compass card wobble, and you can see the planes and rudders twitch as the autopilot corrects. It is only a feel of the ship: she holds her ordered course and depth.
 - **Thrust:** the port and starboard jets (green: how hard they push; orange caret: the power ordered; OFF if a jet is out), or the **fusion drive** in super cruise.
 - **Profile:** the sea floor along your heading, 4 nm ahead, with the ordered depth as a dashed line. It turns orange when the floor comes within 20 m of your depth.
+
+**Bigger:** tap either of the small screens either side of Marcus: the **Helm station** opens with the panel across the top and the throttle, depth levers and quick orders below.
 
 [Picture: The HLM panel, with the horizon, the compass card and the aft steering scales.]
 

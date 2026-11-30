@@ -55,13 +55,13 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
   const card = sv('g'), cardFix = sv('g');
   svg.append(defs, sv('circle', { cx: CX, cy: CY, r: RC + 8, fill: '#120e1c', stroke: C.line, 'stroke-width': 3 }), card, ah, sv('circle', { cx: CX, cy: CY, r: R, fill: 'none', stroke: C.lbl, 'stroke-width': 3 }), cardFix);
   // horizon world (drawn once; moved by pitch and turned by roll): sky above, sea below, the pitch ladder every 5 degrees
-  const PX = 4.2;   // px per degree of pitch
+  const PX = 7;   // px per degree of pitch (a line every 2.5 degrees: owner, 2026-11-30)
   ahMove.append(sv('rect', { x: CX - 300, y: CY - 600, width: 600, height: 600, fill: C.sky }), sv('rect', { x: CX - 300, y: CY, width: 600, height: 600, fill: C.sea }),
     sv('line', { x1: CX - 300, y1: CY, x2: CX + 300, y2: CY, stroke: '#e6f1ff', 'stroke-width': 3 }));
-  for (let p = -30; p <= 30; p += 5) {
-    if (!p) continue; const y = CY - p * PX, w = p % 10 ? 22 : 44;
-    ahMove.append(sv('line', { x1: CX - w, y1: y, x2: CX + w, y2: y, stroke: '#e6f1ff', 'stroke-width': 2, 'stroke-dasharray': p < 0 ? '7 5' : '' }));
-    if (!(p % 10)) ahMove.append(T(CX + w + 6, y + 7, String(Math.abs(p)), '#e6f1ff', 20), T(CX - w - 6, y + 7, String(Math.abs(p)), '#e6f1ff', 20, 'end'));
+  for (let p = -25; p <= 25; p += 2.5) {
+    if (!p) continue; const y = CY - p * PX, w = p % 5 ? 14 : 34;
+    ahMove.append(sv('line', { x1: CX - w, y1: y, x2: CX + w, y2: y, stroke: '#e6f1ff', 'stroke-width': p % 5 ? 1.5 : 2, 'stroke-dasharray': p < 0 ? '6 4' : '' }));
+    if (!(p % 5)) ahMove.append(T(CX + w + 5, y + 6, String(Math.abs(p)), '#e6f1ff', 17), T(CX - w - 5, y + 6, String(Math.abs(p)), '#e6f1ff', 17, 'end'));
   }
   // the fixed ship symbol in the middle, and the roll pointer on top
   cardFix.append(sv('path', { d: `M ${CX - 58} ${CY} H ${CX - 18} L ${CX} ${CY + 14} L ${CX + 18} ${CY} H ${CX + 58}`, fill: 'none', stroke: C.val, 'stroke-width': 5 }), sv('circle', { cx: CX, cy: CY, r: 4, fill: C.val }));
@@ -78,22 +78,34 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
     if (onHeading) onHeading(h);
   });
 
+  const api = { state: {} };
   // ---- state for rates ----
   let last = null, vs = 0, tr = 0, cardKey = '';
   function update() {
     const s = sim.s, now = performance.now();
     if (last) { const dt = Math.max(0.05, (now - last.t) / 1000); vs = vs * 0.85 + 0.15 * ((s.depth - last.depth) / dt); let dh = ((s.heading - last.heading + 540) % 360) - 180; tr = tr * 0.85 + 0.15 * (dh / dt); }
     last = { t: now, depth: s.depth, heading: s.heading };
-    const v = Math.max(0.3, s.speed * KT_MPS);
-    const pitch = s.docked ? 0 : clamp((-Math.atan2(vs, v) * 180) / Math.PI, -20, 20);   // nose up = positive (climbing: depth falling)
-    const roll = s.docked ? 0 : clamp(tr * 2.2 * Math.min(1, s.speed / 8), -20, 20);
+    const v = Math.max(0.3, s.speed * KT_MPS), t = now / 1000;
+    // turbulence (owner, 2026-11-30): a little always (eddies and currents), more with speed, a lot in super cruise, and the sea state near
+    // the surface. Smooth, not jumpy: a few slow waves mixed. It moves the horizon, and the autopilot's planes and rudders fight it.
+    const surf = s.docked ? 0 : clamp(1 - s.depth / 40, 0, 1), A = s.docked ? 0.15 : 0.25 + 0.7 * Math.min(1, s.speed / 14) + (s.cruise ? 2.2 * Math.min(1, s.speed / 100) : 0) + 2.2 * surf;
+    const wave = (a, b, c) => (Math.sin(1.3 * t + a) + 0.6 * Math.sin(2.9 * t + b) + 0.8 * Math.sin(0.47 * t + c)) / 2.4;
+    const tp = A * wave(0.3, 1.7, 4.1), tro = A * 1.4 * wave(2.2, 0.4, 5.3), ty = A * 0.4 * wave(4.4, 3.1, 0.9);
+    const pitch0 = s.docked ? 0 : clamp((-Math.atan2(vs, v) * 180) / Math.PI, -20, 20);   // nose up = positive (climbing: depth falling)
+    const pitch = clamp(pitch0 + tp, -25, 25), roll = s.docked ? tro * 0.3 : clamp(tr * 2.2 * Math.min(1, s.speed / 8) + tro, -25, 25);
     const dz = s.targetDepth - s.depth, dhd = ((s.targetHeading - s.heading + 540) % 360) - 180;
-    const pitchCmd = s.docked ? 0 : clamp(-dz / 40, -1, 1) * 20;                     // nose up wanted to climb
-    const rud = s.docked ? 0 : clamp(dhd / 12, -1, 1) * MAX_DEFL;                    // + = turning to starboard
-    const stern = clamp(-pitchCmd * 1.2, -MAX_DEFL, MAX_DEFL), diff = clamp(roll * 0.4, -6, 6);
-    // aft steering: stern planes with a little differential against the roll; upper and lower rudders together
-    aft[0](stern + diff); aft[1](rud); aft[2](stern - diff); aft[3](rud);
-    bow[0](clamp(pitchCmd * 0.8 + diff, -MAX_DEFL, MAX_DEFL)); bow[1](clamp(pitchCmd * 0.8 - diff, -MAX_DEFL, MAX_DEFL));
+    // the control model: an autopilot on the planes and rudders. The planes hold the small steady angle a climb or dive needs, plus a
+    // correction for the error and the turbulence; the rudders hold a steady angle in a turn. At rest every surface sits in the middle
+    // of its scale, twitching against the sea.
+    const pitchCmd = s.docked ? 0 : clamp(-dz / 40, -1, 1) * 20;                     // the pitch wanted (nose up to climb)
+    const turnCmd = s.docked ? 0 : clamp(dhd / 10, -1, 1) * 3;                       // the turn rate wanted, degrees a second
+    const planes = s.docked ? 0 : clamp(0.35 * pitchCmd + 0.9 * (pitchCmd - pitch0) - 1.6 * tp, -MAX_DEFL, MAX_DEFL);   // + = nose up
+    const rud = s.docked ? 0 : clamp(4 * turnCmd + 3 * (turnCmd - tr) - 2.5 * ty, -MAX_DEFL, MAX_DEFL);              // + = to starboard
+    const diff = clamp(-roll * 0.5, -8, 8);                                          // the stern planes work against each other to hold her level
+    // a scale shows + below its middle line, so the planes are drawn with the sign turned: nose-up plane above the middle
+    aft[0](-(planes + diff)); aft[1](rud); aft[2](-(planes - diff)); aft[3](rud);
+    api.state = { planes, rud, pitch, roll, A };   // for tests
+    bow[0](-clamp(0.8 * planes - 0.5 * diff, -MAX_DEFL, MAX_DEFL)); bow[1](-clamp(0.8 * planes + 0.5 * diff, -MAX_DEFL, MAX_DEFL));
     // read-outs: actual, and what is ordered when it differs
     const ord = (a, b, f) => (Math.abs(a - b) > (f || 0.5) ? b : null);
     const line = (y, k, val, o) => [T(20, y, k, C.lbl, 30), T(170, y, val, C.val, 34, 'end'), o != null ? T(288, y, `>${o}`, C.ord, 26, 'end') : null].filter(Boolean);
@@ -119,15 +131,16 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
     // artificial horizon
     ahMove.setAttribute('transform', `rotate(${-roll} ${CX} ${CY}) translate(0 ${pitch * PX})`);
     // compass card: turns with the heading; the ordered heading as an orange caret
-    const key = `${Math.round(s.heading * 2)}|${Math.round(s.targetHeading)}`;
+    const hd = s.heading + ty;   // the card swings a little with the yaw
+    const key = `${Math.round(hd * 4)}|${Math.round(s.targetHeading)}`;
     if (key !== cardKey) {
       cardKey = key; const kids = [];
       for (let d = 0; d < 360; d += 5) {
-        const a = ((d - s.heading) * Math.PI) / 180, big = d % 30 === 0, r1 = RC - (big ? 18 : d % 10 ? 6 : 11);
+        const a = ((d - hd) * Math.PI) / 180, big = d % 30 === 0, r1 = RC - (big ? 18 : d % 10 ? 6 : 11);
         kids.push(sv('line', { x1: CX + Math.sin(a) * RC, y1: CY - Math.cos(a) * RC, x2: CX + Math.sin(a) * r1, y2: CY - Math.cos(a) * r1, stroke: C.lbl, 'stroke-width': big ? 3 : 2 }));
         if (big) { const t = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[d] || String(d / 10), rr = RC - 30; kids.push(T(CX + Math.sin(a) * rr, CY - Math.cos(a) * rr + 8, t, d % 90 ? C.lbl : C.val, d % 90 ? 20 : 24, 'middle')); }
       }
-      const ta = ((s.targetHeading - s.heading) * Math.PI) / 180, tx = CX + Math.sin(ta) * (RC + 4), ty = CY - Math.cos(ta) * (RC + 4);
+      const ta = ((s.targetHeading - hd) * Math.PI) / 180, tx = CX + Math.sin(ta) * (RC + 4), ty = CY - Math.cos(ta) * (RC + 4);
       if (Math.abs(dhd) > 0.5) kids.push(sv('polygon', { points: `${tx},${ty} ${tx + Math.sin(ta + 2.6) * 18},${ty - Math.cos(ta + 2.6) * 18} ${tx + Math.sin(ta - 2.6) * 18},${ty - Math.cos(ta - 2.6) * 18}`, fill: C.ord}));
       card.replaceChildren(...kids);
       hdgBox.replaceChildren(sv('polygon', { points: `${CX - 8},${CY - RC - 2} ${CX + 8},${CY - RC - 2} ${CX},${CY - RC + 12}`, fill: C.val }),
@@ -145,5 +158,6 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
       T(PFX + 8, PFY + 22, 'PROFILE', C.lbl, 22), T(PFX + PFW - 4, PFY + 20, `${Math.round(bot)} m · 4 nm`, C.lbl, 16, 'end'));
   }
   const m = document.createElement('div'); m.className = 'bd bd-helm2' + (compact ? ' compact' : ''); m.append(svg);
-  return { m, update };
+  api.m = m; api.update = update;
+  return api;
 }
