@@ -600,7 +600,7 @@ async function boot() {
     sim.on((type, data) => {
       if (type === 'tick') {
         const s = sim.s;
-        document.body.classList.toggle('general-alarm', !!(s.eng && s.eng.general)); scene.update(); updateChips(); current && current.api.update(); ped && ped.api.update(); updateHum(s.speed);
+        document.body.classList.toggle('general-alarm', !!(s.eng && s.eng.general)); if (!current || tickN % 10 === 0) scene.update(); /* under a station page the room is hidden: refresh it every 2 s, not 5 times a second (performance, 2026-11-30) */ updateChips(); current && current.api.update(); ped && ped.api.update(); updateHum(s.speed);
         if (++tickN % 5 === 0) { liveNav(); if (sim.s.wpt) flag('plotted'); syncLessonFlags(); if (awardSurveyBonus()) say('science', 'UOA has granted a research grant for the survey, Captain: $30,000. Upgrades are in the Lab, on the Upgrades tab.', 'mission'); for (const q of tickLab()) say('science', `Analysis of sample #${q.id} (${SAMPLE_KINDS[q.kind].label.toLowerCase()}) is done: ${q.result} Finding filed.`, 'mission'); }            // about once a second
         const t = `${s.lat.toFixed(3)}°N ${Math.abs(s.lon).toFixed(3)}°W`;
         if (st.pos.textContent !== t) st.pos.textContent = t;
