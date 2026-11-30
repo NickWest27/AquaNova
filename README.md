@@ -33,7 +33,7 @@ Aqua Nova is a work in progress by one person. Things change often, and some sys
 
 ## Copyright
 
-Copyright (c) 2026 nickwest27. **All rights reserved.**
+Copyright (c) 2026 Nicholas Westmoreland. **All rights reserved.**
 
 You are welcome to view this repository and to play the game. You may **not** copy, modify, redistribute or recreate any part of it (code, art, sound, story or characters) without written permission. See [LICENSE](LICENSE) for the full terms. To ask for permission, open an issue.
 
