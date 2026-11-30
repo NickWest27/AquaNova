@@ -1,5 +1,5 @@
 // Navigation display: one canvas, north-up, ship-centred. Redraws only when asked.
-import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS } from './sim.js';
+import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm } from './sim.js';
 import { frameThrottle } from './util.js';
 import { seafloor } from './seafloor.js';
 import { chartShips } from './traffic.js';
@@ -112,7 +112,9 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     const rotOn = up !== 'north', D = rotOn ? Math.hypot(w, h) : 0, ox = rotOn ? (D - w) / 2 : 0, oy = rotOn ? (D - h) / 2 : 0;   // track up turns the chart, so its corners reach further
     strokeLevels(seafloor.rough, p, w, h, false, ox, oy);
     drawLimit(w, h, p, s, kx, ky, ox, oy);
-    const src = [...(sh.sonar ? [{ lat: sh.lat, lon: sh.lon, nm: fineNm(sh), ship: true }] : []), ...(sh.auras || []).filter((q) => !q.dark).map((q) => ({ lat: q.lat, lon: q.lon, nm: AURA_NM }))];   // sonar off: no mapping ring round the ship
+    const swNow = sh.snr && sh.snr.sweep && (sh.snr.sweep.src === 'ship' || sh.snr.sweep.src == null);
+    // the dashed rings show what each sonar charts (owner, 2026-11-30): the ship's mapping ring, 8 nm while a full sweep runs, and each AURA's own range
+    const src = [...(sh.sonar ? [{ lat: sh.lat, lon: sh.lon, nm: swNow ? MAP_SWEEP_NM : fineNm(sh), live: fineNm(sh), ship: true }] : []), ...(sh.auras || []).filter((q) => !q.dark).map((q) => ({ lat: q.lat, lon: q.lon, nm: auraRingNm(q) }))];   // sonar off: no mapping ring round the ship
     // Fine contours show wherever we have charted (fog of war) plus what the sonar and AURAs see right now. At very wide ranges they would only clutter.
     const dLonV = (D || w) / 2 / kx, dLatV = (D || h) / 2 / ky;
     const view = nd.range <= 16 ? seafloor.chartView(s.lat - dLatV, s.lat + dLatV, s.lon - dLonV, s.lon + dLonV) : { runs: [], keys: [] };
@@ -120,24 +122,22 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     if (tiles.length) {
       ctx.save(); const clip = new Path2D();
       for (const r of view.runs) clip.rect(p.x(r.lon0), p.y(r.lat1), (r.lon1 - r.lon0) * kx, (r.lat1 - r.lat0) * ky);
-      for (const q of src) { if (q.ship) continue; const cx = p.x(q.lon), cy = p.y(q.lat); clip.moveTo(cx + q.nm * scale, cy); clip.arc(cx, cy, q.nm * scale, 0, 6.2832); }   // round the ship only what its pulse has charted (owner, 2026-11-30)
+      for (const q of src) { const n = q.live || q.nm, cx = p.x(q.lon), cy = p.y(q.lat); clip.moveTo(cx + n * scale, cy); clip.arc(cx, cy, n * scale, 0, 6.2832); }   // live rings (a sweep shows what it has charted, not its whole 8 nm)
       ctx.clip(clip);
       for (const t of tiles) strokeLevels(t, p, w, h, true, ox, oy);
       // the mapping sonar at work (owner, 2026-11-30): the contours light up as the sound passes over them, then dim back.
       //   mapping on: a slow pulse rings out from the ship to the mapping range, every few seconds
       //   full map sweep: the lit wedge follows the turning beam out to MAP_SWEEP_NM
-      const sx = p.x(sh.lon), sy = p.y(sh.lat), sw = sh.snr && sh.snr.sweep, now = performance.now() / 1000;
+      const sx = p.x(sh.lon), sy = p.y(sh.lat), sw = sh.snr && sh.snr.sweep;
       const glow = (path, c, wd) => { ctx.save(); ctx.clip(path, 'evenodd'); for (const t of tiles) strokeLevels(t, p, w, h, true, ox, oy, { c, w: wd }); ctx.restore(); };
       const ring = (r0, r1) => { const g = new Path2D(); g.arc(sx, sy, Math.max(0, r1) * scale, 0, 6.2832); if (r0 > 0) { g.moveTo(sx + r0 * scale, sy); g.arc(sx, sy, r0 * scale, 0, 6.2832); } return g; };
       const wedge = (b0, b1, r) => { const g = new Path2D(); g.moveTo(sx, sy); g.arc(sx, sy, r * scale, ((b0 - 90) * Math.PI) / 180, ((b1 - 90) * Math.PI) / 180); g.closePath(); return g; };
-      if (sw && (sw.src === 'ship' || sw.src == null)) {
-        const az = sw.az || 0;
-        glow(wedge(az - 40, az - 12, MAP_SWEEP_NM), 'rgba(255,200,90,0.45)', 1.2); glow(wedge(az - 12, az, MAP_SWEEP_NM), 'rgba(255,225,140,0.95)', 1.8);
-      } else if (sh.sonar && sh.mapping !== false) {
-        const r = (sh.mapPulse || 0) * (fineNm(sh) + 1.2);   // the pulse the sim charts with (sim.js chartSurroundings); a little past the range, so the tail clears it
-        glow(ring(r - 1.1, r - 0.3), 'rgba(150,235,255,0.4)', 1.1); glow(ring(r - 0.3, Math.min(r, fineNm(sh))), 'rgba(190,248,255,0.95)', 1.7);
+      if (sw && (sw.src === 'ship' || sw.src == null)) {   // the full map sweep: one pulse radiating out to MAP_SWEEP_NM, lighting the contours as it passes (owner, 2026-11-30)
+        const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM;
+        glow(ring(r - 1.6, r - 0.4), 'rgba(255,200,90,0.45)', 1.2); glow(ring(r - 0.4, r), 'rgba(255,230,150,0.95)', 1.8);
       }
       ctx.restore();
+      if (sw && (sw.src === 'ship' || sw.src == null)) { const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM; ctx.save(); ctx.strokeStyle = 'rgba(255,210,120,0.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, r * scale, 0, 6.2832); ctx.stroke(); ctx.restore(); }   // the pulse front, on top of everything
     }
     ctx.strokeStyle = 'rgba(100,255,218,0.25)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.beginPath();
     for (const q of src) { const cx = p.x(q.lon), cy = p.y(q.lat); ctx.moveTo(cx + q.nm * scale, cy); ctx.arc(cx, cy, q.nm * scale, 0, 6.2832); }
@@ -177,11 +177,10 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     ctx.textAlign = 'center'; ctx.fillStyle = '#64ffda'; ctx.font = '800 18px system-ui';
     if (up !== 'north') { const hh = (upDeg() * Math.PI) / 180; ctx.fillText('N', rx - (R + 12) * Math.sin(hh), ry - (R + 12) * Math.cos(hh) + 6); } else ctx.fillText('N', rx, Math.max(14, ry - R - 6));
     }
-    { // the turning beams (owner, 2026-11-30): a passive listen sweep in cyan, a full map sweep in amber
-      const sw = s.snr && s.snr.sweep, sc = R / nd.range, beamLine = (brg, nm, col) => { const a = ((brg - upDeg()) * Math.PI) / 180, L = nm * sc;
+    { // the turning beam of a passive listen sweep, in cyan (owner, 2026-11-30)
+      const sc = R / nd.range, beamLine = (brg, nm, col) => { const a = ((brg - upDeg()) * Math.PI) / 180, L = nm * sc;
         const g = ctx.createLinearGradient(shipPt.x, shipPt.y, shipPt.x + Math.sin(a) * L, shipPt.y - Math.cos(a) * L); g.addColorStop(0, col + '0.9)'); g.addColorStop(1, col + '0.15)');
         ctx.save(); ctx.strokeStyle = g; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(shipPt.x, shipPt.y); ctx.lineTo(shipPt.x + Math.sin(a) * L, shipPt.y - Math.cos(a) * L); ctx.stroke(); ctx.restore(); };
-      if (sw && (sw.src === 'ship' || sw.src == null) && !craft && !focus) beamLine(sw.az || 0, MAP_SWEEP_NM, 'rgba(255,200,90,');
       if (s.listen && s.sonar && !craft && !focus) beamLine(((s.clock - s.listen.t0) * LISTEN_DPS) % 360, Math.max(nd.range * 1.2, 8), 'rgba(120,240,255,');
     }
     { const rip = sim.rippleNm(s); if (rip != null && rip < nd.range * 1.6) {   // active sonar: the ping's ripple spreading out from the ship

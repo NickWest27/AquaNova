@@ -156,9 +156,9 @@ export function toggleInvestigate() {
 // ---- the sweep and the scan ----
 export function sweeping() { return !!snr().sweep; }
 // A full sweep (owner, 2026-11-27: a mapping sweep with the ship's survey sensors, not the sonar) turns once round (360 / SWEEP_DPS = 36 s).
-// While it runs it draws a lot of power (sim.js) and the chart is filled in out to MAP_SWEEP_NM, wedge by wedge as the beam turns (seafloor.markWedge). Hearing ships is the sonar's job.
+// While it runs it draws a lot of power (sim.js) and the chart is filled in out to MAP_SWEEP_NM as one pulse radiates out (owner, 2026-11-30), as the beam turns (seafloor.markWedge). Hearing ships is the sonar's job.
 export function startSweep() { const st = snr(), src = source(); if (!src.ok) return false; if (src.id === 'ship') { if (!sim.s.sonar) return false; sim.emit('map-sweep', {}); }   // the full map sweep is loud: everyone near hears it (traffic.js)
-  st.sweep = { src: src.id, az: 0, t: sim.s.clock, pause: 0, seen: new Set(), found: 0 }; sim.s.sweepUntil = sim.s.clock + 360 / SWEEP_DPS + 60; sim.emit('sonar-sweep', {}); sim.touch(); return true; }
+  seafloor.forget('sweep'); st.sweep = { src: src.id, az: 0, t: sim.s.clock, pause: 0, seen: new Set(), found: 0 }; sim.s.sweepUntil = sim.s.clock + 360 / SWEEP_DPS + 60; sim.emit('sonar-sweep', {}); sim.touch(); return true; }
 export function stopSweep() { snr().sweep = null; sim.s.sweepUntil = sim.s.clock; sim.touch(); }
 export function canScan() { const c = selected(); return !!c && !c.lost && !snr().scan; }
 export function startScan() {
@@ -228,8 +228,8 @@ function step() {
     const done = () => { tell('sensors', `Full sweep complete. Chart filled in to ${MAP_SWEEP_NM} miles.`); st.sweep = sw = null; s.sweepUntil = now + 5; };
     while (t > 0 && sw) {
       if (sw.pause > 0) { const u = Math.min(t, sw.pause); sw.pause -= u; t -= u; if (sw.pause <= 0 && sw.az >= 360) done(); continue; }
-      const a = Math.min(t, 1), az0 = sw.az; sw.az += a * SWEEP_DPS; t -= a;
-      if (cur) seafloor.markWedge(cur.lat, cur.lon, MAP_SWEEP_NM, az0, Math.min(360, sw.az));   // the chart fills in behind the turning beam
+      const a = Math.min(t, 1); sw.az += a * SWEEP_DPS; t -= a;
+      if (cur) seafloor.mark('sweep', cur.lat, cur.lon, (Math.min(360, sw.az) / 360) * MAP_SWEEP_NM);   // the pulse radiates out to MAP_SWEEP_NM (sw.az is its progress, 0..360) and charts as it goes (owner, 2026-11-30)
       if (sw.az >= 360 && sw.pause <= 0) done();
     }
   }

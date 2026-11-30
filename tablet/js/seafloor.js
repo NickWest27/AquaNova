@@ -124,17 +124,18 @@ const baseLoad = seafloor.load;
 seafloor.load = async () => { const ok = await baseLoad(); if (ok && !chart.bits) initChart(); return ok; };
 
 /** Mark everything within nm of a point as charted. key names the source (ship, an AURA) so a source that has not moved costs nothing. */
+seafloor.forget = (key) => chart.last && chart.last.delete(key);   // a new pass (a fresh map sweep) charts from the start
 seafloor.mark = (key, lat, lon, nm) => {
   if (!chart.bits) return;
   const m = chart.last.get(key);
   if (m && nm <= m.nm && Math.abs(lat - m.lat) < 0.002 && Math.abs(lon - m.lon) < 0.002) return;
   chart.last.set(key, { lat, lon, nm });
-  const [W, , , N] = seafloor.idx.bounds, kx = Math.cos((lat * Math.PI) / 180), dLat = nm / NM_PER_DEG, dLon = dLat / kx;
+  const [W, , , N] = seafloor.idx.bounds, kx = Math.cos((lat * Math.PI) / 180), dLat = nm / NM_PER_DEG, dLon = dLat / kx, half = (Math.hypot(CC, CC * kx) / 2) * NM_PER_DEG;
   const i0 = Math.max(0, Math.floor((lon - dLon - W) / CC)), i1 = Math.min(chart.nx - 1, Math.floor((lon + dLon - W) / CC));
   const j0 = Math.max(0, Math.floor((N - lat - dLat) / CC)), j1 = Math.min(chart.ny - 1, Math.floor((N - lat + dLat) / CC));
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const cl = N - (j + 0.5) * CC, co = W + (i + 0.5) * CC;
-    if (Math.hypot((cl - lat) * NM_PER_DEG, (co - lon) * NM_PER_DEG * kx) <= nm + 0.15 && !chart.bits[j * chart.nx + i]) { chart.bits[j * chart.nx + i] = 1; chart.version++; }
+    if (Math.hypot((cl - lat) * NM_PER_DEG, (co - lon) * NM_PER_DEG * kx) + half <= nm && !chart.bits[j * chart.nx + i]) { chart.bits[j * chart.nx + i] = 1; chart.version++; }   // only a cell wholly inside the ring: the chart never shows past the dashed ring (owner, 2026-11-30)
   }
 };
 /** Chart a wedge out to nm, between true bearings a0 and a1 (degrees, a1 > a0): the full map sweep fills the chart in as its beam turns

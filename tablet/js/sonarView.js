@@ -4,7 +4,7 @@
 //   Right half: the contacts by range (or, with no range, by age). A tap on a symbol, a line or a row opens the info box in its place.
 //   The same page is the main page of the Sensors station (mountSnr below).
 //   Centre controls: Source (a list: the ship or an AURA), Full sweep, and with a contact picked, Scan and Clear.   Right desk: range - and +, DSP.
-import { sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText } from './sim.js';
+import { MAP_SWEEP_NM, sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText } from './sim.js';
 import { el } from './util.js';
 import { scanned, fileScan } from './findings.js';
 import { surveySite, surveying, startSurvey, stopSurvey, SURVEY_KT } from './survey.js';
@@ -96,12 +96,12 @@ export function createSnrView({ bbtn }) {
         ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -hd - Math.PI / 2, a); ctx.closePath(); ctx.fillStyle = 'rgba(100,255,218,.07)'; ctx.fill();
         ctx.strokeStyle = '#64ffda'; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke(); ctx.restore();
       }
-      // the full sweep (mapping): a line and a fading wedge behind it
+      // the full map sweep: one pulse radiating out to MAP_SWEEP_NM (owner, 2026-11-30)
       const sw = snr().sweep;
       if (sw && sw.src === src.id) {
-        const a = (sw.az * Math.PI) / 180 - hd - Math.PI / 2, g = ctx.createConicGradient ? ctx.createConicGradient(a - 0.6, cx, cy) : null;
-        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a - 0.6, a); ctx.closePath(); ctx.fillStyle = 'rgba(100,255,218,.16)'; ctx.fill(); ctx.restore();
-        ctx.strokeStyle = sw.pause > 0 ? '#ffd24a' : '#64ffda'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke(); void g;
+        const rr = Math.min(R, ((Math.min(360, sw.az) / 360) * MAP_SWEEP_NM / range) * R);
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.2832); ctx.fillStyle = 'rgba(255,200,90,.06)'; ctx.fill();
+        ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2.5 * u; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.2832); ctx.stroke(); ctx.restore();
       }
       // contacts
       hits.length = 0; const st = snr();
@@ -147,7 +147,7 @@ export function createSnrView({ bbtn }) {
       draw(src, cons);
       set(head, `${{ off: 'SONAR OFF', passive: 'PASSIVE SONAR', active: 'ACTIVE SONAR' }[src.id === 'ship' ? sonarMode() : 'passive']} · ${src.name}${src.ok ? '' : ' · NO LINK'}`);
       const live = cons.filter((c) => !c.lost).length;
-      set(stat, sw ? `MAPPING SWEEP ${Math.round(sw.az)}°` : st.scan ? `SCANNING… ${Math.max(0, Math.ceil(st.scan.until - sim.s.clock))} s` : `${live} CONTACT${live === 1 ? '' : 'S'}${cons.length > live ? ` · ${cons.length - live} FADED` : ''}`);
+      set(stat, sw ? `MAP PULSE ${((Math.min(360, sw.az) / 360) * MAP_SWEEP_NM).toFixed(1)} NM` : st.scan ? `SCANNING… ${Math.max(0, Math.ceil(st.scan.until - sim.s.clock))} s` : `${live} CONTACT${live === 1 ? '' : 'S'}${cons.length > live ? ` · ${cons.length - live} FADED` : ''}`);
       stat.className = 'snr-stat' + (sw || st.scan ? ' act' : '');
       if (logMode && !sel) {
         list.hidden = true; info.hidden = true; logBox.hidden = false;

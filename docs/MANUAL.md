@@ -347,7 +347,7 @@ A new game starts with the **sonar off** at the pier. Once you are under way Ale
 ### The mapping sonar
 A quiet, high-frequency mode that maps the sea floor. While the sonar is on and mapping is on, the ship charts **4 nm** round her as she goes (a dashed ring on the chart). Nobody hears it. Switch it off to save a little power, or to chart nothing.
 
-**Full map sweep:** the mapping sonar at full power, once round (about 40 seconds). On the nav chart an **amber beam** turns round the ship and the contours behind it light up amber as they are charted. It charts out to **8 nm** round the ship, wedge by wedge behind the turning beam, and **draws a lot of power**, and **it is loud**: like an active ping, poachers near you run and hostiles come to look. It needs the sonar on.
+**Full map sweep:** the mapping sonar at full power, once round (about 40 seconds). On the nav chart one **amber pulse** radiates out from the ship to 8 nm (the dashed ring grows to 8 nm while it runs); the contours light up as it passes and are charted from then on. The sonar scope shows the pulse as a widening amber ring. It charts out to **8 nm** round the ship as its pulse spreads out, and **draws a lot of power**, and **it is loud**: like an active ping, poachers near you run and hostiles come to look. It needs the sonar on.
 
 [Diagram: Passive all round, passive focused beam, active ping and directed ping.]
 
@@ -374,7 +374,7 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 - **Mode** (Off, Passive or Active): opens **Off / Passive / Active / Back**. Active shows in amber: everyone can hear you.
 - **Beam:** *360°* listens or pings all round. Tap it to focus a 40° beam (on the picked contact, or dead ahead); it then shows the bearing (*060°*). **Tap any bearing on the sonar scope to aim it there.** Tap the button again to go back to all round. The beam shows on the scope as a wedge.
 - **Listen:** run a listen sweep (passive only). It shows *Sweeping* while the beam turns.
-- **Mapping** (On, Off or Sweeping): opens **Mapping on/off / Map sweep / Scan site / Survey site / Back**. With mapping on, a slow **pulse** rings out from the ship to 4 nm on the nav chart every few seconds. **The fine contours appear only where a pulse (or a full sweep) has been**, brighten as it passes, and stay on the chart after. A **listen sweep** shows as a turning **cyan** line. (The coast and the main depth lines are on the chart from the start: they come from the published charts, not your sonar. The fine contours are the ones the sonar draws.)
+- **Mapping** (On, Off or Sweeping): opens **Mapping on/off / Map sweep / Scan site / Survey site / Back**. With mapping on, the sonar charts everything inside its **4 nm** ring (the dashed ring round the ship on the nav chart) as you go; what it has charted stays on the chart. A **listen sweep** shows as a turning **cyan** line. (The coast and the main depth lines are on the chart from the start: they come from the published charts, not your sonar. The fine contours are the ones the sonar draws.)
   - **Scan site** (at a site you have not scanned): file a scan.
   - **Survey site** (at a site): hold station within 0.5 nm at 2 kt or less for **30 minutes**. The sea floor is charted in detail for 3 nm round it and a survey finding is filed.
 - **Source** (Ship or the AURA's name): listen with the ship or an AURA.

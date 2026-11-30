@@ -45,14 +45,14 @@ with sync_playwright() as p:
     js(SHIP % ("0", "20", "poacher", "hostile"))
     r = js("T.traffic.cand[0].spooked=false; sf.clearChart(); S.setSource('ship'); S.startSweep(); const c0=sf.chartedCount(); for(let i=0;i<9;i++) sim.step(1); const c1=sf.chartedCount(); for(let i=0;i<60;i++) sim.step(1); return {sp: !!T.traffic.cand[0].spooked, c0, c1, c2: sf.chartedCount(), sweep: !!S.snr().sweep}")
     check("a full map sweep is loud: a poacher 20 nm off runs", r["sp"] is True, r)
-    check("it charts gradually as the beam turns (a quarter turn charts much less than the whole)", r["c0"] < r["c1"] < r["c2"] * 0.5 and not r["sweep"], r)
+    check("the map sweep charts outward as its pulse radiates (a quarter of the way charts much less than the whole)", r["c0"] < r["c1"] < r["c2"] * 0.5 and not r["sweep"], r)
     js("S.stopSweep(); return 1")
     # mapping on/off
     r = js("sim.setMapping(false); const a=sf.chartedCount(); sim.s.lat+=0.2; sim.step(0.1); const b2=sf.chartedCount(); sim.setMapping(true); sim.s.lat+=0.2; sim.step(0.1); return [a,b2,sf.chartedCount()]")
     check("mapping sonar off: nothing new charted; on: charted again", r[0] == r[1] and r[2] > r[1], r)
-    # the mapping pulse charts as it goes out (owner, 2026-11-30): nothing appears before the sound has been there
-    r = js("sim.setSonarMode('passive'); sim.setMapping(true); sim.s.lat-=0.3; sf.clearChart(); sim.s.mapPulse=0; sim.step(0.5); const a=sf.chartedCount(); sim.step(1); sim.step(1); const b=sf.chartedCount(); for(let i=0;i<6;i++) sim.step(1); return {a, b, c: sf.chartedCount()}")
-    check("the mapping pulse charts outward a little at a time, then the whole 4 nm", r["a"] < r["b"] < r["c"] and r["a"] < r["c"] * 0.2, r)
+    # normal mapping charts its whole ring at once, and never past the dashed ring (owner, 2026-11-30)
+    r = js("sim.setSonarMode('passive'); sim.setMapping(true); sim.s.lat-=0.3; sf.clearChart(); sim.step(0.2); const a=sf.chartedCount(); for(let i=0;i<4;i++) sim.step(1); return {a, b: sf.chartedCount()}")
+    check("normal mapping charts its ring at once", r["a"] > 0 and r["a"] == r["b"], r)
     # track designations
     js("sim.s.lat-=0.4; sim.setSonarMode('passive'); return 1")
     js("window.__notes=[]; document.addEventListener('notice', e=>window.__notes.push(e.detail.text+'/'+(e.detail.sub||''))); return 1")
