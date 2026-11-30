@@ -446,7 +446,7 @@
    1.0,
    1.2
   ],
-  "sonar_nm": 12, "wskr_sonar_nm": 6,
+  "sonar_nm": 12, "aura_sonar_nm": 6,
   "visual_nm": [
    0,
    2.5,
@@ -454,7 +454,7 @@
    5
   ],
   "visual_max_depth_m": 15,
-  "wskr_camera_nm": 2,
+  "aura_camera_nm": 2,
   "ident_nm": 4,
   "check_s": 5, "drop_misses": 2, "detect_exp": 6, "cutoff_ratio": 2,
   "flow_quiet_kt": 15, "flow_top_kt": 100, "flow_min": 0.4,

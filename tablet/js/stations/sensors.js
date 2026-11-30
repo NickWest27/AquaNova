@@ -3,7 +3,7 @@
 // The old "Sites and scans" page was removed on 2026-11-25 (owner): its information is on these two pages.
 import { tell } from '../notify.js';
 import { el } from '../util.js';
-import { mountWskrPanel } from './wskr.js';
+import { mountAuraPanel } from './aura.js';
 import { isCommissioned, EXCUSES } from '../unlocks.js';
 import { mountSnr } from '../sonarView.js';
 
@@ -14,11 +14,11 @@ export function mount(body) {
   let snrPage = null, panel = null, tab = 'snr';
   const tabs = el('div', { class: 'tabs' });
   const go = (t) => {
-    if (t === 'wskrs' && !isCommissioned('wskr')) { tell('sensors', EXCUSES.wskr, 'error'); return; }
-    tab = t; if (t === 'wskrs' && !panel) panel = mountWskrPanel(pageB);
+    if (t === 'auras' && !isCommissioned('aura')) { tell('sensors', EXCUSES.aura, 'error'); return; }
+    tab = t; if (t === 'auras' && !panel) panel = mountAuraPanel(pageB);
     if (t === 'snr' && !snrPage) snrPage = mountSnr(pageS);
-    tabs.replaceChildren(...[['snr', 'SONAR'], ['wskrs', 'AURAs']].map(([id, label]) => el('button', { class: 'btn chip' + (tab === id ? ' on' : ''), text: label, onclick: () => go(id) })));
-    pageS.hidden = tab !== 'snr'; pageB.hidden = tab !== 'wskrs'; update();
+    tabs.replaceChildren(...[['snr', 'SONAR'], ['auras', 'AURAs']].map(([id, label]) => el('button', { class: 'btn chip' + (tab === id ? ' on' : ''), text: label, onclick: () => go(id) })));
+    pageS.hidden = tab !== 'snr'; pageB.hidden = tab !== 'auras'; update();
   };
   body.append(tabs, pageS, pageB); pageB.hidden = true;
   function update() {

@@ -21,7 +21,7 @@ def main():
         page.goto(base); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
         page.tap("#board-btn"); page.wait_for_timeout(1200)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
-        setup = "const s=sim.s; T.setTimeScale(1); const dk=sim.dockPoi(); Object.assign(s,{lat:dk.lat+0.07,lon:dk.lon,docked:false,at:null,wpt:null,route:[],speed:0,throttle:0,depth:0,targetDepth:0,heading:0,wskrs:[],rov:null,autoAvoid:false}); s.bay={op:null,doorDmg:0,base:0,rearm:null}; const sh=B.shuttle(); Object.assign(sh,{state:'bay',mode:'follow',bat:100,o2:100,pilots:2,pax:0,dead:false,depth:0,queue:[],lost:false,missed:0,standoff:false,mission:null,supply:false,pending:null}); "
+        setup = "const s=sim.s; T.setTimeScale(1); const dk=sim.dockPoi(); Object.assign(s,{lat:dk.lat+0.07,lon:dk.lon,docked:false,at:null,wpt:null,route:[],speed:0,throttle:0,depth:0,targetDepth:0,heading:0,auras:[],rov:null,autoAvoid:false}); s.bay={op:null,doorDmg:0,base:0,rearm:null}; const sh=B.shuttle(); Object.assign(sh,{state:'bay',mode:'follow',bat:100,o2:100,pilots:2,pax:0,dead:false,depth:0,queue:[],lost:false,missed:0,standoff:false,mission:null,supply:false,pending:null}); "
         # 1. Security launches her on a supply run
         r = js(setup + "const x=N.launchTern({kind:'supply'}); for(let i=0;i<70;i++) sim.step(1); return {ok:x.ok, text:x.text, state:sh.state, mode:sh.mode, m:sh.mission&&sh.mission.kind, supply:sh.supply, pax:sh.pax}")
         check("Security launches the Tern on a supply run", r["ok"] and r["state"] == "out" and r["mode"] == "going" and r["supply"] and r["m"] == "supply", r)
@@ -68,7 +68,7 @@ def main():
         check("Nicole passes an order to the Tern from the communicator", js("return sim.s.shuttle.mode") == "station", js("return sim.s.shuttle.mode"))
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         # 10. the Sensors AURA page does not list her
-        page.evaluate("window.__aq.open('wskr')"); page.wait_for_timeout(500)
+        page.evaluate("window.__aq.open('aura')"); page.wait_for_timeout(500)
         t = page.inner_text("#station") if page.is_visible("#station") else ""
         check("the AURA page does not mention the Tern", not __import__("re").search(r"\btern\b", t.lower()), t[:200])
         check("no page errors", not errors, errors)

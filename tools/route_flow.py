@@ -29,7 +29,7 @@ def main():
           return null""")
         check("found a pair of points with land between", pair is not None, pair)
         if pair:
-            r = js("""const a=%s,b=%s; const s=sim.s; Object.assign(s,{lat:a.lat,lon:a.lon,docked:false,speed:0,throttle:0,depth:0,targetDepth:0,damage:0,hull:100,heading:0,targetHeading:0,wskrs:[],sonar:true});
+            r = js("""const a=%s,b=%s; const s=sim.s; Object.assign(s,{lat:a.lat,lon:a.lon,docked:false,speed:0,throttle:0,depth:0,targetDepth:0,damage:0,hull:100,heading:0,targetHeading:0,auras:[],sonar:true});
               const route=sim.routeTo({id:'t',name:'T',type:'waypoint',lat:b.lat,lon:b.lon}); return route?route.length:null""" % (json.dumps(pair["a"]), json.dumps(pair["b"])))
             check("a route with turning points exists", r is not None and r >= 1, r)
             out = js("""const b=%s; const s=sim.s; const wp={id:'t',name:'T',type:'waypoint',lat:b.lat,lon:b.lon}; sim.setWpt(wp); sim.setThrottle(0.6); s.speed=0;
@@ -38,11 +38,11 @@ def main():
             check("ship arrives round the land", out["arrived"], out)
             check("ship never touches the shallows", out["damage"] == 0 and out["minFloor"] >= 8, out)
             # AURA sent across the land
-            w = js("""const a=%s,b=%s; const s=sim.s; Object.assign(s,{lat:a.lat,lon:a.lon,wpt:null,speed:0,throttle:0,wskrs:[]});
+            w = js("""const a=%s,b=%s; const s=sim.s; Object.assign(s,{lat:a.lat,lon:a.lon,wpt:null,speed:0,throttle:0,auras:[]});
               const poi={id:9999,name:'Far buoy',type:'wreck',text:'',lat:b.lat,lon:b.lon}; s.pois.push(poi);
-              sim.deployWskr(); sim.taskWskr(poi); let steps=0, min=1e9; let found=false; sim.on((t)=>{ if(t==='wskr-found') found=true; });
-              while(!found && steps<200000){ sim.step(0.1); steps++; for(const q of s.wskrs){ const f=sf.depthAt(q.lat,q.lon); if(f!=null) min=Math.min(min,f);} }
-              return {found, steps, minFloor:min, mode:s.wskrs[0]&&s.wskrs[0].mode}""" % (json.dumps(pair["a"]), json.dumps(pair["b"])))
+              sim.deployAura(); sim.taskAura(poi); let steps=0, min=1e9; let found=false; sim.on((t)=>{ if(t==='aura-found') found=true; });
+              while(!found && steps<200000){ sim.step(0.1); steps++; for(const q of s.auras){ const f=sf.depthAt(q.lat,q.lon); if(f!=null) min=Math.min(min,f);} }
+              return {found, steps, minFloor:min, mode:s.auras[0]&&s.auras[0].mode}""" % (json.dumps(pair["a"]), json.dumps(pair["b"])))
             check("AURA reaches a site across the land", w["found"], w)
             check("AURA stays in water on the way", w["minFloor"] >= 3, w)
         check("no page errors", not errors, errors)

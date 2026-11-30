@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AURA status page (map left, tiles right, commands below) and battery research.  python3 tools/wskr_page_test.py"""
+"""AURA status page (map left, tiles right, commands below) and battery research.  python3 tools/aura_page_test.py"""
 import os, sys, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,34 +25,34 @@ def main():
         # battery research
         check("battery base 6 h", js("return sim.batteryHours()") == 6)
         js("const r=S.research; const g=(await import('./js/state.js')); return 1") if False else None
-        r = js("const m=await import('./js/science.js'); const t=m.TOPICS.find(x=>x.id==='wskr-battery-24'); const t12=m.TOPICS.find(x=>x.id==='wskr-battery-12'); return {t24:!!t&&t.requires, t12:!!t12&&t12.cost}")
-        check("research topics exist (12 h then 24 h requires 12 h)", r["t24"] == "wskr-battery-12" and r["t12"], str(r))
+        r = js("const m=await import('./js/science.js'); const t=m.TOPICS.find(x=>x.id==='aura-battery-24'); const t12=m.TOPICS.find(x=>x.id==='aura-battery-12'); return {t24:!!t&&t.requires, t12:!!t12&&t12.cost}")
+        check("research topics exist (12 h then 24 h requires 12 h)", r["t24"] == "aura-battery-12" and r["t12"], str(r))
         js("const m=await import('./js/science.js'); const gs=(await import('./js/gameState.js')).default||null; return 1") if False else None
         # page
-        js("const s=sim.s; const c=s.pois.find(p=>p.name==='Canyon Head'); Object.assign(s,{lat:c.lat,lon:c.lon,wskrs:[],rov:null,docked:false,wpt:null,speed:6,throttle:0.4,depth:20,targetDepth:20,heading:90}); sim.deployWskr(); sim.deployWskr(); return 1")
+        js("const s=sim.s; const c=s.pois.find(p=>p.name==='Canyon Head'); Object.assign(s,{lat:c.lat,lon:c.lon,auras:[],rov:null,docked:false,wpt:null,speed:6,throttle:0.4,depth:20,targetDepth:20,heading:90}); sim.deployAura(); sim.deployAura(); return 1")
         page.wait_for_timeout(400)
         js("window.__aq.open('sensors'); return 1"); page.wait_for_timeout(600)
         page.locator("#station .tabs .btn", has_text="AURAs").tap(); page.wait_for_timeout(900)
-        page.screenshot(path=os.path.join(SHOTS, "wskr_page_all.png"))
+        page.screenshot(path=os.path.join(SHOTS, "aura_page_all.png"))
         n = page.locator(".wk-tile").count()
         check("four tiles, map and a command bar", n == 4 and page.locator(".wk-map canvas").count() >= 1 and page.locator(".wk-cmds").count() == 1, str(n))
         txt = page.inner_text(".wk-cmds").lower()
-        check("no selection: commands are for ALL", "all wskrs" in txt and "recall all" in txt and "deploy wskr" in txt, txt[:120])
+        check("no selection: commands are for ALL", "all auras" in txt and "recall all" in txt and "deploy aura" in txt, txt[:120])
         page.locator(".wk-tile").nth(0).tap(); page.wait_for_timeout(700)
-        page.screenshot(path=os.path.join(SHOTS, "wskr_page_sel.png"))
+        page.screenshot(path=os.path.join(SHOTS, "aura_page_sel.png"))
         check("tapping a tile shows the big tile", page.locator(".wk-big").count() == 1 and page.locator(".wk-tile").count() == 0)
         txt = page.inner_text(".wk-cmds").lower()
-        check("selected: commands are for that AURA", "all wskrs" not in txt and "manual control" in txt and "recall" in txt, txt[:120])
+        check("selected: commands are for that AURA", "all auras" not in txt and "manual control" in txt and "recall" in txt, txt[:120])
         big = page.inner_text(".wk-big")
         check("big tile has detail", all(k in big for k in ("DEPTH", "SPEED", "HEADING", "BATTERY", "LINK", "FROM SHIP")), big[:200])
         page.locator(".wk-big").tap(position={"x": 20, "y": 20}); page.wait_for_timeout(500)
-        check("re-tapping the big tile deselects", page.locator(".wk-tile").count() == 4 and "all wskrs" in page.inner_text(".wk-cmds").lower())
+        check("re-tapping the big tile deselects", page.locator(".wk-tile").count() == 4 and "all auras" in page.inner_text(".wk-cmds").lower())
         page.locator(".wk-tile").nth(1).tap(); page.wait_for_timeout(500)
         page.locator("#station .wk-cmds .btn", has_text="Manual control").tap(); page.wait_for_timeout(500)
-        check("manual command applies to the selected AURA only", js("return sim.s.wskrs.filter(w=>w.mode==='manual').map(w=>w.n)").__len__() == 1 and "turn left" in page.inner_text(".wk-cmds").lower())
+        check("manual command applies to the selected AURA only", js("return sim.s.auras.filter(w=>w.mode==='manual').map(w=>w.n)").__len__() == 1 and "turn left" in page.inner_text(".wk-cmds").lower())
         page.locator(".wk-big").tap(position={"x": 20, "y": 20}); page.wait_for_timeout(400)
         page.locator("#station .wk-cmds .btn", has_text="Search…").tap(); page.wait_for_timeout(400); page.locator(".pc.sp .btn", has_text="Start search").tap(); page.wait_for_timeout(400)
-        check("with none selected, search applies to all (manual one too)", js("return sim.s.wskrs.filter(w=>w.mode==='search').length") >= 1)
+        check("with none selected, search applies to all (manual one too)", js("return sim.s.auras.filter(w=>w.mode==='search').length") >= 1)
         check("no page errors", not errors, str(errors[:3]))
         browser.close()
     server.shutdown()

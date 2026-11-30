@@ -34,13 +34,13 @@
       "after": "plot"
     },
     {
-      "id": "wskr",
+      "id": "aura",
       "description": "Launch an AURA from the AURA page (the ship must be under 8 knots)",
       "required": true,
       "triggers": [
         {
           "type": "property_change",
-          "property": "tutorial.wskr_out",
+          "property": "tutorial.aura_out",
           "value": true
         }
       ],
@@ -57,7 +57,7 @@
           "value": true
         }
       ],
-      "after": "wskr"
+      "after": "aura"
     },
     {
       "id": "arrive",
@@ -93,7 +93,7 @@
     },
     {
       "type": "unlock_station",
-      "station": "wskr"
+      "station": "aura"
     },
     {
       "type": "crew_say",
@@ -143,7 +143,7 @@
     {
       "condition": {
         "type": "objective_active_for",
-        "objectiveId": "wskr",
+        "objectiveId": "aura",
         "seconds": 90
       },
       "message": "The AURA page is inside the Sensors station, {captain}. Slow below 8 knots first: the bay doors open to the sea."

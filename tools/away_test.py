@@ -27,7 +27,7 @@ def main():
             page.tap("#board-btn"); page.wait_for_timeout(1200)
         board()
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
-        setup = "const s=sim.s; T.setTimeScale(1); Object.assign(s,{docked:false,at:null,wpt:null,route:[],speed:0,throttle:0,depth:100,targetDepth:100,hull:100,damage:0,battery:100,oxygen:100,cruise:false,wskrs:[]});"
+        setup = "const s=sim.s; T.setTimeScale(1); Object.assign(s,{docked:false,at:null,wpt:null,route:[],speed:0,throttle:0,depth:100,targetDepth:100,hull:100,damage:0,battery:100,oxygen:100,cruise:false,auras:[]});"
 
         # 1. heading for the north-east block: the crew hold short of the limit, no damage
         r = js(setup + "Object.assign(s,{lat:39.5,lon:-69.0,heading:20,targetHeading:20,speed:20,throttle:1}); A.armAway(8); sim.away.real = Date.now() - 5*3600*1000; const rep = A.catchUp(); const F=(await import('./js/seafloor.js')).seafloor; return {stop: rep && rep.away.stop, nm: rep && rep.away.nm, speed: s.speed, inside: F.inside(s.lat,s.lon), dmg: s.damage||0, lat:s.lat, lines: rep && A.briefing(rep).lines, away: !!sim.away}")

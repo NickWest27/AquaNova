@@ -22,9 +22,9 @@ with sync_playwright() as p:
     pg.wait_for_timeout(6000)
     check("plotting to Vineyard Ledge completes the plot step", "navLesson_plot:completed" in pg.evaluate(st))
     # an AURA scans the ledge (the ship is not there yet), then the ship arrives: the scan step still counts
-    pg.evaluate("""(async()=>{const sim=(await import('./js/sim.js')).sim;const L=sim.s.pois.find(p=>p.name==='Vineyard Ledge');sim.emit('wskr-found',{wskr:{n:1},poi:L})})()""")
+    pg.evaluate("""(async()=>{const sim=(await import('./js/sim.js')).sim;const L=sim.s.pois.find(p=>p.name==='Vineyard Ledge');sim.emit('aura-found',{aura:{n:1},poi:L})})()""")
     pg.wait_for_timeout(500)
-    pg.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; for (const k of ['opened_sensors','wskr_out','swept']) { g.updateProperty('tutorial.'+k,true); g.updateProperty('progress.flags',{...(g.getProperty('progress.flags')||{}),[k]:true}); } })()")   # the steps before arrive (one at a time since 2026-11-27)
+    pg.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; for (const k of ['opened_sensors','aura_out','swept']) { g.updateProperty('tutorial.'+k,true); g.updateProperty('progress.flags',{...(g.getProperty('progress.flags')||{}),[k]:true}); } })()")   # the steps before arrive (one at a time since 2026-11-27)
     pg.evaluate("""(async()=>{const sim=(await import('./js/sim.js')).sim;const L=sim.s.pois.find(p=>p.name==='Vineyard Ledge');sim.s.at=L;sim.s.lat=L.lat;sim.s.lon=L.lon})()""")
     pg.wait_for_timeout(7000)
     r = pg.evaluate(st); done = pg.evaluate("(async()=>{const m=(await import('../game/systems/missionManager.js')).default; return m.completedMissions.has('navLesson')})()")

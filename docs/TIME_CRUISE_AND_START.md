@@ -35,8 +35,8 @@ Last updated: 2026-11-19 (late night). Part of the document set listed in `DEVEL
 
 ## Nav and AURA display
 - **Nav zoom goes out to 256 nm** (`RANGES` in `nd.js`: 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256). Place names are hidden beyond 32 nm except the selected one and the destination.
-- **AURA labels on the nav display are Sc, La, Dr, Sp** (Scout, Lantern, Drifter, Sprat; `WSKR_CODES` in `sim.js`), not W1 to W4.
-- **AURA page rows show bearing and distance** from the ship, for example `BRG 196° · 1.3 nm` (`toward(s, w)` in `stations/wskr.js`).
+- **AURA labels on the nav display are Sc, La, Dr, Sp** (Scout, Lantern, Drifter, Sprat; `AURA_CODES` in `sim.js`), not W1 to W4.
+- **AURA page rows show bearing and distance** from the ship, for example `BRG 196° · 1.3 nm` (`toward(s, w)` in `stations/aura.js`).
 
 ## Synthetic view
 - Looks like a window: fixed 70° FOV, 1 nm view distance, line of sight only, plan-grid perspective, no labels or legends; horizon line and speed, heading and depth tapes on top. Full description in `UI_NOTES.md`. Test: `tools/synth_test.py`.
@@ -68,7 +68,7 @@ Last updated: 2026-11-19 (late night). Part of the document set listed in `DEVEL
 - The tablet icon is the squid logo (`tablet/assets/icon-v2-180.png`, built from the project's 96 px `favicon.png`). The file was renamed so iOS fetches it again; the old home-screen shortcut must be removed and re-added. A 512 px original would be sharper. The PED icon (`ped/icon-180.png`) is unchanged.
 
 ## Smaller changes
-- AURA manual control link range is 10 nm (`WSKR_LINK_NM`).
+- AURA manual control link range is 10 nm (`AURA_LINK_NM`).
 - PED tab row no longer shows a stray "false" (a `cond && el()` inside `replaceChildren`).
 - Sign-in declaration is longer: truth declaration plus the penalty for falsifying records.
 - Marcus's introduction no longer says he has flown every sea trial (the sea trials have not started); he spent the fitting-out in the simulator.

@@ -44,18 +44,18 @@ def main():
         r = js("""const ok=sc.startTopic('rov-range'); return {ok, has:sc.research.has('rov-range')}""")
         check("research unlocks a topic", r["ok"] and r["has"], r)
         # AURA perks: Lantern leads, Drifter swings wide, Sprat is quicker, Scout charts further
-        r = js("""const s=sim.s; const reef=s.pois.find(p=>p.name==='Canyon Head'); Object.assign(s,{lat:reef.lat,lon:reef.lon,docked:false,rov:null,wskrs:[],wpt:null,speed:0,throttle:0,heading:90,targetHeading:90});
-          for(let i=0;i<4;i++) sim.deployWskr();
+        r = js("""const s=sim.s; const reef=s.pois.find(p=>p.name==='Canyon Head'); Object.assign(s,{lat:reef.lat,lon:reef.lon,docked:false,rov:null,auras:[],wpt:null,speed:0,throttle:0,heading:90,targetHeading:90});
+          for(let i=0;i<4;i++) sim.deployAura();
           const T=await import('./js/sim.js'); let maxD=0, minD=9, lead=null; 
-          for(let i=0;i<4000;i++){ sim.step(0.1); s.clock+=0; const d=s.wskrs.find(w=>w.n===3); const dd=T.toward(s,d).nm; if(i>1500){maxD=Math.max(maxD,dd);minD=Math.min(minD,dd);} }
-          const l=s.wskrs.find(w=>w.n===2); const b=T.toward(s,l).brg;
-          return {brg:b, maxD, minD, names:s.wskrs.map(w=>T.wskrName(w)), scout:T.wskrPerk({n:1}).chart, sprat:T.wskrPerk({n:4}).kt}""")
+          for(let i=0;i<4000;i++){ sim.step(0.1); s.clock+=0; const d=s.auras.find(w=>w.n===3); const dd=T.toward(s,d).nm; if(i>1500){maxD=Math.max(maxD,dd);minD=Math.min(minD,dd);} }
+          const l=s.auras.find(w=>w.n===2); const b=T.toward(s,l).brg;
+          return {brg:b, maxD, minD, names:s.auras.map(w=>T.auraName(w)), scout:T.auraPerk({n:1}).chart, sprat:T.auraPerk({n:4}).kt}""")
         check("AURA names are Scout, Lantern, Drifter, Sprat", r["names"] == ["Scout", "Lantern", "Drifter", "Sprat"], r)
         check("Lantern leads (ahead of the ship)", abs(((r["brg"] - 90 + 180) % 360) - 180) < 25, r)
         check("Drifter swings wide", r["maxD"] - r["minD"] > 0.3, r)
         check("Scout charts further, Sprat is quicker", r["scout"] > 0 and r["sprat"] > 10, r)
         # AURA page and craft views draw without errors
-        r = js("""const s=sim.s; const c=s.pois.find(p=>p.name==='Canyon Head'); Object.assign(s,{lat:c.lat,lon:c.lon,wskrs:[],rov:null,docked:false}); sim.deployWskr(); sim.deployWskr(); for(let i=0;i<200;i++) sim.step(0.1); window.__aq.open('wskr'); return s.wskrs.length""")
+        r = js("""const s=sim.s; const c=s.pois.find(p=>p.name==='Canyon Head'); Object.assign(s,{lat:c.lat,lon:c.lon,auras:[],rov:null,docked:false}); sim.deployAura(); sim.deployAura(); for(let i=0;i<200;i++) sim.step(0.1); window.__aq.open('aura'); return s.auras.length""")
         page.wait_for_timeout(800)
         js("window.__aq.open('sensors'); return 1"); page.wait_for_timeout(500)
         page.locator("#station .tabs .btn", has_text="AURAs").tap(); page.wait_for_timeout(700)
@@ -64,12 +64,12 @@ def main():
         page.locator("#station .wk-tile").first.tap(); page.wait_for_timeout(600)
         check("selected AURA shows its synthetic view", page.is_visible("#station .synth-canvas"))
         page.evaluate("document.querySelector('#station .st-head .btn').click()"); page.wait_for_timeout(200)
-        r = js("""const s=sim.s; s.wskrs=[]; sim.launchRov(); s.rov.depth=20; window.__aq.open('remora'); return 1""")
+        r = js("""const s=sim.s; s.auras=[]; sim.launchRov(); s.rov.depth=20; window.__aq.open('remora'); return 1""")
         page.wait_for_timeout(800)
         check("Remora page shows the synthetic view", page.is_visible("#station .synth-canvas") and page.is_visible("#station .cv-map canvas"))
         page.evaluate("document.querySelector('#station .st-head .btn').click()"); page.wait_for_timeout(200); js("sim.s.rov=null; return 1")
         # an AURA on land is put back in water, and an AURA never ends a step on land
-        r = js("""const s=sim.s; const sf=(await import('./js/seafloor.js')).seafloor; Object.assign(s,{lat:41.52,lon:-70.67,docked:false,wskrs:[],rov:null}); sim.deployWskr(); const w=s.wskrs[0]; let found=null; for(let dy=-0.03;dy<=0.03&&!found;dy+=0.004) for(let dx=-0.03;dx<=0.03&&!found;dx+=0.004){ const d=sf.depthAt(41.52+dy,-70.67+dx); if(d!=null&&d===0) found={lat:41.52+dy,lon:-70.67+dx}; } w.lat=found.lat; w.lon=found.lon; const before=sf.depthAt(w.lat,w.lon); sim.step(0.1); return {before, after:sf.depthAt(w.lat,w.lon)}""")
+        r = js("""const s=sim.s; const sf=(await import('./js/seafloor.js')).seafloor; Object.assign(s,{lat:41.52,lon:-70.67,docked:false,auras:[],rov:null}); sim.deployAura(); const w=s.auras[0]; let found=null; for(let dy=-0.03;dy<=0.03&&!found;dy+=0.004) for(let dx=-0.03;dx<=0.03&&!found;dx+=0.004){ const d=sf.depthAt(41.52+dy,-70.67+dx); if(d!=null&&d===0) found={lat:41.52+dy,lon:-70.67+dx}; } w.lat=found.lat; w.lon=found.lon; const before=sf.depthAt(w.lat,w.lon); sim.step(0.1); return {before, after:sf.depthAt(w.lat,w.lon)}""")
         check("an AURA left on land is moved back into water", r["before"] is not None and r["before"] < 3 and r["after"] >= 3, r)
         # rooms and stations through touch
         tap = lambda label: page.evaluate("(l)=>{const b=[...document.querySelectorAll('button')].find(x=>x.getAttribute('aria-label')===l && x.offsetParent); if(!b) return false; b.click(); return true}", label)
@@ -87,12 +87,12 @@ def main():
         check("open BAY CONTROL", tap("BAY CONTROL")); page.wait_for_timeout(600)
         txt = page.inner_text("#station").lower()
         check("bay shows Remora, AURA names and the shuttle", "remora" in txt and "scout" in txt and "tern" in txt, txt[:120])
-        js("sim.s.wskrs=[]; sim.s.rov=null; return 1")
+        js("sim.s.auras=[]; sim.s.rov=null; return 1")
         page.wait_for_timeout(400)
-        n0 = js("return sim.s.wskrs.length")
+        n0 = js("return sim.s.auras.length")
         page.evaluate("[...document.querySelectorAll('#station button')].filter(b=>b.textContent==='Launch'&&!b.disabled)[1].click()"); page.wait_for_timeout(300)
         page.evaluate("import('./js/sim.js').then(m=>m.setTimeScale(120))"); page.wait_for_timeout(1500)
-        check("bay launches an AURA (a minute later)", js("return sim.s.wskrs.length") == n0 + 1)
+        check("bay launches an AURA (a minute later)", js("return sim.s.auras.length") == n0 + 1)
         page.evaluate("[...document.querySelectorAll('#station button')].find(b=>b.textContent==='Launch'&&!b.disabled).click()"); page.wait_for_timeout(1800)
         check("bay launches Remora (a minute later)", js("return !!sim.s.rov"))
         page.screenshot(path=os.path.join(ROOT, "tools", "shots", "launch_bay.png"))

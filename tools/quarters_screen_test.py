@@ -23,7 +23,7 @@ def main():
         page.goto(base + "?intake=0"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=15000)
         page.tap("#board-btn"); page.wait_for_timeout(900)
         page.is_visible(".modal .btn") and page.tap(".modal .btn")
-        page.evaluate("(async()=>{const S=(await import('./js/sim.js')).sim; Object.assign(S.s,{docked:false,at:null,lat:41.3,lon:-70.7,depth:40,targetDepth:40,speed:6,sonar:true}); S.deployWskr && S.deployWskr(); for(let i=0;i<3;i++) S.step(1);})()")
+        page.evaluate("(async()=>{const S=(await import('./js/sim.js')).sim; Object.assign(S.s,{docked:false,at:null,lat:41.3,lon:-70.7,depth:40,targetDepth:40,speed:6,sonar:true}); S.deployAura && S.deployAura(); for(let i=0;i<3;i++) S.step(1);})()")
         page.evaluate("window.__aq.scene('quarters')"); page.wait_for_timeout(1200)
         title = lambda: page.inner_text(".qs-title")
         check("the screen shows a page when the Captain walks in", title() == "NAVIGATION", title())

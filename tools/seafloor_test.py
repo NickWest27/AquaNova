@@ -48,7 +48,7 @@ def main():
         r = js("""const s=sim.s; const d=sim.dockPoi(); s.lat=d.lat; s.lon=d.lon; s.docked=true; s.damage=20; for(let i=0;i<600;i++) sim.step(0.2); return s.damage;""")
         check("dock crew repair the hull", r < 20, r)
         # AURAs
-        r = js("const s=sim.s; s.wskrs=[]; s.docked=false; s.lat=39.45; s.lon=-72.25; const a=sim.deployWskr(); s.lat=39.6; const b=sim.deployWskr(); return [a.ok, b.n, s.wskrs.length]")
+        r = js("const s=sim.s; s.auras=[]; s.docked=false; s.lat=39.45; s.lon=-72.25; const a=sim.deployAura(); s.lat=39.6; const b=sim.deployAura(); return [a.ok, b.n, s.auras.length]")
         check("two AURAs deployed", r == [True, 2, 2], r)
         # nav map with contours at the canyon
         js("const s=sim.s; s.docked=false; s.damage=0; s.lat=39.45; s.lon=-72.25; s.depth=100; s.targetDepth=100; s.speed=0; s.throttle=0; s.heading=0; s.targetHeading=0")
@@ -57,7 +57,7 @@ def main():
         page.screenshot(path=os.path.join(ROOT, "tools", "shots", "seafloor_nav.png"))
         check("fine tile loaded near the ship", js("return [...sf.tiles.values()].some(Boolean)"))
         # fog of war: charted areas stay charted
-        r = js("""const s=sim.s; sf.clearChart(); s.docked=false; s.sonar=true; s.sweepUntil=0; s.wskrs=[]; s.lat=39.45; s.lon=-72.25; sim.step(0.1);
+        r = js("""const s=sim.s; sf.clearChart(); s.docked=false; s.sonar=true; s.sweepUntil=0; s.auras=[]; s.lat=39.45; s.lon=-72.25; sim.step(0.1);
           const here=sf.isCharted(39.45,-72.25), n1=sf.chartedCount();
           s.lat=39.9; s.lon=-72.25; sim.step(0.1);
           return {here, stillHere: sf.isCharted(39.45,-72.25), far: sf.isCharted(39.9,-72.25), unseen: sf.isCharted(39.6,-72.25), n1, n2: sf.chartedCount()}""")

@@ -21,7 +21,7 @@ def main():
         page.goto(base); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
         page.tap("#board-btn"); page.wait_for_timeout(800)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
-        place = "const s=sim.s; const c=s.pois.find(p=>p.name==='Deep Trench Alpha'); Object.assign(s,{lat:c.lat,lon:c.lon,docked:false,at:null,wpt:null,rov:null,wskrs:[],cruise:false,speed:0,throttle:0,depth:50,targetDepth:50,heading:200,targetHeading:200,battery:100});"
+        place = "const s=sim.s; const c=s.pois.find(p=>p.name==='Deep Trench Alpha'); Object.assign(s,{lat:c.lat,lon:c.lon,docked:false,at:null,wpt:null,rov:null,auras:[],cruise:false,speed:0,throttle:0,depth:50,targetDepth:50,heading:200,targetHeading:200,battery:100});"
         # default pace is real time
         check("default time compression is real time", js("return T.TIMESCALE") == 1)
         js("T.setTimeScale(30); return 1")
@@ -56,7 +56,7 @@ def main():
         r = js("const s=sim.s; const d=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:d.lat,lon:d.lon,docked:false,at:null,cruise:false}); const x=sim.setCruise(true); return {ok:x.ok, why:x.why}")
         check("no super cruise in shallow water", (not r["ok"]) and r["why"] == "shallow", r)
         # AURAs
-        r = js(place + "sim.setThrottle(0); for(let i=0;i<3;i++) sim.deployWskr(); for(let i=0;i<600;i++) sim.step(0.1); const before=s.wskrs.map(w=>({lat:w.lat,lon:w.lon})); sim.setCruise(true); sim.setThrottle(1); sim.setHeading(200); let top=0, sup=0; for(let i=0;i<900;i++){ sim.step(0.1); for(const w of s.wskrs){ if(w.super) sup++; } } const d=s.wskrs.map(w=>T.toward(s,w).nm); return {sup, d, n:s.wskrs.length, bat:s.wskrs.map(w=>w.bat)}")
+        r = js(place + "sim.setThrottle(0); for(let i=0;i<3;i++) sim.deployAura(); for(let i=0;i<600;i++) sim.step(0.1); const before=s.auras.map(w=>({lat:w.lat,lon:w.lon})); sim.setCruise(true); sim.setThrottle(1); sim.setHeading(200); let top=0, sup=0; for(let i=0;i<900;i++){ sim.step(0.1); for(const w of s.auras){ if(w.super) sup++; } } const d=s.auras.map(w=>T.toward(s,w).nm); return {sup, d, n:s.auras.length, bat:s.auras.map(w=>w.bat)}")
         check("AURAs use super cruise and keep up with the ship", r["sup"] > 100 and r["n"] == 3 and max(r["d"]) < 14, r)
         # buttons
         page.mouse.click(15, 400); page.wait_for_timeout(500)

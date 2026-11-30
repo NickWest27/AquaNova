@@ -14,7 +14,7 @@ Last updated: 2026-11-29. Pictures and diagrams marked *to come* are placeholder
 4. [The bridge](#4-the-bridge)
 5. [Helm and navigation](#5-helm-and-navigation)
 6. [Sonar and the sensors](#6-sonar-and-the-sensors)
-7. [AURAs](#7-wskrs)
+7. [AURAs](#7-auras)
 8. [Communications](#8-communications)
 9. [The launch bay, Remora and the Tern](#9-the-launch-bay-remora-and-the-tern)
 10. [The science lab](#10-the-science-lab)

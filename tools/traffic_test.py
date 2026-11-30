@@ -63,7 +63,7 @@ def main():
         print("     land check", r)
         check("no ship sails over land or shoals", r["n"] > 50 and r["bad"] == 0, r)
         # sensing: AIS, bearings, fixes, identity
-        setup = """g.updateProperty('world.seed', 99); g.updateProperty('world.sunk', []); tr.traffic.sunk.clear(); tr.traffic.cells.clear(); sim.s.wskrs=[]; Object.assign(sim.s,{depth:60,speed:0,sonar:true});
+        setup = """g.updateProperty('world.seed', 99); g.updateProperty('world.sunk', []); tr.traffic.sunk.clear(); tr.traffic.cells.clear(); sim.s.auras=[]; Object.assign(sim.s,{depth:60,speed:0,sonar:true});
           const put=(kind, ais)=>{ for(let k=0;k<600;k++){ sim.s.lat=39.8+(k%30)*0.05; sim.s.lon=-58.0-Math.floor(k/30)*0.12; tr.traffic.candKey=''; sim.s.clock=k*97; tr.step(); const v=tr.traffic.cand.find(x=>(kind?x.kind===kind:x.ais===ais)&&x.size>=1); if(v){ const p=tr.posAt(v,sim.s.clock); return {v,p}; } } return null; };"""
         r = js(place + setup + """const f=put(null,true); if(!f) return {none:true}; const at=(dn)=>{ Object.assign(sim.s,{lat:f.p.lat+dn/60,lon:f.p.lon}); tr.traffic.candKey=''; tr.step(); return tr.traffic.active.find(a=>a.v===f.v); };
           const old=tr.gates.ais; tr.gates.ais=()=>true; const near=at(4); const withAis={shown:!!near&&near.shown, pos:!!(near&&near.pos), ais:!!(near&&near.ais), ident:f.v.ident};
@@ -73,10 +73,10 @@ def main():
         check("with the mast down a distant AIS ship is not plotted", r.get("none") or not r["noMast"]["pos"], r)
         r = js(place + setup + """const f=put(null,false); if(!f) return {none:true}; Object.assign(sim.s,{lat:f.p.lat+0.07,lon:f.p.lon,depth:60}); tr.traffic.candKey=''; tr.step(); const a=tr.traffic.active.find(x=>x.v===f.v);
           const one={shown:!!a&&a.shown, pos:!!(a&&a.pos), lines:a?a.lines.length:0, ident:f.v.ident, name:a?tr.shownName(a):''};
-          const old=sim.wskrLink; sim.wskrLink=()=>({raw:true}); sim.s.wskrs=[{id:1,dead:false,arrived:false,lat:f.p.lat,lon:f.p.lon+0.04}]; tr.traffic.candKey=''; sim.s.clock+=1; tr.step(); const b=tr.traffic.active.find(x=>x.v===f.v);
+          const old=sim.auraLink; sim.auraLink=()=>({raw:true}); sim.s.auras=[{id:1,dead:false,arrived:false,lat:f.p.lat,lon:f.p.lon+0.04}]; tr.traffic.candKey=''; sim.s.clock+=1; tr.step(); const b=tr.traffic.active.find(x=>x.v===f.v);
           const two={pos:!!(b&&b.pos), err:b&&b.pos?b.pos.err:null, lines:b?b.lines.length:0, ident:f.v.ident};
-          sim.s.wskrs=[{id:1,dead:false,arrived:false,lat:f.p.lat+0.0005,lon:f.p.lon+0.0005}]; f.v.ident=false; tr.traffic.known.delete(f.v.id); sim.s.clock+=1; tr.step(); const seenBy=f.v.ident;
-          sim.wskrLink=old; sim.s.wskrs=[]; return {one,two,seenBy}""")
+          sim.s.auras=[{id:1,dead:false,arrived:false,lat:f.p.lat+0.0005,lon:f.p.lon+0.0005}]; f.v.ident=false; tr.traffic.known.delete(f.v.id); sim.s.clock+=1; tr.step(); const seenBy=f.v.ident;
+          sim.auraLink=old; sim.s.auras=[]; return {one,two,seenBy}""")
         print("     bearings", r)
         check("a non-AIS ship heard by sonar gives a bearing, no position, no name", r.get("none") or (r["one"]["shown"] and not r["one"]["pos"] and r["one"]["lines"] >= 1 and not r["one"]["ident"] and r["one"]["name"] == "Unidentified contact"), r)
         check("an AURA on another bearing makes a fix with an error", r.get("none") or (r["two"]["pos"] and r["two"]["err"] > 0), r)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AURA orders: manual control with link range, search pattern, relay, depth, formation, gating, save/load.  python3 tools/wskr_orders_test.py"""
+"""AURA orders: manual control with link range, search pattern, relay, depth, formation, gating, save/load.  python3 tools/aura_orders_test.py"""
 import os, sys, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,26 +26,26 @@ def main():
             if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
             page.evaluate("import('./js/sim.js').then(m=>m.setTimeScale(120))"); page.wait_for_timeout(200)
             B = "const B=await import('./js/bayops.js');"
-            js("const s=sim.s; const c=sim.dockPoi(); Object.assign(s,{lat:c.lat+0.07,lon:c.lon,wskrs:[],rov:null,docked:false,wpt:null,speed:0,throttle:0,depth:0,targetDepth:0,heading:0,at:null}); s.rack={}; s.bay={op:null,doorDmg:0}; s.shuttle={state:'bay',bat:100,mode:'follow'}; return 1")
-            r = js("sim.deployWskr(); const w=sim.s.wskrs[0]; w.mode='escort'; w.moving=false; const m=T.wskrMinutes(w); sim.s.wskrs=[]; return m.empty")
+            js("const s=sim.s; const c=sim.dockPoi(); Object.assign(s,{lat:c.lat+0.07,lon:c.lon,auras:[],rov:null,docked:false,wpt:null,speed:0,throttle:0,depth:0,targetDepth:0,heading:0,at:null}); s.rack={}; s.bay={op:null,doorDmg:0}; s.shuttle={state:'bay',bat:100,mode:'follow'}; return 1")
+            r = js("sim.deployAura(); const w=sim.s.auras[0]; w.mode='escort'; w.moving=false; const m=T.auraMinutes(w); sim.s.auras=[]; return m.empty")
             check("AURA battery lasts 6 h holding station (about 450 min at draw 0.8)", 430 < r < 470, str(r))
-            r = js(B + "return B.launchWskr()")
+            r = js(B + "return B.launchAura()")
             check("a launch starts a timed bay operation", r["ok"] and r["secs"] >= 59, str(r))
-            check("AURA is not out until the minute is up", js("return sim.s.wskrs.length") == 0)
+            check("AURA is not out until the minute is up", js("return sim.s.auras.length") == 0)
             page.wait_for_timeout(1500)
-            check("then it is launched", js("return sim.s.wskrs.length") == 1, str(js("return sim.s.bay.op")))
+            check("then it is launched", js("return sim.s.auras.length") == 1, str(js("return sim.s.bay.op")))
             # recall and recharge
-            js("const w=sim.s.wskrs[0]; w.bat=40; w.mode='recall'; w.lat=sim.s.lat+0.01; return 1"); page.wait_for_timeout(2500)
-            r = js("const w=sim.s.wskrs[0]; return {arr: w && w.arrived, op: sim.s.bay.op && sim.s.bay.op.kind, n: sim.s.wskrs.length}")
+            js("const w=sim.s.auras[0]; w.bat=40; w.mode='recall'; w.lat=sim.s.lat+0.01; return 1"); page.wait_for_timeout(2500)
+            r = js("const w=sim.s.auras[0]; return {arr: w && w.arrived, op: sim.s.bay.op && sim.s.bay.op.kind, n: sim.s.auras.length}")
             check("recalled AURA comes alongside and the bay takes it aboard", r["arr"] or r["op"] == "recover" or r["n"] == 0, str(r))
             page.wait_for_timeout(2500)
-            r = js("return {n: sim.s.wskrs.length, rack: sim.s.rack[1]}")
+            r = js("return {n: sim.s.auras.length, rack: sim.s.rack[1]}")
             check("AURA is racked with its charge, charging", r["n"] == 0 and r["rack"] is not None and 40 <= r["rack"] <= 100, str(r))
             page.wait_for_timeout(1500)
             r2 = js("return sim.s.rack[1]")
             check("charging raises the rack battery (2 h full: 100% in 7200 game s)", r2 > r["rack"], str((r, r2)))
             js("sim.s.rack[2]=10; return 1")
-            r = js(B + "return B.launchWskr(2)")
+            r = js(B + "return B.launchAura(2)")
             check("an AURA below 20% charge cannot launch", not r["ok"] and r["why"] == "charge", str(r))
             # speed rules
             js("sim.s.rack={}; sim.s.bay={op:null,doorDmg:0,override:true}; sim.s.damage=0; return 1")
@@ -54,11 +54,11 @@ def main():
             check("bay open above 8 kt damages the ship", r["kt"] > 8 and r["dmg"] > 0, str(r))
             check("bay open above 10 kt damages the doors for good", r["kt"] > 10 and r["door"] > 0, str(r))
             js("const s=sim.s; s.bay.op=null; s.shuttle={state:'bay',bat:100,mode:'follow'}; s.speed=0; s.throttle=0; return 1")   # the Tern back in the bay for the checks below
-            js("const s=sim.s; s.throttle=0; s.speed=0; s.damage=0; s.bay={op:null,doorDmg:0}; s.wskrs=[]; return 1"); page.wait_for_timeout(1500)
-            r = js(B + "const d0=sim.s.damage; B.launchWskr(); return d0")
+            js("const s=sim.s; s.throttle=0; s.speed=0; s.damage=0; s.bay={op:null,doorDmg:0}; s.auras=[]; return 1"); page.wait_for_timeout(1500)
+            r = js(B + "const d0=sim.s.damage; B.launchAura(); return d0")
             page.wait_for_timeout(1500)
             check("slow launch is free", js("return sim.s.damage") == 0 and js("return sim.s.bay.doorDmg") == 0)
-            js("sim.s.wskrs=[]; sim.s.bay.op=null; return 1")
+            js("sim.s.auras=[]; sim.s.bay.op=null; return 1")
             # shuttle
             js("const s=sim.s; Object.assign(s,{speed:0,throttle:0}); return 1")
             check("shuttle needs a pilot", js(B + "B.setManning(0,0); const r=B.launchShuttle(); B.setManning(2,2); return r.why") == "pilot")
@@ -112,12 +112,12 @@ def main():
             check("a shuttle with thin air will not launch", js(B + "Object.assign(sim.s.shuttle,{o2:10,bat:100}); return B.launchShuttle().why") == "o2")
             js("Object.assign(sim.s.shuttle,{o2:100,bat:100,state:'bay',mode:'follow',dead:false,pilots:2,pax:0}); return 1")
             # Remora through the bay: doors stay open on the tether, other craft are blocked, then unload and re-equip
-            js("const s=sim.s; Object.assign(s,{speed:0,throttle:0,rov:null,wskrs:[],damage:0}); s.bay={op:null,doorDmg:0,base:0,rearm:null}; s.rack={}; return 1")
+            js("const s=sim.s; Object.assign(s,{speed:0,throttle:0,rov:null,auras:[],damage:0}); s.bay={op:null,doorDmg:0,base:0,rearm:null}; s.rack={}; return 1")
             r = js(B + "return B.launchRemora()"); check("Remora launch is a timed bay operation", r["ok"] and r["secs"] >= 59, str(r))
             check("Remora is not out until the minute is up", js("return !!sim.s.rov") is False)
             page.wait_for_timeout(1500)
             check("then she is out", js("return !!sim.s.rov") is True)
-            r = js(B + "const w=B.launchWskr(); return [w.ok, B.launchShuttle().why]"); check("her tether blocks the shuttle, but not the AURAs (each has its own launch bay)", r == [True, "tether"], str(r))
+            r = js(B + "const w=B.launchAura(); return [w.ok, B.launchShuttle().why]"); check("her tether blocks the shuttle, but not the AURAs (each has its own launch bay)", r == [True, "tether"], str(r))
             js("window.__ev=[]; sim.on((t,d)=>window.__ev.push(t)); const s=sim.s; s.bay.override=true; s.speed=12; s.throttle=1; return 1"); page.wait_for_timeout(800)
             r = js("const s=sim.s; return {door:s.bay.doorDmg, dmg:s.damage}"); check("doors open for the tether: speed over 10 kt damages them with no operation running", r["door"] > 0 and r["dmg"] > 0, str(r))
             ev = page.evaluate("window.__ev"); check("Engineering is told (bay-warn, bay-door-damage)", "bay-warn" in ev and "bay-door-damage" in ev, str(ev))

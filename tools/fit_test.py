@@ -50,7 +50,7 @@ def main():
         page.is_visible(".modal .btn") and page.tap(".modal .btn")
         # busy state: at sea offshore, four AURAs out, every station open
         js("""const s=sim.s; Object.assign(s,{docked:false,at:null,lat:40.2,lon:-72.0,depth:60,targetDepth:60,speed:6,throttle:0.4,sonar:true});
-          s.wskrs=[1,2,3,4].map(n=>({n,lat:s.lat+0.02*Math.cos(n*1.6),lon:s.lon+0.02*Math.sin(n*1.6),mode:'escort',target:null,busy:0,bat:80+n,heading:n*80}));
+          s.auras=[1,2,3,4].map(n=>({n,lat:s.lat+0.02*Math.cos(n*1.6),lon:s.lon+0.02*Math.sin(n*1.6),mode:'escort',target:null,busy:0,bat:80+n,heading:n*80}));
           const U=await import('./js/unlocks.js'); if(U.commissionAll) U.commissionAll(); for(let i=0;i<5;i++) sim.step(1); return 1""")
         def probe(name, root="#station"):
             page.wait_for_timeout(500)
@@ -69,15 +69,15 @@ def main():
                   t = page.locator(scope + ".tabs:visible > .btn").nth(i); label = t.inner_text().strip().split(" (")[0].lower()
                   t.dispatch_event("click"); page.wait_for_timeout(400)
                   probe(f"{st}/{label}", "#ped-pop" if st == "ped" else "#station")
-                  if st == "sensors" and label == "wskrs":   # and with an AURA selected
+                  if st == "sensors" and label == "auras":   # and with an AURA selected
                       tile = page.locator(".wk-tile").first
-                      if tile.count(): tile.dispatch_event("click"); probe("sensors/wskrs selected"); page.locator(".wk-big").first.dispatch_event("click") if page.locator(".wk-big").count() else None
+                      if tile.count(): tile.dispatch_event("click"); probe("sensors/auras selected"); page.locator(".wk-big").first.dispatch_event("click") if page.locator(".wk-big").count() else None
         stations(["nav", "helm", "sys", "sensors", "comms", "log", "lab", "remora", "bay", "eng"])
         # harder states: an AURA in manual control (more buttons), Remora out, the shuttle alongside (a Send button per dock)
         page.evaluate("window.__aq.open('sensors')"); page.wait_for_timeout(600)
         page.locator("#station .tabs > .btn").nth(1).dispatch_event("click"); page.wait_for_timeout(300)
-        js("sim.s.wskrs[0].mode='manual'; sim.s.wskrs[0].thr=0; return 1")
-        page.locator(".wk-tile").first.dispatch_event("click"); probe("sensors/wskrs manual")
+        js("sim.s.auras[0].mode='manual'; sim.s.auras[0].thr=0; return 1")
+        page.locator(".wk-tile").first.dispatch_event("click"); probe("sensors/auras manual")
         js("const s=sim.s; s.rov={lat:s.lat+0.003,lon:s.lon,heading:0,depth:60,cmd:{thr:0,turn:0,dive:0},job:null,cargo:[],auto:false,home:false}; s.speed=0; s.shuttle={...s.shuttle,state:'out',mode:'follow',bat:90,o2:90,lat:s.lat,lon:s.lon+0.002,pilots:2,pax:0}; for(let i=0;i<3;i++) sim.step(1); return 1")
         for st in ["remora", "bay"]:
             page.evaluate(f"window.__aq.open('{st}')"); page.wait_for_timeout(700); probe(st + " (craft out)")

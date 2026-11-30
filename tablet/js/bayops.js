@@ -8,7 +8,7 @@
 //  - Shuttle: 20 kt, 6 h on a full charge, airlocks 10 s. It carries crew and supplies between the ship and a dock, and away teams:
 //    2 cockpit seats and 6 passenger seats. Two pilots is usual; one pilot and a radio link (ship or shore within 20 nm) is enough.
 //    It has navigation and radio but no scanning gear.
-import { sim, toward, wskrName, TIMESCALE, SURFACE_M, SURFACE_KT, WSKR_CHARGE_H, WSKR_LOW_PCT } from './sim.js';
+import { sim, toward, auraName, TIMESCALE, SURFACE_M, SURFACE_KT, AURA_CHARGE_H, AURA_LOW_PCT } from './sim.js';
 import { enemyDock } from './reputation.js';
 import { seafloor } from './seafloor.js';
 import { planRoute } from './route.js';
@@ -56,24 +56,24 @@ export const shuttleRangeNm = () => { const sh = mannedDefaults(shuttle()); retu
 
 /** An AURA's own launch bay: the same safe-speed rule, no outer door (no door damage, no tether in the way). */
 function startTube(op) { const b = bay(); if (b.tubes[op.n]) return { ok: false, why: 'busy' }; if (sim.s.speed > BAY_SAFE_KT && !b.override) return { ok: false, why: 'fast' }; b.tubes[op.n] = { t: 0, dur: LAUNCH_S, air: 0, ...op }; sim.touch(); sim.emit('bay-op', b.tubes[op.n]); return { ok: true, secs: LAUNCH_S }; }
-function startOp(op) { const b = bay(); if (op.craft === 'wskr') return startTube(op); if (b.op) return { ok: false, why: 'busy' }; if (sim.s.speed > BAY_SAFE_KT && !b.override) return { ok: false, why: 'fast' }; if (b.doorDmg >= 100) return { ok: false, why: 'doors' }; if (sim.s.rov && !sim.s.rov.lost && op.craft !== 'rov') return { ok: false, why: 'tether' }; b.op = { t: 0, dur: opSeconds(), air: 0, ...op }; sim.touch(); sim.emit('bay-op', b.op); return { ok: true, secs: b.op.dur + b.op.air }; }
+function startOp(op) { const b = bay(); if (op.craft === 'aura') return startTube(op); if (b.op) return { ok: false, why: 'busy' }; if (sim.s.speed > BAY_SAFE_KT && !b.override) return { ok: false, why: 'fast' }; if (b.doorDmg >= 100) return { ok: false, why: 'doors' }; if (sim.s.rov && !sim.s.rov.lost && op.craft !== 'rov') return { ok: false, why: 'tether' }; b.op = { t: 0, dur: opSeconds(), air: 0, ...op }; sim.touch(); sim.emit('bay-op', b.op); return { ok: true, secs: b.op.dur + b.op.air }; }
 
 /** Start a one-minute AURA launch. Picks the racked AURA with the most charge. */
-export function launchWskr(want) {
+export function launchAura(want) {
   const s = sim.s; if (s.docked) return { ok: false, why: 'docked' };
-  const used = new Set(s.wskrs.map((w) => w.n)); const free = [1, 2, 3, 4].filter((n) => !used.has(n) && !tubeBusy(n));   // not out, and its launch bay not already cycling
-  if (!free.length) return { ok: false, why: s.wskrs.length >= 4 ? 'full' : 'busy' };
+  const used = new Set(s.auras.map((w) => w.n)); const free = [1, 2, 3, 4].filter((n) => !used.has(n) && !tubeBusy(n));   // not out, and its launch bay not already cycling
+  if (!free.length) return { ok: false, why: s.auras.length >= 4 ? 'full' : 'busy' };
   const pick = want && free.includes(want) ? want : free.sort((a, b) => rackBat(b) - rackBat(a))[0];
   if (rackBat(pick) < MIN_LAUNCH_PCT) return { ok: false, why: 'charge', n: pick, bat: rackBat(pick) };
-  const r = startOp({ kind: 'launch', craft: 'wskr', n: pick }); return r.ok ? { ...r, n: pick } : r;
+  const r = startOp({ kind: 'launch', craft: 'aura', n: pick }); return r.ok ? { ...r, n: pick } : r;
 }
 /** Take the AURA waiting alongside aboard even though the ship is over the safe speed (the doors will cost us). */
-export function receiveWskrNow(n) { const w = sim.s.wskrs.find((q) => q.n === n && q.arrived); if (!w) return { ok: false, why: 'none' }; return startOp({ kind: 'recover', craft: 'wskr', n }); }
+export function receiveAuraNow(n) { const w = sim.s.auras.find((q) => q.n === n && q.arrived); if (!w) return { ok: false, why: 'none' }; return startOp({ kind: 'recover', craft: 'aura', n }); }
 /** The Captain sends every AURA out. The bay launches them one at a time (one minute each), as each has the charge. */
-export function launchAllWskrs() {
+export function launchAllAuras() {
   const s = sim.s, b = bay(); if (s.docked) return { ok: false, why: 'docked' };
   if (s.speed > BAY_SAFE_KT && !sim.away) return { ok: false, why: 'fast' };
-  const free = [1, 2, 3, 4].filter((n) => !s.wskrs.some((w) => w.n === n));
+  const free = [1, 2, 3, 4].filter((n) => !s.auras.some((w) => w.n === n));
   if (!free.length) return { ok: false, why: 'full' };
   if (free.every((n) => rackBat(n) < MIN_LAUNCH_PCT)) return { ok: false, why: 'charge' };
   b.launchAll = true; sim.touch(); return { ok: true, count: free.length };
@@ -128,15 +128,15 @@ export function recallShuttle() { const sh = mannedDefaults(shuttle()); if (sh.s
 export const repairDoors = () => { bay().doorDmg = 0; sim.touch(); };
 
 function finishOp(op) {
-  const s = sim.s, b = bay(); if (op.craft === 'wskr') delete b.tubes[op.n]; else b.op = null; sim.touch();
-  retire(op.craft === 'wskr' ? 'tube' + op.n : 'bay');   // "being readied, about 60 seconds" no longer applies
+  const s = sim.s, b = bay(); if (op.craft === 'aura') delete b.tubes[op.n]; else b.op = null; sim.touch();
+  retire(op.craft === 'aura' ? 'tube' + op.n : 'bay');   // "being readied, about 60 seconds" no longer applies
   if (op.craft === 'rov') {
     if (op.kind === 'launch') { const r = sim.launchRov(); b.base = samples().length; if (r.ok) sim.emit('bay-launched', { craft: 'rov' }); }
     else { const r = sim.recoverRov(false), cargo = (r.ok && r.cargo) || [], load = cargo.length; if (!r.ok) return; b.rearm = { t: 0, dur: REMORA_REARM_S + load * REMORA_UNLOAD_S, load, cargo }; sim.emit('remora-aboard', b.rearm); }
     return;
   }
-  if (op.craft === 'wskr' && op.kind === 'launch') { const r = sim.deployWskr(op.n); if (r.ok) sim.emit('bay-launched', { craft: 'wskr', n: r.n }); }
-  else if (op.craft === 'wskr') { const i = s.wskrs.findIndex((w) => w.n === op.n); if (i >= 0) { const w = s.wskrs[i]; s.wskrs.splice(i, 1); rack()[w.n] = w.bat == null ? 100 : w.bat; sim.emit('wskr-recovered', w); } }
+  if (op.craft === 'aura' && op.kind === 'launch') { const r = sim.deployAura(op.n); if (r.ok) sim.emit('bay-launched', { craft: 'aura', n: r.n }); }
+  else if (op.craft === 'aura') { const i = s.auras.findIndex((w) => w.n === op.n); if (i >= 0) { const w = s.auras[i]; s.auras.splice(i, 1); rack()[w.n] = w.bat == null ? 100 : w.bat; sim.emit('aura-recovered', w); } }
   else if (op.kind === 'launch') { const sh = shuttle(); Object.assign(sh, { depth: s.depth, mission: null, holdDepth: undefined, ordKt: undefined, ordHdg: undefined, queue: [], lost: false, missed: 0, nextCheck: s.clock + 3600, lastContact: s.clock, state: 'out', mode: 'follow', lat: s.lat, lon: s.lon, dest: null, route: null, dead: false }); sim.emit('bay-launched', { craft: 'shuttle' }); }
   else {
     const sh = shuttle(); Object.assign(sh, { state: 'bay', mode: 'follow', dest: null, route: null }); sim.emit('shuttle-aboard', sh);
@@ -181,9 +181,9 @@ function stepTubes(g) { for (const t of Object.values(bay().tubes)) { t.t += g; 
 /** AURAs that have come alongside are taken aboard once the bay is free and the ship is slow enough. */
 function receive() {
   const s = sim.s;
-  for (const w of s.wskrs) {
+  for (const w of s.auras) {
     if (!w.arrived || tubeBusy(w.n)) continue;   // each AURA comes in through its own launch bay
-    if (s.speed <= BAY_SAFE_KT) { startOp({ kind: 'recover', craft: 'wskr', n: w.n }); return; }
+    if (s.speed <= BAY_SAFE_KT) { startOp({ kind: 'recover', craft: 'aura', n: w.n }); return; }
     if (sim.away) { crewSlows(); return; }   // the crew have the con: Marcus brings the ship down to bay speed
     if (!w.hinted) { w.hinted = true; sim.emit('bay-wait', w); }
   }
@@ -195,21 +195,21 @@ sim.speedCaps.push(() => (bay().slow ? BAY_SAFE_KT : null));
 /** AURAs that go out by themselves: the ones recalled for low charge, once they are full again, and all of them after "launch all". */
 function pumpLaunches() {
   const s = sim.s, b = bay(); b.relaunch = b.relaunch || {};
-  for (const w of s.wskrs) if (w.low) { b.relaunch[w.n] = true; delete w.low; }   // recalled for low charge: remember it for when it is aboard
-  const free = [1, 2, 3, 4].filter((n) => !s.wskrs.some((w) => w.n === n));
-  for (const n of Object.keys(b.relaunch)) if (s.wskrs.some((w) => w.n === +n && w.mode !== 'recall')) delete b.relaunch[n];   // the Captain sent it out again by hand
+  for (const w of s.auras) if (w.low) { b.relaunch[w.n] = true; delete w.low; }   // recalled for low charge: remember it for when it is aboard
+  const free = [1, 2, 3, 4].filter((n) => !s.auras.some((w) => w.n === n));
+  for (const n of Object.keys(b.relaunch)) if (s.auras.some((w) => w.n === +n && w.mode !== 'recall')) delete b.relaunch[n];   // the Captain sent it out again by hand
   if (b.launchAll && !free.length) b.launchAll = false;
   const ready = b.launchAll ? free : free.filter((n) => b.relaunch[n] && rackBat(n) >= 99.9);
   if (!ready.length || s.docked) return;
-  if (s.speed > BAY_SAFE_KT) { if (sim.away) crewSlows(); else if (!b.waitSaid) { b.waitSaid = true; sim.emit('wskr-relaunch-wait', { n: ready[0] }); } return; }
+  if (s.speed > BAY_SAFE_KT) { if (sim.away) crewSlows(); else if (!b.waitSaid) { b.waitSaid = true; sim.emit('aura-relaunch-wait', { n: ready[0] }); } return; }
   b.waitSaid = false;
-  const r = launchWskr(b.launchAll ? ready.find((n) => !tubeBusy(n) && rackBat(n) >= MIN_LAUNCH_PCT) : ready.find((n) => !tubeBusy(n)));
+  const r = launchAura(b.launchAll ? ready.find((n) => !tubeBusy(n) && rackBat(n) >= MIN_LAUNCH_PCT) : ready.find((n) => !tubeBusy(n)));
   if (r.why === 'busy') return;
-  if (!r.ok) { if (b.launchAll) { b.launchAll = false; sim.emit('wskr-launchall-stop', { why: r.why }); } return; }
-  if (b.relaunch[r.n]) { delete b.relaunch[r.n]; sim.emit('wskr-relaunch', { n: r.n }); }
+  if (!r.ok) { if (b.launchAll) { b.launchAll = false; sim.emit('aura-launchall-stop', { why: r.why }); } return; }
+  if (b.relaunch[r.n]) { delete b.relaunch[r.n]; sim.emit('aura-relaunch', { n: r.n }); }
 }
 
-function chargeRack(g) { const r = rack(); for (const k of Object.keys(r)) if (r[k] < 100) r[k] = Math.min(100, r[k] + (100 / (WSKR_CHARGE_H * 3600)) * g); }
+function chargeRack(g) { const r = rack(); for (const k of Object.keys(r)) if (r[k] < 100) r[k] = Math.min(100, r[k] + (100 / (AURA_CHARGE_H * 3600)) * g); }
 
 const atDock = (sh) => docks().some((p) => toward(sh, p).nm < 0.15);
 function aim(sh, goal) {
@@ -302,6 +302,6 @@ sim.hooks.push((dt) => {
   if (b.slow && !held) sim.emit('bay-slowing', { kt: BAY_SAFE_KT });   // Marcus slows us for the bay
 });
 
-/** What to tell the Captain about the result of launchWskr(). */
-export const launchText = (r) => r.ok ? `${wskrName({ n: r.n })} is cycling out of its launch bay. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: 'Slow below 8 kt first', full: 'All four AURAs are out', busy: 'Its launch bay is still cycling', doors: 'The bay doors are too damaged to open: dry dock needed', tether: "Remora's tether is holding the bay doors open. Recover it first", charge: `${wskrName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
+/** What to tell the Captain about the result of launchAura(). */
+export const launchText = (r) => r.ok ? `${auraName({ n: r.n })} is cycling out of its launch bay. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: 'Slow below 8 kt first', full: 'All four AURAs are out', busy: 'Its launch bay is still cycling', doors: 'The bay doors are too damaged to open: dry dock needed', tether: "Remora's tether is holding the bay doors open. Recover it first", charge: `${auraName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
 

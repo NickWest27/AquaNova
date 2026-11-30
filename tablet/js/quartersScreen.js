@@ -49,8 +49,8 @@ export function createQuartersScreen(W, H) {
     } }); }
   // AURAS: where each drone is and how it is doing
   { const node = el('div', { class: 'qs-page qs-wk' });
-    pages.push({ id: 'wskr', title: 'AURAS', node, ok: () => true, update() {
-      const s = sim.s, ws = (s.wskrs || []).filter((w) => !w.dead);
+    pages.push({ id: 'aura', title: 'AURAS', node, ok: () => true, update() {
+      const s = sim.s, ws = (s.auras || []).filter((w) => !w.dead);
       node.innerHTML = ws.length ? ws.map((w) => { const t = toward(s, w); return `<div class="qs-wr"><b>AURA ${w.n}</b><span>${String(w.mode || '').toUpperCase()}</span><span>BRG ${pad3(t.brg)}° ${t.nm.toFixed(1)} NM</span><span>BAT ${Math.round(w.bat)}%</span></div>`; }).join('')
         : '<div class="qs-none">ALL AURAS IN THEIR BAYS</div>';
     } }); }

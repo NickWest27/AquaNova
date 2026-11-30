@@ -87,7 +87,7 @@
     },
     {
       "type": "unlock_station",
-      "station": "wskr"
+      "station": "aura"
     },
     {
       "type": "crew_say",

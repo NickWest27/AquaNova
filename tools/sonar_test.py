@@ -15,7 +15,7 @@ with sync_playwright() as p:
     js = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const T=(await import('./js/traffic.js'));if(T.traffic.cfg&&!window.__det){window.__det=1;T.traffic.rand=()=>0.5;Object.assign(T.traffic.cfg.sensing,{check_s:0,drop_misses:1});}const S=await import('./js/sonar.js');" + code + "})()")
     pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
     if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
-    js("const s=sim.s, c=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:c.lat-0.3,lon:c.lon-0.1,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0,depth:20,targetDepth:20,heading:0,targetHeading:0,wskrs:[],hull:100}); sim.setTimeScale&&sim.setTimeScale(1)")
+    js("const s=sim.s, c=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:c.lat-0.3,lon:c.lon-0.1,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0,depth:20,targetDepth:20,heading:0,targetHeading:0,auras:[],hull:100}); sim.setTimeScale&&sim.setTimeScale(1)")
     check("a new game starts with the sonar off (owner, 2026-11-29)", js("return sim.s.sonar") is False)
     js("sim.setSonarMode('passive'); return 1")   # bring it up, as the Captain does once under way
     pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(500)
@@ -31,7 +31,7 @@ with sync_playwright() as p:
     check("with no second listener there is no range", r and r[0]["range"] is None, str(r))
     check("the list shows it as Unknown contact with its age", "Unknown contact" in pg.inner_text(".bd-snr:visible .snr-list:not(.snr-log)"))
     # an AURA 2.5 nm east crosses the bearing: a fix
-    js("const s=sim.s; const p=window.__at(0,2.5); s.wskrs=[{n:1,lat:p.lat,lon:p.lon,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1)"); pg.wait_for_timeout(200)   # holding still: an AURA rushing back in super cruise cannot hear (flow noise)
+    js("const s=sim.s; const p=window.__at(0,2.5); s.auras=[{n:1,lat:p.lat,lon:p.lon,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1)"); pg.wait_for_timeout(200)   # holding still: an AURA rushing back in super cruise cannot hear (flow noise)
     r = js("const c=S.contactsFor('ship').filter(c=>c.id==='ship:t:1'); return c.map(x=>({range:x.range,pos:!!x.pos}))")
     check("an AURA on another bearing gives a fix and a range", r and r[0]["pos"] and r[0]["range"] is not None and 2 < r[0]["range"] < 3.2, str(r))
     # tap the symbol: the info box opens
@@ -58,23 +58,23 @@ with sync_playwright() as p:
     tap("Clear"); pg.wait_for_timeout(200)
     check("Clear closes the info box", js("return S.snr().sel") is None and pg.locator(".bd-snr:visible .snr-list:not(.snr-log)").is_visible())
     # investigate: an AURA goes to the picked contact, identifies it and stays with it until released
-    js("const s=sim.s, A=window.__at(2.5,0), v=T.traffic.cand[0]; v.A=A; v.B=A; v.ident=false; T.traffic.known.delete(v.id); v.scanFixUntil=0; s.wskrs=[{n:1,lat:s.lat,lon:s.lon,mode:'escort',target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1); S.select('ship:t:1'); sim.step(1)"); pg.wait_for_timeout(300)
+    js("const s=sim.s, A=window.__at(2.5,0), v=T.traffic.cand[0]; v.A=A; v.B=A; v.ident=false; T.traffic.known.delete(v.id); v.scanFixUntil=0; s.auras=[{n:1,lat:s.lat,lon:s.lon,mode:'escort',target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1); S.select('ship:t:1'); sim.step(1)"); pg.wait_for_timeout(300)
     check("Probe is offered with an AURA out", pg.locator('.bbtn:visible:text-is("Probe")').count() == 1 and pg.locator('.bbtn:visible:text-is("Probe")').first.is_enabled())
     tap("Probe"); pg.wait_for_timeout(200)
-    check("the AURA takes the task", js("return sim.s.wskrs[0].mode") == "trail")
+    check("the AURA takes the task", js("return sim.s.auras[0].mode") == "trail")
     js("for(let i=0;i<60;i++) sim.step(10)"); pg.wait_for_timeout(200)
-    r = js("const w=sim.s.wskrs[0], v=T.traffic.cand[0]; return {mode:w.mode, nm:Math.hypot((w.lat-v.A.lat)*60,(w.lon-v.A.lon)*60*Math.cos(w.lat*Math.PI/180)), ident:v.ident}")
+    r = js("const w=sim.s.auras[0], v=T.traffic.cand[0]; return {mode:w.mode, nm:Math.hypot((w.lat-v.A.lat)*60,(w.lon-v.A.lon)*60*Math.cos(w.lat*Math.PI/180)), ident:v.ident}")
     check("it closes to about a mile, identifies the contact and stays", r["mode"] == "trail" and 0.8 < r["nm"] < 1.3 and r["ident"] is True, str(r))
     check("the info box says who is investigating", "investigating" in pg.inner_text(".bd-snr:visible .snr-info").lower())
     tap("Probing"); pg.wait_for_timeout(200)
-    check("tapping again releases it to formation", js("return sim.s.wskrs[0].mode") == "escort")
-    tap("Probe"); pg.wait_for_timeout(200); js("sim.orderWskr(1,'manual')")
-    check("another task ends the investigation", js("return sim.s.wskrs[0].mode") == "manual" and js("return sim.trailing('ship','t:1').length") == 0)
-    js("sim.orderWskr(1,'escort'); sim.trailWskr({kind:'ship',id:'t:1'},1); T.traffic.cand[0].dyn=null; T.traffic.cand=[]; for(let i=0;i<14;i++) sim.step(10)")
-    check("a contact lost for two minutes is given up", js("return sim.s.wskrs[0].mode") == "escort")
-    js("T.traffic.cand.push({id:'t:1',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Container ship',size:3,kt:10,A:window.__at(2.5,0),B:window.__at(2.5,0),L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV Test',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}); S.snr().sel=null; sim.s.wskrs=[]")
+    check("tapping again releases it to formation", js("return sim.s.auras[0].mode") == "escort")
+    tap("Probe"); pg.wait_for_timeout(200); js("sim.orderAura(1,'manual')")
+    check("another task ends the investigation", js("return sim.s.auras[0].mode") == "manual" and js("return sim.trailing('ship','t:1').length") == 0)
+    js("sim.orderAura(1,'escort'); sim.trailAura({kind:'ship',id:'t:1'},1); T.traffic.cand[0].dyn=null; T.traffic.cand=[]; for(let i=0;i<14;i++) sim.step(10)")
+    check("a contact lost for two minutes is given up", js("return sim.s.auras[0].mode") == "escort")
+    js("T.traffic.cand.push({id:'t:1',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Container ship',size:3,kt:10,A:window.__at(2.5,0),B:window.__at(2.5,0),L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV Test',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}); S.snr().sel=null; sim.s.auras=[]")
     # active sonar (owner, 2026-11-27) doubles the hearing once its ripple has passed: a small ship at 10 nm (out of the passive ear) is found
-    js("const A=window.__at(10,0); const v=T.traffic.cand[0]; v.A=A; v.B=A; v.size=0; v.ident=false; T.traffic.known.delete(v.id); v.scanFixUntil=0; sim.s.wskrs=[]; for(let i=0;i<3;i++) sim.step(1)")
+    js("const A=window.__at(10,0); const v=T.traffic.cand[0]; v.A=A; v.B=A; v.size=0; v.ident=false; T.traffic.known.delete(v.id); v.scanFixUntil=0; sim.s.auras=[]; for(let i=0;i<3;i++) sim.step(1)")
     n0 = js("return S.contactsFor('ship').filter(c=>c.id==='ship:t:1').filter(c=>!c.lost).length")
     tap("Passive"); pg.wait_for_timeout(200); tap("Active"); pg.wait_for_timeout(200); js("sim.step(1)")   # Mode opens Off / Passive / Active
     nEarly = js("return S.contactsFor('ship').filter(c=>c.id==='ship:t:1').filter(c=>!c.lost).length")   # the ripple has not reached it yet
@@ -93,13 +93,13 @@ with sync_playwright() as p:
     check("the faint contact stays on the list a while, marked as faded", js("const c=S.contactsFor('ship').filter(c=>c.id==='ship:t:1'); return c.length===1&&c[0].lost"))
     js("T.traffic.cand[0].size=3")
     # every listener feeds every display: with the ship's sonar off, a ship only the AURA hears still shows, as a bearing from the AURA
-    js("const s=sim.s, w=window.__at(0,2.5), A=window.__at(2.5,2.5), v=T.traffic.cand[0]; v.A=A; v.B=A; v.ident=false; T.traffic.known.delete(v.id); s.sonar=false; s.wskrs=[{n:1,lat:w.lat,lon:w.lon,mode:'escort',target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1)")
+    js("const s=sim.s, w=window.__at(0,2.5), A=window.__at(2.5,2.5), v=T.traffic.cand[0]; v.A=A; v.B=A; v.ident=false; T.traffic.known.delete(v.id); s.sonar=false; s.auras=[{n:1,lat:w.lat,lon:w.lon,mode:'escort',target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1)")
     r = js("const c=S.contactsFor('ship').filter(c=>c.id==='ship:t:1'); return c.map(x=>({remote:x.remote,lost:x.lost,by:x.byName,pos:!!x.pos}))")
     check("the ship's display shows what an AURA hears", len(r) == 1 and r[0]["remote"] and not r[0]["lost"] and not r[0]["pos"], str(r))
     pg.wait_for_timeout(300); check("and lists it", "Unknown contact" in pg.inner_text(".bd-snr:visible .snr-list:not(.snr-log)"))
-    js("sim.s.sonar=true; sim.s.wskrs=[]; sim.step(1)")
+    js("sim.s.sonar=true; sim.s.auras=[]; sim.step(1)")
     # source: an AURA
-    js("const s=sim.s; const p=window.__at(0,2.5); s.wskrs=[{n:1,lat:p.lat,lon:p.lon,mode:'escort',target:null,busy:0,bat:100,heading:90}]; sim.step(1)")
+    js("const s=sim.s; const p=window.__at(0,2.5); s.auras=[{n:1,lat:p.lat,lon:p.lon,mode:'escort',target:null,busy:0,bat:100,heading:90}]; sim.step(1)")
     if pg.locator('.bbtn:visible:text-is("Back")').count(): tap("Back"); pg.wait_for_timeout(200)   # close the Map row
     tap("Source"); pg.wait_for_timeout(200)
     check("Source lists the ship and the AURA", pg.locator(".snr-srcs:visible .bbtn").count() == 2, pg.inner_text(".snr-srcs"))

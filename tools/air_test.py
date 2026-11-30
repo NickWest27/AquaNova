@@ -27,7 +27,7 @@ def main():
             page.tap("#board-btn"); page.wait_for_timeout(1200)
         board()
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
-        setup = "const s=sim.s; T.setTimeScale(1); Object.assign(s,{docked:false,at:null,wpt:null,route:[],speed:0,throttle:0,depth:100,targetDepth:100,hull:100,damage:0,battery:100,oxygen:100,cruise:false,wskrs:[]});"
+        setup = "const s=sim.s; T.setTimeScale(1); Object.assign(s,{docked:false,at:null,wpt:null,route:[],speed:0,throttle:0,depth:100,targetDepth:100,hull:100,damage:0,battery:100,oxygen:100,cruise:false,auras:[]});"
 
         step = "sim.step(3600 / T.TIMESCALE);"
         r = js(setup + "Object.assign(s,{depth:200,targetDepth:200,oxygen:100,scrubbers:100}); T.setTimeScale(1); " + "sim.step(3600); return {sc:s.scrubbers,ox:s.oxygen}")

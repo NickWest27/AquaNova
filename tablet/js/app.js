@@ -4,7 +4,7 @@ import './sonar.js'   // passive sonar: contacts, sweep and scan run every step
 import { loadReputation } from './reputation.js';
 import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
-import { sim, clockText, toward, wskrName } from './sim.js';
+import { sim, clockText, toward, auraName } from './sim.js';
 import { createScene } from './scene.js';
 import { say, hush, unreadCount, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
@@ -35,7 +35,7 @@ import { makeJournalEntry } from '../../utils/ledgerSync.js';
 const STATIONS = {
   nav: { title: 'Navigation', icon: 'nav' }, helm: { title: 'Helm', icon: 'helm' }, sys: { title: 'Systems', icon: 'sys' },
   sensors: { title: 'Sensors', icon: 'sensors' }, comms: { title: 'Comms', icon: 'comms' }, log: { title: 'Logbook', icon: 'log' }, ped: { title: 'PED', icon: 'more' },
-  lab: { title: 'Science Lab', icon: 'sensors' }, eng: { title: 'Engineering computer', icon: 'sys' }, wskr: { title: 'AURAs', icon: 'sensors' }, remora: { title: 'Remora (Science ROV)', icon: 'helm' }, bay: { title: 'Launch Bay control', icon: 'helm' },
+  lab: { title: 'Science Lab', icon: 'sensors' }, eng: { title: 'Engineering computer', icon: 'sys' }, aura: { title: 'AURAs', icon: 'sensors' }, remora: { title: 'Remora (Science ROV)', icon: 'helm' }, bay: { title: 'Launch Bay control', icon: 'helm' },
   crew: { title: 'Communicator', icon: 'comms', hidden: true }, // opened from the pin, not the dock
   manual: { title: "Captain's Manual", icon: 'log', hidden: true },   // the book on the bridge desk
 };
@@ -48,7 +48,7 @@ const STATION_INTRO = {
   helm: ['helm', 'The Helm, Captain. Left lever is speed, right lever is depth, the dial is the heading. The buttons do the quick jobs: surface, periscope depth, docking, super cruise and hugging the floor.'],
   nav: ['helm', 'Navigation is the big chart, Captain. Tap a place to pick it, plot a course, and I steer it round the land.'],
   sensors: ['sensors', 'Sensors, Captain: the sonar picture and the AURAs. Contacts show on the scope; tap one to see what we know about it.'],
-  wskr: ['sensors', 'The AURA page, Captain. Launch a drone, send it somewhere, and it listens and looks for us. Each card shows its range and charge.'],
+  aura: ['sensors', 'The AURA page, Captain. Launch a drone, send it somewhere, and it listens and looks for us. Each card shows its range and charge.'],
   comms: ['comms', 'Comms, Captain. Links shows which channels reach the surface, Controls raises the antennas and sends reports, Contacts is the radio, and Mail is our inbox.'],
   lab: ['science', 'The lab, Captain. Samples come in from Remora, I analyse them on the benches, and research turns what we learn into new equipment.'],
   remora: ['science', "Remora's controls, Captain: launch her, drive her on the tether, pick a tool and bring the samples home."],
@@ -399,7 +399,7 @@ function syncLessonFlags() {
   const LP = s.pois.find(ledge), dest = s.wpt || (s.fixes && s.fixes[s.fixes.length - 1]), atLedge = (p) => !!p && (ledge(p) || (LP && p.lat != null && toward(p, LP).nm < 0.5));
   if (atLedge(dest) || (ledge(s.at) && objStatus('navLesson_plot'))) { flag('plotted_ledge'); }
   if (ledge(s.at) && objStatus('navLesson_arrive') === 'active') flag('arrived_ledge');
-  if (s.wskrs && s.wskrs.length) flag('wskr_out');
+  if (s.auras && s.auras.length) flag('aura_out');
   // Sea Trials: the commissioning trip to the Trials AO
   // mission areas: a box on the chart for every active mission that names one ("area" in its JSON)
   sim.missionAreas = [...missions.activeMissions].map((id) => missions.missions.get(id)).filter((m) => m && m.area).map((m) => m.area);
@@ -471,7 +471,7 @@ async function boot() {
       else if (type === 'sonar-contact' && sim.s.clock - (sfxAt.contact ?? -1e9) > 4) { sfxAt.contact = sim.s.clock; play('sonarContact', 0.7); contactNote(data && data.desig ? (data.regained ? `${data.desig} REGAINED` : `NEW CONTACT ${data.desig}`) : 'NEW CONTACT', data); }   // at most one blip (and note) every 4 game seconds
       else if (type === 'tma-solution' && viewProbe.bridge && viewProbe.bridge()) document.dispatchEvent(new CustomEvent('notice', { detail: { text: `${data.desig || 'CONTACT'} SOLUTION`, sub: `RANGE ABOUT ${Math.round(data.nm)} NM` } }));   // TMA has a range (owner, 2026-11-29)
       else if (type === 'sonar-lost' && sim.s.clock - (sfxAt.lost ?? -1e9) > 4) { sfxAt.lost = sim.s.clock; play('sonarLost', 0.6); contactNote(data && data.desig ? `${data.desig} FADED` : 'CONTACT FADED', data); }
-      else if (type === 'bay-launched') play(data && data.craft === 'wskr' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // an AURA leaves its tube; the Tern or Remora clears the bay
+      else if (type === 'bay-launched') play(data && data.craft === 'aura' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // an AURA leaves its tube; the Tern or Remora clears the bay
     });
     // diving and surfacing, and the hull at depth
     let wasDeep = null, nextCreak = 0;
@@ -528,7 +528,7 @@ async function boot() {
       } else if (type === 'enter') { say('helm', `We are at ${data.name}, Captain.`, '', { notice: `Arrival at ${data.name}` }); firstVisit(data); }
       else if (type === 'arrived') { flag('arrived'); say('helm', 'Destination reached, Captain.'); }
       else if (type === 'sonar-sweep') flag('swept');
-      else if (type === 'wskr-found') { const fresh = fileScan(data.poi); say('sensors', fresh ? `${wskrName(data.wskr)} has finished investigating ${data.poi.name}. Scan filed, Captain.` : `${wskrName(data.wskr)} re-checked ${data.poi.name}. Nothing new.`, 'mission'); }
+      else if (type === 'aura-found') { const fresh = fileScan(data.poi); say('sensors', fresh ? `${auraName(data.aura)} has finished investigating ${data.poi.name}. Scan filed, Captain.` : `${auraName(data.aura)} re-checked ${data.poi.name}. Nothing new.`, 'mission'); }
       else if (type === 'rov-sample') { say('science', `Remora has a ${SAMPLE_KINDS[data.kind].label.toLowerCase()} sample from ${data.site}, Captain. Storage ${data.stored} of ${data.store}.${data.full ? ' She is full. Bring her home so we can unload her.' : ' Bring her home when you have what you came for, and she will deliver it to the lab.'}`, '', { action: true }); }
       else if (type === 'rov-arrived') say('science', `Remora is on station at ${data.name}, Captain. Take her down to the floor and take your sample.`, '', { action: true });
       else if (type === 'cruise-spooled') say('helm', 'Drive is spooled. Super cruise, Captain. Hold on to something.', '', { action: true });
@@ -567,22 +567,22 @@ async function boot() {
       else if (type === 'avoid-on') say('helm', `Captain, the sea floor is rising ahead. We would hit it within a minute at ${data.ordered} metres. I am holding ${data.hold} metres, ${data.margin || 10} off the bottom, and will go back to ${data.ordered} when it falls away.`, 'error', { notice: 'COLLISION AVOIDANCE', hold: false });
       else if (type === 'avoid-off') say('helm', `The floor has dropped away, Captain. Continuing to ${data.ordered} metres.`, '', { hold: false });
       else if (type === 'cruise-off') say('helm', data.why === 'shallow' ? 'Shallow water ahead, Captain. Dropping out of super cruise.' : data.why === 'docked' ? 'Super cruise disengaged.' : 'Power is gone. Super cruise is off.', 'mission');
-      else if (type === 'wskr-link-lost') say('sensors', `${wskrName(data)} has gone out of link range, Captain. If we do not regain contact in ten minutes it will surface to call us.`);
-      else if (type === 'wskr-surfaced') say('sensors', `${wskrName(data)} has surfaced and is calling in over the surface link, Captain. It will dive again when it is back in range.`, 'mission');
-      else if (type === 'wskr-link-back') say('sensors', `${wskrName(data)} is back in link range, Captain.`);
-      else if (type === 'wskr-low') say('sensors', `${wskrName(data)} is down to its last charge, Captain. Recalling it.`, 'mission');
-      else if (type === 'wskr-dead') say('sensors', `${wskrName(data)} has lost power and is adrift, Captain. Bring the ship alongside to recover it.`, 'mission');
+      else if (type === 'aura-link-lost') say('sensors', `${auraName(data)} has gone out of link range, Captain. If we do not regain contact in ten minutes it will surface to call us.`);
+      else if (type === 'aura-surfaced') say('sensors', `${auraName(data)} has surfaced and is calling in over the surface link, Captain. It will dive again when it is back in range.`, 'mission');
+      else if (type === 'aura-link-back') say('sensors', `${auraName(data)} is back in link range, Captain.`);
+      else if (type === 'aura-low') say('sensors', `${auraName(data)} is down to its last charge, Captain. Recalling it.`, 'mission');
+      else if (type === 'aura-dead') say('sensors', `${auraName(data)} has lost power and is adrift, Captain. Bring the ship alongside to recover it.`, 'mission');
       else if (type === 'shuttle-search-done') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. Search pattern finished. Holding position and waiting for orders.`, 'mission');
-      else if (type === 'wskr-search-done') say('sensors', `${wskrName(data)} has finished its search pattern and is rejoining the formation.`);
-      else if (type === 'bay-launched') say(data.craft === 'shuttle' ? 'security' : data.craft === 'rov' ? 'science' : 'sensors', data.craft === 'shuttle' ? `${SHUTTLE_NAME} is away, Captain.` : data.craft === 'rov' ? 'Remora is away. The bay doors stay open for her tether until she is back aboard, Captain.' : `${wskrName(sim.s.wskrs.find((w) => w.n === data.n) || data)} away, good telemetry!`, '', { action: true, notice: `${wskrName(sim.s.wskrs.find((w) => w.n === data.n) || data).toUpperCase()} AWAY` });   // by its name, as renamed
+      else if (type === 'aura-search-done') say('sensors', `${auraName(data)} has finished its search pattern and is rejoining the formation.`);
+      else if (type === 'bay-launched') say(data.craft === 'shuttle' ? 'security' : data.craft === 'rov' ? 'science' : 'sensors', data.craft === 'shuttle' ? `${SHUTTLE_NAME} is away, Captain.` : data.craft === 'rov' ? 'Remora is away. The bay doors stay open for her tether until she is back aboard, Captain.' : `${auraName(sim.s.auras.find((w) => w.n === data.n) || data)} away, good telemetry!`, '', { action: true, notice: `${auraName(sim.s.auras.find((w) => w.n === data.n) || data).toUpperCase()} AWAY` });   // by its name, as renamed
       else if (type === 'speed-cap') say('helm', `Captain, the outer bay doors are open. I am holding us at ${data.kt} knots to protect the ship and the doors. Tell me to override the limit, or use Systems, if you want more.`, 'mission');
       else if (type === 'speed-override') say('helm', 'Limit overridden, Captain. Speed is yours until the doors close. Watch the bay.');
       else if (type === 'bay-warn') say('engineering', `Captain, the bay doors are open and she is taking a beating at ${Math.round(data.kt)} knots. Come below ${BAY_SAFE_KT}, if ya please.`, 'mission');
       else if (type === 'bay-door-damage') say('engineering', `Captain, ya killing the bay doors at this speed! I recommend we slow down. They are ${Math.round(data.pct)} percent gone, and only a dry dock fixes that.`, 'mission');
-      else if (type === 'bay-tether') say('sensors', `${wskrName(data)} is alongside, Captain, but Remora's tether is holding the bay doors open. Get her aboard first.`);
+      else if (type === 'bay-tether') say('sensors', `${auraName(data)} is alongside, Captain, but Remora's tether is holding the bay doors open. Get her aboard first.`);
       else if (type === 'remora-aboard') say('science', `Remora is aboard. The team are unloading ${data.load} sample${data.load === 1 ? '' : 's'} and re-equipping her: about ${Math.ceil(data.dur / 60)} minutes.`, '', { action: true });
       else if (type === 'remora-ready') say('science', 'Remora is unloaded and re-equipped, Captain. She is ready to launch.', '', { action: true });
-      else if (type === 'bay-wait') say('sensors', `${wskrName(data)} is alongside, Captain. Slow below ${BAY_SAFE_KT} knots and we will take it aboard.`);
+      else if (type === 'bay-wait') say('sensors', `${auraName(data)} is alongside, Captain. Slow below ${BAY_SAFE_KT} knots and we will take it aboard.`);
       else if (type === 'shuttle-arrived') say('helm', `${SHUTTLE_NAME} is alongside ${(data.dest || {}).name || 'the pier'}. Cycling the airlock, ten seconds.`);
       else if (type === 'shuttle-landed') say('helm', `The away team is ashore at ${(data.dest || {}).name || 'the pier'}, ${SHUTTLE_NAME} is moored and charging. Recall her when they are ready.`);
       else if (type === 'shuttle-nolink') say('helm', `${SHUTTLE_NAME} has lost her radio link with one pilot aboard, Captain. She is turning back.`, 'mission');
@@ -593,16 +593,16 @@ async function boot() {
       else if (type === 'shuttle-o2-low') say('helm', `${SHUTTLE_NAME}'s air is down to her reserve, Captain. Bringing her home.`, 'mission');
       else if (type === 'shuttle-o2-out') say('helm', `${SHUTTLE_NAME} is out of air, Captain, and drifting. Take the ship to her, fast.`, 'mission');
       else if (type === 'shuttle-dead') say('helm', `${SHUTTLE_NAME} has lost power and is adrift, Captain. Take the ship to her.`, 'mission');
-      else if (type === 'wskr-relaunch') say('sensors', `${wskrName(data)} is fully charged and going back out, Captain.`);
-      else if (type === 'wskr-trail-lost') say('sensors', `${wskrName(data)} has lost the contact, Captain, and is back in formation.`);
-      else if (type === 'wskr-relaunch-wait') say('sensors', `${wskrName(data)} is charged and ready to go back out, Captain. Slow below ${BAY_SAFE_KT} knots and the bay will launch it.`);
-      else if (type === 'wskr-launchall-stop') say('sensors', data.why === 'charge' ? 'The rest of the AURAs are still charging, Captain. I have stopped the launch.' : 'I have stopped the AURA launch, Captain. The bay cannot send the next one.');
+      else if (type === 'aura-relaunch') say('sensors', `${auraName(data)} is fully charged and going back out, Captain.`);
+      else if (type === 'aura-trail-lost') say('sensors', `${auraName(data)} has lost the contact, Captain, and is back in formation.`);
+      else if (type === 'aura-relaunch-wait') say('sensors', `${auraName(data)} is charged and ready to go back out, Captain. Slow below ${BAY_SAFE_KT} knots and the bay will launch it.`);
+      else if (type === 'aura-launchall-stop') say('sensors', data.why === 'charge' ? 'The rest of the AURAs are still charging, Captain. I have stopped the launch.' : 'I have stopped the AURA launch, Captain. The bay cannot send the next one.');
       else if (type === 'undocked' && !gameState.getProperty('progress.sonarIntro')) setTimeout(() => {   // the sonar was off at the pier: Alex explains the modes once we are under way (owner, 2026-11-29)
         if (sim.s.sonar || sim.s.docked) return;
         gameState.updateProperty('progress.sonarIntro', true);
         say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it. Passive: we only listen, hear ships a good way off and give nothing away. That is how I would run her. Active: we ping, hear much further and sharper, but everyone out there hears us, and poachers run. Off: we are deaf past a mile. Say the word, or tap Sonar on the SNR page.', 'mission', { valid: () => !sim.s.sonar });
       }, 30000);   // after ARIA's 'clear of the berth' and the first orders have settled
-      else if (type === 'wskr-recovered') say('sensors', `${wskrName(data)} is recovered, Captain. Chief Doyle is looking it over.`, '', { action: true, notice: `${wskrName(data).toUpperCase()} RECOVERED` });   // owner, 2026-11-29
+      else if (type === 'aura-recovered') say('sensors', `${auraName(data)} is recovered, Captain. Chief Doyle is looking it over.`, '', { action: true, notice: `${auraName(data).toUpperCase()} RECOVERED` });   // owner, 2026-11-29
       else if (type === 'bump') {
         const k = data.kind;
         if (k === 'edge') say('helm', 'That is the limit of our Area of Operations, Captain. We are not cleared to go further. All stop.', 'error');

@@ -56,7 +56,7 @@ class GameState {
                     integrity: 100,
                     dockingBay: "Open",
                     moonPool: "Closed",
-                    wskrsBay: "Closed"
+                    aurasBay: "Closed"
                 },
                 power: {
                     leftReactorHealth: 100,
@@ -99,7 +99,7 @@ class GameState {
                 },
                 sensors: {
                     shipSonar: 100,
-                    wskrs: {
+                    auras: {
                         Triton: {
                             bearing: null,
                             distance: null,

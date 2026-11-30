@@ -33,7 +33,7 @@ export function createND(wrap, { onPick, trackUp = false, rings = false } = {}) 
   const compact = rings;   // the console asks for rings on the small track-up copy
   const canvas = document.createElement('canvas'); wrap.prepend(canvas);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const nd = { range: 8, sel: null, selWskr: null, show: { ships: true, subs: true, base: true, orgs: true, labels: true }, w: 0, h: 0, canvas, pan: null };
+  const nd = { range: 8, sel: null, selAura: null, show: { ships: true, subs: true, base: true, orgs: true, labels: true }, w: 0, h: 0, canvas, pan: null };
   const ctr = () => (nd.pan ? { lat: nd.pan.lat, lon: nd.pan.lon, heading: sim.s.heading } : { lat: sim.s.lat, lon: sim.s.lon, heading: sim.s.heading });
   function resize() {
     const w = wrap.offsetWidth, h = wrap.offsetHeight; if (!w || !h) return;
@@ -87,7 +87,7 @@ export function createND(wrap, { onPick, trackUp = false, rings = false } = {}) 
     // destination line
     if (s.wpt) { const p = px(s.wpt); const n = Math.max(Math.abs(p.x - w / 2), Math.abs(p.y - h / 2)); for (let i = 0; i < n; i += 3) dot(Math.round(w / 2 + ((p.x - w / 2) * i) / n), Math.round(h / 2 + ((p.y - h / 2) * i) / n), 12); }
     // AURAs
-    for (const q of s.wskrs || []) { const p = px(q); if (p.x >= 0 && p.x < w && p.y >= 0 && p.y < h) { rect(p.x - 1, p.y - 1, 3, 3, 13); dot(p.x, p.y, 10); } }
+    for (const q of s.auras || []) { const p = px(q); if (p.x >= 0 && p.x < w && p.y >= 0 && p.y < h) { rect(p.x - 1, p.y - 1, 3, 3, 13); dot(p.x, p.y, 10); } }
     // the ship: a green triangle pointing along the heading (up when track up)
     const sp = px(s), a = ((trackUp ? 0 : s.heading) * Math.PI) / 180, f = (r, t) => [Math.round(sp.x + Math.sin(a) * r + Math.cos(a) * t), Math.round(sp.y - Math.cos(a) * r + Math.sin(a) * t)];
     ctx.fillStyle = rgb(31); ctx.beginPath(); const [x1, y1] = f(5, 0), [x2, y2] = f(-3, -3), [x3, y3] = f(-3, 3); ctx.moveTo(x1 + 0.5, y1 + 0.5); ctx.lineTo(x2 + 0.5, y2 + 0.5); ctx.lineTo(x3 + 0.5, y3 + 0.5); ctx.closePath(); ctx.fill();

@@ -9,7 +9,7 @@
 //   at a point of interest the science team take samples; and if a port is close by, an away team goes in the Tern for supplies.
 // Nothing random happens: only things the game can compute (sea floor, the limit, battery, air, hull, craft already launched).
 // The plan is saved in navigation.away, so a reload or a closed app still wakes up properly, and it goes to the iPhone PED with a forecast.
-import { sim, toward, clockText, wskrName, TIMESCALE } from './sim.js';
+import { sim, toward, clockText, auraName, TIMESCALE } from './sim.js';
 import { enemyDock } from './reputation.js';
 import { seafloor } from './seafloor.js';
 import { gameState, checkpoint, snapshotSim } from './persist.js';
@@ -97,12 +97,12 @@ const listener = (type, data) => {
     if (data.kind === 'ao-near' || data.kind === 'edge') hold('limit');
     else if (data.kind === 'shoal') hold('floor');
   } else if (type === 'arrived') { hold('arrived'); if (a.stop) a.stop.name = a.plan && a.plan.dest; }
-  else if (type === 'wskr-low') note(`${wskrName(data)} ran low on charge and was recalled.`);
+  else if (type === 'aura-low') note(`${auraName(data)} ran low on charge and was recalled.`);
   else if (type === 'bay-slowing') note(`Marcus slowed the ship to ${data.kt} knots for the launch bay.`);
-  else if (type === 'wskr-relaunch') note(`${wskrName(data)} was fully charged and went back out.`);
-  else if (type === 'wskr-link-lost') note(`${wskrName(data)} went out of link range.`);
-  else if (type === 'wskr-surfaced') note(`${wskrName(data)} surfaced to call in.`);
-  else if (type === 'wskr-dead') { note(`${wskrName(data)} lost power and is adrift.`); hold('craft'); if (a.stop) a.stop.name = wskrName(data); }
+  else if (type === 'aura-relaunch') note(`${auraName(data)} was fully charged and went back out.`);
+  else if (type === 'aura-link-lost') note(`${auraName(data)} went out of link range.`);
+  else if (type === 'aura-surfaced') note(`${auraName(data)} surfaced to call in.`);
+  else if (type === 'aura-dead') { note(`${auraName(data)} lost power and is adrift.`); hold('craft'); if (a.stop) a.stop.name = auraName(data); }
   else if (type === 'shuttle-dead' || type === 'shuttle-o2-out') { note(`${SHUTTLE_NAME} is adrift.`); hold('craft'); if (a.stop) a.stop.name = SHUTTLE_NAME; }
   else if (type === 'mission-offer') { note(`A mission offer arrived: ${data.name}. The XO held the ship for your decision.`); hold('offer'); }
   else if (type === 'bay-door-damage') note('The bay doors took damage.');

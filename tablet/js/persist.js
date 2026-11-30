@@ -37,18 +37,18 @@ export function snapshotSim() {
     gameState.updateProperty('navigation.docked', !!s.docked);
     gameState.updateProperty('navigation.sonarMode', !s.sonar ? 'off' : s.sonarActive ? 'active' : 'passive');
     gameState.updateProperty('navigation.sonarBeam', s.beam == null ? null : s.beam); gameState.updateProperty('navigation.sonarMap', s.mapping !== false);
-    gameState.updateProperty('navigation.wskrs', s.wskrs.map((w) => ({ lat: +w.lat.toFixed(5), lon: +w.lon.toFixed(5), n: w.n, name: w.name, mode: w.mode, target: w.target, trail: w.mode === 'trail' ? w.trail : undefined, auto: w.mode === 'trail' && w.auto ? true : undefined, bat: +(w.bat == null ? 100 : w.bat).toFixed(1), dead: w.dead || undefined, heading: w.heading == null ? undefined : Math.round(w.heading), pat: w.pat ? { lat: +w.pat.lat.toFixed(5), lon: +w.pat.lon.toFixed(5), k: w.pat.k, t: 0, spec: w.pat.spec } : undefined })));
-    gameState.updateProperty('navigation.bay', { doorDmg: +((s.bay && s.bay.doorDmg) || 0).toFixed(2), op: s.bay && s.bay.op ? { kind: s.bay.op.kind, craft: s.bay.op.craft, n: s.bay.op.n, t: Math.round(s.bay.op.t), dur: Math.round(s.bay.op.dur), air: s.bay.op.air || 0 } : null, base: (s.bay && s.bay.base) || 0, rearm: s.bay && s.bay.rearm ? { t: Math.round(s.bay.rearm.t), dur: Math.round(s.bay.rearm.dur), load: s.bay.rearm.load } : null, relaunch: (s.bay && s.bay.relaunch) || {}, launchAll: !!(s.bay && s.bay.launchAll), tetherFix: s.bay && s.bay.tetherFix ? { t: Math.round(s.bay.tetherFix.t), dur: s.bay.tetherFix.dur } : null, tetherBroken: !!(s.bay && s.bay.tetherBroken), tubes: Object.fromEntries(Object.entries((s.bay && s.bay.tubes) || {}).map(([n, t]) => [n, { kind: t.kind, craft: 'wskr', n: t.n, t: Math.round(t.t), dur: Math.round(t.dur) }])) });
+    gameState.updateProperty('navigation.auras', s.auras.map((w) => ({ lat: +w.lat.toFixed(5), lon: +w.lon.toFixed(5), n: w.n, name: w.name, mode: w.mode, target: w.target, trail: w.mode === 'trail' ? w.trail : undefined, auto: w.mode === 'trail' && w.auto ? true : undefined, bat: +(w.bat == null ? 100 : w.bat).toFixed(1), dead: w.dead || undefined, heading: w.heading == null ? undefined : Math.round(w.heading), pat: w.pat ? { lat: +w.pat.lat.toFixed(5), lon: +w.pat.lon.toFixed(5), k: w.pat.k, t: 0, spec: w.pat.spec } : undefined })));
+    gameState.updateProperty('navigation.bay', { doorDmg: +((s.bay && s.bay.doorDmg) || 0).toFixed(2), op: s.bay && s.bay.op ? { kind: s.bay.op.kind, craft: s.bay.op.craft, n: s.bay.op.n, t: Math.round(s.bay.op.t), dur: Math.round(s.bay.op.dur), air: s.bay.op.air || 0 } : null, base: (s.bay && s.bay.base) || 0, rearm: s.bay && s.bay.rearm ? { t: Math.round(s.bay.rearm.t), dur: Math.round(s.bay.rearm.dur), load: s.bay.rearm.load } : null, relaunch: (s.bay && s.bay.relaunch) || {}, launchAll: !!(s.bay && s.bay.launchAll), tetherFix: s.bay && s.bay.tetherFix ? { t: Math.round(s.bay.tetherFix.t), dur: s.bay.tetherFix.dur } : null, tetherBroken: !!(s.bay && s.bay.tetherBroken), tubes: Object.fromEntries(Object.entries((s.bay && s.bay.tubes) || {}).map(([n, t]) => [n, { kind: t.kind, craft: 'aura', n: t.n, t: Math.round(t.t), dur: Math.round(t.dur) }])) });
     gameState.updateProperty('navigation.rack', s.rack || {});
     gameState.updateProperty('navigation.shuttle', s.shuttle ? { state: s.shuttle.state, mode: s.shuttle.mode, bat: +s.shuttle.bat.toFixed(1), o2: +(s.shuttle.o2 == null ? 100 : s.shuttle.o2).toFixed(1), lat: s.shuttle.lat, lon: s.shuttle.lon, dest: s.shuttle.dest || null, dead: s.shuttle.dead || undefined, air: s.shuttle.air || 0, pilots: s.shuttle.pilots, pax: s.shuttle.pax, ashore: s.shuttle.ashore, stay: s.shuttle.stay || undefined, ...Object.fromEntries(['depth', 'holdDepth', 'ordKt', 'ordHdg', 'mission', 'queue', 'lost', 'missed', 'nextCheck', 'lastContact', 'supply', 'surfUntil', 'attempt', 'pending', 'pat', 'carry'].filter((k) => s.shuttle[k] != null).map((k) => [k, s.shuttle[k]])), standoff: s.shuttle.standoff || undefined, boarding: s.shuttle.boarding || undefined } : null);
-    gameState.updateProperty('navigation.wskrForm', s.wskrForm);
-    gameState.updateProperty('navigation.wskrAuto', s.wskrAuto !== false);
-    gameState.updateProperty('navigation.wskrChased', s.wskrChased || []);
+    gameState.updateProperty('navigation.auraForm', s.auraForm);
+    gameState.updateProperty('navigation.auraAuto', s.auraAuto !== false);
+    gameState.updateProperty('navigation.auraChased', s.auraChased || []);
     gameState.updateProperty('navigation.survey', s.survey || null);
     gameState.updateProperty('navigation.eng', s.eng || null);   // the engineering state (engineering.js)   // a site survey under way (survey.js)   // contacts the auto-intercept has already chased (sonar.js): each only once
     gameState.updateProperty('navigation.selContact', s.selContact || null);
     gameState.updateProperty('navigation.away', sim.away || null);   // "crew has the con" plan (away.js)
-    gameState.updateProperty('navigation.wskrDepth', s.wskrDepth);
+    gameState.updateProperty('navigation.auraDepth', s.auraDepth);
     gameState.updateProperty('navigation.rov', s.rov ? { lat: +s.rov.lat.toFixed(5), lon: +s.rov.lon.toFixed(5), heading: Math.round(s.rov.heading), depth: Math.round(s.rov.depth), cargo: s.rov.cargo || [], auto: !!s.rov.auto, home: !!s.rov.home, thrSet: s.rov.thrSet || 0, hdgTo: s.rov.hdgTo == null ? null : s.rov.hdgTo, depTo: s.rov.depTo == null ? null : s.rov.depTo, go: s.rov.go || null, lost: s.rov.lost || undefined, lostAt: s.rov.lostAt == null ? undefined : Math.round(s.rov.lostAt) } : null);
     gameState.updateProperty('progress.gameClock', Math.round(s.clock));
     gameState.updateProperty('shipSystems.vitals', { battery: +s.battery.toFixed(1), oxygen: +s.oxygen.toFixed(1), scrubbers: +(s.scrubbers == null ? 100 : s.scrubbers).toFixed(1) });
@@ -84,14 +84,14 @@ export function restoreSim() {
   s.at = s.pois.find((p) => p.name === name) || null;
   s.docked = (nav.docked == null ? (nav.depth || 0) === 0 : !!nav.docked) && !!s.at && s.at.type === 'dock';   // saves from before docking existed: parked at the dock counts as docked
   seafloor.setChart(nav.charted || '');
-  s.wskrs = Array.isArray(nav.wskrs) ? nav.wskrs.map((w) => ({ busy: 0, mode: 'escort', target: null, bat: 100, ...w })) : [];
-  s.wskrForm = nav.wskrForm === 'tight' ? 'tight' : 'loose'; s.wskrAuto = nav.wskrAuto !== false; s.wskrChased = Array.isArray(nav.wskrChased) ? [...nav.wskrChased] : []; s.survey = nav.survey && nav.survey.end ? { ...nav.survey } : null; s.eng = nav.eng ? JSON.parse(JSON.stringify(nav.eng)) : null;
+  s.auras = Array.isArray(nav.auras) ? nav.auras.map((w) => ({ busy: 0, mode: 'escort', target: null, bat: 100, ...w })) : [];
+  s.auraForm = nav.auraForm === 'tight' ? 'tight' : 'loose'; s.auraAuto = nav.auraAuto !== false; s.auraChased = Array.isArray(nav.auraChased) ? [...nav.auraChased] : []; s.survey = nav.survey && nav.survey.end ? { ...nav.survey } : null; s.eng = nav.eng ? JSON.parse(JSON.stringify(nav.eng)) : null;
   s.bay = { doorDmg: (nav.bay && nav.bay.doorDmg) || 0, op: nav.bay && nav.bay.op ? { t: 0, ...nav.bay.op } : null, base: (nav.bay && nav.bay.base) || 0, rearm: nav.bay && nav.bay.rearm ? { ...nav.bay.rearm } : null, relaunch: (nav.bay && nav.bay.relaunch) || {}, launchAll: !!(nav.bay && nav.bay.launchAll), tubes: (nav.bay && nav.bay.tubes) || {}, tetherFix: (nav.bay && nav.bay.tetherFix) || null, tetherBroken: !!(nav.bay && nav.bay.tetherBroken) };
   s.rack = nav.rack && typeof nav.rack === 'object' ? { ...nav.rack } : {};
   s.shuttle = nav.shuttle && nav.shuttle.state ? { state: 'bay', mode: 'follow', bat: 100, ...nav.shuttle } : { state: 'bay', mode: 'follow', bat: 100 };
   s.selContact = typeof nav.selContact === 'string' ? nav.selContact : null;
   sim.away = nav.away && typeof nav.away === 'object' && nav.away.maxH ? JSON.parse(JSON.stringify(nav.away)) : null;
-  s.wskrDepth = ['shallow', 'deep'].includes(nav.wskrDepth) ? nav.wskrDepth : 'auto';
+  s.auraDepth = ['shallow', 'deep'].includes(nav.auraDepth) ? nav.auraDepth : 'auto';
   s.rov = nav.rov ? { cmd: { thr: 0, turn: 0, dive: 0 }, job: null, cargo: [], ...nav.rov } : null;
   const clk = gameState.getProperty('progress.gameClock'); if (typeof clk === 'number') s.clock = clk;
   s.wpN = nav.wpN || 0;

@@ -1,6 +1,6 @@
 // Commissioning: systems the player has not been shown yet stay offline ("not commissioned").
 // The first missions look like sea trials but each one teaches a system and commissions it.
-// A mission commissions a station with the action { "type": "unlock_station", "station": "wskr" }.
+// A mission commissions a station with the action { "type": "unlock_station", "station": "aura" }.
 // During development everything is commissioned. Add ?locked=1 to the URL to play with the gates on.
 import { gameState } from './persist.js';
 
@@ -19,7 +19,7 @@ export const EXCUSES = {
   comms: 'The communications console has not been commissioned yet. Use the communicator for now.',
   lab: 'The science lab has not been commissioned yet. The equipment is still in crates.',
   remora: 'Remora is still in its cradle and has not been commissioned yet.',
-  wskr: 'The AURA control link has not been commissioned yet. The drones are still being tested.',
+  aura: 'The AURA control link has not been commissioned yet. The drones are still being tested.',
   bay: 'The launch bay controls have not been commissioned yet.',
   eng: 'The engineering computer has not been commissioned yet. Chief Doyle signs it off in the trials area.',
   cruise: 'Super cruise has not been commissioned yet. UOA wants it tested in the trials area first.',

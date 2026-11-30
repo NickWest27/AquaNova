@@ -18,7 +18,7 @@ def main():
         page.tap("#board-btn"); page.wait_for_timeout(800)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
         js("const m=(await import('../game/systems/missionManager.js')).default; m.forceCompleteMission('meetTheCrew')")
-        place = "const s=sim.s; const c=s.pois.find(p=>p.name==='Deep Trench Alpha'); Object.assign(s,{lat:c.lat,lon:c.lon,docked:false,at:null,wpt:null,rov:null,wskrs:[],cruise:false,hug:false,speed:0,throttle:0,depth:0,targetDepth:0}); s.floor=sf.depthAt(s.lat,s.lon); s.depth=Math.max(0,s.floor-40); s.targetDepth=s.depth;"
+        place = "const s=sim.s; const c=s.pois.find(p=>p.name==='Deep Trench Alpha'); Object.assign(s,{lat:c.lat,lon:c.lon,docked:false,at:null,wpt:null,rov:null,auras:[],cruise:false,hug:false,speed:0,throttle:0,depth:0,targetDepth:0}); s.floor=sf.depthAt(s.lat,s.lon); s.depth=Math.max(0,s.floor-40); s.targetDepth=s.depth;"
         r = js(place + "const ok=sim.setHug(true); return {ok:ok.ok, floor:s.floor}")
         check("hug starts in deep water", r["ok"], str(r))
         r = js(place + """sim.setHug(true); sim.setHeading(250); sim.setThrottle(0.4); s.heading=250; const alts=[]; let minAlt=1e9, maxAlt=0;

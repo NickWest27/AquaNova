@@ -196,7 +196,7 @@ export function step() {
   }
   near.sort((a, b) => a.d - b.d); near.length = Math.min(near.length, c.cap);
   const sn = c.sensing, aisUp = gates.ais(), out = [];
-  const obs = s.wskrs.filter((w) => !w.dead && !w.arrived && w.lat != null && sim.wskrLink(w).raw);   // AURAs the control link reaches add their own ears
+  const obs = s.auras.filter((w) => !w.dead && !w.arrived && w.lat != null && sim.auraLink(w).raw);   // AURAs the control link reaches add their own ears
   for (const { v, p, d } of near) {
     if (v.kr == null) { v.kr = 1; const k = traffic.known.get(v.id); if (k) { v.heardAt = k.t; v.heardPos = { lat: k.lat, lon: k.lon }; if (k.i === 1) v.ident = true; else if (k.i > 0) v.prob = k.i; } }   // a ship rebuilt after a reload picks up its saved track
     const hostile = v.stance === 'hostile';
@@ -215,7 +215,7 @@ export function step() {
     const focus = !s.sonar || s.beam == null || s.sonarActive ? 1 : inB ? FOCUS_IN : FOCUS_OUT;   // passive focused on a bearing
     const lsw = s.sonar && sim.listenPassed(bShip, s) ? 2 : 1;   // the passive listen sweep, once its beam has passed that bearing
     if (hears(v, 'ship', d, sonarNm(s) * loud * gain('ship', s) * act * focus * lsw * flowFactor(s.speed), now)) ears.push(bearingFrom(s, 0, 'ship'));
-    obs.forEach((w, i) => { if (hears(v, w.n, dist(w, p), sn.wskr_sonar_nm * loud * gain(w.n, w) * (w.super ? sn.flow_min : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
+    obs.forEach((w, i) => { if (hears(v, w.n, dist(w, p), sn.aura_sonar_nm * loud * gain(w.n, w) * (w.super ? sn.flow_min : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
     // 3. a fix: two bearings from different places that cross at a good angle
     const fix = ais ? null : triangulate(ears);
     // 4. identity: AIS, inside 4 nm, an AURA within 2 nm, a hail answered on VHF, or a sensor sweep (started from Sensors, ship inside 8 nm)
@@ -224,7 +224,7 @@ export function step() {
     // the name belongs to the track: picked up again after track_hold_s without contact, it is only a probable match
     if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const m = matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }
     if (v.sweepAt && now >= v.sweepAt) { if (d <= sweepNm(v)) v.ident = true; v.sweepAt = 0; }
-    if (ais || d <= sn.ident_nm || obs.some((w) => dist(w, p) <= sn.wskr_camera_nm)) v.ident = true;
+    if (ais || d <= sn.ident_nm || obs.some((w) => dist(w, p) <= sn.aura_camera_nm)) v.ident = true;
     if (v.ident) v.prob = null;   // a certain identification (also a scan in sonar.js or a hail in commsModel.js) clears "probable"
     if (shown) { v.heardAt = now; v.heardPos = { lat: p.lat, lon: p.lon }; }
     { const k = traffic.known.get(v.id), i = v.ident ? 1 : v.prob || 0;   // keep the file: a live track while it is heard; the identity state whenever it changes

@@ -1,7 +1,7 @@
 # Search patterns
 
 Built 2026-11-24 (owner request: one search pattern the AURAs, the Aqua Nova and the Tern can all use). Part of the document set listed in `DEVELOPMENT.md`.
-Code: `tablet/js/searchPattern.js` (pure generator), `searchDialog.js` (planner and assignment), `sim.js` (`orderWskr`, `patternPoints`, `plotSearch`), `bayops.js` and `tern.js` (Tern `search` mode). Test: `tools/searchpattern_test.py`. Screenshot: `tools/shots/search_dialog.png`.
+Code: `tablet/js/searchPattern.js` (pure generator), `searchDialog.js` (planner and assignment), `sim.js` (`orderAura`, `patternPoints`, `plotSearch`), `bayops.js` and `tern.js` (Tern `search` mode). Test: `tools/searchpattern_test.py`. Screenshot: `tools/shots/search_dialog.png`.
 
 ## The generator
 `build(spec, datum)` returns up to 80 waypoints `{lat, lon}`. It knows nothing about craft. Bearings are degrees true, distances nautical miles, turns to starboard unless `side: 'left'`.
@@ -16,7 +16,7 @@ Code: `tablet/js/searchPattern.js` (pure generator), `searchDialog.js` (planner 
 Other helpers: `normalize` (holds every number inside its limits; unknown kind becomes square), `lengthNm`, `extentNm`, `clip(wps, ok)`, `hours`, `describe` (one plain line), `project`.
 
 ## How each craft follows it
-- **AURA** (`sim.orderWskr(n, 'search', { spec, datum })`): `w.pat = { lat, lon, k, t, spec }`. The points are built once and cached on `pat._w` (not saved; rebuilt from `spec`). Next point on arrival or after 30 game minutes, then back to escort with `wskr-search-done`. Points outside the Area of Operations are dropped. **The plain Search button still runs the old square** (0.45 nm legs, 14 legs); saves from before this have no `spec` and get the same.
+- **AURA** (`sim.orderAura(n, 'search', { spec, datum })`): `w.pat = { lat, lon, k, t, spec }`. The points are built once and cached on `pat._w` (not saved; rebuilt from `spec`). Next point on arrival or after 30 game minutes, then back to escort with `aura-search-done`. Points outside the Area of Operations are dropped. **The plain Search button still runs the old square** (0.45 nm legs, 14 legs); saves from before this have no `spec` and get the same.
 - **Aqua Nova** (`sim.plotSearch(spec, datum)`): the points become the Route as fixes SP1, SP2, … and `plotRoute` steers round land. Points on land or outside the Area of Operations are dropped. Fails with `empty` or `blocked`.
 - **Tern** (`orderTern({ kind: 'search', spec, datum, depth? })`): mode `search`, `sh.pat = { spec, lat, lon, k, wps }` (saved). Flies at 10 knots (`TERN_SEARCH_KT`, or the ordered speed), a waypoint counts within 0.05 nm. Refused when fewer than two points are open water, or when the pattern plus the trip home needs more hours than her battery and air give. At the end she holds station and says so (`shuttle-search-done`). On low battery or air she heads home like a trip. **Return to mission** resumes the pattern at the waypoint she had reached. Her report says "searching, waypoint 3 of 12". It still goes by radio: out of contact the order waits like any other.
 

@@ -2,17 +2,17 @@
 // The MAIN bay (outer door and airlock) is shared by Remora and the Tern, one craft at a time. Each AURA has its own launch bay.
 // Rules and numbers: bayops.js. AURAs are flown from Sensors, Remora from the Science Lab; the Tern is sent from here.
 import { tell } from '../notify.js';
-import { sim, toward, wskrName, WSKR_CHARGE_H } from '../sim.js';
+import { sim, toward, auraName, AURA_CHARGE_H } from '../sim.js';
 import { ROV_NAME, rovRange, REMORA_STORE } from '../rov.js';
 import { TOOLS } from '../science.js';
 import { el, modal } from '../util.js';
 import { readout } from '../readout.js';
 import { gauge, field, lamp, airlock, pctLvl, sampleSlots, mins, linkLamp } from '../instruments.js';
-import { TERN_SAFE_M, launchRemora, recoverRemora, remoraRearm, o2HoursLeft, O2_CHARGE_H, setManning, SHUTTLE_SEATS, SHUTTLE_COCKPIT, bay, busy, tubeBusy, rackBat, shuttle, launchWskr, launchText, receiveWskrNow, launchShuttle, recoverShuttle, sendShuttle, recallShuttle, fetchRemora, dockList, shuttleRangeNm, shuttleSpeed, SHUTTLE_NAME, BAY_SAFE_KT, DOOR_DAMAGE_KT, SHUTTLE_CHARGE_H, MIN_LAUNCH_PCT, LOW_PCT } from '../bayops.js';
+import { TERN_SAFE_M, launchRemora, recoverRemora, remoraRearm, o2HoursLeft, O2_CHARGE_H, setManning, SHUTTLE_SEATS, SHUTTLE_COCKPIT, bay, busy, tubeBusy, rackBat, shuttle, launchAura, launchText, receiveAuraNow, launchShuttle, recoverShuttle, sendShuttle, recallShuttle, fetchRemora, dockList, shuttleRangeNm, shuttleSpeed, SHUTTLE_NAME, BAY_SAFE_KT, DOOR_DAMAGE_KT, SHUTTLE_CHARGE_H, MIN_LAUNCH_PCT, LOW_PCT } from '../bayops.js';
 
 const toFull = (bat, hours) => ((100 - bat) / 100) * hours * 60;
 const TERN_STATE = { fetch: 'FETCHING REMORA', goto: 'UNDER WAY', station: 'HOLDING', steer: 'ON A HEADING', relay: 'RELAY', follow: 'ALONGSIDE', going: 'TO DOCK', exchange: 'AIRLOCK', returning: 'RETURNING', moored: 'MOORED', search: 'SEARCHING' };
-const CRAFT = { rov: ROV_NAME.toUpperCase(), shuttle: SHUTTLE_NAME.toUpperCase(), wskr: 'AURA' };
+const CRAFT = { rov: ROV_NAME.toUpperCase(), shuttle: SHUTTLE_NAME.toUpperCase(), aura: 'AURA' };
 
 export function mount(body) {
   body.style.flexDirection = 'column';
@@ -21,7 +21,7 @@ export function mount(body) {
   let sig = '';
   const ternRo = readout('ro-tern');
   function update() {
-    const s = sim.s, w = s.wskrs, r = s.rov, b = bay(), sh = shuttle(), op = b.op, rr = remoraRearm();
+    const s = sim.s, w = s.auras, r = s.rov, b = bay(), sh = shuttle(), op = b.op, rr = remoraRearm();
     const o2 = sh.o2 == null ? 100 : sh.o2, pilots = sh.pilots == null ? 2 : sh.pilots, pax = sh.pax || 0;
     const tw = sh.state === 'out' ? toward(s, sh) : null;
     const next = JSON.stringify([!!r, r && r.lost, b.tetherBroken, b.tetherFix && Math.round(b.tetherFix.t / 30), !!sh.carry, r && Math.round(toward(s, r).nm * 100), r && (r.cargo || []).map((c) => c.kind).join(), r && r.job && Math.ceil((r.job.end - s.clock) / 60), rr && (rr.cargo || []).length, w.map((q) => [q.n, q.mode, !!q.arrived, Math.round(q.bat || 0)]), s.docked, Math.round(s.speed * 2), op && [op.kind, op.craft, Math.round(op.t)],
@@ -83,21 +83,21 @@ export function mount(body) {
       el('div', { class: 'row craft-btns' }, ...ternBtns));
 
     // ---- the AURA launch bays ----
-    const wskrBay = (n) => {
+    const auraBay = (n) => {
       const q = w.find((x) => x.n === n), t = b.tubes[n], bat = q ? (q.bat == null ? 100 : q.bat) : rackBat(n);
       const st = t ? lamp(t.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING', 'warn') : q ? (q.arrived ? lamp('ALONGSIDE', 'warn') : lamp('OUT', 'warn')) : lamp('RACKED', 'ok');
-      const btn = t ? null : q ? (q.arrived ? act('Take aboard', () => { const x = receiveWskrNow(n); tell('sensors', x.ok ? 'Taking it aboard' : 'Its launch bay is busy', x.ok ? '' : 'error'); }, tubeBusy(n))
-        : act('Recall', () => { sim.recallWskr(n); tell('sensors', `${wskrName(q)} recalled`); }))
-        : act('Launch', () => tell('sensors', launchText(launchWskr(n)), 'mission'), s.docked || bat < MIN_LAUNCH_PCT);
+      const btn = t ? null : q ? (q.arrived ? act('Take aboard', () => { const x = receiveAuraNow(n); tell('sensors', x.ok ? 'Taking it aboard' : 'Its launch bay is busy', x.ok ? '' : 'error'); }, tubeBusy(n))
+        : act('Recall', () => { sim.recallAura(n); tell('sensors', `${auraName(q)} recalled`); }))
+        : act('Launch', () => tell('sensors', launchText(launchAura(n)), 'mission'), s.docked || bat < MIN_LAUNCH_PCT);
       return el('div', { class: 'card craft wbay' },
-        el('div', { class: 'craft-hd' }, el('b', { text: wskrName({ n }).toUpperCase() }), el('span', { class: 'gz-k', text: '#' + n }), st),
-        gauge('BATT', bat / 100, !q && bat < 99.5 ? `${Math.round(bat)}% · ${mins(toFull(bat, WSKR_CHARGE_H))}` : `${Math.round(bat)}%`, pctLvl(bat)),
+        el('div', { class: 'craft-hd' }, el('b', { text: auraName({ n }).toUpperCase() }), el('span', { class: 'gz-k', text: '#' + n }), st),
+        gauge('BATT', bat / 100, !q && bat < 99.5 ? `${Math.round(bat)}% · ${mins(toFull(bat, AURA_CHARGE_H))}` : `${Math.round(bat)}%`, pctLvl(bat)),
         airlock(t, 'LOCK'),
         el('div', { class: 'row craft-btns' }, btn));
     };
 
     view.replaceChildren(main, el('div', { class: 'bay-craft' }, rem, tern),
-      el('div', { class: 'bay-lbl', text: 'AURA LAUNCH BAYS' }), el('div', { class: 'bay-w' }, ...[1, 2, 3, 4].map(wskrBay)));
+      el('div', { class: 'bay-lbl', text: 'AURA LAUNCH BAYS' }), el('div', { class: 'bay-w' }, ...[1, 2, 3, 4].map(auraBay)));
   }
   update();
   return { update, destroy() {} };

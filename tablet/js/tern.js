@@ -115,7 +115,7 @@ export function launchTern(spec) {
     if (!near) return { ok: false, text: 'There is no dock on the charts, Captain.' };
     dest = asDest(near.d); label = `supply run to ${dest.name}`;
   } else if (spec.kind === 'sar') {
-    const dead = (s.wskrs || []).filter((w) => w.dead).sort((a, b) => toward(s, a).nm - toward(s, b).nm)[0];
+    const dead = (s.auras || []).filter((w) => w.dead).sort((a, b) => toward(s, a).nm - toward(s, b).nm)[0];
     if (dead) { dest = { id: 'sar', name: 'the stricken craft', lat: dead.lat, lon: dead.lon }; }
     else if (s.wpt) dest = { id: 'sar', name: s.wpt.name || 'the search position', lat: s.wpt.lat, lon: s.wpt.lon };
     else return { ok: false, text: 'Search and rescue needs a position, Captain. Plot a course to the last known position first, or send me somewhere.' };

@@ -2,7 +2,7 @@
 // Nothing here is a save. Saves are logbook entries and the exit save only.
 import { getConfig, syncLogbook, publishActive, pushStatus, flush, autoSyncAllowed, resetPace } from '../../utils/ledgerSync.js';
 import { saveManager, gameState, restoreSim } from './persist.js';
-import { sim, clockText, WSKR_CODES } from './sim.js';
+import { sim, clockText, AURA_CODES } from './sim.js';
 import { eng, SYSTEMS } from './engineering.js';
 import { LINKS, linkState } from './commsModel.js';
 import missionManager from '../../game/systems/missionManager.js';
@@ -41,7 +41,7 @@ export function buildStatus() {
     craft: [
       ...(s.rov ? [{ k: 'Remora', lat: +s.rov.lat.toFixed(4), lon: +s.rov.lon.toFixed(4) }] : []),
       ...(s.shuttle && s.shuttle.state === 'out' ? [{ k: 'Tern', lat: +s.shuttle.lat.toFixed(4), lon: +s.shuttle.lon.toFixed(4) }] : []),
-      ...(s.wskrs || []).filter((w) => !w.dead).map((w) => ({ k: WSKR_CODES[w.n - 1] || 'A' + w.n, lat: +w.lat.toFixed(4), lon: +w.lon.toFixed(4) })),
+      ...(s.auras || []).filter((w) => !w.dead).map((w) => ({ k: AURA_CODES[w.n - 1] || 'A' + w.n, lat: +w.lat.toFixed(4), lon: +w.lon.toFixed(4) })),
     ],
     objectives: (gameState.getProperty('mission.objectives') || []).filter((o) => o.status !== 'waiting').map((o) => ({ text: o.description, done: o.status === 'completed', m: o.missionId })),   // as the iPad PED shows them: done and current steps
     upcoming: (gameState.getProperty('mission.objectives') || []).filter((o) => o.status === 'waiting').length,

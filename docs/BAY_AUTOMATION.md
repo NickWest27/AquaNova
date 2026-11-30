@@ -1,6 +1,6 @@
 # Bay automation: AURA relaunch, Launch all, crew slows for the bay (2026-11-23)
 
-Extends `LAUNCH_BAY_AND_SHUTTLE.md` and `AURAS.md`. Code: `tablet/js/bayops.js` (`pumpLaunches`, `launchAllWskrs`, `crewSlows`), orders in `stations/crew.js`. Test: `tools/wskr_bay_test.py`.
+Extends `LAUNCH_BAY_AND_SHUTTLE.md` and `AURAS.md`. Code: `tablet/js/bayops.js` (`pumpLaunches`, `launchAllAuras`, `crewSlows`), orders in `stations/crew.js`. Test: `tools/aura_bay_test.py`.
 
 ## Rules (owner, 2026-11-23)
 - **An AURA recalled for low battery goes out again by itself once it is fully charged** (100%, 2 hours in the rack). Alex says "fully charged and going back out". If the ship is over 8 kt or the bay is busy it waits (over 8 kt with the Captain at the con, Alex says so once). Docked: it waits until undocked. An AURA the Captain launches by hand cancels the pending relaunch. Saved in `navigation.bay.relaunch`.

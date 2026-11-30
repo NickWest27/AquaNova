@@ -4,7 +4,7 @@ import { fill } from '../player.js';
 import { reply as chatReply, statusReport } from '../chat.js';
 import { startSweep, setSource, selected as snrSelected } from '../sonar.js';
 const snrSelBearing = () => { try { const c = snrSelected(); return c && c.bearing != null ? c.bearing : null; } catch (e) { return null; } };
-import { sim, toward, wskrName, HUG_ALT, HUG_MIN_FLOOR, PERISCOPE_M, cruiseWhy, MAX_KT } from '../sim.js';
+import { sim, toward, auraName, HUG_ALT, HUG_MIN_FLOOR, PERISCOPE_M, cruiseWhy, MAX_KT } from '../sim.js';
 import { jetTop } from '../trials.js';
 import { GATES_ON } from '../unlocks.js';
 import { research } from '../science.js';
@@ -17,7 +17,7 @@ import { topicsFor, askTopic } from '../topics.js';
 import { askDepth } from '../depthPad.js';
 import { openSearchDialog } from '../searchDialog.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
-import { TERN_SAFE_M, BAY_SAFE_KT, shuttle, bayDoorsOpen, setBayOverride, launchAllWskrs, bay as bayState } from '../bayops.js';
+import { TERN_SAFE_M, BAY_SAFE_KT, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, bay as bayState } from '../bayops.js';
 import { toggleDock } from '../dock.js';
 import { alarmOn, soundAlarm, secureAlarm } from '../engineering.js';
 import * as E from '../engineering.js';
@@ -161,22 +161,22 @@ const ORDERS = {
   'Emergency dive': () => { if (docked()) return no('We are docked, Captain.'); return dive(500, 'Diving!'); },
   'Full sensor sweep': () => { setSource('ship'); return startSweep() ? 'Full map sweep, Captain. About forty seconds to go round. It draws a lot of power and it is loud: anyone near will hear it. The chart fills in out to eight miles.' : no(sim.s.sonar ? 'We cannot sweep right now, Captain.' : 'The sonar is off, Captain. Bring it up first.'); },
   'Launch all AURAs': () => {
-    const r = launchAllWskrs();
+    const r = launchAllAuras();
     if (r.ok) return `Launching ${r.count === 1 ? 'the last AURA' : `all ${r.count} AURAs`}, aye. The bay takes a minute each, so they go out one after another.`;
     return no({ docked: 'We are docked, Captain. Undock first.', fast: `We are over ${BAY_SAFE_KT} knots, Captain. Slow down and the bay will launch them.`, full: 'Every AURA is already out, Captain.', charge: 'None of the AURAs in the rack has the charge to launch, Captain. They need 20 percent.' }[r.why] || 'The bay cannot launch them now, Captain.');
   },
-  'Recall all AURAs': () => { const n = sim.recallWskrs(); return n ? `Recalling ${n === 1 ? 'the AURA' : `all ${n} AURAs`}, aye. The bay takes each one aboard when we are under ${BAY_SAFE_KT} knots.` : no('No AURAs are out, Captain.'); },
+  'Recall all AURAs': () => { const n = sim.recallAuras(); return n ? `Recalling ${n === 1 ? 'the AURA' : `all ${n} AURAs`}, aye. The bay takes each one aboard when we are under ${BAY_SAFE_KT} knots.` : no('No AURAs are out, Captain.'); },
   'Hug the floor': () => { const r = sim.setHug(true); return r.ok ? `Hugging the floor, aye. I will hold ${HUG_ALT} metres off the bottom and follow it.` : r.why === 'docked' ? no('We are docked, Captain.') : no('Not enough water here to hug the floor, Captain. I need at least ' + HUG_MIN_FLOOR + ' metres under us.'); },
   'Stop hugging the floor': () => { if (!sim.s.hug) return no('We are not following the floor, Captain.'); sim.setHug(false); return `Leaving the floor, aye. Holding ${Math.round(sim.s.depth)} metres.`; },
   'Engage super cruise': () => { const r = sim.setCruise(true); return r.ok ? 'Spooling up the drive, Captain. Eight seconds.' : no(cruiseWhy(r.why)); },
   'Disengage super cruise': () => { sim.setCruise(false); return 'Out of super cruise, aye. Easing back to the jets.'; },
   'Set up a relay': () => {
-    if (GATES_ON && !research.has('wskr-orders')) return no('We have not got the relay procedures yet, Captain. Science needs to finish the AURA orders research.');
+    if (GATES_ON && !research.has('aura-orders')) return no('We have not got the relay procedures yet, Captain. Science needs to finish the AURA orders research.');
     const r = sim.setupRelay();
-    if (r.ok) return `${wskrName(r.wskr)} is going to the surface to follow us as a relay, Captain. Once it is up, comms and a GPS fix work at any depth.`;
+    if (r.ok) return `${auraName(r.aura)} is going to the surface to follow us as a relay, Captain. Once it is up, comms and a GPS fix work at any depth.`;
     return no((r.why === 'already' ? 'We already have a relay up, Captain.' : r.why === 'none' ? 'No AURAs are out. Launch one from the Sensors station first.' : 'Every AURA is busy, Captain. Recall one or let it finish.'));
   },
-  'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${wskrName(r.wskr)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
+  'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${auraName(r.aura)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
   'Transmit a report': () => {
     const r = startReport();
     if (r.ok) return `Sending it on ${r.L.label}, Captain. About ${Math.ceil(r.eta)} seconds to upload. The progress bar is on the Comms screen.`;
@@ -256,7 +256,7 @@ const works = (t, pleasantry) => pleasantry || t in ORDERS || t in PARAM;
 // F(folder label, ...items). O(order text, show). Only orders listed here are offered (the old placeholder lines in saves are ignored).
 const F = (label, ...items) => ({ label, items });
 const O = (text, show = () => true) => ({ text, show });
-const relayOut = () => sim.s.wskrs.some((w) => w.mode === 'relay' && !w.dead);
+const relayOut = () => sim.s.auras.some((w) => w.mode === 'relay' && !w.dead);
 const ternOut = () => shuttle().state === 'out';
 const atDock = () => !!(sim.s.at && sim.s.at.type === 'dock');
 const underway = () => !sim.s.docked;
@@ -276,7 +276,7 @@ const TREE = {
   sensors: () => [
     F('Sonar', O('Go passive', () => !sim.s.sonar || !!sim.s.sonarActive), O('Go active', () => !sim.s.sonarActive), O('Sonar off', () => !!sim.s.sonar), O('Focus the sonar', () => !!sim.s.sonar), O('Listen all round', () => sim.s.sonar && sim.s.beam != null), O('Run a listen sweep', () => sim.s.sonar && !sim.s.sonarActive && !sim.s.listen)),
     F('Mapping', O('Mapping on', () => sim.s.sonar && sim.s.mapping === false), O('Mapping off', () => sim.s.sonar && sim.s.mapping !== false), O('Full sensor sweep', () => underway() && sim.s.sonar)),
-    F('AURAs', O('Launch all AURAs', underway), O('Recall all AURAs', () => sim.s.wskrs.length > 0), O('Set up a relay', () => underway() && !relayOut()), O('Stand down the relay', relayOut)),
+    F('AURAs', O('Launch all AURAs', underway), O('Recall all AURAs', () => sim.s.auras.length > 0), O('Set up a relay', () => underway() && !relayOut()), O('Stand down the relay', relayOut)),
     F('Ship', O('Status report')),
   ],
   engineering: () => [F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],

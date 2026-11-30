@@ -23,7 +23,7 @@ def main():
         page.goto(base + "?intake=0"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=15000)
         page.tap("#board-btn"); page.wait_for_timeout(900)
         page.is_visible(".modal .btn") and page.tap(".modal .btn")
-        fresh = "const s=sim.s; s.eng=null; S.setTimeScale(1); Object.assign(s,{docked:false,at:null,lat:40.2,lon:-72.0,depth:100,targetDepth:100,speed:0,throttle:0,heading:0,cruise:false,damage:0,oxygen:100,scrubbers:100,battery:100,sonar:true,lights:true,wskrs:[],rov:null}); E.eng();"
+        fresh = "const s=sim.s; s.eng=null; S.setTimeScale(1); Object.assign(s,{docked:false,at:null,lat:40.2,lon:-72.0,depth:100,targetDepth:100,speed:0,throttle:0,heading:0,cruise:false,damage:0,oxygen:100,scrubbers:100,battery:100,sonar:true,lights:true,auras:[],rov:null}); E.eng();"
         run = lambda secs: js(f"for(let i=0;i<{int(secs/60)};i++) sim.step(60); return 1")
         # healthy: nothing changes
         js(fresh); run(3600)

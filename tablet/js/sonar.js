@@ -6,7 +6,7 @@
 //   Full sweep: a 360 degree sweep at 10 degrees a second. Sensitivity of the sweeping listener doubles. It stops for 2 s on every contact it passes.
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
-import { sim, toward, wskrName } from './sim.js';
+import { sim, toward, auraName } from './sim.js';
 import { traffic, sonarNm, snrGain, triangulate, onFile, probName } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
@@ -34,7 +34,7 @@ const iconOf = (aff, type) => ({ type, aff });
 /** The listeners: the ship, then every AURA that is out and in contact. */
 export function sources() {
   const s = sim.s, list = [{ id: 'ship', name: 'AQUA NOVA', lat: s.lat, lon: s.lon, heading: s.heading, ok: true }];
-  for (const w of s.wskrs) if (!w.dead && !w.arrived && w.lat != null) list.push({ id: w.n, name: wskrName(w).toUpperCase(), lat: w.lat, lon: w.lon, heading: w.heading == null ? s.heading : w.heading, ok: sim.wskrLink(w).raw, w });
+  for (const w of s.auras) if (!w.dead && !w.arrived && w.lat != null) list.push({ id: w.n, name: auraName(w).toUpperCase(), lat: w.lat, lon: w.lon, heading: w.heading == null ? s.heading : w.heading, ok: sim.auraLink(w).raw, w });
   return list;
 }
 export function source() { const st = snr(), l = sources(); const f = l.find((x) => x.id === st.src); if (f) return f; st.src = 'ship'; return l[0]; }
@@ -123,7 +123,7 @@ export function contactsFor(id) {
   const out = [];
   for (const [cid, { c, rank, lid }] of best) {
     const t = c.pos ? toward(src, c.pos) : null;
-    out.push({ ...c, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost: rank < 4, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(wskrName) });
+    out.push({ ...c, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost: rank < 4, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
   }
   out.sort((a, b) => (a.range != null && b.range != null ? a.range - b.range : a.range != null ? -1 : b.range != null ? 1 : a.age - b.age));
   return out;
@@ -136,16 +136,16 @@ export function select(id) { const st = snr(); st.sel = st.sel === id ? null : i
 export function canInvestigate() {
   const c = selected(); if (!c || c.lost) return false;
   if (c.inv.length) return true;
-  const st = snr(), w = sim.s.wskrs.filter((q) => !q.dead && !q.arrived);
+  const st = snr(), w = sim.s.auras.filter((q) => !q.dead && !q.arrived);
   return st.src !== 'ship' ? w.some((q) => q.n === st.src && q.mode !== 'recall') : w.some((q) => q.mode === 'escort');
 }
 /** The Investigate button: send an AURA to the picked contact, or, if one is on it, release it back to formation. */
 export function toggleInvestigate() {
   const st = snr(), c = selected(); if (!c) return;
   const on = sim.trailing(c.kind, c.ref.id);
-  if (on.length) { for (const w of on) sim.orderWskr(w.n, 'escort'); tell('sensors', `${on.map(wskrName).join(' and ')} released from the contact and back in formation, Captain.`); return; }
-  const w = sim.trailWskr({ kind: c.kind, id: c.ref.id }, st.src === 'ship' ? 0 : st.src);
-  tell('sensors', w ? `${wskrName(w)} is going to investigate, Captain. It will close to a mile and stay with the contact until you release it.` : 'No AURA is free to send, Captain.', w ? '' : 'error');
+  if (on.length) { for (const w of on) sim.orderAura(w.n, 'escort'); tell('sensors', `${on.map(auraName).join(' and ')} released from the contact and back in formation, Captain.`); return; }
+  const w = sim.trailAura({ kind: c.kind, id: c.ref.id }, st.src === 'ship' ? 0 : st.src);
+  tell('sensors', w ? `${auraName(w)} is going to investigate, Captain. It will close to a mile and stay with the contact until you release it.` : 'No AURA is free to send, Captain.', w ? '' : 'error');
 }
 
 // ---- the sweep and the scan ----
@@ -187,7 +187,7 @@ function step() {
     const ss = instState.get(p.id) || {}, ears = [];
     for (const L of list) {
       if (!L.ok) continue;
-      const t = toward(L, p), reach = (L.id === 'ship' ? sonarNm(s) : sn.wskr_sonar_nm) * k.loud * snrGain(L.id, ss.scanUntil);
+      const t = toward(L, p), reach = (L.id === 'ship' ? sonarNm(s) : sn.aura_sonar_nm) * k.loud * snrGain(L.id, ss.scanUntil);
       if (t.nm <= reach) ears.push({ src: L.id, from: { lat: L.lat, lon: L.lon }, brg: (t.brg + 0.6 * Math.sin(now / 41 + p.id)) % 360 });
     }
     if (ears.length) { const fix = ss.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1 } : triangulate(ears); insts.push({ p, ears, pos: fix }); }
@@ -227,10 +227,10 @@ function step() {
       if (sw.az >= 360 && sw.pause <= 0) done();
     }
   }
-  for (const w of s.wskrs) {   // an AURA on a contact reports when it has identified it
+  for (const w of s.auras) {   // an AURA on a contact reports when it has identified it
     const tr = w.mode === 'trail' && w.trail; if (!tr || tr.said || tr.kind !== 'ship') continue;
     const a = traffic.active.find((x) => String(x.v.id) === tr.id);
-    if (a && a.v.ident) { tr.said = true; say('sensors', `${wskrName(w)} has identified the contact, Captain: ${a.v.name}, ${a.v.label.toLowerCase()}, ${a.v.factionName}.`, a.v.stance === 'hostile' ? 'mission' : ''); }
+    if (a && a.v.ident) { tr.said = true; say('sensors', `${auraName(w)} has identified the contact, Captain: ${a.v.name}, ${a.v.label.toLowerCase()}, ${a.v.factionName}.`, a.v.stance === 'hostile' ? 'mission' : ''); }
   }
   if (st.scan && now >= st.scan.until) finishScan(st.scan, now);
 }
@@ -238,25 +238,25 @@ sim.afterStep = sim.afterStep || []; sim.afterStep.push(step);
 
 // ---- the screen intercepts what it has not identified ----
 // Every 5 game seconds: an AURA in formation is sent to close on any unidentified ship the sonar has a fix on, nearest AURA first, one at a time, and at least one
-// AURA stays in the screen. When the contact is identified the AURA is released back to its station. Off with sim.setWskrAuto(false). A contact is only chased once.
-let autoAt = 0;   // the chased list is sim.s.wskrChased (saved), so a reload does not send an AURA after the same contact again
+// AURA stays in the screen. When the contact is identified the AURA is released back to its station. Off with sim.setAuraAuto(false). A contact is only chased once.
+let autoAt = 0;   // the chased list is sim.s.auraChased (saved), so a reload does not send an AURA after the same contact again
 /** Leash: the screen only starts a chase when the contact is within AUTO_START_NM of the ship, and breaks off if the AURA gets beyond AUTO_LEASH_NM. Sent by hand (Investigate) there is no limit. */
 export const AUTO_START_NM = 6, AUTO_LEASH_NM = 8;
 sim.hooks.push(() => {
   const s = sim.s; if (s.clock - autoAt < 5) return; autoAt = s.clock;
-  if (s.wskrAuto === false || !s.wskrs.length) return;
+  if (s.auraAuto === false || !s.auras.length) return;
   const list = contactsFor('ship');
-  for (const w of s.wskrs) if (w.mode === 'trail' && w.auto && w.trail) {
+  for (const w of s.auras) if (w.mode === 'trail' && w.auto && w.trail) {
     const c = list.find((x) => x.id === w.trail.kind + ':' + w.trail.id);
-    if (toward(s, w).nm > AUTO_LEASH_NM) { w.auto = false; sim.orderWskr(w.n, 'escort'); say('sensors', `${wskrName(w)} is breaking off the chase at ${AUTO_LEASH_NM} miles, Captain, and returning to the screen. Send it to investigate if you want it to go further.`); continue; }
-    if (c && c.ident) { w.auto = false; sim.orderWskr(w.n, 'escort'); say('sensors', `${wskrName(w)} has identified it as ${c.name}, Captain, and is back on the screen.`); }
+    if (toward(s, w).nm > AUTO_LEASH_NM) { w.auto = false; sim.orderAura(w.n, 'escort'); say('sensors', `${auraName(w)} is breaking off the chase at ${AUTO_LEASH_NM} miles, Captain, and returning to the screen. Send it to investigate if you want it to go further.`); continue; }
+    if (c && c.ident) { w.auto = false; sim.orderAura(w.n, 'escort'); say('sensors', `${auraName(w)} has identified it as ${c.name}, Captain, and is back on the screen.`); }
   }
-  const free = s.wskrs.filter((w) => w.mode === 'escort' && !w.dead && !w.arrived);
+  const free = s.auras.filter((w) => w.mode === 'escort' && !w.dead && !w.arrived);
   if (free.length < 2) return;
-  const c = list.find((x) => x.kind === 'ship' && !x.ident && !x.lost && x.pos && toward(s, x.pos).nm <= AUTO_START_NM && !x.inv.length && !x.onFile && !(s.wskrChased || []).includes(x.id));   // a ship on file is swept, not chased
+  const c = list.find((x) => x.kind === 'ship' && !x.ident && !x.lost && x.pos && toward(s, x.pos).nm <= AUTO_START_NM && !x.inv.length && !x.onFile && !(s.auraChased || []).includes(x.id));   // a ship on file is swept, not chased
   if (!c) return;
   const near = free.sort((a, b) => toward(a, c.pos).nm - toward(b, c.pos).nm)[0];
-  const w = sim.trailWskr({ kind: 'ship', id: c.ref.id }, near.n); if (!w) return;
-  w.auto = true; s.wskrChased = [...(s.wskrChased || []), c.id].slice(-200);
-  say('sensors', `${wskrName(w)} is closing on an unidentified contact, bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, Captain.`);
+  const w = sim.trailAura({ kind: 'ship', id: c.ref.id }, near.n); if (!w) return;
+  w.auto = true; s.auraChased = [...(s.auraChased || []), c.id].slice(-200);
+  say('sensors', `${auraName(w)} is closing on an unidentified contact, bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, Captain.`);
 });

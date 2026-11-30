@@ -23,12 +23,12 @@ def main():
         page.evaluate("import('./js/sim.js').then(m=>m.setTimeScale(30))"); page.wait_for_timeout(200)   # these tests were written for the old 30x pace
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
         # the offer arrives after Sea Trials finish
-        r = js("""M.delayScale=0; M.startMission('seaTrials'); for (const o of ['undock','plot','dive','arrive','eng','deep','speed','cruise','surface','report']) M.completeObjective('seaTrials',o); await new Promise(r=>setTimeout(r,300)); for (const o of ['open','plot','open_sensors','wskr','sweep','arrive','scan']) M.completeObjective('navLesson',o); await new Promise(r=>setTimeout(r,300)); const m=(g.getProperty('mission.inbox')||[]).find(x=>x.id==='oera-first-survey'); return {done:M.completedMissions.has('seaTrials'), msg:!!m, mid:m&&m.missionId}""")
+        r = js("""M.delayScale=0; M.startMission('seaTrials'); for (const o of ['undock','plot','dive','arrive','eng','deep','speed','cruise','surface','report']) M.completeObjective('seaTrials',o); await new Promise(r=>setTimeout(r,300)); for (const o of ['open','plot','open_sensors','aura','sweep','arrive','scan']) M.completeObjective('navLesson',o); await new Promise(r=>setTimeout(r,300)); const m=(g.getProperty('mission.inbox')||[]).find(x=>x.id==='oera-first-survey'); return {done:M.completedMissions.has('seaTrials'), msg:!!m, mid:m&&m.missionId}""")
         check("Sea Trials completes and the survey offer arrives", r["done"] and r["msg"] and r["mid"] == "firstSurvey", r)
         js("M.startMission('firstSurvey'); return 1")
         st = lambda: js("return (g.getProperty('mission.objectives')||[]).filter(o=>o.missionId==='firstSurvey').map(o=>o.status)")
         # launch at Mystic Reef, water sample
-        js("""const s=sim.s; const reef=s.pois.find(p=>p.name==='Mystic Reef'); Object.assign(s,{lat:reef.lat,lon:reef.lon,docked:false,depth:5,targetDepth:5,rov:null,wskrs:[]}); sim.launchRov(); const x=sim.rovUse('collector'); let n=0; while(s.rov.job&&n<6000){sim.step(0.1);n++;} s.rov.lat=s.lat; s.rov.lon=s.lon; sim.recoverRov(); return x""")
+        js("""const s=sim.s; const reef=s.pois.find(p=>p.name==='Mystic Reef'); Object.assign(s,{lat:reef.lat,lon:reef.lon,docked:false,depth:5,targetDepth:5,rov:null,auras:[]}); sim.launchRov(); const x=sim.rovUse('collector'); let n=0; while(s.rov.job&&n<6000){sim.step(0.1);n++;} s.rov.lat=s.lat; s.rov.lon=s.lon; sim.recoverRov(); return x""")
         page.wait_for_timeout(1500)
         r = js("return {stats:sc.samples().length, s:(g.getProperty('mission.science')||{}).stats}")
         check("water sample at Mystic Reef is counted", r["s"].get("water_mystic_reef") == 1 and r["s"].get("launched") == 1, r)

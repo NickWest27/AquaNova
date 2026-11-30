@@ -68,7 +68,7 @@ def main():
         page.locator(".comm-line", has_text="Bring the AURAs home").first.tap(); w()
         check("picking it cancels the launch", "Belay" in page.inner_text(".comm-reply"), page.inner_text(".comm-reply"))
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(800)
-        r = js("return {active: !!sim.s.sonarActive, out: sim.s.wskrs.length, bayq: JSON.stringify((await import('./js/bayops.js')).bay())}")
+        r = js("return {active: !!sim.s.sonarActive, out: sim.s.auras.length, bayq: JSON.stringify((await import('./js/bayops.js')).bay())}")
         check("on close: sonar goes active", r["active"], r)
         check("and no AURAs launch", r["out"] == 0 and '"launchAll":false' in r["bayq"], r)
         check("the communicator stayed closed (nothing failed)", js("return document.getElementById('comm-pop').hidden") is True)

@@ -16,7 +16,7 @@ const env = () => ({ ship: sim.s, pois: sim.s.pois, inside: seafloor.inside, flo
 
 /** The craft a pattern can be given to now: [{ id, name }]. */
 export function craftChoices() {
-  const s = sim.s, live = s.wskrs.filter((w) => !w.dead), out = [{ id: 'ship', name: 'Aqua Nova' }];
+  const s = sim.s, live = s.auras.filter((w) => !w.dead), out = [{ id: 'ship', name: 'Aqua Nova' }];
   for (const w of live) out.push({ id: 'w' + w.n, name: `AURA ${w.n}` });
   if (live.length > 1) out.push({ id: 'wall', name: 'All AURAs' });
   const sh = shuttle(); if (sh && sh.state === 'out') out.push({ id: 'tern', name: 'The Tern' });
@@ -40,9 +40,9 @@ export function assignPattern(craft, spec, datum) {
     return { ok: true, text: `Search plotted: ${describe(o)}. ${r.n} waypoints, ${r.nm.toFixed(1)} nm. ${sim.s.throttle > 0.01 ? 'Speed unchanged.' : 'We are not under way. Set a speed when you are ready.'}` };
   }
   if (craft === 'tern') { const r = orderTern({ kind: 'search', spec: o, datum }); return { ok: r.ok, text: r.text }; }
-  const live = sim.s.wskrs.filter((w) => !w.dead), list = craft === 'wall' ? live : live.filter((w) => 'w' + w.n === craft);
+  const live = sim.s.auras.filter((w) => !w.dead), list = craft === 'wall' ? live : live.filter((w) => 'w' + w.n === craft);
   if (!list.length) return { ok: false, text: 'That AURA is not out.' };
-  list.forEach((w, i) => { const p = splitSpec(o, datum, i, list.length); sim.orderWskr(w.n, 'search', p); });
+  list.forEach((w, i) => { const p = splitSpec(o, datum, i, list.length); sim.orderAura(w.n, 'search', p); });
   return { ok: true, text: `${list.length > 1 ? 'All AURAs' : `AURA ${list[0].n}`} starting a search. ${describe(o)}.` };
 }
 
@@ -67,7 +67,7 @@ export function openSearchDialog({ craft = 'ship', spec = null } = {}) {
   const plBox = el('div', { class: 'pc-box' }, row('Place', place), row('Bearing °', pBrg), row('Distance nm', pDist));
   const chip = (text, on, fn, id) => el('button', { class: 'btn chip' + (on ? ' on' : ''), text, 'data-id': id, onclick: fn });
 
-  const hereOf = () => { if (who === 'tern') { const sh = shuttle(); return { lat: sh.lat, lon: sh.lon }; } if (who[0] === 'w' && who !== 'wall') { const w = sim.s.wskrs.find((q) => 'w' + q.n === who); if (w) return { lat: w.lat, lon: w.lon }; } return { lat: sim.s.lat, lon: sim.s.lon }; };
+  const hereOf = () => { if (who === 'tern') { const sh = shuttle(); return { lat: sh.lat, lon: sh.lon }; } if (who[0] === 'w' && who !== 'wall') { const w = sim.s.auras.find((q) => 'w' + q.n === who); if (w) return { lat: w.lat, lon: w.lon }; } return { lat: sim.s.lat, lon: sim.s.lon }; };
   const datum = () => {
     if (dMode === 'here') return { ok: true, point: hereOf() };
     return resolveTarget(dMode === 'latlon' ? { mode: 'latlon', lat: lat.value, lon: lon.value } : { mode: 'place', place: place.value, bearing: pBrg.value, distance: pDist.value }, env());
