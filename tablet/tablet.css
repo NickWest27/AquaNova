@@ -1181,4 +1181,4 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 
 /* AURA with no link (owner, 2026-11-30): a grey '?' diamond, and no picture from it */
 .wk-dia.lost i { background: #2a3340; border-color: #9aa7b8; border-style: dashed; } .wk-dia.lost b { color: #e6f1ff; }
-.wk-view { position: relative; } .wk-view.nolink::after { content: 'NO LINK · NO PICTURE'; position: absolute; inset: 0; display: grid; place-items: center; background: #05101c; color: #9aa7b8; font: 800 1rem var(--mono); letter-spacing: .15em; border-radius: 10px; z-index: 3; }
+.wk-view { position: relative; } .wk-view.nolink::after { content: 'NO TELEMETRY · NO PICTURE'; position: absolute; inset: 0; display: grid; place-items: center; background: #05101c; color: #9aa7b8; font: 800 1rem var(--mono); letter-spacing: .15em; border-radius: 10px; z-index: 3; }

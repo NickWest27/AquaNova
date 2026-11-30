@@ -406,24 +406,28 @@ With **ALL AURAS** shown: **Deploy all** (every AURA in the rack goes out, one a
 ### The screen
 AURAs ride round the ship as a listening screen. With auto-intercept on, a free AURA closes on an unidentified ship within 6 nm to identify her, then comes back.
 
-### Out of link range: the lost-link protocol
+### Out of link range: the lost-telemetry protocol
+An AURA is uncrewed, so what links it to the ship is its **telemetry**: its data and your control. (The Remora's telemetry runs up its tether. The Tern has people aboard and a radio, so with the Tern it is **comms**.)
+
 The control link reaches **10 nm**. Beyond that an AURA works through four steps to find you again. The quiet ways come first, because a hunting AURA should not tell the whole ocean where it is. The noisy ways are the fallback.
 
-1. **LPI (quiet).** It calls on the LPI acoustic link, the same quiet underwater phone the ship uses. Within **25 nm** of the ship that works: it keeps to its order and takes new ones, but there is **no manual control** (LPI is too slow for the sticks). The status shows *LPI link*.
-2. **Silent return (quiet).** No answer on LPI: it leaves its order and runs quietly toward **where the ship should be by now**. It works that out from your position, course and speed when the link was lost. If you have turned since, it will look in the wrong place, so do not wander far.
+1. **LPI (quiet).** It calls on the LPI acoustic link, the same quiet underwater phone the ship uses. Within **25 nm** of the ship that works: its telemetry comes over LPI, it keeps to its order and takes new ones, but there is **no manual control** (LPI is too slow for the sticks).
+2. **Quiet return (quiet).** No answer on LPI: it leaves its order and quietly tries to return to you **on an intercept of your course**. It works out your track from your position, course and speed when the link went, and heads for the first point on it that it can reach in time, at its quiet base speed (never super cruise). If you have turned since, it will look in the wrong place, so do not wander far.
 3. **Surface (noisy).** Still nothing after **10 minutes**: it comes up and calls on the surface link. You hear it only at **periscope depth** or with a **relay** up. While you hear it, it takes orders. Anyone on the surface may see it.
-4. **One ping (noisy).** Still nothing after **20 minutes**: it dives and sends a **single active ping**, once every 10 minutes, and keeps heading for you. With the sonar on, Alex hears it within **40 nm**. Hostiles and poachers close to the AURA may hear it too.
+4. **One ping (noisy).** Still nothing after **20 minutes**: it dives and sends a **single active ping**, once every 10 minutes, and keeps heading for you. A ping is **not a link**: it only tells you where the AURA is. With the sonar on, Alex hears it within **40 nm** and moves its mark on the chart. Hostiles and poachers close to the AURA may hear it too.
 
-As soon as it is back inside the control link, the protocol ends and it **picks up its order again**.
+**A second AURA reaches out.** When an AURA is lost, Nicole sends a free AURA (one holding formation, with its own link and at least 40% charge) out along the lost one's last bearing as a relay. It goes no further than **8.5 nm** from the ship, so it never loses its own link, and it aims at the lost one's last known position (or its ping). If the ship runs away from it, it comes back rather than become a second lost AURA. If a hostile is near the lost one's last position, nobody is sent after it. The helper's card says *Relay: reaching toward …*. It rejoins the formation as soon as the lost AURA is back.
 
-**What you know while it is lost.** Nothing, except what the protocol says. With no link you do not know where the AURA is or which step it has reached:
-- On every map it stays at its **last known position**, as a grey diamond with a **?**. Its card on the AURA page says **NO COMMS** and how long, the last known position and time, and what the protocol says it should be doing by now. Its camera view is blank.
+As soon as the AURA has a link again, the protocol ends and it **picks up its order again**.
+
+**What you know while it is lost.** Nothing, except what the protocol says. With no telemetry you do not know where the AURA is or which step it has reached:
+- On every map it stays at its **last known position**, as a grey diamond with a **?**. Its card on the AURA page says **NO TELEMETRY** and for how long, the last known position and time, and what the protocol says it should be doing by now. Its camera view is blank.
 - It cannot hear orders, including a recall.
-- **Nicole (Comms)** reports the loss, with the last contact and what the AURA was doing. At 10 minutes and at 20 minutes she tells you there is still no contact and what it will be falling back to.
-- If Alex hears its ping, he gives you the bearing and range, and the **?** moves to where the ping came from.
-- When the AURA **re-establishes a link**, Nicole tells you how it got through (control link, LPI or surface link) and passes on its report: what it was doing when the link went, what it did after that, and what it does now.
+- Its camera still works. Anything it identifies is reported when its telemetry is back.
+- **Nicole (Comms)** reports the loss: the last contact, what the AURA was doing, the protocol, and whether a second AURA is reaching for it. At 10 minutes and at 20 minutes she tells you there is still no telemetry and what it will be falling back to.
+- When the AURA **re-establishes a telemetry link**, Nicole tells you how it got through (control link, LPI or the surface) and what it is returning to. She then passes on its report: what it was doing when it lost the link and why, what it found (for example a contact identified by camera), and what it tried before it got through.
 
-[Diagram: the four steps of the lost-link protocol, from quiet to noisy, with the 10, 25 and 40 nm rings]
+[Diagram: the four steps of the lost-telemetry protocol, from quiet to noisy, with the 10, 25 and 40 nm rings]
 
 ### Relay
 A relay AURA rides at the surface near the ship and **gives the ship its surface link and a GPS fix**, at any depth, **as long as it is within 10 nm**.

@@ -51,7 +51,7 @@ export function createQuartersScreen(W, H) {
   { const node = el('div', { class: 'qs-page qs-wk' });
     pages.push({ id: 'aura', title: 'AURAS', node, ok: () => true, update() {
       const s = sim.s, ws = (s.auras || []).filter((w) => !w.dead);
-      node.innerHTML = ws.length ? ws.map((w) => { const k = sim.auraSeen(w), t = toward(s, k); return w.dark ? `<div class="qs-wr"><b>${auraName(w).toUpperCase()}</b><span>NO COMMS</span><span>LAST ${pad3(t.brg)}° ${t.nm.toFixed(1)} NM</span><span>BAT ?</span></div>` : `<div class="qs-wr"><b>${auraName(w).toUpperCase()}</b><span>${String(w.mode || '').toUpperCase()}</span><span>BRG ${pad3(t.brg)}° ${t.nm.toFixed(1)} NM</span><span>BAT ${Math.round(w.bat)}%</span></div>`; }).join('')
+      node.innerHTML = ws.length ? ws.map((w) => { const k = sim.auraSeen(w), t = toward(s, k); return w.dark ? `<div class="qs-wr"><b>${auraName(w).toUpperCase()}</b><span>NO TELEMETRY</span><span>LAST ${pad3(t.brg)}° ${t.nm.toFixed(1)} NM</span><span>BAT ?</span></div>` : `<div class="qs-wr"><b>${auraName(w).toUpperCase()}</b><span>${String(w.mode || '').toUpperCase()}</span><span>BRG ${pad3(t.brg)}° ${t.nm.toFixed(1)} NM</span><span>BAT ${Math.round(w.bat)}%</span></div>`; }).join('')
         : '<div class="qs-none">ALL AURAS IN THEIR BAYS</div>';
     } }); }
   // SHIP: the numbers the Captain checks before sleeping

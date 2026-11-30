@@ -197,6 +197,7 @@ export function step() {
   near.sort((a, b) => a.d - b.d); near.length = Math.min(near.length, c.cap);
   const sn = c.sensing, aisUp = gates.ais(), out = [];
   const obs = s.auras.filter((w) => !w.dead && !w.arrived && w.lat != null && sim.auraLink(w).raw);   // AURAs the control link reaches add their own ears
+  const darkObs = s.auras.filter((w) => w.dark && w.loss && !w.dead && w.lat != null);   // a lost AURA still sees with its camera, but can only tell us when its telemetry is back (owner, 2026-11-30)
   for (const { v, p, d } of near) {
     if (v.kr == null) { v.kr = 1; const k = traffic.known.get(v.id); if (k) { v.heardAt = k.t; v.heardPos = { lat: k.lat, lon: k.lon }; if (k.i === 1) v.ident = true; else if (k.i > 0) v.prob = k.i; } }   // a ship rebuilt after a reload picks up its saved track
     const hostile = v.stance === 'hostile';
@@ -225,6 +226,7 @@ export function step() {
     if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const m = matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }
     if (v.sweepAt && now >= v.sweepAt) { if (d <= sweepNm(v)) v.ident = true; v.sweepAt = 0; }
     if (ais || d <= sn.ident_nm || obs.some((w) => dist(w, p) <= sn.aura_camera_nm)) v.ident = true;
+    for (const w of darkObs) if (!v.ident && dist(w, p) <= sn.aura_camera_nm) (w.loss.saw || (w.loss.saw = {}))[v.id] = { name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile' };
     if (v.ident) v.prob = null;   // a certain identification (also a scan in sonar.js or a hail in commsModel.js) clears "probable"
     if (shown) { v.heardAt = now; v.heardPos = { lat: p.lat, lon: p.lon }; }
     { const k = traffic.known.get(v.id), i = v.ident ? 1 : v.prob || 0;   // keep the file: a live track while it is heard; the identity state whenever it changes

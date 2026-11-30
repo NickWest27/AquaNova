@@ -55,10 +55,10 @@ export function mountAuraPanel(body) {
   // No link: the ship does not know where the AURA is or which step of the protocol it is on, only how long it has been and what the
   // protocol says it should be doing by now (owner, 2026-11-30).
   const darkMin = (w) => Math.max(0, Math.floor((sim.s.clock - (w.loss ? w.loss.at : w.lostAt || sim.s.clock)) / 60));
-  const expect = (w) => { const m = w.lostAt != null ? (sim.s.clock - w.lostAt) / 60 : 0; return m >= 2 * AURA_LOST_MIN ? `should be pinging every ${AURA_LOST_MIN} min as it heads for us` : m >= AURA_LOST_MIN ? 'should be surfacing to call us' : 'should be running quietly toward us'; };
-  const lostText = (w, l) => (l.via === 'lpi' ? `LPI link only (${l.nm.toFixed(1)} nm): orders, no manual control` : l.via === 'surface' ? `Surfaced: surface link (${l.nm.toFixed(1)} nm out)` : `NO COMMS for ${darkMin(w)} min. By protocol it ${expect(w)}`);
+  const expect = (w) => { const m = w.lostAt != null ? (sim.s.clock - w.lostAt) / 60 : 0; return m >= 2 * AURA_LOST_MIN ? `should be pinging every ${AURA_LOST_MIN} min as it heads for us` : m >= AURA_LOST_MIN ? 'should be surfacing to call us' : 'should be returning quietly to intercept our course'; };
+  const lostText = (w, l) => (l.via === 'lpi' ? `LPI link only (${l.nm.toFixed(1)} nm): orders, no manual control` : l.via === 'surface' ? `Surfaced: surface link (${l.nm.toFixed(1)} nm out)` : `NO TELEMETRY for ${darkMin(w)} min. By protocol it ${expect(w)}`);
   const linkText = (w) => { const l = sim.auraLink(w); return l.raw ? `Link up (${l.nm.toFixed(1)} of ${l.max} nm)` : lostText(w, l); };
-  const orderText = (w) => { const poi = w.target != null ? sim.s.pois.find((p) => p.id === w.target) : null; return w.dead ? 'ADRIFT: no power' : w.arrived ? 'Alongside, waiting to be taken aboard' : w.mode === 'task' ? `Investigating ${poi ? poi.name : 'a site'}` : w.mode === 'trail' ? `Investigating ${trailName(w)}` : SAY[w.mode] || w.mode; };
+  const orderText = (w) => { const poi = w.target != null ? sim.s.pois.find((p) => p.id === w.target) : null; return w.dead ? 'ADRIFT: no power' : w.arrived ? 'Alongside, waiting to be taken aboard' : w.mode === 'task' ? `Investigating ${poi ? poi.name : 'a site'}` : w.mode === 'trail' ? `Investigating ${trailName(w)}` : w.mode === 'reach' ? `Relay: reaching toward ${auraName(sim.s.auras.find((q) => q.n === w.reachFor) || { n: w.reachFor })} (stays in our link)` : SAY[w.mode] || w.mode; };
   const bayText = (n) => { const b = rackBat(n); return b >= 99.5 ? 'In the bay, fully charged' : `In the bay, charging ${Math.round(b)}%, full in ${hm(((100 - b) / 100) * AURA_CHARGE_H * 60)}`; };
 
   // ---- the right side: tiles, or one big tile ----
@@ -74,9 +74,9 @@ export function mountAuraPanel(body) {
     const m = auraMinutes(q), bat = Math.round(q.bat == null ? 100 : q.bat);
     const lk = sim.auraLink(q);   // three lines so four tiles fit the column: position; order; battery and link
     const dg = t.querySelector('.wk-dia'); dg.classList.toggle('lost', !!q.dark); dg.querySelector('b').textContent = q.dark ? '?' : CODES[n - 1] || 'W' + n;
-    if (q.dark) { const k = sim.auraSeen(q); set('wk-l1', `LAST KNOWN: ${lat(k.lat)}  ${lon(k.lon)} at ${hhmm(k.at)}`); set('wk-l2', `NO COMMS for ${darkMin(q)} min`, 'warn'); set('wk-l3', `By protocol it ${expect(q)}`, 'warn'); return; }
+    if (q.dark) { const k = sim.auraSeen(q); set('wk-l1', `LAST KNOWN: ${lat(k.lat)}  ${lon(k.lon)} at ${hhmm(k.at)}`); set('wk-l2', `NO TELEMETRY for ${darkMin(q)} min`, 'warn'); set('wk-l3', `By protocol it ${expect(q)}`, 'warn'); return; }
     set('wk-l1', `PSN: ${lat(q.lat)}  ${lon(q.lon)}`); set('wk-l2', orderText(q));
-    set('wk-l3', `BAT ${bat}% · ${hm(m.empty)} left · ${lk.raw ? `link ${lk.nm.toFixed(1)}/${lk.max} nm` : lk.via === 'lpi' ? 'LPI link' : lk.via === 'surface' ? 'surface link' : 'NO LINK'}`, bat <= AURA_LOW_PCT ? 'bad' : lk.raw ? '' : 'warn');
+    set('wk-l3', `BAT ${bat}% · ${hm(m.empty)} left · ${lk.raw ? `link ${lk.nm.toFixed(1)}/${lk.max} nm` : lk.via === 'lpi' ? 'LPI link' : lk.via === 'surface' ? 'surface link' : 'NO TELEMETRY'}`, bat <= AURA_LOW_PCT ? 'bad' : lk.raw ? '' : 'warn');
   };
   const big = () => {
     const n = sel, q = out(n), t = el('button', { class: 'wk-big', onclick: () => toggle(n) });
@@ -90,10 +90,10 @@ export function mountAuraPanel(body) {
     viewBox.classList.toggle('nolink', !!q.dark); t.querySelector('.wk-dia b').textContent = q.dark ? '?' : CODES[sel - 1] || 'W' + sel; t.querySelector('.wk-dia').classList.toggle('lost', !!q.dark);
     if (q.dark) {   // what we know: where it was, when, and what the protocol says
       const k = sim.auraSeen(q), kt = toward(sim.s, k), f = q.loss || {};
-      const rows = [['LAST KNOWN', `${lat(k.lat)}  ${lon(k.lon)}`], ['AT', hhmm(k.at) + (k.ping ? ' (ping)' : '')], ['FROM SHIP', `BRG ${String(Math.round(kt.brg) % 360).padStart(3, '0')}° · ${kt.nm.toFixed(1)} nm (then)`], ['ORDER', `Was: ${orderText({ ...q, mode: f.mode || q.mode, target: f.target })}`], ['LINK', `NO COMMS for ${darkMin(q)} min`], ['EXPECTED', `By protocol it ${expect(q)}`]];
+      const rows = [['LAST KNOWN', `${lat(k.lat)}  ${lon(k.lon)}`], ['AT', hhmm(k.at) + (k.ping ? ' (ping)' : '')], ['FROM SHIP', `BRG ${String(Math.round(kt.brg) % 360).padStart(3, '0')}° · ${kt.nm.toFixed(1)} nm (then)`], ['ORDER', `Was: ${orderText({ ...q, mode: f.mode || q.mode, target: f.target })}`], ['LINK', `NO TELEMETRY for ${darkMin(q)} min`], ['EXPECTED', `By protocol it ${expect(q)}`]];
       const WIDE = ['ORDER', 'LINK', 'EXPECTED'];
       t.querySelector('.wk-grid').replaceChildren(...rows.flatMap(([kk, v]) => [el('span', { class: 'k' + (WIDE.includes(kk) ? ' wide' : ''), text: kk }), el('span', { class: 'v' + (WIDE.includes(kk) ? ' wide' : '') + (kk === 'LINK' ? ' warn' : ''), text: v })]));
-      t.querySelector('.wk-note').textContent = `No link: we do not know where ${auraName(q)} is now. The '?' on the map is where it last reported. Comms will tell you when it checks in.`;
+      t.querySelector('.wk-note').textContent = `No telemetry: we do not know where ${auraName(q)} is now. The '?' on the map is where it last reported (or its last ping). Comms will tell you when it checks in.${sim.s.auras.some((r) => r.mode === 'reach' && r.reachFor === q.n) ? ` ${auraName(sim.s.auras.find((r) => r.mode === 'reach' && r.reachFor === q.n))} is reaching toward it as a relay.` : ''}`;
       return;
     }
     const rows = [['PSN LAT', lat(q.lat)], ['PSN LNG', lon(q.lon)], ['FROM SHIP', `BRG ${String(Math.round(tw.brg) % 360).padStart(3, '0')}° · ${tw.nm.toFixed(1)} nm`], ['ORDER', orderText(q)],

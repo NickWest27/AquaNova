@@ -100,8 +100,8 @@ const listener = (type, data) => {
   else if (type === 'aura-low') note(`${auraName(data)} ran low on charge and was recalled.`);
   else if (type === 'bay-slowing') note(`Marcus slowed the ship to ${data.kt} knots for the launch bay.`);
   else if (type === 'aura-relaunch') note(`${auraName(data)} was fully charged and went back out.`);
-  else if (type === 'aura-comms' && data.kind === 'lost') note(`Lost all comms with ${auraName(data.aura)}.`);   // what the ship knows, not the AURA's own steps (owner, 2026-11-30)
-  else if (type === 'aura-comms' && data.kind === 'relinked') note(`${auraName(data.aura)} re-established a link (${{ link: 'control link', lpi: 'LPI', surface: 'surface link' }[data.via] || 'link'}).`);
+  else if (type === 'aura-comms' && data.kind === 'lost') note(`Lost telemetry with ${auraName(data.aura)}.`);   // what the ship knows, not the AURA's own steps (owner, 2026-11-30)
+  else if (type === 'aura-comms' && data.kind === 'relinked') note(`${auraName(data.aura)} re-established telemetry (${{ link: 'control link', lpi: 'LPI', surface: 'surface link' }[data.via] || 'link'}).`);
   else if (type === 'aura-ping' && data.pingHeard) note(`Heard a ping from ${auraName(data)}.`);
   else if (type === 'aura-dead') { note(`${auraName(data)} lost power and is adrift.`); hold('craft'); if (a.stop) a.stop.name = auraName(data); }
   else if (type === 'shuttle-dead' || type === 'shuttle-o2-out') { note(`${SHUTTLE_NAME} is adrift.`); hold('craft'); if (a.stop) a.stop.name = SHUTTLE_NAME; }

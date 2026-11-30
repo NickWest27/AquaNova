@@ -328,7 +328,7 @@ export const AURA_LOST_MIN = 10, AURA_LPI_NM = 25, AURA_PING_NM = 40;
 /** Where the ship believes an AURA is: its real position while a link is up, else its last known one ({ known: false, at }). */
 sim.auraSeen = (w) => (!w.dark ? { lat: w.lat, lon: w.lon, known: true, at: sim.s.clock } : { ...(w.known || { lat: w.lat, lon: w.lon, at: sim.s.clock }), known: false });
 const shipHearsSurface = () => sim.s.depth <= PERISCOPE_M || (sim.relayUp ? sim.relayUp() : false);
-sim.auraLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.auras) if (r !== w && r.mode === 'relay' && !r.dead) nm = Math.min(nm, toward(r, at).nm); const raw = nm <= AURA_LINK_NM, lpi = !raw && toward(s, at).nm <= AURA_LPI_NM, surf = !raw && !lpi && !!w.surfaced && shipHearsSurface();
+sim.auraLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.auras) if (r !== w && (r.mode === 'relay' || r.mode === 'reach') && !r.dead && !r.dark) nm = Math.min(nm, toward(r, at).nm); const raw = nm <= AURA_LINK_NM, lpi = !raw && toward(s, at).nm <= AURA_LPI_NM, surf = !raw && !lpi && !!w.surfaced && shipHearsSurface();
   return { nm, max: AURA_LINK_NM, raw, lpi, ok: raw || lpi || surf, surfaced: !!w.surfaced, via: raw ? 'link' : lpi ? 'lpi' : surf ? 'surface' : null }; };
 /** A relay AURA following within link range lets the ship use its antennas as if it were at the surface (comms) and gives a GPS fix. */
 sim.relayUp = () => { const s = sim.s, t = s.shuttle; return s.depth <= 2000 && (s.auras.some((w) => w.mode === 'relay' && !w.dead && toward(s, w).nm <= AURA_LINK_NM) || !!(t && t.state === 'out' && t.mode === 'relay' && !t.dead && (t.depth || 0) < 3 && toward(s, t).nm <= AURA_LINK_NM)); };   // a relay AURA, or the Tern up at the surface as a relay
@@ -388,14 +388,30 @@ function nearestWater(lat, lon) {
   }
   return null;
 }
-/** Where the ship should be by now, as a lost AURA works it out: her position, course and speed when the link was lost, run forward
- *  (at most two hours: after that she has surely changed something). */
-function shipPredicted(w) {
+/** Where a lost AURA steers to meet the ship (owner, 2026-11-30: 'return to us on an intercept of our course'). It runs the ship's
+ *  position, course and speed at the moment the link was lost forward, and picks the first point on that track it can reach in time
+ *  (at most two hours ahead: after that she has surely changed something). A stopped ship: her position. */
+function shipIntercept(w) {
   const f = w.lostFrom; if (!f) return sim.s;
-  const nm = (f.kt * Math.min(7200, sim.s.clock - f.at)) / 3600, a = (f.heading * Math.PI) / 180;
-  const p = { lat: f.lat + (Math.cos(a) * nm) / NM_PER_DEG_LAT, lon: f.lon + (Math.sin(a) * nm) / (NM_PER_DEG_LAT * Math.cos((f.lat * Math.PI) / 180)) };
+  const at = (t) => { const nm = (f.kt * Math.min(7200, t - f.at)) / 3600, a = (f.heading * Math.PI) / 180;
+    return { lat: f.lat + (Math.cos(a) * nm) / NM_PER_DEG_LAT, lon: f.lon + (Math.sin(a) * nm) / (NM_PER_DEG_LAT * Math.cos((f.lat * Math.PI) / 180)) }; };
+  const now = sim.s.clock, kt = AURA_KT;   // quietly: base speed
+  let p = at(f.at + 7200);
+  for (let t = now; t <= f.at + 7200; t += 60) { const q = at(t); if (toward(w, q).nm <= (kt * (t - now)) / 3600) { p = q; break; } }
   return seafloor.ready && !auraPassable(p.lat, p.lon) ? (nearestWater(p.lat, p.lon) || { lat: f.lat, lon: f.lon }) : p;
 }
+/** A helper AURA reaching out as a relay toward a lost one (owner, 2026-11-30). It never goes past REACH_NM from the ship, so it keeps its
+ *  own link (it will not follow the lost one into trouble), and aims at where we last knew the lost one to be (or its ping). */
+export const REACH_NM = AURA_LINK_NM - 1.5;
+function reachPoint(w) {
+  const s = sim.s, lost = s.auras.find((q) => q.n === w.reachFor); if (!lost) return null;
+  const k = sim.auraSeen(lost), t = toward(s, k), d = Math.min(REACH_NM, t.nm), a = (t.brg * Math.PI) / 180;
+  return { lat: s.lat + (Math.cos(a) * d) / NM_PER_DEG_LAT, lon: s.lon + (Math.sin(a) * d) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)) };
+}
+sim.reachFor = (n, lostN) => {
+  const w = sim.s.auras.find((q) => q.n === n); if (!w || w.dark || w.dead || w.arrived) return false;
+  w.mode = 'reach'; w.reachFor = lostN; w.target = null; w.route = null; sim.touch(); return true;
+};
 function stepAuras(dt) {
   const s = sim.s; if (!s.auras.length) return;
   const esc = s.auras.filter((w) => w.mode === 'escort').sort((a, b) => (auraPerk(b).lead ? 1 : 0) - (auraPerk(a).lead ? 1 : 0));
@@ -465,12 +481,18 @@ function stepAuras(dt) {
     }
     if (w.mode === 'escort') { const i = esc.indexOf(w), sl = screenSlot(i, esc.length, s.auraForm, s.speed > 1), buzz = sl.buzz ? SCREEN_BUZZ_DEG * (s.auraForm === 'tight' ? 0.5 : 1) * Math.sin((s.clock / 300) * 2 * Math.PI + w.n * 1.7) : 0, a = ((s.heading + sl.rel + buzz) * Math.PI) / 180, rr = ring * sl.ring; goal = { lat: s.lat + (Math.cos(a) * rr) / NM_PER_DEG_LAT, lon: s.lon + (Math.sin(a) * rr) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)) }; }
     else if (w.mode === 'search') { const pts = patternPoints(w.pat || (w.pat = { lat: w.lat, lon: w.lon, k: 1, t: 0 })); goal = pts[w.pat.k - 1]; if (!goal) { w.mode = 'escort'; w.pat = null; w.route = null; sim.emit('aura-search-done', w); return true; } }
+    else if (w.mode === 'reach') {   // reaching for a lost AURA: done when it is back (or gone), or if the ship runs away from us
+      const lost = s.auras.find((q) => q.n === w.reachFor);
+      if (!lost || !lost.dark || lost.dead || toward(s, w).nm > REACH_NM + 1) { const why = !lost || lost.dead ? 'gone' : !lost.dark ? 'found' : 'leash'; w.mode = 'escort'; w.reachFor = null; w.route = null; sim.emit('aura-reach-done', { aura: w, lost, why }); return true; }
+      goal = reachPoint(w) || s;
+    }
     else if (w.mode === 'relay') goal = s;                          // follows the ship, just under the surface
     else if (w.mode === 'trail') { goal = trailPoint(w); if (!goal) { w.mode = 'escort'; w.trail = null; w.route = null; sim.emit('aura-trail-lost', w); return true; } }
     else if (w.mode === 'task') { goal = s.pois.find((p) => p.id === w.target); if (!goal) { w.mode = 'escort'; return true; } }
     else goal = s;
-    if (homing) goal = shipPredicted(w);
+    if (homing) goal = shipIntercept(w);
     w.super = !!s.cruise || toward(w, goal).nm > AURA_FAR_NM;      // far to go, or the ship is in super cruise: super cruise too
+    if (homing) w.super = false;   // lost: it comes back quietly, at base speed (super cruise is loud)
     w.kt = perk.kt || AURA_KT;
     if (w.super) step = (AURA_SUPER_KT * kf * dt * TIMESCALE) / 3600;
     else {
