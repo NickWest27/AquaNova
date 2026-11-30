@@ -105,7 +105,7 @@ export function restoreSim() {
 let frozen = false;   // set while the game restarts, so the exit save cannot write the old moment back
 export function checkpoint() {
   if (frozen) return;
-  try { snapshotSim(); saveManager.saveCheckpoint(); } catch (e) { console.error('Autosave failed', e); }
+  try { snapshotSim(); saveManager.saveCheckpoint(); saveManager.flush(); } catch (e) { console.error('Autosave failed', e); }   // flush: the bookshelf goes to IndexedDB at once (the app may be closing)
 }
 
 /** Add a logbook entry with a revertable snapshot. */
@@ -130,5 +130,5 @@ export function saveBeforeSleep() { checkpoint(); }
 export function restartGame() {
   frozen = true;
   try { saveManager.resetToStart(); } catch (e) { frozen = false; throw e; }
-  location.reload();
+  saveManager.flush().finally(() => location.reload());   // the reset must be written before the page reloads
 }

@@ -73,6 +73,14 @@ This manual is your ship's copy of the Aqua Nova's operating guide. Each chapter
 
 You are the new Captain of the **DSV Aqua Nova**, a deep-submergence research vessel run by **O.E.R.A.** (the Oceanic Exploration and Research Alliance). Admiral Catherine Okafor has brought you out of retirement to commission her: to take her through her trials and prove her ready.
 
+### Installing the game
+Play the Aqua Nova from your iPad's **Home Screen**, not from a Safari tab:
+1. Open the game's web address in **Safari**.
+2. Tap **Share** (the square with the arrow), then **Add to Home Screen**, then **Add**.
+3. Start the game from the new **Aqua Nova** icon from now on.
+
+It then opens full screen, works offline, and your saves are kept safe. Safari clears the saved data of websites left unvisited for a week, but not of games on the Home Screen.
+
 ### Your first hour
 1. **Sign in.** You arrive in the launch bay and sign in on a crew PED.
 2. **Go to your quarters.** Walk through the walkways. The way to your quarters glows.
@@ -621,7 +629,9 @@ Both kinds of sleep work the same way: **the XO has the con**, the crew run the 
 **The standing orders:** keep your course and speed; stop on arrival, short of the Area of Operations limit, before shallow water, or when a craft is lost; bring her up and hold if air, scrubbers or battery run low, or hold if the hull is weak; stand down at your limit. **If you arrive while asleep, the science team send Remora down at the site after an hour, if they can**, and an away team may take the Tern for supplies if a port is near.
 
 ### Saving
-- The game saves when you leave, and at every logbook entry.
+- The game saves when you leave, at every logbook entry, and **at every resupply** (docking at a pier, or the Tern bringing supplies aboard).
+- Saves stay on your iPad, in the browser's database storage, which has room for a very long campaign. Nothing is sent anywhere unless you set up the iPhone PED sync.
+- Play from the **Home Screen** icon (see *Installing the game* in chapter 1): Safari clears the saved data of websites left unvisited for a week, but not of games added to the Home Screen.
 - **Logbook:** you can go back to any entry, or **Restart from the beginning** from the first one.
 
 ---

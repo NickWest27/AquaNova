@@ -2,7 +2,7 @@
 import { sim } from './sim.js';
 import { toast } from './util.js';
 import { say } from './notify.js';
-import { liveNav } from './persist.js';
+import { liveNav, checkpoint } from './persist.js';
 import { sfx } from './audio.js';
 
 let busy = false;
@@ -30,7 +30,8 @@ export function toggleDock(onChange = () => {}) {
   if (!sim.canDock()) { say('helm', s.at && s.at.type === 'dock' ? 'Slow to 1.5 knots and come to the surface to dock, Captain.' : 'We need to be at a dock first, Captain.', 'error'); return; }
   const where = placeName();
   sequence([[100, null, 'DOCKING'], [200, 'dockBump', 'ALONGSIDE'], [1200, 'dockClamps', 'CLAMPS LATCHED'], [4000, 'shorePower', 'SHORE POWER CONNECTED']], () => {
-    s.docked = true; s.throttle = 0; s.speed = 0; liveNav(); const more = onChange();
+    s.docked = true; s.throttle = 0; s.speed = 0; liveNav(); checkpoint();   // resupply at the pier: an autosave, written to the database at once (owner, 2026-11-29)
+    const more = onChange();
     say('aria', `We are docked at ${where}, {captain}. Shore power is on and she is charging. I will start the resupply, and the away team is going ashore.${typeof more === 'string' ? ' ' + more : ''}`);
   });
 }

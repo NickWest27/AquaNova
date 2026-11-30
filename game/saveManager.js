@@ -1,4 +1,5 @@
 import { dlog } from '../utils/log.js';
+import { idbAvailable, idbGet, idbSet } from './store.js';
 // game/saveManager.js
 // Pure persistence service 
 // Manages logbook files and bookshelf
@@ -6,7 +7,11 @@ import { dlog } from '../utils/log.js';
 // Restores snapshots TO GameState
 // No direct state manipulation
 
-const BOOKSHELF_KEY = 'aquaNovaBookshelf';
+const BOOKSHELF_KEY = 'aquaNovaBookshelf';   // the old home of the bookshelf (localStorage); now only a fallback when IndexedDB is missing
+const CHECKPOINT_KEY = 'aquaNovaCheckpoint';  // the latest autosave of the active logbook, also kept in localStorage: written at once, so it survives the app closing mid-write
+// Storage (owner, 2026-11-29): the bookshelf (every logbook and its save points) lives in IndexedDB, which allows hundreds of MB instead of
+// localStorage's 5 MB. IndexedDB is asynchronous, so the bookshelf is kept in memory, written a moment after each change and at once when the
+// app goes to the background; the small latest checkpoint is mirrored in localStorage synchronously and wins on load if it is newer.
 const SCHEMA_VERSION = 1;
 const BOOTSTRAP_PATH = new URL('../data/logbooks/SeaTrials.json', import.meta.url);
 
@@ -20,8 +25,8 @@ class SaveManager {
     async init(gameStateInstance) {
         this.gameState = gameStateInstance;
         
-        // Load bookshelf from localStorage
-        this.loadBookshelf();
+        // Load the bookshelf (IndexedDB, or the old localStorage copy the first time)
+        await this.loadBookshelf();
         
         // If no logbooks exist, bootstrap from SeaTrials.json
         if (this.bookshelf.length === 0) {
@@ -62,34 +67,49 @@ class SaveManager {
     }
 
     // Bookshelf management
-    loadBookshelf() {
-        try {
-            const stored = localStorage.getItem(BOOKSHELF_KEY);
-            if (stored) {
-                const data = JSON.parse(stored);
-                this.bookshelf = data.logbooks || [];
-                this.activeLogbookId = data.activeId || null;
-            }
-        } catch (error) {
-            console.error('Failed to load bookshelf:', error);
-            this.bookshelf = [];
-            this.activeLogbookId = null;
+    async loadBookshelf() {
+        let data = null;
+        this.useIdb = idbAvailable();
+        if (this.useIdb) {
+            try { data = await idbGet('bookshelf'); } catch (e) { console.warn('IndexedDB unavailable, saving to localStorage', e); this.useIdb = false; }
         }
+        if (!data) {   // first run on IndexedDB: bring the bookshelf over from localStorage (or there is none yet)
+            try { const stored = localStorage.getItem(BOOKSHELF_KEY); if (stored) data = JSON.parse(stored); } catch (e) { console.error('Failed to load bookshelf:', e); }
+            if (data && this.useIdb) { try { await idbSet('bookshelf', data); localStorage.removeItem(BOOKSHELF_KEY); dlog('Bookshelf moved to IndexedDB'); } catch (e) { console.warn('Could not move the bookshelf to IndexedDB', e); this.useIdb = false; } }
+        }
+        this.bookshelf = (data && data.logbooks) || [];
+        this.activeLogbookId = (data && data.activeId) || null;
+        // the mirrored checkpoint wins if it belongs to this logbook as it is now and is newer than the one in the bookshelf
+        try {
+            const m = JSON.parse(localStorage.getItem(CHECKPOINT_KEY) || 'null'), lb = m && this.bookshelf.find((l) => l.id === m.id);
+            if (lb && m.checkpoint && (m.revision || 0) === (lb.revision || 0) && (!lb.checkpoint || Date.parse(m.checkpoint.timestamp) > Date.parse(lb.checkpoint.timestamp))) lb.checkpoint = m.checkpoint;
+        } catch (e) { /* no mirror, or an old one */ }
     }
 
     saveBookshelf() {
+        const data = { logbooks: this.bookshelf, activeId: this.activeLogbookId, lastSaved: new Date().toISOString() };
+        // the latest checkpoint at once, in localStorage (small: one snapshot)
         try {
-            const data = {
-                logbooks: this.bookshelf,
-                activeId: this.activeLogbookId,
-                lastSaved: new Date().toISOString()
-            };
-            localStorage.setItem(BOOKSHELF_KEY, JSON.stringify(data));
-        } catch (error) {
-            console.error('Failed to save bookshelf:', error);
-            return false;
+            const lb = this.getActiveLogbook();
+            if (lb && lb.checkpoint) localStorage.setItem(CHECKPOINT_KEY, JSON.stringify({ id: lb.id, revision: lb.revision || 0, checkpoint: lb.checkpoint }));
+            else localStorage.removeItem(CHECKPOINT_KEY);
+        } catch (e) { console.warn('Could not mirror the checkpoint', e); }
+        if (!this.useIdb) {   // no IndexedDB: the old way
+            try { localStorage.setItem(BOOKSHELF_KEY, JSON.stringify(data)); } catch (error) { console.error('Failed to save bookshelf:', error); return false; }
+            return true;
         }
+        this.pending = data;
+        clearTimeout(this.saveTimer); this.saveTimer = setTimeout(() => this.flush(), 400);   // many changes in a row: one write
         return true;
+    }
+
+    /** Write the bookshelf to IndexedDB now. Resolves when it is committed (call before a reload). */
+    async flush() {
+        clearTimeout(this.saveTimer);
+        if (!this.useIdb || !this.pending) return true;
+        const data = this.pending; this.pending = null;
+        try { await idbSet('bookshelf', JSON.parse(JSON.stringify(data))); return true; }   // a plain copy: the live objects keep changing while the write runs
+        catch (e) { console.error('Failed to save bookshelf:', e); this.pending = this.pending || data; return false; }
     }
 
     // Bootstrap from SeaTrials.json

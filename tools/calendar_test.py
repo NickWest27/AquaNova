@@ -26,8 +26,8 @@ def main():
         check("game date shows that year", str(yr) in r["text"], r["text"])
         check("entries in order, all on the game calendar", r["ts"] == sorted(r["ts"]) and all(t.startswith(str(yr)) for t in r["ts"]), str(r["ts"]))
         # an old logbook: no epoch, M.LOG-0001 in 2074, later entries on the real calendar
-        page.evaluate("""(()=>{const k='aquanova_bookshelf'; const key=Object.keys(localStorage).find(x=>/bookshelf/i.test(x)); const d=JSON.parse(localStorage[key]); const lb=d.logbooks.find(l=>l.id===d.activeId)||d.logbooks[0];
-          delete lb.epoch; lb.entries[0].logbook.timestamp='2074-08-16T14:30:00.000Z'; lb.entries.slice(1).forEach((e,i)=>e.logbook.timestamp=new Date(Date.now()+i*5000).toISOString()); localStorage[key]=JSON.stringify(d)})()""")
+        page.evaluate("""(async()=>{const SM=(await import('./js/persist.js')).saveManager; const lb=SM.getActiveLogbook();   // the bookshelf lives in IndexedDB now (2026-11-29): edit it in the game and save
+          delete lb.epoch; lb.entries[0].logbook.timestamp='2074-08-16T14:30:00.000Z'; lb.entries.slice(1).forEach((e,i)=>e.logbook.timestamp=new Date(Date.now()+i*5000).toISOString()); SM.saveBookshelf(); await SM.flush();})()""")
         page.reload(); boot(page, base)
         r = page.evaluate(Q)
         check("old logbook gets an epoch", bool(r["epoch"]) and r["epoch"].startswith(str(yr)), str(r["epoch"]))
