@@ -110,9 +110,10 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
     const ord = (a, b, f) => (Math.abs(a - b) > (f || 0.5) ? b : null);
     const line = (y, k, val, o) => [T(20, y, k, C.lbl, 30), T(170, y, val, C.val, 34, 'end'), o != null ? T(288, y, `>${o}`, C.ord, 26, 'end') : null].filter(Boolean);
     const oSpd = s.throttle * sim.maxKt();
-    readG.replaceChildren(...line(42, 'DEPTH', String(Math.round(s.depth)), ord(s.depth, s.targetDepth, 2) != null ? Math.round(s.targetDepth) : null),
-      ...line(80, 'HDG', pad3(s.heading), ord(0, Math.abs(dhd), 1) != null ? pad3(s.targetHeading) : null),
-      ...line(118, 'SPEED', s.speed.toFixed(1), ord(s.speed, oSpd, 0.3) != null ? oSpd.toFixed(1) : null));
+    // the standard order everywhere (owner, 2026-11-30): speed, depth, heading
+    readG.replaceChildren(...line(42, 'SPEED', s.speed.toFixed(1), ord(s.speed, oSpd, 0.3) != null ? oSpd.toFixed(1) : null),
+      ...line(80, 'DEPTH', String(Math.round(s.depth)), ord(s.depth, s.targetDepth, 2) != null ? Math.round(s.targetDepth) : null),
+      ...line(118, 'HDG', pad3(s.heading), ord(0, Math.abs(dhd), 1) != null ? pad3(s.targetHeading) : null));
     // ballast: four tanks, forward pair and aft pair. Trim moves water forward to dive, aft to climb; an emergency blow empties them all.
     const e = eng(), blow = !!e.blowing, trim = clamp(-pitchCmd / 20, -1, 1);
     const lvl = [55 + trim * 30, 55 + trim * 30, 55 - trim * 30, 55 - trim * 30].map((x) => (blow ? 4 : s.depth < 3 && !s.targetDepth ? 8 : clamp(x, 5, 95)));

@@ -46,7 +46,7 @@ export function createSnrView({ bbtn }) {
     // ---- the info box: short labels, six values in a grid, one line of sound. A tap on the box closes it (a second tap on the contact does too). ----
     const iName = el('b', { class: 'in-name' }), iType = el('div', { class: 'in-type' }), iNotes = el('div', { class: 'in-notes' });
     const iVals = {}, iRows = el('div', { class: 'in-rows' });
-    for (const [k, l] of [['brg', 'BRG'], ['rng', 'RNG'], ['dep', 'DEPTH'], ['spd', 'SPEED'], ['crs', 'CRS'], ['age', 'AGE']]) { iVals[k] = el('b'); iRows.append(el('div', { class: 'in-r' }, el('small', { text: l }), iVals[k])); }
+    for (const [k, l] of [['brg', 'BRG'], ['rng', 'RNG'], ['spd', 'SPEED'], ['dep', 'DEPTH'], ['crs', 'CRS'], ['age', 'AGE']]) { iVals[k] = el('b'); iRows.append(el('div', { class: 'in-r' }, el('small', { text: l }), iVals[k])); }
     info.append(iName, iType, iRows, iNotes); info.addEventListener('click', () => select(snr().sel));
 
     // ---- the list ----
@@ -222,7 +222,7 @@ export function createSnrView({ bbtn }) {
     set(rangeTxt, view.range + ' NM');
     modeB.textContent = MODES[m] || 'Off'; modeB.classList.toggle('on', row === 'mode'); modeB.classList.toggle('warn', m === 'active');
     for (const [b, k] of [[offB, 'off'], [pasB, 'passive'], [actB, 'active']]) b.classList.toggle('on', m === k);
-    beamB.disabled = !s.sonar; beamB.textContent = s.beam == null ? 'All' : `${pad3(s.beam)}°`; beamB.classList.toggle('on', focused);
+    beamB.disabled = !s.sonar; beamB.textContent = s.beam == null ? '360°' : `${pad3(s.beam)}°`; beamB.classList.toggle('on', focused);
     listenB.disabled = !s.sonar || s.sonarActive; listenB.classList.toggle('on', !!s.listen); listenB.textContent = s.listen ? 'Sweeping' : 'Off';
     mapB.classList.toggle('on', row === 'map' || !!st.sweep); mapB.textContent = st.sweep ? 'Sweeping' : s.mapping === false || !s.sonar ? 'Off' : 'On';
     mapOnB.textContent = s.mapping === false ? 'Mapping off' : 'Mapping on'; mapOnB.classList.toggle('on', s.mapping !== false && s.sonar); mapOnB.disabled = !s.sonar;

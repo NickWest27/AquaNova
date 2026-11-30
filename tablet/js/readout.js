@@ -12,8 +12,8 @@ export function readout(cls = '') {
   const arrow = el('span', { class: 'ro-arrow' }); arrow.innerHTML = '<svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true"><path d="M8 1 L13 7 H9.6 V15 H6.4 V7 H3 Z" fill="currentColor"/></svg>';
   const name = el('b', { class: 'ro-name' });
   const line = (k) => { const v = el('span'); return { row: el('div', { class: 'ro-row' }, el('i', { text: k }), v), v }; };
-  const brg = line('BRG'), rng = line('RNG'), dep = line('DEP'), spd = line('SPD');
-  const box = el('div', { class: 'ro ' + cls }, arrow, name, brg.row, rng.row, dep.row, spd.row);
+  const brg = line('BRG'), rng = line('RNG'), spd = line('SPD'), dep = line('DEP');   // the standard order: speed before depth (owner, 2026-11-30)
+  const box = el('div', { class: 'ro ' + cls }, arrow, name, brg.row, rng.row, spd.row, dep.row);
   return {
     box,
     set(t, label, none = 'NO CONTACT') {

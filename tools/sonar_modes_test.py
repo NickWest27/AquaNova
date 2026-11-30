@@ -79,8 +79,8 @@ with sync_playwright() as p:
     # the controls
     tap = lambda t: pg.locator(f'.bbtn:visible:text-is("{t}")').first.dispatch_event("click")
     tap("SNR"); pg.wait_for_timeout(300)
-    check("centre pad: Mode, Beam, Listen, Map, Source", all(pg.locator(f'.bbtn:visible:text-is("{t}")').count() for t in ["Passive", "All", "Off", "On", "Ship"]))
-    tap("All"); pg.wait_for_timeout(200)
+    check("centre pad: Mode, Beam, Listen, Map, Source", all(pg.locator(f'.bbtn:visible:text-is("{t}")').count() for t in ["Passive", "360°", "Off", "On", "Ship"]))
+    tap("360°"); pg.wait_for_timeout(200)
     check("Beam focuses (on the heading)", js("return sim.s.beam") == 0)
     box = pg.locator(".bd-snr:visible canvas").first.bounding_box()   # tap the scope due east of the centre (track up, heading 000)
     pg.mouse.click(box["x"] + box["width"] / 2 + box["height"] * 0.3, box["y"] + box["height"] / 2); pg.wait_for_timeout(300)

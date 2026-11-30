@@ -200,7 +200,7 @@ Shows the **nav chart** (or the page you put there with DSP), with the speed, de
 
 ### The HLM page
 The ship-control panel. Yellow numbers are what the ship is doing; orange is what you have ordered.
-- **Top left:** **DEPTH**, **HDG** (heading) and **SPEED**, with the ordered value in orange beside each while they differ.
+- **Top left:** **SPEED**, **DEPTH** and **HDG** (heading), with the ordered value in orange beside each while they differ.
 - **Ballast:** the four trim tanks: 1 and 2 forward, 3 and 4 aft. To dive, water moves forward; to climb, aft. An emergency blow empties them all (red, BLOWING).
 - **Centre: the artificial horizon.** Sky above, sea below, a **pitch ladder** every 2.5° (numbers every 5°; dashed below the horizon). It tilts as she turns and rises or falls as she climbs or dives. The yellow symbol in the middle is the ship.
 - **Around it: the compass card.** It turns with the ship; the heading is in the box at the top. The **orange caret** is the ordered heading. **Tap anywhere on the card** to order that heading: the helm turns to it.
@@ -258,6 +258,9 @@ Tap **Marcus**, **Nicole** or **Alex** to talk. Tap Marcus's left monitor for th
 ---
 
 ## 5. Helm and navigation
+
+
+**The order of the numbers.** Every screen gives the ship's numbers in the same order: **speed, depth (floor), heading**. Readouts for another craft or contact start with where it is from us (**bearing, range**), then its speed and depth.
 
 ### Overview
 At sea, distance is measured in **nautical miles** (nm). One nautical mile is one minute of latitude, 1,852 metres, and a **knot** is one nautical mile an hour. Position is given in **latitude and longitude**: degrees and minutes north or south of the equator, east or west of Greenwich.
@@ -344,7 +347,7 @@ A new game starts with the **sonar off** at the pier. Once you are under way Ale
 ### The mapping sonar
 A quiet, high-frequency mode that maps the sea floor. While the sonar is on and mapping is on, the ship charts **4 nm** round her as she goes (a dashed ring on the chart). Nobody hears it. Switch it off to save a little power, or to chart nothing.
 
-**Full map sweep:** the mapping sonar at full power, once round (about 40 seconds). It charts out to **8 nm** round the ship, wedge by wedge behind the turning beam, and **draws a lot of power**, and **it is loud**: like an active ping, poachers near you run and hostiles come to look. It needs the sonar on.
+**Full map sweep:** the mapping sonar at full power, once round (about 40 seconds). On the nav chart an **amber beam** turns round the ship and the contours behind it light up amber as they are charted. It charts out to **8 nm** round the ship, wedge by wedge behind the turning beam, and **draws a lot of power**, and **it is loud**: like an active ping, poachers near you run and hostiles come to look. It needs the sonar on.
 
 [Diagram: Passive all round, passive focused beam, active ping and directed ping.]
 
@@ -367,11 +370,11 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 - **Hail** her on VHF.
 
 ### Buttons on the sonar page
-**Centre pad:** each button shows the name of its setting in small letters above what it is set to now (MODE *Passive*, BEAM *All*, LISTEN *Off*, MAPPING *On*, SOURCE *Ship*).
+**Centre pad:** each button shows the name of its setting in small letters above what it is set to now (MODE *Passive*, BEAM *360°*, LISTEN *Off*, MAPPING *On*, SOURCE *Ship*).
 - **Mode** (Off, Passive or Active): opens **Off / Passive / Active / Back**. Active shows in amber: everyone can hear you.
-- **Beam:** *All* listens or pings all round. Tap it to focus a 40° beam (on the picked contact, or dead ahead); it then shows the bearing (*060°*). **Tap any bearing on the sonar scope to aim it there.** Tap the button again to go back to all round. The beam shows on the scope as a wedge.
+- **Beam:** *360°* listens or pings all round. Tap it to focus a 40° beam (on the picked contact, or dead ahead); it then shows the bearing (*060°*). **Tap any bearing on the sonar scope to aim it there.** Tap the button again to go back to all round. The beam shows on the scope as a wedge.
 - **Listen:** run a listen sweep (passive only). It shows *Sweeping* while the beam turns.
-- **Mapping** (On, Off or Sweeping): opens **Mapping on/off / Map sweep / Scan site / Survey site / Back**.
+- **Mapping** (On, Off or Sweeping): opens **Mapping on/off / Map sweep / Scan site / Survey site / Back**. With mapping on, a slow **pulse** rings out from the ship to 4 nm on the nav chart every few seconds, and the sea-floor contours brighten as it passes. A **listen sweep** shows as a turning **cyan** line. (The coast and the main depth lines are on the chart from the start: they come from the published charts, not your sonar. The fine contours are the ones the sonar draws.)
   - **Scan site** (at a site you have not scanned): file a scan.
   - **Survey site** (at a site): hold station within 0.5 nm at 2 kt or less for **30 minutes**. The sea floor is charted in detail for 3 nm round it and a survey finding is filed.
 - **Source** (Ship or the AURA's name): listen with the ship or an AURA.

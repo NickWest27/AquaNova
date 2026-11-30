@@ -97,7 +97,7 @@ export function mountAuraPanel(body) {
       return;
     }
     const rows = [['PSN LAT', lat(q.lat)], ['PSN LNG', lon(q.lon)], ['FROM SHIP', `BRG ${String(Math.round(tw.brg) % 360).padStart(3, '0')}° · ${tw.nm.toFixed(1)} nm`], ['ORDER', orderText(q)],
-      ['DEPTH', `${Math.round(c.depth)} m`], ['SPEED', `${c.kt.toFixed(1)} kt${q.super ? ' (super)' : q.kt > auraBaseKt(q) ? ' (boost)' : ''}`], ['HEADING', `${String(Math.round(c.heading)).padStart(3, '0')}°`], ['LINK', linkText(q)],
+      ['SPEED', `${c.kt.toFixed(1)} kt${q.super ? ' (super)' : q.kt > auraBaseKt(q) ? ' (boost)' : ''}`], ['DEPTH', `${Math.round(c.depth)} m`], ['HEADING', `${String(Math.round(c.heading)).padStart(3, '0')}°`], ['LINK', linkText(q)],
       ['BATTERY', `${bat}% · ${hm(m.empty)} left`], ['AUTO RECALL', `in about ${hm(m.recall)} (at ${AURA_LOW_PCT}%)`], ['CELL LIFE', `${auraBatteryHours()} h at base speed`]];
     const WIDE = ['ORDER', 'LINK', 'BATTERY', 'AUTO RECALL'];   // two pairs to a row; the long ones take a whole row (the page fits without scrolling)
     rows.sort((a, b) => WIDE.includes(a[0]) - WIDE.includes(b[0]));

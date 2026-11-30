@@ -65,8 +65,8 @@ export function createScene(stage, { onOpen }) {
   const mini = (node, key, html) => { if (cache.get(key) !== html) { cache.set(key, html); node.innerHTML = html; } };
   function updateStations() {
     const s = sim.s, act = activeLink();
-    mini(hmL, 'hmL', `<div><span>HDG</span><b>${String(Math.round(((s.heading % 360) + 360) % 360)).padStart(3, '0')}°</b></div><div><span>SPD</span><b>${s.speed.toFixed(1)}</b></div>`);
-    mini(hmR, 'hmR', `<div><span>DEP</span><b>${Math.round(s.depth)}</b></div><div><span>FLR</span><b>${s.floor != null ? Math.round(s.floor) : '—'}</b></div>`);
+    mini(hmL, 'hmL', `<div><span>SPD</span><b>${s.speed.toFixed(1)}</b></div><div><span>DEP</span><b>${Math.round(s.depth)}</b></div>`);   // speed, depth | floor, heading: the standard order
+    mini(hmR, 'hmR', `<div><span>FLR</span><b>${s.floor != null ? Math.round(s.floor) : '—'}</b></div><div><span>HDG</span><b>${String(Math.round(((s.heading % 360) + 360) % 360)).padStart(3, '0')}°</b></div>`);
     mini(stnL, 'stnL', `<h5>COMMS · LINKS</h5>${LINKS.map((L) => { const st = linkState(L); return `<div class="${st.up ? 'ok' : st.fading ? 'warn' : 'bad'}"><span>${L === act ? '▸' : ' '}${L.n} ${L.label}</span><b>${st.status}</b></div>`; }).join('')}`);
     const near = s.sonar ? s.pois.map((p) => ({ p, ...toward(s, p) })).sort((a, b) => a.nm - b.nm)[0] : null;
     const inRange = s.sonar ? s.pois.filter((p) => toward(s, p).nm <= 4).length : 0, sweeping = s.clock < (s.sweepUntil || 0);

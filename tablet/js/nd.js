@@ -1,5 +1,5 @@
 // Navigation display: one canvas, north-up, ship-centred. Redraws only when asked.
-import { sim, toward, AURA_CODES } from './sim.js';
+import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS } from './sim.js';
 import { frameThrottle } from './util.js';
 import { seafloor } from './seafloor.js';
 import { chartShips } from './traffic.js';
@@ -61,12 +61,14 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
   // charts, so only where we have charted). Deeper contours stay blue.
   const LAND = '#d4a000', SHALLOW = 'rgba(255,240,165,0.8)';
   const shade = (l) => (l === 0 ? LAND : l > -100 ? 'rgba(130,215,255,0.40)' : l > -500 ? 'rgba(90,170,255,0.45)' : 'rgba(110,130,255,0.55)');
-  function strokeLevels(levels, p, w, h, fine, ox = 0, oy = 0) {
+  function strokeLevels(levels, p, w, h, fine, ox = 0, oy = 0, over = null) {   // over: { c, w } draws every line in one bright colour (the mapping glow)
     for (const lv of levels) {
       if (fine && (lv.l === 0 || !(lv.l > -200 || (lv.l > -1000 ? lv.l % 20 === 0 : lv.l > -3500 ? lv.l % 50 === 0 : lv.l % 100 === 0)))) continue;   // 10 m on the shelf, then every 20 m to 1000 m, 50 m to 3500 m and 100 m below: finer than before so the deep canyon keeps its detail
       const shallow = fine && lv.l >= -20;
       ctx.strokeStyle = shallow ? SHALLOW : fine ? (lv.l % 100 === 0 ? 'rgba(130,200,255,0.55)' : 'rgba(110,190,230,0.26)') : shade(lv.l);
-      ctx.lineWidth = lv.l === 0 ? 3 : shallow ? 1.4 : fine ? 0.9 : 1.1; ctx.beginPath();
+      ctx.lineWidth = lv.l === 0 ? 3 : shallow ? 1.4 : fine ? 0.9 : 1.1;
+      if (over) { ctx.strokeStyle = over.c; ctx.lineWidth = over.w; }
+      ctx.beginPath();
       for (const ln of lv.lines) {
         const a = ln.a, n = a.length / 2;
         if (p.x(ln.x1) < -20 - ox || p.x(ln.x0) > w + 20 + ox || p.y(ln.y0) < -20 - oy || p.y(ln.y1) > h + 20 + oy) continue;   // outside the view
@@ -121,6 +123,20 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
       for (const q of src) { const cx = p.x(q.lon), cy = p.y(q.lat); clip.moveTo(cx + q.nm * scale, cy); clip.arc(cx, cy, q.nm * scale, 0, 6.2832); }
       ctx.clip(clip);
       for (const t of tiles) strokeLevels(t, p, w, h, true, ox, oy);
+      // the mapping sonar at work (owner, 2026-11-30): the contours light up as the sound passes over them, then dim back.
+      //   mapping on: a slow pulse rings out from the ship to the mapping range, every few seconds
+      //   full map sweep: the lit wedge follows the turning beam out to MAP_SWEEP_NM
+      const sx = p.x(sh.lon), sy = p.y(sh.lat), sw = sh.snr && sh.snr.sweep, now = performance.now() / 1000;
+      const glow = (path, c, wd) => { ctx.save(); ctx.clip(path, 'evenodd'); for (const t of tiles) strokeLevels(t, p, w, h, true, ox, oy, { c, w: wd }); ctx.restore(); };
+      const ring = (r0, r1) => { const g = new Path2D(); g.arc(sx, sy, Math.max(0, r1) * scale, 0, 6.2832); if (r0 > 0) { g.moveTo(sx + r0 * scale, sy); g.arc(sx, sy, r0 * scale, 0, 6.2832); } return g; };
+      const wedge = (b0, b1, r) => { const g = new Path2D(); g.moveTo(sx, sy); g.arc(sx, sy, r * scale, ((b0 - 90) * Math.PI) / 180, ((b1 - 90) * Math.PI) / 180); g.closePath(); return g; };
+      if (sw && (sw.src === 'ship' || sw.src == null)) {
+        const az = sw.az || 0;
+        glow(wedge(az - 40, az - 12, MAP_SWEEP_NM), 'rgba(255,200,90,0.45)', 1.2); glow(wedge(az - 12, az, MAP_SWEEP_NM), 'rgba(255,225,140,0.95)', 1.8);
+      } else if (sh.sonar && sh.mapping !== false) {
+        const PERIOD = 7, r = ((now % PERIOD) / PERIOD) * (fineNm(sh) + 1.2);   // a little past the range, so the tail clears it
+        glow(ring(r - 1.1, r - 0.3), 'rgba(150,235,255,0.4)', 1.1); glow(ring(r - 0.3, Math.min(r, fineNm(sh))), 'rgba(190,248,255,0.95)', 1.7);
+      }
       ctx.restore();
     }
     ctx.strokeStyle = 'rgba(100,255,218,0.25)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.beginPath();
@@ -160,6 +176,13 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     for (let i = 1; i <= nR; i++) { const x = rx + step * i * 0.7071 + 4, y = ry - step * i * 0.7071 - 4; if (x < w - 40 && y > 14) ctx.fillText(+(stepNm * i).toFixed(2) + ' nm', x, y); }   // labels on the north-east diagonal, clear of the cross
     ctx.textAlign = 'center'; ctx.fillStyle = '#64ffda'; ctx.font = '800 18px system-ui';
     if (up !== 'north') { const hh = (upDeg() * Math.PI) / 180; ctx.fillText('N', rx - (R + 12) * Math.sin(hh), ry - (R + 12) * Math.cos(hh) + 6); } else ctx.fillText('N', rx, Math.max(14, ry - R - 6));
+    }
+    { // the turning beams (owner, 2026-11-30): a passive listen sweep in cyan, a full map sweep in amber
+      const sw = s.snr && s.snr.sweep, sc = R / nd.range, beamLine = (brg, nm, col) => { const a = ((brg - upDeg()) * Math.PI) / 180, L = nm * sc;
+        const g = ctx.createLinearGradient(shipPt.x, shipPt.y, shipPt.x + Math.sin(a) * L, shipPt.y - Math.cos(a) * L); g.addColorStop(0, col + '0.9)'); g.addColorStop(1, col + '0.15)');
+        ctx.save(); ctx.strokeStyle = g; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(shipPt.x, shipPt.y); ctx.lineTo(shipPt.x + Math.sin(a) * L, shipPt.y - Math.cos(a) * L); ctx.stroke(); ctx.restore(); };
+      if (sw && (sw.src === 'ship' || sw.src == null) && !craft && !focus) beamLine(sw.az || 0, MAP_SWEEP_NM, 'rgba(255,200,90,');
+      if (s.listen && s.sonar && !craft && !focus) beamLine(((s.clock - s.listen.t0) * LISTEN_DPS) % 360, Math.max(nd.range * 1.2, 8), 'rgba(120,240,255,');
     }
     { const rip = sim.rippleNm(s); if (rip != null && rip < nd.range * 1.6) {   // active sonar: the ping's ripple spreading out from the ship
       const rr = (rip / nd.range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (nd.range * 1.6)); ctx.strokeStyle = '#9ff3ff'; ctx.lineWidth = 2.5; ctx.beginPath(); if (s.beam == null) ctx.arc(shipPt.x, shipPt.y, rr, 0, 6.2832); else { const off = (upDeg() * Math.PI) / 180; ctx.arc(shipPt.x, shipPt.y, rr, ((s.beam - 20) * Math.PI) / 180 - Math.PI / 2 - off, ((s.beam + 20) * Math.PI) / 180 - Math.PI / 2 - off); } ctx.stroke(); ctx.restore(); } }   // a directed ping: an arc down its beam

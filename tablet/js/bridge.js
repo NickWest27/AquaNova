@@ -204,7 +204,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
         const s = sim.s, now = Date.now();
         if (last && now - last.t > 50) { const dt = (now - last.t) / 1000; as = as * 0.8 + 0.2 * ((s.speed - last.speed) / dt); vs = vs * 0.8 + 0.2 * ((s.depth - last.depth) / dt); last = { t: now, speed: s.speed, depth: s.depth }; }
         else if (!last) last = { t: now, speed: s.speed, depth: s.depth };
-        if (rt) { set(rt, `HDG ${pad(s.heading)} > ${pad(s.targetHeading)}\nSPD ${s.speed.toFixed(1)} > ${(s.throttle * sim.maxKt()).toFixed(1)}\nDEP ${Math.round(s.depth)} > ${Math.round(s.targetDepth)}`); return; }
+        if (rt) { set(rt, `SPD ${s.speed.toFixed(1)} > ${(s.throttle * sim.maxKt()).toFixed(1)}\nDEP ${Math.round(s.depth)} > ${Math.round(s.targetDepth)}\nHDG ${pad(s.heading)} > ${pad(s.targetHeading)}`); return; }
         dial.update(s.heading, s.targetHeading);
         spd.update({ cur: s.speed, set: s.throttle * sim.maxKt(), rate: as, span: s.cruise ? 80 : 20, step: s.cruise ? 5 : 1, major: s.cruise ? 20 : 5, fmt: (v) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)), unit: 'KT', eps: 0.2 });
         dep.update({ cur: s.depth, set: s.targetDepth, rate: vs, ground: s.floor, span: 120, step: 10, major: 20, unit: 'M', eps: 2 });
