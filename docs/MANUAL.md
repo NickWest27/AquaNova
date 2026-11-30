@@ -14,13 +14,13 @@ Last updated: 2026-11-29. Pictures and diagrams marked *to come* are placeholder
 4. [The bridge](#4-the-bridge)
 5. [Helm and navigation](#5-helm-and-navigation)
 6. [Sonar and the sensors](#6-sonar-and-the-sensors)
-7. [WSKRs](#7-wskrs)
+7. [AURAs](#7-wskrs)
 8. [Communications](#8-communications)
 9. [The launch bay, Remora and the Tern](#9-the-launch-bay-remora-and-the-tern)
 10. [The science lab](#10-the-science-lab)
 11. [Engineering](#11-engineering)
 12. [Air and life support](#12-air-and-life-support)
-13. [Missions, OERA and the factions](#13-missions-oera-and-the-factions)
+13. [Missions, UOA and the factions](#13-missions-oera-and-the-factions)
 14. [Time, sleep and saving](#14-time-sleep-and-saving)
 15. [The PED](#15-the-ped)
 16. [Sound](#16-sound)
@@ -36,11 +36,11 @@ Last updated: 2026-11-29. Pictures and diagrams marked *to come* are placeholder
 ### The year is 2076
 Half the planet is ocean nobody has seen. The deep floor holds things the surface wants: metals for the colonies' reactors, fresh-water vents, life that may rewrite medicine, wrecks that some would rather stay lost. Mining consortia already scrape the shelves. Poachers net what is left in the shallows. Under the waves, the rules are still being written.
 
-### O.E.R.A.
-The **Oceanic Exploration and Research Alliance** is the answer several nations gave: one agency, one charter, to explore, rescue and protect. It answers to a board and to the governments that fund it, and they do not always want the same thing. Its Director of Operations, **Admiral Catherine Okafor**, argued for years for a ship that could go where no one else can, and come back.
+### U.O.A.
+The **United Oceans Alliance** is the answer several nations gave: one agency, one charter, to explore, rescue and protect. It answers to a board and to the governments that fund it, and they do not always want the same thing. Its Director of Operations, **Admiral Catherine Okafor**, argued for years for a ship that could go where no one else can, and come back.
 
 ### The Aqua Nova
-That ship is the **DSV Aqua Nova**, built at Woods Hole and the most advanced submarine ever launched. A supercavitating hull skin, twin quantum fusion cores, hydro-jets, a hull rated for the deepest trench on Earth, and a family of craft to go where even she cannot: four WSKR scout drones, the science ROV Remora and the shuttle Tern. Her mission statement is Okafor's own:
+That ship is the **DSV Aqua Nova**, built at Woods Hole and the most advanced submarine ever launched. A supercavitating hull skin, twin quantum fusion cores, hydro-jets, a hull rated for the deepest trench on Earth, and a family of craft to go where even she cannot: four AURA scout drones, the science ROV Remora and the shuttle Tern. Her mission statement is Okafor's own:
 
 > *"Seek out new life where no light has ever reached. Explore, rescue and protect. Become the guardian of the ocean, for beneath the waves lies our future."*
 
@@ -71,7 +71,7 @@ Commission her. Take the Aqua Nova out of Woods Hole, through her sea trials and
 ### Overview
 This manual is your ship's copy of the Aqua Nova's operating guide. Each chapter starts with an **overview**: what the system is for and the ideas behind it. Then come the details: the screens, the buttons and the numbers. You do not need to read it all before you sail. Your crew will point you to the right chapter when you ask them, *"Where can I read up on this?"*
 
-You are the new Captain of the **DSV Aqua Nova**, a deep-submergence research vessel run by **O.E.R.A.** (the Oceanic Exploration and Research Alliance). Admiral Catherine Okafor has brought you out of retirement to commission her: to take her through her trials and prove her ready.
+You are the new Captain of the **DSV Aqua Nova**, a deep-submergence research vessel run by **U.O.A.** (the United Oceans Alliance). Admiral Catherine Okafor has brought you out of retirement to commission her: to take her through her trials and prove her ready.
 
 ### Installing the game
 Play the Aqua Nova from your iPad's **Home Screen**, not from a Safari tab:
@@ -116,10 +116,10 @@ Power comes from twin **quantum fusion** cores that never need refuelling. The *
 | Drive | Two **hydro-jets** (port and starboard), plus the fusion drive for super cruise |
 | Speed | **14 kt** submerged on the jets; **7 kt** on the surface; **100 kt** in super cruise |
 | Depth | Crush depth **11,000 m**; the charts go to 6,000 m |
-| Craft | Four **WSKRs**, the science ROV **Remora**, the shuttle **Tern** |
+| Craft | Four **AURAs**, the science ROV **Remora**, the shuttle **Tern** |
 
 ### Decks and rooms
-- **Quarters wall screen:** cycles the chart (sea floor and your ship only), the view ahead, the sonar, the WSKRs and the ship's state. Tap it for the next page.
+- **Quarters wall screen:** cycles the chart (sea floor and your ship only), the view ahead, the sonar, the AURAs and the ship's state. Tap it for the next page.
 - **Walkway A1:** the straight corridor. **Bridge** at the end, **Science** (near left), **Medical** (far left), **Quarters** (near right).
 - **Walkway AN-1:** the hub. **Launch Bay** (the left end door), **Engineering** (near right).
 - Tap the floor at the bottom of a walkway to walk to the other walkway.
@@ -143,7 +143,7 @@ Orders work like ordering at a restaurant. You give your list, change your mind 
 | **ARIA** | Executive Officer, the ship's AI | Everywhere (the communicator) |
 | **Marcus Chen** | Helm | The bridge, centre seat |
 | **Nicole Brooks** | Communications | The bridge, left console |
-| **Alex Torres** | Sensors (sonar, WSKRs) | The bridge, right console |
+| **Alex Torres** | Sensors (sonar, AURAs) | The bridge, right console |
 | **Dr. Samira Patel** | Science and the sick bay | The science lab |
 | **Chief Ryan Doyle** | Chief Engineer | Engineering |
 | **Lt. Andre Washington** | Security; runs the launch bay and the Tern | The launch bay |
@@ -160,9 +160,9 @@ Tap the **pin** to open it. Pick a crew member to talk. Each has:
 
 **Orders go when you close the communicator.** Think of a restaurant menu: you give your orders, change your mind if you like, and the kitchen gets them when you finish. The crew member says "Aye" at once; when the communicator closes, you watch the orders being carried out.
 - If you give more than one order of a type (three speed orders, for example), the last one counts. Orders of other types go too: speed, depth and heading all start together. Turns (Come left, Come right) add up.
-- The menu shows what you have ordered: after *Hug the floor* it offers *Stop hugging the floor*, after *Launch the WSKRs* it offers *Bring the WSKRs home*. Picking the opposite cancels the order ("Belay that").
+- The menu shows what you have ordered: after *Hug the floor* it offers *Stop hugging the floor*, after *Launch the AURAs* it offers *Bring the AURAs home*. Picking the opposite cancels the order ("Belay that").
 - Questions (status reports, the Tern report) are answered at once.
-- If an order cannot be done when it goes (no WSKR has the charge, the doors are shut), the crew member comes back and tells you why. If it works, you just see it happen.
+- If an order cannot be done when it goes (no AURA has the charge, the doors are shut), the crew member comes back and tells you why. If it works, you just see it happen.
 
 You can reach a crew member only after you have met them in their room. Until then, ARIA passes on what they say ("Engineering reports: …").
 
@@ -178,7 +178,7 @@ You can reach a crew member only after you have met them in their room. Until th
 - **ARIA:** hints (after a minute or so), locked doors, mission congratulations, the general alarm.
 - **Marcus:** the helm, docking, terrain warnings, the Tern's mission updates.
 - **Nicole:** mail, reports, the surface link lost and back, the Tern by radio.
-- **Alex:** contacts (hostiles too), WSKRs, the sonar.
+- **Alex:** contacts (hostiles too), AURAs, the sonar.
 - **Dr. Patel:** Remora launches and recoveries, samples, analysis.
 - **Chief Doyle works in Engineering and Lt. Washington in the launch bay.** You will find them somewhere in their room, busy with something different each time you come in; tap one to talk. Anyone you can see in the room you can talk to in person, even before you have your communicator.
 - **Marcus, Alex, Nicole and ARIA sit on the bridge.** While you are on the bridge they speak to you in person: no communicator chirp (the box reads *on the bridge*).
@@ -205,7 +205,7 @@ Speed tape on the left, heading dial in the middle, depth tape on the right. The
 The book on the desk, right of the console, is this **Captain's Manual**. Tap it to open it: a title page, the contents (tap a chapter to turn to it), then the chapters on numbered pages. Turn a page with **Next page** and **Previous page**, by tapping the right or left page, or with a swipe. **Contents** goes back to the start.
 
 ### The overhead panel
-The status line: your place (or the next waypoint), position, date and time. Short **ship notices** show here one at a time, each held long enough to read (5 to 12 seconds); the next waits its turn: docking steps, **NEW CONTACT** and **CONTACT FADED** (with the bearing on a second line), a WSKR away or recovered.
+The status line: your place (or the next waypoint), position, date and time. Short **ship notices** show here one at a time, each held long enough to read (5 to 12 seconds); the next waits its turn: docking steps, **NEW CONTACT** and **CONTACT FADED** (with the bearing on a second line), an AURA away or recovered.
 
 **Warnings stay up.** A damage or error notice goes to the front, flashes red with a warning tone every few seconds, and stays until you cancel it with the **alarm key**.
 
@@ -286,7 +286,7 @@ At a dock, under 1.5 kt and at 5 m or shallower: **Dock** (Helm station, or tell
 
 ### Charts
 - **Colours:** bold dark yellow is **land**; light yellow is **shallow water** (20 m or less); blue lines are depth contours.
-- **Fog of war:** the chart starts rough. Wherever the ship (or a WSKR) has been with her sonar on, the sea floor stays charted in detail. With the sonar on (passive or active) the ship maps **4 nm** round her, shown by a dashed ring; with the sonar **off** she charts nothing new and the ring is gone. WSKRs map round themselves.
+- **Fog of war:** the chart starts rough. Wherever the ship (or an AURA) has been with her sonar on, the sea floor stays charted in detail. With the sonar on (passive or active) the ship maps **4 nm** round her, shown by a dashed ring; with the sonar **off** she charts nothing new and the ring is gone. AURAs map round themselves.
 - **Area of Operations:** outside the charted area is hatched red. Missions may add a box (a trials or patrol area).
 - **Zoom:** 0.5 to 256 nm.
 
@@ -297,7 +297,7 @@ At a dock, under 1.5 kt and at 5 m or shallower: **Dock** (Helm station, or tell
 ### Overview
 Light dies within a few hundred metres of the surface. Sound does not. It travels through sea water at about **1,500 metres a second**, four times faster than in air, and can carry for tens or even hundreds of miles. A submarine sees with her ears.
 
-**Passive sonar** listens. Every ship makes noise: propellers, engines, pumps, the hull moving through water. Passive sonar hears that noise and tells you **which way** it is coming from (a *bearing*), but not how far away. You learn the range by taking a second bearing from somewhere else and seeing where the lines cross (a WSKR helps), or by watching how the bearing changes as you manoeuvre: **Target Motion Analysis**. Passive sonar gives nothing away: you hear them, they do not hear you.
+**Passive sonar** listens. Every ship makes noise: propellers, engines, pumps, the hull moving through water. Passive sonar hears that noise and tells you **which way** it is coming from (a *bearing*), but not how far away. You learn the range by taking a second bearing from somewhere else and seeing where the lines cross (an AURA helps), or by watching how the bearing changes as you manoeuvre: **Target Motion Analysis**. Passive sonar gives nothing away: you hear them, they do not hear you.
 
 **Active sonar** shouts. The ship sends out a pulse of sound (a *ping*) and listens for the echo. The time the echo takes gives the **range**, the direction gives the bearing, and you hear much further. But everyone in the water hears the ping too. They learn that you are there and where you are.
 
@@ -306,7 +306,7 @@ How far you hear depends on how loud the other ship is, how quiet you are, and t
 The same family of sensors also **maps the sea floor**: fans of high-frequency sound that measure the depth below and around the ship as she goes.
 
 [Diagram: Passive sonar hears a bearing; active sonar times an echo.]
-[Diagram: Two bearings from the ship and a WSKR cross to fix a contact's position.]
+[Diagram: Two bearings from the ship and an AURA cross to fix a contact's position.]
 [Picture: The SNR page, with its buttons and the contact list.]
 
 A new game starts with the **sonar off** at the pier. Once you are under way Alex reminds you and explains the modes; tell him, or tap **Sonar** on the SNR page.
@@ -330,7 +330,7 @@ A quiet, high-frequency mode that maps the sea floor. While the sonar is on and 
 [Diagram: Passive all round, passive focused beam, active ping and directed ping.]
 
 ### How hearing works
-- Hearing is a **chance**, not a wall. Each ship has a range where you hear it half the time: about **12 nm** for the ship's passive sonar (6 nm for a WSKR), larger for big or fast ships, smaller for small or slow ones, and less when you are fast (super cruise).
+- Hearing is a **chance**, not a wall. Each ship has a range where you hear it half the time: about **12 nm** for the ship's passive sonar (6 nm for an AURA), larger for big or fast ships, smaller for small or slow ones, and less when you are fast (super cruise).
 - A ship at the edge fades in and out.
 - **A name belongs to a track.** Lose a ship for two minutes and her name is lost too; picked up again, she is a "probable match" until identified again.
 
@@ -338,12 +338,12 @@ A quiet, high-frequency mode that maps the sea floor. While the sonar is on and 
 Each contact shows a bearing line. **Unknown contacts** are yellow. Once identified the colour shows the side: **blue** friendly, **green** neutral, **orange** unfriendly, **red** hostile.
 
 ### Getting a fix
-One bearing gives a direction. **Two bearings from different places** (the ship and a WSKR, at 20° or more apart) give a position, drawn with an error ring.
+One bearing gives a direction. **Two bearings from different places** (the ship and an AURA, at 20° or more apart) give a position, drawn with an error ring.
 
 ### Identifying a ship
 - **AIS:** commercial and friendly ships say who they are (VHF mast up).
 - Any ship **within 4 nm** is identified.
-- A **WSKR within 2 nm** identifies her.
+- A **AURA within 2 nm** identifies her.
 - **Scan** (with a contact picked): within 6 nm, or 12 nm if her signature is on file. About 10 seconds.
 - **Hail** her on VHF.
 
@@ -355,9 +355,9 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 - **Map:** opens **Mapping on/off / Map sweep / Scan site / Survey site / Back**.
   - **Scan site** (at a site you have not scanned): file a scan.
   - **Survey site** (at a site): hold station within 0.5 nm at 2 kt or less for **30 minutes**. The sea floor is charted in detail for 3 nm round it and a survey finding is filed.
-- **Source:** listen with the ship or a WSKR.
+- **Source:** listen with the ship or an AURA.
 
-**Right pad** (a contact picked): **Scan** identifies; **Probe** sends a WSKR to look; **Clear** deselects.
+**Right pad** (a contact picked): **Scan** identifies; **Probe** sends an AURA to look; **Clear** deselects.
 
 **Or tell Alex:** Go passive, Go active, Sonar off, Focus the sonar on … (the picked contact, dead ahead, or a compass point), Listen all round, Run a listen sweep, Mapping sonar on or off, Give me a full map sweep.
 
@@ -381,12 +381,12 @@ A contact you only hear has a bearing but no range. **TMA** works the range out 
 
 ---
 
-## 7. WSKRs
+## 7. AURAs
 
 ### Overview
-The Aqua Nova's own noise and speed limit what she can hear. A **WSKR** (pronounced "whisker") is a small autonomous scout that carries its own sensors away from that noise. It extends your hearing and your charts, gives you a second bearing on a contact so you can fix its position, and can surface to relay your messages when you are deep. WSKRs stay in touch over an acoustic link of about 10 nm.
+The Aqua Nova's own noise and speed limit what she can hear. An **AURA** (Autonomous Underwater Roaming Acoustics) is a small autonomous scout that carries its own sensors away from that noise. It extends your hearing and your charts, gives you a second bearing on a contact so you can fix its position, and can surface to relay your messages when you are deep. AURAs stay in touch over an acoustic link of about 10 nm.
 
-[Picture: The WSKR page: the cards, the orders and the formation.]
+[Picture: The AURA page: the cards, the orders and the formation.]
 
 Four small autonomous sensor craft: **Scout** (charts a little further), **Lantern** (holds the lead), **Drifter** (swings wide), **Sprat** (faster). Each has its own launch tube.
 
@@ -395,29 +395,29 @@ Four small autonomous sensor craft: **Scout** (charts a little further), **Lante
 | Speed | 16 kt (Sprat 19); 120 kt super speed when far from where they must go |
 | Battery | 6 h to start (12 h, then 24 h with research). Recalled by itself at 15%. At 0% it is adrift until picked up |
 | Charge | In its tube: full in 2 hours. Needs 20% to launch |
-| Link | **10 nm** from the ship or a relay WSKR |
+| Link | **10 nm** from the ship or a relay AURA |
 
 ### Launching and recovering
-Each WSKR launches from its own tube in **one minute**, below **8 kt** ("Scout away, good telemetry!"; each WSKR goes by its name: Scout, Lantern, Drifter and Sprat unless you rename them). A recovered WSKR goes to Chief Doyle for a look over. A recalled WSKR comes home, waits alongside, and is taken aboard when the ship is slow enough.
+Each AURA launches from its own tube in **one minute**, below **8 kt** ("Scout away, good telemetry!"; each AURA goes by its name: Scout, Lantern, Drifter and Sprat unless you rename them). A recovered AURA goes to Chief Doyle for a look over. A recalled AURA comes home, waits alongside, and is taken aboard when the ship is slow enough.
 
-### Orders (WSKR page, or tell Alex)
-**Deploy, Recall all, Hold formation, Search pattern, Pattern… (planner), Set up a relay**, formation **Loose/Tight**, depth **Auto/Shallow/Deep**. For one WSKR: Hold formation, Manual control, Search pattern, Relay, Investigate (the selected contact), Recall.
+### Orders (AURA page, or tell Alex)
+**Deploy, Recall all, Hold formation, Search pattern, Pattern… (planner), Set up a relay**, formation **Loose/Tight**, depth **Auto/Shallow/Deep**. For one AURA: Hold formation, Manual control, Search pattern, Relay, Investigate (the selected contact), Recall.
 
 ### The screen
-WSKRs ride round the ship as a listening screen. With auto-intercept on, a free WSKR closes on an unidentified ship within 6 nm to identify her, then comes back.
+AURAs ride round the ship as a listening screen. With auto-intercept on, a free AURA closes on an unidentified ship within 6 nm to identify her, then comes back.
 
 ### Out of link range
-A WSKR keeps its order. After 10 minutes without contact it surfaces and calls in over the surface link; it dives again when back in range.
+An AURA keeps its order. After 10 minutes without contact it surfaces and calls in over the surface link; it dives again when back in range.
 
 ### Relay
-A relay WSKR rides at the surface near the ship and **gives the ship its surface link and a GPS fix**, at any depth, **as long as it is within 10 nm**.
+A relay AURA rides at the surface near the ship and **gives the ship its surface link and a GPS fix**, at any depth, **as long as it is within 10 nm**.
 
 ---
 
 ## 8. Communications
 
 ### Overview
-Radio does not go through sea water. A few metres down, ordinary radio, satellite and laser links are cut off. Only **very low frequency** (VLF) signals reach a submerged ship, slowly and one way. So to talk to the surface world, something must reach the surface: a **mast** at periscope depth, the floating **comm buoy** on its cable, or a **relay** (a WSKR or the Tern at the surface, close by).
+Radio does not go through sea water. A few metres down, ordinary radio, satellite and laser links are cut off. Only **very low frequency** (VLF) signals reach a submerged ship, slowly and one way. So to talk to the surface world, something must reach the surface: a **mast** at periscope depth, the floating **comm buoy** on its cable, or a **relay** (an AURA or the Tern at the surface, close by).
 
 Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** link (low probability of intercept) whispers a signal spread below the ocean's own background noise, so nobody hears it as a ping. It reaches the undersea colonies and mines, never the surface.
 
@@ -440,7 +440,7 @@ Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** lin
 Raise them on **Comms → Controls**. The **mast** comes in above 8 kt, the **comm buoy** above 6 kt (it floats up to 40 m above the ship), the **VLF wire** above 6 kt. Over those speeds Nicole refuses to send one out and tells you why; the antenna row says *too fast to raise*. Depth is measured at the keel. Each antenna only reaches so far: the mast stands 12 m above the keel, so at **periscope depth (10 m)** it clears the surface, and HF and VHF work down to about 17 m; the buoy floats up to 40 m above the ship, so satellite works from about 55 m.
 
 ### Staying in touch when deep
-- **Float the comm buoy**, **put a WSKR up as a relay**, or **put the Tern up as a relay** (both within 10 nm).
+- **Float the comm buoy**, **put an AURA up as a relay**, or **put the Tern up as a relay** (both within 10 nm).
 - **Nicole tells you** when the ship loses her last surface link: her message opens, with what to do. If the link comes back before you read it, she drops it. When the link is back she gives a short notice. (Each waits 10 seconds, so a flickering link does not chatter.)
 
 ### LPI: the quiet undersea link
@@ -452,7 +452,7 @@ A spread-spectrum signal **below the ocean's own noise**. It works at any depth,
 Or ask Nicole: **Orders → Radio → Hail the nearest contact.** She calls the nearest station that can hear you on any band (LPI included), and if nobody can, says who is nearest and why not.
 
 ### Mail and reports
-- **Mail** (Comms → Mail): orders, offers and replies from OERA. Nicole tells you when a message comes in; if you read it first, she has nothing to add.
+- **Mail** (Comms → Mail): orders, offers and replies from UOA. Nicole tells you when a message comes in; if you read it first, she has nothing to add.
 - **Transmit report** (or tell Nicole): uploads on the best link. A progress bar shows on the Comms console. If the link drops it holds; after 40 seconds without a link the report fails and you can send it again. Uploads take about 7 s (laser), 18 s (satellite), 45 s (HF).
 
 ---
@@ -467,7 +467,7 @@ Everything that leaves the ship leaves through the **launch bay**: a chamber tha
 [Picture: The launch bay console and the bay doors.]
 
 ### The main bay
-Shared by **Remora** and the **Tern**, one craft at a time. (WSKRs have their own tubes.)
+Shared by **Remora** and the **Tern**, one craft at a time. (AURAs have their own tubes.)
 - A launch or recovery takes **one minute**. The bay floods (launch) or is pumped out (recovery); the hatches are quick, the water takes most of the time.
 - **Speed:** keep under **8 kt** with the outer doors open. Above 8 kt the hull takes damage; above 10 kt the **doors** are damaged for good (slower launches; at 100% they will not open). Marcus holds you at 8 kt and says so; you can override.
 - Not while docked.
@@ -503,7 +503,7 @@ A shuttle for crew, supplies, away teams and rescues.
 ## 10. The science lab
 
 ### Overview
-Science is why the Aqua Nova exists. Samples from Remora, scans of sites and survey data come to Dr. Patel's lab. Analysis turns them into findings; findings feed **research**, and research turns what you learn into new equipment: longer WSKR batteries, a longer tether, better sensors. The more you explore, the more the ship can do.
+Science is why the Aqua Nova exists. Samples from Remora, scans of sites and survey data come to Dr. Patel's lab. Analysis turns them into findings; findings feed **research**, and research turns what you learn into new equipment: longer AURA batteries, a longer tether, better sensors. The more you explore, the more the ship can do.
 
 [Picture: The lab: the samples, the analysis benches and the research tree.]
 
@@ -524,9 +524,9 @@ Spend points on **Research** (lab, research computer):
 | Topic | Cost | Effect |
 |---|---|---|
 | Longer tether | 2 | Remora works 1.5 nm out |
-| WSKR formations and orders | 4 | More WSKR orders |
-| WSKR long-life cells | 3 | WSKR battery 12 h |
-| WSKR deep-cycle cells | 5 | WSKR battery 24 h (needs long-life) |
+| AURA formations and orders | 4 | More AURA orders |
+| AURA long-life cells | 3 | AURA battery 12 h |
+| AURA deep-cycle cells | 5 | AURA battery 24 h (needs long-life) |
 | Tern long-life cells | 3 | Tern battery 3 h |
 | Tern deep-cycle cells | 5 | Tern battery 6 h (needs long-life) |
 | Tern air scrubbers | 3 | Tern air 9 h |
@@ -582,29 +582,29 @@ Sealed under water, the crew breathe the same air over and over. **Oxygen** is m
 
 ---
 
-## 13. Missions, OERA and the factions
+## 13. Missions, UOA and the factions
 
 ### Overview
-You answer to Admiral Okafor and O.E.R.A. They send orders and offers by mail: surveys, searches, rescues, patrols. Accepting a mission is a promise; completing it earns standing with O.E.R.A. and with the people it helps. Other groups share the sea: harbour authorities, colonies, miners, navies, poachers and pirates. Some are friends, some are wary, some are hostile, and some decisions will cost you one friend to keep another.
+You answer to Admiral Okafor and U.O.A. They send orders and offers by mail: surveys, searches, rescues, patrols. Accepting a mission is a promise; completing it earns standing with U.O.A. and with the people it helps. Other groups share the sea: harbour authorities, colonies, miners, navies, poachers and pirates. Some are friends, some are wary, some are hostile, and some decisions will cost you one friend to keep another.
 
 ### Commissioning (the opening missions)
 1. **First Contact:** find the pin, call ARIA.
 2. **Know Your Ship:** the logbook, the PED, the walkways, the bridge.
 3. **Sea Trials:** sail to the Trials AO (about 100 nm south) under 15 kt and above 300 m. Then test depth (300 m), full speed, super cruise, and report. The depth test is only a 300 m tick (she can go much deeper). After the full-speed run, Marcus tells ARIA how the helm is handling and Chief Doyle tells her how the engine and jets are handling. ARIA puts it to you: **push her** one knot more (15, 16, 17 kt ...) or **back it off**. She asks again after each safe step, and each step is riskier (the reports get worse). Each speed reached without damage becomes her new **top speed** (Flank). If a push damages the propulsion, Chief Doyle reports it, the last safe speed stays her top speed, and the pushing ends. **Back it off** keeps the speed you have. Marcus starts the push when you close the communicator, and tells you when he has made it (out of super cruise first: this is the jets alone).
-4. **Charting a Course:** on the way home: plot to Vineyard Ledge, launch a WSKR, run a sweep, scan the ledge.
+4. **Charting a Course:** on the way home: plot to Vineyard Ledge, launch an AURA, run a sweep, scan the ledge.
 5. **First Survey:** Remora samples, analysis, report.
 
 Each step **commissions** a system. ARIA congratulates you when a mission is complete.
 
-### OERA's missions
-After the first survey OERA sends **offers** by mail: unknown contacts, site surveys, seabed surveys, distress calls (Tern rescues), and patrols.
+### UOA's missions
+After the first survey UOA sends **offers** by mail: unknown contacts, site surveys, seabed surveys, distress calls (Tern rescues), and patrols.
 - **Accept or Decline.** Declining an optional offer costs nothing; a compulsory one costs standing. **Quit** costs a little.
 - **Positions are given, not plotted for you:** lat/long, or bearing and distance from a known place. Plot them yourself.
 - **There are no failed missions, only different outcomes.** A peaceful outcome is preferred.
 - **Request new orders** on Comms (Orders) when you have none.
 
 ### The factions
-- **Friendly:** O.E.R.A., the Civil Harbour Authority, the Meridian Free Colony.
+- **Friendly:** U.O.A., the Civil Harbour Authority, the Meridian Free Colony.
 - **Neutral:** freight, fishing, yachts, Sable Offshore Energy, the Deepcut and Abyssal Metals mining consortia.
 - **Wary:** Concord Naval Command, Ridgeline Extraction.
 - **Hostile:** the Grey Net Fleet (poachers), the Black Tide Syndicate (pirates).
@@ -684,7 +684,7 @@ The **sound board** (PED → Settings → Sound) plays every sound and lets you 
 | Hug the floor | 10 m off the bottom; 30 m of water |
 | Bay safe speed / door damage | 8 / 10 kt |
 | Launch or recovery | 1 minute |
-| WSKR link and relay range | 10 nm |
+| AURA link and relay range | 10 nm |
 | Passive sonar half-chance range | about 12 nm |
 | Active sonar | ping every 20 s; ripple 1.5 nm/s; 2x hearing |
 | Active ping reaction | poachers run inside 24 nm; hostiles close inside 36 nm |
@@ -704,10 +704,10 @@ The **sound board** (PED → Settings → Sound) plays every sound and lets you 
 - **Fix:** a contact's position from two crossing bearings.
 - **LPI:** low probability of intercept: the quiet acoustic link.
 - **NOE:** "nap of the earth": hug the floor.
-- **O.E.R.A.:** the Oceanic Exploration and Research Alliance.
+- **U.O.A.:** the United Oceans Alliance.
 - **PED:** personal electronic device: your tablet.
 - **SOFAR / deep sound channel:** a layer of the ocean (here 600 to 1200 m) where sound travels very far.
-- **WSKR:** the ship's small autonomous sensor craft.
+- **AURA:** the ship's small autonomous sensor craft.
 
 ---
 

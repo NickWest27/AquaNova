@@ -64,7 +64,7 @@ const CREW = {
       c.bat < 30 ? `The battery is at ${c.bat} percent. I would like to see it recharged.` : null,
       c.hull < 95 ? `Hull integrity is ${c.hull} percent. Engineering is aware.` : null,
       c.o2 < 85 ? `Oxygen is down to ${c.o2} percent. Nothing alarming, but I am watching it.` : null,
-      c.wskrs ? `${c.wskrs === 1 ? 'One WSKR is' : c.wskrs + ' WSKRs are'} out and reporting.` : null,
+      c.wskrs ? `${c.wskrs === 1 ? 'One AURA is' : c.wskrs + ' AURAs are'} out and reporting.` : null,
       c.rov ? 'Remora is out. Dr. Patel is pleased about it.' : null,
       c.mail ? `You have ${c.mail === 1 ? 'a message' : c.mail + ' messages'} waiting at Comms.` : null,
     ],
@@ -104,7 +104,7 @@ const CREW = {
     greet: G('Sensors, {captain}.', 'Torres here, {captain}.', 'Captain.', { t: 'Quiet on the scope, {captain}.', p: 'night' }, 'Listening, {captain}.'),
     status: (c) => [
       c.floor != null ? `The floor is ${c.floor} metres below the surface here.` : null,
-      c.wskrs ? `${c.wskrs === 1 ? 'One WSKR is' : c.wskrs + ' WSKRs are'} out and charting. Probably fine.` : 'Nothing on the scope. Probably.',
+      c.wskrs ? `${c.wskrs === 1 ? 'One AURA is' : c.wskrs + ' AURAs are'} out and charting. Probably fine.` : 'Nothing on the scope. Probably.',
       c.bound && c.moving ? 'I am watching the water ahead on the course you set.' : null,
       c.docked ? 'Nothing out there but the harbour traffic.' : null,
       c.rov ? 'I have Remora on the tether. It is steady.' : null,
@@ -144,7 +144,7 @@ const CREW = {
     status: (c) => [
       c.mail ? `You have ${c.mail === 1 ? 'a message' : c.mail + ' messages'} waiting.` : 'No new traffic.',
       linkLine(c, 'LASER', 'laser'), linkLine(c, 'SAT-COM', 'satellite'), linkLine(c, 'HF', 'HF'),
-      c.relay ? 'A WSKR is relaying from just under the surface, so we have the links of a surface ship.' : null,
+      c.relay ? 'An AURA is relaying from just under the surface, so we have the links of a surface ship.' : null,
       c.docked ? 'We have a clean link to the shore.' : null,
       !c.mastOpen && !c.docked ? 'The mast is too deep for VHF and HF. I am hearing nothing on the radio until we come up.' : null,
       ...c.heard.map((id) => CHATTER[id]),
@@ -230,7 +230,7 @@ const REPORT = {
     s.hug ? 'We are following the sea floor.' : null, s.avoiding ? 'I am holding off the floor ahead of us, above your ordered depth.' : null, c.cruise ? 'Super cruise is engaged.' : null],
   sensors: (c, s) => [`Sensors report, Captain. ${!s.sonar ? 'The sonar is off. We are deaf past a mile.' : s.sonarActive ? 'We are pinging active.' : 'We are listening passively.'}${s.snr && s.snr.sweep ? ' A mapping sweep is running.' : ''}`,
     c.floor != null ? `The floor is ${c.floor} metres below the surface here.` : null,
-    `${c.wskrs ? (c.wskrs === 1 ? 'One WSKR is' : c.wskrs + ' WSKRs are') + ' out: ' + (s.wskrs || []).map((w) => wskrName(w)).join(', ') + '.' : 'No WSKRs are out.'}`,
+    `${c.wskrs ? (c.wskrs === 1 ? 'One AURA is' : c.wskrs + ' AURAs are') + ' out: ' + (s.wskrs || []).map((w) => wskrName(w)).join(', ') + '.' : 'No AURAs are out.'}`,
     c.rov ? 'Remora is on the tether.' : null, contactsLine()],
   engineering: (c, s) => [`Engineering report, Captain. Battery is at ${c.bat} percent and power draw is ${Math.round(s.power || 0)} kilowatts.`,
     c.docked ? 'We are on shore power.' : `The plant is steady at ${c.kt} knots.`, `Hull integrity is ${c.hull} percent.`, `Oxygen is ${c.o2} percent.`,
@@ -239,14 +239,14 @@ const REPORT = {
     c.rov ? 'Remora is out.' : 'Remora is aboard.', c.hull < 95 ? 'The hull took a knock; nobody is hurt.' : null],
   security: (c) => [`Security report, Captain. All secure.`, c.docked ? 'The gangway is secure and logged.' : 'The boat is sealed for sea.', 'No incidents on the watch.'],
   communications: (c) => [`Communications report, Captain. ${c.mail ? `${c.mail === 1 ? 'One message is' : c.mail + ' messages are'} waiting.` : 'No new traffic.'}`,
-    linkLine(c, 'LASER', 'laser'), linkLine(c, 'SAT-COM', 'satellite'), linkLine(c, 'HF', 'HF'), c.relay ? 'A WSKR relay is up.' : null,
+    linkLine(c, 'LASER', 'laser'), linkLine(c, 'SAT-COM', 'satellite'), linkLine(c, 'HF', 'HF'), c.relay ? 'An AURA relay is up.' : null,
     !c.mastOpen && !c.docked ? 'The mast is too deep for VHF and HF.' : null],
 };
 /** The full ship report from the executive officer. */
 const fullReport = (c, s) => [`Status report, ${'{captain}'}. ${c.docked ? `We are docked${c.place ? ' at ' + c.place : ''} on shore power.` : `We are ${c.place ? 'at ' + c.place + ', ' : ''}heading ${String(c.hdg).padStart(3, '0')} at ${c.kt} knots, ${c.depth} metres down${c.under != null ? ` with ${c.under} under the keel` : ''}.`}`,
   courseLine(s, c), `Battery ${c.bat} percent, oxygen ${c.o2} percent, hull ${c.hull} percent. Power draw is ${Math.round(s.power || 0)} kilowatts.`,
   [c.cruise ? 'Super cruise is on.' : null, s.hug ? 'Helm is following the floor.' : null, s.avoiding ? 'Helm is holding us off the floor ahead.' : null].filter(Boolean).join(' ') || null,
-  `Sonar is ${!s.sonar ? 'off' : s.sonarActive ? 'active' : 'passive'}. ${c.wskrs ? (c.wskrs === 1 ? 'One WSKR is' : c.wskrs + ' WSKRs are') + ' out.' : 'No WSKRs are out.'}${c.rov ? ' Remora is out.' : ''}`,
+  `Sonar is ${!s.sonar ? 'off' : s.sonarActive ? 'active' : 'passive'}. ${c.wskrs ? (c.wskrs === 1 ? 'One AURA is' : c.wskrs + ' AURAs are') + ' out.' : 'No AURAs are out.'}${c.rov ? ' Remora is out.' : ''}`,
   ['LASER', 'SAT-COM', 'HF'].map((k) => c.links[k] && `${k} ${c.links[k].up ? 'up, ' + c.links[k].dB + ' dB' : c.links[k].fading ? 'fading' : 'no carrier'}`).filter(Boolean).join(', ').replace(/^/, 'Links: ') + '.',
   c.mail ? `${c.mail === 1 ? 'One message is' : c.mail + ' messages are'} waiting at Comms.` : 'No mail waiting.',
   c.objective ? `Current objective: ${c.objective}` : null, 'Crew are healthy and all stations report ready.'].filter(Boolean).join(' ');

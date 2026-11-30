@@ -35,7 +35,7 @@ import { makeJournalEntry } from '../../utils/ledgerSync.js';
 const STATIONS = {
   nav: { title: 'Navigation', icon: 'nav' }, helm: { title: 'Helm', icon: 'helm' }, sys: { title: 'Systems', icon: 'sys' },
   sensors: { title: 'Sensors', icon: 'sensors' }, comms: { title: 'Comms', icon: 'comms' }, log: { title: 'Logbook', icon: 'log' }, ped: { title: 'PED', icon: 'more' },
-  lab: { title: 'Science Lab', icon: 'sensors' }, eng: { title: 'Engineering computer', icon: 'sys' }, wskr: { title: 'WSKRs', icon: 'sensors' }, remora: { title: 'Remora (Science ROV)', icon: 'helm' }, bay: { title: 'Launch Bay control', icon: 'helm' },
+  lab: { title: 'Science Lab', icon: 'sensors' }, eng: { title: 'Engineering computer', icon: 'sys' }, wskr: { title: 'AURAs', icon: 'sensors' }, remora: { title: 'Remora (Science ROV)', icon: 'helm' }, bay: { title: 'Launch Bay control', icon: 'helm' },
   crew: { title: 'Communicator', icon: 'comms', hidden: true }, // opened from the pin, not the dock
   manual: { title: "Captain's Manual", icon: 'log', hidden: true },   // the book on the bridge desk
 };
@@ -47,12 +47,12 @@ const STATION_INTRO = {
   sys: ['engineering', 'Systems is the ship at a glance, Captain: power, air, the hull and every system. For repairs and valves, come down to the engineering computer.'],
   helm: ['helm', 'The Helm, Captain. Left lever is speed, right lever is depth, the dial is the heading. The buttons do the quick jobs: surface, periscope depth, docking, super cruise and hugging the floor.'],
   nav: ['helm', 'Navigation is the big chart, Captain. Tap a place to pick it, plot a course, and I steer it round the land.'],
-  sensors: ['sensors', 'Sensors, Captain: the sonar picture and the WSKRs. Contacts show on the scope; tap one to see what we know about it.'],
-  wskr: ['sensors', 'The WSKR page, Captain. Launch a drone, send it somewhere, and it listens and looks for us. Each card shows its range and charge.'],
+  sensors: ['sensors', 'Sensors, Captain: the sonar picture and the AURAs. Contacts show on the scope; tap one to see what we know about it.'],
+  wskr: ['sensors', 'The AURA page, Captain. Launch a drone, send it somewhere, and it listens and looks for us. Each card shows its range and charge.'],
   comms: ['comms', 'Comms, Captain. Links shows which channels reach the surface, Controls raises the antennas and sends reports, Contacts is the radio, and Mail is our inbox.'],
   lab: ['science', 'The lab, Captain. Samples come in from Remora, I analyse them on the benches, and research turns what we learn into new equipment.'],
   remora: ['science', "Remora's controls, Captain: launch her, drive her on the tether, pick a tool and bring the samples home."],
-  bay: ['security', 'The bay console, Captain: the doors and every craft, the WSKR tubes, Remora and the Tern. Charging, and the speed limit while the doors are open, are here too.'],
+  bay: ['security', 'The bay console, Captain: the doors and every craft, the AURA tubes, Remora and the Tern. Charging, and the speed limit while the doors are open, are here too.'],
 };
 const WHERE = { bridge: 'Bridge', quarters: 'Quarters', walkway: 'Walkway', walkway2: 'Walkway AN-1', science: 'Science Lab', medbay: 'Medbay', launchbay: 'Launch Bay', engineering: 'Engineering' };   // the back button returns to the room you came from
 const SYSTEM_TEXT = {
@@ -360,15 +360,15 @@ document.addEventListener('mission-notify', (e) => {
     say('aria', next ? `Objective complete. Next: ${next.description.replace(/[.\s]+$/, '')}.` : 'Objective complete.', 'mission', { hold: false }); return;
   }
   if (e.detail.subtitle !== 'Mission Complete!') return;   // no "New Mission Started" from ARIA
-  // ARIA congratulates the Captain once the mission is done. Most missions end with the report to OERA, so she waits a few seconds to come in
-  // after Nicole's "Report is out". This only speaks: the report's transfer and OERA's reply mail keep their own timing (transfer.js).
+  // ARIA congratulates the Captain once the mission is done. Most missions end with the report to UOA, so she waits a few seconds to come in
+  // after Nicole's "Report is out". This only speaks: the report's transfer and UOA's reply mail keep their own timing (transfer.js).
   const name = e.detail.title;
   setTimeout(() => {   // decided after the wait: the report-sent event can reach the mission manager before it reaches the line below
     const reported = Date.now() - lastReportAt < 15000;   // did this mission end with the report going out?
     const lines = reported ? [
-      `Well done, {captain}. ${name} is complete, and OERA has your report.`,
+      `Well done, {captain}. ${name} is complete, and UOA has your report.`,
       `That is ${name} finished and reported, {captain}. A good piece of work. The crew did well, and so did you.`,
-      `${name} is complete and the report is with OERA, {captain}. Nicely done.`,
+      `${name} is complete and the report is with UOA, {captain}. Nicely done.`,
     ] : [
       `Well done, {captain}. ${name} is complete.`,
       `That is ${name} finished, {captain}. A good piece of work. The crew did well, and so did you.`,
@@ -408,7 +408,7 @@ function syncLessonFlags() {
   if (inAO(s.wpt) || (inAO(s) && objStatus('seaTrials_plot'))) flag('plotted_ao');
   if (inAO(s) && objStatus('seaTrials_arrive') === 'active') flag('arrived_ao');
   if (['active', 'waiting'].includes(objStatus('seaTrials_arrive')) && !limitsWarned && (s.depth > 305 || s.speed > 15.5)) { limitsWarned = true; say('aria', `${s.depth > 305 ? 'We are below 300 metres' : 'We are over 15 knots'}, Captain. Our orders are 15 knots and 300 metres until we reach the trials area.`, 'error'); }
-  const ledgePoi = s.pois.find(ledge); if (ledgePoi && scanned(ledgePoi)) { flag('scanned'); flag('scanned_ledge'); }   // a scan filed by the ship or by a WSKR
+  const ledgePoi = s.pois.find(ledge); if (ledgePoi && scanned(ledgePoi)) { flag('scanned'); flag('scanned_ledge'); }   // a scan filed by the ship or by an AURA
   missions.checkTriggers();
 }
 async function boot() {
@@ -471,7 +471,7 @@ async function boot() {
       else if (type === 'sonar-contact' && sim.s.clock - (sfxAt.contact ?? -1e9) > 4) { sfxAt.contact = sim.s.clock; play('sonarContact', 0.7); contactNote(data && data.desig ? (data.regained ? `${data.desig} REGAINED` : `NEW CONTACT ${data.desig}`) : 'NEW CONTACT', data); }   // at most one blip (and note) every 4 game seconds
       else if (type === 'tma-solution' && viewProbe.bridge && viewProbe.bridge()) document.dispatchEvent(new CustomEvent('notice', { detail: { text: `${data.desig || 'CONTACT'} SOLUTION`, sub: `RANGE ABOUT ${Math.round(data.nm)} NM` } }));   // TMA has a range (owner, 2026-11-29)
       else if (type === 'sonar-lost' && sim.s.clock - (sfxAt.lost ?? -1e9) > 4) { sfxAt.lost = sim.s.clock; play('sonarLost', 0.6); contactNote(data && data.desig ? `${data.desig} FADED` : 'CONTACT FADED', data); }
-      else if (type === 'bay-launched') play(data && data.craft === 'wskr' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // a WSKR leaves its tube; the Tern or Remora clears the bay
+      else if (type === 'bay-launched') play(data && data.craft === 'wskr' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // an AURA leaves its tube; the Tern or Remora clears the bay
     });
     // diving and surfacing, and the hull at depth
     let wasDeep = null, nextCreak = 0;
@@ -518,7 +518,7 @@ async function boot() {
       if (type === 'tick') {
         const s = sim.s;
         document.body.classList.toggle('general-alarm', !!(s.eng && s.eng.general)); scene.update(); updateChips(); current && current.api.update(); ped && ped.api.update(); updateHum(s.speed);
-        if (++tickN % 5 === 0) { liveNav(); if (sim.s.wpt) flag('plotted'); syncLessonFlags(); if (awardSurveyBonus()) say('science', 'OERA has granted a research budget for the survey, Captain: 3 research points. Check the Research tab.', 'mission'); for (const q of tickLab()) say('science', `Analysis of sample #${q.id} (${SAMPLE_KINDS[q.kind].label.toLowerCase()}) is done: ${q.result} Finding filed.`, 'mission'); }            // about once a second
+        if (++tickN % 5 === 0) { liveNav(); if (sim.s.wpt) flag('plotted'); syncLessonFlags(); if (awardSurveyBonus()) say('science', 'UOA has granted a research budget for the survey, Captain: 3 research points. Check the Research tab.', 'mission'); for (const q of tickLab()) say('science', `Analysis of sample #${q.id} (${SAMPLE_KINDS[q.kind].label.toLowerCase()}) is done: ${q.result} Finding filed.`, 'mission'); }            // about once a second
         const t = `${s.lat.toFixed(3)}°N ${Math.abs(s.lon).toFixed(3)}°W`;
         if (st.pos.textContent !== t) st.pos.textContent = t;
         const ck = clockText() + (s.docked ? ' · DOCKED' : ''); if (st.clock.textContent !== ck) st.clock.textContent = ck;
@@ -596,7 +596,7 @@ async function boot() {
       else if (type === 'wskr-relaunch') say('sensors', `${wskrName(data)} is fully charged and going back out, Captain.`);
       else if (type === 'wskr-trail-lost') say('sensors', `${wskrName(data)} has lost the contact, Captain, and is back in formation.`);
       else if (type === 'wskr-relaunch-wait') say('sensors', `${wskrName(data)} is charged and ready to go back out, Captain. Slow below ${BAY_SAFE_KT} knots and the bay will launch it.`);
-      else if (type === 'wskr-launchall-stop') say('sensors', data.why === 'charge' ? 'The rest of the WSKRs are still charging, Captain. I have stopped the launch.' : 'I have stopped the WSKR launch, Captain. The bay cannot send the next one.');
+      else if (type === 'wskr-launchall-stop') say('sensors', data.why === 'charge' ? 'The rest of the AURAs are still charging, Captain. I have stopped the launch.' : 'I have stopped the AURA launch, Captain. The bay cannot send the next one.');
       else if (type === 'undocked' && !gameState.getProperty('progress.sonarIntro')) setTimeout(() => {   // the sonar was off at the pier: Alex explains the modes once we are under way (owner, 2026-11-29)
         if (sim.s.sonar || sim.s.docked) return;
         gameState.updateProperty('progress.sonarIntro', true);

@@ -1,7 +1,7 @@
 {
   "id": "firstSurvey",
   "name": "First Survey",
-  "description": "Collect and analyse your first samples for OERA.",
+  "description": "Collect and analyse your first samples for UOA.",
   "category": "main",
   "priority": "high",
   "autoStart": false,
@@ -60,7 +60,7 @@
     },
     {
       "id": "report",
-      "description": "Send your findings to OERA from the Comms station",
+      "description": "Send your findings to UOA from the Comms station",
       "required": true,
       "after": "analyse",
       "triggers": [
@@ -80,9 +80,9 @@
       "type": "send_message",
       "message": {
         "id": "oera-survey-done",
-        "from": "OERA Operations",
+        "from": "UOA Operations",
         "subject": "Survey results: well done",
-        "text": "{captain},\n\nYour first survey data has reached the Directorate. The reef water readings and the ledge core are both useful, and Dr. Patel's analysis was thorough.\n\nWe have released a small research budget to the Aqua Nova science department. Dr. Patel will know how to spend it. Further survey requests for the shelf and the canyon will follow.\n\nO.E.R.A. Operations Directorate"
+        "text": "{captain},\n\nYour first survey data has reached the Directorate. The reef water readings and the ledge core are both useful, and Dr. Patel's analysis was thorough.\n\nWe have released a small research budget to the Aqua Nova science department. Dr. Patel will know how to spend it. Further survey requests for the shelf and the canyon will follow.\n\nU.O.A. Operations Directorate"
       }
     },
     {
@@ -92,11 +92,11 @@
     {
       "type": "crew_say",
       "role": "sensors",
-      "text": "{captain}, one more thing. The WSKRs are commissioned. They are small remote sensors that scout ahead of the ship. Deploy them from Sensors."
+      "text": "{captain}, one more thing. The AURAs are commissioned. They are small remote sensors that scout ahead of the ship. Deploy them from Sensors."
     }
   ],
-  "logBriefing": "OERA wants baseline samples from the shelf off Woods Hole. The plan: launch Remora and take a water sample at Mystic Reef with the sample collector and bring Remora home and have her unloaded so it reaches the lab, take the ship about 16 nautical miles south to Vineyard Ledge and drill a rock core, have Dr. Patel analyse both samples, then send the findings to OERA from Comms.",
-  "logOutcome": "Remora brought up the reef water and the ledge core, and Dr. Patel analysed both. The findings went to OERA from {location}, with {findings} on file. They have released three research points to the science department. Deeper survey work will follow.",
+  "logBriefing": "UOA wants baseline samples from the shelf off Woods Hole. The plan: launch Remora and take a water sample at Mystic Reef with the sample collector and bring Remora home and have her unloaded so it reaches the lab, take the ship about 16 nautical miles south to Vineyard Ledge and drill a rock core, have Dr. Patel analyse both samples, then send the findings to UOA from Comms.",
+  "logOutcome": "Remora brought up the reef water and the ledge core, and Dr. Patel analysed both. The findings went to UOA from {location}, with {findings} on file. They have released three research points to the science department. Deeper survey work will follow.",
   "onStart": [
     {
       "type": "unlock_room",

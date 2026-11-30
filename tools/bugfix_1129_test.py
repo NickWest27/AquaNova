@@ -58,7 +58,7 @@ def main():
         r = js("const C=await import('./js/commsModel.js'); sim.s.speed=10; return C.setAnt('buoy',40)")
         check("the comm buoy is refused over its speed, with a reason", r is False)
         # 4: Alex counts the AIS escorts
-        r = js("const T=(await import('./js/traffic.js')).traffic; T.active=[{v:{ident:true,name:'OERA Seaward'},shown:true,ais:true,nm:3.2,brg:120}]; const c=await import('./js/chat.js'); return c.statusReport('sensors',{})")
+        r = js("const T=(await import('./js/traffic.js')).traffic; T.active=[{v:{ident:true,name:'UOA Seaward'},shown:true,ais:true,nm:3.2,brg:120}]; const c=await import('./js/chat.js'); return c.statusReport('sensors',{})")
         check("Alex's report lists ships on AIS", "AIS" in r and "Seaward" in r, r)
         # 8: displays
         js("Object.assign(sim.s,{depth:100,targetDepth:300,speed:8,throttle:0.3}); return 1")

@@ -86,7 +86,7 @@ export function createND(wrap, { onPick, trackUp = false, rings = false } = {}) 
     }
     // destination line
     if (s.wpt) { const p = px(s.wpt); const n = Math.max(Math.abs(p.x - w / 2), Math.abs(p.y - h / 2)); for (let i = 0; i < n; i += 3) dot(Math.round(w / 2 + ((p.x - w / 2) * i) / n), Math.round(h / 2 + ((p.y - h / 2) * i) / n), 12); }
-    // WSKRs
+    // AURAs
     for (const q of s.wskrs || []) { const p = px(q); if (p.x >= 0 && p.x < w && p.y >= 0 && p.y < h) { rect(p.x - 1, p.y - 1, 3, 3, 13); dot(p.x, p.y, 10); } }
     // the ship: a green triangle pointing along the heading (up when track up)
     const sp = px(s), a = ((trackUp ? 0 : s.heading) * Math.PI) / 180, f = (r, t) => [Math.round(sp.x + Math.sin(a) * r + Math.cos(a) * t), Math.round(sp.y - Math.cos(a) * r + Math.sin(a) * t)];

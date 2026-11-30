@@ -37,7 +37,7 @@ def main():
         page.wait_for_timeout(2600)
         t = page.inner_text(".signin")
         check("ID record shows the name, rank and clearance", "Alex O'Neil-Ray" in t and "Captain" in t and "Omega" in t and "BIOMETRIC IDENTIFICATION CONFIRMED" in t.upper(), t[:300])
-        check("record tells the player to report to quarters", "report to your Quarters immediately" in t and "message from O.E.R.A. Operations" in t)
+        check("record tells the player to report to quarters", "report to your Quarters immediately" in t and "message from U.O.A. Operations" in t)
         page.screenshot(path=f"{SHOTS}/i-3record.png")
         check("name saved", js("return JSON.stringify(g.getProperty('progress.player'))") == '{"first":"Alex","surname":"O\'Neil-Ray","name":"Alex O\'Neil-Ray","rank":"Captain"}')
         page.tap(".signin .btn.primary"); page.wait_for_timeout(500)

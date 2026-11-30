@@ -1,5 +1,5 @@
 // Passive sonar model for the bridge SNR page.
-// A listener (the Aqua Nova, or a deployed WSKR) hears anything noisy enough: a bearing line from the listener. Powered sonar needs no scan: every listener hears all the time,
+// A listener (the Aqua Nova, or a deployed AURA) hears anything noisy enough: a bearing line from the listener. Powered sonar needs no scan: every listener hears all the time,
 // and the page shows what ALL of them hear, whichever one is the source (the map centre). A fix (two bearings that cross, AIS, a scan, or sight)
 // puts the contact on the map. The ship traffic comes from traffic.js (it owns who hears whom). This file adds noisy installations (mines, platforms, colonies),
 // remembers contacts for a while after they fade, and runs the two things the Captain can do:
@@ -31,7 +31,7 @@ const mem = {};                // listener id -> Map(contact id -> contact), inc
 const since = new Map();       // contact id -> game time it was first heard (until it fades)
 const iconOf = (aff, type) => ({ type, aff });
 
-/** The listeners: the ship, then every WSKR that is out and in contact. */
+/** The listeners: the ship, then every AURA that is out and in contact. */
 export function sources() {
   const s = sim.s, list = [{ id: 'ship', name: 'AQUA NOVA', lat: s.lat, lon: s.lon, heading: s.heading, ok: true }];
   for (const w of s.wskrs) if (!w.dead && !w.arrived && w.lat != null) list.push({ id: w.n, name: wskrName(w).toUpperCase(), lat: w.lat, lon: w.lon, heading: w.heading == null ? s.heading : w.heading, ok: sim.wskrLink(w).raw, w });
@@ -109,7 +109,7 @@ function instContact(e, src, line) {
   };
 }
 
-/** Everything the page shows with listener 'id' as the map centre: what ANY listener hears or just heard (the ship and every WSKR in contact), nearest first
+/** Everything the page shows with listener 'id' as the map centre: what ANY listener hears or just heard (the ship and every AURA in contact), nearest first
  *  (range where it is known, else the newest). A contact with a fix is placed from the centre. One with only bearings keeps the bearing of the listener that heard it
  *  (`remote`, from `from`), the centre's own if it hears it too. */
 export function contactsFor(id) {
@@ -131,21 +131,21 @@ export function contactsFor(id) {
 export const selected = () => { const st = snr(); return st.sel ? contactsFor(st.src).find((c) => c.id === st.sel) || null : null; };
 export function select(id) { const st = snr(); st.sel = st.sel === id ? null : id; sim.touch(); return st.sel; }
 
-// ---- sending a WSKR ----
-/** Is there a WSKR that can be sent (the chosen source if it is a WSKR, else a free one in formation), or one already on this contact? */
+// ---- sending an AURA ----
+/** Is there an AURA that can be sent (the chosen source if it is an AURA, else a free one in formation), or one already on this contact? */
 export function canInvestigate() {
   const c = selected(); if (!c || c.lost) return false;
   if (c.inv.length) return true;
   const st = snr(), w = sim.s.wskrs.filter((q) => !q.dead && !q.arrived);
   return st.src !== 'ship' ? w.some((q) => q.n === st.src && q.mode !== 'recall') : w.some((q) => q.mode === 'escort');
 }
-/** The Investigate button: send a WSKR to the picked contact, or, if one is on it, release it back to formation. */
+/** The Investigate button: send an AURA to the picked contact, or, if one is on it, release it back to formation. */
 export function toggleInvestigate() {
   const st = snr(), c = selected(); if (!c) return;
   const on = sim.trailing(c.kind, c.ref.id);
   if (on.length) { for (const w of on) sim.orderWskr(w.n, 'escort'); tell('sensors', `${on.map(wskrName).join(' and ')} released from the contact and back in formation, Captain.`); return; }
   const w = sim.trailWskr({ kind: c.kind, id: c.ref.id }, st.src === 'ship' ? 0 : st.src);
-  tell('sensors', w ? `${wskrName(w)} is going to investigate, Captain. It will close to a mile and stay with the contact until you release it.` : 'No WSKR is free to send, Captain.', w ? '' : 'error');
+  tell('sensors', w ? `${wskrName(w)} is going to investigate, Captain. It will close to a mile and stay with the contact until you release it.` : 'No AURA is free to send, Captain.', w ? '' : 'error');
 }
 
 // ---- the sweep and the scan ----
@@ -170,7 +170,7 @@ function finishScan(sc, now) {
   if (nm <= (c.onFile ? traffic.cfg.sensing.sweep_nm_known : SCAN_NM)) {   // a signature on file is recognised further out
     if (c.kind === 'ship') { c.ref.scanFixUntil = now + 180; c.ref.ident = true; } else instState.set(c.ref.id, { ...(instState.get(c.ref.id) || {}), scanFixUntil: now + 180, named: true });
     say('sensors', `Scan complete, Captain. Contact bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, range ${nm.toFixed(1)} miles. Fix and identity updated.`);
-  } else say('sensors', `Scan complete, Captain. That contact is too far for more detail. Closer than ${SCAN_NM} miles, or from a WSKR that is nearer.`);
+  } else say('sensors', `Scan complete, Captain. That contact is too far for more detail. Closer than ${SCAN_NM} miles, or from an AURA that is nearer.`);
 }
 const listener = (id) => sources().find((x) => x.id === id);
 /** Is bearing b inside the sweep step from a0 up to a1 (a1 may pass 360)? */
@@ -205,7 +205,7 @@ function step() {
   }
   for (const id of [...since.keys()]) if (!heard.has(id)) since.delete(id);
   for (const id of heard) if (!since.has(id)) since.set(id, now);
-  for (const id of Object.keys(mem)) if (!list.some((x) => String(x.id) === id)) delete mem[id];   // a WSKR that is gone
+  for (const id of Object.keys(mem)) if (!list.some((x) => String(x.id) === id)) delete mem[id];   // an AURA that is gone
   const after = new Set(Object.values(mem).flatMap((m) => [...m.keys()]));
   const brgOf = (id) => { for (const m of Object.values(mem)) { const c = m.get(id), b = c && (c.bearing ?? c.brg); if (b != null) return b; } return lastBrg.get(id); };
   const cOf = (id) => { for (const m of Object.values(mem)) { const c = m.get(id); if (c) return c; } return null; };
@@ -227,7 +227,7 @@ function step() {
       if (sw.az >= 360 && sw.pause <= 0) done();
     }
   }
-  for (const w of s.wskrs) {   // a WSKR on a contact reports when it has identified it
+  for (const w of s.wskrs) {   // an AURA on a contact reports when it has identified it
     const tr = w.mode === 'trail' && w.trail; if (!tr || tr.said || tr.kind !== 'ship') continue;
     const a = traffic.active.find((x) => String(x.v.id) === tr.id);
     if (a && a.v.ident) { tr.said = true; say('sensors', `${wskrName(w)} has identified the contact, Captain: ${a.v.name}, ${a.v.label.toLowerCase()}, ${a.v.factionName}.`, a.v.stance === 'hostile' ? 'mission' : ''); }
@@ -237,10 +237,10 @@ function step() {
 sim.afterStep = sim.afterStep || []; sim.afterStep.push(step);
 
 // ---- the screen intercepts what it has not identified ----
-// Every 5 game seconds: a WSKR in formation is sent to close on any unidentified ship the sonar has a fix on, nearest WSKR first, one at a time, and at least one
-// WSKR stays in the screen. When the contact is identified the WSKR is released back to its station. Off with sim.setWskrAuto(false). A contact is only chased once.
-let autoAt = 0;   // the chased list is sim.s.wskrChased (saved), so a reload does not send a WSKR after the same contact again
-/** Leash: the screen only starts a chase when the contact is within AUTO_START_NM of the ship, and breaks off if the WSKR gets beyond AUTO_LEASH_NM. Sent by hand (Investigate) there is no limit. */
+// Every 5 game seconds: an AURA in formation is sent to close on any unidentified ship the sonar has a fix on, nearest AURA first, one at a time, and at least one
+// AURA stays in the screen. When the contact is identified the AURA is released back to its station. Off with sim.setWskrAuto(false). A contact is only chased once.
+let autoAt = 0;   // the chased list is sim.s.wskrChased (saved), so a reload does not send an AURA after the same contact again
+/** Leash: the screen only starts a chase when the contact is within AUTO_START_NM of the ship, and breaks off if the AURA gets beyond AUTO_LEASH_NM. Sent by hand (Investigate) there is no limit. */
 export const AUTO_START_NM = 6, AUTO_LEASH_NM = 8;
 sim.hooks.push(() => {
   const s = sim.s; if (s.clock - autoAt < 5) return; autoAt = s.clock;

@@ -5,7 +5,7 @@ Status: **built 2026-11-18, extended 2026-11-19 and 2026-11-20** (now the whole 
 ## Owner decisions
 - **Real place**: Woods Hole and the Atlantic shelf out to Hudson Canyon and beyond, from the owner's own GEBCO contour files.
 - **Hitting the bottom**: **real damage**.
-- **Detail** (2026-11-18): rough contours everywhere; finer contours only where the ship or a WSKR has looked (fog of war).
+- **Detail** (2026-11-18): rough contours everywhere; finer contours only where the ship or an AURA has looked (fog of war).
 - **Deep trenches matter** (2026-11-19): the main game locations are deep, so the map must cover them and show finer detail there.
 - **Import as much as possible, and mark the chart limits as a no-transgression zone** (2026-11-20). The story calls the limits the **Area of Operations** (political limits on a very advanced ship; see `STORY_BIBLE.md`).
 
@@ -34,7 +34,7 @@ Defaults: `--west -74.63 --east 0 --south 30 --north 42.4 --detail -74.63,-69.0,
 - iPad check (headless Chrome, not a real iPad): draws take about 2–4 ms at 8, 64 and 256 nm; JS heap about 33 MB.
 
 ## Area of Operations (`nd.js drawLimit`, `sim.js`, `app.js`)
-Everything off the charted area (`!seafloor.inside`) is the no-transgression zone: red hatch plus a dashed limit line on every chart (main screen, craft and WSKR pages), sampled on a 12 px grid. Helm warns when the point `max(6 nm, 2 minutes of travel)` ahead is outside (once per approach, bump event `ao-near`); at the line the ship stops with no damage (`edge`). `plotmath.js` refuses points outside. ARIA topic "our Area of Operations". Test `tools/ao_test.py`.
+Everything off the charted area (`!seafloor.inside`) is the no-transgression zone: red hatch plus a dashed limit line on every chart (main screen, craft and AURA pages), sampled on a 12 px grid. Helm warns when the point `max(6 nm, 2 minutes of travel)` ahead is outside (once per approach, bump event `ao-near`); at the line the ship stops with no damage (`edge`). `plotmath.js` refuses points outside. ARIA topic "our Area of Operations". Test `tools/ao_test.py`.
 
 ## Game rules on the floor
 Keel clearance 8 m. The ship cannot dive below floor - 8 m. Shoals stop the ship and cost hull: **2% + 1.5% per knot**, one hit per 30 game seconds. A 2 nm harbour zone round the dock skips the stop-and-damage checks (since 2026-11-22 terrain protection still holds a 3 m margin there: `CODE_NOTES.md`). The dock repairs about 6% an hour.

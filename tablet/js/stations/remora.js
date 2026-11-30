@@ -1,4 +1,4 @@
-// Launch Bay: launches the Science ROV (and later the away boats and WSKRs). Touch piloting for the ROV.
+// Launch Bay: launches the Science ROV (and later the away boats and AURAs). Touch piloting for the ROV.
 // Hold a button to steer. Tools work only at a site, some only near the sea floor.
 import { tell } from '../notify.js';
 import { sim, toward } from '../sim.js';

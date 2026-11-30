@@ -12,7 +12,7 @@ import { traffic } from './traffic.js';
 // The escort (owner, 2026-11-27): while Sea Trials runs, two friendly ships patrol the Trials AO on AIS, as Admiral Okafor's letter promised.
 // A: one end of the patrol leg, B: the other, L: its length in nm (posAt in traffic.js walks it back and forth).
 const ESCORTS = [
-  { id: 'esc:seaward', name: 'OERA Seaward', kind: 'research', faction: 'oera', factionName: 'O.E.R.A.', stance: 'friendly', label: 'Support ship', size: 3, kt: 8, A: { lat: 39.82, lon: -71.17 }, B: { lat: 39.82, lon: -70.83 }, L: 15.7, phase: 0.2, boldness: 0, ais: true, bias: 0, escort: true },
+  { id: 'esc:seaward', name: 'UOA Seaward', kind: 'research', faction: 'oera', factionName: 'U.O.A.', stance: 'friendly', label: 'Support ship', size: 3, kt: 8, A: { lat: 39.82, lon: -71.17 }, B: { lat: 39.82, lon: -70.83 }, L: 15.7, phase: 0.2, boldness: 0, ais: true, bias: 0, escort: true },
   { id: 'esc:vigilant', name: 'CGC Vigilant', kind: 'patrol', faction: 'civil', factionName: 'Civil Harbour Authority', stance: 'friendly', label: 'Patrol cutter', size: 2, kt: 14, A: { lat: 40.02, lon: -70.95 }, B: { lat: 39.78, lon: -71.05 }, L: 15.4, phase: 0.7, boldness: 0, ais: true, bias: 0, escort: true },
 ];
 const trialsRunning = () => (gameState.getProperty('mission.objectives') || []).some((o) => o.missionId === 'seaTrials');

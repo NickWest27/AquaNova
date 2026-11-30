@@ -2,8 +2,8 @@
  "note": "Phrase pools for generated missions. Tokens in {braces} are facts from data. Pools are picked at random with a memory of the last ten used. Requesters speak in their own voice.",
  "requesters": {
   "oera_ops": {
-   "from": "OERA Operations",
-   "sign": "O.E.R.A. Operations Directorate",
+   "from": "UOA Operations",
+   "sign": "U.O.A. Operations Directorate",
    "compulsory": true
   },
   "harbour": {

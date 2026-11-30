@@ -1,5 +1,5 @@
 // The craft page: profile on the left, synthetic forward view in the middle, contour map on the right.
-// Shared by Remora and the WSKRs. getCraft() returns { lat, lon, heading, depth, kt }.
+// Shared by Remora and the AURAs. getCraft() returns { lat, lon, heading, depth, kt }.
 import { sim, toward } from './sim.js';
 import { createProfile } from './profile.js';
 import { createSynth } from './synth.js';

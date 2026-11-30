@@ -37,13 +37,13 @@ export function runIntake({ dateText, onDone }) {
   refresh();
 
   const back = onPed(el('div', { class: 'sign' },
-    el('div', { class: 'sg-head' }, el('b', { text: 'O.E.R.A.' }), el('span', { text: 'Secure access · Personnel sign-in' })),
+    el('div', { class: 'sg-head' }, el('b', { text: 'U.O.A.' }), el('span', { text: 'Secure access · Personnel sign-in' })),
     el('div', { class: 'sg-cols' },
       el('div', { class: 'sg-left' },
         el('h3', { text: 'Crew sign-in' }),
         el('div', { class: 'f-grid' }, info('Vessel', 'Aqua Nova'), info('Sign-in', 'Arrival'), info('Location', 'Launch Bay'), info('Date and time', dateText)),
         el('div', { class: 'f-names' }, first, last), msg,
-        el('label', { class: 'f-tick' }, decl, el('span', { text: 'I confirm that I am the person named above, and I declare the information given on this form to be true and complete. I understand that falsifying or altering O.E.R.A. personnel records is an offence under the Uniform Code of Maritime Conduct, punishable by a fine, court martial, dismissal from the service or imprisonment.' }))),
+        el('label', { class: 'f-tick' }, decl, el('span', { text: 'I confirm that I am the person named above, and I declare the information given on this form to be true and complete. I understand that falsifying or altering U.O.A. personnel records is an offence under the Uniform Code of Maritime Conduct, punishable by a fine, court martial, dismissal from the service or imprisonment.' }))),
       el('div', { class: 'sg-right' }, el('b', { class: 'sg-bio', text: 'Biometric verification' }), scanner, status))));
 
   const press = () => {
@@ -66,12 +66,12 @@ export function runIntake({ dateText, onDone }) {
 function idRecord(f, l, onDone) {
   const row = (k, v) => el('div', { class: 'f-id-row' }, el('span', { text: k }), el('b', { text: v }));
   const back = onPed(el('div', { class: 'sign' },
-    el('div', { class: 'sg-head' }, el('b', { text: 'O.E.R.A.' }), el('span', { text: 'Secure access · Identification record' })),
+    el('div', { class: 'sg-head' }, el('b', { text: 'U.O.A.' }), el('span', { text: 'Secure access · Identification record' })),
     el('div', { class: 'f-ok', text: '✔ Biometric identification confirmed' }),
     el('div', { class: 'sg-cols' },
       el('div', { class: 'sg-left f-id' }, row('Name', `${f} ${l}`), row('Rank', 'Captain'), row('Security clearance', 'Level 5 · Omega (highest)'), row('Quarters', "Captain's Quarters, Deck A1"), row('Vessel', 'Aqua Nova')),
       el('div', { class: 'sg-right sg-note' },
-        el('p', { class: 'f-notes' }, el('b', { text: 'Notes: ' }), 'Transferred from retirement at the request of O.E.R.A. Admiral Catherine Okafor, to assist with the commissioning of the Aqua Nova after the last-minute relief of Captain Elena Voss.'),
-        el('p', { class: 'f-order', text: 'Please report to your Quarters immediately. You have a message from O.E.R.A. Operations.' }),
+        el('p', { class: 'f-notes' }, el('b', { text: 'Notes: ' }), 'Transferred from retirement at the request of U.O.A. Admiral Catherine Okafor, to assist with the commissioning of the Aqua Nova after the last-minute relief of Captain Elena Voss.'),
+        el('p', { class: 'f-order', text: 'Please report to your Quarters immediately. You have a message from U.O.A. Operations.' }),
         el('button', { class: 'btn primary', text: 'Acknowledged', onclick: () => { back.remove(); onDone && onDone(); } })))));
 }

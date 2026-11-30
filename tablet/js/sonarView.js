@@ -3,7 +3,7 @@
 //   With a fix the contact's symbol and name are at its place; with no fix a "?" sits at the end of the line, on the outer ring.
 //   Right half: the contacts by range (or, with no range, by age). A tap on a symbol, a line or a row opens the info box in its place.
 //   The same page is the main page of the Sensors station (mountSnr below).
-//   Centre controls: Source (a list: the ship or a WSKR), Full sweep, and with a contact picked, Scan and Clear.   Right desk: range - and +, DSP.
+//   Centre controls: Source (a list: the ship or an AURA), Full sweep, and with a contact picked, Scan and Clear.   Right desk: range - and +, DSP.
 import { sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText } from './sim.js';
 import { el } from './util.js';
 import { scanned, fileScan } from './findings.js';
@@ -176,7 +176,7 @@ export function createSnrView({ bbtn }) {
         const r = rowFor(c); keep.add(c.id);
         const key = c.icon.type + c.icon.aff + (c.pos ? 'f' : 'u') + (c.lost ? 'l' : '');
         if (r.key !== key) { r.key = key; r.ic.innerHTML = contactSvg(c.pos ? c.icon.type : 'unknown', c.pos ? c.icon.aff : 'unknown', 34); }
-        set(r.nm, `${c.desig ? c.desig + ' · ' : ''}${c.pos ? c.name : 'Unknown contact'}`); set(r.sub, `BRG ${pad3(c.bearing)}°${c.lost ? ' · LOST' : c.remote ? ' · ' + c.byName : c.inv.length ? ' · WSKR' : ''}`); set(r.rg, c.range != null ? (c.pos && c.pos.tma ? '~' : '') + c.range.toFixed(1) + ' nm' : ageText(c.age));
+        set(r.nm, `${c.desig ? c.desig + ' · ' : ''}${c.pos ? c.name : 'Unknown contact'}`); set(r.sub, `BRG ${pad3(c.bearing)}°${c.lost ? ' · LOST' : c.remote ? ' · ' + c.byName : c.inv.length ? ' · AURA' : ''}`); set(r.rg, c.range != null ? (c.pos && c.pos.tma ? '~' : '') + c.range.toFixed(1) + ' nm' : ageText(c.age));
         r.b.classList.toggle('lost', c.lost); r.b.style.setProperty('--col', frameColour(c.icon.aff));
       }
       for (const [id, r] of rows) if (!keep.has(id)) { r.b.remove(); rows.delete(id); }
@@ -231,11 +231,11 @@ export function createSnrView({ bbtn }) {
     const sv = surveying(); survB.hidden = !sv && !surveySite(); survB.classList.toggle('on', !!sv); survB.textContent = sv ? `Surveying ${Math.max(1, Math.ceil((sv.end - sim.s.clock) / 60))} min` : 'Survey site';
     clearB.disabled = !sel;
     scanB.disabled = !canScan(); scanB.textContent = st.scan ? 'Scanning' : 'Scan'; scanB.classList.toggle('on', !!st.scan);
-    invB.disabled = !canInvestigate(); invB.classList.toggle('on', !!(sel && sel.inv.length)); invB.textContent = sel && sel.inv.length ? 'Probing' : 'Probe';   // Probe = send a WSKR to the contact (short enough for a fifth of a desk pad)
+    invB.disabled = !canInvestigate(); invB.classList.toggle('on', !!(sel && sel.inv.length)); invB.textContent = sel && sel.inv.length ? 'Probing' : 'Probe';   // Probe = send an AURA to the contact (short enough for a fifth of a desk pad)
     const sig = row + '|' + st.src + '|' + srcs.map((x) => x.id + x.name + x.ok).join();
     if (row === 'src' && sig !== srcSig) {
       srcSig = sig; const bs = srcs.map((x) => { const b = bbtn(x.ok ? x.name : x.name + ' · NO LINK', () => { setSource(x.id); row = null; side(); }, x.id === st.src ? 'on' : ''); b.disabled = !x.ok; return b; });
-      srcList.replaceChildren(el('div', { class: 'rowN' }, ...bs.slice(0, 5)));   // the ship and up to four WSKRs: one row
+      srcList.replaceChildren(el('div', { class: 'rowN' }, ...bs.slice(0, 5)));   // the ship and up to four AURAs: one row
     }
   }
   const rng = [bbtn('−', () => zoom(1), 'sym'), el('div', { class: 'rngbox' }, el('small', { text: 'RANGE' }), rangeTxt), bbtn('+', () => zoom(-1), 'sym')];   // the Sensors station's range buttons (the bridge uses its yellow desk keys)

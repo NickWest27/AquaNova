@@ -1,5 +1,5 @@
 // The ship's contact list: anything the Captain can select as the current target. For now it is built from the sonar list
-// (charted points of interest, tagged S1, S2, ...). Later other sources (radar, comms, WSKRs) add their own tags to the same list.
+// (charted points of interest, tagged S1, S2, ...). Later other sources (radar, comms, AURAs) add their own tags to the same list.
 // A contact is { id, tag, name, label, lat, lon, source, type }. The selection is kept in sim.s.selContact (saved by persist.js).
 import { sim } from './sim.js';
 import { plotted, shownName } from './traffic.js';

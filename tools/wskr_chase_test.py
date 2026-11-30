@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WSKR orders: manual control with link range, search pattern, relay, depth, formation, gating, save/load.  python3 tools/wskr_orders_test.py"""
+"""AURA orders: manual control with link range, search pattern, relay, depth, formation, gating, save/load.  python3 tools/wskr_orders_test.py"""
 import os, sys, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,11 +27,11 @@ def main():
             js("const s=sim.s; const c=s.pois.find(p=>p.name==='Canyon Head'); Object.assign(s,{lat:c.lat,lon:c.lon,wskrs:[],rov:null,docked:false,wpt:null,speed:14,throttle:1,depth:20,targetDepth:20,heading:90}); return 1")
             js("sim.deployWskr(); return 1"); page.wait_for_timeout(300)
             n=js("return sim.s.wskrs.length")
-            check("a WSKR launched", n>=1, str(n))
+            check("an AURA launched", n>=1, str(n))
             js("const w=sim.s.wskrs[0]; const s=sim.s; w.lat=s.lat; w.lon=s.lon-0.05; w.mode='recall'; w.route=null; s.speed=14; w.d0=Math.hypot(w.lat-s.lat,w.lon-s.lon); return 1")
             page.wait_for_timeout(5000)
             r=js("const w=sim.s.wskrs[0]; return {chase:w.chase||0, kt:T.wskrCraft(w).kt}")
-            check("recalled WSKR out-runs a 14 kt ship", r["chase"]>14 or r["kt"]>14, str(r))
+            check("recalled AURA out-runs a 14 kt ship", r["chase"]>14 or r["kt"]>14, str(r))
             r=js("const w=sim.s.wskrs[0]; const b=T.wskrDraw(w); w.mode='escort'; w.moving=true; w.kt=16; const d1=T.wskrDraw(w); w.kt=20; const d2=T.wskrDraw(w); return {kt:w.kt, d1, d2}")
             check("battery draw rises with speed", r["d2"]>r["d1"]*1.4, str(r))
             js("sim.s.speed=0; sim.s.throttle=0; const w=sim.s.wskrs[0]; w.mode='escort'; w.lat=sim.s.lat; w.lon=sim.s.lon+0.5; w.route=null; return 1"); page.wait_for_timeout(1500)
@@ -49,7 +49,7 @@ def main():
             js("window.__aq.open('sensors'); return 1"); page.wait_for_timeout(500)
             page.locator("#station .card.task .btn", has_text="Select").first.tap(); page.wait_for_timeout(400)
             check("a contact can be selected", page.locator("#station .card.task.sel").count()==1 and js("return !!sim.s.selContact"))
-            page.locator("#station .tabs .btn", has_text="WSKRs").tap(); page.wait_for_timeout(1200)
+            page.locator("#station .tabs .btn", has_text="AURAs").tap(); page.wait_for_timeout(1200)
             page.locator("#station .wk-tile").first.tap(); page.wait_for_timeout(900)
             ro=page.inner_text("#station .cv-synth") if page.locator("#station .cv-ro").count() else ""
             check("synthetic view shows Aqua Nova BRG and RNG", "AQUA NOVA" in ro and "BRG" in ro and "RNG" in ro, ro)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WSKR orders: manual control with link range, search pattern, relay, depth, formation, gating, save/load.  python3 tools/wskr_orders_test.py"""
+"""AURA orders: manual control with link range, search pattern, relay, depth, formation, gating, save/load.  python3 tools/wskr_orders_test.py"""
 import os, sys, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,9 +27,9 @@ def main():
             js("const s=sim.s; const c=s.pois.find(p=>p.name==='Canyon Head'); Object.assign(s,{lat:c.lat,lon:c.lon,wskrs:[],rov:null,docked:false,wpt:null,speed:0,throttle:0,depth:20,targetDepth:20,heading:90,targetHeading:90}); sim.deployWskr(); sim.deployWskr(); for(let i=0;i<300;i++) sim.step(0.1); return 1")
             if gated: js("const g=(await import('./js/persist.js')).gameState; g.updateProperty('progress.stationsUnlocked',['sensors','wskr']); return 1")
             js("window.__aq.open('sensors'); return 1"); page.wait_for_timeout(600)
-            page.locator("#station .tabs .btn", has_text="WSKRs").tap(); page.wait_for_timeout(700)
+            page.locator("#station .tabs .btn", has_text="AURAs").tap(); page.wait_for_timeout(700)
             txt = page.inner_text("#station")
-            check("WSKRs tab shows the status of each WSKR", "SCOUT" in txt.upper() and "LANTERN" in txt.upper() and "BAT" in txt and "link" in txt.lower() and page.locator(".wk-map canvas").count() > 0, txt[:200])
+            check("AURAs tab shows the status of each AURA", "SCOUT" in txt.upper() and "LANTERN" in txt.upper() and "BAT" in txt and "link" in txt.lower() and page.locator(".wk-map canvas").count() > 0, txt[:200])
             if gated:
                 page.locator("#station .wk-tile", has_text="Scout").tap(); page.wait_for_timeout(300)
                 check("gated: orders locked until researched", page.locator("#station .wk-cmds .btn", has_text="Manual control").is_disabled())
@@ -37,7 +37,7 @@ def main():
                 check("gated: orders unlock with the research", not page.locator("#station .wk-cmds .btn", has_text="Manual control").is_disabled())
                 page.locator("#station .wk-big").tap(position={"x": 20, "y": 20}); page.wait_for_timeout(300)
             page.locator("#station .wk-tile", has_text="Lantern").tap(); page.wait_for_timeout(400)
-            check("selecting a WSKR shows its controls", "LANTERN" in page.inner_text("#station .wk-cmds").upper() and page.locator("#station .wk-cmds .btn", has_text="Search…").is_visible())
+            check("selecting an AURA shows its controls", "LANTERN" in page.inner_text("#station .wk-cmds").upper() and page.locator("#station .wk-cmds .btn", has_text="Search…").is_visible())
             page.locator("#station .wk-big").tap(position={"x": 20, "y": 20}); page.wait_for_timeout(300)
             page.locator("#station .wk-tile", has_text="Scout").tap(); page.wait_for_timeout(300)
             page.locator("#station .wk-cmds .btn", has_text="Manual control").tap(); page.wait_for_timeout(500)
@@ -61,18 +61,18 @@ def main():
             # depth: staggered, one layer each
             r = js("const s=sim.s; s.depth=100; sim.orderWskr(1,'escort'); sim.orderWskr(2,'escort'); const out={}; for(const k of ['auto','shallow','deep']){ sim.setWskrDepth(k); out[k]=s.wskrs.map(w=>T.wskrDepthFor(w)); } sim.setWskrDepth('auto'); s.depth=20; return out")
             ok = all(len(set(v)) == len(v) for v in r.values()) and max(r["shallow"]) <= 112 and all(r["shallow"][i] <= r["auto"][i] <= r["deep"][i] + 0.5 for i in range(len(r["auto"])))
-            check("depth settings stagger the WSKRs (shallow above, deep below the ship)", ok, r)
+            check("depth settings stagger the AURAs (shallow above, deep below the ship)", ok, r)
             # formation: ring overlap sets the spacing
             r = js("const s=sim.s, w=s.wskrs[0]; const t=T.formationRadius('tight',w), l=T.formationRadius('loose',w); const R=sim.fineNm(s); return {t,l,R,rw:T.wskrRingNm(w), d50:T.ringDistance(4,3,0.5), d5:T.ringDistance(4,3,0.05)}")
             check("tight overlaps the ship's scan ring by 50%, loose by 5%", 3.0 < r["d50"] < 5.0 and r["d5"] > r["d50"] and r["d5"] < 7 and r["t"] < r["l"], r)
             r = js("const s=sim.s; s.wskrs.forEach(w=>{w.bat=100;w.dead=false}); s.speed=0; s.throttle=0; sim.setWskrForm('tight'); s.wskrs.forEach(w=>sim.orderWskr(w.n,'escort')); for(let i=0;i<5000;i++) sim.step(0.1); const d=s.wskrs.map(w=>T.toward(s,w)); const want=s.wskrs.map(w=>T.formationRadius('tight',w)); const brgs=d.map(x=>x.brg).sort((a,b)=>a-b); const gaps=brgs.map((b,i)=>((brgs[(i+1)%brgs.length]-b+360)%360)); sim.setWskrForm('loose'); return {dist:d.map(x=>+x.nm.toFixed(2)), want, gaps}")
             ok = all(abs(a - b) < 0.35 * b + 0.2 for a, b in zip(r["dist"], r["want"])) and (max(r["gaps"]) - min(r["gaps"]) < 60 or len(r["gaps"]) < 3)
-            check("WSKRs hold the ring distance and spread evenly round the ship", ok, r)
+            check("AURAs hold the ring distance and spread evenly round the ship", ok, r)
             # battery: 6 hours (no research), low charge recalls, flat battery leaves it adrift
             r = js("const s=sim.s; const w=s.wskrs[0]; w.bat=100; sim.orderWskr(w.n,'escort'); const c0=s.clock; for(let i=0;i<200;i++) sim.step(0.1); const used=100-w.bat; const hours=(100/ (used/((s.clock-c0)/3600)));  return {used, hours, clock:s.clock-c0}")
             check("battery lasts about 6 hours", 4.5 < r["hours"] < 8, r)
             r = js("const s=sim.s; const w=s.wskrs[0]; w.bat=15.1; sim.orderWskr(w.n,'escort'); for(let i=0;i<300;i++) sim.step(0.1); return {mode:w.mode, bat:w.bat}")
-            check("low battery recalls the WSKR", r["mode"] == "recall", r)
+            check("low battery recalls the AURA", r["mode"] == "recall", r)
             r = js("const s=sim.s; const w=s.wskrs[1]; w.bat=0.01; sim.orderWskr(w.n,'escort'); for(let i=0;i<60;i++) sim.step(0.1); const dead=w.dead; const n=s.wskrs.length; w.lat=s.lat; w.lon=s.lon; for(let i=0;i<5;i++) sim.step(0.1); return {dead, n, after:s.wskrs.length}")
             check("flat battery leaves it adrift until the ship comes alongside", r["dead"] and r["after"] == r["n"] and js("return !!sim.s.wskrs[1].arrived"), r)
             # the communicator order

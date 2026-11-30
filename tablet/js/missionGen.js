@@ -275,7 +275,7 @@ function tick() {
   if (!g.offer && g.distressAt != null && now >= g.distressAt) { g.distressAt = now + (10 + Math.random() * 30) * H; save(g); makeOffer({ distress: true }); return; }
   if (g.offer && !g.offer.delivered) {   // waiting for a link
     if (carry(g)) deliver(g);
-    else if (!g.offer.told && !sim.away) { g.offer.told = true; say('comms', 'Captain, OERA has traffic waiting for us, but we have no link. Bring an antenna up and I will pull it down.', 'mission'); save(g); }
+    else if (!g.offer.told && !sim.away) { g.offer.told = true; say('comms', 'Captain, UOA has traffic waiting for us, but we have no link. Bring an antenna up and I will pull it down.', 'mission'); save(g); }
     return;
   }
   if (g.offer && now >= g.offer.expiresAt) { declineOffer(g.offer.id, 'expired'); return; }

@@ -97,7 +97,7 @@ export function mount(host) {
     sig.fr.textContent = L.fr;
     sig.loc.textContent = st.tgt.name;
     sig.brg.textContent = `${pad(st.brg, 3)}° ${L.relay ? `EL ${Math.round(st.elev)}°` : ''}`;
-    sig.id.textContent = L.relay ? 'OERA RELAY' : 'SHORE STATION';
+    sig.id.textContent = L.relay ? 'UOA RELAY' : 'SHORE STATION';
     sig.banner.textContent = st.up ? 'COMMUNICATIONS LINK ESTABLISHED' : st.fading ? 'LINK FADING. RISE TO IMPROVE' : `${st.status === 'NO LOCK' ? 'NO LOCK. AIM THE ANTENNA' : `NO CARRIER. ANTENNA AT ${Math.round(st.eff)} M, NEED ${L.max} M`}`;
     sig.banner.className = 'cl-banner ' + (st.up ? 'ok' : st.fading ? 'warn' : 'bad');
     satLabel.textContent = L.relay ? 'Intel sat com' : 'Shore station com';

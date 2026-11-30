@@ -1,4 +1,4 @@
-// Search patterns: one generator for the Aqua Nova, the WSKRs and the Tern.
+// Search patterns: one generator for the Aqua Nova, the AURAs and the Tern.
 // A pattern is a spec ({ kind, brg, space, ... }) and a datum ({ lat, lon }). build() turns them into a list of waypoints.
 // This file knows nothing about the craft. Each craft follows the list in its own way (see sim.js, bayops.js, route.js).
 // Bearings are degrees true. Distances are nautical miles. Turns go to starboard unless side is 'left'.

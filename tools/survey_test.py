@@ -45,7 +45,7 @@ def main():
         # report
         page.evaluate("document.dispatchEvent(new CustomEvent('report-sent'))"); page.wait_for_timeout(1500)
         r = js("return {done:M.completedMissions.has('firstSurvey'), flag:g.getProperty('progress.firstSurveyComplete'), pts:sc.points(), mail:!!(g.getProperty('mission.inbox')||[]).find(x=>x.id==='oera-survey-done')}")
-        check("mission completes and OERA writes back", r["done"] and r["flag"] and r["mail"], r)
+        check("mission completes and UOA writes back", r["done"] and r["flag"] and r["mail"], r)
         check("research budget granted once", r["pts"] >= 3 and js("return sc.awardSurveyBonus()") == 0, r)
         check("no page errors", not errors, errors[:3])
         browser.close()

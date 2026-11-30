@@ -1,4 +1,4 @@
-// Filing a scan of a site (from the Sensors station or from a WSKR). Shows in PED → Findings.
+// Filing a scan of a site (from the Sensors station or from an AURA). Shows in PED → Findings.
 import { gameState } from './persist.js';
 
 export const findings = () => gameState.getProperty('mission.discoveries') || [];

@@ -62,7 +62,7 @@ Some art is a **frame** (a bridge, a laptop, a handheld) with **holes** where th
 | Captain's quarters | 320 x 240 | Bunk, desk with a laptop, a porthole; tappable areas listed separately |
 | PDA frame | to be confirmed | A handheld with one screen hole |
 | Communicator pin | 16 x 16 | A small badge |
-| Contact icons | 8 x 8, one file per icon | surface ship, submarine, WSKR, Tern, installation, unknown, plus friendly / neutral / hostile variants |
+| Contact icons | 8 x 8, one file per icon | surface ship, submarine, AURA, Tern, installation, unknown, plus friendly / neutral / hostile variants |
 | Crew portraits | 48 x 48 (proposed) | Head and shoulders, skin and uniform ramps, plain slot 01 background |
 | Favicon / home-screen icon | 16 x 16 and 64 x 64 | The sub, readable at small size |
 

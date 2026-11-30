@@ -27,7 +27,7 @@ export const setAnt = (k, m) => {
 };
 /** Why a band cannot be used here, or null. */
 export const bandWhy = (id) => { const b = BANDS.find((x) => x.id === id); if (!b || antDepth(b.ant) <= b.max) return null; const D = ANTS[b.ant], room = Math.max(0, sim.s.depth - D.max); return `${id} needs the ${D.label.toLowerCase()} at ${b.max} m or shallower. It is at ${Math.round(antDepth(b.ant))} m${room > b.max ? `: come up to ${b.max + D.max} m or shallower and raise it` : sim.s.speed > D.kt ? `: slow below ${D.kt} knots and raise it` : ': raise it'}.`; };
-export const antDepth = (k, s = sim.s) => (k === 'hull' ? 0 : s === sim.s && sim.relayUp && sim.relayUp() ? 0 : Math.max(0, s.depth - ant(k).ext));   // a relay WSKR at the surface stands in for the antenna
+export const antDepth = (k, s = sim.s) => (k === 'hull' ? 0 : s === sim.s && sim.relayUp && sim.relayUp() ? 0 : Math.max(0, s.depth - ant(k).ext));   // a relay AURA at the surface stands in for the antenna
 let motor = null;   // the hydraulics running while any antenna moves
 sim.hooks.push((dt) => {
   const moving = Object.keys(ANTS).some((k) => Math.abs(ant(k).set - ant(k).ext) > 0.05);
@@ -84,7 +84,7 @@ export function linkState(L, s = sim.s) {
   return { up, fading: status === 'FADING', dB, status, tgt, brg, dist, elev, g, eff, aim, off, tol };
 }
 // Nicole reports when the ship loses its last link to the surface, and when one comes back (owner, 2026-11-27). The links that can send are
-// SAT-COM, LASER and HF (VLF only receives). A relay (a WSKR or the Tern at the surface) or the comm buoy floated up keeps the link (antDepth), so no message then. A change must hold for 10 game seconds, so a link fading at the edge of range does not chatter.
+// SAT-COM, LASER and HF (VLF only receives). A relay (an AURA or the Tern at the surface) or the comm buoy floated up keeps the link (antDepth), so no message then. A change must hold for 10 game seconds, so a link fading at the edge of range does not chatter.
 // Lost opens her dialogue (it matters: no mail, no reports); back is a short line (owner, 2026-11-27).
 let surf = null, surfSince = 0;
 sim.hooks.push(() => {
@@ -96,7 +96,7 @@ sim.hooks.push(() => {
   if (surf.up !== surf.said && s.clock - surfSince >= 10) {
     surf.said = surf.up;
     if (surf.up) say('comms', `Surface link back${sim.relayUp && sim.relayUp() ? ' through the relay' : ''}: ${up.map((L) => L.label).join(', ')}.`, '', { feedback: true });   // short: a notice on the bridge, the pin elsewhere
-    else say('comms', 'Captain, we have lost our link to the surface. No mail and no reports until we get it back. Float the comm buoy, put a WSKR up as a relay, or bring us shallower.',
+    else say('comms', 'Captain, we have lost our link to the surface. No mail and no reports until we get it back. Float the comm buoy, put an AURA up as a relay, or bring us shallower.',
       'warn', { key: 'surface-link', valid: () => !!surf && !surf.up });   // her dialogue opens; if the link is back before it is read, it is dropped
   }
 });

@@ -81,7 +81,7 @@ def main():
         page.wait_for_timeout(600)
         done = js(G + "return [g.getProperty('mission.completedIds'), (g.getProperty('mission.objectives')||[]).filter(o=>o.missionId==='seaTrials').length, (g.getProperty('mission.inbox')||[]).map(m=>m.id), g.getProperty('mission.outbox').length]")
         check("report completes Sea Trials", "seaTrials" in done[0] and done[1] == 0, done)
-        check("OERA reply arrives", "oera-trials-done" in done[2], done)
+        check("UOA reply arrives", "oera-trials-done" in done[2], done)
         check("report is in the outbox", done[3] == 1, done)
         page.screenshot(path=f"{SHOTS}/m-3done.png")
         # reload: nothing restarts, no duplicate messages

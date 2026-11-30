@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ship and WSKR courses go round land, on the real sea floor.  python3 tools/route_flow.py"""
+"""Ship and AURA courses go round land, on the real sea floor.  python3 tools/route_flow.py"""
 import os, sys, json, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,14 +37,14 @@ def main():
               return {arrived:!s.wpt, steps, damage:s.damage, hull:s.hull, minFloor:min}""" % json.dumps(pair["b"]))
             check("ship arrives round the land", out["arrived"], out)
             check("ship never touches the shallows", out["damage"] == 0 and out["minFloor"] >= 8, out)
-            # WSKR sent across the land
+            # AURA sent across the land
             w = js("""const a=%s,b=%s; const s=sim.s; Object.assign(s,{lat:a.lat,lon:a.lon,wpt:null,speed:0,throttle:0,wskrs:[]});
               const poi={id:9999,name:'Far buoy',type:'wreck',text:'',lat:b.lat,lon:b.lon}; s.pois.push(poi);
               sim.deployWskr(); sim.taskWskr(poi); let steps=0, min=1e9; let found=false; sim.on((t)=>{ if(t==='wskr-found') found=true; });
               while(!found && steps<200000){ sim.step(0.1); steps++; for(const q of s.wskrs){ const f=sf.depthAt(q.lat,q.lon); if(f!=null) min=Math.min(min,f);} }
               return {found, steps, minFloor:min, mode:s.wskrs[0]&&s.wskrs[0].mode}""" % (json.dumps(pair["a"]), json.dumps(pair["b"])))
-            check("WSKR reaches a site across the land", w["found"], w)
-            check("WSKR stays in water on the way", w["minFloor"] >= 3, w)
+            check("AURA reaches a site across the land", w["found"], w)
+            check("AURA stays in water on the way", w["minFloor"] >= 3, w)
         check("no page errors", not errors, errors)
         browser.close()
     server.shutdown()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The wall screen in the Captain's quarters cycles NAV, synthetic vision, sonar, WSKRs and ship status; a tap shows the next page.
+"""The wall screen in the Captain's quarters cycles NAV, synthetic vision, sonar, AURAs and ship status; a tap shows the next page.
 python3 tools/quarters_screen_test.py   (screenshots: tools/shots/qs_<page>.png)"""
 import os, sys, importlib.util
 from playwright.sync_api import sync_playwright
@@ -31,7 +31,7 @@ def main():
         for _ in range(4):
             page.locator(".qs-tap").tap(); page.wait_for_timeout(900)
             seen.append(title()); page.screenshot(path=os.path.join(ROOT, "tools", "shots", "qs_" + title().split()[0].lower() + ".png"))
-        check("a tap shows the next page: all five pages", seen == ["NAVIGATION", "SYNTHETIC VISION", "SONAR", "WSKRS", "SHIP STATUS"], seen)
+        check("a tap shows the next page: all five pages", seen == ["NAVIGATION", "SYNTHETIC VISION", "SONAR", "AURAS", "SHIP STATUS"], seen)
         page.locator(".qs-tap").tap(); page.wait_for_timeout(500)
         check("and round again", title() == "NAVIGATION", title())
         page.wait_for_timeout(10800)

@@ -11,7 +11,7 @@
  },
  "factions": {
   "oera": {
-   "name": "O.E.R.A. and Allies",
+   "name": "U.O.A. and Allies",
    "blurb": "Your employer and the countries behind it."
   },
   "science": {
@@ -24,7 +24,7 @@
   },
   "allied_navy": {
    "name": "Allied navies",
-   "blurb": "Navies of O.E.R.A. and its friends."
+   "blurb": "Navies of U.O.A. and its friends."
   },
   "hostile_navy": {
    "name": "Hostile navies",

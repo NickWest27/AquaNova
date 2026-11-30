@@ -36,7 +36,7 @@ export function mount(body) {
   const sentList = el('div');
   const side = el('div', { class: 'nav-side' },
     el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Satellite / laser link' }), linkNum, linkNote),
-    el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Outbox' }), el('p', { style: 'margin:0.4rem 0 0.8rem;color:var(--dim)', text: 'Send a status report and your findings to OERA.' }), send, sentList));
+    el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Outbox' }), el('p', { style: 'margin:0.4rem 0 0.8rem;color:var(--dim)', text: 'Send a status report and your findings to UOA.' }), send, sentList));
   // ---- orders: ask for work, see what is running, quit; and where we stand with each group ----
   const ordersCard = el('div', { class: 'card' });
   let quitArmed = 0, ordersSig = '';
@@ -49,9 +49,9 @@ export function mount(body) {
       rows.push(el('button', { class: 'btn' + (quitArmed ? ' warn' : ''), text: quitArmed ? (act.gen.compulsory ? 'Tap again: quit and take the reprimand' : 'Tap again to quit') : 'Quit mission', onclick: () => {
         if (!quitArmed) { quitArmed = Date.now(); ordersSig = ''; setTimeout(() => { quitArmed = 0; ordersSig = ''; paintOrders(); }, 4000); paintOrders(); return; }
         quitMission(); quitArmed = 0; ordersSig = ''; tell('comms', 'Mission abandoned. The requester has been told.', 'warn'); render(); paintOrders(); } }));
-    } else if (off) rows.push(el('p', { style: 'margin:0.4rem 0;color:var(--dim)', text: off.delivered ? 'An offer is waiting in the inbox.' : 'Traffic from OERA is waiting for a link.' }));
-    else rows.push(el('p', { style: 'margin:0.4rem 0 0.8rem;color:var(--dim)', text: 'No orders. Ask OERA for work.' }), el('button', { class: 'btn', text: 'Request new orders', disabled: !t.ok, onclick: () => {
-      const r = requestOrders(); tell('comms', r.ok ? 'Request sent. OERA will answer when they have something.' : r.why === 'link' ? 'No link. Bring an antenna up first.' : 'Not now.', r.ok ? '' : 'warn'); ordersSig = ''; paintOrders(); } }));
+    } else if (off) rows.push(el('p', { style: 'margin:0.4rem 0;color:var(--dim)', text: off.delivered ? 'An offer is waiting in the inbox.' : 'Traffic from UOA is waiting for a link.' }));
+    else rows.push(el('p', { style: 'margin:0.4rem 0 0.8rem;color:var(--dim)', text: 'No orders. Ask UOA for work.' }), el('button', { class: 'btn', text: 'Request new orders', disabled: !t.ok, onclick: () => {
+      const r = requestOrders(); tell('comms', r.ok ? 'Request sent. UOA will answer when they have something.' : r.why === 'link' ? 'No link. Bring an antenna up first.' : 'Not now.', r.ok ? '' : 'warn'); ordersSig = ''; paintOrders(); } }));
     ordersCard.replaceChildren(...rows);
   };
   side.append(ordersCard); side.style.overflowY = 'auto';
@@ -74,7 +74,7 @@ export function mount(body) {
   body.append(xferSlot, tabs, mailPane, linkPane, ctlPane, conPane);
 
   // ---- reading a message: a 90s style zoom (4 outline frames) into a large window, and back out ----
-  const FROM_FULL = { 'OERA Operations': 'O.E.R.A. - Oceanic Exploration and Research Alliance (Operations)' };
+  const FROM_FULL = { 'UOA Operations': 'U.O.A. - United Oceans Alliance (Operations)' };
   const stamp = (m) => (m.gameClock != null ? gameDateText(m.gameClock).replace('  ', ', ').slice(0, -3) : when(m.receivedAt));
   let reading = null;   // { m, win, back, rowEl }
   const container = () => body.closest('#station') || body;

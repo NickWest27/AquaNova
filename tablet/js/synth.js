@@ -2,7 +2,7 @@
 // Draws only charted ground (the fog of war stays). A fixed field of view, viewing distance and (mild) height stretch, no labels or legends.
 // Hidden lines are removed with a floating horizon: strips are drawn near to far, and a line is only drawn where it rises above
 // the highest nearer ground in that screen column, so anything behind a ridge or the curve of a slope is not shown.
-// Used by the Remora and WSKR pages and the bridge VIEW screen.
+// Used by the Remora and AURA pages and the bridge VIEW screen.
 // Contour lines lie on the floor. SOLID = a contour that is in the survey data (real 10 m lines where the fine tile is loaded,
 // otherwise only the 100 m and 500 m lines). DASHED = interpolated: a level halfway between known ones, estimated from the surface.
 import { sim, toward } from './sim.js';

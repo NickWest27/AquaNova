@@ -1,8 +1,8 @@
-# Aqua Nova — sending reports to OERA (owner request, 2026-11-19)
+# Aqua Nova — sending reports to UOA (owner request, 2026-11-19)
 
 Addendum to `COMMS_AND_PROGRESSION.md`. Replaces the old instant "Transmit report".
 
-**Change 2026-11-20 (owner: "I don't need read receipts"):** there is no longer an "awaiting OERA" phase, a downlink or a generic "Report received" message. The bar ends with **REPORT SENT** the moment the upload finishes (clears after 3 s). OERA replies only when a mission has something to say (for example the Sea Trials reply mail); that mail comes from the mission, not from the transfer.
+**Change 2026-11-20 (owner: "I don't need read receipts"):** there is no longer an "awaiting UOA" phase, a downlink or a generic "Report received" message. The bar ends with **REPORT SENT** the moment the upload finishes (clears after 3 s). UOA replies only when a mission has something to say (for example the Sea Trials reply mail); that mail comes from the mission, not from the transfer.
 
 ## What the player sees
 - **Nicole (Communications) has an order: "Transmit a report"** (communicator → Nicole → Give an order). The Comms station **Transmit report** buttons (Mail tab and Controls tab) start the same transfer. The button reads "Transmitting…" while one is running.

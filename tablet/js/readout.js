@@ -1,5 +1,5 @@
 // The standard target readout (owner, 2026-11-25): an arrow, then NAME, BRG, RNG, DEP and SPD stacked. Used wherever a craft or
-// target is shown with a bearing and a distance: the WSKR and Remora views (Aqua Nova and the target), the Tern on the Launch Bay page.
+// target is shown with a bearing and a distance: the AURA and Remora views (Aqua Nova and the target), the Tern on the Launch Bay page.
 // set({ name, brg, nm, depth, kt, rel }): brg is the true bearing to it; rel turns the arrow (relative to the viewer's heading; brg if left out).
 // A value that is not known shows a dash. No target: set(null, 'NO CONTACT').
 import { el } from './util.js';

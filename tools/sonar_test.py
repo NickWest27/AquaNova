@@ -30,10 +30,10 @@ with sync_playwright() as p:
     check("a loud ship is heard as a bearing", len(r) == 1 and abs(r[0]["brg"] - 0) <= 3 or abs(r[0]["brg"] - 360) <= 3, str(r))
     check("with no second listener there is no range", r and r[0]["range"] is None, str(r))
     check("the list shows it as Unknown contact with its age", "Unknown contact" in pg.inner_text(".bd-snr:visible .snr-list:not(.snr-log)"))
-    # a WSKR 2.5 nm east crosses the bearing: a fix
-    js("const s=sim.s; const p=window.__at(0,2.5); s.wskrs=[{n:1,lat:p.lat,lon:p.lon,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1)"); pg.wait_for_timeout(200)   # holding still: a WSKR rushing back in super cruise cannot hear (flow noise)
+    # an AURA 2.5 nm east crosses the bearing: a fix
+    js("const s=sim.s; const p=window.__at(0,2.5); s.wskrs=[{n:1,lat:p.lat,lon:p.lon,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1)"); pg.wait_for_timeout(200)   # holding still: an AURA rushing back in super cruise cannot hear (flow noise)
     r = js("const c=S.contactsFor('ship').filter(c=>c.id==='ship:t:1'); return c.map(x=>({range:x.range,pos:!!x.pos}))")
-    check("a WSKR on another bearing gives a fix and a range", r and r[0]["pos"] and r[0]["range"] is not None and 2 < r[0]["range"] < 3.2, str(r))
+    check("an AURA on another bearing gives a fix and a range", r and r[0]["pos"] and r[0]["range"] is not None and 2 < r[0]["range"] < 3.2, str(r))
     # tap the symbol: the info box opens
     pos = js("return null"); box = pg.locator(".bd-snr:visible canvas").first.bounding_box()
     hit = pg.evaluate("""(async()=>{ const S=await import('./js/sonar.js'); return null })()""")
@@ -57,11 +57,11 @@ with sync_playwright() as p:
     check("a scan in range names the contact", js("return T.traffic.cand[0].ident") is True and "MV Test" in pg.inner_text(".bd-snr:visible .snr-info"))
     tap("Clear"); pg.wait_for_timeout(200)
     check("Clear closes the info box", js("return S.snr().sel") is None and pg.locator(".bd-snr:visible .snr-list:not(.snr-log)").is_visible())
-    # investigate: a WSKR goes to the picked contact, identifies it and stays with it until released
+    # investigate: an AURA goes to the picked contact, identifies it and stays with it until released
     js("const s=sim.s, A=window.__at(2.5,0), v=T.traffic.cand[0]; v.A=A; v.B=A; v.ident=false; T.traffic.known.delete(v.id); v.scanFixUntil=0; s.wskrs=[{n:1,lat:s.lat,lon:s.lon,mode:'escort',target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1); S.select('ship:t:1'); sim.step(1)"); pg.wait_for_timeout(300)
-    check("Probe is offered with a WSKR out", pg.locator('.bbtn:visible:text-is("Probe")').count() == 1 and pg.locator('.bbtn:visible:text-is("Probe")').first.is_enabled())
+    check("Probe is offered with an AURA out", pg.locator('.bbtn:visible:text-is("Probe")').count() == 1 and pg.locator('.bbtn:visible:text-is("Probe")').first.is_enabled())
     tap("Probe"); pg.wait_for_timeout(200)
-    check("the WSKR takes the task", js("return sim.s.wskrs[0].mode") == "trail")
+    check("the AURA takes the task", js("return sim.s.wskrs[0].mode") == "trail")
     js("for(let i=0;i<60;i++) sim.step(10)"); pg.wait_for_timeout(200)
     r = js("const w=sim.s.wskrs[0], v=T.traffic.cand[0]; return {mode:w.mode, nm:Math.hypot((w.lat-v.A.lat)*60,(w.lon-v.A.lon)*60*Math.cos(w.lat*Math.PI/180)), ident:v.ident}")
     check("it closes to about a mile, identifies the contact and stays", r["mode"] == "trail" and 0.8 < r["nm"] < 1.3 and r["ident"] is True, str(r))
@@ -92,19 +92,19 @@ with sync_playwright() as p:
     js("sim.setSonarMode('passive'); for(let i=0;i<4;i++) sim.step(1)")   # back to passive: the far contact drops out
     check("the faint contact stays on the list a while, marked as faded", js("const c=S.contactsFor('ship').filter(c=>c.id==='ship:t:1'); return c.length===1&&c[0].lost"))
     js("T.traffic.cand[0].size=3")
-    # every listener feeds every display: with the ship's sonar off, a ship only the WSKR hears still shows, as a bearing from the WSKR
+    # every listener feeds every display: with the ship's sonar off, a ship only the AURA hears still shows, as a bearing from the AURA
     js("const s=sim.s, w=window.__at(0,2.5), A=window.__at(2.5,2.5), v=T.traffic.cand[0]; v.A=A; v.B=A; v.ident=false; T.traffic.known.delete(v.id); s.sonar=false; s.wskrs=[{n:1,lat:w.lat,lon:w.lon,mode:'escort',target:null,busy:0,bat:100,heading:0}]; for(let i=0;i<3;i++) sim.step(1)")
     r = js("const c=S.contactsFor('ship').filter(c=>c.id==='ship:t:1'); return c.map(x=>({remote:x.remote,lost:x.lost,by:x.byName,pos:!!x.pos}))")
-    check("the ship's display shows what a WSKR hears", len(r) == 1 and r[0]["remote"] and not r[0]["lost"] and not r[0]["pos"], str(r))
+    check("the ship's display shows what an AURA hears", len(r) == 1 and r[0]["remote"] and not r[0]["lost"] and not r[0]["pos"], str(r))
     pg.wait_for_timeout(300); check("and lists it", "Unknown contact" in pg.inner_text(".bd-snr:visible .snr-list:not(.snr-log)"))
     js("sim.s.sonar=true; sim.s.wskrs=[]; sim.step(1)")
-    # source: a WSKR
+    # source: an AURA
     js("const s=sim.s; const p=window.__at(0,2.5); s.wskrs=[{n:1,lat:p.lat,lon:p.lon,mode:'escort',target:null,busy:0,bat:100,heading:90}]; sim.step(1)")
     if pg.locator('.bbtn:visible:text-is("Back")').count(): tap("Back"); pg.wait_for_timeout(200)   # close the Map row
     tap("Source"); pg.wait_for_timeout(200)
-    check("Source lists the ship and the WSKR", pg.locator(".snr-srcs:visible .bbtn").count() == 2, pg.inner_text(".snr-srcs"))
+    check("Source lists the ship and the AURA", pg.locator(".snr-srcs:visible .bbtn").count() == 2, pg.inner_text(".snr-srcs"))
     pg.locator(".snr-srcs:visible .bbtn").nth(1).dispatch_event("click"); pg.wait_for_timeout(200)
-    check("the map takes the WSKR as its source", js("return S.source().id") == 1 and "WSKR" in pg.inner_text(".bd-snr:visible .snr-head").upper() or "ALPHA" in pg.inner_text(".bd-snr:visible .snr-head").upper() or js("return S.source().id") == 1)
+    check("the map takes the AURA as its source", js("return S.source().id") == 1 and "AURA" in pg.inner_text(".bd-snr:visible .snr-head").upper() or "ALPHA" in pg.inner_text(".bd-snr:visible .snr-head").upper() or js("return S.source().id") == 1)
     # range: the yellow keys on the desk (one master range for NAV and SNR)
     key = lambda k: (pg.locator(f'.hs[aria-label="RANGE {k}"]').dispatch_event("click"), pg.wait_for_timeout(300))
     sr = lambda: pg.evaluate("(async()=>(await import('./js/sonarView.js')).snrRange())()")
@@ -117,7 +117,7 @@ with sync_playwright() as p:
     key("−"); tap("SNR"); pg.wait_for_timeout(300)
     # the Sensors station opens on the SNR page
     pg.evaluate("window.__aq.open('sensors')"); pg.wait_for_timeout(500)
-    check("the Sensors station's main page is the SONAR page", pg.locator(".tabs .btn.on", has_text="SONAR").count() >= 1 and pg.locator(".tabs .btn", has_text="WSKRs").count() >= 1)
+    check("the Sensors station's main page is the SONAR page", pg.locator(".tabs .btn.on", has_text="SONAR").count() >= 1 and pg.locator(".tabs .btn", has_text="AURAs").count() >= 1)
     # Scan site (moved from the old "Sites and scans" page): shown when the ship is at a site it has not scanned
     r = js("const s=sim.s, p=s.pois.find(q=>q.type!=='dock'); s.at=p; s.lat=p.lat; s.lon=p.lon; return p.name")
     pg.wait_for_timeout(1500)

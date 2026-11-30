@@ -1,5 +1,5 @@
 // The Science ROV. Hand-piloted from the Launch Bay with touch controls. Slow, short range, and it carries
-// the instruments WSKRs lack. Stays on a tether to the ship. Working name: Remora (final name still to choose).
+// the instruments AURAs lack. Stays on a tether to the ship. Working name: Remora (final name still to choose).
 import { sim, toward, TIMESCALE } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { TOOLS, addSample, pickKind, research, bumpStat } from './science.js';

@@ -39,7 +39,7 @@ def main():
         page.tap("#board-btn"); page.wait_for_timeout(1500)
         page.is_visible(".modal .btn") and page.tap(".modal .btn")
         ch = js("return sim.s.wskrChased")
-        check("the WSKR auto-intercept's chased list survives a reload", ch == ['ship:1:2:3'], ch)
+        check("the AURA auto-intercept's chased list survives a reload", ch == ['ship:1:2:3'], ch)
         title = page.inner_text(".st-title") if page.is_visible(".st-title") else ""
         check("resuming opens the logbook", "logbook" in title.lower(), title)
         ctx.close(); browser.close()

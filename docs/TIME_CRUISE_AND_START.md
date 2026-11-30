@@ -33,10 +33,10 @@ Last updated: 2026-11-19 (late night). Part of the document set listed in `DEVEL
 - Examples: stopped 0.5 m/s; 5 kt 0.9 m/s; 14 kt 2.6 m/s; 60 kt 3 m/s (cap); 100 kt super cruise 10 m/s. A 300 m dive at 14 kt takes about two minutes. Surfacing uses the same rate.
 - Test: `tools/hug_test.py` (checks the values above).
 
-## Nav and WSKR display
+## Nav and AURA display
 - **Nav zoom goes out to 256 nm** (`RANGES` in `nd.js`: 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256). Place names are hidden beyond 32 nm except the selected one and the destination.
-- **WSKR labels on the nav display are Sc, La, Dr, Sp** (Scout, Lantern, Drifter, Sprat; `WSKR_CODES` in `sim.js`), not W1 to W4.
-- **WSKR page rows show bearing and distance** from the ship, for example `BRG 196° · 1.3 nm` (`toward(s, w)` in `stations/wskr.js`).
+- **AURA labels on the nav display are Sc, La, Dr, Sp** (Scout, Lantern, Drifter, Sprat; `WSKR_CODES` in `sim.js`), not W1 to W4.
+- **AURA page rows show bearing and distance** from the ship, for example `BRG 196° · 1.3 nm` (`toward(s, w)` in `stations/wskr.js`).
 
 ## Synthetic view
 - Looks like a window: fixed 70° FOV, 1 nm view distance, line of sight only, plan-grid perspective, no labels or legends; horizon line and speed, heading and depth tapes on top. Full description in `UI_NOTES.md`. Test: `tools/synth_test.py`.
@@ -50,7 +50,7 @@ Last updated: 2026-11-19 (late night). Part of the document set listed in `DEVEL
 ## Super cruise
 - **Aqua Nova: 100 kt** (`SUPER_KT`). Toggle: **Helm** station (Super cruise button), **Bridge** HELM row (Cruise), or the Helm officer's communicator orders "Engage super cruise" / "Disengage super cruise".
 - Needs: not docked, power available, and **at least 120 m of water under the ship and at 3, 6 and 9 nm ahead** (`superWaterAhead`). If the water ahead turns unsafe it **drops out of cruise on its own** (`cruise-off` event; Helm says so). Faster acceleration (3 kt/s) and braking (6 kt/s). Power and battery drain are scaled up. Time warp steps smaller (6 s) while cruising. `sim.maxKt()` gives the current top speed (gauges use it).
-- **WSKRs: 120 kt**; see `WSKRS.md`.
+- **AURAs: 120 kt**; see `AURAS.md`.
 - Test: `tools/cruise_test.py` (uses Deep Trench Alpha, because Canyon Head is only 115 m deep).
 
 ## Start and silence rules
@@ -68,7 +68,7 @@ Last updated: 2026-11-19 (late night). Part of the document set listed in `DEVEL
 - The tablet icon is the squid logo (`tablet/assets/icon-v2-180.png`, built from the project's 96 px `favicon.png`). The file was renamed so iOS fetches it again; the old home-screen shortcut must be removed and re-added. A 512 px original would be sharper. The PED icon (`ped/icon-180.png`) is unchanged.
 
 ## Smaller changes
-- WSKR manual control link range is 10 nm (`WSKR_LINK_NM`).
+- AURA manual control link range is 10 nm (`WSKR_LINK_NM`).
 - PED tab row no longer shows a stray "false" (a `cond && el()` inside `replaceChildren`).
 - Sign-in declaration is longer: truth declaration plus the penalty for falsifying records.
 - Marcus's introduction no longer says he has flown every sea trial (the sea trials have not started); he spent the fitting-out in the simulator.

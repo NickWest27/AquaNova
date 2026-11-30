@@ -35,7 +35,7 @@
     },
     {
       "id": "wskr",
-      "description": "Launch a WSKR from the WSKR page (the ship must be under 8 knots)",
+      "description": "Launch an AURA from the AURA page (the ship must be under 8 knots)",
       "required": true,
       "triggers": [
         {
@@ -74,7 +74,7 @@
     },
     {
       "id": "scan",
-      "description": "Scan Vineyard Ledge: at the ledge, tap Scan site on the Sensors station (SONAR page), or send a WSKR to investigate it",
+      "description": "Scan Vineyard Ledge: at the ledge, tap Scan site on the Sensors station (SONAR page), or send an AURA to investigate it",
       "required": true,
       "triggers": [
         {
@@ -98,7 +98,7 @@
     {
       "type": "crew_say",
       "role": "aria",
-      "text": "Navigation, Sensors and the WSKR link are signed off, Captain. We will commission the rest on the way. Open Navigation and plot a course to Vineyard Ledge, about 16 nautical miles south. Plotting steers the ship but does not change speed, so set a speed at the Helm too. Super cruise will save you time. Slow below 8 knots when you launch a WSKR."
+      "text": "Navigation, Sensors and the AURA link are signed off, Captain. We will commission the rest on the way. Open Navigation and plot a course to Vineyard Ledge, about 16 nautical miles south. Plotting steers the ship but does not change speed, so set a speed at the Helm too. Super cruise will save you time. Slow below 8 knots when you launch an AURA."
     }
   ],
   "onComplete": [
@@ -117,17 +117,17 @@
     {
       "type": "crew_say",
       "role": "science",
-      "text": "Good scan, Captain. The science lab and the launch bay are commissioned now. Remora is ready when OERA gives us work."
+      "text": "Good scan, Captain. The science lab and the launch bay are commissioned now. Remora is ready when UOA gives us work."
     },
     {
       "type": "send_message",
       "delaySeconds": 60,
       "message": {
         "id": "oera-first-survey",
-        "from": "OERA Operations",
+        "from": "UOA Operations",
         "subject": "Survey assignment: Mystic Reef and Vineyard Ledge",
         "missionId": "firstSurvey",
-        "text": "{captain},\n\nThe Aqua Nova has passed her trials, and the Directorate has your first survey assignment. We want baseline samples from the shelf off Woods Hole before the deep work begins.\n\nUse Remora, the Science ROV, from the Science Lab or the Launch Bay. Take a water sample at Mystic Reef, right beside the dock, with the sample collector, and drill a rock core at Vineyard Ledge, 16 nautical miles south of it. Remora is slow and stays on a tether, so bring the ship close and keep Remora within a nautical mile of it.\n\nBring both samples to Dr. Patel's lab for analysis, then send us your findings from the Comms station.\n\nAccept the mission when you are ready.\n\nO.E.R.A. Operations Directorate"
+        "text": "{captain},\n\nThe Aqua Nova has passed her trials, and the Directorate has your first survey assignment. We want baseline samples from the shelf off Woods Hole before the deep work begins.\n\nUse Remora, the Science ROV, from the Science Lab or the Launch Bay. Take a water sample at Mystic Reef, right beside the dock, with the sample collector, and drill a rock core at Vineyard Ledge, 16 nautical miles south of it. Remora is slow and stays on a tether, so bring the ship close and keep Remora within a nautical mile of it.\n\nBring both samples to Dr. Patel's lab for analysis, then send us your findings from the Comms station.\n\nAccept the mission when you are ready.\n\nU.O.A. Operations Directorate"
       }
     }
   ],
@@ -146,7 +146,7 @@
         "objectiveId": "wskr",
         "seconds": 90
       },
-      "message": "The WSKR page is inside the Sensors station, {captain}. Slow below 8 knots first: the bay doors open to the sea."
+      "message": "The AURA page is inside the Sensors station, {captain}. Slow below 8 knots first: the bay doors open to the sea."
     },
     {
       "condition": {

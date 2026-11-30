@@ -26,7 +26,7 @@ All taps, no holding. State is on `s.rov`: `thrSet` (0-1 of 2 kt), `hdgTo`, `dep
 - The page shows the targets (speed, turning to, going to depth, driving to).
 
 ## On the nav map (owner, 2026-11-22)
-While she is out, the chart (`nd.js`) shows a **violet rounded square marked Rm** with a **dashed violet tether line to the ship**. WSKRs stay yellow or orange diamonds. It is not drawn on her own craft view.
+While she is out, the chart (`nd.js`) shows a **violet rounded square marked Rm** with a **dashed violet tether line to the ship**. AURAs stay yellow or orange diamonds. It is not drawn on her own craft view.
 
 ## The mission, step by step
 1. **Deploy** from the launch bay (1 minute; her tether holds the doors open).

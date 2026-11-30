@@ -125,7 +125,7 @@ export function triangulate(ears) {
   }
   return fix;
 }
-/** Sensitivity multiplier of one listener (the ship, or a WSKR by number) for a contact on true bearing brg: 2 once its full sweep's beam has passed
+/** Sensitivity multiplier of one listener (the ship, or an AURA by number) for a contact on true bearing brg: 2 once its full sweep's beam has passed
  *  that bearing (the sweep turns from 000 at 10 degrees a second), and 2 more while a scan is on the contact. */
 export function snrGain(src, scanUntil = 0, brg = null) {
   // (the full sweep is a mapping sweep now, owner 2026-11-27: it no longer helps hearing; active sonar does, in step())
@@ -196,14 +196,14 @@ export function step() {
   }
   near.sort((a, b) => a.d - b.d); near.length = Math.min(near.length, c.cap);
   const sn = c.sensing, aisUp = gates.ais(), out = [];
-  const obs = s.wskrs.filter((w) => !w.dead && !w.arrived && w.lat != null && sim.wskrLink(w).raw);   // WSKRs the control link reaches add their own ears
+  const obs = s.wskrs.filter((w) => !w.dead && !w.arrived && w.lat != null && sim.wskrLink(w).raw);   // AURAs the control link reaches add their own ears
   for (const { v, p, d } of near) {
     if (v.kr == null) { v.kr = 1; const k = traffic.known.get(v.id); if (k) { v.heardAt = k.t; v.heardPos = { lat: k.lat, lon: k.lon }; if (k.i === 1) v.ident = true; else if (k.i > 0) v.prob = k.i; } }   // a ship rebuilt after a reload picks up its saved track
     const hostile = v.stance === 'hostile';
     if (hostile && !v.dyn && d < 6) v.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg };
     // 1. AIS: friendly and commercial traffic tells us who and where it is, if the VHF mast is up
     const ais = v.ais && aisUp && d <= c.ais_nm;
-    // 2. sonar: a bearing only, from the ship and from each WSKR in range; bigger and faster vessels are heard from further
+    // 2. sonar: a bearing only, from the ship and from each AURA in range; bigger and faster vessels are heard from further
     const loud = sn.sonar_size_factor[v.size] * (0.8 + Math.min(v.kt, 20) / 50);
     const ears = [];
     const noise = (k) => (v.bias * (k ? -0.7 : 1) + 0.8 * Math.sin(now / (37 + 16 * k) + v.phase * 3)) * Math.PI / 180;
@@ -218,7 +218,7 @@ export function step() {
     obs.forEach((w, i) => { if (hears(v, w.n, dist(w, p), sn.wskr_sonar_nm * loud * gain(w.n, w) * (w.super ? sn.flow_min : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
     // 3. a fix: two bearings from different places that cross at a good angle
     const fix = ais ? null : triangulate(ears);
-    // 4. identity: AIS, inside 4 nm, a WSKR within 2 nm, a hail answered on VHF, or a sensor sweep (started from Sensors, ship inside 8 nm)
+    // 4. identity: AIS, inside 4 nm, an AURA within 2 nm, a hail answered on VHF, or a sensor sweep (started from Sensors, ship inside 8 nm)
     const vis = s.depth <= sn.visual_max_depth_m && d <= sn.visual_nm[v.size];
     const b = toward(s, p), heard = ears.length > 0 || vis, shown = ais || heard;
     // the name belongs to the track: picked up again after track_hold_s without contact, it is only a probable match

@@ -18,9 +18,9 @@
         "entryId": "M.LOG-0001",
         "timestamp": "2074-09-02T14:30:00.000Z",
         "type": "mission_log",
-        "tags": ["OERA", "underway", "mission", "tasks"],
+        "tags": ["UOA", "underway", "mission", "tasks"],
         "author": {
-          "company": "O.E.R.A - Oceanic Exploration and Research Alliance.",
+          "company": "U.O.A - United Oceans Alliance.",
           "department": "Operations Command",
           "name": "Admiral Catherine Okafor",
           "role": "Director of Operations"

@@ -4,14 +4,14 @@
 
 ## Owner decisions (2026-11-21)
 - **Tone: SeaQuest.** Colonies, pirates, secret bases, fictitious organisations.
-- **Factions:** O.E.R.A., pirates, poachers, miners (several groups), fictitious organisations, cargo, fishing, oil, pleasure craft, foreign governments.
+- **Factions:** U.O.A., pirates, poachers, miners (several groups), fictitious organisations, cargo, fishing, oil, pleasure craft, foreign governments.
 - **Hostiles:** pirates and poachers are hostile by default. **Boldness varies** per vessel (0 = runs, 1 = fights).
 - **Traffic can be dangerous.** Now: you can collide; later: patrol for poachers, then combat.
 - **A sunk ship stays sunk across saves.**
 - **Outside the Area of Operations, traffic thins to nothing.**
 - **Goal:** randomise and keep the cost low.
-- **Sensing:** commercial and friendly ships have AIS, so their position is known. Other ships are heard on sonar as a bearing only; a fix needs a second bearing from a WSKR. A ship stays unidentified until confirmed (see Identity). You can only hit surface traffic when on or just below the surface.
-- **Identity:** a hail identifies a ship; a WSKR within 2 nm identifies it; inside 4 nm of the Aqua Nova it is identified; inside 8 nm it can be selected and a sensor sweep identifies it.
+- **Sensing:** commercial and friendly ships have AIS, so their position is known. Other ships are heard on sonar as a bearing only; a fix needs a second bearing from an AURA. A ship stays unidentified until confirmed (see Identity). You can only hit surface traffic when on or just below the surface.
+- **Identity:** a hail identifies a ship; an AURA within 2 nm identifies it; inside 4 nm of the Aqua Nova it is identified; inside 8 nm it can be selected and a sensor sweep identifies it.
 
 ## Built: places (`data/world/places.json`, `factions.json`)
 - 26 new sites appended after the old ones (old ids unchanged). Types: `dock` (ports, bases, colonies, mines, platform; `kind` = port, base, colony, mine, platform), `hideout`, `sanctuary` (has a `radius` in nm), `wreck`, `canyon`, `vent`, `seamount`, `seep`.
@@ -34,8 +34,8 @@
 |---|---|
 | **AIS** (cargo, tanker, trawler, yacht, cutter, research, tender, supply boat) within 20 nm | Exact position, heading, name, faction. Chevron on the chart, tagged AIS. |
 | **Sonar** (no AIS: navy, raiders, poachers; or any ship when AIS is off) | **Bearing only.** Dashed line from the ship on the chart, "no range yet". Range scales with ship size. |
-| **Fix** | Two bearings crossing at 20° or more (ship sonar plus a linked WSKR, or two WSKRs) give a position with an error ring. Bearings carry small noise, so a fix is worse when the lines are nearly parallel. |
-| **Identity** | Unidentified until one of: AIS; a **hail** answered on VHF; a **WSKR** within 2 nm; the ship **within 4 nm** of the Aqua Nova; or a **sensor sweep** (Sensors page, ship inside 8 nm, takes 20 game seconds). |
+| **Fix** | Two bearings crossing at 20° or more (ship sonar plus a linked AURA, or two AURAs) give a position with an error ring. Bearings carry small noise, so a fix is worse when the lines are nearly parallel. |
+| **Identity** | Unidentified until one of: AIS; a **hail** answered on VHF; an **AURA** within 2 nm; the ship **within 4 nm** of the Aqua Nova; or a **sensor sweep** (Sensors page, ship inside 8 nm, takes 20 game seconds). |
 
 - **Assumption (easy to change):** AIS is only received when the VHF mast antenna is usable (`gates.ais` in `commsModel.js`). One line to relax.
 - Sensors lists ships with bearing, fix error or AIS. **Select** is offered once a ship has a position or is inside 8 nm; **Sweep** appears for unidentified ships inside 8 nm. Selected ships with a position get tags T1, T2… on the chart.
@@ -43,7 +43,7 @@
 - **Collisions** need depth below the ship's draft plus 4 m, so only on or just below the surface. They cost hull (sim.hurt, one hit per 30 game seconds). A small vessel hit at 3 kt or more sinks, leaves a **wreck POI** (Remora can sample it) and ARIA comments. Large ships are only dented.
 - **Alerts:** Sensors calls out hostile contacts and close large traffic (bridge notices HOSTILE CONTACT, SURFACE TRAFFIC, COLLISION).
 - **Not built:** ships are not drawn on the bridge synthetic view; no sleep/away encounter rolls; vessels turn round at the ends of their legs; submarines; combat; poacher report mission.
-- Test: `tools/traffic_test.py` (density by zone, no traffic off the chart, ships over water, same seed same sea, step cost, poacher boldness, reaction, hail names a ship, AIS with and without the mast, bearing only, WSKR fix, WSKR camera, 4 nm identity, sensor sweep range, no collision when deep, ramming and sinking, sunk ships survive a reload).
+- Test: `tools/traffic_test.py` (density by zone, no traffic off the chart, ships over water, same seed same sea, step cost, poacher boldness, reaction, hail names a ship, AIS with and without the mast, bearing only, AURA fix, AURA camera, 4 nm identity, sensor sweep range, no collision when deep, ramming and sinking, sunk ships survive a reload).
 
 ## Next
 1. **Marine life** (`data/world/fauna.json`): zones by depth band and region; deep scattering layer that rises at night; sonar biological contacts; scan and sample to the lab with species labels; protected species tied to the sanctuaries.

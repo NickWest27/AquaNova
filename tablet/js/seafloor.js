@@ -2,7 +2,7 @@
 //   depthAt(lat, lon)  metres of water under that point (0 = land), or null outside the charted area or where there is no source data
 //   grids              a fine grid (0.005 degree) round the home waters and the deep canyon, and a wide grid (0.02) over the whole map; the finest one that holds the point answers
 //   rough              contour lines for the whole map (coast, 100 m shelf lines, 500 m deep lines)
-//   fine tiles         10 m contours, loaded only near the ship (and WSKRS), drawn clipped to a circle around them
+//   fine tiles         10 m contours, loaded only near the ship (and AURAS), drawn clipped to a circle around them
 // Paths are relative to this file, so they work under /AquaNova/.
 import { dlog } from '../../utils/log.js';
 
@@ -92,7 +92,7 @@ seafloor.loadTiles = (keys, onLoad) => {
 
 
 // ---------- Charted area (fog of war) ----------
-// The map starts dark. Anywhere the ship's sonar, or a WSKR, has looked stays charted in fine detail for good.
+// The map starts dark. Anywhere the ship's sonar, or an AURA, has looked stays charted in fine detail for good.
 // One bit per 0.01 degree cell (about 0.6 nm). Saved as a run-length string under navigation.charted.
 const CC = 0.01;
 const chart = seafloor.chart = { nx: 0, ny: 0, bits: null, last: new Map(), pending: null, version: 0 };
@@ -104,7 +104,7 @@ function initChart() {
 const baseLoad = seafloor.load;
 seafloor.load = async () => { const ok = await baseLoad(); if (ok && !chart.bits) initChart(); return ok; };
 
-/** Mark everything within nm of a point as charted. key names the source (ship, a WSKR) so a source that has not moved costs nothing. */
+/** Mark everything within nm of a point as charted. key names the source (ship, an AURA) so a source that has not moved costs nothing. */
 seafloor.mark = (key, lat, lon, nm) => {
   if (!chart.bits) return;
   const m = chart.last.get(key);

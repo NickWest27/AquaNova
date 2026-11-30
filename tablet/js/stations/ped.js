@@ -86,7 +86,7 @@ export function mount(body, ctx) {
           return el('div', { class: 'card mission' }, el('h3', { text: m.name }), el('p', { text: m.description || '' }), el('div', { class: 'meta' }, el('span', { text: `${n} of ${o.length} tasks done` }))); }) : [el('div', { class: 'empty', text: 'No active missions.' })]),
         el('div', { class: 'lbl', text: 'Available' }),
         ...(offers.length ? offers.map((o) => el('div', { class: 'card mission' }, el('h3', { text: mName(o.id) }),
-          el('p', { text: `Offered by ${o.from || 'OERA'}. Read the orders in Comms, then accept.` }),
+          el('p', { text: `Offered by ${o.from || 'UOA'}. Read the orders in Comms, then accept.` }),
           el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Open Comms', onclick: () => { ctx.closePed && ctx.closePed(); ctx.openScene('comms'); } })))) : [el('div', { class: 'empty', text: 'No missions on offer.' })]),
         ...(done.length ? [el('div', { class: 'lbl', text: 'Completed' }), ...done.map((id) => el('div', { class: 'card mission done' }, el('h3', { text: mName(id) })))] : []),
       ];

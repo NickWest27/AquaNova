@@ -1,6 +1,6 @@
 # Sleep and "Crew has the con" (away mode)
 
-> **Checked 2026-11-25 against the newer systems.** WSKR launch bays: the crew slow the ship for a WSKR coming aboard (unchanged). **Remora out on her tether:** the XO holds the ship (speed 0), brings her home (auto return), takes her aboard, then carries on; the tether never parts under way. If it parts anyway, the crew stop for the lost craft (`craft`, Remora). The science team do not use Remora while a new tether is being spliced. Tests: `tools/tether_test.py` (XO checks), `away_test.py`, `dock_sleep_test.py`, `wskr_bay_test.py`.
+> **Checked 2026-11-25 against the newer systems.** AURA launch bays: the crew slow the ship for an AURA coming aboard (unchanged). **Remora out on her tether:** the XO holds the ship (speed 0), brings her home (auto return), takes her aboard, then carries on; the tether never parts under way. If it parts anyway, the crew stop for the lost craft (`craft`, Remora). The science team do not use Remora while a new tether is being spliced. Tests: `tools/tether_test.py` (XO checks), `away_test.py`, `dock_sleep_test.py`, `wskr_bay_test.py`.
 
 Status: **built 2026-11-20** (owner request: keep the sub moving while the iPad app is closed). Code: `tablet/js/away.js`, the Sleep dialog in `app.js`, `sim.away` in `persist.js`, the phone view in `ped/ped.js`. Test: `tools/away_test.py`. Updated the same day: the science team now use Remora, and supplies are plain supplies.
 
@@ -28,7 +28,7 @@ The app cannot run while it is closed. So the ship does not really move while th
    - **Remora (at +1 h 5 min).** Five minutes after the away team, so the Tern has left first (Remora's tether holds the bay doors open and blocks other launches), the **science team send Remora down at the point of interest** the ship arrived at. It takes samples with its tools (collector, laser, spectrometer, and the magnetometer at a wreck), so it can bring up biological samples. A dive needs under 20 minutes and must fit in the time left. Remora then goes through the normal **re-equip** (5 minutes plus 2 minutes per sample). **If the bay is busy** (Remora already out, or still re-equipping), the team take samples with the ship's own gear instead (spectrometer, laser, magnetometer).
    - Both only happen while catching up (the end of the sleep is known), so they never start a job that is not finished when the Captain wakes.
 
-Later additions (see `BAY_AUTOMATION.md`): Marcus slows the ship to 8 kt for bay jobs while the crew have the con; WSKRs recalled for low battery relaunch by themselves when charged. Generated missions pause the game while the XO has the con (see `MISSION_GENERATOR.md`).
+Later additions (see `BAY_AUTOMATION.md`): Marcus slows the ship to 8 kt for bay jobs while the crew have the con; AURAs recalled for low battery relaunch by themselves when charged. Generated missions pause the game while the XO has the con (see `MISSION_GENERATOR.md`).
 
 ## ARIA's briefing
 A modal on return: how long the Captain was away, where the ship left from and is now, nautical miles covered, a timed log of what the crew did (Remora samples, the supply run, craft or low-supply events), why the ship stopped, the status (battery, oxygen, hull), and "Your orders, Captain?" or "Quiet watch".

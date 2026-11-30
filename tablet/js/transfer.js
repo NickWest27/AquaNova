@@ -1,4 +1,4 @@
-// Sending a report to OERA takes time: upload, a wait for OERA to answer, then the reply downloads.
+// Sending a report to UOA takes time: upload, a wait for UOA to answer, then the reply downloads.
 // Speed depends on the link (laser fast, satellite medium, HF slow) and on signal strength (dB).
 // If the link drops the transfer stalls; after 40 s without a link it fails. Times are real seconds.
 // One transfer at a time. The progress bar sits on the stage so it shows in every scene.
@@ -11,7 +11,7 @@ import { el } from './util.js';
 
 const UP_S = { 1: 18, 2: 7, 3: 45 };     // base seconds to upload at full strength, by link number
 const DOWN_S = { 1: 8, 2: 3, 3: 20 };    // base seconds for the reply
-const LATENCY_S = { 1: 3, 2: 2, 3: 4 };  // extra delay before OERA answers (signal travel)
+const LATENCY_S = { 1: 3, 2: 2, 3: 4 };  // extra delay before UOA answers (signal travel)
 const STALL_FAIL_S = 40;
 export const xfer = { job: null, count: 0 };
 let timer = 0, bar = null, lastTick = 0, hideTimer = 0, lastBeep = 0;
@@ -24,7 +24,7 @@ function paint() {
   const j = xfer.job; if (!j || !bar) return;
   const pct = Math.round(j.p * 100);
   bar.className = `xfer ${j.phase}${j.stalled ? ' stalled' : ''}`;
-  bar.querySelector('.xf-title').textContent = j.phase === 'up' ? `UPLINK · ${j.label}` : j.phase === 'wait' ? `AWAITING OERA · ${j.label}` : j.phase === 'down' ? `DOWNLINK · ${j.label}` : j.phase === 'done' ? 'REPORT SENT' : 'TRANSFER FAILED';
+  bar.querySelector('.xf-title').textContent = j.phase === 'up' ? `UPLINK · ${j.label}` : j.phase === 'wait' ? `AWAITING UOA · ${j.label}` : j.phase === 'down' ? `DOWNLINK · ${j.label}` : j.phase === 'done' ? 'REPORT SENT' : 'TRANSFER FAILED';
   bar.querySelector('.xf-fill').style.width = `${j.phase === 'wait' ? 100 : pct}%`;
   const eta = j.phase === 'up' ? (1 - j.p) * j.upS / j.f : j.phase === 'down' ? (1 - j.p) * j.downS / j.f : 0;
   bar.querySelector('.xf-note').textContent = j.stalled ? 'Signal lost. Holding.' : j.phase === 'wait' ? 'Report delivered. Waiting for an answer…' : j.phase === 'done' ? 'Report sent.' : j.phase === 'fail' ? j.why : `${pct}% · ${j.dB} dB · ${secs(eta)} left`;
@@ -35,7 +35,7 @@ function finishUp(j) {
   const t = j.text;
   gameState.updateProperty('mission.outbox', [...(gameState.getProperty('mission.outbox') || []), { at: new Date().toISOString(), text: t }]);
   document.dispatchEvent(new CustomEvent('report-sent'));
-  j.phase = 'done'; j.p = 1; dataDone(true); paint(); emit(); hideSoon(3000);   // no read receipt: OERA answers only when it has something to say
+  j.phase = 'done'; j.p = 1; dataDone(true); paint(); emit(); hideSoon(3000);   // no read receipt: UOA answers only when it has something to say
   say('comms', 'Report is out, Captain.');
 }
 function step() {

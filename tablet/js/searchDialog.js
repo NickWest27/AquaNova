@@ -1,7 +1,7 @@
-// "Search pattern" dialog: one planner for the Aqua Nova, the WSKRs and the Tern.
+// "Search pattern" dialog: one planner for the Aqua Nova, the AURAs and the Tern.
 //   1. Pick the craft. 2. Pick the datum (here, lat/long, or a place with a bearing). 3. Pick the pattern and its numbers.
 // The pattern itself comes from searchPattern.js. The craft follow it their own way: the ship plots it as its Route,
-// a WSKR follows it as its search order, and the Tern gets it by radio from Nicole.
+// an AURA follows it as its search order, and the Tern gets it by radio from Nicole.
 import { tell } from './notify.js';
 import { sim } from './sim.js';
 import { seafloor } from './seafloor.js';
@@ -17,12 +17,12 @@ const env = () => ({ ship: sim.s, pois: sim.s.pois, inside: seafloor.inside, flo
 /** The craft a pattern can be given to now: [{ id, name }]. */
 export function craftChoices() {
   const s = sim.s, live = s.wskrs.filter((w) => !w.dead), out = [{ id: 'ship', name: 'Aqua Nova' }];
-  for (const w of live) out.push({ id: 'w' + w.n, name: `WSKR ${w.n}` });
-  if (live.length > 1) out.push({ id: 'wall', name: 'All WSKRs' });
+  for (const w of live) out.push({ id: 'w' + w.n, name: `AURA ${w.n}` });
+  if (live.length > 1) out.push({ id: 'wall', name: 'All AURAs' });
   const sh = shuttle(); if (sh && sh.state === 'out') out.push({ id: 'tern', name: 'The Tern' });
   return out;
 }
-/** Split one pattern among several WSKRs so they do not search the same water. Squares and sectors turn; tracks share the width. */
+/** Split one pattern among several AURAs so they do not search the same water. Squares and sectors turn; tracks share the width. */
 export function splitSpec(spec, datum, i, n) {
   const o = normalize(spec);
   if (n < 2) return { spec: o, datum };
@@ -41,9 +41,9 @@ export function assignPattern(craft, spec, datum) {
   }
   if (craft === 'tern') { const r = orderTern({ kind: 'search', spec: o, datum }); return { ok: r.ok, text: r.text }; }
   const live = sim.s.wskrs.filter((w) => !w.dead), list = craft === 'wall' ? live : live.filter((w) => 'w' + w.n === craft);
-  if (!list.length) return { ok: false, text: 'That WSKR is not out.' };
+  if (!list.length) return { ok: false, text: 'That AURA is not out.' };
   list.forEach((w, i) => { const p = splitSpec(o, datum, i, list.length); sim.orderWskr(w.n, 'search', p); });
-  return { ok: true, text: `${list.length > 1 ? 'All WSKRs' : `WSKR ${list[0].n}`} starting a search. ${describe(o)}.` };
+  return { ok: true, text: `${list.length > 1 ? 'All AURAs' : `AURA ${list[0].n}`} starting a search. ${describe(o)}.` };
 }
 
 /** craft: which craft is picked at first ('ship', 'w1', 'wall', 'tern'). */

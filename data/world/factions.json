@@ -1,9 +1,9 @@
 {
  "factions": {
   "oera": {
-   "name": "O.E.R.A.",
+   "name": "U.O.A.",
    "stance": "friendly",
-   "blurb": "Oceanic Exploration and Research Alliance. Your employer."
+   "blurb": "United Oceans Alliance. Your employer."
   },
   "civil": {
    "name": "Civil Harbour Authority",

@@ -67,10 +67,10 @@ def main():
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(500)   # orders go when the communicator closes
         check("Nicole passes an order to the Tern from the communicator", js("return sim.s.shuttle.mode") == "station", js("return sim.s.shuttle.mode"))
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
-        # 10. the Sensors WSKR page does not list her
+        # 10. the Sensors AURA page does not list her
         page.evaluate("window.__aq.open('wskr')"); page.wait_for_timeout(500)
         t = page.inner_text("#station") if page.is_visible("#station") else ""
-        check("the WSKR page does not mention the Tern", not __import__("re").search(r"\btern\b", t.lower()), t[:200])
+        check("the AURA page does not mention the Tern", not __import__("re").search(r"\btern\b", t.lower()), t[:200])
         check("no page errors", not errors, errors)
         browser.close()
     server.shutdown()

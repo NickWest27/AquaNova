@@ -3,13 +3,13 @@
 Built 2026-11-20 (owner request). **This doc supersedes `LAUNCH_BAY_AND_SHUTTLE.md` where they differ**: the Tern's air is now 7 h (9 h with research), she is no longer limited to docks, and she has depth and a safe depth (see `AIR_AND_SCRUBBERS.md`). Code: `tablet/js/tern.js` (orders, radio, check-ins, Security launches), `bayops.js` (movement and modes), `stations/crew.js` (the menus), `app.js` (the crew's speech), `missionGen.js` (rescues), `searchDialog.js` (search planner). Test: `tools/tern_test.py`.
 
 ## Who controls her
-- **In the bay: Security (Lt. Washington)** prepares an away team and launches her. Communicator, Security, Commands, **"Launch the Tern to"**: **Supply run (closest dock)**, **Search and rescue**, or **Go to** a destination. Engineering refuses a launch below 800 m. Supply run: the away team (2) go to the dock, cycle the airlock and come home; **on return the supplies are delivered: food, science equipment, mail and fresh CO2 scrubbers** (scrubbers back to 100%). Search and rescue goes to the nearest adrift WSKR, or to the ship's current waypoint; with neither, Security asks for a position. The trip must fit her range there and back, and the place must be inside the Area of Operations.
+- **In the bay: Security (Lt. Washington)** prepares an away team and launches her. Communicator, Security, Commands, **"Launch the Tern to"**: **Supply run (closest dock)**, **Search and rescue**, or **Go to** a destination. Engineering refuses a launch below 800 m. Supply run: the away team (2) go to the dock, cycle the airlock and come home; **on return the supplies are delivered: food, science equipment, mail and fresh CO2 scrubbers** (scrubbers back to 100%). Search and rescue goes to the nearest adrift AURA, or to the ship's current waypoint; with neither, Security asks for a position. The trip must fit her range there and back, and the place must be inside the Area of Operations.
 - **Out of the bay: Nicole (COMMS) by radio.** Communicator, Communications, Commands: **"Call back the Tern"**, **"Report on the Tern"**, and **"Order the Tern to"**: Hold position, Surface, Set up a relay, Return to mission, Make depth (10 to 800 m), Make heading, Make speed (all stop to 20 kt), Go to (docks, the nearest points of interest, the ship's waypoint), **Run a search pattern …** (opens the planner, see `SEARCH_PATTERNS.md`).
-- The Tern is **not shown on the Sensors WSKR page**.
+- The Tern is **not shown on the Sensors AURA page**.
 - **Enemy docks [owner, 2026-11-23]:** the Tern cannot resupply at an enemy base, colony or port (hostile navies, pirates, poachers). `sendShuttle` refuses with `why:'enemy'`; the away crew skip such docks.
 
 ## Modes (added to follow, going, exchange, moored, returning)
-`goto` (to a position, then `station`), `station` (hold at a depth), `steer` (heading and speed until land or the Area of Operations edge blocks her, then `station`), `relay` (up at the surface keeping station with the ship; **counts as a relay for comms and GPS** like a relay WSKR), **`search`** (flies a search pattern, 10 knots; see below). `mission` remembers the last assigned task (supply, goto, search and rescue, or search), and **"Return to mission"** resumes it.
+`goto` (to a position, then `station`), `station` (hold at a depth), `steer` (heading and speed until land or the Area of Operations edge blocks her, then `station`), `relay` (up at the surface keeping station with the ship; **counts as a relay for comms and GPS** like a relay AURA), **`search`** (flies a search pattern, 10 knots; see below). `mission` remembers the last assigned task (supply, goto, search and rescue, or search), and **"Return to mission"** resumes it.
 - She has her own **depth** (3 m a second), default 20 m on trips, the surface for a relay. **On the surface she is limited to 7 knots.** `goto` stops within 0.15 nm of the point.
 - Six seats: two pilots and **four passengers** (`SHUTTLE_SEATS`, `pax`). Air scales with people aboard.
 
@@ -31,6 +31,6 @@ Generated distress missions (`MISSION_GENERATOR.md`) use the Tern to take surviv
 
 ## Not built / ideas
 - Away mode's own supply run is still the abstract version (it does not fly the Tern).
-- No Tern on the chart or navigation display (so her search pattern is not drawn); no WSKR-style formation or relay range limits for the Tern relay beyond 20 nm.
+- No Tern on the chart or navigation display (so her search pattern is not drawn); no AURA-style formation or relay range limits for the Tern relay beyond 20 nm.
 - A weather or sea-state reason for a missed check-in.
 - `tools/tern_test.py` currently fails at the "Order the Tern to" menu step (also before the rescue work and the search work; not investigated).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Search patterns: geometry, WSKR, Tern, ship Route, the picker dialog.  python3 tools/searchpattern_test.py"""
+"""Search patterns: geometry, AURA, Tern, ship Route, the picker dialog.  python3 tools/searchpattern_test.py"""
 import importlib.util, os
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,13 +36,13 @@ with sync_playwright() as p:
     check("numbers are held inside their limits", g["norm"]["kind"] == "square" and g["norm"]["space"] == 5 and g["norm"]["legs"] == 2 and g["norm"]["brg"] == 270 and g["norm"]["rounds"] == 3, str(g["norm"]))
     check("describe gives one plain line", g["text"] == "Expanding square, 8 legs, 0.4 nm apart, first leg 045", g["text"])
 
-    # ---- a WSKR follows a pattern
+    # ---- an AURA follows a pattern
     js("sim.deployWskr(); const w=sim.s.wskrs[0]; w.lat=sim.s.lat; w.lon=sim.s.lon; w.mode='escort'; window.__done=0; window.__far=0; sim.on((t)=>{ if(t==='wskr-search-done') window.__done++; }); return 1")
     js("const s=sim.s, w=s.wskrs[0]; sim.orderWskr(w.n,'search',{spec:{kind:'parallel',brg:0,length:0.8,width:0.4,space:0.2},datum:{lat:w.lat,lon:w.lon}}); return 1")
     w0 = js("const w=sim.s.wskrs[0]; return {mode:w.mode, spec:w.pat&&w.pat.spec&&w.pat.spec.kind, n:(await import('./js/sim.js')).patternPoints(w.pat).length}")
-    check("a WSKR given a pattern keeps it", w0["mode"] == "search" and w0["spec"] == "parallel" and w0["n"] == 6, str(w0))
+    check("an AURA given a pattern keeps it", w0["mode"] == "search" and w0["spec"] == "parallel" and w0["n"] == 6, str(w0))
     r = js("let far=0; const w=sim.s.wskrs[0], p=w.pat; for(let i=0;i<6000 && !window.__done;i++){ sim.s.throttle=0; sim.step(1); far=Math.max(far,Math.hypot((w.lat-p.lat)*60,(w.lon-p.lon)*60*Math.cos(p.lat*Math.PI/180))); } return {done:window.__done, mode:w.mode, far, pat:w.pat}")
-    check("the WSKR runs the whole pattern and rejoins", r["done"] == 1 and r["mode"] == "escort" and r["pat"] is None and r["far"] > 0.3, str(r))
+    check("the AURA runs the whole pattern and rejoins", r["done"] == 1 and r["mode"] == "escort" and r["pat"] is None and r["far"] > 0.3, str(r))
     old = js("const w=sim.s.wskrs[0]; sim.orderWskr(w.n,'search'); return {spec:w.pat.spec, n:(await import('./js/sim.js')).patternPoints(w.pat).length}")
     check("the plain Search order is still the old expanding square (14 legs)", old["spec"]["kind"] == "square" and old["n"] == 14, str(old))
     js("sim.orderWskr(sim.s.wskrs[0].n,'escort')")
@@ -65,9 +65,9 @@ with sync_playwright() as p:
     js("sim.clearRoute()")
     sp1 = js("const s=sim.s; return D.splitSpec({kind:'parallel',brg:0,length:2,width:3,space:0.5},{lat:s.lat,lon:s.lon},0,3)")
     sp2 = js("const s=sim.s; return D.splitSpec({kind:'parallel',brg:0,length:2,width:3,space:0.5},{lat:s.lat,lon:s.lon},2,3)")
-    check("three WSKRs share the width; each takes its own strip", abs(sp1["spec"]["width"] - 1) < 0.01 and sp1["datum"]["lon"] < sp2["datum"]["lon"], str((sp1, sp2)))
+    check("three AURAs share the width; each takes its own strip", abs(sp1["spec"]["width"] - 1) < 0.01 and sp1["datum"]["lon"] < sp2["datum"]["lon"], str((sp1, sp2)))
     sq = js("const s=sim.s; return [0,1,2].map(i=>D.splitSpec({kind:'square',brg:0,legs:8,space:0.5},{lat:s.lat,lon:s.lon},i,3).spec.brg)")
-    check("three WSKRs on a square start 120 degrees apart", [round(x) for x in sq] == [0, 120, 240], str(sq))
+    check("three AURAs on a square start 120 degrees apart", [round(x) for x in sq] == [0, 120, 240], str(sq))
 
     # ---- the dialog
     pg.evaluate("window.__aq.open('nav')"); pg.wait_for_timeout(700)
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     pg.locator(".pc.sp .btn.chip", has_text="Expanding square").tap(); pg.wait_for_timeout(200)
     pg.locator(".pc.sp .btn", has_text="Start search").tap(); pg.wait_for_timeout(400)
     ui = js("return sim.s.wskrs.map(w=>({mode:w.mode, brg:w.pat&&w.pat.spec.brg}))")
-    check("'All WSKRs' sends each one on its own bearing", all(x["mode"] == "search" for x in ui) and len({x["brg"] for x in ui}) == len(ui) >= 2, str(ui))
+    check("'All AURAs' sends each one on its own bearing", all(x["mode"] == "search" for x in ui) and len({x["brg"] for x in ui}) == len(ui) >= 2, str(ui))
     check("no page errors", not errs, str(errs[:3]))
     b.close()
 print("FAILED: " + ", ".join(fails) if fails else "all ok"); raise SystemExit(1 if fails else 0)

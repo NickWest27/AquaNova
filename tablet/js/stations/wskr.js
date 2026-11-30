@@ -1,13 +1,13 @@
-// WSKR page (the Sensors console's WSKRs tab), laid out like the show's WSKR STATUS screen:
-//  left: a navigation chart with Aqua Nova track up (north turns with her heading); right: a tile for each of the four WSKRs.
-//  Tap a tile (or a diamond on the chart) to select it: the chart centres on that WSKR (Aqua Nova still track up) and the right side
+// AURA page (the Sensors console's AURAs tab), laid out like the show's AURA STATUS screen:
+//  left: a navigation chart with Aqua Nova track up (north turns with her heading); right: a tile for each of the four AURAs.
+//  Tap a tile (or a diamond on the chart) to select it: the chart centres on that AURA (Aqua Nova still track up) and the right side
 //  becomes one big tile with more detail and the craft's synthetic view. Tap the big tile again to deselect.
-//  Along the bottom: commands. With nothing selected they act on every WSKR; with one selected they act on it.
+//  Along the bottom: commands. With nothing selected they act on every AURA; with one selected they act on it.
 import { tell } from '../notify.js';
 import { sim, wskrMinutes, wskrName, wskrCraft, wskrDepthFor, WSKR_PERKS, WSKR_DEPTHS, WSKR_LINK_NM, WSKR_LOST_MIN, WSKR_LOW_PCT, toward, wskrBatteryHours } from '../sim.js';
 import { selectedContact, selectContact, targetOf } from '../contacts.js';
 import { launchWskr, launchText, rackBat, tubeBusy, MIN_LAUNCH_PCT } from '../bayops.js';
-const noBay = () => [1, 2, 3, 4].every((n) => sim.s.wskrs.some((w) => w.n === n) || tubeBusy(n));   // every WSKR is out or its own launch bay is cycling
+const noBay = () => [1, 2, 3, 4].every((n) => sim.s.wskrs.some((w) => w.n === n) || tubeBusy(n));   // every AURA is out or its own launch bay is cycling
 import { WSKR_CHARGE_H } from '../sim.js';
 import { mountCraftView } from '../craftview.js';
 import { mapZoom } from '../mapZoom.js';
@@ -36,7 +36,7 @@ export function mountWskrPanel(body) {
   const zoom = (d) => { const i = RANGES.indexOf(range); range = RANGES[Math.max(0, Math.min(RANGES.length - 1, i + d))]; nd.setRange(range); drawKey = ''; update(); };
   const zc = mapZoom(zoom), rangeLbl = zc.label; mapBox.append(zc.box);
   const viewBox = el('div', { class: 'wk-view' });
-  const cv = mountCraftView(viewBox, { only: 'synth', title: () => { const w = cur(); return w ? wskrName(w) : 'WSKR'; }, range: 2, readouts: () => ({ ship: sim.s, target: targetOf(selectedContact()) }), getCraft: () => { const w = cur(); return w ? wskrCraft(w) : null; } });
+  const cv = mountCraftView(viewBox, { only: 'synth', title: () => { const w = cur(); return w ? wskrName(w) : 'AURA'; }, range: 2, readouts: () => ({ ship: sim.s, target: targetOf(selectedContact()) }), getCraft: () => { const w = cur(); return w ? wskrCraft(w) : null; } });
   const say = (t) => tell('sensors', t);
   const toggle = (n) => { sel = sel === n ? null : n; sig = ''; drawKey = ''; update(); };
   const act = (text, on, fn, disabled) => el('button', { class: 'btn chip' + (on ? ' on' : ''), text, disabled: !!disabled, onclick: () => { fn(); sig = ''; update(); } });
@@ -59,7 +59,7 @@ export function mountWskrPanel(body) {
   };
   const fillTile = (t, n) => {
     const q = out(n), set = (c, v, cls = '') => { const e = t.querySelector('.' + c); e.textContent = v; e.className = c + ' ' + cls; };
-    set('wk-h', `WSKR #${n}: ${wskrName(q || { n }).toUpperCase()}`);
+    set('wk-h', `AURA #${n}: ${wskrName(q || { n }).toUpperCase()}`);
     if (!q) { set('wk-l1', bayText(n)); set('wk-l2', WSKR_PERKS[n].text); set('wk-l3', ''); return; }
     const m = wskrMinutes(q), bat = Math.round(q.bat == null ? 100 : q.bat);
     const lk = sim.wskrLink(q);   // three lines so four tiles fit the column: position; order; battery and link
@@ -68,7 +68,7 @@ export function mountWskrPanel(body) {
   };
   const big = () => {
     const n = sel, q = out(n), t = el('button', { class: 'wk-big', onclick: () => toggle(n) });
-    t.append(el('div', { class: 'wk-bh' }, dia(n, q && q.dead), el('div', {}, el('b', { class: 'wk-h', text: `WSKR #${n}: ${wskrName(q || { n }).toUpperCase()}` }), el('span', { class: 'wk-perk', text: WSKR_PERKS[n].text }))),
+    t.append(el('div', { class: 'wk-bh' }, dia(n, q && q.dead), el('div', {}, el('b', { class: 'wk-h', text: `AURA #${n}: ${wskrName(q || { n }).toUpperCase()}` }), el('span', { class: 'wk-perk', text: WSKR_PERKS[n].text }))),
       q ? viewBox : el('div', { class: 'wk-bay', text: bayText(n) }), el('div', { class: 'wk-grid' }), el('div', { class: 'wk-note' }));
     return t;
   };
@@ -87,21 +87,21 @@ export function mountWskrPanel(body) {
       : q.mode === 'relay' ? (sim.relayUp() ? 'Relay up: comms and GPS work at any depth.' : 'Moving up to the surface to relay.') : q.mode === 'task' && poi ? `Going to investigate ${poi.name}.` : '';
   };
 
-  // ---- commands along the bottom: all WSKRs, or the selected one ----
+  // ---- commands along the bottom: all AURAs, or the selected one ----
   const buildCmds = () => {
     const s = sim.s, ok = ordersOk(), w = cur(), c = selectedContact();
-    const label = el('span', { class: 'wk-for', text: sel ? `WSKR #${sel} ${wskrName(w || { n: sel }).toUpperCase()}` : 'ALL WSKRS' });
+    const label = el('span', { class: 'wk-for', text: sel ? `AURA #${sel} ${wskrName(w || { n: sel }).toUpperCase()}` : 'ALL AURAS' });
     let list;
     if (!sel) {
       const live = s.wskrs.filter((q) => !q.dead);
-      list = [act('Deploy WSKR', false, () => say(launchText(launchWskr())), s.docked || s.wskrs.length >= 4 || noBay()),
-        act('Recall all', false, () => { sim.recallWskrs(); say('WSKRs recalled'); }, !s.wskrs.length),
-        act(live.length && live.every((q) => q.mode === 'escort') ? 'In formation' : 'Rejoin formation', live.length > 0 && live.every((q) => q.mode === 'escort'), () => { live.forEach((q) => sim.orderWskr(q.n, 'escort')); say('All WSKRs rejoining formation'); }, !ok || !live.length || live.every((q) => q.mode === 'escort')),
+      list = [act('Deploy AURA', false, () => say(launchText(launchWskr())), s.docked || s.wskrs.length >= 4 || noBay()),
+        act('Recall all', false, () => { sim.recallWskrs(); say('AURAs recalled'); }, !s.wskrs.length),
+        act(live.length && live.every((q) => q.mode === 'escort') ? 'In formation' : 'Rejoin formation', live.length > 0 && live.every((q) => q.mode === 'escort'), () => { live.forEach((q) => sim.orderWskr(q.n, 'escort')); say('All AURAs rejoining formation'); }, !ok || !live.length || live.every((q) => q.mode === 'escort')),
         act('Search…', false, () => openSearchDialog({ craft: 'wall' }), !ok || !live.length),
-        act('Set up a relay', false, () => { const r = sim.setupRelay(); say(r.ok ? `${wskrName(r.wskr)} going up as a relay` : r.why === 'already' ? 'A relay is already up' : r.why === 'none' ? 'No WSKRs are out' : 'Every WSKR is busy'); }, !ok || !s.wskrs.length),
+        act('Set up a relay', false, () => { const r = sim.setupRelay(); say(r.ok ? `${wskrName(r.wskr)} going up as a relay` : r.why === 'already' ? 'A relay is already up' : r.why === 'none' ? 'No AURAs are out' : 'Every AURA is busy'); }, !ok || !s.wskrs.length),
         act(s.wskrAuto === false ? 'Auto-intercept: off' : 'Auto-intercept: on', s.wskrAuto !== false, () => { sim.setWskrAuto(s.wskrAuto === false); say(sim.s.wskrAuto ? 'Screen will intercept unidentified contacts' : 'Auto-intercept off'); }, !ok),
         el('span', { class: 'wk-sep', text: 'Screen' }), act('Wide', s.wskrForm !== 'tight', () => { sim.setWskrForm('loose'); say('Formation loose'); }, !ok), act('Narrow', s.wskrForm === 'tight', () => { sim.setWskrForm('tight'); say('Formation tight'); }, !ok),
-        el('span', { class: 'wk-sep', text: 'Depth' }), ...Object.entries(WSKR_DEPTHS).map(([k, t]) => act(t, s.wskrDepth === k, () => { sim.setWskrDepth(k); say(`WSKR depth: ${t.toLowerCase()}`); }, !ok))];
+        el('span', { class: 'wk-sep', text: 'Depth' }), ...Object.entries(WSKR_DEPTHS).map(([k, t]) => act(t, s.wskrDepth === k, () => { sim.setWskrDepth(k); say(`AURA depth: ${t.toLowerCase()}`); }, !ok))];
     } else if (!w) {
       const b = rackBat(sel);
       list = [act('Launch', false, () => say(launchText(launchWskr(sel))), s.docked || s.wskrs.length >= 4 || tubeBusy(sel) || b < MIN_LAUNCH_PCT)];
@@ -126,7 +126,7 @@ export function mountWskrPanel(body) {
     if (next !== sig) {
       sig = next;
       const w = cur(), outCount = s.wskrs.length;
-      const head = el('div', { class: 'wk-title' }, el('b', { text: 'WSKR STATUS' }), el('span', { text: `${outCount} of 4 out` }), el('span', { class: sim.hasGps() ? 'ok' : 'bad', text: sim.hasGps() ? 'GPS fix' : 'No GPS fix (dead reckoning)' }));
+      const head = el('div', { class: 'wk-title' }, el('b', { text: 'AURA STATUS' }), el('span', { text: `${outCount} of 4 out` }), el('span', { class: sim.hasGps() ? 'ok' : 'bad', text: sim.hasGps() ? 'GPS fix' : 'No GPS fix (dead reckoning)' }));
       if (sel) { side.replaceChildren(head, big()); } else { side.replaceChildren(head, ...[1, 2, 3, 4].map(tile)); }
       buildCmds();
     }
@@ -140,5 +140,5 @@ export function mountWskrPanel(body) {
   return { update, destroy() { cv.destroy(); nd.destroy(); } };
 }
 
-// The WSKR page is part of the Sensors console; this keeps the old scene name working.
+// The AURA page is part of the Sensors console; this keeps the old scene name working.
 export function mount(body) { return mountWskrPanel(body); }

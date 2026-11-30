@@ -79,8 +79,8 @@ def main():
           sim.wskrLink=old; sim.s.wskrs=[]; return {one,two,seenBy}""")
         print("     bearings", r)
         check("a non-AIS ship heard by sonar gives a bearing, no position, no name", r.get("none") or (r["one"]["shown"] and not r["one"]["pos"] and r["one"]["lines"] >= 1 and not r["one"]["ident"] and r["one"]["name"] == "Unidentified contact"), r)
-        check("a WSKR on another bearing makes a fix with an error", r.get("none") or (r["two"]["pos"] and r["two"]["err"] > 0), r)
-        check("a WSKR camera alongside identifies the ship", r.get("none") or r["seenBy"], r)
+        check("an AURA on another bearing makes a fix with an error", r.get("none") or (r["two"]["pos"] and r["two"]["err"] > 0), r)
+        check("an AURA camera alongside identifies the ship", r.get("none") or r["seenBy"], r)
         r = js(place + setup + """const f=put(null,false); if(!f) return {none:true}; Object.assign(sim.s,{lat:f.p.lat,lon:f.p.lon,depth:5}); tr.traffic.candKey=''; f.v.ident=false; tr.traffic.known.delete(f.v.id); tr.step(); const a=tr.traffic.active.find(x=>x.v===f.v); return {pos:!!(a&&a.pos), ident:f.v.ident}""")
         check("close and near the surface a ship is seen by eye and identified", r.get("none") or (r["pos"] and r["ident"]), r)
         r = js(place + setup + """const f=put(null,false); if(!f) return {none:true}; const at=(dn)=>{ Object.assign(sim.s,{lat:f.p.lat+dn/60,lon:f.p.lon,depth:60}); f.v.ident=false; tr.traffic.known.delete(f.v.id); f.v.sweepAt=0; tr.traffic.candKey=''; tr.step(); return tr.traffic.active.find(a=>a.v===f.v); };

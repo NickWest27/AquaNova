@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Notices on the upper display, crew calls elsewhere, safe course out, WSKRs, sonar detail.  python3 tools/notices_test.py"""
+"""Notices on the upper display, crew calls elsewhere, safe course out, AURAs, sonar detail.  python3 tools/notices_test.py"""
 import os, re, sys, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -115,18 +115,18 @@ def main():
         js("sim.s.sonar=true; sim.s.sweepUntil=sim.s.clock+1800"); sweep = rad()
         js("sim.s.sweepUntil=0")
         check("sonar on charts 4 nm, off 0.8 nm, sweep 8 nm", (on, off, sweep) == (4, 0.8, 8), (on, off, sweep))
-        # 5. WSKRs
+        # 5. AURAs
         r = js("""const s=sim.s; s.docked=false; s.lat=39.45; s.lon=-72.25; s.at=null; s.speed=0; s.throttle=0; s.depth=0; s.targetDepth=0; s.wskrs=[]; s.sonar=true;
           for (let i=0;i<3;i++) sim.deployWskr(); for(let i=0;i<400;i++) sim.step(0.2);
           const T=await import('./js/sim.js'); return {d:s.wskrs.map(w=>+T.toward(s,w).nm.toFixed(2)), want:T.formationRadius('loose',s.wskrs[0])}""")
-        check("three WSKRs hold the loose ring round the ship", len(r["d"]) == 3 and all(abs(d - r["want"]) < 0.4 * r["want"] + 0.5 for d in r["d"]), r)
+        check("three AURAs hold the loose ring round the ship", len(r["d"]) == 3 and all(abs(d - r["want"]) < 0.4 * r["want"] + 0.5 for d in r["d"]), r)
         r = js("""const s=sim.s; const p=s.pois.find(q=>q.name==='Deep Trench Alpha'); const w=sim.taskWskr(p); const n=w.n; for(let i=0;i<900;i++) sim.step(0.2);
           const fd=(await import('./js/findings.js')); return {scanned:fd.scanned(p), mode:s.wskrs.find(q=>q.n===n).mode}""")
-        check("a tasked WSKR investigates, files the scan and rejoins", r["scanned"] and r["mode"] == "escort", r)
+        check("a tasked AURA investigates, files the scan and rejoins", r["scanned"] and r["mode"] == "escort", r)
         r = js("sim.recallWskrs(); for(let i=0;i<600;i++) sim.step(0.2); return sim.s.wskrs.length")
-        check("recalled WSKRs come home", r == 0, r)
+        check("recalled AURAs come home", r == 0, r)
         page.evaluate("window.__aq.open('sensors')"); page.wait_for_timeout(500)
-        check("Sensors station offers Deploy WSKR", page.is_visible('#station button:text-is("Deploy WSKR")'))
+        check("Sensors station offers Deploy AURA", page.is_visible('#station button:text-is("Deploy AURA")'))
         page.screenshot(path=os.path.join(ROOT, "tools", "shots", "sensors_wskr.png"))
         check("no console errors", not errors, errors)
         browser.close()

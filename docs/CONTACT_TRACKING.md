@@ -6,16 +6,16 @@ Decided by the owner on 2026-11-25. The code is in `tablet/js/traffic.js` (detec
 Before this change, sonar had a hard edge: a ship was heard inside its range and never outside it. Once a ship was identified, its name stayed with it for good, so a ship that came back after hours out of contact still had its name. The owner called this magic. Now a name belongs to a **track**, and keeping a track depends on chance and time.
 
 ## 1. Detection is a chance, not a wall
-Each listener (the Aqua Nova, each WSKR) has a **50% range** for each ship:
+Each listener (the Aqua Nova, each AURA) has a **50% range** for each ship:
 
 ```
 R50 = base × size × loudness × sweep × flow
 ```
-- `base`: 12 nm for the Aqua Nova (1 nm with the sonar off), 6 nm for a WSKR.
+- `base`: 12 nm for the Aqua Nova (1 nm with the sonar off), 6 nm for an AURA.
 - `size`: 0.6, 0.8, 1.0 or 1.2 by size class (small boat to large ship).
 - `loudness`: 0.8 + (ship speed, up to 20 kt) / 50, so 0.8 to 1.2.
 - `sweep`: 2 during an SNR sweep or scan on that listener, else 1.
-- `flow`: the listener's own flow noise. The Aqua Nova is quiet at normal speeds: **1.0 up to 15 kt** (its top normal speed is 14 kt). Above 15 kt, which means super cruise, it falls in a straight line to **0.4 at 100 kt**. Sample values: 50 kt is about 0.75, 100 kt is 0.4. A WSKR in super cruise uses 0.4.
+- `flow`: the listener's own flow noise. The Aqua Nova is quiet at normal speeds: **1.0 up to 15 kt** (its top normal speed is 14 kt). Above 15 kt, which means super cruise, it falls in a straight line to **0.4 at 100 kt**. Sample values: 50 kt is about 0.75, 100 kt is 0.4. An AURA in super cruise uses 0.4.
 
 The chance of hearing the ship on one check:
 
@@ -56,14 +56,14 @@ A confirmed identification (see below) clears "Probable".
 ## 4. Certain identification (unchanged)
 - AIS (it says who it is).
 - Within 4 nm of the Aqua Nova.
-- A WSKR camera within 2 nm.
+- An AURA camera within 2 nm.
 - A ship that answers a hail.
 - A sensor sweep (Sensors station, 20 s) or a scan (SNR page).
 
 ## 5. Signature on file
 Once a ship has been identified, its acoustic **signature is on file** for the rest of the game, and it is saved.
 - A sensor sweep reaches **12 nm** instead of 8 nm for a ship on file (`sweep_nm_known`).
-- The WSKR auto-intercept does not chase a ship on file. Sweep it, or send a WSKR by hand.
+- The AURA auto-intercept does not chase a ship on file. Sweep it, or send an AURA by hand.
 - The contact card says "Signature on file".
 
 ## Saving and reloading
@@ -73,7 +73,7 @@ The traffic is rebuilt from the world seed on each load. `world.known` holds, fo
 `traffic_test.py`: the detection curve, flow noise in super cruise, a held track keeping its name, the match chance after time out of contact, signature-on-file sweep range, and the reload. Tests that need the old fixed edges set `traffic.rand = () => 0.5` (so a ship is heard exactly when P > 50%, which is inside R50), `check_s = 0` and `drop_misses = 1`.
 
 ## On the charts (2026-11-26)
-- **One bearing line per unfixed contact**: the ship's own bearing when it hears it, else the first WSKR's. The yellow "?" marker sits **on** the line (where it crosses 80% of the chart radius, kept inside the chart) with the bearing beside it.
+- **One bearing line per unfixed contact**: the ship's own bearing when it hears it, else the first AURA's. The yellow "?" marker sits **on** the line (where it crosses 80% of the chart radius, kept inside the chart) with the bearing beside it.
 - **Chart memory**: a contact heard in the last 60 game seconds (`CHART_HOLD_S`, `traffic.chartShips()`) stays on the chart, faded, at its last bearing or fix, so contacts at the edge of range do not blink. The contact lists (SONAR page) keep their own 120 s memory as before.
 - Test: `sonar_test.py` ("chart memory").
 

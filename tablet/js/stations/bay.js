@@ -1,6 +1,6 @@
 // Launch Bay control (owner, 2026-11-25: instruments, not instructions).
-// The MAIN bay (outer door and airlock) is shared by Remora and the Tern, one craft at a time. Each WSKR has its own launch bay.
-// Rules and numbers: bayops.js. WSKRs are flown from Sensors, Remora from the Science Lab; the Tern is sent from here.
+// The MAIN bay (outer door and airlock) is shared by Remora and the Tern, one craft at a time. Each AURA has its own launch bay.
+// Rules and numbers: bayops.js. AURAs are flown from Sensors, Remora from the Science Lab; the Tern is sent from here.
 import { tell } from '../notify.js';
 import { sim, toward, wskrName, WSKR_CHARGE_H } from '../sim.js';
 import { ROV_NAME, rovRange, REMORA_STORE } from '../rov.js';
@@ -12,7 +12,7 @@ import { TERN_SAFE_M, launchRemora, recoverRemora, remoraRearm, o2HoursLeft, O2_
 
 const toFull = (bat, hours) => ((100 - bat) / 100) * hours * 60;
 const TERN_STATE = { fetch: 'FETCHING REMORA', goto: 'UNDER WAY', station: 'HOLDING', steer: 'ON A HEADING', relay: 'RELAY', follow: 'ALONGSIDE', going: 'TO DOCK', exchange: 'AIRLOCK', returning: 'RETURNING', moored: 'MOORED', search: 'SEARCHING' };
-const CRAFT = { rov: ROV_NAME.toUpperCase(), shuttle: SHUTTLE_NAME.toUpperCase(), wskr: 'WSKR' };
+const CRAFT = { rov: ROV_NAME.toUpperCase(), shuttle: SHUTTLE_NAME.toUpperCase(), wskr: 'AURA' };
 
 export function mount(body) {
   body.style.flexDirection = 'column';
@@ -82,7 +82,7 @@ export function mount(body) {
         tw ? ternRo.box : null),
       el('div', { class: 'row craft-btns' }, ...ternBtns));
 
-    // ---- the WSKR launch bays ----
+    // ---- the AURA launch bays ----
     const wskrBay = (n) => {
       const q = w.find((x) => x.n === n), t = b.tubes[n], bat = q ? (q.bat == null ? 100 : q.bat) : rackBat(n);
       const st = t ? lamp(t.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING', 'warn') : q ? (q.arrived ? lamp('ALONGSIDE', 'warn') : lamp('OUT', 'warn')) : lamp('RACKED', 'ok');
@@ -97,7 +97,7 @@ export function mount(body) {
     };
 
     view.replaceChildren(main, el('div', { class: 'bay-craft' }, rem, tern),
-      el('div', { class: 'bay-lbl', text: 'WSKR LAUNCH BAYS' }), el('div', { class: 'bay-w' }, ...[1, 2, 3, 4].map(wskrBay)));
+      el('div', { class: 'bay-lbl', text: 'AURA LAUNCH BAYS' }), el('div', { class: 'bay-w' }, ...[1, 2, 3, 4].map(wskrBay)));
   }
   update();
   return { update, destroy() {} };

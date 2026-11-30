@@ -1,7 +1,7 @@
 {
   "id": "seaTrials",
   "name": "Sea Trials",
-  "description": "Commission the Aqua Nova: take her to the Trials AO, test her depth and speed, and report to OERA.",
+  "description": "Commission the Aqua Nova: take her to the Trials AO, test her depth and speed, and report to UOA.",
   "category": "main",
   "priority": "high",
   "autoStart": false,
@@ -66,15 +66,15 @@
         {
           "type": "crew_say",
           "role": "aria",
-          "text": "We are in the AO, Captain. The engineering computer and super cruise are signed off. Have a look at the fusion drive in Engineering before we open her up. OERA's trials orders are in your mail."
+          "text": "We are in the AO, Captain. The engineering computer and super cruise are signed off. Have a look at the fusion drive in Engineering before we open her up. UOA's trials orders are in your mail."
         },
         {
           "type": "send_message",
           "message": {
             "id": "oera-welcome-ao",
-            "from": "Admiral Okafor, O.E.R.A.",
+            "from": "Admiral Okafor, U.O.A.",
             "subject": "Welcome to the AO",
-            "text": "{captain},\n\nWelcome to the AO. There are friendly vessels in the area while testing is being conducted. You may be the most formidable ship out there, but not everyone wants to see you succeed. The Aqua Nova is still untested and your crew still new.\n\nYou are to push the limits of speed and figure out where they are. Computer models and theory can only take us so far. The Aqua Nova has a state-of-the-art hull skin, designed for high-speed supercavitation, paired with a new hydro-jet propulsion system and a quantum fusion drive to power you. You should be able to get over 100 knots.\n\nChief Doyle has signed off the engineering computer and super cruise. Take her to 300 meters, the first step of her depth certification, run her at full speed, then engage super cruise. The shelf is shallow to the north, so run south over deep water. When you are done, come up to 15 meters or shallower and send us your trials report.\n\nAdmiral Catherine Okafor\nDirector of Operations, O.E.R.A."
+            "text": "{captain},\n\nWelcome to the AO. There are friendly vessels in the area while testing is being conducted. You may be the most formidable ship out there, but not everyone wants to see you succeed. The Aqua Nova is still untested and your crew still new.\n\nYou are to push the limits of speed and figure out where they are. Computer models and theory can only take us so far. The Aqua Nova has a state-of-the-art hull skin, designed for high-speed supercavitation, paired with a new hydro-jet propulsion system and a quantum fusion drive to power you. You should be able to get over 100 knots.\n\nChief Doyle has signed off the engineering computer and super cruise. Take her to 300 meters, the first step of her depth certification, run her at full speed, then engage super cruise. The shelf is shallow to the north, so run south over deep water. When you are done, come up to 15 meters or shallower and send us your trials report.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A."
           }
         }
       ]
@@ -166,7 +166,7 @@
       "type": "send_message",
       "message": {
         "id": "oera-trials-done",
-        "from": "OERA Operations",
+        "from": "UOA Operations",
         "subject": "Sea trials: report received",
         "text": "Report received. Good work, Captain. The Aqua Nova passes her trials and is commissioned. Bring her home. On the way, Dr. Patel and the sensors team want to try their equipment at Vineyard Ledge. Your first survey assignment will follow."
       }
@@ -216,7 +216,7 @@
     }
   ],
   "logBriefing": "My orders from Admiral Okafor: commission the Aqua Nova. Depart Woods Hole for the Trials AO on the edge of the shelf, about 100 miles south, keeping under 15 knots and 300 metres on the way. In the AO: test depth, full speed and super cruise, then send the trials report from Comms.",
-  "logOutcome": "We reached the Trials AO, took her to 300 metres, ran her at full speed and opened her up in super cruise. I sent the trials report to OERA from {location} and the Aqua Nova is commissioned.",
+  "logOutcome": "We reached the Trials AO, took her to 300 metres, ran her at full speed and opened her up in super cruise. I sent the trials report to UOA from {location} and the Aqua Nova is commissioned.",
   "area": {
     "name": "TRIALS AO",
     "lat0": 39.75,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time compression setting and super cruise (ship 100 kt, WSKRs 120 kt).  python3 tools/cruise_test.py"""
+"""Time compression setting and super cruise (ship 100 kt, AURAs 120 kt).  python3 tools/cruise_test.py"""
 import os, sys, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -55,9 +55,9 @@ def main():
         check("it slows back to normal speed", True)
         r = js("const s=sim.s; const d=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:d.lat,lon:d.lon,docked:false,at:null,cruise:false}); const x=sim.setCruise(true); return {ok:x.ok, why:x.why}")
         check("no super cruise in shallow water", (not r["ok"]) and r["why"] == "shallow", r)
-        # WSKRs
+        # AURAs
         r = js(place + "sim.setThrottle(0); for(let i=0;i<3;i++) sim.deployWskr(); for(let i=0;i<600;i++) sim.step(0.1); const before=s.wskrs.map(w=>({lat:w.lat,lon:w.lon})); sim.setCruise(true); sim.setThrottle(1); sim.setHeading(200); let top=0, sup=0; for(let i=0;i<900;i++){ sim.step(0.1); for(const w of s.wskrs){ if(w.super) sup++; } } const d=s.wskrs.map(w=>T.toward(s,w).nm); return {sup, d, n:s.wskrs.length, bat:s.wskrs.map(w=>w.bat)}")
-        check("WSKRs use super cruise and keep up with the ship", r["sup"] > 100 and r["n"] == 3 and max(r["d"]) < 14, r)
+        check("AURAs use super cruise and keep up with the ship", r["sup"] > 100 and r["n"] == 3 and max(r["d"]) < 14, r)
         # buttons
         page.mouse.click(15, 400); page.wait_for_timeout(500)
         js(place + "return 1"); page.wait_for_timeout(300)

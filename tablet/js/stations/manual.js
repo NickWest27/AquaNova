@@ -146,8 +146,8 @@ export function mount(body, ctx = {}) {
     if (!p) return box;
     if (p.kind === 'title') {
       box.classList.add('bk-titlepage');
-      box.append(el('div', { class: 'bk-crest', text: 'O.E.R.A.' }), el('div', { class: 'bk-big', text: 'AQUA NOVA' }), el('div', { class: 'bk-sub', text: "Captain's Manual" }),
-        el('div', { class: 'bk-rule' }), el('p', { class: 'bk-blurb', text: p.blurb }), el('div', { class: 'bk-issue', text: 'Ocean Exploration and Research Agency · Technical Publications · Ship\'s copy' }));
+      box.append(el('div', { class: 'bk-crest', text: 'U.O.A.' }), el('div', { class: 'bk-big', text: 'AQUA NOVA' }), el('div', { class: 'bk-sub', text: "Captain's Manual" }),
+        el('div', { class: 'bk-rule' }), el('p', { class: 'bk-blurb', text: p.blurb }), el('div', { class: 'bk-issue', text: 'United Oceans Alliance · Technical Publications · Ship\'s copy' }));
       return box;
     }
     if (p.kind === 'contents') {

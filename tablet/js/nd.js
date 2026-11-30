@@ -10,7 +10,7 @@ const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];   // the chart is about 
 
 // stage: the canvas sits inside the scaled 1920x1080 bridge stage. Sizes then come from layout (not the scaled
 // rectangle), and `units` makes text and markers bigger so they read at the stage's smaller on-screen size.
-export function createND(wrap, { onPick, stage = false, units = 1, contours = false, rings = true, craft = null, trackUp = false, focus = null, bigWskr = false, onWskr = null, res = 1, bare = false } = {}) {   // bare: only the sea floor contours and our own ship (the quarters screen, owner 2026-11-29)   // res: canvas resolution factor (below 1 = chunky pixels, the quarters screen)   // focus: () => a point to centre on (the ship keeps its place and, with trackUp, its heading is still up); bigWskr: WSKR diamonds carry their code; onWskr(q): a tap on a WSKR   // trackUp: the ship's heading is up (the map turns); contours stay north-up, so use it without them   // craft: () => { lat, lon, heading } centres the map on a craft (Remora, a WSKR) instead of the ship
+export function createND(wrap, { onPick, stage = false, units = 1, contours = false, rings = true, craft = null, trackUp = false, focus = null, bigWskr = false, onWskr = null, res = 1, bare = false } = {}) {   // bare: only the sea floor contours and our own ship (the quarters screen, owner 2026-11-29)   // res: canvas resolution factor (below 1 = chunky pixels, the quarters screen)   // focus: () => a point to centre on (the ship keeps its place and, with trackUp, its heading is still up); bigWskr: AURA diamonds carry their code; onWskr(q): a tap on an AURA   // trackUp: the ship's heading is up (the map turns); contours stay north-up, so use it without them   // craft: () => { lat, lon, heading } centres the map on a craft (Remora, an AURA) instead of the ship
   const canvas = document.createElement('canvas');
   wrap.prepend(canvas);
   const ctx = canvas.getContext('2d');
@@ -37,7 +37,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     return { x: nd.w / 2 + t.dx * scale, y: nd.h / 2 - t.dy * scale, nm: t.nm, brg: t.brg };
   };
 
-  // Real sea floor: rough contours everywhere, 10 m contours only in a circle round the ship (and each deployed WSKR).
+  // Real sea floor: rough contours everywhere, 10 m contours only in a circle round the ship (and each deployed AURA).
   const WSKR_NM = 3;
   // Sonar sets how much of the sea floor is mapped in detail: sonar on 4 nm, off 0.8 nm (echo sounder only), active sweep 8 nm.
   const fineNm = (s) => sim.fineNm(s);
@@ -95,7 +95,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     strokeLevels(seafloor.rough, p, w, h, false, ox, oy);
     drawLimit(w, h, p, s, kx, ky, ox, oy);
     const src = [...(sh.sonar ? [{ lat: sh.lat, lon: sh.lon, nm: fineNm(sh) }] : []), ...(sh.wskrs || []).map((q) => ({ lat: q.lat, lon: q.lon, nm: WSKR_NM }))];   // sonar off: no mapping ring round the ship
-    // Fine contours show wherever we have charted (fog of war) plus what the sonar and WSKRs see right now. At very wide ranges they would only clutter.
+    // Fine contours show wherever we have charted (fog of war) plus what the sonar and AURAs see right now. At very wide ranges they would only clutter.
     const dLonV = (D || w) / 2 / kx, dLatV = (D || h) / 2 / ky;
     const view = nd.range <= 16 ? seafloor.chartView(s.lat - dLatV, s.lat + dLatV, s.lon - dLonV, s.lon + dLonV) : { runs: [], keys: [] };
     const tiles = nd.range <= 16 ? seafloor.loadTiles([...view.keys, ...src.flatMap((q) => seafloor.tilesNear(q.lat, q.lon, q.nm))], nd.redraw) : [];
@@ -165,7 +165,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
         ctx.fillText(f.name, a.x, a.y + 28);
       }
     }
-    // WSKRs (deployed sensor probes): diamonds
+    // AURAs (deployed sensor probes): diamonds
     for (const q of s.wskrs || []) {
       const t = turn(toward(c, q)), scale = R / nd.range, x = w / 2 + t.dx * scale, y = h / 2 - t.dy * scale;
       if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
@@ -173,13 +173,13 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
         const k = 17, col = q.dead ? '#ff6b6b' : (q.mode === 'task' || q.mode === 'trail') ? '#ff9f43' : '#ffd666';
         if (nd.selWskr === q.n) { ctx.strokeStyle = '#64ffda'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, k + 9, 0, 6.2832); ctx.stroke(); }
         ctx.fillStyle = '#1d4a2c'; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y - k); ctx.lineTo(x + k, y); ctx.lineTo(x, y + k); ctx.lineTo(x - k, y); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#e6f1ff'; ctx.font = '800 14px system-ui'; ctx.textAlign = 'center'; ctx.fillText(WSKR_CODES[q.n - 1] || 'W' + q.n, x, y + 5);
+        ctx.fillStyle = '#e6f1ff'; ctx.font = '800 14px system-ui'; ctx.textAlign = 'center'; ctx.fillText(WSKR_CODES[q.n - 1] || 'A' + q.n, x, y + 5);
         continue;
       }
       ctx.fillStyle = (q.mode === 'task' || q.mode === 'trail') ? '#ff9f43' : '#ffd666'; ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 7); ctx.lineTo(x - 6, y); ctx.fill();
-      ctx.font = '700 14px system-ui'; ctx.textAlign = 'left'; ctx.fillText(WSKR_CODES[q.n - 1] || 'W' + q.n, x + 9, y + 5);
+      ctx.font = '700 14px system-ui'; ctx.textAlign = 'left'; ctx.fillText(WSKR_CODES[q.n - 1] || 'A' + q.n, x + 9, y + 5);
     }
-    // Remora (tethered science ROV): a violet rounded square marked Rm, on a dashed tether to the ship (WSKRs are yellow or orange diamonds)
+    // Remora (tethered science ROV): a violet rounded square marked Rm, on a dashed tether to the ship (AURAs are yellow or orange diamonds)
     if (s.rov && !craft) {   // tether parted (lost): no tether line, greyed, marked at the last known position
       const lost = !!s.rov.lost, scale = R / nd.range, tr = turn(toward(c, s.rov)), ts = turn(toward(c, s)), x = w / 2 + tr.dx * scale, y = h / 2 - tr.dy * scale, sx = w / 2 + ts.dx * scale, sy = h / 2 - ts.dy * scale;
       ctx.save(); ctx.strokeStyle = '#c792ff'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); if (!lost) { ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x, y); ctx.stroke(); } ctx.setLineDash([]);
@@ -228,7 +228,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     }
     // surface traffic, drawn like a naval tactical plot: a frame for what we know (yellow clover unknown, blue circle friendly, green square neutral, amber diamond suspect, red diamond hostile), a course vector, and a label.
     // A bearing-only sonar contact is a dashed bearing line from the listener with its bearing at the end; two bearings make a fix (dashed ring = error).
-    // Each bearing-only contact gets ONE line (the ship's own bearing when it hears it, else the first WSKR's), with its marker ON the line and the
+    // Each bearing-only contact gets ONE line (the ship's own bearing when it hears it, else the first AURA's), with its marker ON the line and the
     // bearing beside it. A contact heard in the last minute stays, faded, where it was (traffic.chartShips), so nothing blinks at the edge of range.
     if (!craft && nd.show.ships) for (const a of chartShips()) {
       const ik = units > 1.5 ? 0.55 : 1, kf = ik < 1 ? 0.8 : 1;   // the big main screen draws contact symbols, vectors and text smaller

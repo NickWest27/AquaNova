@@ -21,7 +21,7 @@ export const MAX_KT = 14;
 export const SCRUB_DAYS = 90;   // the Aqua Nova carries scrubbers for about three months submerged
 export const CRUSH_M = 11000, DEEPEST_KNOWN_M = 10935, PERISCOPE_M = 10;   // crush depth: a little more than the Challenger Deep
 export const SURFACE_M = 3, SURFACE_KT = 7;   // above 3 m the ship is on the surface, where she is limited to 7 knots (built for sub-sea movement)
-/** Super cruise: Aqua Nova can run at 100 kt in deep water. It drops out on its own when the water ahead is shallow. WSKRs have one too (120 kt). */
+/** Super cruise: Aqua Nova can run at 100 kt in deep water. It drops out on its own when the water ahead is shallow. AURAs have one too (120 kt). */
 export const SPOOL_S = 8;   // seconds for super cruise to spool up
 export const SUPER_KT = 100, SUPER_MIN_FLOOR = 120, SUPER_LOOK_NM = [3, 6, 9], WSKR_SUPER_KT = 120, WSKR_FAR_NM = 6;
 const NM_PER_DEG_LAT = 60;
@@ -85,7 +85,7 @@ sim.jetTop = sim.jetTop || (() => MAX_KT);   // the jets' top speed found in the
 sim.maxKt = () => { const od = sim.s.overdrive; return sim.s.cruise ? SUPER_KT : od && od.kind === 'speed' ? MAX_KT * od.f : sim.jetTop(); };   // overdrive: a trials push past the top speed (trials.js)
 /** Engage or drop super cruise. Needs deep water under and ahead of the ship, and not docked. */
 /** Why super cruise was refused, as the helm says it. */
-export const cruiseWhy = (why) => ({ docked: 'We are docked, Captain.', power: 'We have no power for super cruise, Captain.', fusion: 'The fusion drive is down, Captain. Engineering can bring it back.', commission: 'Super cruise has not been commissioned yet, Captain. OERA wants it tested in the trials area first.' })[why] || 'Not enough deep water ahead, Captain. Super cruise needs 120 m under us for the next 9 miles.';
+export const cruiseWhy = (why) => ({ docked: 'We are docked, Captain.', power: 'We have no power for super cruise, Captain.', fusion: 'The fusion drive is down, Captain. Engineering can bring it back.', commission: 'Super cruise has not been commissioned yet, Captain. UOA wants it tested in the trials area first.' })[why] || 'Not enough deep water ahead, Captain. Super cruise needs 120 m under us for the next 9 miles.';
 sim.setCruise = (on) => {
   const s = sim.s;
   if (!on) { if (s.cruise) { s.cruise = false; sim.touch(); } return { ok: true }; }
@@ -174,7 +174,7 @@ sim.rippleNm = (s = sim.s) => (s.sonar && s.sonarActive ? (s.clock - s.pingAt) *
 /** Out to here the active sonar is working (the first ripple's reach since going active). */
 sim.activeReach = (s = sim.s) => (s.sonar && s.sonarActive ? (s.clock - (s.activeSince || 0)) * RIPPLE_NMPS : 0);
 export const WSKR_CHART_NM = 3;
-/** Record what the ship and the WSKRs can see as charted (the fog of war lifts for good). */
+/** Record what the ship and the AURAs can see as charted (the fog of war lifts for good). */
 function chartSurroundings() {
   const s = sim.s; if (!seafloor.ready) return;
   if (s.sonar && (s.mapping !== false || s.clock < (s.sweepUntil || 0))) seafloor.mark('ship', s.lat, s.lon, sim.fineNm(s));   // the sea floor is mapped by the sonar family of sensors: off, nothing new is charted (owner, 2026-11-29)
@@ -230,18 +230,18 @@ sim.plotSearch = (spec, datum) => {
 sim.clearRoute = () => { const s = sim.s; s.fixes = []; s.wpt = null; s.route = []; sim.touch(); };
 sim.stop = () => { if (sim.s.cruise) { sim.s.cruise = false; sim.emit('cruise-off', { why: 'throttle' }); } sim.s.throttle = 0; sim.touch(); };   // speed only: a plotted course stays
 sim.cancelCourse = () => { sim.s.wpt = null; sim.touch(); };   // steering by hand: speed stays and the Route is kept
-/** WSKRs: autonomous remote sensors. They hold a ring formation round the ship (better readings, stereoscopic data),
+/** AURAs: autonomous remote sensors. They hold a ring formation round the ship (better readings, stereoscopic data),
  *  can be sent to investigate a site, and can be recalled. Launched only from the Sensors station. Up to 4.
  *  Each: { n, lat, lon, mode: 'escort' | 'task' | 'recall', target: poi id | null, busy: game seconds spent investigating } */
 const WSKR_KT = 16, WSKR_BOOST = 1.25, WSKR_RING_NM = 1.5, WSKR_INVESTIGATE_S = 90;
 export const WSKR_LINK_NM = 10, SEARCH_LEG_NM = 0.45, SEARCH_LEGS = 14, WSKR_TURN_DPS = 30;
 /** Orders: escort (hold formation), manual (touch control, link range 3 nm from the ship or a relay), search (expanding square),
  *  relay (follows the ship just below the surface and carries comms and a GPS fix when Aqua Nova is deep), task, recall.
- *  Depth is one fleet setting, staggered so no two WSKRs share a layer: auto (the whole water column in equal layers),
+ *  Depth is one fleet setting, staggered so no two AURAs share a layer: auto (the whole water column in equal layers),
  *  shallow (the surface down to just below Aqua Nova), deep (from just above Aqua Nova to the floor).
- *  Formation is one fleet setting, set by how much each WSKR's scan ring overlaps Aqua Nova's: loose 5%, tight 50%; the WSKRs space themselves evenly round the ship.
+ *  Formation is one fleet setting, set by how much each AURA's scan ring overlaps Aqua Nova's: loose 5%, tight 50%; the AURAs space themselves evenly round the ship.
  *  Battery: 6 hours at normal draw (base speed), 12 and 24 with research; a full recharge in the bay takes 2 hours, in proportion to what was used (`WSKR_BATTERY_H`; research can change it later). */
-/** Battery draw factor for a WSKR right now (1 = normal). */
+/** Battery draw factor for an AURA right now (1 = normal). */
 export const wskrDraw = (w) => {
   const base = (WSKR_PERKS[w.n] && WSKR_PERKS[w.n].kt) || WSKR_KT, fast = w.moving && !w.super && w.mode !== 'manual' && w.kt ? (w.kt / base) ** 2 : 1;   // draw rises with the square of speed: 20 kt on a 16 kt craft draws 1.56
   return (w.mode === 'relay' ? 0.6 : w.mode === 'manual' ? 0.7 + 0.6 * (w.thr || 0) : w.moving ? 1 : 0.8) * (w.moving && w.super ? 2.2 : 1) * fast;
@@ -251,8 +251,8 @@ export const wskrMinutes = (w) => { const per = (100 / (wskrBatteryHours() * 360
 export const WSKR_BATTERY_H = 6, WSKR_CHARGE_H = 2, WSKR_LOW_PCT = 15, WSKR_STAGGER_M = 10, WSKR_RELAY_DEPTH = 4;
 /** 6 hours; research raises it to 12 and then 24 (science.js sets `sim.batteryHours`). */
 export const wskrBatteryHours = () => (sim.batteryHours ? sim.batteryHours() : WSKR_BATTERY_H);
-/** The sonar screen. Under way the WSKRs sit on bearing lines fanned across the bow (relative to the ship's heading), so anything closing the ship's track meets a
- *  WSKR first. Loose is a wide fan, Tight a narrow one. Up to three take the inner line (the lead nearest the centre); more take the outer line, between them.
+/** The sonar screen. Under way the AURAs sit on bearing lines fanned across the bow (relative to the ship's heading), so anything closing the ship's track meets a
+ *  AURA first. Loose is a wide fan, Tight a narrow one. Up to three take the inner line (the lead nearest the centre); more take the outer line, between them.
  *  At rest there is no bow, so they picket all round. Returns { rel: degrees off the bow, ring: times the formation radius, buzz: weaves along its line }. */
 export const SCREEN_ARC = { loose: 110, tight: 45 }, SCREEN_BUZZ_DEG = 10;
 export function screenSlot(i, n, form, underway = true) {
@@ -276,21 +276,21 @@ export function ringDistance(r1, r2, frac) {
   return (lo + hi) / 2;
 }
 export const wskrRingNm = (w) => WSKR_CHART_NM + (wskrPerk(w).chart || 0);
-/** How far from Aqua Nova a WSKR holds: its scan ring overlaps the SHIP's scan ring (sonar: 4 nm on, 0.8 off, 8 sweep) by 5% (loose) or 50% (tight).
- *  The WSKRs then space themselves evenly round the ship. */
+/** How far from Aqua Nova an AURA holds: its scan ring overlaps the SHIP's scan ring (sonar: 4 nm on, 0.8 off, 8 sweep) by 5% (loose) or 50% (tight).
+ *  The AURAs then space themselves evenly round the ship. */
 export const formationRadius = (form, w) => ringDistance(sim.fineNm(sim.s), wskrRingNm(w), WSKR_OVERLAP[form] ?? WSKR_OVERLAP.loose);
 export const WSKR_DEPTHS = { auto: 'Auto', shallow: 'Shallow', deep: 'Deep' };
 export const WSKR_NAMES = ['Scout', 'Lantern', 'Drifter', 'Sprat'];
 export const WSKR_CODES = ['Sc', 'La', 'Dr', 'Sp'];   // two-letter labels on the navigation display   // placeholders, our own names
-/** Each WSKR has a small edge that fits its name. Sizes are small on purpose. */
+/** Each AURA has a small edge that fits its name. Sizes are small on purpose. */
 export const WSKR_PERKS = {
   1: { text: 'Scout charts the sea floor further out (+0.6 nm).', chart: 0.6 },
   2: { text: 'Lantern holds the lead, ahead of the ship.', lead: true },
   3: { text: 'Drifter swings wide, drifting in and out of the loose formation.', drift: true },
   4: { text: 'Sprat is quicker (19 kt) and finishes a site in 70 s.', kt: 19, investigate: 70 },
 };
-/** A WSKR as a craft for the craft page: position, heading, depth (about 12 m above the floor, at most 40 m) and speed. */
-/** Depth of a WSKR: relays sit just under the surface; the rest are staggered through their band. */
+/** An AURA as a craft for the craft page: position, heading, depth (about 12 m above the floor, at most 40 m) and speed. */
+/** Depth of an AURA: relays sit just under the surface; the rest are staggered through their band. */
 export function wskrDepthFor(w) {
   if (w.surfaced) return 1;   // up at the surface, trying to get comms back
   const st = sim.s, fl = seafloor.ready ? seafloor.depthAt(w.lat, w.lon) : null; if (fl == null) return 10;
@@ -304,7 +304,7 @@ export function wskrDepthFor(w) {
 }
 export const wskrCraft = (w) => ({ lat: w.lat, lon: w.lon, heading: w.heading == null ? sim.s.heading : w.heading, depth: wskrDepthFor(w), kt: w.moving ? (w.super ? WSKR_SUPER_KT * ((wskrPerk(w).kt || WSKR_KT) / WSKR_KT) : w.kt || wskrPerk(w).kt || WSKR_KT) : 0 });
 sim.recallWskr = (n) => { const w = sim.s.wskrs.find((q) => q.n === n); if (!w) return false; w.mode = 'recall'; w.target = null; w.route = null; sim.touch(); return true; };
-/** Give an order to one WSKR. order: 'escort' | 'manual' | 'search' | 'relay'. Returns false if there is no such WSKR. */
+/** Give an order to one AURA. order: 'escort' | 'manual' | 'search' | 'relay'. Returns false if there is no such AURA. */
 sim.orderWskr = (n, order, opts = {}) => {
   const w = sim.s.wskrs.find((q) => q.n === n); if (!w || !['escort', 'manual', 'search', 'relay'].includes(order)) return false;
   w.mode = order; w.target = null; w.route = null; w.thr = 0; w.turn = 0; w.limited = false; w.cruise = false;
@@ -317,14 +317,14 @@ sim.setWskrAuto = (on) => { sim.s.wskrAuto = !!on; sim.touch(); return sim.s.wsk
 sim.setWskrForm = (f) => { if (f !== 'loose' && f !== 'tight') return false; sim.s.wskrForm = f; sim.s.wskrs.forEach((w) => { if (w.mode === 'escort') w.route = null; }); sim.touch(); return true; };
 /** Manual helm: turn -1/0/1 (held), thr 0..1 (share of top speed). */
 sim.wskrHelm = (n, { turn, thr } = {}) => { const w = sim.s.wskrs.find((q) => q.n === n); if (!w || w.mode !== 'manual') return false; if (turn != null) w.turn = turn; if (thr != null) w.thr = Math.max(0, Math.min(1, thr)); return true; };
-/** Control link: distance to the nearest of the ship and any relay WSKR (not itself). */
-/** Control link to a WSKR. `raw` = within range of the ship or a relay. A WSKR that has surfaced after losing the link for WSKR_LOST_MIN game minutes talks over the surface link, so `ok` holds until it is back in range. */
+/** Control link: distance to the nearest of the ship and any relay AURA (not itself). */
+/** Control link to an AURA. `raw` = within range of the ship or a relay. An AURA that has surfaced after losing the link for WSKR_LOST_MIN game minutes talks over the surface link, so `ok` holds until it is back in range. */
 export const WSKR_LOST_MIN = 10;
 sim.wskrLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.wskrs) if (r !== w && r.mode === 'relay' && !r.dead) nm = Math.min(nm, toward(r, at).nm); const raw = nm <= WSKR_LINK_NM; return { nm, max: WSKR_LINK_NM, raw, ok: raw || !!w.surfaced, surfaced: !!w.surfaced }; };
-/** A relay WSKR following within link range lets the ship use its antennas as if it were at the surface (comms) and gives a GPS fix. */
-sim.relayUp = () => { const s = sim.s, t = s.shuttle; return s.depth <= 2000 && (s.wskrs.some((w) => w.mode === 'relay' && !w.dead && toward(s, w).nm <= WSKR_LINK_NM) || !!(t && t.state === 'out' && t.mode === 'relay' && !t.dead && (t.depth || 0) < 3 && toward(s, t).nm <= WSKR_LINK_NM)); };   // a relay WSKR, or the Tern up at the surface as a relay
+/** A relay AURA following within link range lets the ship use its antennas as if it were at the surface (comms) and gives a GPS fix. */
+sim.relayUp = () => { const s = sim.s, t = s.shuttle; return s.depth <= 2000 && (s.wskrs.some((w) => w.mode === 'relay' && !w.dead && toward(s, w).nm <= WSKR_LINK_NM) || !!(t && t.state === 'out' && t.mode === 'relay' && !t.dead && (t.depth || 0) < 3 && toward(s, t).nm <= WSKR_LINK_NM)); };   // a relay AURA, or the Tern up at the surface as a relay
 sim.hasGps = () => sim.s.depth <= 15 || sim.relayUp();
-/** Set up a relay for the Captain: the nearest WSKR holding formation (or none). Returns { ok, why, wskr }. */
+/** Set up a relay for the Captain: the nearest AURA holding formation (or none). Returns { ok, why, wskr }. */
 sim.setupRelay = () => {
   const s = sim.s; if (s.wskrs.some((w) => w.mode === 'relay' && !w.dead)) return { ok: false, why: 'already' };
   if (!s.wskrs.length) return { ok: false, why: 'none' };
@@ -335,11 +335,11 @@ sim.setupRelay = () => {
 sim.standDownRelay = () => { const w = sim.s.wskrs.find((q) => q.mode === 'relay'); if (!w) return { ok: false }; sim.orderWskr(w.n, 'escort'); return { ok: true, wskr: w }; };
 /** The old search: an expanding square of 14 legs. Saves from before the pattern generator have no spec, so they get this. */
 const LEGACY_SEARCH = { kind: 'square', space: SEARCH_LEG_NM, legs: SEARCH_LEGS, brg: 0 };
-/** The waypoints of a WSKR's search pattern (built once, kept on the pattern). Points outside the Area of Operations are dropped. */
+/** The waypoints of an AURA's search pattern (built once, kept on the pattern). Points outside the Area of Operations are dropped. */
 export const patternPoints = (pat) => pat._w || (pat._w = clipPattern(buildPattern(pat.spec || LEGACY_SEARCH, pat), (la, lo) => !seafloor.ready || seafloor.inside(la, lo)));
 export const wskrPerk = (w) => WSKR_PERKS[w.n] || {};
-export const wskrName = (w) => w.name || WSKR_NAMES[w.n - 1] || `WSKR ${w.n}`;
-/** Put a WSKR in the water at once (the bay's one-minute launch ends here). It takes the charge its rack slot has reached. */
+export const wskrName = (w) => w.name || WSKR_NAMES[w.n - 1] || `AURA ${w.n}`;
+/** Put an AURA in the water at once (the bay's one-minute launch ends here). It takes the charge its rack slot has reached. */
 sim.deployWskr = (want) => {
   const s = sim.s;
   if (s.docked) return { ok: false, why: 'docked' };
@@ -353,15 +353,15 @@ sim.taskWskr = (poi, n) => {
   if (!w) return null;
   w.mode = 'task'; w.target = poi.id; w.busy = 0; w.route = null; sim.touch(); return w;
 };
-/** Send a WSKR to investigate a sonar contact (ref { kind: 'ship' | 'inst', id }). It closes to WSKR_TRAIL_NM (inside camera range, so it can identify), then stays with the contact
- *  until it is released (sim.orderWskr, recall, or another task), or until the contact has been out of sight for 2 minutes. n: a particular WSKR, else the nearest free one. */
+/** Send an AURA to investigate a sonar contact (ref { kind: 'ship' | 'inst', id }). It closes to WSKR_TRAIL_NM (inside camera range, so it can identify), then stays with the contact
+ *  until it is released (sim.orderWskr, recall, or another task), or until the contact has been out of sight for 2 minutes. n: a particular AURA, else the nearest free one. */
 sim.trailWskr = (ref, n) => {
   const s = sim.s, free = s.wskrs.filter((q) => !q.dead && !q.arrived && (n ? q.n === n && q.mode !== 'recall' : q.mode === 'escort')).sort((a, b) => toward(s, a).nm - toward(s, b).nm);
   const w = free[0]; if (!w) return null;
   w.mode = 'trail'; w.trail = { kind: ref.kind, id: String(ref.id), last: null, seen: s.clock, said: false }; w.target = null; w.route = null; sim.touch(); return w;
 };
-const WSKR_TRAIL_NM = 1.0;   // how close a WSKR stands off a contact it investigates
-/** Where the contact a WSKR is trailing is now (it hears it, so it knows); the last place for 2 minutes after it is lost, then null. */
+const WSKR_TRAIL_NM = 1.0;   // how close an AURA stands off a contact it investigates
+/** Where the contact an AURA is trailing is now (it hears it, so it knows); the last place for 2 minutes after it is lost, then null. */
 function trailPoint(w) {
   const s = sim.s, tr = w.trail; if (!tr) return null;
   const p = tr.kind === 'ship' ? ((sim.traffic && sim.traffic.active) || []).find((a) => String(a.v.id) === tr.id) : s.pois.find((q) => String(q.id) === tr.id);
@@ -396,7 +396,7 @@ function stepWskrs(dt) {
       if (w.bat <= 0) { w.dead = true; w.mode = 'recall'; w.route = null; sim.emit('wskr-dead', w); return true; }
       if (w.bat <= WSKR_LOW_PCT && w.mode !== 'recall') { w.mode = 'recall'; w.target = null; w.route = null; w.thr = 0; w.low = true; sim.emit('wskr-low', w); }   // low: the bay sends it out again once it is charged
     }
-    { // control link: 10 game minutes out of range and the WSKR surfaces to get comms back; back in range, it dives again
+    { // control link: 10 game minutes out of range and the AURA surfaces to get comms back; back in range, it dives again
       const lk = sim.wskrLink(w);
       if (lk.raw) { w.lostAt = null; if (w.surfaced) { w.surfaced = false; sim.emit('wskr-link-back', w); } }
       else if (w.lostAt == null) { w.lostAt = s.clock; sim.emit('wskr-link-lost', w); }

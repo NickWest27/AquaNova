@@ -24,14 +24,14 @@ Code: `tablet/js/missionGen.js` (generator, scheduler, rescue), `tablet/js/reput
 - **An offer** has an accept-by time, an optional deadline or window, and starts its clocks **when it is delivered**. Contacts: accept-by 1 to 2 h; deadline = accept-by + 1.6 × route + 1 h. Surveys: accept-by 12 h. **Deadline means on scene** (the Aqua Nova within 3 nm).
 - **Timer:** when a generated mission ends, a random **0 to 12 h** (game time) timer starts for the next offer. The first one starts after the First Survey.
 - **Request new orders** (Comms, Orders card): only with no active mission and no pending offer, and it needs a transmit link.
-- **Accept, Decline, expire, Quit.** Declining an **optional** offer costs nothing; a **compulsory** one costs OERA standing. **Quit** (two taps) costs `quit_optional` (small), `quit` (compulsory), or `quit_rescue` (contact already reached).
+- **Accept, Decline, expire, Quit.** Declining an **optional** offer costs nothing; a **compulsory** one costs UOA standing. **Quit** (two taps) costs `quit_optional` (small), `quit` (compulsory), or `quit_rescue` (contact already reached).
 - **Away mode:** an offer pauses the game while the XO has the con, with a note on return.
-- **Compulsory vs optional** **[owner]:** OERA Operations tasks are compulsory (surveys and patrols half the time); harbour, university, fisheries and rescue-coordination requests are optional. The compulsory-conflict **calendar is not built** (one mission at a time).
+- **Compulsory vs optional** **[owner]:** UOA Operations tasks are compulsory (surveys and patrols half the time); harbour, university, fisheries and rescue-coordination requests are optional. The compulsory-conflict **calendar is not built** (one mission at a time).
 
 ## Patrol (built) **[owner]**
 - **Area:** a protected zone from the world data. Accepting draws a **temporary AO** on the chart: dashed amber before the window, solid and labelled "ON STATION" while it is open. Removed when the mission ends.
 - **Window:** accept-by 3 h; on station from the next full hour after accept-by + 1.3 × route + 30 min, for **12 or 24 hours** (game time).
-- **Coverage:** time inside the area during the window counts. **80% serves the patrol**; less ends it as `patrol_partial` (OERA −2, civil −1).
+- **Coverage:** time inside the area during the window counts. **80% serves the patrol**; less ends it as `patrol_partial` (UOA −2, civil −1).
 - **Poachers:** 1 to 2 unmarked trawlers appear 1 to 3 h into the window. Identify one for a decision: **warn off** (poachers −2), document, or withdraw. Optional; a quiet patrol is a valid outcome.
 
 ## Distress calls and Tern rescues (built) **[owner]**
@@ -45,12 +45,12 @@ Code: `tablet/js/missionGen.js` (generator, scheduler, rescue), `tablet/js/reput
   - **Submarine:** the Tern must be **at her depth (±15 m), within 0.12 nm, holding still** for 90 s: she **docks** at the hatch.
   - **Ferry:** survivors are landed when the Tern is **back in the bay** or **within 0.4 nm of a friendly dock** (never an enemy one). More survivors than seats means several trips. The Tern's air and range already scale with people aboard (`o2HoursLeft`).
   - **Clock:** the casualty's time (the hours above) starts when the Captain chooses to rescue; Dr. Patel states it. Anyone not reached by then is lost.
-- **Outcomes:** all saved `assist_rescue` (civil +6, OERA +4); some `rescue_partial` (civil +2, OERA +1); none `rescue_none` (civil −3, OERA −1). The debrief says "Saved: x of n."
+- **Outcomes:** all saved `assist_rescue` (civil +6, UOA +4); some `rescue_partial` (civil +2, UOA +1); none `rescue_none` (civil −3, UOA −1). The debrief says "Saved: x of n."
 - **How the Captain does it:** enter the position as the ship's waypoint, **launch the Tern** from Security, **order the Tern** from Comms (Go to the waypoint, Surface or Make depth), wait, bring her back.
 
 ### Rescue types still to build **[owner idea, 2026-11-23]**
 - **Subsea mining colony or station** (flooding or power loss; many people, several Tern trips, a docking port).
-- **Missing vessel** (no position: search first with WSKRs and sonar, then rescue; a stale position fits here).
+- **Missing vessel** (no position: search first with AURAs and sonar, then rescue; a stale position fits here).
 - A destination choice (the requester's dock) and wounded who must go to the medical bay first.
 - A submarine should not show as a ship icon on the chart and should read as a bottom contact on sonar (it is a scripted surface vessel for now).
 
@@ -59,7 +59,7 @@ Code: `tablet/js/missionGen.js` (generator, scheduler, rescue), `tablet/js/reput
 - **Incoming offers** follow the same rule: held until a link is up, then delivered after a delay that grows with a weak signal. Distress bypasses it.
 
 ## Reputation (built)
-- **Seven groups** **[owner]**: O.E.R.A. and Allies, Science community, Civil community, Allied navies, Hostile navies, Pirates, Poachers.
+- **Seven groups** **[owner]**: U.O.A. and Allies, Science community, Civil community, Allied navies, Hostile navies, Pirates, Poachers.
 - **−100..+100**, tiers Hostile, Cold, Neutral, Warm, Trusted. **No drift** **[owner]**. Spill-over `delta × relation × 0.4`, once, never chained; each direct delta clamped to ±10.
 - **Accidents cost civil standing** **[owner]** (collision, sunk ship).
 - **Display (subtle) [owner]:** Logbook → Standings: tier word and a plain-language line per group, "Recent" changes in words. No numbers.

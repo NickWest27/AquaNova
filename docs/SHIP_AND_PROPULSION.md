@@ -6,7 +6,7 @@ Written 2026-11-20. The owner's brief: the Aqua Nova is a **sister ship of the S
 - **Power: twin fusion reactors**, fuelled by **tritium taken from sea water**. Confirmed in the sources found, so the owner's guess was right.
 - **Drive:** one source calls it **"Aqua Return Jets"** (water drawn in, heated by the reactors, thrown out aft), another **"Hydromagnetic Drive"** (magnetohydrodynamic: no moving parts). It is the same idea told two ways.
 - **Top speed:** about **160 knots**. Length about 307 m. Crew about 88 military and 124 science. Crush depth over 9 km.
-- **Hull:** a "bio-skin" outer layer. Craft: Stinger shuttles, a Sea Crab, and WSKR-type remote vehicles.
+- **Hull:** a "bio-skin" outer layer. Craft: Stinger shuttles, a Sea Crab, and AURA-type remote vehicles.
 - Fiction dates: original 2014, 4600-II 2021.
 - Sources: everybodywiki.com/SeaQuest_DSV_4600, a Wikipedia mirror, wiki.moltenaether.com/db/SeaQuest_Class_Submarine.
 

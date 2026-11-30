@@ -28,10 +28,10 @@ const INTRO = {
   executiveOfficer: 'Welcome aboard, {captain}. I am ARIA, the Aqua Nova\'s executive officer. I run the ship\'s systems, watch the sea around us and keep the log. I answer to you, and I will tell you plainly when I think something is unwise. Admiral Okafor speaks highly of you. I hope to earn the same opinion. Ask me for anything, any time.',
   helm: 'Marcus Chen, helm, {captain}. I have spent the fitting-out in the simulator with her, and I am glad to finally have water under the keel. Tell me where you want to go and I will get us there. I will also tell you if the floor comes up to meet us.',
   science: 'Dr. Samira Patel, {captain}. I look after the laboratory and the sick bay, so I suppose I am responsible for both the samples and the people. Bring me something strange from the deep and I will be happy. Bring me yourself with a headache and I will be almost as happy.',
-  sensors: 'Alex Torres, sensors, {captain}. I look after the sonar and the WSKRs. If something is out there, big or small, I will find it before it finds us. Mostly.',
+  sensors: 'Alex Torres, sensors, {captain}. I look after the sonar and the AURAs. If something is out there, big or small, I will find it before it finds us. Mostly.',
   engineering: 'Ryan Doyle, chief engineer, {captain}. Boston born, twenty years in merchant engine rooms, and this is the first ship I ever loved on sight. The reactor, the pumps and the hull are mine, so please bring her back in one piece. If you hear a noise you do not like, call me before you worry.',
   security: 'Lieutenant Andre Washington, head of security, {captain}. Twelve years a Marine, and I still stand up when an officer walks in, so bear with me. Nothing is wrong on this boat, and I intend to keep it that way. If that changes, you hear it from me first.',
-  communications: 'Nicole Brooks, communications, {captain}. Every message in and out of this boat comes through me. Satellite, laser, radio, whatever reaches us. I will tell you when O.E.R.A. calls.'
+  communications: 'Nicole Brooks, communications, {captain}. Every message in and out of this boat comes through me. Satellite, laser, radio, whatever reaches us. I will tell you when U.O.A. calls.'
 };
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -87,7 +87,7 @@ export const ordersWaiting = () => !!staged || queue.length > 0;
 // that could not be done is reported by whoever had it; one that worked is just carried out (its line goes in their history).
 const ASK_ONLY = new Set(['Status Report', 'Status report', 'Engineering status report', 'Crew health report', 'Report on the Tern', 'Request departure clearance']);   // questions: answered now
 const PAIRS = [['Mapping on', 'Mapping off'], ['Engage super cruise', 'Disengage super cruise'], ['Sound General Alarm', 'Secure from General Alarm'], ['Open the bulkheads', 'Close the bulkheads'], ['Set up a relay', 'Stand down the relay'],
-  ['Override the bay speed limit', 'Restore the bay speed limit'], ['Launch all WSKRs', 'Recall all WSKRs'], ['Undock', 'Dock']];
+  ['Override the bay speed limit', 'Restore the bay speed limit'], ['Launch all AURAs', 'Recall all AURAs'], ['Undock', 'Dock']];
 const opposite = (t) => { for (const [a, b] of PAIRS) { if (t === a) return b; if (t === b) return a; } return null; };
 const SAME = [['Go passive', 'Go active', 'Sonar off']];   // one setting: the latest wins
 const groupOf = (t) => { const g = SAME.find((l) => l.includes(t)); return g ? g[0] : t; };
@@ -160,21 +160,21 @@ const ORDERS = {
   'Open the bulkheads': () => { E.setBulkhead('fwd', true); E.setBulkhead('aft', true); return 'Bulkheads open, Captain.'; },
   'Emergency dive': () => { if (docked()) return no('We are docked, Captain.'); return dive(500, 'Diving!'); },
   'Full sensor sweep': () => { setSource('ship'); return startSweep() ? 'Full map sweep, Captain. About forty seconds to go round. It draws a lot of power and it is loud: anyone near will hear it. The chart fills in out to eight miles.' : no(sim.s.sonar ? 'We cannot sweep right now, Captain.' : 'The sonar is off, Captain. Bring it up first.'); },
-  'Launch all WSKRs': () => {
+  'Launch all AURAs': () => {
     const r = launchAllWskrs();
-    if (r.ok) return `Launching ${r.count === 1 ? 'the last WSKR' : `all ${r.count} WSKRs`}, aye. The bay takes a minute each, so they go out one after another.`;
-    return no({ docked: 'We are docked, Captain. Undock first.', fast: `We are over ${BAY_SAFE_KT} knots, Captain. Slow down and the bay will launch them.`, full: 'Every WSKR is already out, Captain.', charge: 'None of the WSKRs in the rack has the charge to launch, Captain. They need 20 percent.' }[r.why] || 'The bay cannot launch them now, Captain.');
+    if (r.ok) return `Launching ${r.count === 1 ? 'the last AURA' : `all ${r.count} AURAs`}, aye. The bay takes a minute each, so they go out one after another.`;
+    return no({ docked: 'We are docked, Captain. Undock first.', fast: `We are over ${BAY_SAFE_KT} knots, Captain. Slow down and the bay will launch them.`, full: 'Every AURA is already out, Captain.', charge: 'None of the AURAs in the rack has the charge to launch, Captain. They need 20 percent.' }[r.why] || 'The bay cannot launch them now, Captain.');
   },
-  'Recall all WSKRs': () => { const n = sim.recallWskrs(); return n ? `Recalling ${n === 1 ? 'the WSKR' : `all ${n} WSKRs`}, aye. The bay takes each one aboard when we are under ${BAY_SAFE_KT} knots.` : no('No WSKRs are out, Captain.'); },
+  'Recall all AURAs': () => { const n = sim.recallWskrs(); return n ? `Recalling ${n === 1 ? 'the AURA' : `all ${n} AURAs`}, aye. The bay takes each one aboard when we are under ${BAY_SAFE_KT} knots.` : no('No AURAs are out, Captain.'); },
   'Hug the floor': () => { const r = sim.setHug(true); return r.ok ? `Hugging the floor, aye. I will hold ${HUG_ALT} metres off the bottom and follow it.` : r.why === 'docked' ? no('We are docked, Captain.') : no('Not enough water here to hug the floor, Captain. I need at least ' + HUG_MIN_FLOOR + ' metres under us.'); },
   'Stop hugging the floor': () => { if (!sim.s.hug) return no('We are not following the floor, Captain.'); sim.setHug(false); return `Leaving the floor, aye. Holding ${Math.round(sim.s.depth)} metres.`; },
   'Engage super cruise': () => { const r = sim.setCruise(true); return r.ok ? 'Spooling up the drive, Captain. Eight seconds.' : no(cruiseWhy(r.why)); },
   'Disengage super cruise': () => { sim.setCruise(false); return 'Out of super cruise, aye. Easing back to the jets.'; },
   'Set up a relay': () => {
-    if (GATES_ON && !research.has('wskr-orders')) return no('We have not got the relay procedures yet, Captain. Science needs to finish the WSKR orders research.');
+    if (GATES_ON && !research.has('wskr-orders')) return no('We have not got the relay procedures yet, Captain. Science needs to finish the AURA orders research.');
     const r = sim.setupRelay();
     if (r.ok) return `${wskrName(r.wskr)} is going to the surface to follow us as a relay, Captain. Once it is up, comms and a GPS fix work at any depth.`;
-    return no((r.why === 'already' ? 'We already have a relay up, Captain.' : r.why === 'none' ? 'No WSKRs are out. Launch one from the Sensors station first.' : 'Every WSKR is busy, Captain. Recall one or let it finish.'));
+    return no((r.why === 'already' ? 'We already have a relay up, Captain.' : r.why === 'none' ? 'No AURAs are out. Launch one from the Sensors station first.' : 'Every AURA is busy, Captain. Recall one or let it finish.'));
   },
   'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${wskrName(r.wskr)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
   'Transmit a report': () => {
@@ -237,9 +237,9 @@ ORDERS['Report on the Tern'] = () => ternReport();
 const SAY = {
   'Status Report': 'How is the ship, ARIA?', 'XO has the con': 'You have the con.',
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
-  'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all WSKRs': 'Launch the WSKRs.', 'Recall all WSKRs': 'Bring the WSKRs home.',
-  'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put a WSKR up as a relay.', 'Stand down the relay': 'Bring the relay down.',
-  'Transmit a report': 'Send our report to OERA.', 'Hail the nearest contact': 'Call the nearest station.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
+  'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all AURAs': 'Launch the AURAs.', 'Recall all AURAs': 'Bring the AURAs home.',
+  'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
+  'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
@@ -276,7 +276,7 @@ const TREE = {
   sensors: () => [
     F('Sonar', O('Go passive', () => !sim.s.sonar || !!sim.s.sonarActive), O('Go active', () => !sim.s.sonarActive), O('Sonar off', () => !!sim.s.sonar), O('Focus the sonar', () => !!sim.s.sonar), O('Listen all round', () => sim.s.sonar && sim.s.beam != null), O('Run a listen sweep', () => sim.s.sonar && !sim.s.sonarActive && !sim.s.listen)),
     F('Mapping', O('Mapping on', () => sim.s.sonar && sim.s.mapping === false), O('Mapping off', () => sim.s.sonar && sim.s.mapping !== false), O('Full sensor sweep', () => underway() && sim.s.sonar)),
-    F('WSKRs', O('Launch all WSKRs', underway), O('Recall all WSKRs', () => sim.s.wskrs.length > 0), O('Set up a relay', () => underway() && !relayOut()), O('Stand down the relay', relayOut)),
+    F('AURAs', O('Launch all AURAs', underway), O('Recall all AURAs', () => sim.s.wskrs.length > 0), O('Set up a relay', () => underway() && !relayOut()), O('Stand down the relay', relayOut)),
     F('Ship', O('Status report')),
   ],
   engineering: () => [F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],

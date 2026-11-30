@@ -18,14 +18,14 @@
         "entryId": "M.LOG-0001",
         "timestamp": "2074-08-16T14:30:00.000Z",
         "type": "mission_log",
-        "tags": ["OERA", "dry_dock", "mission", "tasks"],
+        "tags": ["UOA", "dry_dock", "mission", "tasks"],
         "author": {
-          "company": "O.E.R.A - Oceanic Exploration and Research Alliance.",
+          "company": "U.O.A - United Oceans Alliance.",
           "department": "Operations Command",
           "name": "Admiral Catherine Okafor",
           "role": "Director of Operations"
         },
-        "content": "{captain},\n\nWelcome aboard, and congratulations on your new command of the world's most advanced submarine ever built. The Aqua Nova Deep Sea Vessel (DSV) represents mankind's desire for exploration and discovery, not of distant stars, but of the depths of our oceans at our feet. Your mission is to seek out new life where no light has ever reached. To explore, rescue, and protect. You are to become the guardian of the ocean, for beneath the waves lies our future.\n\nThis is your digital logbook. Mission orders, results and discoveries are recorded here, and each mission entry is also a save point you can return to. Please keep it up to date.\n\nYour PED is on your bed and your communicator pin is on your desk. Collect both. Put the pin on and call ARIA, your Executive Officer. She will show you the ship. Your orders will follow.\n\nWith confidence,\nAdmiral Catherine Okafor\nDirector of Operations, O.E.R.A.",
+        "content": "{captain},\n\nWelcome aboard, and congratulations on your new command of the world's most advanced submarine ever built. The Aqua Nova Deep Sea Vessel (DSV) represents mankind's desire for exploration and discovery, not of distant stars, but of the depths of our oceans at our feet. Your mission is to seek out new life where no light has ever reached. To explore, rescue, and protect. You are to become the guardian of the ocean, for beneath the waves lies our future.\n\nThis is your digital logbook. Mission orders, results and discoveries are recorded here, and each mission entry is also a save point you can return to. Please keep it up to date.\n\nYour PED is on your bed and your communicator pin is on your desk. Collect both. Put the pin on and call ARIA, your Executive Officer. She will show you the ship. Your orders will follow.\n\nWith confidence,\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A.",
         "tasks": [
           "Collect your PED from the bed",
           "Collect your communicator pin from the desk",

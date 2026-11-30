@@ -47,9 +47,9 @@ def main():
         # docked repairs
         r = js("""const s=sim.s; const d=sim.dockPoi(); s.lat=d.lat; s.lon=d.lon; s.docked=true; s.damage=20; for(let i=0;i<600;i++) sim.step(0.2); return s.damage;""")
         check("dock crew repair the hull", r < 20, r)
-        # WSKRs
+        # AURAs
         r = js("const s=sim.s; s.wskrs=[]; s.docked=false; s.lat=39.45; s.lon=-72.25; const a=sim.deployWskr(); s.lat=39.6; const b=sim.deployWskr(); return [a.ok, b.n, s.wskrs.length]")
-        check("two WSKRs deployed", r == [True, 2, 2], r)
+        check("two AURAs deployed", r == [True, 2, 2], r)
         # nav map with contours at the canyon
         js("const s=sim.s; s.docked=false; s.damage=0; s.lat=39.45; s.lon=-72.25; s.depth=100; s.targetDepth=100; s.speed=0; s.throttle=0; s.heading=0; s.targetHeading=0")
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(1500)

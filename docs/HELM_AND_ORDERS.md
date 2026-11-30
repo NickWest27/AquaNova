@@ -20,8 +20,8 @@ Addendum to `TIME_CRUISE_AND_START.md`. Newer than the other docs where they dif
 - Test: `tools/avoid_test.py`. Hug the floor and the 10 m figure are in `TIME_CRUISE_AND_START.md`.
 
 ## Status reports in the communicator (owner, 2026-11-19)
-- **Every station officer has "Status report"** under Give an order: Helm (heading, speed, depth, keel clearance, throttle, ordered depth, course and ETA, modes), Sensors (sonar, floor depth, WSKRs by name, Remora, contacts within 4 nm), Engineering ("Engineering status report": battery, power draw, shore power, hull, oxygen), Science (crew health, air, Remora), Security, Communications (mail, laser, satellite and HF links, relay, mast).
-- **ARIA's "Status Report" is the complete ship report:** position or dock, heading and speed, course and ETA, battery, oxygen, hull, power draw, modes (super cruise, hug, avoidance), sonar, WSKRs and Remora, link states, mail, the current objective and crew readiness.
+- **Every station officer has "Status report"** under Give an order: Helm (heading, speed, depth, keel clearance, throttle, ordered depth, course and ETA, modes), Sensors (sonar, floor depth, AURAs by name, Remora, contacts within 4 nm), Engineering ("Engineering status report": battery, power draw, shore power, hull, oxygen), Science (crew health, air, Remora), Security, Communications (mail, laser, satellite and HF links, relay, mast).
+- **ARIA's "Status Report" is the complete ship report:** position or dock, heading and speed, course and ETA, battery, oxygen, hull, power draw, modes (super cruise, hug, avoidance), sonar, AURAs and Remora, link states, mail, the current objective and crew readiness.
 - Code: `statusReport(id, extra)` in `chat.js` (built from the same ship snapshot as the small talk), wired through `ORDERS['Status Report' | 'Status report' | 'Engineering status report']` in `stations/crew.js`. Order functions now receive `(ctx, crewId)`.
 
 ## Synthetic view tapes

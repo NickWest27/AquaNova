@@ -33,9 +33,9 @@ export const TOOLS = {
 export const TOPICS = [
   { id: 'rov-range', name: 'Longer tether', cost: 2, text: 'A better tether lets the Science ROV work 1.5 nm from the ship.' },
   { id: 'sonar-sweep', name: 'Deep sonar sweep', cost: 3, text: 'Lets the full sweep chart further. (Effect comes later.)' },
-  { id: 'wskr-orders', name: 'WSKR formations and orders', cost: 4, text: 'Unlocks WSKR orders on the WSKR page: manual control, search pattern, relay, tight or loose formation, and shallow or deep running.' },
-  { id: 'wskr-battery-12', name: 'WSKR long-life cells', cost: 3, text: 'WSKR battery life goes from 6 hours to 12 hours.' },
-  { id: 'wskr-battery-24', name: 'WSKR deep-cycle cells', cost: 5, requires: 'wskr-battery-12', text: 'WSKR battery life goes from 12 hours to 24 hours. Needs the long-life cells first.' },
+  { id: 'wskr-orders', name: 'AURA formations and orders', cost: 4, text: 'Unlocks AURA orders on the AURA page: manual control, search pattern, relay, tight or loose formation, and shallow or deep running.' },
+  { id: 'wskr-battery-12', name: 'AURA long-life cells', cost: 3, text: 'AURA battery life goes from 6 hours to 12 hours.' },
+  { id: 'wskr-battery-24', name: 'AURA deep-cycle cells', cost: 5, requires: 'wskr-battery-12', text: 'AURA battery life goes from 12 hours to 24 hours. Needs the long-life cells first.' },
   { id: 'shuttle-battery-3', name: 'Tern long-life cells', cost: 3, text: 'The shuttle Tern runs 3 hours on a charge instead of 1.' },
   { id: 'shuttle-battery-6', name: 'Tern deep-cycle cells', cost: 5, requires: 'shuttle-battery-3', text: 'Tern runs 6 hours on a charge instead of 3. Needs the long-life cells first.' },
   { id: 'shuttle-o2', name: 'Tern air scrubbers', cost: 3, text: 'Tern carries air for 9 hours with all eight seats taken, instead of 7.' },
@@ -51,7 +51,7 @@ export const samples = () => root().samples;
 export const jobs = () => root().jobs;
 export const points = () => root().points;
 export const research = { has: (id) => root().done.includes(id), done: () => root().done };
-sim.batteryHours = () => (research.has('wskr-battery-24') ? 24 : research.has('wskr-battery-12') ? 12 : 6);   // WSKR battery life
+sim.batteryHours = () => (research.has('wskr-battery-24') ? 24 : research.has('wskr-battery-12') ? 12 : 6);   // AURA battery life
 
 /** Add a raw sample. Returns it. */
 export function addSample(kind, site, tool) {

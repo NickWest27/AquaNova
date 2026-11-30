@@ -1,5 +1,5 @@
 // The wall screen in the Captain's quarters: it cycles through pages that keep the Captain informed off watch.
-// NAV chart, forward view (synthetic vision once researched), passive sonar, WSKRs, ship status. A tap shows the next page.
+// NAV chart, forward view (synthetic vision once researched), passive sonar, AURAs, ship status. A tap shows the next page.
 // Display only: nothing on it gives orders (the bridge and the communicator do that).
 // Low definition on purpose (owner, 2026-11-27): canvases drawn at about a third of the resolution and shown in big pixels, in the pixel font.
 import { sim, toward } from './sim.js';
@@ -47,12 +47,12 @@ export function createQuartersScreen(W, H) {
       if (!v) { v = createSnrView({ bbtn: (t, f, c = '') => el('button', { class: 'bb ' + c, text: t, onclick: f }) }).make(true, 0.55); node.append(v.m); }
       v.update();
     } }); }
-  // WSKRS: where each drone is and how it is doing
+  // AURAS: where each drone is and how it is doing
   { const node = el('div', { class: 'qs-page qs-wk' });
-    pages.push({ id: 'wskr', title: 'WSKRS', node, ok: () => true, update() {
+    pages.push({ id: 'wskr', title: 'AURAS', node, ok: () => true, update() {
       const s = sim.s, ws = (s.wskrs || []).filter((w) => !w.dead);
-      node.innerHTML = ws.length ? ws.map((w) => { const t = toward(s, w); return `<div class="qs-wr"><b>WSKR ${w.n}</b><span>${String(w.mode || '').toUpperCase()}</span><span>BRG ${pad3(t.brg)}° ${t.nm.toFixed(1)} NM</span><span>BAT ${Math.round(w.bat)}%</span></div>`; }).join('')
-        : '<div class="qs-none">ALL WSKRS IN THEIR BAYS</div>';
+      node.innerHTML = ws.length ? ws.map((w) => { const t = toward(s, w); return `<div class="qs-wr"><b>AURA ${w.n}</b><span>${String(w.mode || '').toUpperCase()}</span><span>BRG ${pad3(t.brg)}° ${t.nm.toFixed(1)} NM</span><span>BAT ${Math.round(w.bat)}%</span></div>`; }).join('')
+        : '<div class="qs-none">ALL AURAS IN THEIR BAYS</div>';
     } }); }
   // SHIP: the numbers the Captain checks before sleeping
   { const node = el('div', { class: 'qs-page qs-ship' });

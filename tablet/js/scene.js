@@ -66,7 +66,7 @@ export function createScene(stage, { onOpen }) {
     mini(stnL, 'stnL', `<h5>COMMS · LINKS</h5>${LINKS.map((L) => { const st = linkState(L); return `<div class="${st.up ? 'ok' : st.fading ? 'warn' : 'bad'}"><span>${L === act ? '▸' : ' '}${L.n} ${L.label}</span><b>${st.status}</b></div>`; }).join('')}`);
     const near = s.sonar ? s.pois.map((p) => ({ p, ...toward(s, p) })).sort((a, b) => a.nm - b.nm)[0] : null;
     const inRange = s.sonar ? s.pois.filter((p) => toward(s, p).nm <= 4).length : 0, sweeping = s.clock < (s.sweepUntil || 0);
-    mini(stnR, 'stnR', `<h5>SENSORS</h5><div class="${s.sonar ? 'ok' : 'bad'}"><span>SONAR</span><b>${!s.sonar ? 'OFF' : s.sonarActive ? 'ACTIVE' : 'PASSIVE'}${sweeping ? ' · MAP' : ''}</b></div><div><span>CONTACTS</span><b>${s.sonar ? inRange + ' in 4 nm' : '—'}</b></div><div><span>WSKRS</span><b>${s.wskrs.length} of 4 out</b></div><div><span>NEAREST</span><b>${near ? near.p.name.slice(0, 11) + ' ' + near.nm.toFixed(1) : '—'}</b></div>`);
+    mini(stnR, 'stnR', `<h5>SENSORS</h5><div class="${s.sonar ? 'ok' : 'bad'}"><span>SONAR</span><b>${!s.sonar ? 'OFF' : s.sonarActive ? 'ACTIVE' : 'PASSIVE'}${sweeping ? ' · MAP' : ''}</b></div><div><span>CONTACTS</span><b>${s.sonar ? inRange + ' in 4 nm' : '—'}</b></div><div><span>AURAS</span><b>${s.wskrs.length} of 4 out</b></div><div><span>NEAREST</span><b>${near ? near.p.name.slice(0, 11) + ' ' + near.nm.toFixed(1) : '—'}</b></div>`);
   }
   topD.classList.add('compact');
   const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -130,7 +130,7 @@ export function createScene(stage, { onOpen }) {
   const grab = (label, tag, x, y, w, h, target) => el('button', { class: 'pickup', hidden: true, style: `left:${x}px;top:${y}px;width:${w}px;height:${h}px`, 'aria-label': label, onclick: () => onOpen(target) }, el('span', { class: 'tag', text: tag }));
   const pinGrab = grab('Pick up communicator', 'COMMUNICATOR', 1390, 870, 150, 110, 'pickup'), pedGrab = grab('Pick up PED', 'PED', 370, 1005, 200, 125, 'pickup-ped');
   pinVis.hidden = pedVis.hidden = true;
-  const qscreen = createQuartersScreen(651, 245);   // the wall screen (art 465-812 x 274-404, x 1.875 / 1.88): cycles NAV, view, sonar, WSKRs, ship status
+  const qscreen = createQuartersScreen(651, 245);   // the wall screen (art 465-812 x 274-404, x 1.875 / 1.88): cycles NAV, view, sonar, AURAs, ship status
   quarters.append(qimg, box('qscreen', 872, 515, 651, 245, [qscreen.root]),
     hs('LOGBOOK', 1480, 740, 340, 300, () => onOpen('log'), 'top'),
     hs('SLEEP', 0, 930, 750, 430, () => onOpen('sleep'), 'mid'),
@@ -315,7 +315,7 @@ export function createScene(stage, { onOpen }) {
     if (cache.get('bay') === key) return; cache.set('bay', key);
     lockFill.style.height = Math.round(level * 100) + '%'; lockBar.classList.toggle('cyc', !!op);
     const row = (k, v, cls = '') => `<div class="${cls}"><span>${k}</span><b>${v}</b></div>`;
-    lbScr.innerHTML = `<h5>LAUNCH BAY</h5>${row('AIRLOCK', op ? (op.kind === 'launch' ? 'FLOODING' : 'DRAINING') : 'DRY', op ? 'bad' : 'ok')}${row('REMORA', s.rov ? 'OUT' : 'ABOARD')}${row('TERN', sh.state === 'bay' ? 'ABOARD' : 'OUT')}${row('WSKRS', `${4 - (s.wskrs || []).length}/4 ABOARD`)}${row('SHIP SPD', s.speed > 8 ? 'TOO FAST' : 'OK', s.speed > 8 ? 'bad' : 'ok')}`;
+    lbScr.innerHTML = `<h5>LAUNCH BAY</h5>${row('AIRLOCK', op ? (op.kind === 'launch' ? 'FLOODING' : 'DRAINING') : 'DRY', op ? 'bad' : 'ok')}${row('REMORA', s.rov ? 'OUT' : 'ABOARD')}${row('TERN', sh.state === 'bay' ? 'ABOARD' : 'OUT')}${row('AURAS', `${4 - (s.wskrs || []).length}/4 ABOARD`)}${row('SHIP SPD', s.speed > 8 ? 'TOO FAST' : 'OK', s.speed > 8 ? 'bad' : 'ok')}`;
   }
   function updateEng() {
     const e = E.eng(), s = sim.s, st = E.fusionOk() ? 'on' : e.on.fusion ? 'fault' : 'standby', flood = e.leak.fwd || e.leak.aft || e.flood.fwd > 0 || e.flood.aft > 0, alarm = !!e.fire || flood;

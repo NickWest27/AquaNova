@@ -1,10 +1,10 @@
-// The launch bay: how WSKRs and the away boat (the shuttle, Tern) leave and return, and what the bay costs the ship.
+// The launch bay: how AURAs and the away boat (the shuttle, Tern) leave and return, and what the bay costs the ship.
 //  - A launch takes 1 minute with the doors open; so does taking a craft aboard (+10 s to cycle the shuttle's airlock).
 //  - Doors open above 8 kt: the ship takes damage at a rate. Above 10 kt: the doors themselves are permanently damaged
 //    (dry dock repair only, no dry dock built yet; `repairDoors()` is the hook) and slower to work.
 //  - Remora uses the bay too: one minute out, then its tether keeps the doors open (speed rules apply the whole time) and blocks every other
 //    launch and recovery until it is back. It needs no charge, but the science team unload its samples and re-equip it (5 min + 2 min a sample).
-//  - WSKRs and the shuttle recharge while racked (2 h for a full charge, in proportion to what was used).
+//  - AURAs and the shuttle recharge while racked (2 h for a full charge, in proportion to what was used).
 //  - Shuttle: 20 kt, 6 h on a full charge, airlocks 10 s. It carries crew and supplies between the ship and a dock, and away teams:
 //    2 cockpit seats and 6 passenger seats. Two pilots is usual; one pilot and a radio link (ship or shore within 20 nm) is enough.
 //    It has navigation and radio but no scanning gear.
@@ -34,8 +34,8 @@ const HULL_PER_KT_S = 0.015, DOOR_PER_KT_S = 0.02;   // % per knot over the limi
 export const TERN_SEARCH_KT = 10;
 export const passable = (lat, lon) => (seafloor.depthAt(lat, lon) ?? 0) >= 3;
 export const bay = () => { const b = sim.s.bay || (sim.s.bay = { op: null, doorDmg: 0, base: 0, rearm: null, relaunch: {}, launchAll: false }); if (!b.tubes) b.tubes = {}; return b; };
-// Two kinds of bay: the MAIN bay (outer door, airlock: Remora and the Tern share it, one craft at a time, b.op) and FOUR WSKR launch bays,
-// one per WSKR, each with its own small airlock cycle (b.tubes[n]). A WSKR bay does not wait for the main bay or Remora's tether.
+// Two kinds of bay: the MAIN bay (outer door, airlock: Remora and the Tern share it, one craft at a time, b.op) and FOUR AURA launch bays,
+// one per AURA, each with its own small airlock cycle (b.tubes[n]). An AURA bay does not wait for the main bay or Remora's tether.
 export const rack = () => sim.s.rack || (sim.s.rack = {});
 export const shuttle = () => sim.s.shuttle || (sim.s.shuttle = { state: 'bay', bat: 100, mode: 'follow' });
 const mannedDefaults = (sh) => { if (sh.depth == null) sh.depth = 0; if (sh.o2 == null) sh.o2 = 100; if (sh.pilots == null) sh.pilots = SHUTTLE_COCKPIT; if (sh.pax == null) sh.pax = 0; if (sh.ashore == null) sh.ashore = 0; return sh; };
@@ -47,18 +47,18 @@ export const rackBat = (n) => (rack()[n] == null ? 100 : rack()[n]);
 /** Game seconds a launch or recovery takes now: a damaged door is slower. */
 export const opSeconds = () => LAUNCH_S * (1 + bay().doorDmg / 50);
 export const busy = () => !!bay().op;   // the main bay
-/** WSKR n's own launch bay is cycling. */
+/** AURA n's own launch bay is cycling. */
 export const tubeBusy = (n) => !!bay().tubes[n];
 const docks = () => sim.s.pois.filter((p) => p.type === 'dock');
 export const dockList = docks;
 /** Range of the shuttle on its present charge, in nm, keeping the 15% reserve. */
 export const shuttleRangeNm = () => { const sh = mannedDefaults(shuttle()); return SHUTTLE_KT * Math.min(shuttleHours() * Math.max(0, sh.bat - LOW_PCT) / 100, shuttleO2Hours() * (O2_CREW / Math.max(1, aboard(sh))) * Math.max(0, sh.o2 - LOW_PCT) / 100); };
 
-/** A WSKR's own launch bay: the same safe-speed rule, no outer door (no door damage, no tether in the way). */
+/** An AURA's own launch bay: the same safe-speed rule, no outer door (no door damage, no tether in the way). */
 function startTube(op) { const b = bay(); if (b.tubes[op.n]) return { ok: false, why: 'busy' }; if (sim.s.speed > BAY_SAFE_KT && !b.override) return { ok: false, why: 'fast' }; b.tubes[op.n] = { t: 0, dur: LAUNCH_S, air: 0, ...op }; sim.touch(); sim.emit('bay-op', b.tubes[op.n]); return { ok: true, secs: LAUNCH_S }; }
 function startOp(op) { const b = bay(); if (op.craft === 'wskr') return startTube(op); if (b.op) return { ok: false, why: 'busy' }; if (sim.s.speed > BAY_SAFE_KT && !b.override) return { ok: false, why: 'fast' }; if (b.doorDmg >= 100) return { ok: false, why: 'doors' }; if (sim.s.rov && !sim.s.rov.lost && op.craft !== 'rov') return { ok: false, why: 'tether' }; b.op = { t: 0, dur: opSeconds(), air: 0, ...op }; sim.touch(); sim.emit('bay-op', b.op); return { ok: true, secs: b.op.dur + b.op.air }; }
 
-/** Start a one-minute WSKR launch. Picks the racked WSKR with the most charge. */
+/** Start a one-minute AURA launch. Picks the racked AURA with the most charge. */
 export function launchWskr(want) {
   const s = sim.s; if (s.docked) return { ok: false, why: 'docked' };
   const used = new Set(s.wskrs.map((w) => w.n)); const free = [1, 2, 3, 4].filter((n) => !used.has(n) && !tubeBusy(n));   // not out, and its launch bay not already cycling
@@ -67,9 +67,9 @@ export function launchWskr(want) {
   if (rackBat(pick) < MIN_LAUNCH_PCT) return { ok: false, why: 'charge', n: pick, bat: rackBat(pick) };
   const r = startOp({ kind: 'launch', craft: 'wskr', n: pick }); return r.ok ? { ...r, n: pick } : r;
 }
-/** Take the WSKR waiting alongside aboard even though the ship is over the safe speed (the doors will cost us). */
+/** Take the AURA waiting alongside aboard even though the ship is over the safe speed (the doors will cost us). */
 export function receiveWskrNow(n) { const w = sim.s.wskrs.find((q) => q.n === n && q.arrived); if (!w) return { ok: false, why: 'none' }; return startOp({ kind: 'recover', craft: 'wskr', n }); }
-/** The Captain sends every WSKR out. The bay launches them one at a time (one minute each), as each has the charge. */
+/** The Captain sends every AURA out. The bay launches them one at a time (one minute each), as each has the charge. */
 export function launchAllWskrs() {
   const s = sim.s, b = bay(); if (s.docked) return { ok: false, why: 'docked' };
   if (s.speed > BAY_SAFE_KT && !sim.away) return { ok: false, why: 'fast' };
@@ -175,14 +175,14 @@ function stepOp(g) {
   }
   if (op) { op.t += g; if (op.t >= op.dur + (op.air || 0)) finishOp(op); }
 }
-/** The WSKR launch bays cycle on their own. */
+/** The AURA launch bays cycle on their own. */
 function stepTubes(g) { for (const t of Object.values(bay().tubes)) { t.t += g; if (t.t >= t.dur) finishOp(t); } }
 
-/** WSKRs that have come alongside are taken aboard once the bay is free and the ship is slow enough. */
+/** AURAs that have come alongside are taken aboard once the bay is free and the ship is slow enough. */
 function receive() {
   const s = sim.s;
   for (const w of s.wskrs) {
-    if (!w.arrived || tubeBusy(w.n)) continue;   // each WSKR comes in through its own launch bay
+    if (!w.arrived || tubeBusy(w.n)) continue;   // each AURA comes in through its own launch bay
     if (s.speed <= BAY_SAFE_KT) { startOp({ kind: 'recover', craft: 'wskr', n: w.n }); return; }
     if (sim.away) { crewSlows(); return; }   // the crew have the con: Marcus brings the ship down to bay speed
     if (!w.hinted) { w.hinted = true; sim.emit('bay-wait', w); }
@@ -192,7 +192,7 @@ function receive() {
 /** While the crew have the con a bay job waits on speed, Marcus holds the ship at bay speed until it is done. The standing speed comes back after. */
 const crewSlows = () => { bay().slow = true; };
 sim.speedCaps.push(() => (bay().slow ? BAY_SAFE_KT : null));
-/** WSKRs that go out by themselves: the ones recalled for low charge, once they are full again, and all of them after "launch all". */
+/** AURAs that go out by themselves: the ones recalled for low charge, once they are full again, and all of them after "launch all". */
 function pumpLaunches() {
   const s = sim.s, b = bay(); b.relaunch = b.relaunch || {};
   for (const w of s.wskrs) if (w.low) { b.relaunch[w.n] = true; delete w.low; }   // recalled for low charge: remember it for when it is aboard
@@ -303,5 +303,5 @@ sim.hooks.push((dt) => {
 });
 
 /** What to tell the Captain about the result of launchWskr(). */
-export const launchText = (r) => r.ok ? `${wskrName({ n: r.n })} is cycling out of its launch bay. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: 'Slow below 8 kt first', full: 'All four WSKRs are out', busy: 'Its launch bay is still cycling', doors: 'The bay doors are too damaged to open: dry dock needed', tether: "Remora's tether is holding the bay doors open. Recover it first", charge: `${wskrName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
+export const launchText = (r) => r.ok ? `${wskrName({ n: r.n })} is cycling out of its launch bay. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: 'Slow below 8 kt first', full: 'All four AURAs are out', busy: 'Its launch bay is still cycling', doors: 'The bay doors are too damaged to open: dry dock needed', tether: "Remora's tether is holding the bay doors open. Recover it first", charge: `${wskrName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
 
