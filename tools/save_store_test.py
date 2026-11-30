@@ -43,6 +43,15 @@ with sync_playwright() as p:
     # resupply at the pier: an autosave
     r = js("const t0=JSON.parse(localStorage.getItem('aquaNovaCheckpoint')).checkpoint.timestamp; await new Promise(r=>setTimeout(r,20)); const d=await import('./js/dock.js'); const c=sim.dockPoi(); Object.assign(sim.s,{lat:c.lat,lon:c.lon,at:c,depth:0,speed:0,throttle:0,docked:false}); d.toggleDock(); await new Promise(r=>setTimeout(r,6000)); return {docked: sim.s.docked, t0, t1: JSON.parse(localStorage.getItem('aquaNovaCheckpoint')).checkpoint.timestamp}")
     check("docking (resupply) makes an autosave", r["docked"] and r["t1"] > r["t0"], r)
+    # revert to a logbook entry, and it holds after the app is closed and reopened
+    r = js("""const SM=P.saveManager; Object.assign(sim.s,{docked:false,at:null,lat:40.2,lon:-70.8}); const e=P.addLogEntry('Save point A'); const id=e.logbook.entryId;
+      Object.assign(sim.s,{lat:39.1,lon:-71.9}); P.addLogEntry('Save point B'); P.checkpoint(); await SM.flush();
+      SM.revertToEntry(id); P.restoreSim(); return {id, lat: Math.round(sim.s.lat*10)/10}""")
+    check("reverting to a logbook entry puts the ship back", r["lat"] == 40.2, r)
+    pg.wait_for_timeout(300)   # a person cannot close the app faster than this after tapping Revert
+    pg.reload(); board()
+    r2 = js("const lb=P.saveManager.getActiveLogbook(); return {lat: Math.round(sim.s.lat*10)/10, texts: lb.entries.map(e=>e.logbook && e.logbook.content||'')}")
+    check("after closing and reopening, the revert holds (later entry gone, ship where it was)", r2["lat"] == 40.2 and not any("Save point B" in t for t in r2["texts"]) and any("Save point A" in t for t in r2["texts"]), r2)
     # restart: written before the reload
     js("P.addLogEntry('A test entry'); await P.saveManager.flush(); return 1")
     n0 = js("const d=await idb.idbGet('bookshelf'); return d.logbooks.find(l=>l.id===d.activeId).entries.length")

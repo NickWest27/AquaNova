@@ -99,7 +99,7 @@ class SaveManager {
             return true;
         }
         this.pending = data;
-        clearTimeout(this.saveTimer); this.saveTimer = setTimeout(() => this.flush(), 400);   // many changes in a row: one write
+        clearTimeout(this.saveTimer); this.saveTimer = setTimeout(() => this.flush(), 50);   // a burst of changes in the same moment: one write
         return true;
     }
 
@@ -230,7 +230,7 @@ class SaveManager {
         }
         
         this.updateLogbookStats(logbook);
-        this.saveBookshelf();
+        this.saveBookshelf(); this.flush();   // a new save point is written at once (2026-11-30)
         
         return entry;
     }
@@ -289,7 +289,7 @@ class SaveManager {
         logbook.entries = logbook.entries.slice(0, entryIndex + 1).concat(journals);
         logbook.revision = (logbook.revision || 0) + 1; // tells synced devices not to bring the removed entries back
         this.updateLogbookStats(logbook);
-        this.saveBookshelf();
+        this.saveBookshelf(); this.flush();   // a revert is written at once (2026-11-30)
         
         dlog(`Reverted to entry: ${entryId}`);
         return true;
