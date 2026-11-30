@@ -1,0 +1,10 @@
+import { mergeLogbooks } from '../../utils/ledgerSync.js';
+const E = (id, type = 'personal_log', ts = '2026-11-30T10:00:00Z') => ({ logbook: { entryId: id, type, timestamp: ts } });
+const old = { id: 'x', revision: 2, resetAt: '2026-11-30T09:00:00Z', entries: [E('M.LOG-0001', 'mission_log', '2026-01-01T00:00:00Z'), E('LOG-0001'), E('LOG-0002'), E('J1', 'journal', '2026-11-30T11:00:00Z')] };
+const fresh = { id: 'x', revision: 2, resetAt: '2026-11-30T12:00:00Z', entries: [E('M.LOG-0001', 'mission_log', '2026-01-01T00:00:00Z')] };
+const ids = (b) => b.entries.map((e) => e.logbook.entryId).join(',');
+console.log('tie, restarted copy vs old:', ids(mergeLogbooks(fresh, old)), '|', ids(mergeLogbooks(old, fresh)));
+const j = { ...fresh, entries: [...fresh.entries, E('J2', 'journal', '2026-11-30T13:00:00Z')] };
+console.log('a note made after the restart is kept:', ids(mergeLogbooks(old, j)));
+const same = { ...old, entries: [...old.entries, E('LOG-0003')] };
+console.log('same game, both sides kept:', ids(mergeLogbooks(old, same)));

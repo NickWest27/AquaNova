@@ -225,15 +225,19 @@ export function mergeLogbooks(a, b) {
   const resetAt = [a.resetAt, b.resetAt].filter(Boolean).sort().pop() || null, resetMs = resetAt ? Date.parse(resetAt) : 0;
   const fresh = (e) => !resetMs || !isJournal(e) || Date.parse(e.logbook.timestamp) >= resetMs;
   const freshTask = (t) => !resetMs || (t.modified || 0) >= resetMs;
-  const base = ra >= rb ? a : b, other = base === a ? b : a;
+  // Which copy is the save: the higher revision; on a tie, the one restarted most recently (owner, 2026-11-30: after a restart the old
+  // entries came back, which a tie in revision would allow). The other copy then adds only journal notes, unless both are the same game.
+  const ta = a.resetAt ? Date.parse(a.resetAt) : 0, tb = b.resetAt ? Date.parse(b.resetAt) : 0;
+  const base = ra !== rb ? (ra > rb ? a : b) : tb > ta ? b : a, other = base === a ? b : a;
+  const sameGame = ra === rb && ta === tb;
   const map = new Map();
   const take = (list, journalsOnly) => (list || []).forEach((e) => { const id = e.logbook.entryId; if (!map.has(id) && fresh(e) && (!journalsOnly || isJournal(e))) map.set(id, e); });
   take(base.entries, false);
-  take(other.entries, ra === rb ? false : true);
+  take(other.entries, !sameGame);
   const entries = [...map.values()].sort((x, y) => new Date(x.logbook.timestamp) - new Date(y.logbook.timestamp));
   let checkpoint = base.checkpoint || null;
-  if (ra === rb && a.checkpoint && b.checkpoint) checkpoint = new Date(a.checkpoint.timestamp) >= new Date(b.checkpoint.timestamp) ? a.checkpoint : b.checkpoint;
-  else if (ra === rb) checkpoint = a.checkpoint || b.checkpoint || null;
+  if (sameGame && a.checkpoint && b.checkpoint) checkpoint = new Date(a.checkpoint.timestamp) >= new Date(b.checkpoint.timestamp) ? a.checkpoint : b.checkpoint;
+  else if (sameGame) checkpoint = a.checkpoint || b.checkpoint || null;
   return { ...other, ...base, entries, checkpoint, revision: Math.max(ra, rb), resetAt, pedTasks: mergeTasks(a.pedTasks, b.pedTasks).filter(freshTask) };
 }
 
