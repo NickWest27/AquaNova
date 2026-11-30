@@ -1170,3 +1170,5 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .snr-logrow { padding: 6px 8px; border-bottom: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 2px; }
 .snr-logrow b { font-size: 15px; } .snr-logrow small { font-size: 12px; color: var(--dim); letter-spacing: 0.04em; }
 .snr-logrow.old { opacity: 0.6; }
+
+.splash-copy { margin-top: 0.8rem; font-size: 0.75rem; opacity: 0.55; letter-spacing: 0.04em; }   /* the copyright line on the title screen */
