@@ -226,7 +226,7 @@ The status line: your place (or the next waypoint), position, date and time. Sho
 The raised grey block of three keys on the desk, beside the coffee mug.
 - It **flashes red** while a warning is up or the general alarm is sounding.
 - **Press it while it flashes** to cancel: the warnings clear and the general alarm is secured. The general alarm will not secure while there is still fire or flooding aboard; ARIA tells you so.
-- **Press it when it is dark** to sound **general quarters**: three klaxon whoops, red lighting, and the crew close up at emergency stations. (Lt. Washington puts on his security vest.) Press it again to stand down.
+- **Press it when it is dark** to sound **general quarters**: three klaxon whoops, red lighting, and the crew close up at emergency stations. (Lt. Washington puts on his security vest. He also wears it on poaching patrols and rescues, when a hostile vessel is within about 12 nm, and alongside an unfriendly port.) Press it again to stand down.
 
 ### The desk
 Three pads, **five buttons each**:

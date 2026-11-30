@@ -1,4 +1,7 @@
 // Bridge and quarters scenes on the fixed 1920x1080 stage. Updates only touch text nodes that changed.
+import { activeDef } from './missionGen.js';
+import { traffic } from './traffic.js';
+import { enemyDock } from './reputation.js';
 import { money, installs } from './economy.js';
 import { sim, toward, gameDateText } from './sim.js';
 import { el } from './util.js';
@@ -223,9 +226,17 @@ export function createScene(stage, { onOpen }) {
     engineering: { horizon: 527, refY: 1082, refH: 470, spots: [[1150, 1082], [1700, 1095], [1360, 1240], [1560, 1170], [1250, 1120]] },
     security: { horizon: 580, refY: 1078, refH: 500, spots: [[1150, 1078], [980, 1180], [1080, 1300], [860, 1250], [1180, 1150]] },
   };
+  // Washington wears his vest (AQUA NOVA on the tape) when there is security work about (owner, 2026-11-30): general quarters, a poaching
+  // or patrol mission, a rescue (his team stands ready to board), an identified hostile within 12 nm, or alongside an unfriendly port.
+  const VEST_REASONS = new Set(['poaching', 'sinking', 'survivors', 'disabled_ship', 'disabled_sub']);
+  function vestOn() {
+    const s = sim.s; if (E.alarmOn()) return true;
+    const d = activeDef(); if (d && d.gen && (d.gen.type === 'patrol' || VEST_REASONS.has(d.gen.reason) || d.gen.distress)) return true;
+    if ((traffic.active || []).some((a) => a.v.stance === 'hostile' && a.v.ident && a.nm <= 12)) return true;
+    return !!(s.docked && s.at && enemyDock(s.at));
+  }
   function crewSprite(id, label) {
-    // Washington wears his vest (AQUA NOVA on the tape) while the general alarm is on (owner, 2026-11-30)
-    const sheetId = () => (id === 'security' && E.alarmOn() ? 'security_vest' : id);
+    const sheetId = () => (id === 'security' && vestOn() ? 'security_vest' : id);
     let frames = SPRITES[id]; const floor = ROOMS_FLOOR[id], img = el('img', { class: 'crew-sprite-img', alt: '', draggable: 'false' });
     // The whole figure takes taps, pixel by pixel (owner, 2026-11-29: a tap on Washington's arm missed the old middle strip). A tap on the
     // transparent space around the figure goes through to whatever is behind it (a console, Remora), so the sprite never blocks a tap area.
@@ -258,7 +269,7 @@ export function createScene(stage, { onOpen }) {
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
     box.place = () => { const spots = floor.spots.filter((p) => p !== cur.spot); cur = { pose: pick(POSES), spot: pick(spots), flip: Math.random() < 0.5 }; draw(); };
     draw(); window.addEventListener('art-change', draw);
-    if (id === 'security') sim.on((type) => { if (type === 'general-alarm') draw(); });   // into the vest, or out of it
+    if (id === 'security') { let was = vestOn(); sim.on((type) => { if (type === 'general-alarm') { was = vestOn(); draw(); } }); setInterval(() => { const v = vestOn(); if (v !== was) { was = v; draw(); } }, 2000); }   // into the vest, or out of it
     box.setFor = (c) => { cur = c; draw(); };   // tests: a chosen spot and pose
     box.spots = floor.spots;
     return box;
