@@ -7,7 +7,7 @@ import { tell } from '../notify.js';
 import { gauge, field, lamp } from '../instruments.js';
 import { drawSchematic } from '../schematic.js';
 import { DIAGRAMS } from '../engDiagrams.js';
-import { repairCap, SYSTEMS, COMPS, TEAMS, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, setCabin, repair, standDown } from '../engineering.js';
+import { repairCap, teamPlan, SYSTEMS, COMPS, TEAMS, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, setCabin, repair, standDown } from '../engineering.js';
 
 const LAMP = { ok: ['OK', 'ok'], degraded: ['DEGRADED', 'warn'], offline: ['OFFLINE', 'bad'], fire: ['FIRE', 'bad'] };
 const lvl = (h) => (h < 25 ? 'bad' : h < 50 ? 'warn' : '');
@@ -25,14 +25,14 @@ export function mount(body) {
     const e = eng(), jobs = installs(), sea = jobs.filter((j) => j.where === 'sea'), yard = jobs.filter((j) => j.where === 'dock'), hrs = (x) => `${Math.max(1, Math.ceil(x / 3600))} h`;
     const head = el('div', { class: 'craft-hd' }, el('b', { text: 'WORK LIST' }), el('span', { class: 'gz-k', text: `SUPPLIES ${Math.round(supplies())}%` }));
     const rows = [
-      ...e.repairs.map((r) => el('div', { class: 'eng-job' }, el('b', { text: `REPAIR: ${SYSTEMS.find((x) => x.id === r.id).name.toUpperCase()}` }), el('span', { text: `${Math.round(e.health[r.id])}% → ${repairCap(r.id)}%` }), lamp('FIRST', 'warn'))),
+      ...e.repairs.map((r, i) => el('div', { class: 'eng-job' }, el('b', { text: `REPAIR: ${SYSTEMS.find((x) => x.id === r.id).name.toUpperCase()}` }), el('span', { text: `${Math.round(e.health[r.id])}% → ${repairCap(r.id)}%` }), lamp(`${teamPlan().repair[i]} TEAM${teamPlan().repair[i] > 1 ? 'S' : ''}`, 'warn'))),
       ...sea.map((j, i) => el('div', { class: 'eng-job' }, el('b', { text: `FIT: ${j.name.toUpperCase()}` }),
-        el('span', { text: i ? `waiting, ${hrs(j.left)}` : j.paused ? `paused for repairs, ${hrs(j.left)} left` : j.stalled ? 'stopped: no supplies' : `${hrs(j.left)} left · ${j.sup}% supplies` }),
+        el('span', { text: i ? `waiting, ${hrs(j.left)}` : j.paused ? `both teams on repairs, ${hrs(j.left)} left` : j.stalled ? 'stopped: no supplies' : `${teamPlan().fit} team${teamPlan().fit > 1 ? 's' : ''}: ${hrs(j.left / Math.max(1, teamPlan().fit))} left · ${j.sup}% supplies` }),
         act('▲', () => reorder('installs', j.id, -1), { off: i === 0 }), act('▼', () => reorder('installs', j.id, 1), { off: i === sea.length - 1 }))),
       ...yard.map((j) => el('div', { class: 'eng-job dim' }, el('b', { text: `YARD: ${j.name.toUpperCase()}` }), el('span', { text: `${hrs(j.left)} in the dry dock` }))),
     ];
     return [head, ...(rows.length ? rows : [el('p', { style: 'color:var(--dim)', text: 'Nothing to do. Repairs come first; upgrades unlocked in the lab come here to be fitted at sea, or go to the yard.' })]),
-      el('p', { class: 'eng-note', text: `At sea a team can patch some systems only so far: propulsion to 70%, relays and bulkheads to 85%, ballast to 80%, air charge to 90%. A dock finishes them. The hull is yard work.` })];
+      el('p', { class: 'eng-note', text: `Two teams. Each repair takes a team first; fitting gets what is left; two teams on one job finish it in half the time. At sea a team can patch some systems only so far: propulsion to 70%, relays and bulkheads to 85%, ballast to 80%, air charge to 90%. A dock finishes them. The hull is yard work.` })];
   }
   function detailFor(id) {
     const e = eng(), s = sim.s, x = SYSTEMS.find((q) => q.id === id), h = e.health[id], st = status(id), team = e.repairs.some((r) => r.id === id);
@@ -64,7 +64,7 @@ export function mount(body) {
     const flood = e.flood.fwd > 0 || e.flood.aft > 0 || e.leak.fwd || e.leak.aft;
     top.replaceChildren(
       el('div', { class: 'eng-row' }, el('b', { class: 'eng-title', text: 'QUANTUM FUSION DRIVE' }), fusionOk() ? lamp('ONLINE', 'ok') : e.on.fusion ? lamp('FAULT', 'bad') : lamp('STANDBY', 'warn'),
-        e.fire ? lamp('FIRE', 'bad') : null, flood ? lamp('FLOODING', 'bad') : null, lamp(`TEAMS ${TEAMS - busyTeams()}/${TEAMS} FREE`, busyTeams() >= TEAMS ? 'warn' : 'ok'),
+        e.fire ? lamp('FIRE', 'bad') : null, flood ? lamp('FLOODING', 'bad') : null, (() => { const pl = teamPlan(), onRep = pl.repair.reduce((a, b) => a + b, 0), idle = TEAMS - onRep - pl.fit; return lamp(`TEAMS: ${onRep} REPAIR · ${pl.fit} FIT · ${idle} FREE`, idle ? 'ok' : 'warn'); })(),
         alarmOn() ? act('Secure alarm', secureAlarm, { cls: 'gen-alarm-btn lit', why: (w) => (w === 'casualty' ? 'Not while there is fire or flooding' : '') }) : act('General alarm', () => soundAlarm('captain'), { cls: 'gen-alarm-btn' })),
       el('div', { class: 'eng-2' }, gauge('BATTERY', s.battery / 100, `${Math.round(s.battery)}%`, lvl(s.battery)), gauge('POWER DRAW', s.power / 100, `${Math.round(s.power)} kW`)));
     const nJobs = e.repairs.length + installs().filter((j) => j.where === 'sea').length;

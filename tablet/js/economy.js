@@ -101,8 +101,10 @@ export function tickInstalls(dtGame, done, labBusy = false) {
     if (j.where === 'dock') { if (!atDryDock()) continue; }
     else {
       if (sea) continue; sea = true;
-      if (engBusy()) { if (!j.paused) { j.paused = true; changed = true; } continue; } j.paused = false;
-      const use = (j.sup * dtGame) / j.total; if (j.sup && e.supplies < use) { if (!j.stalled) { j.stalled = true; changed = true; sim.emit('install-stalled', j); } continue; } e.supplies = Math.max(0, e.supplies - use); j.stalled = false;
+      const teams = sim.engFitTeams ? sim.engFitTeams() : engBusy() ? 0 : 1;   // engineering.js teamPlan: the teams left over from repairs
+      if (!teams) { if (!j.paused) { j.paused = true; changed = true; } continue; } j.paused = false; j.teams = teams;
+      const use = (j.sup * dtGame * teams) / j.total; if (j.sup && e.supplies < use) { if (!j.stalled) { j.stalled = true; changed = true; sim.emit('install-stalled', j); } continue; } e.supplies = Math.max(0, e.supplies - use); j.stalled = false;
+      j.left -= dtGame * teams; changed = true; continue;   // two teams: half the time
     }
     j.left -= dtGame; changed = true;
   }

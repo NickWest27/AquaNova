@@ -1,6 +1,6 @@
 // The engineering model (docs/ENGINEERING.md): ten systems on four power relays, damage, fire, flooding and repairs.
 // Rule: with every system healthy and on, the ship behaves exactly as before. State: sim.s.eng (saved as navigation.eng).
-import { supplies } from './economy.js';
+import { supplies, installs } from './economy.js';
 import { sim, MAX_KT, TIMESCALE } from './sim.js';
 
 export const SYSTEMS = [
@@ -81,7 +81,15 @@ export const status = (id) => { const e = eng(), h = e.health[id], x = SYSTEMS.f
 export const fusionOk = () => working('propulsion') && eng().on.fusion && eng().health.propulsion >= 25 && part('prop.coolant');   // the coolant pump keeps the drive alive
 /** Top speed from the hydro-jets: full at 50 health or more, falling to half as they are hurt; nothing without relay A. */
 export const jetFactor = () => (!working('propulsion') || !part('prop.intake') ? 0 : clamp(0.5 + eng().health.propulsion / 100, 0.5, 1) * ((part('prop.port') ? 0.5 : 0) + (part('prop.stbd') ? 0.5 : 0)));   // each hydro-jet is half the thrust
-export const busyTeams = () => eng().repairs.length;
+export const busyTeams = () => eng().repairs.length;   // teams on repairs (a repair can always take a team from fitting work)
+/** Who does what (owner, 2026-11-30): two teams. Each repair takes a team first; a fitting job at sea (economy.js) gets what is left;
+ *  a team with nothing to do joins the first repair. Two teams on one job do it in half the time. */
+export function teamPlan() {
+  const e = eng(), r = e.repairs.length, fitJob = installs().some((j) => j.where === 'sea' && !j.stalled);
+  let free = Math.max(0, TEAMS - r); const fit = fitJob ? free : 0; free -= fit;
+  return { repair: e.repairs.map((x, i) => 1 + (i === 0 ? free : 0)), fit };
+}
+sim.engFitTeams = () => teamPlan().fit;
 
 /** Captain's controls. Each returns { ok, why }. */
 export function setRelay(r, on) { const e = eng(); e.relays[r] = !!on; sim.touch(); sim.emit('eng-relay', { r, on: !!on }); return { ok: true }; }
@@ -171,8 +179,9 @@ sim.hooks.push((dt) => {
   if (s.docked) { e.leak.fwd = e.leak.aft = false; }
   // repairs
   const rate = (s.docked ? DOCK_REPAIR_PER_H : REPAIR_PER_H) * h;
-  for (const r of e.repairs) {
-    e.health[r.id] = clamp(e.health[r.id] + rate, 0, Math.max(e.health[r.id], repairCap(r.id)));
+  const plan = teamPlan();
+  for (const [i, r] of e.repairs.entries()) {
+    e.health[r.id] = clamp(e.health[r.id] + rate * (plan.repair[i] || 1), 0, Math.max(e.health[r.id], repairCap(r.id)));   // two teams: twice as fast
     if (r.id === 'bulkheads' && e.health.bulkheads >= repairCap('bulkheads')) { e.leak.fwd = e.leak.aft = false; }   // patched at sea seals the leak
   }
   if (e.general && e.casualty && !e.fire && !e.leak.fwd && !e.leak.aft) { e.casualty = false; sim.emit('general-alarm-clear', {}); }   // the XO suggests securing

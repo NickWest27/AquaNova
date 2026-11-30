@@ -547,7 +547,7 @@ An upgrade goes through three steps, on the lab's **Upgrades** tab:
 2. **Research it** in the lab. This takes hours (shown on each). The lab does **one thing at a time, and analysis comes first**: while a sample is being analysed, research waits. Change the order of the research list with **▲ ▼**. When it is done the upgrade is **unlocked**.
 3. **Fit it.** It works only once it is in.
    - **Dry dock:** most upgrades are fitted by the yard at the UOA base, **Woods Hole**, only while the ship is **docked there**. Undock and the work stops; come back and it carries on.
-   - **At sea:** a few go on **Chief Doyle's work list** (Engineering computer). Engineering does **one job at a time**: **repairs come first**, then the upgrades in the order you set with **▲ ▼**. Fitting uses **supplies** and stops if they run out.
+   - **At sea:** a few go on **Chief Doyle's work list** (Engineering computer). His two teams do **repairs first**; the top upgrade gets whichever team is free, and both teams together fit it in half the time. Set the order with **▲ ▼**. Fitting uses **supplies** and stops if they run out.
 
 **Related technology costs less:** once you have funded one of a pair, the other is **40% off** (for example AURA and Aqua Nova quiet super cruise).
 
@@ -600,9 +600,9 @@ Each system's page is a **live flow diagram**: tap pumps, valves and breakers to
 ### Damage
 - Every **impact** damages the hull and a system.
 - A hard hit (about 9 kt or faster) starts a **fire**; harder (about 12 kt) opens a **leak**. Close the bulkhead to contain a leak (the crew close it after a minute if you do not).
-- **Repairs:** two damage-control teams; tap a system, then REPAIR (25 health an hour, 100 docked). The dock mends the hull. A repair at sea uses 3% of **supplies**; with none left the teams cannot repair until you resupply.
+- **Repairs:** two damage-control teams; tap a system, then REPAIR (25 health an hour for one team, 50 with both; 100 docked). The dock mends the hull. A repair at sea uses 3% of **supplies**; with none left the teams cannot repair until you resupply.
 - **What can be fixed at sea:** some systems can only be **patched** at sea: propulsion to **70%**, power relays and bulkheads to **85%**, ballast to **80%**, air charge to **90%**. A dock finishes them (any friendly dock). A patched bulkhead still seals a leak. The **hull** is yard work: it is mended only in the **dry dock** at the UOA base.
-- **Work list:** the first line in the list of systems. Engineering does one thing at a time: repairs first, then unlocked upgrades to fit at sea, in the order you set (▲ ▼). Dry-dock jobs are listed too. Chief Doyle tells you when an upgrade is in.
+- **Work list:** the first line in the list of systems. Engineering has **two teams**. Each **repair takes a team first**; the top upgrade to fit at sea (in the order you set with ▲ ▼) gets the team that is left. **Two teams on one job finish it in half the time**: with nothing else to do, both teams fit the upgrade, or both work on a single repair. With two repairs running, fitting waits. Dry-dock jobs are listed too. Chief Doyle tells you when an upgrade is in.
 
 ### General alarm
 Sound it (the alarm key on the bridge desk, ARIA's emergencies, or the button on the engineering computer) and the ship goes to red lighting; the same alarm key secures it. If it is already sounding when a fire or leak starts, the crew are ready: fire out in 8 s, a bulkhead closed in 15 s.
