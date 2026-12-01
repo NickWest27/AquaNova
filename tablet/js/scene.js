@@ -223,12 +223,16 @@ export function createScene(stage, { onOpen }) {
   // Only the figure's middle takes taps, and the spots keep clear of the room's working tap areas (consoles, Remora).
   const SPRITES = { engineering: [[217, 504, 126], [184, 505, 97], [285, 509, 129], [190, 505, 107], [177, 507, 94], [248, 478, 130], [262, 441, 133], [313, 362, 156], [187, 481, 107], [286, 480, 130]],
     security: [[196, 504, 97], [213, 502, 115], [282, 502, 117], [203, 502, 115], [176, 502, 90], [286, 471, 140], [293, 464, 146], [272, 470, 143], [204, 482, 109], [258, 482, 131]],
-    security_vest: [[231, 509, 119], [204, 506, 104], [326, 506, 145], [230, 508, 125], [212, 508, 114], [311, 495, 158], [296, 473, 146], [290, 476, 147], [242, 485, 115], [287, 482, 141]] };
+    security_vest: [[231, 509, 119], [204, 506, 104], [326, 506, 145], [230, 508, 125], [212, 508, 114], [311, 495, 158], [296, 473, 146], [290, 476, 147], [242, 485, 115], [287, 482, 141]],
+    science: [[204, 501, 106], [167, 501, 83], [271, 502, 103], [191, 495, 79], [227, 495, 104], [308, 481, 153], [220, 355, 109], [197, 476, 75], [143, 478, 70], [271, 477, 116]] };
   const POSES = [0, 1, 3, 4, 6, 7, 8];   // the open-hand (2) and pointing (9) poses are for talking to someone; the walking pose (5) looked odd standing still (owner, 2026-11-30)
   // floor spots: feet x, feet y on the stage; heights follow the room's perspective (horizon y, and a height at a reference y)
   const ROOMS_FLOOR = {
     engineering: { horizon: 527, refY: 1082, refH: 470, spots: [[1150, 1082], [1700, 1095], [1360, 1240], [1560, 1170], [1250, 1120]] },
     security: { horizon: 580, refY: 1078, refH: 500, spots: [[1150, 1078], [980, 1180], [1080, 1300], [860, 1250], [1180, 1150]] },
+    // Dr. Patel in the science lab (owner, 2026-12-01). Her "at a console" pose (7) has its own place: at the ROV console, facing it
+    // (mirrored), her hand on its panel. The other poses stand in the aisles, clear of the island bench.
+    science: { horizon: 437, refY: 1054, refH: 403, spots: [[825, 1204], [694, 1364], [947, 1364], [1453, 1327]], poses: [0, 1, 3, 4, 6, 7, 8], at: { 7: { spot: [829, 1054], flip: true } } },
   };
   // Washington wears his vest (AQUA NOVA on the tape) when there is security work about (owner, 2026-11-30): general quarters, a poaching
   // or patrol mission, a rescue (his team stands ready to board), an identified hostile within 12 nm, or alongside an unfriendly port.
@@ -271,15 +275,19 @@ export function createScene(stage, { onOpen }) {
       Object.assign(box.style, { left: `${Math.round(left)}px`, top: `${Math.round(fy - h * k)}px`, width: `${Math.round(w * k)}px`, height: `${Math.round(h * k)}px`, zIndex: String(2 + Math.round(fy / 100)) });
     };
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    box.place = () => { const spots = floor.spots.filter((p) => p !== cur.spot); cur = { pose: pick(POSES), spot: pick(spots), flip: Math.random() < 0.5 }; draw(); };
+    box.place = () => {
+      const spots = floor.spots.filter((p) => p !== cur.spot), pose = pick(floor.poses || POSES), at = floor.at && floor.at[pose];
+      cur = at ? { pose, spot: at.spot, flip: at.flip } : { pose, spot: pick(spots), flip: Math.random() < 0.5 }; draw();   // a pose tied to a place (at a console) goes there
+    };
     draw(); window.addEventListener('art-change', draw);
     if (id === 'security') { let was = vestOn(); sim.on((type) => { if (type === 'general-alarm') { was = vestOn(); draw(); } }); setInterval(() => { const v = vestOn(); if (v !== was) { was = v; draw(); } }, 2000); }   // into the vest, or out of it
     box.setFor = (c) => { cur = c; draw(); };   // tests: a chosen spot and pose
     box.spots = floor.spots;
     return box;
   }
-  const doyle = crewSprite('engineering', 'CHIEF DOYLE'), washington = crewSprite('security', 'LT. WASHINGTON');
-  window.__crewSprites = { engineering: doyle, security: washington };   // tests
+  const doyle = crewSprite('engineering', 'CHIEF DOYLE'), washington = crewSprite('security', 'LT. WASHINGTON'), patel = crewSprite('science', 'DR. PATEL');
+  window.__crewSprites = { engineering: doyle, security: washington, science: patel };   // tests
+  science.append(patel);
   // engineering (the owner's picture, 1024x765; art px x 1.875 across, x 1.88 down): the console and the power cores open Systems,
   // the octagonal hatch goes back to walkway AN-1, the workbench is locked for now
   const eng = el('div', { class: 'scene engineering', hidden: true });
@@ -298,7 +306,7 @@ export function createScene(stage, { onOpen }) {
     hs('WORKBENCH', 1031, 725, 581, 273, () => onOpen('eng-bench'), 'mid', 'locked'),
     hs('◂ WALKWAY', 553, 480, 253, 320, () => onOpen('walkway2'), 'mid'));
   eng.append(doyle); bay.append(washington);
-  document.addEventListener('crew-talk', (e) => { if (e.detail.id) { doyle.place(); washington.place(); } });   // the communicator covers the room: move them now, unseen   // in front of the room's tap areas: a tap on them talks to them
+  document.addEventListener('crew-talk', (e) => { if (e.detail.id) { doyle.place(); washington.place(); patel.place(); } });   // the communicator covers the room: move them now, unseen   // in front of the room's tap areas: a tap on them talks to them
   stage.append(bridge, quarters, walkway, walkway2, science, medbay, bay, eng);
   // Labels are hidden for immersion. Press and hold anywhere on the scene to show them (they stay a moment after release).
   { let t = null, off = null, shown = 0;
@@ -354,7 +362,7 @@ export function createScene(stage, { onOpen }) {
     inQuarters: false, where: 'bridge',
     show(which) {
       api.where = which; api.inQuarters = which === 'quarters';
-      if (which === 'engineering') doyle.place(); if (which === 'launchbay') washington.place();   // a fresh spot and pose each time the Captain walks in
+      if (which === 'engineering') doyle.place(); if (which === 'launchbay') washington.place(); if (which === 'science') patel.place();   // a fresh spot and pose each time the Captain walks in
       document.body.classList.toggle('on-bridge', which === 'bridge');   // the bridge desk reaches the bottom edge: the status strip moves to the top there
       document.body.classList.toggle('stage-4x3', ['bridge', 'walkway', 'walkway2', 'quarters', 'science', 'launchbay', 'medbay', 'engineering'].includes(which));   // the retro scenes are 4:3, the others are still 16:9
       window.dispatchEvent(new Event('resize'));   // full screen: the stage height changed, the scale must follow

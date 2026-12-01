@@ -31,7 +31,7 @@ def repatch(fr):
     q = inner.convert('RGB').quantize(colors=5, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB'); q.putalpha(inner.getchannel('A').point(lambda v: 255 if v > 110 else 0))
     small.alpha_composite(q, (1, 1)); out = fr.copy(); out.alpha_composite(small, (int(x0), int(y0))); return out
 
-ROOM = { 'engineering': 'engineering_original.jpg', 'security': 'launchbay_original.jpg', 'security_vest': 'launchbay_original.jpg' }
+ROOM = { 'engineering': 'engineering_original.jpg', 'security': 'launchbay_original.jpg', 'security_vest': 'launchbay_original.jpg', 'science': 'science_original.jpg' }
 def tone(fr, cid):
     """Grade the figure to its room (owner, 2026-11-30: the sprites looked out of place, darker and more saturated than the rooms):
     lift the shadows a little, take 20% off the colour, and pull the colour a quarter of the way toward the room's average."""
@@ -45,7 +45,8 @@ def tone(fr, cid):
 def main():
     os.makedirs(OUT, exist_ok=True); info = {}
     # security_vest (owner, 2026-11-30): Washington in his vest, the tape relettered AQUA NOVA by tools/vest_tape.py (run that first)
-    for cid, sheet_file in (('engineering', 'engineering_sprites.png'), ('security', 'security_sprites.png'), ('security_vest', 'security_vest_aquanova.png')):
+    # science (owner, 2026-12-01): Dr. Patel, cut out of the owner's sheet by tools/patel_sheet.py (run that first)
+    for cid, sheet_file in (('engineering', 'engineering_sprites.png'), ('security', 'security_sprites.png'), ('security_vest', 'security_vest_aquanova.png'), ('science', 'science_sprites.png')):
         sheet = Image.open(os.path.join(SRC, sheet_file)).convert('RGBA'); fh = sheet.height // 2
         import numpy as np
         figs = []   # each row split at the empty columns between figures (a hand can reach past the sheet's grid lines)
@@ -77,7 +78,7 @@ def main():
             gap = [y for y in range(min(20, m.shape[0])) if not m[y].any()]   # a thin stray line above the head (a bit of the row above): cut it off
             if gap: top = gap[-1] + 1; fr = fr.crop((0, top, fr.width, fr.height)); m = m[top:]
             feet = np.nonzero(m[-40:].any(0))[0]; fx = int((feet[0] + feet[-1]) / 2)   # where the figure stands: the middle of the feet
-            fr = tone(repatch(fr), cid)
+            fr = tone(fr if cid == 'science' else repatch(fr), cid)   # Dr. Patel's coat has no old badge (repatch would take her blue ID card for one)
             fr.save(os.path.join(OUT, f'{cid}_{n}.webp'), lossless=True)
             small = fr.resize((max(1, round(fr.width / 6)), max(1, round(fr.height / 6))), Image.LANCZOS)
             rgb = snap(small.convert('RGB')); rgb.putalpha(small.getchannel('A').point(lambda v: 0 if v < 128 else 255)); rgb.save(os.path.join(OUT, f'{cid}_{n}.png'))
