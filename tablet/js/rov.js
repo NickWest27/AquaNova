@@ -7,7 +7,12 @@ import { el } from './util.js';
 
 export const ROV_NAME = 'Remora';
 export const ROV_KT = 2, SITE_NM = 0.15, NM_PER_DEG = 60;
-export const rovRange = () => (research.has('rov-range') ? 1.5 : 1);
+// The tether (owner, 2026-12-01): 500 m (750 m with the Longer tether), and it counts in three dimensions: 500 m along the sea floor,
+// or 500 m straight up or down from the ship, or anything between (the slant distance from the ship to her).
+export const tetherLen = () => (research.has('rov-range') ? 750 : 500);
+export const rovRange = () => tetherLen() / 1852;   // the same length in nautical miles, for distances along the floor
+/** Metres of tether out: the slant distance from the ship (or a point at the ship's depth) to her. */
+export const tetherOut = (r, lat = r.lat, lon = r.lon, depth = r.depth, s = sim.s) => Math.hypot(toward(s, { lat, lon }).nm * 1852, (depth || 0) - (s.depth || 0));
 const MAX_ROV_DEPTH = 600;
 export const ROV_DIVE_MPS = 2;   // Remora dives and climbs at 2 m per real second (was 8: too fast)
 export const REMORA_STORE = 3;   // she is small: three samples, then she has to come home and be unloaded
@@ -44,12 +49,12 @@ export const rovSite = () => { const r = sim.s.rov; if (!r) return null; return 
 export const rovFloor = () => { const r = sim.s.rov; return r && seafloor.ready ? seafloor.depthAt(r.lat, r.lon) : null; };
 
 /** Start a tool. Returns { ok, why }. */
-sim.rovUse = (toolId) => {
+sim.rovUse = (toolId, want = null) => {   // want: a kind of sample asked for by name (Dr. Patel's 'water sample'); water can be taken anywhere
   const r = sim.s.rov, t = TOOLS[toolId];
   if (!r || !t || t.remora === false) return { ok: false, why: 'none' };
   if (r.lost) return { ok: false, why: 'lost' };
   if (r.job) return { ok: false, why: 'busy' };
-  const fl = rovFloor(), site = rovSite(), kind = pickKind(toolId, site);
+  const fl = rovFloor(), site = rovSite(), kind = want === 'water' && t.pick.includes('water') ? 'water' : pickKind(toolId, site);
   if (!kind) return { ok: false, why: 'nothing' };
   if (kind !== 'magnetic' && (r.cargo || []).length >= REMORA_STORE) return { ok: false, why: 'full' };   // readings go up the tether, so they need no storage
   if (t.needsFloor && kind !== 'water' && !(fl != null && fl - r.depth <= 6)) return { ok: false, why: 'floor' };   // a water sample can be taken anywhere in the water
@@ -58,14 +63,16 @@ sim.rovUse = (toolId) => {
   sim.touch(); return { ok: true };
 };
 
+// the helm will not dive the ship so far below Remora that the tether would part (it counts up and down too): 95% of its length
+sim.depthCaps.push((s) => { const r = s.rov; if (!r || r.lost) return null; const h = toward(s, r).nm * 1852, L = tetherLen() * 0.95; return h >= L ? r.depth : r.depth + Math.sqrt(L * L - h * h); });
 sim.hooks.push((dt) => {
   const s = sim.s, r = s.rov; if (!r) return;
   if (r.lost) return;   // tether parted: she sits where she was, out of contact, until the Tern fetches her
   if (s.docked) { s.rov = null; return; }
-  if (toward(s, r).nm > rovRange() * TETHER_SNAP) {   // the ship has dragged the tether past its length: it parts
+  if (tetherOut(r) > tetherLen() * TETHER_SNAP) {   // the ship has dragged the tether past its length (along, up or down): it parts
     Object.assign(r, { lost: true, lostAt: s.clock, job: null, go: null, auto: false, home: false, thrSet: 0, hdgTo: null, depTo: null, cmd: { thr: 0, turn: 0, dive: 0 } });
     const b = s.bay || (s.bay = {}); b.tetherBroken = true; b.override = false;   // the repair starts when she is back aboard
-    sim.emit('rov-snapped', { lat: r.lat, lon: r.lon, nm: toward(s, r).nm }); sim.touch(); return;
+    sim.emit('rov-snapped', { lat: r.lat, lon: r.lon, nm: toward(s, r).nm, m: Math.round(tetherOut(r)) }); sim.touch(); return;
   }
   if (r.job) {
     if (s.clock >= r.job.end) {
@@ -101,8 +108,7 @@ sim.hooks.push((dt) => {
   let lat = r.lat + (nm * Math.cos(a)) / NM_PER_DEG, lon = r.lon + (nm * Math.sin(a)) / (NM_PER_DEG * Math.cos((r.lat * Math.PI) / 180));
   let blocked = false;
   if (seafloor.ready) { const f = seafloor.depthAt(lat, lon); if (f == null || f < 2) { lat = r.lat; lon = r.lon; blocked = nm > 0; } }   // no driving onto land
-  const t = toward(s, { lat, lon });
-  if (t.nm > Math.max(rovRange(), toward(s, r).nm)) { lat = r.lat; lon = r.lon; blocked = nm > 0; }   // the tether is taut
+  if (tetherOut(r, lat, lon) > Math.max(tetherLen(), tetherOut(r))) { lat = r.lat; lon = r.lon; blocked = nm > 0; }   // the tether is taut
   if (blocked && (r.go || r.thrSet)) { r.go = null; r.thrSet = 0; r.hdgTo = null; sim.emit('rov-blocked', r); }
   r.lat = lat; r.lon = lon;
   let d = r.depth;
@@ -110,6 +116,7 @@ sim.hooks.push((dt) => {
   else d += c.dive * ROV_DIVE_MPS * dt;   // m per real second
   const fl = rovFloor();
   d = Math.max(0, Math.min(MAX_ROV_DEPTH, d)); if (fl != null) d = Math.min(d, fl - 0.5);
+  if (tetherOut(r, r.lat, r.lon, d) > Math.max(tetherLen(), tetherOut(r))) { d = r.depth; r.depTo = null; }   // taut up or down too
   r.depth = d;
   sim.dirty = true;
 });
@@ -124,6 +131,8 @@ sim.rovToFloor = () => { const r = rv(), fl = rovFloor(); if (!r || fl == null) 
 /** Drive to a point and stop there. */
 sim.rovGo = (poi) => { const r = rv(); if (!r) return { ok: false, why: 'none' }; const nm = toward(r, poi).nm; r.go = { lat: poi.lat, lon: poi.lon, name: poi.name || 'the mark' }; r.thrSet = 0; sim.touch(); return { ok: true, nm, minutes: nm / ROV_KT * 60 }; };
 /** Automatic return: she drives back to the ship at her own slow speed and rises to the ship's depth. Then she waits alongside to be taken aboard. */
+/** Bring her home now (owner, 2026-12-01: an emergency order to Dr. Patel): any tool job is abandoned, then auto return. */
+sim.rovHomeNow = () => { const r = sim.s.rov; if (!r) return { ok: false, why: 'none' }; if (r.lost) return { ok: false, why: 'lost' }; const dropped = !!r.job; r.job = null; const x = sim.rovAuto(); return { ...x, dropped }; };
 sim.rovAuto = () => {
   const r = sim.s.rov; if (!r) return { ok: false, why: 'none' }; if (r.lost) return { ok: false, why: 'lost' };
   if (r.job) return { ok: false, why: 'busy' };
@@ -150,9 +159,9 @@ export function tetherBar() {
   const box = el('div', { class: 'tether' }, el('div', { class: 'tt-head' }, el('span', { text: 'TETHER' }), txt), el('div', { class: 'tt-track' }, fill));
   box.refresh = () => {
     const r = sim.s.rov; box.hidden = !r || !!r.lost; if (!r || r.lost) return;   // no tether: it parted
-    const out = toward(sim.s, r).nm, max = rovRange(), f = Math.min(1, out / max);
+    const out = tetherOut(r), max = tetherLen(), f = Math.min(1, out / max);
     fill.style.width = `${Math.round(f * 100)}%`; box.className = `tether${f >= 0.98 ? ' taut' : f >= 0.8 ? ' long' : ''}`;
-    txt.textContent = `${out.toFixed(2)} of ${max.toFixed(1)} nm out${f >= 0.98 ? ' · taut' : ''}`;
+    txt.textContent = `${Math.round(out)} of ${max} m out${f >= 0.98 ? ' · taut' : ''}`;
   };
   box.refresh(); return box;
 }

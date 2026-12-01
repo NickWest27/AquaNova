@@ -7,7 +7,7 @@ const snrSelBearing = () => { try { const c = snrSelected(); return c && c.beari
 import { sim, toward, auraName, HUG_ALT, HUG_MIN_FLOOR, PERISCOPE_M, cruiseWhy, MAX_KT } from '../sim.js';
 import { jetTop } from '../trials.js';
 import { GATES_ON } from '../unlocks.js';
-import { research } from '../science.js';
+import { research, TOOLS } from '../science.js';
 import { el, toast } from '../util.js';
 import { gameState } from '../persist.js';
 import { crewIcon } from '../icons.js';
@@ -236,6 +236,12 @@ PARAM['Launch the Tern to'] = () => ({ title: 'Launch the Tern to …', opts: [
 ORDERS['Call back the Tern'] = () => callBackTern();
 ORDERS['Hail the nearest contact'] = async () => { const C = await import('../commsModel.js'); await C.loadContacts(); return C.hailNearest(); };
 ORDERS['Report on the Tern'] = () => ternReport();
+// Remora (owner, 2026-12-01): Dr. Patel runs her; orders for a sample, a core, or home now
+const rovNo = { none: 'Remora is aboard, Captain. Launch her from the Remora station first.', lost: 'Remora is out of contact, Captain: her tether parted.', busy: 'She is working a tool now, Captain. It will be done soon.', full: 'Her sample store is full, Captain: three samples. Bring her home to unload.', floor: 'She needs to be within 6 metres of the bottom for that, Captain.', nothing: 'There is nothing here for that tool, Captain.' };
+const rovDo = (tool, want, what) => () => { const r = sim.rovUse(tool, want); return r.ok ? `${what}, aye. About ${Math.round(TOOLS[tool].secs / 60)} minutes, and she holds still while she works.` : { ok: false, text: rovNo[r.why] || 'She cannot do that now, Captain.' }; };
+ORDERS['Remora: take a water sample'] = rovDo('collector', 'water', 'Taking a water sample');
+ORDERS['Remora: drill a core'] = rovDo('drill', null, 'Drilling a core');
+ORDERS['Remora: come home now'] = () => { const r = sim.rovHomeNow(); return r.ok ? `${r.dropped ? 'Dropping the job and bringing' : 'Bringing'} her home now, Captain. About ${Math.max(1, Math.round(r.hours * 60))} minutes; she will be alongside, ready to come aboard.` : { ok: false, text: rovNo[r.why] || 'She cannot come home now, Captain.' }; };
 // the comm buoy (owner, 2026-12-01): Nicole floats it on its 300 m tether, or reels it in
 ORDERS['Float the comm buoy'] = async () => { const C = await import('../commsModel.js'); const st = C.buoyState(); if (st === 'fixing' || st === 'broken') return { ok: false, text: 'The buoy is lost, Captain. Chief Doyle is fitting the spare.' }; if (sim.s.speed > C.BUOY_KT) return { ok: false, text: `We are too fast, Captain. Slow to ${C.BUOY_KT} knots or less and I will float it.` }; C.deployBuoy(); return `Floating the comm buoy, aye. ${Math.round(Math.min(300, C.buoyNeed()))} metres of tether to reach the surface. Keep us at ${C.BUOY_KT} knots or less while it is out.`; };
 ORDERS['Reel in the comm buoy'] = async () => { const C = await import('../commsModel.js'); C.stowBuoy(); return 'Reeling the buoy in, Captain.'; };
@@ -245,7 +251,7 @@ const SAY = {
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
   'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all AURAs': 'Launch the AURAs.', 'Recall all AURAs': 'Bring the AURAs home.',
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
-  'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
+  'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
@@ -286,7 +292,7 @@ const TREE = {
     F('Ship', O('Status report')),
   ],
   engineering: () => [F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
-  science: () => [F('Ship', O('Status report'), O('Crew health report'))],
+  science: () => [F('Remora', O('Remora: take a water sample', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: drill a core', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: come home now', () => !!(sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home))), F('Ship', O('Status report'), O('Crew health report'))],
   communications: () => [
     F('Radio', O('Hail the nearest contact'), O('Transmit a report'), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),
     F('The Tern', O('Order the Tern to', ternOut), O('Call back the Tern', ternOut), O('Report on the Tern', ternOut)),

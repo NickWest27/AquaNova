@@ -25,12 +25,12 @@ def main():
         page.goto(base + "?intake=0"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=15000)
         page.tap("#board-btn"); page.wait_for_timeout(900)
         page.is_visible(".modal .btn") and page.tap(".modal .btn")
-        # Remora out on her tether, a sample aboard; the ship 0.9 nm away
+        # Remora out on her tether (500 m since 2026-12-01), a sample aboard; the ship 0.2 nm (370 m) away
         js("""const s=sim.s; Object.assign(s,{docked:false,at:null,lat:40.2,lon:-72.0,depth:60,targetDepth:60,speed:0,throttle:0,heading:0}); s.bay={op:null,doorDmg:0,tubes:{}};
-          s.rov={lat:s.lat-0.9/60,lon:s.lon,heading:0,depth:60,cmd:{thr:0,turn:0,dive:0},job:null,cargo:[{kind:'water',site:null,tool:'collector'}],auto:false,home:false}; sim.step(1); return 1""")
+          s.rov={lat:s.lat-0.2/60,lon:s.lon,heading:0,depth:60,cmd:{thr:0,turn:0,dive:0},job:null,cargo:[{kind:'water',site:null,tool:'collector'}],auto:false,home:false}; sim.step(1); return 1""")
         check("inside the tether's length she stays tethered", js("return R.rovTethered() && B.bayDoorsOpen()"))
-        # the ship moves on: 1.2 nm from her
-        r = js("const s=sim.s; s.lat=s.rov.lat+1.2/60; sim.step(1); return {lost:!!(s.rov&&s.rov.lost), doors:B.bayDoorsOpen(), fix:!!s.bay.tetherFix, broken:!!s.bay.tetherBroken}")
+        # the ship moves on: 0.35 nm (650 m) from her
+        r = js("const s=sim.s; s.lat=s.rov.lat+0.35/60; sim.step(1); return {lost:!!(s.rov&&s.rov.lost), doors:B.bayDoorsOpen(), fix:!!s.bay.tetherFix, broken:!!s.bay.tetherBroken}")
         check("past the tether's length it parts: she is lost", r["lost"], r)
         check("the bay doors are no longer held open", not r["doors"], r)
         check("the tether is marked parted; the 2 h repair waits until she is back aboard", r["broken"] and not r["fix"], r)
@@ -57,7 +57,7 @@ def main():
         # the crew have the con with Remora out and the ship under way: the XO holds the ship, brings her home, then carries on
         r = js("""const s=sim.s, A=await import('./js/away.js'); s.bay={op:null,doorDmg:0,tubes:{}}; s.shuttle={state:'bay',bat:100,o2:100,mode:'follow',pilots:2,pax:0};
           Object.assign(s,{lat:40.2,lon:-72.0,heading:0,speed:6,throttle:0.5,depth:60,targetDepth:60,cruise:false});
-          s.rov={lat:s.lat-0.6/60,lon:s.lon,heading:0,depth:60,cmd:{thr:0,turn:0,dive:0},job:null,cargo:[],auto:false,home:false}; A.armAway(8);
+          s.rov={lat:s.lat-0.15/60,lon:s.lon,heading:0,depth:60,cmd:{thr:0,turn:0,dive:0},job:null,cargo:[],auto:false,home:false}; A.armAway(8);
           let maxNm=0, held=false; for(let i=0;i<4000&&s.rov;i++){ sim.step(1); if(s.rov) maxNm=Math.max(maxNm, toward(s,s.rov).nm); if(s.speed<0.5) held=true; }
           const aboard=!s.rov; for(let i=0;i<200;i++) sim.step(1); const sp=s.speed, log=(sim.away&&sim.away.log||[]).map(e=>e.t); return {aboard, held, maxNm, sp, log, stop:sim.away&&sim.away.stop}""".replace("toward(", "(await import('./js/sim.js')).toward("))
         check("XO: with Remora out the ship holds, she comes home and aboard, the tether never parts", r["aboard"] and r["held"] and r["maxNm"] < 1.0 and not r["stop"], r)

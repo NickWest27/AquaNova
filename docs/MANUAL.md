@@ -541,7 +541,8 @@ Shared by **Remora** and the **Tern**, one craft at a time. (AURAs have their ow
 
 ### Remora (Dr. Patel)
 A small unmanned sample collector on a **tether**.
-- **Tether:** 1 nm (1.5 nm with research). **If the ship drags it past its length, it parts**: Remora is lost where she stops, until the Tern fetches her. A new tether takes Engineering 2 hours.
+- **Tether: 500 m** (750 m with the Longer tether). It counts **in every direction**: 500 m along the floor, 500 m straight down from the ship, or anything between. **If the ship drags it past its length, it parts**: Remora is lost where she stops, until the Tern fetches her. A new tether takes Engineering 2 hours. Marcus will not dive the ship so far below her that it would part.
+- **Orders to Dr. Patel** (she runs Remora): **Remora: take a water sample** (5 min, anywhere in the water), **Remora: drill a core** (15 min, within 6 m of the floor), **Remora: come home now** (an emergency: any job is dropped and she drives straight home, to wait alongside).
 - **Tools:** sample collector (water anywhere; biological and sediment within 6 m of the floor; 5 min), core drill (rock cores near the floor; 15 min), magnetometer (readings at wrecks; 3 min, sent up the tether at once).
 - **Storage:** 3 samples.
 - **Driving:** set speed, heading and depth with taps, or **Go to** a site; she does 2 kt and dives at 2 m/s. **Auto return** brings her alongside.
@@ -597,7 +598,7 @@ An upgrade goes through three steps, on the lab's **Upgrades** tab:
 
 | Upgrade | Price | Research, then fitted | Effect |
 |---|---|---|---|
-| Longer tether | $80,000 | 6 h; Dry dock, 12 h | Remora works 1.5 nm out |
+| Longer tether | $80,000 | 6 h; Dry dock, 12 h | Remora's tether 750 m |
 | AURA formations and orders | $150,000 | 4 h; At sea, 2 h, 1% supplies | More AURA orders |
 | AURA long-life cells | $120,000 | 8 h; Dry dock, 8 h | AURA battery 12 h |
 | AURA deep-cycle cells | $200,000 | 16 h; Dry dock, 12 h | AURA battery 24 h (needs long-life) |
@@ -793,7 +794,7 @@ The **sound board** (PED → Settings → Sound) plays every sound and lets you 
 | Active ping reaction | poachers run inside 24 nm; hostiles close inside 36 nm |
 | Mapping | 4 nm with the sonar and mapping on; a full map sweep (loud) charts out to 8 nm as its beam turns |
 | LPI range | 25 nm; 120 nm at 600 to 1200 m |
-| Remora tether / storage | 1 nm (1.5) / 3 samples |
+| Remora tether / storage | 500 m (750) / 3 samples |
 | Tern safe depth | 800 m |
 | Scrubbers | about 90 days submerged |
 | Crush depth | 11,000 m |

@@ -3,7 +3,7 @@
 import { tell } from '../notify.js';
 import { sim, toward } from '../sim.js';
 import { launchRemora, recoverRemora, remoraRearm, bay } from '../bayops.js';
-import { ROV_NAME, rovRange, rovSite, rovFloor, rovCargo, REMORA_STORE, tetherBar } from '../rov.js';
+import { ROV_NAME, rovRange, tetherLen, tetherOut, rovSite, rovFloor, rovCargo, REMORA_STORE, tetherBar } from '../rov.js';
 import { TOOLS, samples, pickKind } from '../science.js';
 import { el, toast, modal } from '../util.js';
 import { gauge, field, lamp, airlock, sampleSlots, mins, linkLamp } from '../instruments.js';
@@ -53,10 +53,10 @@ export function mount(body) {
     const s = sim.s, r = s.rov, op = bay().op, rr = remoraRearm();
     const lost = !!(r && r.lost), fix = bay().tetherFix, rovOp = op && op.craft === 'rov';   // tether parted: no control, no telemetry
     const st = rovOp ? lamp(op.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING', 'warn') : r ? linkLamp(r) : rr ? lamp('RE-EQUIP', 'warn') : lamp('ABOARD', 'ok');
-    const tn = r && !lost ? toward(s, r).nm : 0;
+    const tn = r && !lost ? tetherOut(r) : 0;   // metres, slant (owner, 2026-12-01)
     const lines = [
       bay().tetherBroken ? gauge('TETHER', 0, 'PARTED', 'bad') : fix ? gauge('NEW TETHER', fix.t / fix.dur, mins((fix.dur - fix.t) / 60), 'warn') : null,
-      r && !lost ? gauge('TETHER', tn / rovRange(), `${tn.toFixed(2)} / ${rovRange()} nm`, tn / rovRange() >= 0.9 ? 'warn' : '') : null,
+      r && !lost ? gauge('TETHER', tn / tetherLen(), `${Math.round(tn)} / ${tetherLen()} m`, tn / tetherLen() >= 0.9 ? 'warn' : '') : null,
       rovOp ? airlock(op, 'BAY') : null,
       !r && rr ? gauge('RE-EQUIP', rr.t / rr.dur, mins((rr.dur - rr.t) / 60), 'warn') : null,
       lost ? field('RECOVERY', 'THE TERN · LAUNCH BAY', 'bad') : null];

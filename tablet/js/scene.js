@@ -12,7 +12,7 @@ import { say } from './notify.js';
 import { createBridgeConsole } from './bridge.js';
 import { createQuartersScreen } from './quartersScreen.js';
 import { samples, sampleName, jobs, points, research, LABS, SAMPLE_KINDS } from './science.js';
-import { rovRange } from './rov.js';
+import { tetherLen, tetherOut } from './rov.js';
 import { bay as bayState, shuttle } from './bayops.js';
 import { LINKS, linkState, activeLink } from './commsModel.js';
 
@@ -322,7 +322,7 @@ export function createScene(stage, { onOpen }) {
     const sm = samples(), jb = jobs(), s = sim.s, r = s.rov, done = research.done();
     const put = (key, html) => { if (cache.get('sci' + key) !== html) { cache.set('sci' + key, html); sci[key].innerHTML = html; } };
     const mins = (j) => Math.max(1, Math.round((j.end - s.clock) / 60)), pct = (j) => Math.round(Math.max(0, Math.min(1, (s.clock - j.start) / (j.end - j.start))) * 100);
-    const tether = r ? Math.round(Math.min(1, toward(s, r).nm / rovRange()) * 100) : 0, held = r ? (r.cargo || []).length : 0;
+    const tether = r && !r.lost ? Math.round(Math.min(1, tetherOut(r) / tetherLen()) * 100) : 0, held = r ? (r.cargo || []).length : 0;
     const rovTxt = !r ? 'in bay' : r.auto ? 'coming home' : r.go ? 'under way' : r.job ? 'sampling' : 'out';
     const j0 = jb[0], q0 = j0 && sm.find((q) => q.id === j0.sample);
     // Banner: the state of the lab at a glance

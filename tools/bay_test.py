@@ -121,7 +121,7 @@ def main():
             js("window.__ev=[]; sim.on((t,d)=>window.__ev.push(t)); const s=sim.s; s.bay.override=true; s.speed=12; s.throttle=1; return 1"); page.wait_for_timeout(800)
             r = js("const s=sim.s; return {door:s.bay.doorDmg, dmg:s.damage}"); check("doors open for the tether: speed over 10 kt damages them with no operation running", r["door"] > 0 and r["dmg"] > 0, str(r))
             ev = page.evaluate("window.__ev"); check("Engineering is told (bay-warn, bay-door-damage)", "bay-warn" in ev and "bay-door-damage" in ev, str(ev))
-            js("const s=sim.s; s.throttle=0; s.speed=0; s.bay.doorDmg=0; return 1"); page.wait_for_timeout(400)
+            js("const s=sim.s; s.throttle=0; s.speed=0; s.bay.doorDmg=0; Object.assign(s.rov,{lat:s.lat,lon:s.lon,depth:s.depth,lost:false}); s.bay.tetherBroken=false; return 1"); page.wait_for_timeout(400)   # the 12 kt run drags her past the 500 m tether: bring her back alongside, still tethered (this part tests the doors)
             js("const m=await import('./js/science.js'); m.addSample('water',null,'bottle'); return 1") if False else None
             js("const s=sim.s; s.rov.lat=s.lat; s.rov.lon=s.lon; s.rov.cargo=[{kind:'water',site:null,tool:'collector'}]; window.__lab0=(await import('./js/science.js')).samples().length; return 1")
             r = js(B + "return B.recoverRemora()"); check("Remora recovery is a timed operation too", r["ok"] and r["secs"] >= 59, str(r))

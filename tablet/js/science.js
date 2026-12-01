@@ -34,7 +34,7 @@ export const TOOLS = {
 // Upgrades (owner, 2026-11-30): funded with money, researched in the lab (rh hours, only while no analysis runs), then installed. install.where: 'dock' = the dry dock at the UOA base (Woods Hole), only
 // while alongside; 'sea' = the engineering team, anywhere, using supplies (sup, %). h = hours of work. economy.js runs the installs.
 export const TOPICS = [
-  { id: 'rov-range', name: 'Longer tether', rh: 6, price: 80000, install: { where: 'dock', h: 12 }, text: 'A better tether lets the Remora work 1.5 nm from the ship.' },
+  { id: 'rov-range', name: 'Longer tether', rh: 6, price: 80000, install: { where: 'dock', h: 12 }, text: 'A longer tether: 750 m instead of 500 m, so Remora works further from the ship, or deeper below it.' },
   { id: 'sonar-sweep', name: 'Deep sonar sweep', rh: 12, price: 120000, install: { where: 'dock', h: 24 }, text: 'Lets the full sweep chart further. (Effect comes later.)' },
   { id: 'aura-orders', name: 'AURA formations and orders', rh: 4, price: 150000, install: { where: 'sea', h: 2, sup: 1 }, text: 'Unlocks AURA orders on the AURA page: manual control, search pattern, relay, tight or loose formation, and shallow or deep running.' },
   { id: 'aura-battery-12', name: 'AURA long-life cells', rh: 8, price: 120000, install: { where: 'dock', h: 8 }, text: 'AURA battery life goes from 6 hours to 12 hours.' },
