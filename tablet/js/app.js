@@ -437,12 +437,18 @@ document.addEventListener('comms-message', (e) => {
   syncUI();
 });
 let lastReportAt = -1e9; document.addEventListener('report-sent', () => { lastReportAt = Date.now(); });
+// The first grants paid (owner, 2026-12-02): Dr. Patel says once what they are for, and why sampling one place again pays little
+document.addEventListener('grants-paid', (e) => {
+  if (gameState.getProperty('progress.grantTalk')) return; gameState.updateProperty('progress.grantTalk', true);
+  const { n, total } = e.detail || {};
+  setTimeout(() => say('science', `UOA has paid our first grants, Captain: ${n === 1 ? "one finding" : `${n} findings`}, ${econMoney(total)} in all. The team is thrilled. That money is ours to spend: I would put it into research, the upgrades on the lab's Upgrades tab that make us better at all of this. Lieutenant Washington will tell you to keep some for supplies, and he is right: food, spares, sample gear and scrubbers all come out of the stores, and a resupply costs money. One thing to know: UOA pays for what is new. A kind of sample from a place we have not analysed before earns the full $10,000; the same thing again earns $1,000. New places, Captain.`, 'mission'), 6000);
+});
 // A new mission starts quietly (owner, 2026-11-27): it is in the PED under Missions and Tasks, and its orders come by mail.
 document.addEventListener('mission-notify', (e) => {
   if (!boarded || e.detail.tutorial) return;   // tutorial steps are ticked off in the PED without ARIA announcing them
   if (e.detail.subtitle === 'Objective Complete') {   // ARIA keeps it short: done, and what is next
     const next = objectives().find((o) => o.status !== 'completed');
-    say('aria', next ? `Objective complete. Next: ${next.description.replace(/[.\s]+$/, '')}.` : 'Objective complete.', 'mission', { hold: false }); return;
+    say('aria', next ? `Objective complete. Next: ${next.description.replace(/[.\s]+$/, '')}.` : 'Objective complete.', 'mission', { hold: false, key: 'objective-done' }); return;   // key: several at once leave only the latest (owner, 2026-12-02)
   }
   if (e.detail.subtitle !== 'Mission Complete!') return;   // no "New Mission Started" from ARIA
   // ARIA congratulates the Captain once the mission is done. Most missions end with the report to UOA, so she waits a few seconds to come in
@@ -603,7 +609,7 @@ async function boot() {
       if (type === 'tick') {
         const s = sim.s;
         document.body.classList.toggle('general-alarm', !!(s.eng && s.eng.general)); if (!current || tickN % 10 === 0) scene.update(); /* under a station page the room is hidden: refresh it every 2 s, not 5 times a second (performance, 2026-11-30) */ updateChips(); current && current.api.update(); ped && ped.api.update(); updateHum(s.speed);
-        if (++tickN % 5 === 0) { liveNav(); if (sim.s.wpt || sim.s.plotted) flag('plotted'); syncLessonFlags(); if (awardSurveyBonus()) say('science', 'The survey earns us a research grant, Captain: $30,000. UOA pays it when our findings reach them: Comms, Transmit report.', 'mission'); for (const q of tickLab()) say('science', `Analysis of sample #${q.id} (${SAMPLE_KINDS[q.kind].label.toLowerCase()}) is done: ${q.result} Finding filed. The grant comes when we send our findings to UOA.`, 'mission'); }            // about once a second
+        if (++tickN % 5 === 0) { liveNav(); if (sim.s.wpt || sim.s.plotted) flag('plotted'); syncLessonFlags(); if (awardSurveyBonus()) say('science', 'The first survey is done, Captain, and it earns its own grant: $30,000, on top of the grants for each finding. UOA pays it with our next report: Comms, Transmit report.', 'mission'); for (const q of tickLab()) say('science', `Analysis of sample #${q.id} (${SAMPLE_KINDS[q.kind].label.toLowerCase()}) is done: ${q.result} Finding filed. The grant comes when we send our findings to UOA.`, 'mission'); }            // about once a second
         const t = `${s.lat.toFixed(3)}°N ${Math.abs(s.lon).toFixed(3)}°W`;
         if (st.pos.textContent !== t) st.pos.textContent = t;
         const ck = clockText() + (s.docked ? ' · DOCKED' : ''); if (st.clock.textContent !== ck) st.clock.textContent = ck;

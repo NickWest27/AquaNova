@@ -15,6 +15,7 @@ import { say } from './notify.js';
 import { fill } from './player.js';
 import { project } from './plotmath.js';
 import missionManager from '../../game/systems/missionManager.js';
+const slugSite = (n) => String(n || 'Open water').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');   // the same as science.js slug
 
 const KEY = 'mission.gen', H = 3600, MAX_TIMER_H = 12, SUPER_MIN_FLOOR = 120;
 let P = null;
@@ -150,7 +151,7 @@ export function generate(seed, { type, compulsory, distress, reason: forced } = 
     { id: 'report', description: 'Send your survey from Comms', required: true, after: 'survey', triggers: [{ type: 'report_sent' }] },
   ] : [
     { id: 'go', description: `Go to ${poi.name} (${fmtPos(spot.p)})`, required: true, triggers: [{ type: 'location_enter', location: poi.name.toLowerCase() }] },
-    { id: 'analyse', description: 'Take a sample there and analyse it in the Science Lab', required: true, after: 'go', triggers: [{ type: 'property_at_least', property: 'mission.science.stats.analysed', value: 99999 }] },   // value set at acceptance (baseline + 1)
+    { id: 'analyse', description: 'Take a sample there and analyse it in the Science Lab', required: true, after: 'go', triggers: [{ type: 'property_at_least', property: `mission.science.stats.an_${slugSite(poi.name)}`, value: 99999 }] },   // an analysis of a sample FROM THIS SITE (owner, 2026-12-02: any analysis anywhere used to count)   // value set at acceptance (baseline + 1)
     { id: 'report', description: 'Send your findings from Comms', required: true, after: 'analyse', triggers: [{ type: 'report_sent' }] },
   ];
   // contract money (owner, 2026-11-30): by type, more for priority and distress, a little more for a long way out; scaled by the outcome at the end
@@ -201,7 +202,7 @@ export function acceptOffer(id) {
   const g = st(); if (!g.offer || g.offer.id !== id || !g.offer.delivered) return false;
   if (g.active) { if (!g.defs[id].gen.distress) return false; finish(g.active, 'quit', { forced: true, key: 'quit_distress' }); }   // a distress call outranks any mission: break away, no penalty
   const def = g.defs[id];
-  if (def.gen.type === 'survey') { const base = Number(gameState.getProperty('mission.science.stats.analysed')) || 0; def.objectives.find((o) => o.id === 'analyse').triggers[0].value = base + 1; }
+  if (def.gen.type === 'survey') { const o = def.objectives.find((x) => x.id === 'analyse'), base = Number(gameState.getProperty(o.triggers[0].property)) || 0; o.triggers[0].value = base + 1; }
   if (def.gen.type === 'mapping') { const o = def.objectives.find((x) => x.id === 'survey'), prop = o.triggers[0].property; o.triggers[0].value = (Number(gameState.getProperty(prop)) || 0) + 1; }   // a fresh survey, not an old one
   if (g.pendingVessel) { g.vessels = [...g.vessels, g.pendingVessel]; traffic.scripted = g.vessels; delete g.pendingVessel; traffic.candKey = ''; }
   if (def.gen.type === 'patrol') {

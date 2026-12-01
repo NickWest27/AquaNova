@@ -113,7 +113,7 @@ export function tickLab() {
   for (const q of out) {   // a grant per finding: in full for something new, a token for a repeat (economy.grantFor); held until the findings reach UOA, who write then
     const g = grantFor(`${q.kind}_${slug(q.site)}`); pendGrant(g, `Research grant: ${SAMPLE_KINDS[q.kind].label.toLowerCase()} sample, ${q.site}`);   // paid when the findings reach UOA (owner, 2026-12-01)
   }
-  save({ ...r, samples: smp, jobs: r.jobs.filter((j) => !due.includes(j)), stats: { ...r.stats, analysed: (r.stats.analysed || 0) + out.length } });
+  save({ ...r, samples: smp, jobs: r.jobs.filter((j) => !due.includes(j)), stats: { ...r.stats, analysed: (r.stats.analysed || 0) + out.length, ...Object.fromEntries(out.map((q) => [`an_${slug(q.site)}`, (r.stats[`an_${slug(q.site)}`] || 0) + out.filter((x) => x.site === q.site).length])) } });   // an_<site>: analyses of samples from each site (a sampling contract counts its own site)
   const d = gameState.getProperty('mission.discoveries') || [];
   gameState.updateProperty('mission.discoveries', [...d, ...found]);
   return out;

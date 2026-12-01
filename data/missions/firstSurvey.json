@@ -84,15 +84,6 @@
         "subject": "Survey results: well done",
         "text": "{captain},\n\nYour first survey data has reached the Directorate. The reef water readings and the ledge core are both useful, and Dr. Patel's analysis was thorough.\n\nWe have released a small research budget to the Aqua Nova science department. Dr. Patel will know how to spend it. Further survey requests for the shelf and the canyon will follow.\n\nU.O.A. Operations Directorate"
       }
-    },
-    {
-      "type": "unlock_station",
-      "station": "aura"
-    },
-    {
-      "type": "crew_say",
-      "role": "sensors",
-      "text": "{captain}, one more thing. The AURAs are commissioned. They are small remote sensors that scout ahead of the ship. Deploy them from Sensors."
     }
   ],
   "logBriefing": "UOA wants baseline samples from the shelf off Woods Hole. The plan: launch Remora and take a water sample at Mystic Reef with the sample collector and bring Remora home and have her unloaded so it reaches the lab, take the ship about 16 nautical miles south to Vineyard Ledge and drill a rock core, have Dr. Patel analyse both samples, then send the findings to UOA from Comms.",

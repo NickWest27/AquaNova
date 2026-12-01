@@ -126,6 +126,7 @@ document.addEventListener('report-sent', () => {
   const total = due.reduce((t, g) => t + g.a, 0), rows = due.map((g) => `  ${g.why.replace(/^Research grant: /, '')}  ${money(g.a)}`);
   grantBody = { n: due.length, total, text: `Your findings have reached the Science Directorate. Grants for ${due.length === 1 ? 'one finding' : `${due.length} findings`}:\n\n${rows.join('\n')}\n\nTotal: ${money(total)}.` };
   queueLetter('grants', `Research grants: ${money(total)}`, grantBody.text);
+  document.dispatchEvent(new CustomEvent('grants-paid', { detail: { n: due.length, total } }));   // Dr. Patel explains the first time (app.js)
 });
 let grantBody = null;
 /** UOA mail (owner, 2026-11-30, second pass; grouped 2026-12-01): payments that come together (a report pays the grants and closes a
