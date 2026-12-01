@@ -168,6 +168,8 @@ The choices are one list. If there are more than fit, a **▼** shows at the bot
 
 You can reach a crew member only after you have met them in their room. Until then, ARIA passes on what they say ("Engineering reports: …").
 
+The crew work in their rooms: Chief Doyle in Engineering, Lt. Washington in the launch bay and Dr. Patel in the science lab. **Tap one to talk to them.** Each time you come in they are somewhere new. Dr. Patel also walks between the consoles and the benches while you watch.
+
 ### Messages
 - **Important messages open the conversation** with that crew member. If you are reading, a new line waits behind **Continue**; nothing is lost.
 - **Say that again:** each crew member's menu has *Say that again* (their last message), and the crew list has *Repeat the last message* (the latest from anyone). A message that pops up by itself ignores taps for a moment, so a tap meant for something else does not dismiss it.

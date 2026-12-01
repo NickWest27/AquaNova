@@ -237,6 +237,7 @@ export function createScene(stage, { onOpen }) {
     security: [[196, 504, 97], [213, 502, 115], [282, 502, 117], [203, 502, 115], [176, 502, 90], [286, 471, 140], [293, 464, 146], [272, 470, 143], [204, 482, 109], [258, 482, 131]],
     security_vest: [[231, 509, 119], [204, 506, 104], [326, 506, 145], [230, 508, 125], [212, 508, 114], [311, 495, 158], [296, 473, 146], [290, 476, 147], [242, 485, 115], [287, 482, 141]],
     science: [[191, 499, 98], [187, 496, 93], [243, 499, 97], [186, 499, 97], [224, 499, 106], [288, 489, 144], [283, 328, 145], [192, 491, 92], [190, 493, 97], [284, 490, 129]] };
+  const WALK = { science: [[171, 492, 88], [154, 493, 89], [173, 492, 87], [218, 493, 117], [161, 493, 79], [158, 492, 73], [167, 489, 87], [166, 489, 80]] };   // tools/patel_walk.py: [w, h, body x]
   const POSES = [0, 1, 3, 4, 6, 7, 8];   // the open-hand (2) and pointing (9) poses are for talking to someone; the walking pose (5) looked odd standing still (owner, 2026-11-30)
   // floor spots: feet x, feet y on the stage; heights follow the room's perspective (horizon y, and a height at a reference y)
   const ROOMS_FLOOR = {
@@ -292,7 +293,39 @@ export function createScene(stage, { onOpen }) {
       Object.assign(box.style, { left: `${Math.round(left)}px`, top: `${Math.round(fy - h * k)}px`, width: `${Math.round(w * k)}px`, height: `${Math.round(h * k)}px`, zIndex: String(2 + Math.round(fy / 100)) });
     };
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    // Walking (owner, 2026-12-01: Dr. Patel's walk cycle). A crew member with a walk (WALK[id]) sometimes walks to the next place while the
+    // Captain is in the room: 8 frames facing right (mirrored to go left), sized for the floor's perspective as she goes, about 0.8 of her
+    // height a second. A tap still talks to her; the communicator opening puts her somewhere new at once, unseen, as before.
+    const walkF = WALK[id]; let walking = null;
+    const walkSrc = (n) => `retro/assets/crew/sprites/${id}_walk_${n}.${getQuality() === 'retro' ? 'png' : 'webp'}`;
+    const kAt = (fy) => Math.min(floor.maxK || 1.3, (fy - floor.horizon) / (floor.refY - floor.horizon)) * floor.refH / frames[0][1];
+    const stopWalk = () => { if (walking) { cancelAnimationFrame(walking.raf); walking = null; } };
+    box.walkTo = (next) => {
+      stopWalk(); if (!walkF) { cur = next; draw(); return; }
+      if (!walkF.pre) walkF.pre = walkF.map((_, n) => { const i = new Image(); i.src = walkSrc(n); return i; });   // no flicker on the first steps
+      const [x0, y0] = cur.spot, [x1, y1] = next.spot, flip = x1 < x0, t0 = performance.now(); let dist = 0, last = t0;
+      const len = Math.hypot(x1 - x0, (y1 - y0) * 1.6) || 1;   // the floor is foreshortened: a step toward us covers less screen
+      const step = (now) => {
+        const g = Math.min(0.1, (now - last) / 1000); last = now;
+        const fy = y0 + (y1 - y0) * Math.min(1, dist / len), k = kAt(fy);
+        dist += 0.8 * floor.refH / 420 * frames[0][1] * k * g * 0.6;   // about 0.8 of her drawn height a second, slowed by the foreshortening
+        const f = Math.min(1, dist / len), x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f, n = Math.floor((Math.max(0, now - t0) / 1000) * 7.5) % walkF.length;   // a frame time can be a touch before t0
+        if (f >= 1) { walking = null; cur = next; draw(); return; }
+        const [w, h, ax] = walkF[n], kk = kAt(y); drawnFlip = flip;
+        img.src = walkSrc(n); alphaFor = ''; img.classList.toggle('px', getQuality() === 'retro'); img.classList.toggle('flip', flip);
+        Object.assign(box.style, { left: `${Math.round(flip ? x - (w - ax) * kk : x - ax * kk)}px`, top: `${Math.round(y - h * kk)}px`, width: `${Math.round(w * kk)}px`, height: `${Math.round(h * kk)}px`, zIndex: String(2 + Math.round(y / 100)) });
+        walking.raf = requestAnimationFrame(step);
+      };
+      walking = { raf: requestAnimationFrame(step) };
+    };
+    box.walking = () => !!walking;
+    const choose = () => {
+      const spots = floor.spots.filter((p) => p !== cur.spot), pose = pick(floor.poses || POSES), atp = floor.at && floor.at[pose], at = Array.isArray(atp) ? pick(atp) : atp;
+      return at ? { pose, spot: at.spot, flip: at.flip } : { pose, spot: pick(spots), flip: Math.random() < 0.5 };
+    };
+    box.wander = () => { const next = choose(); if (next.spot === cur.spot) { cur = next; draw(); } else box.walkTo(next); };
     box.place = () => {
+      stopWalk();
       const spots = floor.spots.filter((p) => p !== cur.spot), pose = pick(floor.poses || POSES), atp = floor.at && floor.at[pose], at = Array.isArray(atp) ? pick(atp) : atp;
       cur = at ? { pose, spot: at.spot, flip: at.flip } : { pose, spot: pick(spots), flip: Math.random() < 0.5 }; draw();   // a pose tied to a place (at a console) goes there
     };
@@ -305,6 +338,15 @@ export function createScene(stage, { onOpen }) {
   const doyle = crewSprite('engineering', 'CHIEF DOYLE'), washington = crewSprite('security', 'LT. WASHINGTON'), patel = crewSprite('science', 'DR. PATEL');
   window.__crewSprites = { engineering: doyle, security: washington, science: patel };   // tests
   science.append(patel);
+  { // Dr. Patel walks to another place now and then while the Captain is in the lab (not while the communicator or a station is open)
+    let due = 0;
+    setInterval(() => {
+      const now = Date.now();
+      if (science.hidden || document.hidden || document.querySelector('#comm-pop:not([hidden]), #station:not([hidden]), #ped-pop:not([hidden])') || patel.walking()) { if (science.hidden) due = 0; return; }
+      if (!due) { due = now + 15000 + Math.random() * 20000; return; }
+      if (now >= due) { due = now + 25000 + Math.random() * 30000; patel.wander(); }
+    }, 1000);
+  }
   // engineering (the owner's picture, 1024x765; art px x 1.875 across, x 1.88 down): the console and the power cores open Systems,
   // the octagonal hatch goes back to walkway AN-1, the workbench is locked for now
   const eng = el('div', { class: 'scene engineering', hidden: true });

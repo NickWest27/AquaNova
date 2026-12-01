@@ -13,7 +13,7 @@ def main():
     base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/"
     with sync_playwright() as p:
         b = smoke.launch(p); page = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
-        page.on("pageerror", lambda e: errs.append(str(e)[:200])); page.on("response", lambda r: r.status >= 400 and errs.append(f"{r.status} {r.url}"))
+        page.on("pageerror", lambda e: errs.append(str(e)[:200] + " @ " + (e.stack or "")[:400])); page.on("response", lambda r: r.status >= 400 and errs.append(f"{r.status} {r.url}"))
         page.goto(base + "?intake=0"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
         page.tap("#board-btn"); page.wait_for_timeout(800)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
@@ -60,6 +60,14 @@ def main():
         page.evaluate("(async()=>{clearInterval(window.__fake); const T=(await import('./js/traffic.js')).traffic; T.active=T.active.filter(a=>a.nm!==8);})()"); page.wait_for_timeout(2600)
         a2 = src()
         check("an identified hostile within 12 nm puts Washington in his vest, and out of it when it is gone", "security_vest" not in a0 and "security_vest" in a1 and "security_vest" not in a2, (a0, a1, a2))
+        # Dr. Patel's walk (owner, 2026-12-01): walk frames on the way, her new pose on arrival
+        page.evaluate("window.__aq.scene('science')"); page.wait_for_timeout(500)
+        page.evaluate("(()=>{const s=window.__crewSprites.science; s.setFor({pose:0, spot:s.spots[0], flip:false}); s.walkTo({pose:4, spot:s.spots[3], flip:false});})()"); page.wait_for_timeout(400)
+        mid = page.evaluate("({w: window.__crewSprites.science.walking(), src: window.__crewSprites.science.querySelector('img').src})")
+        check("Dr. Patel walks to her next place, with the walk frames", mid["w"] and "science_walk_" in mid["src"], mid)
+        page.wait_for_timeout(6000)
+        end = page.evaluate("({w: window.__crewSprites.science.walking(), src: window.__crewSprites.science.querySelector('img').src})")
+        check("she arrives and takes her new pose", not end["w"] and end["src"].split("/")[-1].startswith("science_4."), end)
         check("no errors", not errs, str(errs))
     server.shutdown()
     print("\nAll checks passed." if not fails else f"\n{len(fails)} failed"); sys.exit(1 if fails else 0)
