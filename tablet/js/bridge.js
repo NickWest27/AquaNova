@@ -10,7 +10,7 @@ import { sim, toward, gameDateText, clockText, cruiseWhy } from './sim.js';
 import { createND } from './nd.js';
 import { routeLength } from './route.js';
 import { createDial } from './ui.js';
-import { createHelmDisplay } from './helmDisplay.js';
+import { createHelmDisplay, shipView } from './helmDisplay.js';
 import { createHelmKeys } from './helmKeys.js';
 import { el, pad, modal, toast } from './util.js';
 import { createProfile } from './profile.js';
@@ -269,7 +269,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
         if (on) {
           if (!m.offsetParent) return;                               // not on screen: do not draw it (the other copy is showing)
           if (Date.now() - last < 250) return; last = Date.now();   // a few redraws a second is plenty
-          sy.draw({ lat: s.lat, lon: s.lon, heading: s.heading, depth: s.depth, speed: s.speed });   // a window: fixed field of view and distance, with horizon and speed, heading and depth tapes
+          sy.draw(shipView());   // a window (it tilts with the ship's pitch and roll, as the HLM horizon does): fixed field of view and distance, with horizon and speed, heading and depth tapes
           return;
         }
         set(place, s.at ? s.at.name : s.wpt ? 'En route: ' + s.wpt.name : 'Open water');

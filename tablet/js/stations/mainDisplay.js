@@ -7,7 +7,7 @@ import { sim, toward } from '../sim.js';
 import { el } from '../util.js';
 import { createND } from '../nd.js';
 import { mapZoom } from '../mapZoom.js';
-import { createHelmDisplay } from '../helmDisplay.js';
+import { createHelmDisplay, shipView } from '../helmDisplay.js';
 import { mountSnr } from '../sonarView.js';
 import { mountCraftView } from '../craftview.js';
 import { shownName } from '../traffic.js';
@@ -31,7 +31,7 @@ export function mount(body, ctx = {}) {
     if (t === 'nav') return navPage(view);
     if (t === 'hlm') { const p = createHelmDisplay({ onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } }); view.append(el('div', { class: 'helm-panel main-fill' }, p.m)); return p; }
     if (t === 'snr') return mountSnr(view);
-    if (t === 'vw') return mountCraftView(view, { only: 'synth', title: 'AQUA NOVA', getCraft: () => { const s = sim.s; return { lat: s.lat, lon: s.lon, heading: s.heading, depth: s.depth, kt: s.speed }; } });
+    if (t === 'vw') return mountCraftView(view, { only: 'synth', title: 'AQUA NOVA', getCraft: () => shipView() });
     if (t === 'sys') { const box = el('div', { class: 'main-fill main-sys' }); view.append(box); let api = null; import('./systems.js').then((m) => { if (tab === 'sys') api = m.mount(box, ctx); }); return { update() { api && api.update && api.update(); }, destroy() { api && api.destroy && api.destroy(); } }; }
     view.append(el('div', { class: 'card main-stub' }, el('b', { text: 'TAC' }), el('p', { text: 'The tactical display is not installed.' })));
     return null;

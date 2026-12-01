@@ -31,7 +31,7 @@ export function mountCraftView(parent, { getCraft, title, range = 0.5, readouts,
   function draw() {
     const c = getCraft(); if (!c) return;
     if (readouts) { const o = readouts() || {}; fillRo(roL, c, 'AQUA NOVA', o.ship && { lat: o.ship.lat, lon: o.ship.lon, depth: o.ship.depth, kt: o.ship.speed }); fillRo(roR, c, o.target ? o.target.name.toUpperCase() : 'TARGET', o.target); }
-    const key = [typeof title === 'function' ? title() : title, c.lat.toFixed(4), c.lon.toFixed(4), Math.round(c.heading), Math.round(c.depth), rng].join();
+    const key = [typeof title === 'function' ? title() : title, c.lat.toFixed(4), c.lon.toFixed(4), Math.round(c.heading), Math.round(c.depth), rng, Math.round((c.pitch || 0) * 2), Math.round((c.roll || 0) * 2), Math.round((c.kt || 0) * 4)].join();   // the ship's attitude and speed redraw it too
     const now = Date.now(); if (key === sig && now - last < 1000) return; sig = key; last = now;
     pr.draw({ ...c, sonar: true }, rng);
     sy.draw({ ...c, speed: c.kt || 0 });   // a window: fixed field of view and distance (the range buttons set the profile and map)

@@ -2,6 +2,7 @@
 // NAV chart, forward view (synthetic vision once researched), passive sonar, AURAs, ship status. A tap shows the next page.
 // Display only: nothing on it gives orders (the bridge and the communicator do that).
 // Low definition on purpose (owner, 2026-11-27): canvases drawn at about a third of the resolution and shown in big pixels, in the pixel font.
+import { shipView } from './helmDisplay.js';
 import { ledger, funds, supplies, money } from './economy.js';
 import { sim, toward, auraName } from './sim.js';
 import { el } from './util.js';
@@ -40,7 +41,7 @@ export function createQuartersScreen(W, H) {
     pages.push({ id: 'view', title: 'SYNTHETIC VISION', node, ok: synthOk, update() {
       if (!sy) sy = createSynth(node, { scale: 0.4 });
       if (Date.now() - last < 250) return; last = Date.now();
-      const s = sim.s; sy.draw({ lat: s.lat, lon: s.lon, heading: s.heading, depth: s.depth, speed: s.speed });
+      sy.draw(shipView());
     } }); }
   // SONAR: the passive sonar picture and its contact list
   { const node = el('div', { class: 'qs-page qs-snr' }); let v = null;

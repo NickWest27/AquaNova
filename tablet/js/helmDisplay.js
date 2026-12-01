@@ -58,6 +58,8 @@ export function helmModel() {
 }
 
 /** Marcus's two small monitors (owner, 2026-11-30): a mini horizon on the left, the four aft control surfaces on the right. SVG text. */
+/** The ship as the synthetic view sees her (owner, 2026-12-01): position, the HLM's pitch and roll, and the ordered speed and depth. */
+export function shipView() { const s = sim.s, m = helmModel(); return { lat: s.lat, lon: s.lon, heading: s.heading, depth: s.depth, speed: s.speed, kt: s.speed, pitch: m.pitch, roll: m.roll, setKt: s.throttle * sim.maxKt(), setDepth: s.targetDepth }; }   // the orders as given (terrain protection may be holding her shallower)
 export function miniHorizon() {
   const m = helmModel(), W = 150, H = 96, cx = 75, cy = 48, R = 38, k = 2.2;
   const lad = [-10, -5, 5, 10].map((p) => `<line x1="${cx - (p % 10 ? 8 : 14)}" y1="${cy - p * k}" x2="${cx + (p % 10 ? 8 : 14)}" y2="${cy - p * k}" stroke="#e6f1ff" stroke-width="1.2"${p < 0 ? ' stroke-dasharray="3 2"' : ''}/>`).join('');
