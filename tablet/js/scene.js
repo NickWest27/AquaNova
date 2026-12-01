@@ -206,9 +206,11 @@ export function createScene(stage, { onOpen }) {
   // the inner airlock straight ahead, Remora and a second craft on their racks to the right. The ceiling map will show door and tether status.
   const bay = el('div', { class: 'scene bay', hidden: true });
   // the owner's picture (1024x765; art px x 1.875 across, x 1.88 down, 2026-11-27): a live screen on the console, the AIRLOCK sign on the black
-  // panel above the inner airlock, and the small screen right of the airlock door shows the pressure difference (fills while the lock floods).
+  // panel above the inner airlock, and the light tube right of the airlock door shows the pressure difference (fills while the lock floods).
   const lbScr = el('div', { class: 'escr main lbscr' });
-  const lockFill = el('i'), lockBar = el('div', { class: 'lock-bar', style: 'left:1121px;top:620px;width:42px;height:86px' }, lockFill);
+  // the airlock gauge (owner, 2026-12-01: the old box did not belong): the tall cyan light tube right of the inner door itself. It fills amber
+  // from the bottom as the lock floods to sea pressure and empties as it drains; at rest it is the art's own cyan light.
+  const lockFill = el('i'), lockBar = el('div', { class: 'lock-bar', style: 'left:1255px;top:528px;width:26px;height:151px' }, lockFill);
   bay.append(artImg('launchbay'),
     slanted('', lbScr, 300, 150, [[105, 696], [338, 686], [390, 808], [150, 846]]),        // the console's main screen
     el('div', { class: 'an-sign one', style: 'left:784px;top:408px;width:347px;height:71px' }, el('div', { text: 'AIRLOCK' })),

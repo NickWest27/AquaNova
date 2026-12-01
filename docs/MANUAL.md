@@ -535,7 +535,7 @@ Everything that leaves the ship leaves through the **launch bay**: a chamber tha
 
 ### The main bay
 Shared by **Remora** and the **Tern**, one craft at a time. (AURAs have their own tubes.)
-- A launch or recovery takes **one minute**. The bay floods (launch) or is pumped out (recovery); the hatches are quick, the water takes most of the time.
+- A launch or recovery takes **one minute**. The bay floods (launch) or is pumped out (recovery); the hatches are quick, the water takes most of the time. In the launch bay, the tall light tube right of the inner airlock door shows it: it fills **amber** from the bottom as the bay floods, and empties as it drains.
 - **Speed:** keep under **8 kt** with the outer doors open. Above 8 kt the hull takes damage; above 10 kt the **doors** are damaged for good (slower launches; at 100% they will not open). Marcus holds you at 8 kt and says so; you can override.
 - Not while docked.
 
