@@ -10,7 +10,7 @@ import { TOOLS } from '../science.js';
 import { el, modal } from '../util.js';
 import { readout } from '../readout.js';
 import { gauge, field, lamp, airlock, pctLvl, sampleSlots, mins, linkLamp } from '../instruments.js';
-import { TERN_SAFE_M, launchRemora, recoverRemora, remoraRearm, o2HoursLeft, O2_CHARGE_H, setManning, SHUTTLE_SEATS, SHUTTLE_COCKPIT, bay, busy, tubeBusy, rackBat, shuttle, launchAura, launchText, receiveAuraNow, launchShuttle, recoverShuttle, sendShuttle, recallShuttle, fetchRemora, dockList, shuttleRangeNm, shuttleSpeed, SHUTTLE_NAME, BAY_SAFE_KT, DOOR_DAMAGE_KT, SHUTTLE_CHARGE_H, MIN_LAUNCH_PCT, LOW_PCT } from '../bayops.js';
+import { TERN_SAFE_M, launchRemora, recoverRemora, remoraRearm, o2HoursLeft, O2_CHARGE_H, setManning, SHUTTLE_SEATS, SHUTTLE_COCKPIT, bay, busy, tubeBusy, rackBat, shuttle, launchAura, launchText, slowAndLaunch, tooFastToLaunch, receiveAuraNow, launchShuttle, recoverShuttle, sendShuttle, recallShuttle, fetchRemora, dockList, shuttleRangeNm, shuttleSpeed, SHUTTLE_NAME, BAY_SAFE_KT, DOOR_DAMAGE_KT, SHUTTLE_CHARGE_H, MIN_LAUNCH_PCT, LOW_PCT } from '../bayops.js';
 
 const toFull = (bat, hours) => ((100 - bat) / 100) * hours * 60;
 const TERN_STATE = { fetch: 'FETCHING REMORA', goto: 'UNDER WAY', station: 'HOLDING', steer: 'ON A HEADING', relay: 'RELAY', follow: 'ALONGSIDE', going: 'TO DOCK', exchange: 'AIRLOCK', returning: 'RETURNING', moored: 'MOORED', search: 'SEARCHING' };
@@ -94,6 +94,7 @@ export function mount(body) {
       const st = t ? lamp(t.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING', 'warn') : q ? (q.arrived ? lamp('ALONGSIDE', 'warn') : lamp('OUT', 'warn')) : lamp('RACKED', 'ok');
       const btn = t ? null : q ? (q.arrived ? act('Take aboard', () => { const x = receiveAuraNow(n); tell('sensors', x.ok ? 'Taking it aboard' : 'Its launch bay is busy', x.ok ? '' : 'error'); }, tubeBusy(n))
         : act('Recall', () => { sim.recallAura(n); tell('sensors', `${auraName(q)} recalled`); }))
+        : tooFastToLaunch() ? act(b.pendingLaunch ? 'Slowing to launch…' : `Slow to ${BAY_SAFE_KT} kt & launch`, () => tell('sensors', launchText(slowAndLaunch(n)), 'mission'), s.docked || bat < MIN_LAUNCH_PCT || !!b.pendingLaunch, 'warn')   // too fast: one tap slows us and launches (owner, 2026-12-01)
         : act('Launch', () => tell('sensors', launchText(launchAura(n)), 'mission'), s.docked || bat < MIN_LAUNCH_PCT);
       return el('div', { class: 'card craft wbay' },
         el('div', { class: 'craft-hd' }, el('b', { text: auraName({ n }).toUpperCase() }), el('span', { class: 'gz-k', text: '#' + n }), st),

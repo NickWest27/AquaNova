@@ -67,6 +67,13 @@ export function launchAura(want) {
   if (rackBat(pick) < MIN_LAUNCH_PCT) return { ok: false, why: 'charge', n: pick, bat: rackBat(pick) };
   const r = startOp({ kind: 'launch', craft: 'aura', n: pick }); return r.ok ? { ...r, n: pick } : r;
 }
+/** Too fast to launch (owner, 2026-12-01): one tap has Marcus slow to the bay's safe speed, and the AURA goes as soon as we are slow enough.
+ *  n: a particular AURA (or the one with the most charge). Returns { ok, waiting } or launchAura's refusal. */
+export const tooFastToLaunch = () => sim.s.speed > BAY_SAFE_KT && !bay().override;
+export function slowAndLaunch(n) {
+  if (!tooFastToLaunch()) return launchAura(n);
+  sim.setThrottle(Math.min(sim.s.throttle, BAY_SAFE_KT / sim.maxKt())); bay().pendingLaunch = { n: n || 0 }; sim.touch(); return { ok: true, waiting: true };
+}
 /** Take the AURA waiting alongside aboard even though the ship is over the safe speed (the doors will cost us). */
 export function receiveAuraNow(n) { const w = sim.s.auras.find((q) => q.n === n && q.arrived); if (!w) return { ok: false, why: 'none' }; return startOp({ kind: 'recover', craft: 'aura', n }); }
 /** The Captain sends every AURA out. The bay launches them one at a time (one minute each), as each has the charge. */
@@ -296,6 +303,10 @@ function stepShuttle(g) {
   else if ((sh.bat <= LOW_PCT || sh.o2 <= LOW_PCT) && (sh.mode === 'going' || sh.mode === 'search' || sh.mode === 'fetch')) { sh.mode = 'returning'; sh.route = null; sim.emit(sh.o2 <= LOW_PCT ? 'shuttle-o2-low' : 'shuttle-low', sh); }
 }
 
+sim.hooks.push(() => {   // a launch waiting for the ship to slow (slowAndLaunch)
+  const b = bay(), p = b.pendingLaunch; if (!p || tooFastToLaunch()) return;
+  b.pendingLaunch = null; const r = launchAura(p.n || undefined); sim.emit('launch-after-slow', r);
+});
 sim.hooks.push((dt) => {
   const g = dt * TIMESCALE, b = bay(), held = b.slow;
   b.slow = false; stepOp(g); stepTubes(g); receive(); pumpLaunches(); chargeRack(g); stepShuttle(g);
@@ -303,5 +314,5 @@ sim.hooks.push((dt) => {
 });
 
 /** What to tell the Captain about the result of launchAura(). */
-export const launchText = (r) => r.ok ? `${auraName({ n: r.n })} is cycling out of its launch bay. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: 'Slow below 8 kt first', full: 'All four AURAs are out', busy: 'Its launch bay is still cycling', doors: 'The bay doors are too damaged to open: dry dock needed', tether: "Remora's tether is holding the bay doors open. Recover it first", charge: `${auraName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
+export const launchText = (r) => r.waiting ? `We are at ${Math.round(sim.s.speed)} knots, Captain: Marcus is slowing us to ${BAY_SAFE_KT}. The AURA goes out as soon as we are slow enough.` : r.ok ? `${auraName({ n: r.n })} is cycling out of its launch bay. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: `We are too fast to open the launch bay, Captain: ${BAY_SAFE_KT} knots at most`, full: 'All four AURAs are out', busy: 'Its launch bay is still cycling', doors: 'The bay doors are too damaged to open: dry dock needed', tether: "Remora's tether is holding the bay doors open. Recover it first", charge: `${auraName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
 

@@ -14,7 +14,7 @@ import './survey.js';   // site surveys run on the sim clock
 import './engineering.js';   // the ship's systems, damage and repairs
 import './trials.js';   // pushing the trials in the Trials AO: records, and a risk of light damage
 import './rov.js';
-import { SHUTTLE_NAME, BAY_SAFE_KT, bay } from './bayops.js';
+import { SHUTTLE_NAME, BAY_SAFE_KT, bay, launchText } from './bayops.js';
 import './tern.js';
 import './commsModel.js';
 import { tickLab, SAMPLE_KINDS, awardSurveyBonus } from './science.js';
@@ -661,6 +661,7 @@ async function boot() {
       else if (type === 'aura-ping') { const t = toward(sim.s, data), helper = sim.s.auras.find((q) => q.mode === 'reach' && q.reachFor === data.n); if (data.pingHeard) say('sensors', `Single ping, bearing ${String(Math.round(t.brg)).padStart(3, '0')}, ${Math.round(t.nm)} miles, Captain. That will be ${auraName(data)}. It is a position, not a link: still no telemetry. I have moved its mark on the chart${helper ? ` and ${auraName(helper)} is shifting toward it` : ''}. Anyone close to it heard it too.`, 'mission'); }
       else if (type === 'aura-reach-done' && data.why === 'leash') say('comms', `${auraName(data.aura)} cannot keep up with us and still reach for ${auraName(data.lost)}, Captain. I have brought it back into formation rather than lose it too.`);
       else if (type === 'aura-link-back') say('comms', `${auraName(data)} is back on the control link, Captain.`);
+      else if (type === 'launch-after-slow') say('sensors', data.ok ? `We are slow enough. ${launchText(data)}` : launchText(data), data.ok ? '' : 'error', { hold: false });   // the launch that waited for the ship to slow (owner, 2026-12-01)
       else if (type === 'aura-low') say('sensors', `${auraName(data)} is down to its last charge, Captain. Recalling it.`, 'mission');
       else if (type === 'aura-dead') say('sensors', `${auraName(data)} has lost power and is adrift, Captain. Bring the ship alongside to recover it.`, 'mission');
       else if (type === 'shuttle-search-done') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. Search pattern finished. Holding position and waiting for orders.`, 'mission');
