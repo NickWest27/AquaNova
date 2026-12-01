@@ -2,7 +2,7 @@
 // Hold a button to steer. Tools work only at a site, some only near the sea floor.
 import { tell } from '../notify.js';
 import { sim, toward } from '../sim.js';
-import { launchRemora, recoverRemora, remoraRearm, bay } from '../bayops.js';
+import { launchRemora, recoverRemora, remoraRearm, bay, opStep } from '../bayops.js';
 import { ROV_NAME, rovRange, tetherLen, tetherOut, rovSite, rovFloor, rovCargo, REMORA_STORE, tetherBar } from '../rov.js';
 import { TOOLS, samples, pickKind } from '../science.js';
 import { el, toast, modal } from '../util.js';
@@ -20,7 +20,7 @@ export function mount(body) {
   const head = el('div', { class: 'card rem-card' }, headHd, headG);
   const row = el('div', { class: 'row' });
   const launchBtn = el('button', { class: 'btn chip', text: 'Launch', onclick: () => { const r = launchRemora(); tell('science', r.ok ? `${ROV_NAME} is being readied in the bay. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: 'Slow below 8 kt first', out: 'Already out', busy: 'The bay is busy with another craft', doors: 'The bay doors are too damaged to open', rearm: `The team are still unloading and re-equipping her: about ${r.mins} min`, tetherfix: `Engineering are splicing a new tether: about ${r.mins} min`, lost: 'Remora is lost. Send the Tern to fetch her' })[r.why] || 'Cannot launch now', r.ok ? 'mission' : 'error', { key: 'bay' }); update(); } });
-  const recBtn = el('button', { class: 'btn chip', text: 'Recover', onclick: () => { const r = recoverRemora(); tell('science', r.ok ? `Bringing ${ROV_NAME} aboard. About ${Math.round(r.secs)} seconds.` : r.why === 'busy' ? 'The bay is busy' : 'Bring the ROV within 0.2 nm of the ship first', r.ok ? 'mission' : 'error', { key: 'bay' }); update(); } });
+  const recBtn = el('button', { class: 'btn chip', text: 'Recover', onclick: () => { const r = recoverRemora(); tell('science', r.ok ? `Bringing ${ROV_NAME} aboard. About ${Math.round(r.secs)} seconds.` : r.why === 'busy' ? 'The bay is busy' : 'Bring her close alongside first, Captain (Auto return does): within about 50 m and level with us', r.ok ? 'mission' : 'error', { key: 'bay' }); update(); } });
   const autoBtn = el('button', { class: 'btn chip', text: 'Auto return', onclick: () => { const r = sim.rovAuto(); tell('science', r.ok ? (r.nm < 0.03 ? 'She is alongside. Matching your depth, then she is ready to come aboard.' : `${ROV_NAME} is driving home on her own, about ${Math.max(1, Math.round(r.hours * 60))} minutes at her speed. Take her aboard when she arrives.`) : r.why === 'busy' ? 'She is working a tool. Wait for it to finish.' : 'No ROV out.'); update(); } });
   row.classList.add('craft-btns'); row.append(launchBtn, autoBtn, recBtn); head.append(row);
   const pilot = el('div', { class: 'card rem-card' });
@@ -46,7 +46,7 @@ export function mount(body) {
   toolRow.append(...toolBtns); pilot.append(toolRow);
   const status = el('div', { class: 'rem-g' }); pilot.append(status);   // SITE, FLOOR, SAMPLES, WORKING, ORDER
   const viewBox = el('div', { class: 'card cv' });
-  const cv = mountCraftView(viewBox, { title: ROV_NAME, range: 0.5, readouts: () => { const r = sim.s.rov, g = r && r.go; return { ship: sim.s, target: g ? { name: g.name, lat: g.lat, lon: g.lon, depth: seafloor.ready ? seafloor.depthAt(g.lat, g.lon) : null, kt: 0 } : targetOf(selectedContact()) }; }, getCraft: () => { const r = sim.s.rov; return r ? { lat: r.lat, lon: r.lon, heading: r.heading, depth: r.depth, kt: Math.abs(r.cmd.thr || r.thrSet || (r.go ? 1 : 0)) * 2 } : null; } });
+  const cv = mountCraftView(viewBox, { title: ROV_NAME, range: 0.5, readouts: () => { const r = sim.s.rov, g = r && (r.go || r.goal); return { ship: sim.s, target: g ? { name: g.name, lat: g.lat, lon: g.lon, depth: seafloor.ready ? seafloor.depthAt(g.lat, g.lon) : null, kt: 0 } : targetOf(selectedContact()) }; }, getCraft: () => { const r = sim.s.rov; return r ? { lat: r.lat, lon: r.lon, heading: r.heading, depth: r.depth, kt: Math.abs(r.cmd.thr || r.thrSet || (r.go ? 1 : 0)) * 2 } : null; } });
   body.append(viewBox, el('div', { class: 'rem-low' }, head, pilot));
 
   function update() {
@@ -58,12 +58,13 @@ export function mount(body) {
       bay().tetherBroken ? gauge('TETHER', 0, 'PARTED', 'bad') : fix ? gauge('NEW TETHER', fix.t / fix.dur, mins((fix.dur - fix.t) / 60), 'warn') : null,
       r && !lost ? gauge('TETHER', tn / tetherLen(), `${Math.round(tn)} / ${tetherLen()} m`, tn / tetherLen() >= 0.9 ? 'warn' : '') : null,
       rovOp ? airlock(op, 'BAY') : null,
+      rovOp ? field('STEP', opStep(op).toUpperCase(), 'warn') : null,   // launch and recovery steps (owner, 2026-12-02)
       !r && rr ? gauge('RE-EQUIP', rr.t / rr.dur, mins((rr.dur - rr.t) / 60), 'warn') : null,
       lost ? field('RECOVERY', 'THE TERN · LAUNCH BAY', 'bad') : null];
     const sig = JSON.stringify([st.textContent, lines.map((x) => x && x.textContent)]);
     if (headG._sig !== sig) { headG._sig = sig; headHd.replaceChildren(el('b', { text: ROV_NAME.toUpperCase() }), st); headG.replaceChildren(...lines.filter(Boolean)); }
     launchBtn.disabled = !!r || s.docked || !!op || !!rr || !!fix; recBtn.disabled = !r || !!op || lost; autoBtn.disabled = !r || !!r.job || !!r.auto || lost;
-    autoBtn.textContent = r && r.auto ? 'Driving home…' : 'Auto return'; pilot.hidden = !r || lost; viewBox.hidden = !r || lost;
+    autoBtn.textContent = r && r.auto ? 'Driving home…' : 'Auto return'; pilot.hidden = !r || lost || (rovOp && op.kind === 'recover'); viewBox.hidden = !r || lost || (rovOp && op.kind === 'recover');   // her screens go blank while she comes aboard
     pilotBtns.concat(goBtn).forEach((b) => { b.disabled = !r || !!r.job || lost; });
     if (!r || lost) return;
     cv.update();

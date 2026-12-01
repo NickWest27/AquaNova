@@ -88,7 +88,13 @@ export function launchRemora() {
   if (b.rearm) return { ok: false, why: 'rearm', mins: Math.ceil((b.rearm.dur - b.rearm.t) / 60) };
   return startOp({ kind: 'launch', craft: 'rov' });
 }
-export function recoverRemora() { const s = sim.s; if (!s.rov) return { ok: false, why: 'aboard' }; if (s.rov.lost) return { ok: false, why: 'lost' }; if (toward(s, s.rov).nm > 0.2) return { ok: false, why: 'far' }; return startOp({ kind: 'recover', craft: 'rov' }); }
+// only close alongside (owner, 2026-12-02): within about 55 m and 6 m of our depth; Auto return brings her there
+export const ROV_ALONGSIDE_NM = 0.03;
+export function recoverRemora() { const s = sim.s; if (!s.rov) return { ok: false, why: 'aboard' }; if (s.rov.lost) return { ok: false, why: 'lost' }; if (toward(s, s.rov).nm > ROV_ALONGSIDE_NM || Math.abs((s.rov.depth || 0) - s.depth) > 6) return { ok: false, why: 'far' }; return startOp({ kind: 'recover', craft: 'rov' }); }
+/** The step a Remora launch or recovery is at (owner, 2026-12-02: status updates), from how far along it is. */
+const ROV_STEPS = { launch: ['Attaching the tether', 'Hoisting into position', 'Booting up', 'Calibrating', 'Closing the inner doors', 'Flooding the airlock', 'Opening the outer doors'],
+  recover: ['Guiding her into the bay', 'Closing the outer doors', 'Pumping the airlock dry', 'Opening the inner doors', 'Hoisting onto the cradle', 'Detaching the tether', 'Powering down'] };
+export function opStep(op) { const L = op && op.craft === 'rov' && ROV_STEPS[op.kind]; if (!L) return null; const f = Math.min(0.999, op.t / ((op.dur + (op.air || 0)) || 1)); return L[Math.floor(f * L.length)]; }
 export const remoraRearm = () => bay().rearm;
 export function launchShuttle() {
   const s = sim.s, sh = mannedDefaults(shuttle()); if (sh.state !== 'bay') return { ok: false, why: 'out' }; if (s.docked) return { ok: false, why: 'docked' };

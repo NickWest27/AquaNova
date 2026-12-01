@@ -129,7 +129,7 @@ sim.rovYaw = (deg) => { const r = rv(); if (!r) return null; r.go = null; const 
 sim.rovDepth = (deg) => { const r = rv(); if (!r) return null; const from = r.depTo != null ? r.depTo : r.depth; r.depTo = Math.max(0, Math.min(MAX_ROV_DEPTH, from + deg)); sim.touch(); return r.depTo; };
 sim.rovToFloor = () => { const r = rv(), fl = rovFloor(); if (!r || fl == null) return null; r.depTo = Math.max(0, fl - 3); sim.touch(); return r.depTo; };   // 3 m off the bottom: inside the 6 m the tools need
 /** Drive to a point and stop there. */
-sim.rovGo = (poi) => { const r = rv(); if (!r) return { ok: false, why: 'none' }; const nm = toward(r, poi).nm; r.go = { lat: poi.lat, lon: poi.lon, name: poi.name || 'the mark' }; r.thrSet = 0; sim.touch(); return { ok: true, nm, minutes: nm / ROV_KT * 60 }; };
+sim.rovGo = (poi) => { const r = rv(); if (!r) return { ok: false, why: 'none' }; const nm = toward(r, poi).nm; r.go = { lat: poi.lat, lon: poi.lon, name: poi.name || 'the mark' }; r.goal = { ...r.go }; if (poi.id != null) sim.s.selContact = 'poi:' + poi.id; r.thrSet = 0; sim.touch(); return { ok: true, nm, minutes: nm / ROV_KT * 60 }; };   // goal: stays her target after she arrives or stops (owner, 2026-12-02: the readout went back to the old pick)
 /** Automatic return: she drives back to the ship at her own slow speed and rises to the ship's depth. Then she waits alongside to be taken aboard. */
 /** Bring her home now (owner, 2026-12-01: an emergency order to Dr. Patel): any tool job is abandoned, then auto return. */
 sim.rovHomeNow = () => { const r = sim.s.rov; if (!r) return { ok: false, why: 'none' }; if (r.lost) return { ok: false, why: 'lost' }; const dropped = !!r.job; r.job = null; const x = sim.rovAuto(); return { ...x, dropped }; };

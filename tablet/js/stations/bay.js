@@ -10,7 +10,7 @@ import { TOOLS } from '../science.js';
 import { el, modal } from '../util.js';
 import { readout } from '../readout.js';
 import { gauge, field, lamp, airlock, pctLvl, sampleSlots, mins, linkLamp } from '../instruments.js';
-import { TERN_SAFE_M, launchRemora, recoverRemora, remoraRearm, o2HoursLeft, O2_CHARGE_H, setManning, SHUTTLE_SEATS, SHUTTLE_COCKPIT, bay, busy, tubeBusy, rackBat, shuttle, launchAura, launchText, tooFastToLaunch, receiveAuraNow, launchShuttle, recoverShuttle, sendShuttle, recallShuttle, fetchRemora, dockList, shuttleRangeNm, shuttleSpeed, SHUTTLE_NAME, BAY_SAFE_KT, DOOR_DAMAGE_KT, SHUTTLE_CHARGE_H, MIN_LAUNCH_PCT, LOW_PCT } from '../bayops.js';
+import { TERN_SAFE_M, launchRemora, recoverRemora, remoraRearm, o2HoursLeft, O2_CHARGE_H, setManning, SHUTTLE_SEATS, SHUTTLE_COCKPIT, bay, busy, tubeBusy, rackBat, shuttle, launchAura, launchText, tooFastToLaunch, opStep, receiveAuraNow, launchShuttle, recoverShuttle, sendShuttle, recallShuttle, fetchRemora, dockList, shuttleRangeNm, shuttleSpeed, SHUTTLE_NAME, BAY_SAFE_KT, DOOR_DAMAGE_KT, SHUTTLE_CHARGE_H, MIN_LAUNCH_PCT, LOW_PCT } from '../bayops.js';
 
 const toFull = (bat, hours) => ((100 - bat) / 100) * hours * 60;
 const TERN_STATE = { fetch: 'FETCHING REMORA', goto: 'UNDER WAY', station: 'HOLDING', steer: 'ON A HEADING', relay: 'RELAY', follow: 'ALONGSIDE', going: 'TO DOCK', exchange: 'AIRLOCK', returning: 'RETURNING', moored: 'MOORED', search: 'SEARCHING' };
@@ -37,7 +37,7 @@ export function mount(body) {
     const doorLamp = s.docked ? lamp('ALONGSIDE', '') : open ? lamp(op ? 'OPEN' : 'OPEN · TETHER', vfast ? 'bad' : 'warn') : b.doorDmg >= 100 ? lamp('JAMMED', 'bad') : lamp('CLOSED', 'ok');
     const main = el('div', { class: 'card bay-main' },
       el('div', { class: 'bay-hd' }, el('b', { text: 'MAIN BAY' }), el('span', { class: 'gz-k', text: 'OUTER DOOR' }), doorLamp,
-        op ? el('span', { class: 'bay-op', text: `${op.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING'} ${CRAFT[op.craft]}${op.air && op.t > op.dur ? ' · AIRLOCK' : ''}` }) : null),
+        op ? el('span', { class: 'bay-op', text: opStep(op) ? `${CRAFT[op.craft]}: ${opStep(op).toUpperCase()}` : `${op.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING'} ${CRAFT[op.craft]}${op.air && op.t > op.dur ? ' · AIRLOCK' : ''}` }) : null),   // Remora's steps (owner, 2026-12-02)
       airlock(op),
       el('div', { class: 'bay-hd' }, el('span', { class: 'gz-k', text: 'SHIP SPEED' }), fast ? lamp('TOO FAST', 'bad') : lamp('OK', 'ok')),   // over bay speed: red
       // stores (owner, 2026-11-30: the launch bay computer handles the supplies): what is left, what a top-up costs, and a Tern supply run

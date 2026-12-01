@@ -557,7 +557,8 @@ A small unmanned sample collector on a **tether**.
 - **Tools:** sample collector (water anywhere; biological and sediment within 6 m of the floor; 5 min), core drill (rock cores near the floor; 15 min), magnetometer (readings at wrecks; 3 min, sent up the tether at once).
 - **Storage:** 3 samples.
 - **Driving:** set speed, heading and depth with taps, or **Go to** a site; she does 2 kt and dives at 2 m/s. **Auto return** brings her alongside.
-- **Recover** (within 0.2 nm, the ship at 8 kt or less). The team unload her **one sample per 2 minutes** (each reaches the lab when unloaded), then re-equip her in 5 minutes.
+- **Launch and recovery show each step** on the Remora page and the Launch Bay page: attaching the tether, hoisting into position, booting up, calibrating, closing the inner doors, flooding the airlock, opening the outer doors (and back again on recovery, when her screens go blank).
+- **Recover** only **close alongside** (within about 50 m and level with the ship; **Auto return** brings her there), the ship at 8 kt or less. The team unload her **one sample per 2 minutes** (each reaches the lab when unloaded), then re-equip her in 5 minutes.
 - While she is out her tether **holds the bay doors open**, so no other craft can use the bay.
 
 ### The Tern (Lt. Washington, then Nicole by radio)
