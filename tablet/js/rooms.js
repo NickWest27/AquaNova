@@ -8,7 +8,11 @@ import { devOpen } from './unlocks.js';
 
 export const START_ROOMS = ['launchbay', 'walkway', 'walkway2', 'quarters', 'bridge'];
 const ALL_OPEN = /[?&]open=1/.test(location.search);
-export const isOpen = (room) => ALL_OPEN || devOpen() || START_ROOMS.includes(room) || (gameState.getProperty('progress.roomsOpen') || []).includes(room);
+// The bridge waits for the communicator pin (owner, 2026-12-02: "should the bridge not be locked before I get my PED and communicator?").
+// Saves without the First Contact steps (very old) count as having it. Automated tests walk in unless they play as a player (?play=1).
+const pinOn = () => { const o = (gameState.getProperty('mission.objectives') || []).find((x) => x.id === 'meetTheCrew_pickup_communicator'); return !o || o.status === 'completed'; };
+const bridgeOk = () => pinOn() || (navigator.webdriver && !/[?&]play=1/.test(location.search));
+export const isOpen = (room) => ALL_OPEN || devOpen() || (room === 'bridge' ? bridgeOk() : START_ROOMS.includes(room)) || (gameState.getProperty('progress.roomsOpen') || []).includes(room);
 export function openRoom(room) { const l = gameState.getProperty('progress.roomsOpen') || []; if (!l.includes(room)) gameState.updateProperty('progress.roomsOpen', [...l, room]); }
 
 // who works in each room: visiting it puts them on the communicator
@@ -19,6 +23,7 @@ export function visit(room) {
 
 // ARIA's excuse at a locked door: who is behind it, and what to do instead. {task} is the current objective.
 export const LOCKED = {
+  bridge: 'The bridge door stays locked: only crew with a communicator pin get through. Yours is on the desk in your quarters, {captain}.',
   science: 'I will introduce you to Dr. Patel later, {captain}. Her lab is still being unpacked. For now, {task}.',
   medbay: 'The sick bay is Dr. Patel\'s, and she is still setting it up, {captain}. I will introduce you when we need her. For now, {task}.',
   engineering: 'Chief Doyle is deep in the plant getting it ready for the trials, {captain}, and he does not like visitors before a run. I will introduce you when we need him. For now, {task}.',

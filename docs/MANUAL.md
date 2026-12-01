@@ -97,7 +97,7 @@ The ship is new, and her systems are signed off one at a time. A station that is
 *Developer switch:* **PED → Settings → Developer → Developer: open everything** opens every station and room for testing. It does not change your save: turn it off and the story locks are back.
 
 ### Rooms open with the story
-At first you can walk to the launch bay, the two walkways, your quarters and the bridge. Other rooms open when a mission needs them: **engineering** when you reach the trials area, the **science lab and sick bay** when Dr. Patel shows you Remora at Vineyard Ledge. A locked door gets an excuse from ARIA and a reminder of your current task.
+At first you can walk to the launch bay, the hub, the main corridor and your quarters. The **bridge** opens once you have your communicator pin: only crew with a pin get through its door. Other rooms open when a mission needs them: **engineering** when you reach the trials area, the **science lab and sick bay** when Dr. Patel shows you Remora at Vineyard Ledge. A locked door gets an excuse from ARIA and a reminder of your current task.
 
 ### Tasks
 Your current task is always in **PED → Tasks**. One step shows at a time, with how many are still to come.

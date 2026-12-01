@@ -300,9 +300,10 @@ function roomSound(name) {
   else if (name !== 'engineering' && engineLoop) { engineLoop.stop(); engineLoop = null; }
 }
 function openScene(name) {
+  if (name === 'bridge' && !isOpen('bridge')) name = 'enter-bridge';   // the bridge's doors open it directly: before the pin they are locked (rooms.js)
   if (name.startsWith('enter-')) {   // a door into a room the story may not have opened yet
     const room = name.slice(6);
-    if (!isOpen(room)) { const o = ctx.objectives().find((x) => !x.done), t = o ? o.text.charAt(0).toLowerCase() + o.text.slice(1).replace(/\.?$/, '') : 'carry on with what we are doing'; say('aria', (LOCKED[room] || 'That door stays shut for now, {captain}. For now, {task}.').replace('{task}', t)); return; }
+    if (!isOpen(room)) { const o = ctx.objectives().find((x) => !x.done), t = o ? o.text.charAt(0).toLowerCase() + o.text.slice(1).replace(/\.?$/, '') : 'carry on with what we are doing'; const line = (LOCKED[room] || 'That door stays shut for now, {captain}. For now, {task}.').replace('{task}', t); if (hush.fn()) toast(fill(line)); else say('aria', line); return; }   // before the pin ARIA cannot speak: a note instead
     name = room;
   }
   visit(name);   // the people who work here are now on the communicator
