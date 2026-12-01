@@ -21,9 +21,10 @@ with sync_playwright() as p:
     r = js("Object.assign(s,{docked:false,at:null}); const a=Sc.startTopic('aura-drive'); return {a, f:E.funds(), has:Sc.research.has('aura-drive'), res:E.researching().map(j=>j.id)}")
     check("funding AURA drive tuning pays $120,000 and puts it on the lab's research list", r["a"]["ok"] and r["f"] == 80000 and not r["has"] and r["res"] == ["aura-drive"], r)
     r = js("const g=(await import('./js/persist.js')).gameState; const sc=g.getProperty('mission.science'); g.updateProperty('mission.science',{...sc, jobs:[{sample:999,lab:'material',start:s.clock,end:s.clock+99999}]}); run(9); const waiting=E.researching().length===1; g.updateProperty('mission.science',{...g.getProperty('mission.science'), jobs:[]}); return {waiting, left:E.researching()[0]&&E.researching()[0].left}")
-    check("research waits while the lab is analysing (analysis first)", r["waiting"] and r["left"] == 8 * 3600, r)
-    r = js("run(8.2); return {res:E.researching().length, ins:E.installs().map(j=>j.id), has:Sc.research.has('aura-drive')}")
-    check("8 hours of research unlock it; it goes on Engineering's list (not working yet)", r["res"] == 0 and r["ins"] == ["aura-drive"] and not r["has"], r)
+    # owner, 2026-12-02: the research team works while Dr. Patel analyses: 9 hours with an analysis running finish the 8 hours of research
+    check("research runs alongside an analysis (two people in the lab)", not r["waiting"], r)
+    r = js("return {res:E.researching().length, ins:E.installs().map(j=>j.id), has:Sc.research.has('aura-drive')}")
+    check("8 hours of research unlock it; it goes on Engineering's list", r["res"] == 0 and (r["ins"] == ["aura-drive"] or r["has"]), r)
     r = js("const En=await import('./js/engineering.js'); s.eng.health.water=10; s.eng.health.o2=10; s.eng.repairs=[{id:'water'},{id:'o2'}]; const l0=E.installs()[0].left; run(0.5); const both={paused:E.installs()[0].paused, moved:l0-E.installs()[0].left}; s.eng.repairs=[{id:'water'}]; const l1=E.installs()[0].left; run(1); const one={fit:En.teamPlan().fit, moved:l1-E.installs()[0].left}; s.eng.repairs=[]; s.eng.health.water=100; s.eng.health.o2=100; const l2=E.installs()[0].left; run(1); const none={fit:En.teamPlan().fit, moved:l2-E.installs()[0].left}; return {both, one, none}")
     check("two repairs take both teams: fitting waits", r["both"]["paused"] and r["both"]["moved"] == 0, r)
     check("one repair: the other team fits (1 hour of work an hour)", r["one"]["fit"] == 1 and abs(r["one"]["moved"] - 3600) < 61, r)

@@ -48,7 +48,7 @@ def main():
         check("nobody else to call before the pin", page.locator("#comm-pop .comm-line", has_text="Call another station").count() == 0)
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
         check("talking face to face does not count as using the communicator", not js("return g.getProperty('tutorial.communicator_opened')"))
-        check("the way to quarters glows", page.locator('.hs[aria-label="A1 DECK ▼"].glow').count() == 1)
+        check("the way to quarters glows", page.locator('.hs[aria-label="TO THE MAIN CORRIDOR ▼"].glow').count() == 1)
         page.evaluate("window.__aq.scene('walkway')"); page.wait_for_timeout(400)
         check("quarters door glows on the walkway", page.locator('.door[aria-label="QUARTERS"].glow').count() == 1)
         page.screenshot(path=f"{SHOTS}/i-4walkway.png")

@@ -82,7 +82,7 @@ def main():
             page.screenshot(path=os.path.join(ROOT, "tools", "shots", "science_" + label.lower().replace(" ", "_") + ".png"))
             page.evaluate("document.querySelector('#station .st-head .btn').click()"); page.wait_for_timeout(300)
         check("science to walkway", tap("WALKWAY ▸")); page.wait_for_timeout(300)
-        check("walkway to AN-1", tap("AN-1 DECK ▼")); page.wait_for_timeout(300)
+        check("walkway to AN-1", tap("TO THE HUB ▼")); page.wait_for_timeout(300)
         check("AN-1 to launch bay", tap("LAUNCH BAY")); page.wait_for_timeout(500)
         check("open BAY CONTROL", tap("BAY CONTROL")); page.wait_for_timeout(600)
         txt = page.inner_text("#station").lower()

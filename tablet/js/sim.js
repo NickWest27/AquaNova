@@ -542,7 +542,10 @@ function stepAuras(dt) {
     if (w.super && !auraQuietCruise() && s.clock - (w.noiseAt || 0) >= 60) { w.noiseAt = s.clock; sim.emit('cruise-noise', { lat: w.lat, lon: w.lon, far: 0.25, aura: w.n }); }   // an AURA in super cruise is heard too
     // Route round land. Replanned when the goal has moved on (escorts and recalls follow the ship) or after a failed attempt.
     if (!w.route || (w.routeGoal && toward(w.routeGoal, goal).nm > 0.6) || (w.routeRetry != null && s.clock >= w.routeRetry)) {
-      const r = seafloor.ready ? planRoute(w, goal, auraPassable) : [];
+      // owner, 2026-12-02 ("AURAs keep getting stuck on land"): a goal on land goes to the nearest water; no route with the safety margin
+      // (narrow channels, the harbour) tries again without it
+      const g2 = seafloor.ready && !auraPassable(goal.lat, goal.lon) ? (nearestWater(goal.lat, goal.lon) || goal) : goal;
+      const r = seafloor.ready ? (planRoute(w, g2, auraPassable) || planRoute(w, g2, auraPassable, { inflate: false })) : [];
       w.route = r ? [...r] : []; w.routeSnapped = !!(r && r.snapped); w.routeGoal = { lat: goal.lat, lon: goal.lon }; w.routeRetry = r ? null : s.clock + 300;
     }
     while (w.route.length > 1 && toward(w, w.route[0]).nm < 0.12) w.route.shift();
@@ -566,7 +569,16 @@ function stepAuras(dt) {
       let clear = seafloor.ready; const pieces = Math.max(1, Math.ceil(Math.min(step, ta.nm) / 0.02));
       for (let k = 1; clear && k <= pieces; k++) clear = auraPassable(w.lat + ((lat - w.lat) * k) / pieces, w.lon + ((lon - w.lon) * k) / pieces);
       if (clear) { w.heading = toward(w, { lat, lon }).brg; w.moving = true; w.lat = lat; w.lon = lon; w.blocked = 0; }
-      else if ((w.blocked = (w.blocked || 0) + 1) > 8) { w.route = null; w.blocked = 0; }   // boxed in: plan again   // small probes stay out of the very shallows
+      else {
+        // blocked by the coast: slide along it (the nearest clear direction either side of the way it wants to go), and plan again now and then
+        const len = Math.min(step, ta.nm), brg = ta.brg, kx = Math.cos((w.lat * Math.PI) / 180);
+        for (const off of [30, -30, 60, -60, 90, -90, 120, -120]) {
+          const rr = ((brg + off) * Math.PI) / 180, la = w.lat + (len * Math.cos(rr)) / 60, lo = w.lon + (len * Math.sin(rr)) / (60 * kx);
+          let ok = true; for (let k = 1; ok && k <= pieces; k++) ok = auraPassable(w.lat + ((la - w.lat) * k) / pieces, w.lon + ((lo - w.lon) * k) / pieces);
+          if (ok) { w.heading = (brg + off + 360) % 360; w.moving = true; w.lat = la; w.lon = lo; break; }
+        }
+        if ((w.blocked = (w.blocked || 0) + 1) > 8) { w.route = null; w.routeRetry = null; w.blocked = 0; }   // boxed in: plan again
+      }
     }
     return true;
   });

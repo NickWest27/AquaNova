@@ -57,7 +57,7 @@ export function mount(body, ctx) {
   body.classList.add('more-st');
   const tabs = el('div', { class: 'tabs' }), tb = el('div', { class: 'tab-body' });
   body.append(tabs, tb);
-  let cur = 'status', refs = {}, syncLine = null;
+  let cur = 'status', refs = {}, syncLine = null, setTab = 'general';   // setTab: the Settings section open
   const stat = (label, key) => { const n = el('div', { class: 'num' }); refs[key] = n; return el('div', { class: 'card' }, el('div', { class: 'lbl', text: label }), n); };
 
   const syncText = () => {
@@ -240,7 +240,12 @@ export function mount(body, ctx) {
         el('div', { class: 'row' }, ...[[false, 'Off (play)'], [true, 'On (testing)']].map(([k, t]) => el('button', { class: 'btn' + (k === dev ? ' primary' : ''), text: t, onclick: () => { setDevOpen(k); render(); toast(k ? 'Everything open' : 'Story locks back on'); } }))),
         el('p', { text: 'For testing only. It changes nothing in the save: turn it off and the story locks are as they were.' }));
 
-      return [sync, time, pics, screenFit, sound, version, devCard, el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Text size' }), el('div', { class: 'row' }, zoomBtn('Smaller', -0.1), zoomBtn('Reset', 0), zoomBtn('Larger', 0.1))), bugs];
+      // sections (owner, 2026-12-02: "settings need child pages: a developer section, one for audio")
+      const textSize = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Text size' }), el('div', { class: 'row' }, zoomBtn('Smaller', -0.1), zoomBtn('Reset', 0), zoomBtn('Larger', 0.1)));
+      const SECTIONS = [['general', 'General', [time, textSize, sync, version]], ['display', 'Display', [pics, screenFit]], ['sound', 'Sound', [sound]], ['bugs', 'Bug notes', [bugs]], ['dev', 'Developer', [devCard]]];
+      if (!SECTIONS.some(([k]) => k === setTab)) setTab = 'general';
+      const nav = el('div', { class: 'row set-tabs' }, ...SECTIONS.map(([k, t]) => el('button', { class: `btn chip ${k === setTab ? 'on' : ''}`, text: t, onclick: () => { setTab = k; render(); } })));
+      return [nav, ...SECTIONS.find(([k]) => k === setTab)[2]];
     },
   };
   const TITLES = { status: 'Status', missions: 'Missions', tasks: 'Tasks', contacts: 'Contacts', findings: 'Findings', journal: 'Journal', settings: 'Settings' };

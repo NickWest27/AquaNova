@@ -19,6 +19,7 @@ import { retire } from './notify.js';
 
 export { SHUTTLE_NAME };
 export const BAY_SAFE_KT = 8, DOOR_DAMAGE_KT = 10, LAUNCH_S = 60, AIRLOCK_S = 10;
+export const FETCH_RECOVER_S = 300;   // minutes on scene bringing a craft aboard the Tern
 export const SHUTTLE_SEATS = 6, SHUTTLE_COCKPIT = 2, SHUTTLE_LINK_NM = 20, SHUTTLE_KT = 20, SHUTTLE_CHARGE_H = 2, MIN_LAUNCH_PCT = 20, LOW_PCT = 15;
 export const TERN_SAFE_M = 800, TERN_CRUSH_M = 1000, TERN_HOLD_M = 600, TERN_STANDOFF_NM = 0.25, TERN_CRUISE_M = 20;   // the Tern is a shuttle, not a deep sea vehicle
 export const O2_CREW = 8, O2_CHARGE_H = 1, REMORA_REARM_S = 300, REMORA_UNLOAD_S = 120;   // air lasts O2 hours with 8 aboard; Remora: 5 min to re-equip plus 2 min per sample unloaded
@@ -254,7 +255,7 @@ function aim(sh, goal) {
 /** Her speed: what the Captain ordered, never more than 7 knots while she is on the surface. */
 const spd = (sh) => Math.min(sh.ordKt == null ? (sh.mode === 'search' ? TERN_SEARCH_KT : SHUTTLE_KT) : sh.ordKt, (sh.depth || 0) < SURFACE_M ? SURFACE_KT : SHUTTLE_KT);
 /** The Tern's speed now, for readouts: alongside she keeps the ship's speed; holding, moored or in the airlock she is stopped. */
-export const shuttleSpeed = (sh) => (sh.state !== 'out' || sh.dead ? 0 : sh.mode === 'follow' ? sim.s.speed : ['station', 'moored', 'exchange', 'relay'].includes(sh.mode) ? 0 : spd(sh));
+export const shuttleSpeed = (sh) => (sh.state !== 'out' || sh.dead ? 0 : sh.mode === 'follow' ? sim.s.speed : ['station', 'moored', 'exchange', 'relay', 'recovering'].includes(sh.mode) ? 0 : spd(sh));
 /** Where she wants to be: ordered depth, the surface for a relay, the dock, or a check-in. 3 m a second. */
 function tickDepth(sh, g) {
   if (sh.mode === 'follow' && !sh.standoff) { sh.depth = sim.s.depth; return; }
@@ -284,7 +285,7 @@ function stepShuttle(g) {
   const s = sim.s, sh = shuttle();
   if (sh.state === 'bay') { mannedDefaults(sh); if (sh.bat < 100) sh.bat = Math.min(100, sh.bat + fromBattery((100 / (SHUTTLE_CHARGE_H * 3600)) * g, 'tern')); if (sh.o2 < 100) sh.o2 = Math.min(100, sh.o2 + (100 / (O2_CHARGE_H * 3600)) * g); return; }
   sh.moving = false;
-  for (const w of s.auras) if (w.fetch && (sh.dead || !(sh.mode === 'fetch' && sh.dest && sh.dest.aura === w.n))) { delete w.fetch; w.route = null; }   // the Tern was sent elsewhere: the AURA carries on coming home
+  for (const w of s.auras) if (w.fetch && (sh.dead || !((sh.mode === 'fetch' || sh.mode === 'recovering') && sh.dest && sh.dest.aura === w.n))) { delete w.fetch; w.route = null; }   // the Tern was sent elsewhere: the AURA carries on coming home
   if (sh.dead) { if (toward(s, sh).nm < 0.15) { sh.lat = s.lat; sh.lon = s.lon; sh.mode = 'follow'; } return; }   // adrift: the ship must come to it
   mannedDefaults(sh);
   if (sh.pilots < 2 && sh.mode === 'going' && !shuttleLink(sh)) { sh.mode = 'returning'; sh.route = null; sim.emit('shuttle-nolink', sh); }   // one pilot needs a radio link
@@ -301,7 +302,13 @@ function stepShuttle(g) {
   else if (sh.mode === 'follow' && toward(sh, s).nm < 0.3) { sh.lat = s.lat; sh.lon = s.lon; goal = null; sh.depth = s.depth; }   // alongside: rides with the ship
   else if (sh.mode === 'relay' && toward(sh, s).nm < 0.3) { sh.lat = s.lat; sh.lon = s.lon; goal = null; }   // a relay rides at the surface with the ship
   else if (sh.mode === 'follow') sh.mode = 'returning';
-  if (sh.mode === 'station') goal = null;
+  if (sh.mode === 'station' || sh.mode === 'recovering') goal = null;
+  if (sh.mode === 'recovering' && (sh.recT = (sh.recT || 0) + g) >= FETCH_RECOVER_S) {
+    const eta = toward(sh, s).nm / SHUTTLE_KT;
+    if (sh.dest && sh.dest.aura) { const i = s.auras.findIndex((w) => w.n === sh.dest.aura); if (i >= 0) { const w = s.auras[i]; s.auras.splice(i, 1); sh.carry = { aura: w.n, bat: Math.max(0, w.bat == null ? 100 : w.bat) }; sim.emit('shuttle-fetched-aura', { n: w.n, bat: sh.carry.bat, eta }); } }
+    else { const r = s.rov; if (r && r.lost) { sh.carry = { cargo: r.cargo || [] }; s.rov = null; sim.emit('shuttle-fetched', { eta }); } }
+    sh.mode = 'returning'; sh.route = null; sh.dest = null; sh.recT = 0;
+  }
   if (sh.mode === 'steer') { goal = null; steer(sh, g); }
   if (sh.mode === 'exchange') {
     sh.air = (sh.air || 0) + g;
@@ -314,8 +321,8 @@ function stepShuttle(g) {
     const arrived = t.nm < (sh.mode === 'going' || sh.mode === 'fetch' ? 0.1 : sh.mode === 'search' ? 0.05 : 0.15) || (sh.routeSnapped && toward(sh, end).nm < 0.12);
     if (arrived) {
       if (sh.mode === 'going') { sh.mode = 'exchange'; sh.air = 0; sim.emit('shuttle-arrived', sh); }
-      else if (sh.mode === 'fetch' && sh.dest && sh.dest.aura) { const i = s.auras.findIndex((w) => w.n === sh.dest.aura); if (i >= 0) { const w = s.auras[i]; s.auras.splice(i, 1); sh.carry = { aura: w.n, bat: Math.max(0, w.bat == null ? 100 : w.bat) }; sim.emit('shuttle-fetched-aura', w); } sh.mode = 'returning'; sh.route = null; sh.dest = null; }
-      else if (sh.mode === 'fetch') { const r = s.rov; if (r && r.lost) { sh.carry = { cargo: r.cargo || [] }; s.rov = null; sim.emit('shuttle-fetched', sh); } sh.mode = 'returning'; sh.route = null; sh.dest = null; }
+      // on scene (owner, 2026-12-02): she reports in, works for a few minutes to bring the craft aboard, then reports it and her ETA (Nicole, by radio)
+      else if (sh.mode === 'fetch') { sh.mode = 'recovering'; sh.recT = 0; sim.emit('shuttle-onscene', { what: sh.dest && sh.dest.aura ? `AURA ${sh.dest.aura}` : 'Remora', aura: sh.dest && sh.dest.aura }); }
       else if (sh.mode === 'goto') { sh.mode = 'station'; sh.route = null; sim.emit('shuttle-onstation', sh); }
       else if (sh.mode === 'search') { sh.pat.k++; sh.route = null; if (sh.pat.k >= sh.pat.wps.length) { sh.mode = 'station'; sh.holdDepth = Math.round(sh.depth || 0); sim.emit('shuttle-search-done', sh); sh.pat = null; } }
       else if (sh.mode === 'relay') { /* stays up with the ship */ }

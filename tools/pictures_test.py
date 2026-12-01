@@ -33,6 +33,7 @@ def main():
         page.tap("#ped-btn") if page.query_selector("#ped-btn") else page.evaluate("window.__aq.open('ped')")
         page.wait_for_timeout(500)
         page.get_by_text("Settings", exact=True).first.tap(); page.wait_for_timeout(300)
+        page.locator("#ped-pop .set-tabs .btn", has_text="Display").tap(); page.wait_for_timeout(300)   # the Display section (owner, 2026-12-02)
         check("settings show the Pictures card", page.get_by_text("Display: pictures").count() == 1)
         page.get_by_role("button", name="Retro pixels").tap(); page.wait_for_timeout(300)
         check("retro picture chosen", "walkway.png" in src() and not hires(), src())

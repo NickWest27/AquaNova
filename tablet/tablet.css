@@ -1227,3 +1227,10 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .st-brief .brief-face { width: 3.6rem; height: 3.6rem; object-fit: cover; border-radius: 4px; border: 2px solid var(--line-soft); image-rendering: pixelated; }
 .st-brief .brief-list { margin: 0 0 1rem 1.2rem; padding: 0; line-height: 1.45; }
 .st-brief .brief-list li { margin: 0.35rem 0; }
+/* the research team's current job on the lab's Upgrades tab (owner, 2026-12-02) */
+.lab-now .row { justify-content: space-between; gap: 1rem; margin: 0.2rem 0 0.4rem; }
+.lab-bar { height: 0.7rem; border: 2px solid var(--line-soft); border-radius: 3px; overflow: hidden; }
+.lab-bar i { display: block; height: 100%; background: var(--cyan); }
+/* dialogue readability (owner, 2026-12-02: "difficult to read with the background"): a near-solid box with the picture blurred behind it */
+#comm-pop .rd .rd-box, #comm-pop .rd .rd-box.comm-page { background: rgba(3, 10, 22, 0.97); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.rd-box .comm-reply p { text-shadow: 0 1px 0 #000; }

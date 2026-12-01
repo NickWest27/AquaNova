@@ -69,7 +69,7 @@ function idRecord(f, l, onDone) {
     el('div', { class: 'sg-head' }, el('b', { text: 'U.O.A.' }), el('span', { text: 'Secure access · Identification record' })),
     el('div', { class: 'f-ok', text: '✔ Biometric identification confirmed' }),
     el('div', { class: 'sg-cols' },
-      el('div', { class: 'sg-left f-id' }, row('Name', `${f} ${l}`), row('Rank', 'Captain'), row('Security clearance', 'Level 5 · Omega (highest)'), row('Quarters', "Captain's Quarters, Deck A1"), row('Vessel', 'Aqua Nova')),
+      el('div', { class: 'sg-left f-id' }, row('Name', `${f} ${l}`), row('Rank', 'Captain'), row('Security clearance', 'Level 5 · Omega (highest)'), row('Quarters', "Captain's Quarters, main corridor"), row('Vessel', 'Aqua Nova')),
       el('div', { class: 'sg-right sg-note' },
         el('p', { class: 'f-notes' }, el('b', { text: 'Notes: ' }), 'Transferred from retirement at the request of U.O.A. Admiral Catherine Okafor, to assist with the commissioning of the Aqua Nova after the last-minute relief of Captain Elena Voss.'),
         el('p', { class: 'f-order', text: 'Please report to your Quarters immediately. You have a message from U.O.A. Operations.' }),

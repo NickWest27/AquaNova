@@ -13,7 +13,7 @@ import { gauge, field, lamp, airlock, pctLvl, sampleSlots, mins, linkLamp } from
 import { TERN_SAFE_M, launchRemora, recoverRemora, remoraRearm, o2HoursLeft, O2_CHARGE_H, setManning, SHUTTLE_SEATS, SHUTTLE_COCKPIT, bay, busy, tubeBusy, rackBat, shuttle, launchAura, launchText, tooFastToLaunch, opStep, receiveAuraNow, fetchAura, launchShuttle, recoverShuttle, sendShuttle, recallShuttle, fetchRemora, dockList, shuttleRangeNm, shuttleSpeed, SHUTTLE_NAME, BAY_SAFE_KT, DOOR_DAMAGE_KT, SHUTTLE_CHARGE_H, MIN_LAUNCH_PCT, LOW_PCT } from '../bayops.js';
 
 const toFull = (bat, hours) => ((100 - bat) / 100) * hours * 60;
-const TERN_STATE = { fetch: 'FETCHING REMORA', goto: 'UNDER WAY', station: 'HOLDING', steer: 'ON A HEADING', relay: 'RELAY', follow: 'ALONGSIDE', going: 'TO DOCK', exchange: 'AIRLOCK', returning: 'RETURNING', moored: 'MOORED', search: 'SEARCHING' };
+const TERN_STATE = { fetch: 'FETCHING', recovering: 'RECOVERING A CRAFT', goto: 'UNDER WAY', station: 'HOLDING', steer: 'ON A HEADING', relay: 'RELAY', follow: 'ALONGSIDE', going: 'TO DOCK', exchange: 'AIRLOCK', returning: 'RETURNING', moored: 'MOORED', search: 'SEARCHING' };
 const CRAFT = { rov: ROV_NAME.toUpperCase(), shuttle: SHUTTLE_NAME.toUpperCase(), aura: 'AURA' };
 
 export function mount(body) {
@@ -78,8 +78,8 @@ export function mount(body) {
     const ternBtns = inBay
       ? [act(`PILOTS ${pilots}/${SHUTTLE_COCKPIT}`, () => setManning((pilots + 1) % (SHUTTLE_COCKPIT + 1), pax)), act(`PAX ${pax}/${SHUTTLE_SEATS}`, () => setManning(pilots, (pax + 1) % (SHUTTLE_SEATS + 1))),
          act('Launch', ternLaunch, s.docked || busy() || sh.bat < MIN_LAUNCH_PCT || o2 < MIN_LAUNCH_PCT || pilots === 0)]
-      : [...(lost && !sh.dead && sh.mode !== 'fetch' && !sh.carry ? [act('Fetch Remora', () => { const x = fetchRemora(); tell('security', x.ok ? `${SHUTTLE_NAME} is going for Remora, ${x.nm.toFixed(1)} nm, about ${mins(x.hours * 60)}.` : x.why === 'range' ? `Remora is ${x.trip.toFixed(0)} nm there and back, more than ${SHUTTLE_NAME}'s ${x.range.toFixed(0)} nm range` : 'Not available', x.ok ? 'mission' : 'error', { key: 'bay' }); }, false, 'warn')] : []),
-         ...(s.auras.length && !sh.dead && sh.mode !== 'fetch' && !sh.carry ? [act('Fetch AURA…', fetchAuraPick)] : []),
+      : [...(lost && !sh.dead && sh.mode !== 'fetch' && sh.mode !== 'recovering' && !sh.carry ? [act('Fetch Remora', () => { const x = fetchRemora(); tell('security', x.ok ? `${SHUTTLE_NAME} is going for Remora, ${x.nm.toFixed(1)} nm, about ${mins(x.hours * 60)}.` : x.why === 'range' ? `Remora is ${x.trip.toFixed(0)} nm there and back, more than ${SHUTTLE_NAME}'s ${x.range.toFixed(0)} nm range` : 'Not available', x.ok ? 'mission' : 'error', { key: 'bay' }); }, false, 'warn')] : []),
+         ...(s.auras.length && !sh.dead && sh.mode !== 'fetch' && sh.mode !== 'recovering' && !sh.carry ? [act('Fetch AURA…', fetchAuraPick)] : []),
          ...(sh.mode === 'moored' ? [act('Pick up the team', () => { recallShuttle(); tell('helm', `${SHUTTLE_NAME} is boarding the team`); })] : []),
          ...(sh.mode === 'follow' && !sh.dead ? [act('Send to…', sendTo), act('Take aboard', () => { const x = recoverShuttle(); tell('security', x.ok ? `Bringing ${SHUTTLE_NAME} aboard.` : x.why === 'far' ? `${SHUTTLE_NAME} is too far from the ship` : 'Not available', x.ok ? '' : 'error'); }, busy())]
            : sh.mode === 'moored' ? [] : [act('Recall', () => { recallShuttle(); tell('helm', `${SHUTTLE_NAME} recalled`); }, sh.dead)])];

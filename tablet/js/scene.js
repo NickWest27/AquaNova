@@ -163,7 +163,7 @@ export function createScene(stage, { onOpen }) {
     door('MEDICAL', 455, 370, 115, 690, 'enter-medbay'),
     door('QUARTERS', 1520, 270, 210, 950, 'quarters'),
     door('BRIDGE', 820, 495, 320, 390, 'bridge'),
-    hs('AN-1 DECK ▼', 500, 1230, 920, 210, () => onOpen('walkway2'), 'mid'));      // walk on to the next section
+    hs('TO THE HUB ▼', 500, 1230, 920, 210, () => onOpen('walkway2'), 'mid'));      // walk on to the next section
   // Walkway AN-1 (the owner's picture of 2026-11-27): the left end door is the Launch Bay, the near right door Engineering
   // (the right end door, the near left door and the ladder are not used yet). The floor at the bottom goes back to A1.
   const walkway2 = el('div', { class: 'scene walkway2', hidden: true });
@@ -173,7 +173,7 @@ export function createScene(stage, { onOpen }) {
     door('LAUNCH BAY', 562, 479, 244, 320, 'launchbay'),
     sign('ENGINEERING', [[1721, 329], [1866, 267], [1869, 344], [1723, 385]], 150, 40),   // the black panel above the near right door
     door('ENGINEERING', 1697, 376, 206, 620, 'enter-engineering'),
-    hs('A1 DECK ▼', 500, 1230, 920, 210, () => onOpen('walkway'), 'mid'));
+    hs('TO THE MAIN CORRIDOR ▼', 500, 1230, 920, 210, () => onOpen('walkway'), 'mid'));
   // science lab (science.png, 1920x1080): five cut-outs hold live screens that open the stations they show. The door leads out to the walkway.
   const sci = { banner: el('div', { class: 'sciscr' }), samples: el('div', { class: 'sciscr' }), analysis: el('div', { class: 'sciscr' }), research: el('div', { class: 'sciscr' }), remora: el('div', { class: 'sciscr' }) };
   const sciFrame = artImg('science');
@@ -319,7 +319,7 @@ export function createScene(stage, { onOpen }) {
         // height, so a planted boot stays put. The sheet's steps are 3 frames and 4 frames long; each step gets half the stride.
         if (px0) phase = (phase + Math.hypot(x - px0[0], y - px0[1]) / (WALK_STRIDE * frames[0][1] * kAt(y))) % 1; px0 = [x, y];
         const n = phase < 0.5 ? Math.min(2, Math.floor(phase * 6)) : 3 + Math.min(3, Math.floor((phase - 0.5) * 8));
-        const [w, h, ax] = walkF[n], kk = kAt(y); drawnFlip = fl;
+        const [w, h, ax] = walkF[n], kk = Math.round(kAt(y) * 40) / 40; drawnFlip = fl;   // her size changes in small steps, not every frame: walking toward us the pixels shimmered (owner, 2026-12-02: "flutters")
         // the picture changes only when the frame does (owner, 2026-12-01, iPad: setting src every screen refresh restarted the load in
         // Safari, so the old standing picture stayed up and she slid along with no steps)
         const src = walkSrc(n); if (img.getAttribute('src') !== src) { img.src = src; alphaFor = ''; }
@@ -357,8 +357,13 @@ export function createScene(stage, { onOpen }) {
     const labBusy = () => { if (jobs().length) return true; const r = researching(); return Array.isArray(r) ? r.length > 0 : !!r; };
     const hits = (a, b) => { for (let t = 0; t <= 1; t += 0.05) { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; if (x > TABLE[0] && x < TABLE[2] && y > TABLE[1] && y < TABLE[3]) return true; } return false; };
     /** The way from a to b without walking away from us: [] (straight), [a point on the aisle] (round the table), or null (she cannot walk it). */
+    // forward always on a slant (owner, 2026-12-02: her walk faces front-left or front-right; straight toward us it looked wrong)
+    const slant = (a, toward, y) => { const dy = y - a[1], dir = toward >= a[0] ? 1 : -1; return [Math.max(AISLE[0], Math.min(AISLE[1], a[0] + dir * Math.max(60, dy))), y]; };
     const route = (a, b) => { if (b[1] < a[1] - 40) return null;   // a little back is still sideways
-    if (!hits(a, b)) return []; if (b[1] < AISLE_Y - 40) return null; const v = [a[0], AISLE_Y]; return hits(a, v) || hits(v, b) ? null : [v]; };
+      const steep = Math.abs(b[0] - a[0]) < 0.6 * (b[1] - a[1]);   // more toward us than across: put a slanted leg in first
+      if (!hits(a, b) && !steep) return [];
+      if (!hits(a, b) && steep) { const v = slant(a, b[0] + (b[0] >= a[0] ? 1 : -1) * 200, a[1] + (b[1] - a[1]) * 0.6); return hits(a, v) || hits(v, b) ? [] : [v]; }
+      if (b[1] < AISLE_Y - 40) return null; const v = slant(a, b[0], AISLE_Y); return hits(a, v) || hits(v, b) ? null : [v]; };
     const one = (a) => a[Math.floor(Math.random() * a.length)];
     patel.placeRule = (pick) => rovOut() ? { ...ROV_AT } : labBusy() ? { pose: pick(STAND), spot: [AISLE[0] + Math.random() * (AISLE[1] - AISLE[0]), AISLE_Y], flip: Math.random() < 0.5 } : null;
     const covered = () => !!document.querySelector('#comm-pop:not([hidden]), #station:not([hidden]), #ped-pop:not([hidden])');
@@ -373,9 +378,10 @@ export function createScene(stage, { onOpen }) {
       if (now < due || rovOut()) return;
       const [x, y] = c.spot;
       if (labBusy()) {   // waiting on the lab: pace the front aisle
-        if (y < AISLE_Y - 25) { const to = [Math.max(AISLE[0], Math.min(AISLE[1], x + 60)), AISLE_Y], via = route(c.spot, to); if (via) { patel.walkTo({ pose: one(STAND), spot: to, flip: false }, via, () => rest(3000, 7000)); return; } }
-        if (x + dir * 220 > AISLE[1] || x + dir * 220 < AISLE[0]) dir = -dir;
-        const nx = Math.max(AISLE[0], Math.min(AISLE[1], x + dir * (220 + Math.random() * 260))); dir = -dir;
+        if (y < AISLE_Y - 25) { const to = slant(c.spot, x < (AISLE[0] + AISLE[1]) / 2 ? AISLE[1] : AISLE[0], AISLE_Y), via = route(c.spot, to); if (via) { patel.walkTo({ pose: one(STAND), spot: to, flip: to[0] < x }, via, () => rest(3000, 7000)); return; } }
+        // pacing (owner, 2026-12-02): each leg goes to a random point in the whole room on the far side of her, at least 150 px away
+        if ((dir > 0 && x > AISLE[1] - 150) || (dir < 0 && x < AISLE[0] + 150)) dir = -dir;
+        const lo = dir > 0 ? x + 150 : AISLE[0], hi = dir > 0 ? AISLE[1] : x - 150, nx = lo + Math.random() * Math.max(0, hi - lo); dir = -dir;
         patel.walkTo({ pose: one(STAND), spot: [nx, AISLE_Y], flip: nx < x }, [], () => rest(3000, 7000));
         return;
       }

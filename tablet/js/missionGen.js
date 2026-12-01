@@ -9,7 +9,7 @@ import { seafloor } from './seafloor.js';
 import { traffic } from './traffic.js';
 import { gameState } from './persist.js';
 import { applyOutcome, rep, enemyDock } from './reputation.js';
-import { shuttle, aboard, dockList, SHUTTLE_SEATS } from './bayops.js';
+import { shuttle, aboard, dockList, SHUTTLE_SEATS, SHUTTLE_KT } from './bayops.js';
 import { bestSource, canTransmit, LINKS, SOURCES } from './commsModel.js';
 import { say } from './notify.js';
 import { fill } from './player.js';
@@ -160,7 +160,9 @@ export function generate(seed, { type, compulsory, distress, reason: forced } = 
   const def = { id, name, description: facts, category: 'generated', priority: urgency === 'priority' ? 'high' : 'normal', autoStart: false, prerequisites: [], objectives, onComplete: [],
     gen: { pay, type, reason, urgency, compulsory: comp, requester: req, faction: req === 'fisheries' || req === 'harbour' || req === 'coastguard' ? 'civil' : 'oera', target: spot.p, place, routeH: +route.toFixed(2), seed, durH, area: type === 'patrol' ? { name: poi.name, lat: poi.lat, lon: poi.lon, radius: poi.radius || 10 } : null } };
   const offer = { id, expiresH, deadlineH, durH, routeH: route, delivered: false, offeredAt: null, expiresAt: null, deadlineAt: null };
-  const message = { id: `offer-${id}`, from: R.from, subject: distress ? name : `${comp ? 'Orders' : 'Request'}: ${name}`, text: text + '\n\n' + facts, missionId: id, offer: true, compulsory: comp };
+  // the letter is the story and what you need to decide (where, how far, the pay); how to do it is in PED > Missions and the task steps (owner, 2026-12-02)
+  const brief = `Position: ${loc.short}${type === 'survey' || type === 'patrol' || type === 'mapping' ? ' (centre of the area)' : ''}, about ${route < 1 ? Math.round(route * 60) + ' minutes' : route.toFixed(1) + ' hours'} away.\nContract: ${money(pay)} on a good result; less for a poor one.`;
+  const message = { id: `offer-${id}`, from: R.from, subject: distress ? name : `${comp ? 'Orders' : 'Request'}: ${name}`, text: text + '\n\n' + brief, missionId: id, offer: true, compulsory: comp };
   return { def, offer, message, vessel: type === 'contact' ? makeVessel(id, reason, spot.p, rng) : null };
 }
 
@@ -231,7 +233,7 @@ function deliver(g) {
   if (o.durH) { o.startAt = Math.ceil((now + (o.expiresH + o.routeH * 1.3 + 0.5) * H) / H) * H; o.endAt = o.startAt + o.durH * H; m.text += `\nOn station from ${clockText(o.startAt)} to ${clockText(o.endAt)} (${o.durH} hours) inside the marked area.`; }
   m.text += (o.deadlineAt ? `\nAnswer by ${clockText(o.expiresAt)}. Finish by ${clockText(o.deadlineAt)}.` : `\nAnswer by ${clockText(o.expiresAt)}.`);
   save(g); mail(m);
-  const def = g.defs[o.id]; sim.emit('mission-offer', { id: o.id, name: def.name, compulsory: def.gen.compulsory });
+  const def = g.defs[o.id]; sim.emit('mission-offer', { id: o.id, name: def.name, compulsory: def.gen.compulsory, distress: !!def.gen.distress });
 }
 /** Mail arrives only over a working link, and a weak signal is slow. Returns true when a link carries it. */
 function carry(g) {
@@ -288,6 +290,7 @@ function tick() {
     else if (!g.offer.told && !sim.away) { g.offer.told = true; say('comms', 'Captain, UOA has traffic waiting for us, but we have no link. Bring an antenna up and I will pull it down.', 'mission'); save(g); }
     return;
   }
+  if (g.offer && sim.away) { if (g.offer.expiresAt - now < 1800) { g.offer.expiresAt = now + 1800; save(g); } return; }   // asleep: the offer waits for the Captain (half an hour after waking at least)
   if (g.offer && now >= g.offer.expiresAt) { declineOffer(g.offer.id, 'expired'); return; }
   if (!g.offer && !g.active && g.nextAt != null && now >= g.nextAt) { makeOffer(); return; }
   const id = g.active; if (!id) return; const def = g.defs[id], v = g.vessels.find((x) => x.mission === id);
@@ -316,11 +319,14 @@ function rescueTick(g, id, v, now) {
   const sh = shuttle(), dt = Math.min(c.last == null ? 0 : now - c.last, 120); c.last = now;
   if (c.waiting > 0 && now < c.endsAt && sh.state === 'out') {
     const there = toward(sh, v.A).nm <= (c.mode === 'dock' ? 0.12 : 0.2) && !sh.moving && (c.mode === 'dock' ? Math.abs((sh.depth || 0) - c.depth) <= 15 : (sh.depth || 0) <= 3);
+    if (there && !c.onScene) { c.onScene = true; say('comms', `Captain, the Tern reports on scene with the ${v.label || 'casualty'}. ${c.mode === 'dock' ? 'They are mating to her escape hatch' : 'They are alongside'} and starting to bring survivors across.`, 'mission'); }   // the Tern's radio, through Nicole (owner, 2026-12-02)
+    if (!there) c.onScene = false;
     c.alongside = there ? c.alongside + dt : 0;
     if (c.alongside >= (c.mode === 'dock' ? 90 : 60)) {
       const free = SHUTTLE_SEATS - aboard(sh), k = Math.min(c.waiting, free); c.alongside = 0;
-      if (k > 0) { sh.pax = (sh.pax || 0) + k; c.waiting -= k; c.aboard += k; say('security', `${k} survivor${k > 1 ? 's' : ''} aboard the Tern. ${c.waiting ? c.waiting + ' still waiting. Bring them home, then come back.' : 'That is everyone. Bring them home.'}`, 'mission'); }
-      else if (!c.fullSaid) { c.fullSaid = true; say('security', 'The Tern is full. Take this load home first.', 'mission'); }
+      if (k > 0) { sh.pax = (sh.pax || 0) + k; c.waiting -= k; c.aboard += k; const m = Math.max(1, Math.round((toward(sh, sim.s).nm / SHUTTLE_KT) * 60));
+        say('comms', `Captain, the Tern reports ${k} survivor${k > 1 ? 's' : ''} aboard. ${c.waiting ? `${c.waiting} still waiting. Call her home to land them, then send her back.` : 'That is everyone.'} From here she is about ${m} minutes from us.`, 'mission'); }
+      else if (!c.fullSaid) { c.fullSaid = true; say('comms', 'Captain, the Tern reports she is full. She needs to land this load before she can take more.', 'mission'); }
     }
   }
   if (c.aboard > 0) {

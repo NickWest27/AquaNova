@@ -125,7 +125,7 @@
     },
     {
       "id": "eng",
-      "description": "Check the fusion drive: Engineering is now open (walkway AN-1, the door on the right). Tap the engineering console",
+      "description": "Check the fusion drive: Engineering is now open (from the hub, the near door on the right). Tap the engineering console",
       "required": true,
       "triggers": [
         {
@@ -240,7 +240,7 @@
         "objectiveId": "eng",
         "seconds": 90
       },
-      "message": "The engineering computer is the console in Engineering, {captain}: walkway AN-1, the door on the right."
+      "message": "The engineering computer is the console in Engineering, {captain}: from the hub, the near door on the right."
     },
     {
       "condition": {

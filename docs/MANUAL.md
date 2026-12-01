@@ -83,7 +83,7 @@ It then opens full screen, works offline, and your saves are kept safe. Safari c
 
 ### Your first hour
 1. **Sign in.** You arrive in the launch bay and sign in on a crew PED.
-2. **Go to your quarters.** Lt. Washington meets you in the bay and tells you the way: walkway AN-1, walkway A1, the door on the right.
+2. **Go to your quarters.** Lt. Washington meets you in the bay and tells you the way: the hub, then the main corridor, the near door on the right.
 3. **Read the logbook.** The laptop on the desk glows. Admiral Okafor's welcome letter is the first entry.
 4. **Collect your PED** (on the bed) and your **communicator pin** (on the desk).
 5. **Call ARIA.** Tap the pin. ARIA, the ship's artificial intelligence and your Executive Officer, takes you through the ship.
@@ -94,7 +94,7 @@ The ship is new, and her systems are signed off one at a time. A station that is
 
 **The first time a station opens**, the crew member who runs it shows you its controls on a card: a few steps, and a button to this manual's chapter. Tap **?** at the top of any station to see its card again.
 
-*Developer switch:* **PED → Settings → Developer: open everything** opens every station and room for testing. It does not change your save: turn it off and the story locks are back.
+*Developer switch:* **PED → Settings → Developer → Developer: open everything** opens every station and room for testing. It does not change your save: turn it off and the story locks are back.
 
 ### Rooms open with the story
 At first you can walk to the launch bay, the two walkways, your quarters and the bridge. Other rooms open when a mission needs them: **engineering** when you reach the trials area, the **science lab and sick bay** when Dr. Patel shows you Remora at Vineyard Ledge. A locked door gets an excuse from ARIA and a reminder of your current task.
@@ -127,8 +127,8 @@ Power comes from twin **quantum fusion** cores that never need refuelling. The *
 
 ### Decks and rooms
 - **Quarters wall screen:** cycles the chart (sea floor and your ship only), the view ahead, the sonar, the AURAs and the ship's state. Tap it for the next page.
-- **Walkway A1:** the straight corridor. **Bridge** at the end, **Science** (near left), **Medical** (far left), **Quarters** (near right).
-- **Walkway AN-1:** the hub. **Launch Bay** (the left end door), **Engineering** (near right).
+- **The main corridor:** the straight one. **Bridge** at the end, **Science** (near left), **Medical** (far left), **Quarters** (near right).
+- **The hub:** the round junction. **Launch Bay** (the left end door), **Engineering** (near right).
 - Tap the floor at the bottom of a walkway to walk to the other walkway.
 
 ### Power and battery
@@ -586,6 +586,7 @@ A shuttle for crew, supplies, away teams and rescues.
 - **Once she is out**, Nicole gives her orders by radio: hold, surface, relay, go to, make depth, heading or speed, search pattern, fetch an AURA, call back.
 - **She keeps to the water.** She steers round land and through the shoals. If there is no way through, she holds position and Nicole tells you. Give her another destination.
 - **Fetching an AURA:** on the Launch Bay computer tap **Fetch AURA…** and pick one, or tell Lt. Washington (**Launch the Tern to → Fetch an AURA**) or Nicole (**Tell the Tern to → Fetch an AURA**). Any AURA that is out can be fetched: stuck in the shallows, low on battery, or already flat. Send her early: the AURA stops and waits for her, which saves its battery. She takes it into her cradle and brings it home, and it goes back on the rack with the charge it had. Search and rescue with a flat AURA out does the same. Her cradle holds one craft (an AURA or Remora) at a time.
+- **Her radio reports come through Nicole:** on scene ("starting recovery operations"), then a few minutes later the craft recovered and her ETA home. In a rescue Nicole reports her on scene and each load of survivors aboard; Dr. Patel reports them landed.
 - If the ship goes below 800 m while she is out, she holds off at a safe depth until you come up.
 - **Coming home:** back alongside, Lt. Washington brings her aboard himself if the ship is at 8 kt or less. Faster, he asks you to slow down and brings her in as soon as you have.
 - **Rescues:** surfaced and within 0.2 nm of a casualty for a minute (or at a sunken sub's depth, within 0.12 nm, for 90 s). Four board at a time. Survivors land in the bay or at a friendly dock.
@@ -614,28 +615,30 @@ Each has a live display. A finished analysis files a **finding** (PED → Findin
 ### Upgrades
 The lab's **Upgrades** tab groups them by what they improve (**AURAs, Ship, Remora, Tern**); each card lists its **Requirements**: **Research** (hours in the lab), **Labor** (hours to fit it), **Supplies** (every upgrade uses some, in the dry dock too), **Needs dry dock** when only the yard can fit it, and any upgrade it needs first. An upgrade goes through three steps:
 1. **Fund it** with **money** (see chapter 13, Money and supplies). It goes on Dr. Patel's **research list**.
-2. **Research it** in the lab. This takes hours (shown on each). The lab does **one thing at a time, and analysis comes first**: while a sample is being analysed, research waits. Change the order of the research list with **▲ ▼**. When it is done the upgrade is **unlocked**.
+2. **Research it.** Dr. Patel's **research team** works on it while she keeps analysing samples: research and analysis run **at the same time**. One upgrade at a time, in the order of the research list (change it with ▲ ▼). The top of the Upgrades tab shows what the team is working on, how far along it is and the time left, and what is next.
 3. **Fit it.** It works only once it is in.
    - **Dry dock:** most upgrades are fitted by the yard at the UOA base, **Woods Hole**, only while the ship is **docked there**. Undock and the work stops; come back and it carries on.
    - **At sea:** a few go on **Chief Doyle's work list** (Engineering computer). His two teams do **repairs first**; the top upgrade gets whichever team is free, and both teams together fit it in half the time. Set the order with **▲ ▼**. Fitting uses **supplies** and stops if they run out.
 
 **Related technology costs less:** once you have funded one of a pair, the other is **40% off** (for example AURA and Aqua Nova quiet super cruise).
 
+Cheap, quick basics come first; the big capability upgrades cost more and take longer.
+
 | Upgrade | Price | Research; labor, supplies, where | Effect |
 |---|---|---|---|
-| Longer tether | $80,000 | 6 h; labor 12 h, 2% supplies; needs dry dock | Remora's tether 750 m |
-| AURA formations and orders | $150,000 | 4 h; labor 2 h, 1% supplies | More AURA orders |
-| AURA long-life cells | $120,000 | 8 h; labor 8 h, 2% supplies; needs dry dock | AURA battery 12 h |
-| AURA deep-cycle cells | $200,000 | 16 h; labor 12 h, 2% supplies; needs dry dock | AURA battery 24 h (needs long-life) |
+| AURA formations and orders | $40,000 | 3 h; labor 2 h, 1% supplies | More AURA orders |
+| Synthetic forward view | $60,000 | 6 h; labor 4 h, 2% supplies | A forward view built from the chart (VW page) |
+| Longer tether | $60,000 | 6 h; labor 12 h, 2% supplies; needs dry dock | Remora's tether 750 m |
+| Tern air scrubbers | $50,000 | 4 h; labor 6 h, 5% supplies | Tern air 9 h |
+| AURA long-life cells | $100,000 | 8 h; labor 8 h, 2% supplies; needs dry dock | AURA battery 12 h |
+| Tern long-life cells | $100,000 | 8 h; labor 8 h, 2% supplies; needs dry dock | Tern battery 3 h |
 | AURA drive tuning | $120,000 | 8 h; labor 8 h, 6% supplies | AURA base speed doubles: 20 to 40 kt (Sprat 24 to 48) |
-| AURA quiet super cruise | $240,000 | 24 h; labor 24 h, 4% supplies; needs dry dock | AURA super cruise no longer gives it away; a lost AURA may come home in super cruise (needs drive tuning) |
 | AURA high-speed hearing | $160,000 | 12 h; labor 6 h, 4% supplies | In super cruise an AURA hears 70% of its range (not 40%) and its LPI reaches half as far (not a quarter) |
-| Aqua Nova quiet super cruise | $400,000 | 48 h; labor 3 days, 12% supplies; needs dry dock | The ship's super cruise no longer gives her away |
-| Aqua Nova high-speed hearing | $200,000 | 24 h; labor 36 h, 6% supplies; needs dry dock | At speed she keeps 70% of her sonar range (not 40%); in super cruise her LPI reaches half as far (not a quarter) |
-| Tern long-life cells | $120,000 | 8 h; labor 8 h, 2% supplies; needs dry dock | Tern battery 3 h |
+| AURA deep-cycle cells | $200,000 | 16 h; labor 12 h, 2% supplies; needs dry dock | AURA battery 24 h (needs long-life) |
 | Tern deep-cycle cells | $200,000 | 16 h; labor 12 h, 2% supplies; needs dry dock | Tern battery 6 h (needs long-life) |
-| Tern air scrubbers | $100,000 | 6 h; labor 6 h, 5% supplies | Tern air 9 h |
-| Synthetic forward view | $200,000 | 12 h; labor 4 h, 2% supplies | A forward view built from the chart (VW page) |
+| Aqua Nova high-speed hearing | $200,000 | 24 h; labor 36 h, 6% supplies; needs dry dock | At speed she keeps 70% of her sonar range (not 40%); in super cruise her LPI reaches half as far (not a quarter) |
+| AURA quiet super cruise | $240,000 | 24 h; labor 24 h, 4% supplies; needs dry dock | AURA super cruise no longer gives it away; a lost AURA may come home in super cruise (needs drive tuning) |
+| Aqua Nova quiet super cruise | $400,000 | 48 h; labor 3 days, 12% supplies; needs dry dock | The ship's super cruise no longer gives her away |
 
 (Deep sonar sweep, $120,000, 12 h research, has no effect yet.)
 
@@ -750,7 +753,9 @@ The Aqua Nova runs on UOA money. The **Accounts** tab on the Captain's computer 
 The ocean is big and the ship is slow on her jets. Game time runs faster than real time, and you can hand the ship to your XO and sleep through a long passage, either jumping ahead at once or letting time pass for real while you are away. The game saves as you play; the logbook keeps save points you can go back to.
 
 ### Time
-The game runs in **real time** by default. **PED → Settings → Time compression:** 5x to 120x. Handling (turns, dives) stays in real seconds at any setting.
+The game runs in **real time** by default. **PED → Settings → General → Time compression:** 5x to 120x. Handling (turns, dives) stays in real seconds at any setting. **A mission offer brings time back to normal**, and ARIA tells you why.
+
+**Mail that will not wait:** a time warp stops for any mission offer, and you wake to it. With the crew keeping the con in real time, a **distress call wakes you**. While you sleep, an offer's answer-by time does not run out: you have at least half an hour after you wake.
 
 ### Sleep (your quarters)
 Both kinds of sleep work the same way: **the XO has the con**, the crew run the ship under their standing orders, and you wake to the XO's **briefing** of the passage, in time order.
@@ -794,7 +799,7 @@ A companion app for your phone (the same PED, portrait). It shows what the iPad 
 ### Overview
 A submarine crew listens all the time. In the Aqua Nova, sounds tell you what is happening before a screen does: the hull groaning under pressure, a contact blip, the bay flooding, the alarm. Each sound plays where it would really be heard: sonar blips on the bridge, the bay in the bay, the hull everywhere.
 
-All sounds are made by the game, in a 16-bit style. Sliders in **PED → Settings → Sound**: Master, Ship, Ambient, Communicator, Notices, Interface, Effects.
+All sounds are made by the game, in a 16-bit style. Sliders in **PED → Settings → Sound** (Settings has sections: General, Display, Sound, Bug notes, Developer): Master, Ship, Ambient, Communicator, Notices, Interface, Effects.
 
 - **Heard everywhere:** hull hits, groans below 400 m, diving and surfacing, docking clamps, alarms, the drive spooling up and down, the emergency blow, active sonar pings, doors, the communicator.
 - **Only on the bridge:** new and lost contacts, the depth warning, incoming message teletype.

@@ -5,7 +5,7 @@ import { loadReputation } from './reputation.js';
 import { installs as econInstalls, resupply as econResupply, money as econMoney, supplies as econSupplies } from './economy.js';
 import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
-import { sim, clockText, toward, auraName, AURA_LOST_MIN, cruiseLinkNm, TIMESCALE } from './sim.js';
+import { sim, clockText, toward, auraName, AURA_LOST_MIN, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
 import { createScene } from './scene.js';
 import { say, hush, unreadCount, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
@@ -105,7 +105,7 @@ function briefCard(name, b, close) {
     el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Got it', onclick: close }),
       el('button', { class: 'btn', text: 'Read the manual', onclick: () => { close(); ctx.manualAt = b.ch; openStation('manual'); } })));
 }
-const WHERE = { bridge: 'Bridge', quarters: 'Quarters', walkway: 'Walkway', walkway2: 'Walkway AN-1', science: 'Science Lab', medbay: 'Medbay', launchbay: 'Launch Bay', engineering: 'Engineering' };   // the back button returns to the room you came from
+const WHERE = { bridge: 'Bridge', quarters: 'Quarters', walkway: 'Main corridor', walkway2: 'The hub', science: 'Science Lab', medbay: 'Medbay', launchbay: 'Launch Bay', engineering: 'Engineering' };   // the back button returns to the room you came from
 const SYSTEM_TEXT = {
   communicator_tutorial: ['Communicator ready', 'Pin on. Tap the badge in the top-right corner to talk to your crew. ARIA, your executive officer, is waiting to hear from you.'],
 };
@@ -159,7 +159,7 @@ const syncUI = frameThrottle(() => {
   scene.glow('Pick up communicator', inside && readLog); scene.glow('Pick up PED', inside && readLog);   // only after the logbook says what to do
   scene.glow('LOGBOOK', inside && locked && !readLog);   // a new game: the laptop glows until the welcome entry is read
   const toQuarters = locked && !!getPlayer() && objStatus('meetTheCrew_find_communicator') !== 'completed';   // told to report to quarters: light the way
-  scene.glow('A1 DECK ▼', toQuarters); scene.glow('QUARTERS', toQuarters);
+  scene.glow('TO THE MAIN CORRIDOR ▼', toQuarters); scene.glow('QUARTERS', toQuarters);
   $('#ped-btn').hidden = !hasPed();   // the PED button stays in its corner over a station too, framed as everywhere (owner, 2026-11-29)
   const unread = (gameState.getProperty('mission.inbox') || []).filter((m) => !m.read).length;
   scene.glow('COMMS', unread > 0);   // new mail: the comms station glows on the bridge
@@ -489,6 +489,15 @@ document.addEventListener('comms-message', (e) => {
 });
 // Sea Trials' optional "meet your crew" step: a line opened to anyone but ARIA
 document.addEventListener('crew-talk', (e) => { const id = e.detail && e.detail.id; if (id && id !== 'executiveOfficer') flag('talked'); });
+// Time-critical mail (owner, 2026-12-02: "will the game pause if I'm sleeping or in time warp?"). A mission offer brings time back to normal
+// speed; a distress call wakes the Captain from a live "XO has the con" (a time skip already stops for any offer: away.js runCatchUp).
+sim.on((type, data) => {
+  if (type !== 'mission-offer' || sim.muted) return;
+  const urgent = /distress|mayday|sinking|survivor|disabled/i.test(String(data && data.name || '')) || !!(data && data.distress);
+  if (TIMESCALE > 1) { setTimeScale(1); gameState.updateProperty('settings.timeScale', 1); say('aria', `Time is back to normal, {captain}: ${urgent ? 'a distress call' : 'UOA traffic'} has come in.`, 'mission'); }
+  if (urgent && sim.away) setTimeout(() => { if (!sim.away) return; if (awayClose) { awayClose(); awayClose = null; } const r = wakeNow(); syncUI(); scene.update(); showBriefing(r); say('aria', 'Sorry to wake you, {captain}. A distress call has come in, and it will not wait.', 'mission'); }, 300);
+});
+const etaText = (h) => { const m = Math.max(1, Math.round((h || 0) * 60)); return m >= 90 ? `${Math.floor(m / 60)} hours ${m % 60} minutes` : `${m} minutes`; };
 let lastReportAt = -1e9; document.addEventListener('report-sent', () => { lastReportAt = Date.now(); });
 // The first grants paid (owner, 2026-12-02): Dr. Patel says once what they are for, and why sampling one place again pays little
 document.addEventListener('grants-paid', (e) => {
@@ -700,9 +709,11 @@ async function boot() {
       else if (type === 'survey-done') say('sensors', `Survey of ${data.name} complete, Captain. The sea floor is charted in detail round it, and the survey is filed in Findings.`, 'mission', { notice: 'SURVEY COMPLETE' });
       else if (type === 'survey-stopped' && data.why !== 'captain') say('sensors', `Survey of ${data.name} broken off, Captain: ${data.why === 'moved' ? 'we moved off station' : data.why === 'fast' ? 'we picked up speed' : 'we left the site'}.`, 'error');
       else if (type === 'rov-snapped') say('security', `Captain, Remora's tether has parted! She was ${data.m || Math.round(data.nm * 1852)} metres from us, past its length, and now has no control and no telemetry. I am closing the outer door. The Tern can go for her: Launch Bay, Fetch Remora. Engineering will fit a new tether once she is back aboard.`, 'error', { notice: 'TETHER PARTED' });   // the launch bay is Lt. Washington's (owner, 2026-11-27)
-      else if (type === 'shuttle-fetched-aura') say('security', `The Tern has AURA ${data.n} in her cradle, Captain. Bringing it home.`, 'mission');
+      // the Tern's radio reports come through Nicole (owner, 2026-12-02): on scene, then the recovery and her ETA
+      else if (type === 'shuttle-onscene') say('comms', `Captain, the Tern reports on scene with ${data.what}. They are starting recovery operations.`, 'mission', { key: 'tern-fetch' });
+      else if (type === 'shuttle-fetched-aura') say('comms', `Captain, the Tern reports AURA ${data.n} recovered and secure in her cradle${data.bat <= 0 ? ', battery flat' : ''}. They are returning to us, ETA ${etaText(data.eta)}.`, 'mission', { key: 'tern-fetch' });
       else if (type === 'shuttle-noroute') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. There is no way through the shoals from here. Holding position. Give us another destination.`, 'mission');
-      else if (type === 'shuttle-fetched') say('security', 'The Tern has Remora in her cradle, Captain. Bringing them both home.', 'mission');
+      else if (type === 'shuttle-fetched') say('comms', `Captain, the Tern reports Remora recovered and secure in her cradle. They are returning to us, ETA ${etaText(data.eta)}.`, 'mission', { key: 'tern-fetch' });
       else if (type === 'tether-repair-start') say('science', 'Engineering have Remora. A new tether takes about two hours, Captain.', '');
       else if (type === 'tether-repaired') say('science', 'Engineering: the new tether is fitted and tested. Remora is ready.', '');
       else if (type === 'rov-home') say('science', 'Remora is alongside, Captain. She is ready to be taken aboard.', '', { action: true });
@@ -725,7 +736,7 @@ async function boot() {
       else if (type === 'undocked' && econInstalls().some((j) => j.where === 'dock')) say('aria', `Yard work stops while we are away, {captain}: ${econInstalls().filter((j) => j.where === 'dock').map((j) => `${j.name} (${Math.ceil(j.left / 3600)} h left)`).join(', ')}. It carries on when we are back alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.`, 'mission');
       else if (type === 'supplies-delivered') { const rs = econResupply(data.dest ? data.dest.name : 'port'); if (rs.pct) say('aria', `The supply run cost ${econMoney(rs.cost)}. Supplies are at ${Math.round(econSupplies())}%.`, '', { hold: false }); checkpoint(); say('security', `The away team is back with ${SHUTTLE_NAME}, Captain, with supplies: food, science equipment, mail and fresh CO2 scrubbers. The scrubbers are changed.`, 'mission'); }   // resupply by the Tern: an autosave too (owner, 2026-11-29)
       else if (type === 'shuttle-clear') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. You are above 800 metres. We are closing and ready to dock.`, 'mission');
-      else if (type === 'avoid-on') say('helm', `Captain, the sea floor is rising ahead. I am holding ${data.hold} metres, ${data.margin || 10} metres under the keel, and climbing early for the rise. Your order stands: I go back down to ${data.ordered} when it falls away.`, 'error', { notice: 'COLLISION AVOIDANCE', hold: false });
+      else if (type === 'avoid-on') say('helm', `Captain, the sea floor is rising ahead. I am holding ${data.hold} metres, ${data.margin || 10} metres under the keel, and climbing early for the rise. Your order stands: I go back down to ${data.ordered} when it falls away.`, 'mission', { notice: 'TERRAIN: HOLDING 10 M UNDER THE KEEL', hold: false });   // routine terrain following, not an emergency (owner, 2026-12-02: no collision alarm for it)
       else if (type === 'avoid-off') say('helm', `The floor has dropped away, Captain. Continuing to ${data.ordered} metres.`, '', { hold: false });
       else if (type === 'cruise-off') say('helm', data.why === 'shallow' ? 'Shallow water ahead, Captain. Dropping out of super cruise.' : data.why === 'docked' ? 'Super cruise disengaged.' : 'Power is gone. Super cruise is off.', 'mission');
       else if (type === 'cruise-hold') say('helm', 'Holding the drive at the jets while the AURAs close up, Captain. A minute or two at most.', '', { hold: false });

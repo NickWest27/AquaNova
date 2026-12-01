@@ -25,7 +25,7 @@ import * as E from '../engineering.js';
 import { say as crewSay, takeHeld, unreadFor, unreadCount, transcript, logLine, setOpenCrew } from '../notify.js';
 
 // First meeting with each crew member. Spoken once, saved in progress.met.<id>. {captain} = "Captain Surname".
-const ARRIVAL_DIRECTIONS = 'Welcome aboard. Your quarters are forward: through the hatch to walkway AN-1, on to walkway A1, then the door on the right. Your communicator pin is on the desk. Put it on and ARIA will take it from there.';
+const ARRIVAL_DIRECTIONS = 'Welcome aboard. Your quarters are forward: through the hatch to the hub, on into the main corridor, then the near door on the right. Your communicator pin is on the desk. Put it on and ARIA will take it from there.';
 const INTRO = {
   executiveOfficer: 'Welcome aboard, {captain}. I am ARIA, the Aqua Nova\'s executive officer. I run the ship\'s systems, watch the sea around us and keep the log. I answer to you, and I will tell you plainly when I think something is unwise. Admiral Okafor speaks highly of you. I hope to earn the same opinion. Ask me for anything, any time.',
   helm: 'Marcus Chen, helm, {captain}. I have spent the fitting-out in the simulator with her, and I am glad to finally have water under the keel. Tell me where you want to go and I will get us there. I will also tell you if the floor comes up to meet us.',
@@ -179,7 +179,8 @@ const ORDERS = {
     return no({ docked: 'We are docked, Captain. Undock first.', fast: `We are over ${BAY_SAFE_KT} knots, Captain. Slow down and the bay will launch them.`, full: 'Every AURA is already out, Captain.', charge: 'None of the AURAs in the rack has the charge to launch, Captain. They need 20 percent.' }[r.why] || 'The bay cannot launch them now, Captain.');
   },
   'Recall all AURAs': () => { const n = sim.recallAuras(); return n ? `Recalling ${n === 1 ? 'the AURA' : `all ${n} AURAs`}, aye. The bay takes each one aboard when we are under ${BAY_SAFE_KT} knots.` : no('No AURAs are out, Captain.'); },
-  'Hug the floor': () => { const r = sim.setHug(true); return r.ok ? `Hugging the floor, aye. I will keep ${HUG_ALT} metres under the keel and follow the bottom.` : r.why === 'docked' ? no('We are docked, Captain.') : no('Not enough water here to hug the floor, Captain. I need at least ' + HUG_MIN_FLOOR + ' metres under us.'); },
+  'Hug the floor': () => { const r = sim.setHug(true), fl = sim.s.floor, at = fl != null ? Math.max(0, Math.round(fl - (HUG_MIN_FLOOR - 2))) : null;   // owner, 2026-12-02: say what depth that means (in shallow water it is hardly a change)
+    return r.ok ? `Hugging the floor, aye. I will keep ${HUG_ALT} metres under the keel and follow the bottom.${at != null ? ` The floor is ${Math.round(fl)} metres here, so that puts us at about ${at} metres${Math.abs(at - sim.s.depth) < 3 ? ', about where we are now' : ''}.` : ''}` : r.why === 'docked' ? no('We are docked, Captain.') : no('Not enough water here to hug the floor, Captain. I need at least ' + HUG_MIN_FLOOR + ' metres under us.'); },
   'Stop hugging the floor': () => { if (!sim.s.hug) return no('We are not following the floor, Captain.'); sim.setHug(false); return `Leaving the floor, aye. Holding ${Math.round(sim.s.depth)} metres.`; },
   'Engage super cruise': () => { const r = sim.setCruise(true); return r.ok ? 'Spooling up the drive, Captain. Eight seconds.' : no(cruiseWhy(r.why)); },
   'Disengage super cruise': () => { sim.setCruise(false); return 'Out of super cruise, aye. Easing back to the jets.'; },
@@ -465,7 +466,7 @@ export function mount(body, ctx, opts = {}) {
         line('Not yet', () => { page = 'crew'; render(); }, 'back')];
     } else if (page === 'param') {
       kids = [el('div', { class: 'comm-head', text: param.title }),
-        el('div', { class: 'comm-chips' }, ...param.opts.map(([l, fn, custom]) => line(l, () => { if (custom) return custom((text) => say(`${param.said}: ${l.replace(/ …$/, '').replace(/^Custom /, '')}`, text)); const r = STAGED_ORDERS.has(param.key) ? textOf(stage(() => fn(ctx))) : fn.length === 0 && /Tern|Focus the sonar/.test(param.key) && !/^Make |^Go to …|^Run a search/.test(l) ? enqueue(cur.id, `${param.key}: ${l}`, param.key, fn) : fn(ctx); if (r && typeof r === 'object') { param = { said: `${param.said}: ${l.replace(/ …$/, '')}`, key: param.key, ...r }; render(); } else say(`${param.said}: ${l}`, r); }, 'chip'))),
+        el('div', { class: 'comm-chips' }, ...param.opts.map(([l, fn, custom]) => line(l, () => { if (custom) return custom((text) => say(`${param.said}: ${l.replace(/ …$/, '').replace(/^Custom /, '')}`, text)); const r = STAGED_ORDERS.has(param.key) ? textOf(stage(() => fn(ctx))) : fn.length === 0 && /Tern|Focus the sonar/.test(param.key) && !/^Make |^Go to …|^Run a search/.test(l) && !/…$/.test(l) ? enqueue(cur.id, `${param.key}: ${l}`, param.key, fn) : fn(ctx); if (r && typeof r === 'object') { param = { said: `${param.said}: ${l.replace(/ …$/, '')}`, key: param.key, ...r }; render(); } else say(`${param.said}: ${l}`, r); }, 'chip'))),
         line('Back', () => { page = 'lines'; render(); }, 'back')];
     } else {
       kids = [!reply.stub && logView(8, true),
