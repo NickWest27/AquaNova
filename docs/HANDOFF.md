@@ -6,6 +6,7 @@ Last updated: 2026-12-01. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - Calls that came in while the communicator was open (Nicole's "incoming message" behind ARIA's tour line) only made the pin pulse: crew-call opens the line only when it is closed. Now closeComm() puts the next waiting caller on after 1.6 s (notify.waitingCallers: ARIA first when a decision waits, then oldest). Off under automated tests unless ?callin=1.
 - Short replies (tell / feedback) were log-only plus a pin pulse ("a silent pulsing"): they now also show on the foot-of-screen line with the speaker's name (util.consoleLine(text, kind, speaker)).
 - The foot-of-screen line wraps (was one line with an ellipsis) and stays up 7-20 s by length.
+- Alex's sonar briefing (app.js, 30 s after undocking, a 'mission' line) was the busy-line case, and silent because bridge crew 'in person' got no sound: a kept message from them now plays a soft ping (notify.js, at most every 8 s).
 - tools/callin_test.py covers all three. notices_test still fails as before (waits for .bt-stack, which is gone).
 
 ## Bridge locked until the pin (owner, 2026-12-02): done

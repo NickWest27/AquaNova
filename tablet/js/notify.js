@@ -85,7 +85,7 @@ export function say(role, text, kind = '', opts = {}) {
     document.dispatchEvent(new CustomEvent('notice', { detail: { text: opts.notice, kind, who: w.name.split(' ').pop().toUpperCase() } }));
   }
   if (opts.action) { actionTick(); }   // a routine action report: a short tick, not the communicator
-  else if (inPerson(CREW_ID[role])) { /* beside him on the bridge: they just speak, no communicator chirp */ }
+  else if (inPerson(CREW_ID[role])) { if (keepIt && now - lastPing > 8000) { lastPing = now; ping(); } }   // beside him on the bridge: no communicator chirp, but a message to read gets a soft ping (owner, 2026-12-02: Alex's sonar briefing went unnoticed)
   else if (now - lastChirp > 20000) { lastChirp = now; stats.chirps++; chirp(); }
   stats.shown++;
   if (!keepIt) {   // a short line (the reply to a button press): on the bridge a notice on the overhead console. Nothing at the foot of the screen
