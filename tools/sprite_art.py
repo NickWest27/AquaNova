@@ -38,9 +38,32 @@ def tone(fr, cid):
     import numpy as np
     import even_palette as ep
     _, rr, ra = ep.load(os.path.join(ROOT, 'tablet', 'retro', 'assets', ROOM[cid])); room = ep.to_lab(rr)[ra > 8][:, 1:].mean(0)
-    a = np.array(fr).astype(float); lab = ep.to_lab(a[..., :3])
+    a = np.array(fr).astype(float); lab = ep.to_lab(a[..., :3]); orig = lab.copy()
     lab[..., 0] += 6 * (1 - lab[..., 0] / 100); lab[..., 1:] *= 0.8; lab[..., 1:] += (room - lab[..., 1:]) * 0.25
+    if cid == 'science':   # owner, 2026-12-01: her skin came out pinkish grey ("she's Indian"): skin keeps its own warm brown and its shading
+        w = skin_w(a); lab = lab * (1 - w[..., None]) + orig * w[..., None]
     return Image.fromarray(np.dstack([ep.to_rgb(lab).clip(0, 255), a[..., 3]]).astype('uint8'), 'RGBA')
+
+SKIN_RAMP = [(94, 42, 25), (110, 71, 48), (156, 103, 71), (201, 142, 104), (232, 184, 148)]   # the 64-colour palette's skin tones (data/palette.json)
+def retro_skin(p, before):
+    """The retro copy: skin pixels go to the palette's skin ramp by brightness (owner, 2026-12-01: the nearest palette colour for her warm
+    brown was the bright amber and orange of the screens, not a skin tone)."""
+    import numpy as np
+    q = np.array(p.convert('RGB')).astype(int); b = np.array(before.convert('RGB')).astype(float); sk = skin_w(b) > 0.35
+    if not sk.any(): return p
+    ramp = np.array(SKIN_RAMP); L = lambda c: c[..., 0] * 0.3 + c[..., 1] * 0.59 + c[..., 2] * 0.11
+    rl = L(ramp.astype(float)); lb = L(b[sk])
+    # her skin is darker than Doyle's: spread her own brightness range over the ramp's lower four steps
+    lo, hi = np.percentile(lb, 5), np.percentile(lb, 97); t = np.clip((lb - lo) / max(1, hi - lo), 0, 1)
+    idx = np.clip(np.round(t * 3.4), 0, 4).astype(int); q[sk] = ramp[idx]
+    out = Image.fromarray(q.astype('uint8')); out.putalpha(p.getchannel('A')); return out
+
+def skin_w(a):
+    """0..1: how much a pixel is skin (warm: red over green over blue, not the navy, the white coat or the black hair)."""
+    import numpy as np
+    R, G, B = a[..., 0], a[..., 1], a[..., 2]
+    w = np.clip(((R - G) - 12) / 25, 0, 1) * np.clip(((G - B) - 4) / 20, 0, 1) * np.clip((R - 70) / 40, 0, 1)
+    return w
 
 def crisp(fr):
     """Dr. Patel's sheet is softer and flatter than the others (owner, 2026-12-01): sharpen the edges a little, take the coat's white down to
@@ -49,8 +72,13 @@ def crisp(fr):
     from PIL import ImageFilter
     a = fr.getchannel('A'); rgb = fr.convert('RGB').filter(ImageFilter.UnsharpMask(radius=1.4, percent=140, threshold=2))
     x = np.array(rgb).astype(float); x = np.minimum(x, 225) * np.array([0.97, 0.98, 1.0]); x[..., 2] = np.minimum(255, x[..., 2] * 1.02)
-    q = Image.fromarray(x.clip(0, 255).astype('uint8')).quantize(colors=48, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB')
-    q.putalpha(a); return q
+    q = np.array(Image.fromarray(x.clip(0, 255).astype('uint8')).quantize(colors=48, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB'))
+    # her skin gets its own 12 tones (in the shared 48 it was squeezed into one or two and lost its shading), from the unclamped colours
+    src = np.array(fr.convert('RGB')).astype(float); sk = (skin_w(src) > 0.35) & (np.array(a) > 0)
+    if sk.sum() > 30:
+        px = Image.fromarray(src[sk].astype('uint8').reshape(-1, 1, 3)).quantize(colors=12, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB')
+        q[sk] = np.array(px).reshape(-1, 3)
+    q = Image.fromarray(q); q.putalpha(a); return q
 
 def main():
     os.makedirs(OUT, exist_ok=True); info = {}
@@ -92,7 +120,9 @@ def main():
             if cid == 'science': fr = crisp(fr)
             fr.save(os.path.join(OUT, f'{cid}_{n}.webp'), lossless=True)
             small = fr.resize((max(1, round(fr.width / 6)), max(1, round(fr.height / 6))), Image.LANCZOS)
-            rgb = snap(small.convert('RGB')); rgb.putalpha(small.getchannel('A').point(lambda v: 0 if v < 128 else 255)); rgb.save(os.path.join(OUT, f'{cid}_{n}.png'))
+            rgb = snap(small.convert('RGB')); rgb.putalpha(small.getchannel('A').point(lambda v: 0 if v < 128 else 255))
+            if cid == 'science': rgb = retro_skin(rgb, small)
+            rgb.save(os.path.join(OUT, f'{cid}_{n}.png'))
             out.append([fr.width, fr.height, fx])
         info[cid] = out
     print(json.dumps(info))

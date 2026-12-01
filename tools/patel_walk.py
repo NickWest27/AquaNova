@@ -60,7 +60,7 @@ def main():
         fr = sa.crisp(sa.tone(fr, 'science'))
         fr.save(os.path.join(sa.OUT, f'science_walk_{n}.webp'), lossless=True)
         small = fr.resize((max(1, round(fr.width / 6)), max(1, round(fr.height / 6))), Image.LANCZOS)
-        p = sa.snap(small.convert('RGB')); p.putalpha(small.getchannel('A').point(lambda v: 0 if v < 128 else 255)); p.save(os.path.join(sa.OUT, f'science_walk_{n}.png'))
+        p = sa.snap(small.convert('RGB')); p.putalpha(small.getchannel('A').point(lambda v: 0 if v < 128 else 255)); p = sa.retro_skin(p, small); p.save(os.path.join(sa.OUT, f'science_walk_{n}.png'))
         out.append([fr.width, fr.height, round(ax)])
     print(json.dumps(out))
 
