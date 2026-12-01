@@ -1,5 +1,6 @@
 // Synthetic vision: a 3D forward view built from the mapped sea floor, like looking out of a window in front of a craft.
-// Draws only charted ground (the fog of war stays). A fixed field of view, viewing distance and (mild) height stretch, no labels or legends.
+// Charted ground is drawn in full; ground not yet charted in detail is drawn faint and dashed from the rough survey (owner, 2026-12-01:
+// with the mapping sonar off you still see the lie of the land, but not its detail). A fixed field of view, viewing distance and (mild) height stretch, no labels or legends.
 // Hidden lines are removed with a floating horizon: strips are drawn near to far, and a line is only drawn where it rises above
 // the highest nearer ground in that screen column, so anything behind a ridge or the curve of a slope is not shown.
 // Used by the Remora and AURA pages and the bridge VIEW screen.
@@ -19,6 +20,9 @@ function levelsFor(lo, hi, loaded) {
   for (let L = Math.ceil(lo / step) * step; L <= hi; L += step) if (L > 0) out.push([L, Math.abs(L % K) < 1e-6, mid]);
   return out;
 }
+
+// Rough survey ground: a line every 20 m in shallow water (100 m deeper), so the shape of the floor shows without pretending to detail.
+const roughLevels = (lo, hi) => { const S = (lo + hi) / 2 < 300 ? 20 : 100, out = []; for (let L = Math.ceil(lo / S) * S; L <= hi; L += S) if (L > 0) out.push([L, false, (lo + hi) / 2]); return out; };
 
 export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas pixels per view pixel (the quarters screen uses less than 1: chunky, 90s)
   const canvas = document.createElement('canvas');
@@ -45,9 +49,9 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
         if (f < 15 || Math.abs(u) > f * Math.tan((FOV / 2) * Math.PI / 180) * 1.6) { row.push(null); continue; }   // behind the glass or far outside the view
         const north = f * cH - u * sH, east = f * sH + u * cH;
         const lat = craft.lat + north / (M_PER_NM * NM_PER_DEG), lon = craft.lon + east / (M_PER_NM * kx);
-        const fl = seafloor.ready && seafloor.isCharted(lat, lon) ? seafloor.depthAt(lat, lon) : null;
+        const fl = seafloor.ready ? seafloor.depthAt(lat, lon) : null, rough = !!seafloor.ready && !seafloor.isCharted(lat, lon);
         if (fl == null || fl <= 0) { row.push(null); continue; }
-        row.push({ x: cx + (F * u) / f, y: cy + (F * EXAG * (fl - craft.depth)) / f, d: f / M_PER_NM, fl, lat, lon });
+        row.push({ x: cx + (F * u) / f, y: cy + (F * EXAG * (fl - craft.depth)) / f, d: f / M_PER_NM, fl, lat, lon, rough });
       }
       pts.push(row);
     }
@@ -76,14 +80,15 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
         cells.push(q);
         // contour lines on the floor: marching squares on the cell, solid when known, dashed when interpolated
         const v = q.map((p) => p.fl), lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 0.01) continue;
-        for (const [L, known, mid] of levelsFor(lo, hi, seafloor.ready && fineLoaded(q[0].lat, q[0].lon))) {
+        const rough = q.some((p) => p.rough);   // not charted in detail: the rough survey, wide spacing, faint and dashed
+        for (const [L, known, mid] of (rough ? roughLevels(lo, hi) : levelsFor(lo, hi, seafloor.ready && fineLoaded(q[0].lat, q[0].lon)))) {
           const hit = [];
           for (let k = 0; k < 4; k++) { const a = q[k], b = q[(k + 1) % 4]; if ((a.fl < L) !== (b.fl < L)) { const t = (L - a.fl) / (b.fl - a.fl); hit.push([a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t]); } }
           if (hit.length < 2) continue;
           const major = known && L % (mid < 200 ? 50 : 100) === 0, al = (0.55 + 0.45 * fade).toFixed(2);
-          g.beginPath(); g.lineWidth = known ? (major ? 2.4 : 1.6) : 1.3;
-          g.strokeStyle = known ? (major ? `rgba(150,255,225,${al})` : `rgba(100,235,190,${al})`) : `rgba(130,170,255,${(0.85 * al).toFixed(2)})`;
-          seg(hit[0][0], hit[0][1], hit[1][0], hit[1][1], !known); if (hit.length === 4) seg(hit[2][0], hit[2][1], hit[3][0], hit[3][1], !known);
+          g.beginPath(); g.lineWidth = rough ? 1.1 : known ? (major ? 2.4 : 1.6) : 1.3;
+          g.strokeStyle = rough ? `rgba(120,130,220,${(0.45 * al).toFixed(2)})` : known ? (major ? `rgba(150,255,225,${al})` : `rgba(100,235,190,${al})`) : `rgba(130,170,255,${(0.85 * al).toFixed(2)})`;
+          seg(hit[0][0], hit[0][1], hit[1][0], hit[1][1], rough || !known); if (hit.length === 4) seg(hit[2][0], hit[2][1], hit[3][0], hit[3][1], rough || !known);
           g.stroke();
         }
       }
@@ -105,18 +110,20 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
       const GM = 100, STEP = 30, KFIX = 0.809, dLat = GM / (M_PER_NM * NM_PER_DEG), dLon = GM / (M_PER_NM * NM_PER_DEG * KFIX);
       const Rm = range * M_PER_NM, rLat = Rm / (M_PER_NM * NM_PER_DEG), rLon = Rm / (M_PER_NM * NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180));
       const tanH = Math.tan((FOV / 2) * Math.PI / 180) * 1.3;
-      const trace = (fn, from, to, stepDeg) => {   // fn(v) -> [lat, lon]; draws the visible parts as one path
+      const trace = (fn, from, to, stepDeg, rough = false) => {   // fn(v) -> [lat, lon]; draws the visible parts as one path (rough: the not-yet-charted ground, fainter)
         let open = false, a0 = null; g.beginPath();
         for (let v = from; v <= to; v += stepDeg) {
-          const [lat, lon] = fn(v), q = seafloor.isCharted(lat, lon) ? (() => { const dd = seafloor.depthAt(lat, lon); return dd == null || dd <= 0 ? null : P(lat, lon, dd); })() : null;
+          const [lat, lon] = fn(v), q = seafloor.isCharted(lat, lon) !== rough ? (() => { const dd = seafloor.depthAt(lat, lon); return dd == null || dd <= 0 ? null : P(lat, lon, dd); })() : null;
           if (!q || Math.abs(q.x - cx) > W || !shown(q)) { open = false; continue; }
           if (a0 === null) a0 = q.nm;
           if (!open) { g.moveTo(q.x, q.y); open = true; } else g.lineTo(q.x, q.y);
         }
-        const fade = 1 - Math.min(1, (a0 == null ? 1 : a0) / range) * 0.7; g.strokeStyle = `rgba(150,170,255,${(0.1 + 0.2 * fade).toFixed(2)})`; g.lineWidth = 1; g.stroke();
+        const fade = 1 - Math.min(1, (a0 == null ? 1 : a0) / range) * 0.7; g.strokeStyle = rough ? `rgba(130,140,230,${(0.05 + 0.1 * fade).toFixed(2)})` : `rgba(150,170,255,${(0.1 + 0.2 * fade).toFixed(2)})`; g.lineWidth = 1; g.stroke();
       };
-      for (let i = Math.ceil((craft.lat - rLat) / dLat); i <= Math.floor((craft.lat + rLat) / dLat); i++) trace((v) => [i * dLat, v], craft.lon - rLon, craft.lon + rLon, (STEP / (M_PER_NM * NM_PER_DEG * KFIX)));
-      for (let i = Math.ceil((craft.lon - rLon) / dLon); i <= Math.floor((craft.lon + rLon) / dLon); i++) trace((v) => [v, i * dLon], craft.lat - rLat, craft.lat + rLat, STEP / (M_PER_NM * NM_PER_DEG));
+      for (const rough of [true, false]) {
+        for (let i = Math.ceil((craft.lat - rLat) / dLat); i <= Math.floor((craft.lat + rLat) / dLat); i++) trace((v) => [i * dLat, v], craft.lon - rLon, craft.lon + rLon, (STEP / (M_PER_NM * NM_PER_DEG * KFIX)), rough);
+        for (let i = Math.ceil((craft.lon - rLon) / dLon); i <= Math.floor((craft.lon + rLon) / dLon); i++) trace((v) => [v, i * dLon], craft.lat - rLat, craft.lat + rLat, STEP / (M_PER_NM * NM_PER_DEG), rough);
+      }
     }
     for (const p of sim.s.pois) {
       if (p.type === 'dock') continue; const fl = seafloor.depthAt(p.lat, p.lon); if (fl == null || toward(craft, p).nm > range * 1.1) continue;

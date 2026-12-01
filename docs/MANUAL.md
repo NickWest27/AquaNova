@@ -247,6 +247,8 @@ Three pads, **five buttons each**:
 | **VW** | Lights, camera or synthetic view | |
 | **SYS** | status, Lights, Sonar | |
 
+**Synthetic vision** (VW page, and the Remora and AURA views) is a forward window built from the chart: **1 nm ahead, 70° across**. Ground charted in detail (where the mapping sonar has been) shows bright, with its real contour lines. Ground not yet charted shows **faint and dashed**, from the rough survey: you see the lie of the land, but not its detail. With the mapping sonar off, nothing new is charted, so ahead of you it stays faint.
+
 **The NAV view buttons** (they change only the picture; the ship goes on as she was):
 - **CTR / AHD:** **CTR** keeps the ship in the middle of the chart. **AHD** (look-ahead) draws her back from the middle, away from where she is going, so more of the chart **ahead** shows: heading east, she sits to the left. The range rings stay round the ship.
 - **N UP / HDG / TRK:** tap to step through. **N UP**: north at the top. **HDG**: the ship's heading at the top (the chart turns as she turns). **TRK**: the track at the top: the course she is steering to, so the chart stays steady while she settles on a new heading. A small **N** shows where north is, and the corner of the chart says which view is on.
