@@ -238,7 +238,8 @@ export function createScene(stage, { onOpen }) {
     security: [[104, 266, 51], [112, 266, 60], [150, 266, 62], [108, 266, 61], [94, 266, 48], [152, 250, 74], [156, 246, 78], [144, 248, 76], [108, 256, 58], [136, 256, 69]],
     security_vest: [[122, 266, 63], [106, 266, 54], [170, 266, 76], [120, 266, 65], [112, 266, 60], [162, 260, 82], [156, 248, 77], [152, 250, 77], [126, 254, 60], [150, 252, 74]],
     science: [[86, 224, 44], [84, 222, 42], [110, 224, 44], [84, 224, 44], [100, 224, 47], [130, 220, 65], [128, 148, 66], [86, 220, 41], [86, 222, 44], [128, 220, 58]] };
-  const WALK = { science: [[76, 220, 39], [70, 222, 40], [78, 220, 39], [98, 222, 53], [72, 222, 35], [70, 220, 32], [74, 220, 39], [74, 220, 35]] };   // tools/patel_walk.py: [w, h, body x]
+  const WALK_STRIDE = 0.58, WALK_SPEED = 0.55;   // a stride (two steps) as a share of her height, measured on the sheet; walking speed in heights a second
+  const WALK = { science: [[76, 220, 50], [70, 222, 51], [78, 220, 50], [98, 222, 61], [72, 222, 45], [70, 220, 43], [74, 220, 50]] };   // tools/patel_walk.py: [w, h, body x]
   const POSES = [0, 1, 3, 4, 6, 7, 8];   // the open-hand (2) and pointing (9) poses are for talking to someone; the walking pose (5) looked odd standing still (owner, 2026-11-30)
   // floor spots: feet x, feet y on the stage; heights follow the room's perspective (horizon y, and a height at a reference y)
   const ROOMS_FLOOR = {
@@ -305,15 +306,19 @@ export function createScene(stage, { onOpen }) {
     box.walkTo = (next, via = [], done = null) => {
       stopWalk(); if (!walkF) { cur = next; draw(); if (done) done(); return; }
       const q = getQuality(); if (walkF.preQ !== q) { walkF.preQ = q; walkF.pre = walkF.map((_, n) => { const i = new Image(); i.src = walkSrc(n); if (i.decode) i.decode().catch(() => {}); return i; }); }   // decoded before the first step
-      const pts = [cur.spot, ...via, next.spot], t0 = performance.now(); let leg = 0, dist = 0, last = t0;
+      const pts = [cur.spot, ...via, next.spot], t0 = performance.now(); let leg = 0, dist = 0, last = t0, phase = 0, px0 = null;
       const step = (now) => {
         const g = Math.min(0.1, (now - last) / 1000); last = now;
         const [x0, y0] = pts[leg], [x1, y1] = pts[leg + 1], flip = x1 < x0 - 2 || (Math.abs(x1 - x0) <= 2 && drawnFlip);
         const len = Math.hypot(x1 - x0, (y1 - y0) * 1.6) || 1;   // the floor is foreshortened: a step toward us covers less screen
-        dist += 0.8 * frames[0][1] * kAt(y0 + (y1 - y0) * Math.min(1, dist / len)) * g * 0.6;   // about 0.8 of her drawn height a second
+        dist += WALK_SPEED * frames[0][1] * kAt(y0 + (y1 - y0) * Math.min(1, dist / len)) * g;   // her drawn height x WALK_SPEED a second
         if (dist >= len) { leg++; dist = 0; if (leg >= pts.length - 1) { walking = null; cur = next; draw(); if (done) done(); return; } }
         const [ax0, ay0] = pts[leg], [ax1, ay1] = pts[leg + 1], fl = ax1 < ax0 - 2 || (Math.abs(ax1 - ax0) <= 2 && flip);
-        const f = Math.min(1, dist / (Math.hypot(ax1 - ax0, (ay1 - ay0) * 1.6) || 1)), x = ax0 + (ax1 - ax0) * f, y = ay0 + (ay1 - ay0) * f, n = Math.floor((Math.max(0, now - t0) / 1000) * 7.5) % walkF.length;   // a frame time can be a touch before t0
+        const f = Math.min(1, dist / (Math.hypot(ax1 - ax0, (ay1 - ay0) * 1.6) || 1)), x = ax0 + (ax1 - ax0) * f, y = ay0 + (ay1 - ay0) * f;
+        // the legs follow the ground covered, not the clock (owner, 2026-12-01: "stilted"): one stride (two steps) per WALK_STRIDE of her
+        // height, so a planted boot stays put. The sheet's steps are 3 frames and 4 frames long; each step gets half the stride.
+        if (px0) phase = (phase + Math.hypot(x - px0[0], y - px0[1]) / (WALK_STRIDE * frames[0][1] * kAt(y))) % 1; px0 = [x, y];
+        const n = phase < 0.5 ? Math.min(2, Math.floor(phase * 6)) : 3 + Math.min(3, Math.floor((phase - 0.5) * 8));
         const [w, h, ax] = walkF[n], kk = kAt(y); drawnFlip = fl;
         // the picture changes only when the frame does (owner, 2026-12-01, iPad: setting src every screen refresh restarted the load in
         // Safari, so the old standing picture stayed up and she slid along with no steps)

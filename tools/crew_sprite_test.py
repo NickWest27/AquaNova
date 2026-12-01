@@ -43,13 +43,13 @@ def main():
               // the emptiest corner of the picture: the one farthest from any of his pixels (a kneeling pose fills the top-left corner)
               const op=[]; for(let j=0;j<c.height;j+=2) for(let i=0;i<c.width;i+=2) if(x.getImageData(i,j,1,1).data[3]>40) op.push([i,j]);
               const cs=[[2,2],[c.width-3,2],[2,c.height-3],[c.width-3,c.height-3]].map(([i,j])=>({{i,j,d:Math.min(...op.map(([a,b])=>Math.hypot(a-i,b-j)))}})).sort((a,b)=>b.d-a.d)[0];
-              return {{edge:[toScr(L+4), r.top+r.height*0.4], corner:[toScr(cs.i), r.top+cs.j/c.height*r.height]}}; }})()""")
+              return {{edge:[toScr(L+4), r.top+r.height*0.4], corner:[toScr(cs.i), r.top+cs.j/c.height*r.height], d:cs.d, m:c.width*0.06, w:c.width, h:c.height}}; }})()""")
             page.mouse.click(*pts["edge"]); page.wait_for_timeout(700)
             check(f"a tap at the edge of the figure (pose {pose}, mirrored {flip}) opens the line", page.is_visible("#comm-pop"))
             if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
             page.evaluate("document.querySelectorAll('.hs').forEach(h=>h.style.pointerEvents='none')")   # only the sprite is tested here: a door behind it may answer in Washington's voice
             page.mouse.click(*pts["corner"]); page.wait_for_timeout(500)
-            check(f"a tap on the empty corner of the picture does not open his line (it goes to what is behind; pose {pose})", not page.is_visible("#comm-pop"))
+            check(f"a tap on the empty corner of the picture does not open his line (it goes to what is behind; pose {pose})", not page.is_visible("#comm-pop"), pts)
             page.evaluate("document.querySelectorAll('.hs').forEach(h=>h.style.pointerEvents='')")
             if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
             if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
@@ -66,7 +66,7 @@ def main():
         check("an identified hostile within 12 nm puts Washington in his vest, and out of it when it is gone", "security_vest" not in a0 and "security_vest" in a1 and "security_vest" not in a2, (a0, a1, a2))
         # Dr. Patel's walk (owner, 2026-12-01): walk frames on the way, her new pose on arrival
         page.evaluate("window.__aq.scene('science')"); page.wait_for_timeout(500)
-        page.evaluate("(()=>{const s=window.__crewSprites.science; s.paused=true; s.setFor({pose:0, spot:s.spots[1], flip:false}); s.walkTo({pose:4, spot:s.spots[2], flip:false});})()"); page.wait_for_timeout(400)
+        page.evaluate("(()=>{const s=window.__crewSprites.science; s.paused=true; s.setFor({pose:0, spot:[700,1335], flip:false}); s.walkTo({pose:4, spot:[1650,1335], flip:false});})()"); page.wait_for_timeout(400)
         mid = page.evaluate("({w: window.__crewSprites.science.walking(), src: window.__crewSprites.science.querySelector('img').src})")
         seen = page.evaluate("(async()=>{const im=window.__crewSprites.science.querySelector('img'), got=new Set(); for(let i=0;i<20;i++){ got.add(im.getAttribute('src')); await new Promise(r=>setTimeout(r,60)); } return [...got].filter(x=>x.includes('_walk_')).length})()")
         check("her legs move: several walk frames shown while she walks", seen >= 4, seen)

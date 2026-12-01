@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dr. Patel's walk (owner, 2026-12-01): 8 frames in a row, art_src/crew/science_walk_raw.png. The sheet came with the transparency
+"""Dr. Patel's walk (owner, 2026-12-01): 8 frames in a row (7 used), art_src/crew/science_walk_raw.png. The sheet came with the transparency
 checkerboard painted in (RGB, no alpha), so the background is the light, colourless area reached from the sheet's edges; her black
 outline stops the fill, so her white coat stays. Frames are split at the empty columns, scaled so she is as tall as her standing pose,
 graded like her other sprites (sprite_art.tone and crisp), and all aligned on one anchor (her body's middle above the hips, so she does
@@ -40,6 +40,9 @@ def main():
         x += 1
     runs = [r for r in runs if r[1] - r[0] > 40]
     assert len(runs) == 8, runs
+    # the sheet's last frame is a second "feet apart" step straight before the first one: looped, she planted twice (a hitch). Dropped.
+    # What is left: 0 heel strike, 1-2 passing, 3 heel strike (other foot), 4-6 passing and reaching: steps of 3 and 4 frames (scene.js times them evenly).
+    runs = runs[:7]
     # her height standing (pose 0 on the main sheet), at the main sheet's scale
     st = np.array(Image.open(STAND).getchannel('A'))[:512, :300] > 0; rows = np.nonzero(st.any(1))[0]; stand_h = rows[-1] - rows[0] + 1
     hs = []
@@ -52,8 +55,10 @@ def main():
         fr = fr.resize((max(1, round(fr.width * k)), max(1, round(fr.height * k))), Image.LANCZOS)
         al = np.array(fr.getchannel('A')); fr.putalpha(Image.fromarray(np.where(al > 110, 255, 0).astype('uint8')))
         f = np.array(fr.getchannel('A')) > 0; h = f.shape[0]
-        band = f[int(h * 0.22):int(h * 0.42)]   # chest to belt: steady through the stride
-        ax = float(np.nonzero(band)[1].mean())
+        # anchor on her face (the steadiest part of a walk; the chest moved with the coat and arms and made her wobble)
+        px = np.array(fr.convert('RGB')).astype(int); R, G, B = px[..., 0], px[..., 1], px[..., 2]
+        skin = f & (R > G + 15) & (G > B) & (R > 100); skin[int(h * 0.2):] = False
+        ax = float(np.nonzero(skin)[1].mean()) if skin.any() else float(np.nonzero(f[int(h * 0.22):int(h * 0.42)])[1].mean())
         frames.append((fr, ax))
     out = []; d = sa.density('science', stand_h)   # the rooms' density, as her standing poses (sprite_art.density)
     for n, (fr, ax) in enumerate(frames):
