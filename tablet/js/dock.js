@@ -32,8 +32,9 @@ export function toggleDock(onChange = () => {}) {
   const where = placeName();
   sequence([[100, null, 'DOCKING'], [200, 'dockBump', 'ALONGSIDE'], [1200, 'dockClamps', 'CLAMPS LATCHED'], [4000, 'shorePower', 'SHORE POWER CONNECTED']], () => {
     s.docked = true; s.throttle = 0; s.speed = 0; liveNav(); checkpoint();
-    if (!(s.at && enemyDock(s.at))) sim.emit('docked-resupply', { where });   // the pier sells supplies (economy.js); never an enemy's   // resupply at the pier: an autosave, written to the database at once (owner, 2026-11-29)
     const more = onChange();
-    say('aria', `We are docked at ${where}, {captain}. Shore power is on and she is charging. I will start the resupply, and the away team is going ashore.${typeof more === 'string' ? ' ' + more : ''}`);
+    say('aria', `We are docked at ${where}, {captain}. Shore power is on and she is charging, and the away team is going ashore.${typeof more === 'string' ? ' ' + more : ''}`);
+    // then the pier's supplies (economy.js): ARIA asks before she spends (owner, 2026-12-01: "docked first, then the Captain gives the go-ahead"). Never at an enemy's.
+    if (!(s.at && enemyDock(s.at))) sim.emit('docked-resupply', { where });
   });
 }

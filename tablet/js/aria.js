@@ -25,6 +25,8 @@ export function offerDecision(def) {
   changed();
   return true;
 }
+/** Take back questions that no longer apply (ids starting with prefix), unanswered. */
+export function withdrawDecisions(prefix) { const d = store(); if (!d.pending.some((p) => p.id.startsWith(prefix))) return; save({ ...d, pending: d.pending.filter((p) => !p.id.startsWith(prefix)) }); changed(); }
 /** The Captain's answer. Returns ARIA's reply. */
 export function decide(id, optionId) {
   const d = store(), def = d.pending.find((p) => p.id === id), opt = def && def.options.find((o) => o.id === optionId);
@@ -32,6 +34,7 @@ export function decide(id, optionId) {
   save({ pending: d.pending.filter((p) => p.id !== id), made: { ...d.made, [id]: optionId } });   // recorded first, so the actions can see it
   try { missionManager.executeActions(opt.actions || []); } catch (e) { console.error('Decision actions failed', e); }
   missionManager.handleTrigger('decision_made', { decisionId: id, optionId });
+  document.dispatchEvent(new CustomEvent('aria-decided', { detail: { id, optionId } }));   // for code that asked (economy.js: resupply)
   changed();
   return fill(opt.reply || 'Understood, Captain.');
 }

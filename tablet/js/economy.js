@@ -163,11 +163,28 @@ sim.on((type, data) => {
   else if (type === 'docked-resupply') {
     const yard = atDryDock() ? installs().filter((j) => j.where === 'dock') : [];
     if (yard.length) say('aria', `The yard is starting work, {captain}: ${yard.map((j) => `${j.name}, ${Math.ceil(j.left / 3600)} h`).join('; ')}. We need to stay alongside until it is done.`, 'mission');
-    const r = resupply(data.where);
-    if (r.pct) say('aria', `Resupply at ${data.where}: ${Math.round(r.pct)}% for ${money(r.cost)}. Supplies are at ${Math.round(supplies())}%.${r.short ? ' That is all we could afford.' : ''}`, '', { hold: false });
-    else if (r.broke) say('aria', `We cannot pay for a resupply at ${data.where}, {captain}. We have ${money(funds())}.`, 'mission');
+    offerResupply(data.where);
   }
+  else if (type === 'undocked') import('./aria.js').then((A) => A.withdrawDecisions('resupply_'));   // the question is only good alongside
 });
+/** Alongside a friendly pier ARIA offers supplies and waits for the Captain's word (owner, 2026-12-01). */
+const resupplyQuote = () => { const want = Math.ceil(100 - supplies() - 0.001); return { want, cost: Math.max(0, want) * SUPPLY_PRICE }; };
+function offerResupply(where) {
+  const q = resupplyQuote(); if (q.want < 1) return;
+  if (funds() < SUPPLY_PRICE) { say('aria', `The pier at ${where} sells supplies, {captain}, but we cannot pay for any. We have ${money(funds())}.`, 'mission'); return; }
+  import('./aria.js').then((A) => A.offerDecision({ id: `resupply_${Math.round(sim.s.clock)}`, where,
+    text: `${where} can resupply us, {captain}. Supplies are at ${Math.round(supplies())}%: filling her up is ${q.want}% for ${money(q.cost)}${q.cost > funds() ? `, more than our ${money(funds())}, so I would buy what we can afford` : `, and we have ${money(funds())}`}. Shall I order them?`,
+    options: [{ id: 'yes', label: 'Yes, resupply', reply: 'Ordering them now, {captain}.' }, { id: 'no', label: 'Not now', reply: 'Understood, {captain}. Tell me to resupply any time while we are alongside.' }] }));
+}
+/** The Captain's word: buy supplies at this pier. Returns ARIA's line. */
+export function resupplyNow() {
+  const s = sim.s, where = (s.at && s.at.name) || 'the pier';
+  if (!s.docked) return 'We need to be alongside a pier to take on supplies, {captain}.';
+  const r = resupply(where);
+  if (r.pct) return `Resupply at ${where}: ${Math.round(r.pct)}% for ${money(r.cost)}. Supplies are at ${Math.round(supplies())}%.${r.short ? ' That is all we could afford.' : ''}`;
+  return r.broke ? `We cannot pay for a resupply, {captain}. We have ${money(funds())}.` : 'We are full, {captain}.';
+}
+document.addEventListener('aria-decided', (e) => { const d = e.detail || {}; if (String(d.id).startsWith('resupply_') && d.optionId === 'yes') setTimeout(() => say('aria', resupplyNow(), '', { hold: false }), 400); });
 /** Mission money: contract pay scaled by the outcome. */
 export const OUTCOME_PAY = { assist: 1, assist_rescue: 1.2, document: 1, survey: 1, patrol: 1, warn_off: 0.75, patrol_partial: 0.5, withdraw: 0.4, too_late: 0.15, quit: 0, quit_optional: 0, quit_rescue: 0 };
 export const QUIT_FINE = 15000;

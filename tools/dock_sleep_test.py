@@ -61,6 +61,18 @@ def main():
         page.evaluate(dockJs); page.wait_for_timeout(6500)
         check("docked again at the dock", js("return sim.s.docked") is True)
         page.screenshot(path=f"{SHOTS}/d-3docked-helm.png")
+        # owner, 2026-12-01: ARIA says we are docked, then asks before buying supplies
+        r = js("const A=await import('./js/aria.js'); return A.pendingDecisions().map(d=>d.id)")
+        check("after docking ARIA asks about a resupply (or we are full)", any(i.startswith("resupply_") for i in r) or js("return (await import('./js/economy.js')).supplies()") >= 99.5, r)
+        # Marcus's Dock order at depth and speed: he surfaces, slows and docks
+        page.evaluate(dockJs); page.wait_for_timeout(6500)
+        js("sim.s.depth=60; sim.s.targetDepth=60; sim.setThrottle(0.4); sim.s.speed=6; return 1")
+        said = js("const C=await import('./js/stations/crew.js'); return C.runOrder('Dock','helm')")
+        check("Marcus answers that he is surfacing and slowing", "Surfacing" in str(said), said)
+        page.evaluate("import('./js/sim.js').then(m=>m.setTimeScale(60))"); page.wait_for_timeout(9000)
+        r = js("return {docked:sim.s.docked, depth:Math.round(sim.s.depth), kt:sim.s.speed, at:sim.s.at&&sim.s.at.type, pend:!!sim.s.dockWhenReady}")
+        check("Marcus's Dock order: he surfaces, slows and docks", r["docked"] is True, r)
+        page.evaluate("import('./js/sim.js').then(m=>m.setTimeScale(1))")
         # not at a dock: refused
         page.evaluate(dockJs); page.wait_for_timeout(6500)
         js("sim.s.at = null; sim.s.lat += 0.5")

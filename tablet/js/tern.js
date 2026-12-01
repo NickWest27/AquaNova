@@ -5,7 +5,7 @@
 import { sim, toward, SURFACE_M } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { build as buildPattern, normalize as normPattern, clip as clipPattern, lengthNm, describe as describePattern } from './searchPattern.js';
-import { SHUTTLE_NAME, SHUTTLE_KT, SHUTTLE_LINK_NM, TERN_SAFE_M, TERN_CRUISE_M, shuttle, shuttleLink, shuttleRangeNm, passable, TERN_SEARCH_KT, dockList, launchShuttle, sendShuttle, recallShuttle, setManning, bay } from './bayops.js';
+import { SHUTTLE_NAME, SHUTTLE_KT, SHUTTLE_LINK_NM, TERN_SAFE_M, TERN_CRUISE_M, shuttle, shuttleLink, shuttleRangeNm, passable, TERN_SEARCH_KT, dockList, launchShuttle, sendShuttle, recallShuttle, fetchAura, setManning, bay } from './bayops.js';
 
 const CHECKIN_S = 3600, SURF_S = 120, SURF_LINK_NM = SHUTTLE_LINK_NM * 2;
 const out = (sh) => sh.state === 'out';
@@ -43,6 +43,7 @@ function apply(sh, o) {
   const s = sim.s;
   switch (o.kind) {
     case 'home': if (sh.mode === 'follow') return 'She is already alongside.'; if (sh.mode === 'moored') { recallShuttle(); return 'The team is boarding. She is coming home.'; } sh.mode = 'returning'; sh.route = null; sh.mission = null; sh.supply = false; sh.surfUntil = 0; return 'Coming home.';
+    case 'fetch': { const r = fetchAura(o.n); return r.ok ? `Going for AURA ${o.n}, ${r.nm.toFixed(1)} nautical miles. We will bring it home in the cradle.` : r.why === 'range' ? `AURA ${o.n} is beyond her range there and back. Refused.` : r.why === 'full' ? 'Her cradle is full. Refused.' : r.why === 'none' ? `AURA ${o.n} is aboard already.` : 'She cannot do that now. Refused.'; }
     case 'hold': sh.mode = 'station'; sh.route = null; sh.holdDepth = Math.round(sh.depth || 0); return `Holding position at ${sh.holdDepth} metres.`;
     case 'surface': sh.mode = 'station'; sh.route = null; sh.holdDepth = 0; return 'Surfacing and holding. On the surface she is limited to 7 knots.';
     case 'relay': sh.mode = 'relay'; sh.route = null; return 'Going to the surface as a relay. She will keep station with us.';
@@ -116,17 +117,21 @@ export function launchTern(spec) {
     dest = asDest(near.d); label = `supply run to ${dest.name}`;
   } else if (spec.kind === 'sar') {
     const dead = (s.auras || []).filter((w) => w.dead).sort((a, b) => toward(s, a).nm - toward(s, b).nm)[0];
-    if (dead) { dest = { id: 'sar', name: 'the stricken craft', lat: dead.lat, lon: dead.lon }; }
+    if (dead) { dest = { id: 'sar', name: `AURA ${dead.n}`, lat: dead.lat, lon: dead.lon }; mission = 'fetch'; spec = { ...spec, n: dead.n }; }
     else if (s.wpt) dest = { id: 'sar', name: s.wpt.name || 'the search position', lat: s.wpt.lat, lon: s.wpt.lon };
     else return { ok: false, text: 'Search and rescue needs a position, Captain. Plot a course to the last known position first, or send me somewhere.' };
     label = `search and rescue at ${dest.name}`;
+  } else if (spec.kind === 'fetch') {
+    const w = (s.auras || []).find((q) => q.n === spec.n); if (!w) return { ok: false, text: `AURA ${spec.n} is aboard, Captain.` };
+    dest = { id: 'fetch', name: `AURA ${w.n}`, lat: w.lat, lon: w.lon }; label = `fetching AURA ${w.n}`;
   } else { dest = spec.dest; label = dest.name; mission = 'goto'; }
   if (!seafloor.inside(dest.lat, dest.lon)) return { ok: false, text: `${dest.name} is outside our Area of Operations, Captain. We are not cleared.` };
   if (tripNm(s, dest) > shuttleRangeNm()) return { ok: false, text: `${dest.name} is too far for the Tern and back, Captain. Her range is ${shuttleRangeNm().toFixed(0)} miles.` };
   setManning(2, spec.kind === 'supply' ? 2 : 1);
   const r = launchShuttle();
   if (!r.ok) return { ok: false, why: r.why, text: { busy: 'The bay is busy', doors: 'The bay doors are too damaged to open', charge: 'She needs more charge', o2: 'She needs more air', tether: "Remora's tether is holding the doors open", out: 'She is already out' }[r.why] || 'Cannot launch now' };
-  sh.pending = { kind: mission, dest, label };
+  sh.pending = { kind: mission, dest, label, n: spec.n };
+  if (mission === 'fetch') { const w = s.auras.find((q) => q.n === spec.n); if (w && !w.dead) { w.mode = 'recall'; w.route = null; w.thr = 0; w.fetch = true; } }   // it holds and waits for her
   return { ok: true, text: `Aye, Captain. The ${spec.kind === 'supply' ? 'away team is' : 'team is'} mustering for ${label}. About ${Math.round(r.secs)} seconds to launch.` };
 }
 
@@ -135,6 +140,7 @@ sim.on((type, data) => {
   if (type === 'bay-launched' && data && data.craft === 'shuttle' && sh.pending) {
     const p = sh.pending; sh.pending = null;
     if (p.kind === 'supply') { sh.supply = true; const r = sendShuttle(p.dest); if (!r.ok) { sh.supply = false; sim.emit('shuttle-mission-fail', { ...sh, why: r.why }); } else sh.mission = { kind: 'supply', dest: p.dest, label: p.label }; }
+    else if (p.kind === 'fetch') { const t = apply(sh, { kind: 'fetch', n: p.n }); if (/Refused|aboard/.test(t)) sim.emit('shuttle-mission-fail', sh); }
     else { const t = apply(sh, { kind: 'goto', dest: p.dest, mission: p.kind, label: p.label }); if (/refused/.test(t)) sim.emit('shuttle-mission-fail', sh); }
   }
   if (type === 'shuttle-aboard') {

@@ -19,6 +19,7 @@ import { openSearchDialog } from '../searchDialog.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
 import { TERN_SAFE_M, BAY_SAFE_KT, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, bay as bayState } from '../bayops.js';
 import { toggleDock } from '../dock.js';
+import { supplies, resupplyNow } from '../economy.js';
 import { alarmOn, soundAlarm, secureAlarm } from '../engineering.js';
 import * as E from '../engineering.js';
 import { say as crewSay, takeHeld, unreadFor, unreadCount, transcript, logLine, setOpenCrew } from '../notify.js';
@@ -70,6 +71,8 @@ function stage(fn) {
   return out;
 }
 /** Give the ship the helm orders said while the communicator was open. */
+/** Run one order by its text, as if spoken (tests). Returns the crew member's reply. */
+export const runOrder = (text, id) => textOf(ORDERS[text] ? ORDERS[text]({}, id) : null);
 export function flushOrders() {
   if (queue.length) setTimeout(runQueue, 0);   // after the communicator has gone, so a report can open it again
   if (!staged) return;
@@ -123,13 +126,22 @@ const unreadMail = () => (gameState.getProperty('mission.inbox') || []).filter((
 const reportFor = (ctx, id) => statusReport(id, { mail: unreadMail(), objective: (() => { try { const o = ctx.objectives().find((x) => !x.done); return o ? o.text : null; } catch (e) { return null; } })() });
 const no = (text) => ({ ok: false, text });   // an order that cannot be done: the reason, which the crew member reports
 const textOf = (r) => (r && typeof r === 'object' ? r.text : r);
+sim.hooks.push(() => {   // Marcus's Dock order: dock as soon as she is surfaced and slow; give it up if we leave the dock or someone takes the helm
+  const s = sim.s; if (!s.dockWhenReady) return;
+  if (s.docked || !atDock() || s.throttle > 0.05 || s.targetDepth > 5) { s.dockWhenReady = false; return; }
+  if (sim.canDock()) { s.dockWhenReady = false; crewSay('helm', 'Surfaced and under 1.5 knots, Captain. Docking.', '', { hold: false }); toggleDock(); }
+});
 const ORDERS = {
   'Undock': () => { if (!docked()) return no('We are already undocked, Captain.'); setTimeout(() => toggleDock(), 600); return 'Undocking. Disconnecting shore power and releasing the clamps.'; },
   'Dock': () => {
     if (docked()) return no('We are already docked, Captain.');
-    if (!sim.canDock()) return no((sim.s.at && sim.s.at.type === 'dock' ? 'We need to be at the surface and under 1.5 knots to dock, Captain.' : 'We need to be at a dock first, Captain.'));
-    setTimeout(() => toggleDock(), 600); return 'Docking. Aligning with the berth.';
+    if (!atDock()) return no('We need to be at a dock first, Captain.');
+    if (sim.canDock()) { setTimeout(() => toggleDock(), 600); return 'Docking. Aligning with the berth.'; }
+    // owner, 2026-12-01: Marcus brings her up and slows her himself, then docks (a hook below watches for it)
+    const s = sim.s; if (s.cruise) sim.setCruise(false); if (s.hug) sim.setHug(false); sim.cancelCourse(); sim.setDepth(0); sim.setThrottle(0); s.dockWhenReady = true; sim.touch();
+    return `Aye, Captain. Surfacing and slowing${s.depth > 5 ? `, up from ${Math.round(s.depth)} metres` : ''}. I will take her in once we are up and under 1.5 knots.`;
   },
+  'Resupply the ship': () => resupplyNow(),
   'Status Report': (ctx, id) => reportFor(ctx, id || 'executiveOfficer'),
   'Status report': (ctx, id) => reportFor(ctx, id),
   'Engineering status report': (ctx) => reportFor(ctx, 'engineering'),
@@ -216,11 +228,13 @@ PARAM['Focus the sonar'] = () => ({ title: 'Focus the sonar on …', opts: [
   ...HEADINGS.map(([l, v]) => [l, () => { sim.setBeam(v); return `Beam on ${hdgText(v)}, Captain.${sim.s.sonarActive ? ' Our pings go that way only now.' : ' We hear further that way, less elsewhere.'}`; }])] });
 // The Tern: by radio through Nicole when she is out, through Security when she is in the bay.
 const destOpts = (run) => destinations().map((d) => [`Go to ${d.name}`, () => run(d)]);
+const auraPick = (go) => { const A = sim.s.auras || []; if (!A.length) return 'All the AURAs are aboard, Captain.'; return { title: 'Fetch which AURA?', opts: A.map((w) => [`AURA ${w.n} (${w.dead ? 'no power' : Math.round(w.bat) + '%'})`, () => go(w.n)]) }; };
 PARAM['Order the Tern to'] = () => ({ title: 'Order the Tern to …', opts: [
   ['Hold position', () => orderTern({ kind: 'hold' })],
   ['Surface', () => orderTern({ kind: 'surface' })],
   ['Set up a relay', () => orderTern({ kind: 'relay' })],
   ['Return to mission', () => orderTern({ kind: 'resume' })],
+  ['Fetch an AURA …', () => auraPick((n) => orderTern({ kind: 'fetch', n }))],
   ['Make depth …', () => ({ title: 'Make depth …', opts: [10, 50, 100, 200, 400, 600, TERN_SAFE_M].map((m) => [`${m} m`, () => orderTern({ kind: 'depth', m })]) })],
   ['Make heading …', () => ({ title: 'Make heading …', opts: HEADINGS.map(([l, v]) => [l, () => orderTern({ kind: 'heading', deg: v })]) })],
   ['Make speed …', () => ({ title: 'Make speed …', opts: [['All stop', 0], ['5 knots', 5], ['10 knots', 10], ['15 knots', 15], ['20 knots', 20]].map(([l, kt]) => [l, () => orderTern({ kind: 'speed', kt })]) })],
@@ -229,6 +243,7 @@ PARAM['Order the Tern to'] = () => ({ title: 'Order the Tern to …', opts: [
 PARAM['Launch the Tern to'] = () => ({ title: 'Launch the Tern to …', opts: [
   ['Supply run: closest dock', () => launchTern({ kind: 'supply' })],
   ['Search and rescue', () => launchTern({ kind: 'sar' })],
+  ['Fetch an AURA …', () => auraPick((n) => launchTern({ kind: 'fetch', n }))],
   ['Go to …', () => ({ title: 'Go to …', opts: destOpts((d) => launchTern({ kind: 'goto', dest: d })) })]] });
 ORDERS['Call back the Tern'] = () => callBackTern();
 ORDERS['Hail the nearest contact'] = async () => { const C = await import('../commsModel.js'); await C.loadContacts(); return C.hailNearest(); };
@@ -251,7 +266,7 @@ const SAY = {
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
   'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all AURAs': 'Launch the AURAs.', 'Recall all AURAs': 'Bring the AURAs home.',
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
-  'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
+  'Resupply the ship': 'Buy supplies at this pier.', 'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
@@ -274,7 +289,7 @@ const atDock = () => !!(sim.s.at && sim.s.at.type === 'dock');
 const underway = () => !sim.s.docked;
 const TREE = {
   executiveOfficer: () => [
-    F('Ship', O('Status Report'), O('XO has the con')),
+    F('Ship', O('Status Report'), O('XO has the con'), O('Resupply the ship', () => docked() && supplies() < 99.5)),
     F('Getting underway', O("Let's take her to sea", () => docked()), O("Let's go home", () => underway() && !!sim.dockPoi() && !atDock())),
   ],
   helm: () => [

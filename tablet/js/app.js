@@ -637,6 +637,8 @@ async function boot() {
       else if (type === 'survey-done') say('sensors', `Survey of ${data.name} complete, Captain. The sea floor is charted in detail round it, and the survey is filed in Findings.`, 'mission', { notice: 'SURVEY COMPLETE' });
       else if (type === 'survey-stopped' && data.why !== 'captain') say('sensors', `Survey of ${data.name} broken off, Captain: ${data.why === 'moved' ? 'we moved off station' : data.why === 'fast' ? 'we picked up speed' : 'we left the site'}.`, 'error');
       else if (type === 'rov-snapped') say('security', `Captain, Remora's tether has parted! She was ${data.m || Math.round(data.nm * 1852)} metres from us, past its length, and now has no control and no telemetry. I am closing the outer door. The Tern can go for her: Launch Bay, Fetch Remora. Engineering will fit a new tether once she is back aboard.`, 'error', { notice: 'TETHER PARTED' });   // the launch bay is Lt. Washington's (owner, 2026-11-27)
+      else if (type === 'shuttle-fetched-aura') say('security', `The Tern has AURA ${data.n} in her cradle, Captain. Bringing it home.`, 'mission');
+      else if (type === 'shuttle-noroute') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. There is no way through the shoals from here. Holding position. Give us another destination.`, 'mission');
       else if (type === 'shuttle-fetched') say('security', 'The Tern has Remora in her cradle, Captain. Bringing them both home.', 'mission');
       else if (type === 'tether-repair-start') say('science', 'Engineering have Remora. A new tether takes about two hours, Captain.', '');
       else if (type === 'tether-repaired') say('science', 'Engineering: the new tether is fitted and tested. Remora is ready.', '');

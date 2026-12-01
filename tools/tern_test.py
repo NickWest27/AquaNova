@@ -62,11 +62,24 @@ def main():
         who("Nicole"); tap()
         if page.locator(".comm-reply", has_text="Nicole Brooks").count(): page.locator(".comm-line").first.tap(); tap()
         line("Orders"); tap()
-        # a short order list is flat (2026-11-27): no folder to open
+        import re as _re
+        fold = page.locator(".comm-line", has_text=_re.compile(r"^\s*The Tern"))
+        if fold.count(): fold.first.tap(); tap()   # the Tern's orders are in a folder now
         line("Tell the Tern to"); tap(); line("Hold position"); tap()
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(500)   # orders go when the communicator closes
         check("Nicole passes an order to the Tern from the communicator", js("return sim.s.shuttle.mode") == "station", js("return sim.s.shuttle.mode"))
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
+        # 11. owner, 2026-12-01: fetch a stranded AURA (alive or flat) and bring it home to the rack
+        page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(200)
+        r = js(setup + "sh.state='out'; sh.mode='follow'; sh.lat=s.lat; sh.lon=s.lon; sh.depth=0; sim.deployAura(); const w=s.auras[0]; w.lat=s.lat+0.03; w.lon=s.lon; w.bat=20; w.mode='escort'; const x=B.fetchAura(w.n); const n=w.n; for(let i=0;i<400&&!sh.carry;i++) sim.step(5); const held=!!sh.carry, gone=!s.auras.some(q=>q.n===n); for(let i=0;i<400&&sh.mode!=='follow';i++) sim.step(5); const y=B.recoverShuttle(); for(let i=0;i<200&&sh.state!=='bay';i++) sim.step(1); return {ok:x.ok, held, gone, state:sh.state, rack:B.rackBat ? B.rackBat(n) : (s.bay.rack||{})[n], n}")
+        check("the Tern fetches an AURA and it goes back on the rack", r["ok"] and r["held"] and r["gone"] and r["state"] == "bay" and r["rack"] is not None and r["rack"] < 25, r)
+        r = js(setup + "sh.state='out'; sh.mode='follow'; sh.lat=s.lat; sh.lon=s.lon; sh.depth=0; sim.deployAura(); const w=s.auras[0]; w.lat=s.lat+0.02; w.lon=s.lon; w.bat=0; w.dead=true; const t=N.orderTern({kind:'fetch', n:w.n}); return {t:t.text, mode:sh.mode, aura:sh.dest&&sh.dest.aura}")
+        check("Nicole can order the Tern to fetch a dead AURA", "Going for AURA" in r["t"] and r["mode"] == "fetch" and r["aura"], r)
+        # 12. owner, 2026-12-01 ("taking a direct route over land"): she never steps from water onto land
+        r = js(setup + "const SF=(await import('./js/seafloor.js')).seafloor; for(let i=0;i<40&&!SF.ready;i++) await new Promise(f=>setTimeout(f,100)); sh.state='out'; sh.mode='station'; sh.lat=s.lat; sh.lon=s.lon; sh.depth=50; const d=B.dockList().map(p=>({p,nm:T.toward(s,p).nm})).sort((a,b)=>a.nm-b.nm)[0].p; N.orderTern({kind:'goto', dest:{name:d.name,lat:d.lat,lon:d.lon}}); let bad=0, steps=0; for(let i=0;i<2000&&sh.mode==='goto';i++){ const was=B.passable(sh.lat,sh.lon); sim.step(5); steps++; if(was && !B.passable(sh.lat,sh.lon)) bad++; } return {bad, steps, mode:sh.mode, d:d.name}")
+        check("on a trip the Tern never crosses onto land", r["bad"] == 0 and r["steps"] > 5, r)
+        r = js("const s=sim.s, sh=B.shuttle(); const d=B.dockList().find(p=>/Boston/.test(p.name)); let ev=null; const off=sim.on((t)=>{ if(t==='shuttle-noroute') ev=t; }); Object.assign(sh,{mode:'goto', dest:{name:d.name,lat:d.lat,lon:d.lon}, route:null, lat:s.lat, lon:s.lon}); const a={lat:sh.lat,lon:sh.lon}; sim.step(5); if(typeof off==='function') off(); return {mode:sh.mode, ev, moved:T.toward(a,sh).nm}")
+        check("with no way round the land she holds and says so (never straight over it)", r["mode"] == "station" and r["ev"] == "shuttle-noroute" and r["moved"] < 0.01, r)
         # 10. the Sensors AURA page does not list her
         page.evaluate("window.__aq.open('aura')"); page.wait_for_timeout(500)
         t = page.inner_text("#station") if page.is_visible("#station") else ""

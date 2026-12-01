@@ -324,7 +324,7 @@ Tell Marcus **Make your speed**: All stop, 5, 8 (bay safe), 10, **Full** (14 kno
 - At speed the ship is deaf and loud. She hears less: the sonar's range falls to 40% at 100 kt (70% with **high-speed hearing**). Once a minute anyone near hears her go by: poachers within about **12 nm** run and hostiles within about **18 nm** come to look, as if you had pinged at half power. **Quiet super cruise** (research) ends that.
 
 ### Docking
-At a dock, under 1.5 kt and at 5 m or shallower: tell Marcus **Dock**. No conversation: the steps show on the overhead panel (ALONGSIDE, CLAMPS LATCHED, SHORE POWER CONNECTED) with their sounds, and then ARIA tells you where you are docked and that the resupply has started. Undocking works the same way, ending with ARIA's "We are clear of ...". Docked, the battery charges, the air refills, fresh scrubbers come aboard and the hull is repaired. **Undock** before you leave.
+At a dock, tell Marcus **Dock**. To dock she must be on the surface (5 m or shallower) and under 1.5 kt. If she is not, Marcus surfaces her and slows her himself, then docks when she is ready. (Give him a new speed or depth and he forgets the order.) The steps show on the overhead panel (ALONGSIDE, CLAMPS LATCHED, SHORE POWER CONNECTED) with their sounds. Then ARIA tells you where you are docked. At a friendly pier she then **asks before she buys supplies**: how much a top-up is and what you have. Answer **Yes, resupply** or **Not now**. If you say not now, tell ARIA **Resupply the ship** at any time while you are alongside. Undocking works the same way, ending with ARIA's "We are clear of ...". Docked, the battery charges, the air refills, fresh scrubbers come aboard and the hull is repaired. **Undock** before you leave.
 
 ### Charts
 - **Colours:** bold dark yellow is **land**; light yellow is **shallow water** (20 m or less); blue lines are depth contours; the **purple dashed line is 120 m**, the least water super cruise needs (it is on the published charts, so it shows everywhere the survey has it: the shelf and the canyons).
@@ -574,7 +574,9 @@ A shuttle for crew, supplies, away teams and rescues.
 | Safe depth | 800 m (crush 1,000 m) |
 
 - **Launch** (tell Lt. Washington): a supply run, search and rescue, or go to a place. Not below 800 m.
-- **Once she is out**, Nicole gives her orders by radio: hold, surface, relay, go to, make depth, heading or speed, search pattern, call back.
+- **Once she is out**, Nicole gives her orders by radio: hold, surface, relay, go to, make depth, heading or speed, search pattern, fetch an AURA, call back.
+- **She keeps to the water.** She steers round land and through the shoals. If there is no way through, she holds position and Nicole tells you. Give her another destination.
+- **Fetching an AURA:** on the Launch Bay computer tap **Fetch AURA…** and pick one, or tell Lt. Washington (**Launch the Tern to → Fetch an AURA**) or Nicole (**Tell the Tern to → Fetch an AURA**). Any AURA that is out can be fetched: stuck in the shallows, low on battery, or already flat. Send her early: the AURA stops and waits for her, which saves its battery. She takes it into her cradle and brings it home, and it goes back on the rack with the charge it had. Search and rescue with a flat AURA out does the same. Her cradle holds one craft (an AURA or Remora) at a time.
 - If the ship goes below 800 m while she is out, she holds off at a safe depth until you come up.
 - **Rescues:** surfaced and within 0.2 nm of a casualty for a minute (or at a sunken sub's depth, within 0.12 nm, for 90 s). Four board at a time. Survivors land in the bay or at a friendly dock.
 - She **cannot resupply at an enemy port**.
@@ -725,7 +727,7 @@ The Aqua Nova runs on UOA money. The **Accounts** tab on the Captain's computer 
 - **re-equipping the Remora** after each dive: 2%;
 - **upgrades fitted at sea** (the percent shown on each).
 
-**Resupply** costs **$1,500 for each percent**. The **Launch Bay** computer looks after the stores: it shows what is left, what a top-up would cost, and has a **Supply run** button for the Tern. You can resupply at any **friendly dock** (on docking, at once), by a **Tern supply run**, or when the away team takes the Tern ashore while you sleep. If the money runs short you get what you can pay for. ARIA warns you at 25%, 10% and 0%. With **no supplies** the engineers cannot repair at sea and upgrades at sea stop.
+**Resupply** costs **$1,500 for each percent**. The **Launch Bay** computer looks after the stores: it shows what is left, what a top-up would cost, and has a **Supply run** button for the Tern. You can resupply at any **friendly dock** (on docking ARIA asks; say yes, or later tell her **Resupply the ship**), by a **Tern supply run**, or when the away team takes the Tern ashore while you sleep. If the money runs short you get what you can pay for. ARIA warns you at 25%, 10% and 0%. With **no supplies** the engineers cannot repair at sea and upgrades at sea stop.
 
 [Diagram: money in (grants, contracts) and out (upgrades, supplies); supplies used by days at sea, repairs, the Remora and at-sea upgrades.]
 
@@ -746,7 +748,7 @@ At the top, pick **Time warp** or **Sleep**. Then tap a length under **How long*
 **The standing orders:** keep your course and speed; stop on arrival, short of the Area of Operations limit, before shallow water, or when a craft is lost; bring her up and hold if air, scrubbers or battery run low, or hold if the hull is weak; stand down at your limit. **If you arrive while asleep, the science team send Remora down at the site after an hour, if they can** (the site you are at, or one within half a mile). An away team takes the Tern for supplies only if a port is near **and supplies are below 60%**.
 
 ### Saving
-- The game saves when you leave, at every logbook entry, and **at every resupply** (docking at a pier, or the Tern bringing supplies aboard).
+- The game saves when you leave, at every logbook entry, and **at every docking and resupply** (docking at a pier, or the Tern bringing supplies aboard).
 - Saves stay on your iPad, in the browser's database storage, which has room for a very long campaign. Nothing is sent anywhere unless you set up the iPhone PED sync.
 - Play from the **Home Screen** icon (see *Installing the game* in chapter 1): Safari clears the saved data of websites left unvisited for a week, but not of games added to the Home Screen.
 - **Logbook:** you can go back to any entry, or **Restart from the beginning** from the first one.

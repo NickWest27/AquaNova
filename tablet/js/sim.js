@@ -451,6 +451,7 @@ function stepAuras(dt) {
     if (w.bat == null) w.bat = 100;
     if (w.arrived) { w.lat = s.lat; w.lon = s.lon; return true; }   // alongside the bay, waiting to be taken aboard (bayops.js)
     if (w.dead) { if (toward(s, w).nm < 0.15) w.arrived = true; return true; }   // adrift: the ship must come to it
+    if (w.fetch) return true;   // waiting for the Tern to pick it up (bayops.js fetchAura)
     if (seafloor.ready && !auraPassable(w.lat, w.lon)) { const sp = nearestWater(w.lat, w.lon); if (sp) { w.lat = sp.lat; w.lon = sp.lon; w.route = null; } }   // never sit on land (after a load, a ship move, or a thin spit)
     let goal = null; const perk = auraPerk(w), kf = 1, baseKt = auraBaseKt(w); let step = ((baseKt * dt) * TIMESCALE) / 3600;
     const ring = formationRadius(s.auraForm, w) * (perk.drift && s.auraForm !== 'tight' ? 1 + 0.35 * (0.5 + 0.5 * Math.sin((s.clock / 3600) * 2 * Math.PI)) : 1);
