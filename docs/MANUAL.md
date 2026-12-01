@@ -496,7 +496,11 @@ Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** lin
 | **LPI** (acoustic) | Hull transducer | Any depth | Yes, but only to undersea places |
 
 ### Antennas
-Raise them on **Comms → Controls**. The **mast** comes in above 8 kt, the **comm buoy** above 6 kt (it floats up to 40 m above the ship), the **VLF wire** above 6 kt. Over those speeds Nicole refuses to send one out and tells you why; the antenna row says *too fast to raise*. Depth is measured at the keel. Each antenna only reaches so far: the mast stands 12 m above the keel, so at **periscope depth (10 m)** it clears the surface, and HF and VHF work down to about 17 m; the buoy floats up to 40 m above the ship, so satellite works from about 55 m.
+Raise them on **Comms → Controls**. The **mast** comes in above 8 kt and the **VLF wire** above 6 kt. Over those speeds Nicole refuses to send one out and tells you why; the antenna row says *too fast to raise*. Depth is measured at the keel. The mast stands 12 m above the keel, so at **periscope depth (10 m)** it clears the surface, and HF and VHF work down to about 17 m.
+
+**The comm buoy** (satellite, UHF) rides a **300 m tether**, like Remora's. Tap **Float to surface** (or tell Nicole **Float the comm buoy**) and the winch sends it up and **keeps it on the surface**, paying out or taking in as the ship changes depth. **Reel in** brings it home.
+- **Speed streams the tether back:** at 3 kt it lies at about 45°, at 8 kt at about 70°, so it takes more tether to reach the surface. Stopped, 300 m reaches from 300 m down; at 3 kt from about 210 m; at 8 kt from about 100 m. Deeper than that the buoy is **pulled under** and the satellite link drops; the row says how deep it is.
+- **Over 8 kt the tether parts.** Nicole warns you at 7 kt. The buoy is lost and Chief Doyle fits the spare: **about an hour**.
 
 ### Staying in touch when deep
 - **Float the comm buoy**, **put an AURA up as a relay**, or **put the Tern up as a relay** (both within 10 nm).

@@ -236,13 +236,16 @@ PARAM['Launch the Tern to'] = () => ({ title: 'Launch the Tern to …', opts: [
 ORDERS['Call back the Tern'] = () => callBackTern();
 ORDERS['Hail the nearest contact'] = async () => { const C = await import('../commsModel.js'); await C.loadContacts(); return C.hailNearest(); };
 ORDERS['Report on the Tern'] = () => ternReport();
+// the comm buoy (owner, 2026-12-01): Nicole floats it on its 300 m tether, or reels it in
+ORDERS['Float the comm buoy'] = async () => { const C = await import('../commsModel.js'); const st = C.buoyState(); if (st === 'fixing' || st === 'broken') return { ok: false, text: 'The buoy is lost, Captain. Chief Doyle is fitting the spare.' }; if (sim.s.speed > C.BUOY_KT) return { ok: false, text: `We are too fast, Captain. Slow to ${C.BUOY_KT} knots or less and I will float it.` }; C.deployBuoy(); return `Floating the comm buoy, aye. ${Math.round(Math.min(300, C.buoyNeed()))} metres of tether to reach the surface. Keep us at ${C.BUOY_KT} knots or less while it is out.`; };
+ORDERS['Reel in the comm buoy'] = async () => { const C = await import('../commsModel.js'); C.stowBuoy(); return 'Reeling the buoy in, Captain.'; };
 // What the Captain says when picking an order: conversational, not a menu item (owner, 2026-11-27). The key is the order's id.
 const SAY = {
   'Status Report': 'How is the ship, ARIA?', 'XO has the con': 'You have the con.',
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
   'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all AURAs': 'Launch the AURAs.', 'Recall all AURAs': 'Bring the AURAs home.',
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
-  'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
+  'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
@@ -285,7 +288,7 @@ const TREE = {
   engineering: () => [F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
   science: () => [F('Ship', O('Status report'), O('Crew health report'))],
   communications: () => [
-    F('Radio', O('Hail the nearest contact'), O('Transmit a report'), O('Request departure clearance', docked)),
+    F('Radio', O('Hail the nearest contact'), O('Transmit a report'), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),
     F('The Tern', O('Order the Tern to', ternOut), O('Call back the Tern', ternOut), O('Report on the Tern', ternOut)),
     F('Ship', O('Status report')),
   ],

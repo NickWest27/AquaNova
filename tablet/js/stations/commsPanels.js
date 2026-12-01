@@ -4,7 +4,7 @@
 import { sim, clockText, timeBase } from '../sim.js';
 import { el, toast } from '../util.js';
 import { sfx, sfxLoop } from '../audio.js';
-import { ANTS, ant, setAnt, antDepth, SOURCES, cm, LINKS, linkState, activeLink, canTransmit, bestSource, DIAL, loadContacts, isActive, hailed, tune, scan, hail, emf, authCode } from '../commsModel.js';
+import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth, buoyNeed, BUOY_KT, SOURCES, cm, LINKS, linkState, activeLink, canTransmit, bestSource, DIAL, loadContacts, isActive, hailed, tune, scan, hail, emf, authCode } from '../commsModel.js';
 
 const chip = (text, on, fn) => el('button', { class: 'btn chip' + (on ? ' on' : ''), text, onclick: fn });
 const small = (text, fn) => el('button', { class: 'btn cp-step', text, onclick: fn });
@@ -19,10 +19,11 @@ export function mountControls(host, api) {
     return { k, dep, fill, txt, node: el('div', { class: 'cp-ant' },
       el('div', { class: 'cp-ant-h' }, el('b', { text: D.label }), el('span', { class: 'cl-k', text: D.note }), txt),
       el('div', { class: 'cp-bar' }, fill), dep,
-      el('div', { class: 'cp-btns' }, small('− Lower', () => setAnt(k, ant(k).set - step)), small('+ Raise', () => setAnt(k, ant(k).set + step)), small('Stow', () => setAnt(k, 0)), small('Max', () => setAnt(k, D.max)))) };
+      D.tether ? el('div', { class: 'cp-btns' }, small('Float to surface', () => deployBuoy()), small('Reel in', () => stowBuoy()))   // the buoy: the winch keeps it at the surface (owner, 2026-12-01)
+        : el('div', { class: 'cp-btns' }, small('− Lower', () => setAnt(k, ant(k).set - step)), small('+ Raise', () => setAnt(k, ant(k).set + step)), small('Stow', () => setAnt(k, 0)), small('Max', () => setAnt(k, D.max)))) };
   });
   const antPanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Antennas' }), ...antRows.map((r) => r.node),
-    el('p', { class: 'cl-k', style: 'margin-top:0.5rem', text: 'Antennas take time to move and are pulled in if the ship goes too fast.' }));
+    el('p', { class: 'cl-k', style: 'margin-top:0.5rem', text: 'The mast and the wire take time to move and are pulled in if the ship goes too fast. The buoy rides a 300 m tether: speed streams it back, and over 8 kt it parts.' }));
 
   // source and aim
   const srcBtns = SOURCES.map((x) => { const st = el('span', { class: 'cl-k' }); const b = el('button', { class: 'btn cp-src', onclick: () => { cm.source = x.id; } }, el('b', { text: x.label }), st); return { x, b, st }; });
@@ -47,7 +48,17 @@ export function mountControls(host, api) {
 
   function update() {
     const s = sim.s;
-    for (const r of antRows) { const a = ant(r.k), D = ANTS[r.k]; r.fill.style.width = `${(a.ext / D.max) * 100}%`; r.txt.textContent = `${a.ext.toFixed(0)} / ${D.max} m${Math.abs(a.set - a.ext) > 0.3 ? (a.set > a.ext ? ' ▲' : ' ▼') : ''}`; r.dep.textContent = `Antenna depth ${antDepth(r.k, s).toFixed(0)} m${s.speed > D.kt ? ` · too fast to raise (over ${D.kt} kt)` : ''}`; }
+    for (const r of antRows) {
+      const a = ant(r.k), D = ANTS[r.k]; r.fill.style.width = `${(a.ext / D.max) * 100}%`;
+      if (D.tether) {   // tether out, and where the buoy is
+        const st = buoyState(), fix = a.fix;
+        r.txt.textContent = st === 'fixing' ? 'LOST' : `${a.ext.toFixed(0)} of ${D.max} m${Math.abs(a.set - a.ext) > 0.5 ? (a.set > a.ext ? ' ▲' : ' ▼') : ''}`;
+        r.dep.textContent = st === 'fixing' ? `Tether parted. Engineering fitting the spare: ${Math.ceil((fix.dur - fix.t) / 60)} min` : st === 'stowed' ? 'Stowed' : st === 'reeling' ? 'Reeling in' : st === 'surface' ? `On the surface${s.speed > BUOY_KT - 1 ? ` · streaming hard: parts over ${BUOY_KT} kt` : ''}`
+          : a.ext >= D.max - 1 && buoyNeed(s) > D.max ? `Pulled under: ${Math.round(buoyDepth(s))} m (300 m is not enough here: slow down or come up)` : `Rising: ${Math.round(buoyDepth(s))} m`;
+        continue;
+      }
+      r.txt.textContent = `${a.ext.toFixed(0)} / ${D.max} m${Math.abs(a.set - a.ext) > 0.3 ? (a.set > a.ext ? ' ▲' : ' ▼') : ''}`; r.dep.textContent = `Antenna depth ${antDepth(r.k, s).toFixed(0)} m${s.speed > D.kt ? ` · too fast to raise (over ${D.kt} kt)` : ''}`;
+    }
     for (const q of srcBtns) { const L = LINKS[q.x.link - 1], st = linkState(L); q.b.classList.toggle('on', cm.source === q.x.id); q.st.textContent = `${st.status}${st.dB == null ? '' : `  ${st.dB} dB`}`; }
     const L = activeLink(), st = linkState(L);
     if (L.relay) { aimOut.textContent = `AIM ${deg3(st.aim)}  ·  SAT ${deg3(st.brg)}`; aimNote.textContent = cm.auto ? 'Auto track on. The dish follows the satellite.' : `Off by ${Math.round(st.off)}°. ${st.off <= st.tol ? 'On target.' : 'Turn the dish.'}`; }
