@@ -236,7 +236,7 @@ function step() {
   for (const w of s.auras) {   // an AURA on a contact reports when it has identified it
     const tr = w.mode === 'trail' && w.trail; if (!tr || tr.said || tr.kind !== 'ship') continue;
     const a = traffic.active.find((x) => String(x.v.id) === tr.id);
-    if (a && a.v.ident) { tr.said = true; say('sensors', `${auraName(w)} has identified the contact, Captain: ${a.v.name}, ${a.v.label.toLowerCase()}, ${a.v.factionName}.`, a.v.stance === 'hostile' ? 'mission' : ''); }
+    if (a && a.v.ident) { tr.said = true; say('sensors', `${auraName(w)} has identified the contact, Captain: ${a.v.name}, ${a.v.label.toLowerCase()}, ${a.v.factionName}.`, a.v.stance === 'hostile' ? 'mission' : '', { key: 'aura-contact-' + w.n }); }   // key: a newer line about this AURA's contact replaces an older one waiting to be read (owner, 2026-12-01)
   }
   if (st.scan && now >= st.scan.until) finishScan(st.scan, now);
 }
@@ -255,7 +255,7 @@ sim.hooks.push(() => {
   for (const w of s.auras) if (w.mode === 'trail' && w.auto && w.trail) {
     const c = list.find((x) => x.id === w.trail.kind + ':' + w.trail.id);
     if (toward(s, w).nm > AUTO_LEASH_NM) { w.auto = false; sim.orderAura(w.n, 'escort'); say('sensors', `${auraName(w)} is breaking off the chase at ${AUTO_LEASH_NM} miles, Captain, and returning to the screen. Send it to investigate if you want it to go further.`); continue; }
-    if (c && c.ident) { w.auto = false; sim.orderAura(w.n, 'escort'); say('sensors', `${auraName(w)} has identified it as ${c.name}, Captain, and is back on the screen.`); }
+    if (c && c.ident) { w.auto = false; sim.orderAura(w.n, 'escort'); say('sensors', `${auraName(w)} has identified it as ${c.name}, Captain, and is back on the screen.`, '', { key: 'aura-contact-' + w.n }); }
   }
   const free = s.auras.filter((w) => w.mode === 'escort' && !w.dead && !w.arrived);
   if (free.length < 2) return;
@@ -264,5 +264,5 @@ sim.hooks.push(() => {
   const near = free.sort((a, b) => toward(a, c.pos).nm - toward(b, c.pos).nm)[0];
   const w = sim.trailAura({ kind: 'ship', id: c.ref.id }, near.n); if (!w) return;
   w.auto = true; s.auraChased = [...(s.auraChased || []), c.id].slice(-200);
-  say('sensors', `${auraName(w)} is closing on an unidentified contact, bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, Captain.`);
+  say('sensors', `${auraName(w)} is closing on an unidentified contact, bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, Captain.`, '', { key: 'aura-contact-' + w.n });
 });

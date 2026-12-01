@@ -122,13 +122,26 @@ export const pendingGrants = () => st().pending.reduce((t, g) => t + g.a, 0);
 document.addEventListener('report-sent', () => {
   const e = st(), due = e.pending; if (!due.length) return; e.pending = []; save(e);
   for (const g of due) earn(g.a, g.why);
-  const total = due.reduce((t, g) => t + g.a, 0);
-  payLetter(due.length === 1 ? due[0].why : `Research grants: ${due.length} findings`, `Captain,\n\nYour findings have reached the Science Directorate.\n\n${due.map((g) => `${g.why}: ${money(g.a)}`).join('\n')}\n\nTotal ${money(total)}, paid into the ship's account. Your funds stand at ${money(funds())}.\n\nUOA Finance`);
+  // one well-made letter (owner, 2026-12-01: no mail for every finding): a short list, grouped by kind, and the total
+  const total = due.reduce((t, g) => t + g.a, 0), rows = due.map((g) => `  ${g.why.replace(/^Research grant: /, '')}  ${money(g.a)}`);
+  grantBody = { n: due.length, total, text: `Your findings have reached the Science Directorate. Grants for ${due.length === 1 ? 'one finding' : `${due.length} findings`}:\n\n${rows.join('\n')}\n\nTotal: ${money(total)}.` };
+  queueLetter('grants', `Research grants: ${money(total)}`, grantBody.text);
 });
-/** UOA mail: payments come with a letter (owner, 2026-11-30, second pass). */
-export function payLetter(subject, text) {
-  import('../../game/systems/missionManager.js').then((m) => m.default.sendMessage({ id: `pay-${sim.s.clock | 0}-${Math.random().toString(36).slice(2, 6)}`, from: 'UOA Finance', subject, text })).catch(() => {});
+let grantBody = null;
+/** UOA mail (owner, 2026-11-30, second pass; grouped 2026-12-01): payments that come together (a report pays the grants and closes a
+ *  contract) arrive as ONE letter from UOA Finance, a section for each, the new balance at the end. */
+const pend = []; let flushT = null;
+function queueLetter(kind, subject, body) {
+  pend.push({ kind, subject, body }); clearTimeout(flushT);
+  flushT = setTimeout(() => {
+    const L = pend.splice(0); if (!L.length) return;
+    const subject = L.length === 1 ? L[0].subject : `Payments: ${L.map((x) => x.subject.replace(/:.*$/, '')).join(', ')}`;
+    const text = `Captain,\n\n${L.map((x) => (L.length > 1 ? `${x.subject.toUpperCase()}\n${x.body}` : x.body)).join('\n\n')}\n\nYour funds now stand at ${money(funds())}.\n\nUOA Finance`;
+    import('../../game/systems/missionManager.js').then((m) => m.default.sendMessage({ id: `pay-${sim.s.clock | 0}-${Math.random().toString(36).slice(2, 6)}`, from: 'UOA Finance', subject, text })).catch(() => {});
+  }, 1500);
 }
+/** A payment letter: subject and the body (without the greeting and the balance: the letter adds them). */
+export function payLetter(subject, text) { queueLetter('pay', subject, String(text).replace(/^Captain,\n\n/, '').replace(/\n\nYour funds st[^\n]*/, '').replace(/\n\nUOA Finance\s*$/, '')); }
 
 // ---- supplies used by time at sea ----
 let lastClock = null;

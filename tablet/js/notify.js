@@ -71,8 +71,12 @@ export function say(role, text, kind = '', opts = {}) {
     if (!keepIt) logLine(CREW_ID[role], 'crew', text);   // the running notes belong in their communicator too. A kept message is filed when it is read.
   }
   if (keepIt) {
-    const id = CREW_ID[role] || role, l = (held.get(id) || []).filter((m) => !(opts.key && m.key === opts.key));
-    l.push({ text: opts.keep || text, at: now, key: opts.key, valid: opts.valid, ttl: opts.ttl }); held.set(id, l.slice(-5)); emitChange();
+    // waiting messages stay short (owner, 2026-12-01: a long run of old lines about the same thing): a newer line with the same key replaces
+    // the older; ordinary lines more than 10 minutes old go once a newer one comes; at most three wait (mission and warning lines are kept first)
+    const id = CREW_ID[role] || role, l = (held.get(id) || []).filter((m) => !(opts.key && m.key === opts.key) && (m.keepIt || now - m.at < 600000));
+    l.push({ text: opts.keep || text, at: now, key: opts.key, valid: opts.valid, ttl: opts.ttl, keepIt: kind === 'mission' || refusal });
+    while (l.length > 3) { const i = l.findIndex((m) => !m.keepIt); l.splice(i >= 0 && i < l.length - 1 ? i : 0, 1); }
+    held.set(id, l); emitChange();
     setTimeout(() => document.dispatchEvent(new CustomEvent('crew-call', { detail: { id } })), 0);   // app.js opens the line to them
   }
   if (viewProbe.fn() && opts.notice) {   // bridge: ship-state notices go to the upper display. Voice never does; it uses the line at the foot of the screen like everywhere else.

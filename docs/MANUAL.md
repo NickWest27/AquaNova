@@ -173,6 +173,8 @@ You can reach a crew member only after you have met them in their room. Until th
 - **Say that again:** each crew member's menu has *Say that again* (their last message), and the crew list has *Repeat the last message* (the latest from anyone). A message that pops up by itself ignores taps for a moment, so a tap meant for something else does not dismiss it.
 - **Short replies** (to a button you pressed) and routine reports do not open a conversation: they go into that crew member's history and the **pin pulses**. A reply that says something **could not be done** opens the conversation, so you see why.
 - Anything longer than a short line opens the conversation too.
+- **Waiting messages stay short:** a newer report on the same thing (an AURA's contact, say) replaces the older one, ordinary lines more than 10 minutes old are dropped once a newer one comes, and at most three wait.
+- **UOA Finance writes one letter** for payments that come together: the grants for every finding in a report, and any contract paid at the same time, each in its own section, with your balance at the end.
 - The **overhead panel** on the bridge carries only short ship messages (DAMAGE, MAST PULLED IN, ARIA NEEDS A DECISION), never the crew talking.
 - **Warnings on the panel:** red for damage and errors (it flashes), amber for cautions.
 
