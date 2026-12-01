@@ -743,7 +743,7 @@ At the top, pick **Time warp** or **Sleep**. Then tap a length under **How long*
 - **Time warp:** *Until arrival* (when a course is set), or 1, 2, 4, 8 or 12 hours. The time passes at once.
 - **Sleep:** tap how long the crew keep going (4, 8, 12 or 24 hours), then **close the app**. When you open the app again the game catches the ship up to now (and sends the iPhone PED the new position), then asks **Still asleep, Captain**: where you are, your ETA, and **Take the con** (the XO's briefing) or **Keep sleeping** (close the app again).
 
-**The standing orders:** keep your course and speed; stop on arrival, short of the Area of Operations limit, before shallow water, or when a craft is lost; bring her up and hold if air, scrubbers or battery run low, or hold if the hull is weak; stand down at your limit. **If you arrive while asleep, the science team send Remora down at the site after an hour, if they can**, and an away team may take the Tern for supplies if a port is near.
+**The standing orders:** keep your course and speed; stop on arrival, short of the Area of Operations limit, before shallow water, or when a craft is lost; bring her up and hold if air, scrubbers or battery run low, or hold if the hull is weak; stand down at your limit. **If you arrive while asleep, the science team send Remora down at the site after an hour, if they can** (the site you are at, or one within half a mile). An away team takes the Tern for supplies only if a port is near **and supplies are below 60%**.
 
 ### Saving
 - The game saves when you leave, at every logbook entry, and **at every resupply** (docking at a pier, or the Tern bringing supplies aboard).

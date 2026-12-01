@@ -6,10 +6,10 @@
 // Remora out on her tether (2026-11-25): the XO holds the ship, brings her home and takes her aboard before carrying on, so the tether
 //   never parts under way. If it parts anyway (she could not get home), the crew stop and wait, as for any lost craft.
 // Standing orders for a long sleep (owner, 2026-11-20): once the ship has stopped, if the Captain is still asleep an hour later,
-//   at a point of interest the science team take samples; and if a port is close by, an away team goes in the Tern for supplies.
+//   at a point of interest the science team take samples; and if a port is close by and supplies are below 60%, an away team goes in the Tern for supplies.
 // Nothing random happens: only things the game can compute (sea floor, the limit, battery, air, hull, craft already launched).
 // The plan is saved in navigation.away, so a reload or a closed app still wakes up properly, and it goes to the iPhone PED with a forecast.
-import { resupply, money } from './economy.js';
+import { resupply, money, supplies } from './economy.js';
 import { sim, toward, clockText, auraName, TIMESCALE } from './sim.js';
 import { enemyDock } from './reputation.js';
 import { seafloor } from './seafloor.js';
@@ -26,7 +26,7 @@ export const AWAY_MAX_SIM_S = 96 * 3600; // never simulate more than this (skip 
 const KEEL = 8, LOOK_NM = 6, NM_LAT = 60;
 const LOW = { oxygen: 30, battery: 20, hull: 60, scrubbers: 15 };
 const REMORA_DELAY_S = 300, REMORA_S = 1500;   // Remora goes 5 minutes after the away team; a dive, with launch and recovery, takes under 20 minutes
-const WAIT_S = 3600, SAMPLE_S = 1800, TRIP_LOAD_S = 2700, TRIP_MAX_NM = 40;   // wait an hour; sampling takes half an hour; loading at the dock three quarters of an hour
+const WAIT_S = 3600, SAMPLE_S = 1800, TRIP_LOAD_S = 2700, TRIP_MAX_NM = 40, TRIP_BELOW_PCT = 60;   // TRIP_BELOW_PCT: a supply run only when the stores are below this   // wait an hour; sampling takes half an hour; loading at the dock three quarters of an hour
 
 const wake = new Set();
 /** Called with the briefing when the Captain comes back. */
@@ -123,14 +123,16 @@ function rules(a, s) {
   if (!a.did.trip) {      // a port is close by: an away team takes the Tern for supplies (she leaves first: Remora's tether holds the bay doors open)
     a.did.trip = true;
     const sh = shuttle(), docks = dockList().filter((d) => !enemyDock(d)).map((d) => ({ d, nm: toward(s, d).nm })).sort((x, y) => x.nm - y.nm), near = docks[0];
-    if (near && !s.docked && sh.state === 'bay' && !s.rov && !bay().op && near.nm > 0.5 && near.nm <= TRIP_MAX_NM && shuttleRangeNm() >= near.nm * 2) {
+    // only when supplies are getting low (owner, 2026-12-02: the Tern went, and money was spent, with the stores near full)
+    if (near && !s.docked && sh.state === 'bay' && !s.rov && !bay().op && supplies() < TRIP_BELOW_PCT && near.nm > 0.5 && near.nm <= TRIP_MAX_NM && shuttleRangeNm() >= near.nm * 2) {
       const secs = (near.nm / SHUTTLE_KT) * 3600 * 2 + TRIP_LOAD_S + 2 * 60;
       if (a.endClock - s.clock >= secs) { a.trip = { dock: near.d.name, nm: +near.nm.toFixed(1), done: s.clock + secs }; note(`An away team left in ${SHUTTLE_NAME} for ${near.d.name}, ${Math.round(near.nm)} mile${Math.round(near.nm) === 1 ? '' : 's'} away, to fetch supplies: food, science equipment, mail and CO2 scrubbers.`); }
     }
   }
   if (!a.did.samples && s.clock - st.c >= WAIT_S + REMORA_DELAY_S) {   // five minutes after the away team: the science team send Remora down at the point of interest we stopped at
     a.did.samples = true;
-    const poi = st.kind === 'arrived' && s.pois.find((p) => p.name === st.name), b = bay();
+    // the site we stopped at: the one we are at, or the nearest within half a mile (owner, 2026-12-02: an arrival at a waypoint by the reef did not count)
+    const poi = (s.at && s.at.type !== 'dock' && s.at) || s.pois.filter((p) => p.type !== 'dock').map((p) => ({ p, nm: toward(s, p).nm })).filter((x) => x.nm <= 0.5).sort((a2, b2) => a2.nm - b2.nm).map((x) => x.p)[0], b = bay();
     if (poi && poi.type !== 'dock' && !s.docked && a.endClock - s.clock >= REMORA_S) {
       const free = !s.rov && !b.op && !b.rearm && !b.tetherFix && !b.tetherBroken, tools = ['collector', 'drill'], got = [];
       for (const tool of (free ? tools : ['spectrometer', 'laser', ...(poi.type === 'wreck' ? ['magnetometer'] : [])]).slice(0, free ? REMORA_STORE : 9)) { const k = pickKind(tool, poi); if (k && !got.includes(k)) { addSample(k, poi, tool); got.push(k); } }
