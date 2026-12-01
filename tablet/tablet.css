@@ -1035,10 +1035,8 @@ body.general-alarm .stage .frame.alarm-bars { display: block; animation: gabars 
 
 /* Launch bay room: the console screen (uses .escr) and the airlock pressure bar beside the inner door */
 .lbscr { font-size: 20px; }
-.lock-bar { position: absolute; pointer-events: none; border-radius: 5px; overflow: hidden; display: flex; align-items: flex-end; }   /* over the art's light tube: no frame of its own */
-.lock-bar i { display: block; width: 100%; height: 0; background: linear-gradient(#ffd27a, #ff9a1f); box-shadow: 0 0 12px 3px rgba(255, 170, 40, 0.75); border-radius: 4px; transition: height 0.5s linear; }
-.lock-bar.cyc { box-shadow: 0 0 16px 4px rgba(255, 170, 40, 0.45); animation: lockglow 1.2s ease-in-out infinite; }
-@keyframes lockglow { 0%, 100% { filter: brightness(0.85); } 50% { filter: brightness(1.25); } }
+.lock-cv { display: block; width: 10px; height: 20px; image-rendering: pixelated; }   /* the airlock gauge: a few big pixels on the black display (owner, 2026-12-01) */
+.lock-box { pointer-events: none; }
 
 /* the quarters screen is low definition: chunky canvas pixels and the pixel font */
 @font-face { font-family: 'AQ Pixel'; src: url('assets/fonts/aqpixel.ttf') format('truetype'); font-display: block; }

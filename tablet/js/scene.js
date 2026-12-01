@@ -209,9 +209,18 @@ export function createScene(stage, { onOpen }) {
   // the owner's picture (1024x765; art px x 1.875 across, x 1.88 down, 2026-11-27): a live screen on the console, the AIRLOCK sign on the black
   // panel above the inner airlock, and the light tube right of the airlock door shows the pressure difference (fills while the lock floods).
   const lbScr = el('div', { class: 'escr main lbscr' });
-  // the airlock gauge (owner, 2026-12-01: the old box did not belong): the tall cyan light tube right of the inner door itself. It fills amber
-  // from the bottom as the lock floods to sea pressure and empties as it drains; at rest it is the art's own cyan light.
-  const lockFill = el('i'), lockBar = el('div', { class: 'lock-bar', style: 'left:1255px;top:528px;width:26px;height:151px' }, lockFill);
+  // the airlock gauge (owner, 2026-12-01): on the black display right of the inner door, fitted to its corners (it leans with the wall) and
+  // drawn at a few pixels (a 10 x 20 canvas, blown up in blocks) like the art round it. Eight segments fill amber from the bottom as the
+  // lock floods to sea pressure and empty as it drains; at rest a dim cyan frame and one lit segment: dry.
+  const lockCv = el('canvas', { class: 'lock-cv', width: 10, height: 20 }), lockG = lockCv.getContext('2d');
+  const drawLock = (level, cyc) => {
+    lockG.fillStyle = '#04070d'; lockG.fillRect(0, 0, 10, 20);
+    lockG.fillStyle = cyc ? '#6a4a12' : '#1d4a55'; lockG.fillRect(1, 1, 8, 1); lockG.fillRect(1, 18, 8, 1); lockG.fillRect(1, 1, 1, 18); lockG.fillRect(8, 1, 1, 18);   // frame
+    const n = cyc ? Math.max(1, Math.round(level * 8)) : 1;
+    for (let i = 0; i < 8; i++) { lockG.fillStyle = i < n ? (cyc ? (i === n - 1 ? '#ffe08a' : '#ffa53a') : '#3fd8e8') : '#0e1a24'; lockG.fillRect(3, 16 - i * 2, 4, 1); }
+  };
+  drawLock(0, false);
+  const lockBar = slanted('lock-box', lockCv, 10, 20, [[1125, 625], [1161, 629], [1161, 700], [1125, 702]]);
   bay.append(artImg('launchbay'),
     slanted('', lbScr, 300, 150, [[105, 696], [338, 686], [390, 808], [150, 846]]),        // the console's main screen
     el('div', { class: 'an-sign one', style: 'left:784px;top:408px;width:347px;height:71px' }, el('div', { text: 'AIRLOCK' })),
@@ -346,7 +355,7 @@ export function createScene(stage, { onOpen }) {
     const f = op ? Math.min(1, op.t / (op.dur + (op.air || 0))) : 0, level = op ? (op.kind === 'launch' ? f : 1 - f) : 0;   // 0 = at ship pressure, 1 = flooded to sea pressure
     const key = [Math.round(level * 20), op && op.kind, !!s.rov, sh.state, (s.auras || []).length, s.speed > 8].join();
     if (cache.get('bay') === key) return; cache.set('bay', key);
-    lockFill.style.height = Math.round(level * 100) + '%'; lockBar.classList.toggle('cyc', !!op);
+    drawLock(level, !!op);
     const row = (k, v, cls = '') => `<div class="${cls}"><span>${k}</span><b>${v}</b></div>`;
     lbScr.innerHTML = `<h5>LAUNCH BAY</h5>${row('AIRLOCK', op ? (op.kind === 'launch' ? 'FLOODING' : 'DRAINING') : 'DRY', op ? 'bad' : 'ok')}${row('REMORA', s.rov ? 'OUT' : 'ABOARD')}${row('TERN', sh.state === 'bay' ? 'ABOARD' : 'OUT')}${row('AURAS', `${4 - (s.auras || []).length}/4 ABOARD`)}${row('SHIP SPD', s.speed > 8 ? 'TOO FAST' : 'OK', s.speed > 8 ? 'bad' : 'ok')}`;
   }
