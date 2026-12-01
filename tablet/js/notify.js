@@ -51,7 +51,11 @@ const who = (role) => {
 /** While hush.fn() is true nobody calls in: no chirps, no console lines, no ARIA guidance. (Before the communicator pin is picked up.) */
 export const hush = { fn: () => false };
 const BRIDGE_CREW = new Set(['executiveOfficer', 'helm', 'sensors', 'communications']);
-const inPerson = (id) => !!(viewProbe.bridge && viewProbe.bridge() && BRIDGE_CREW.has(id));
+const ROOM_OF = { helm: ['bridge'], sensors: ['bridge'], communications: ['bridge'], executiveOfficer: ['bridge'], security: ['launchbay'], science: ['science', 'medbay'], engineering: ['engineering'] };
+/** Is this crew member in the same room as the Captain? Then they just speak to him: no communicator, no chirp (owner, 2026-12-02). */
+export const inPerson = (id) => { const room = viewProbe.room ? viewProbe.room() : (viewProbe.bridge && viewProbe.bridge() ? 'bridge' : null); return !!room && (ROOM_OF[id] || []).includes(room); };
+/** The crew member whose conversation is open right now (or null). */
+export const openCrewId = () => openCrew;
 const DEPT = { helm: 'The helm', sensors: 'Sensors', engineering: 'Engineering', comms: 'Comms', science: 'The lab', security: 'Security' };
 export function say(role, text, kind = '', opts = {}) {
   if (hush.fn()) return;
@@ -79,13 +83,14 @@ export function say(role, text, kind = '', opts = {}) {
     l.push({ text: opts.keep || text, at: now, key: opts.key, valid: opts.valid, ttl: opts.ttl, keepIt: kind === 'mission' || refusal });
     while (l.length > 3) { const i = l.findIndex((m) => !m.keepIt); l.splice(i >= 0 && i < l.length - 1 ? i : 0, 1); }
     held.set(id, l); emitChange();
-    setTimeout(() => document.dispatchEvent(new CustomEvent('crew-call', { detail: { id } })), 0);   // app.js opens the line to them
+    const urgent = !!opts.urgent || (kind === 'error' && !opts.feedback);   // damage, fire, flooding, alarms: may interrupt a conversation in progress
+    setTimeout(() => document.dispatchEvent(new CustomEvent('crew-call', { detail: { id, urgent } })), 0);   // app.js: opens the line now, or puts them in line
   }
   if (viewProbe.fn() && opts.notice) {   // bridge: ship-state notices go to the upper display. Voice never does; it uses the line at the foot of the screen like everywhere else.
     document.dispatchEvent(new CustomEvent('notice', { detail: { text: opts.notice, kind, who: w.name.split(' ').pop().toUpperCase() } }));
   }
   if (opts.action) { actionTick(); }   // a routine action report: a short tick, not the communicator
-  else if (inPerson(CREW_ID[role])) { if (keepIt && now - lastPing > 8000) { lastPing = now; ping(); } }   // beside him on the bridge: no communicator chirp, but a message to read gets a soft ping (owner, 2026-12-02: Alex's sonar briefing went unnoticed)
+  else if (inPerson(CREW_ID[role]) || keepIt) { /* same room: they just speak. A call to read chirps when its line opens (app.js callChirp) */ }
   else if (now - lastChirp > 20000) { lastChirp = now; stats.chirps++; chirp(); }
   stats.shown++;
   if (!keepIt) {   // a short line (the reply to a button press): on the bridge a notice on the overhead console. Nothing at the foot of the screen
@@ -96,5 +101,7 @@ export function say(role, text, kind = '', opts = {}) {
 
 }
 
+/** The communicator chirp for a call from another room, as its line opens (at most once every 4 s). */
+export function callChirp(id) { if (inPerson(id)) return; const now = Date.now(); if (now - lastChirp < 4000) return; lastChirp = now; stats.chirps++; chirp(); }
 /** A crew member reports on what the Captain just did. Replaces the old pop-up toast. kind 'mission' keeps it until read. */
 export const tell = (role, text, kind = '', opts = {}) => say(role, text, kind === 'mission' || kind === 'warn' || kind === 'error' ? kind : '', kind === 'mission' ? opts : { feedback: true, ...opts });   // the reply to what the Captain just did: a short line, no dialogue (a 'mission' tell still opens it)

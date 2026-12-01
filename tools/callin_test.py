@@ -32,6 +32,26 @@ def main():
         t = page.inner_text("#comm-pop") if page.is_visible("#comm-pop") else ""
         check("a call that came in while the line was busy comes on when it closes", "incoming message" in t.lower(), t[:200])
         while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
+        # owner, 2026-12-02: urgent calls interrupt; ordinary ones wait their turn; the same room never chirps, another room chirps as the line opens
+        page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; g.updateProperty('contacts.crew.engineering.known', true); g.updateProperty('progress.met.engineering', true);})()")
+        page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(800)
+        page.locator(".comm-who", has_text="Marcus").first.tap(); page.wait_for_timeout(500)
+        js("N.say('science', 'Captain, the lab has finished its inventory.', 'mission'); return 1"); page.wait_for_timeout(600)
+        t = page.inner_text("#comm-pop")
+        check("an ordinary call waits while you talk to someone else", "inventory" not in t.lower() and "MARCUS" in t.upper(), t[:160])
+        js("N.say('engineering', 'Fire in the engine room, Captain! Suppression is going in.', 'error'); return 1"); page.wait_for_timeout(800)
+        t = page.inner_text("#comm-pop") if page.is_visible("#comm-pop") else ""
+        check("an urgent call interrupts the conversation", "fire in the engine room" in t.lower(), t[:160])
+        while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
+        c0 = js("return N.stats.chirps"); page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(600)
+        js("N.say('helm', 'Captain, a word about the trim when you have a moment, please, it is nothing urgent at all.', 'mission'); return 1"); page.wait_for_timeout(900)
+        c1 = js("return N.stats.chirps"); t = page.inner_text("#comm-pop") if page.is_visible("#comm-pop") else ""
+        check("in the same room: they just speak, no chirp", c1 == c0 and "trim" in t.lower(), [c0, c1, t[:120]])
+        while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
+        page.evaluate("window.__aq.scene('quarters')"); page.wait_for_timeout(600); c0 = js("return N.stats.chirps")
+        js("N.say('helm', 'Captain, we are ready to get under way whenever you give the word from the bridge.', 'mission'); return 1"); page.wait_for_timeout(900)
+        check("from another room: a chirp as the call opens", js("return N.stats.chirps") == c0 + 1 and page.is_visible("#comm-pop"))
+        while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
         js("N.tell('sensors', 'The sonar is off, Captain. Turn it on first.'); return 1"); page.wait_for_timeout(400)
         line = page.inner_text("#console-line") if page.is_visible("#console-line") else ""
         check("a short reply shows at the foot of the screen with who said it", "sonar is off" in line.lower() and ("ALEX" in line.upper() or "ARIA" in line.upper()), line)   # Alex not met yet: ARIA relays it

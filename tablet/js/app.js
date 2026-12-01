@@ -7,7 +7,7 @@ import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
 import { sim, clockText, toward, auraName, AURA_LOST_MIN, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
 import { createScene } from './scene.js';
-import { say, hush, unreadCount, waitingCallers, stats as notifyStats } from './notify.js';
+import { say, hush, unreadCount, waitingCallers, openCrewId, callChirp, inPerson as crewHere, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
 import { fileScan, scanned } from './findings.js';
 import './survey.js';   // site surveys run on the sim clock
@@ -133,6 +133,7 @@ const commsLocked = () => ['active', 'waiting'].includes(objStatus('meetTheCrew_
 hush.fn = () => commsLocked() && !(navigator.webdriver && !/[?&]intake=1/.test(location.search));
 
 viewProbe.fn = () => boarded && !!scene && scene.where === 'bridge' && !current && !ped && !comm;
+viewProbe.room = () => (boarded && scene ? scene.where : null);   // the room the Captain is in (notify.inPerson: the crew there just speak)
 viewProbe.bridge = () => boarded && !!scene && scene.where === 'bridge';   // the Captain is on the bridge (a station open or not): the crew who sit there talk to him in person
 
 const flag = (k) => { if (gameState.getProperty('tutorial.' + k) !== true) { gameState.updateProperty('tutorial.' + k, true); gameState.updateProperty('progress.flags', { ...(gameState.getProperty('progress.flags') || {}), [k]: true }); } };   // saved, so a reload does not forget what the Captain has done   // lesson steps watch these
@@ -234,20 +235,22 @@ async function toggleComm(who = null, face = false) {   // face: the Captain tap
   try {
     modules.crew ||= await import('./stations/crew.js');
     comm = { api: modules.crew.mount(body, ctx, { who, face: face && commsLocked() }) };   // before the pin: only the person in front of him
-    const inPerson = who && (face || viewProbe.bridge() && BRIDGE_CREW.has(who));   // owner, 2026-11-29: the people beside him on the bridge do not use the communicator
-    if (inPerson) root.querySelector('.comm-live').textContent = viewProbe.bridge() ? '● on the bridge' : '● in person'; else sfx('radioSquelch', 0.7);
+    const inPerson = who && (face || crewHere(who));   // in the same room as the Captain (notify.inPerson): no communicator, no squelch   // owner, 2026-11-29: the people beside him on the bridge do not use the communicator
+    if (inPerson) root.querySelector('.comm-live').textContent = scene.where === 'bridge' ? '● on the bridge' : '● in person'; else sfx('radioSquelch', 0.7);
   } catch (e) { console.error('Communicator failed', e); toast('Could not open the communicator', 'error'); root.hidden = true; }
 }
-function closeComm() {
+function closeComm(interrupted = false) {
   if (!comm) return;
   try { comm.api.destroy(); } catch (e) { console.error(e); }
   comm = null; $('#comm-pop').hidden = true; $('#comm-pop').replaceChildren();
   // someone called while the line was busy (owner, 2026-12-02: Nicole's "incoming message" waited unseen behind ARIA's): they come on next
-  clearTimeout(nextCallT); nextCallT = setTimeout(() => {
+  clearTimeout(nextCallT); if (interrupted) return; nextCallT = setTimeout(() => {
     if (comm || commsLocked() || (navigator.webdriver && !/[?&]callin=1/.test(location.search))) return;
-    const id = waitingCallers()[0]; if (id) { $('#comm-pop').dataset.opened = String(Date.now()); toggleComm(id); }
+    const id = waitingCallers()[0]; if (id) callOpen(id);
   }, 1600);
 }
+/** A crew member comes on: in person if they are in the room (no chirp), on the communicator with a chirp if not. */
+function callOpen(id) { $('#comm-pop').dataset.opened = String(Date.now()); callChirp(id); toggleComm(id); }
 let nextCallT = null;
 
 // ---------- stations ----------
@@ -491,7 +494,8 @@ document.addEventListener('comms-message', (e) => {
   // Nicole's notice lasts only while that message is unread (owner, 2026-11-27): read it at the Comms station first and she has nothing to say.
   const inbox = gameState.getProperty('mission.inbox') || [], m = inbox[inbox.length - 1], id = m && m.id;
   const unread = () => { const x = (gameState.getProperty('mission.inbox') || []).find((q) => q.id === id); return !!x && !x.read; };
-  if (boarded) say('comms', 'Captain, sorry to interrupt, but we have an incoming message.', 'mission', { notice: 'INCOMING MESSAGE', key: 'mail-' + id, valid: id ? unread : undefined, keep: `We have an incoming message from ${e.detail.from}. It is waiting at the Comms station.` });
+  const mayday = /MAYDAY|distress/i.test(String(e.detail.subject || ''));   // a distress call may interrupt; ordinary mail waits its turn
+  if (boarded) say('comms', mayday ? 'Captain, sorry to interrupt: a MAYDAY has come in.' : 'Captain, we have an incoming message.', 'mission', { urgent: mayday, notice: mayday ? 'MAYDAY' : 'INCOMING MESSAGE', key: 'mail-' + id, valid: id ? unread : undefined, keep: mayday ? `A MAYDAY has come in from ${e.detail.from}. It is at the Comms station.` : `We have an incoming message from ${e.detail.from}. It is waiting at the Comms station.` });
   syncUI();
 });
 // Sea Trials' optional "meet your crew" step: a line opened to anyone but ARIA
@@ -618,7 +622,15 @@ async function boot() {
     // A crew member with something to say opens the line to them (owner, 2026-11-27), unless the Captain is already talking to someone.
     // Automated tests keep the old behaviour (the pin glows) unless they ask with ?callin=1.
     const callIn = !navigator.webdriver || /[?&]callin=1/.test(location.search);
-    document.addEventListener('crew-call', (e) => { if (callIn && !comm && !commsLocked()) { $('#comm-pop').dataset.opened = String(Date.now()); toggleComm(e.detail.id); } });   // it opened by itself: the tap guard applies
+    // Crew wait their turn (owner, 2026-12-02): a call opens the line if nobody is talking; if a conversation is going they wait, and come on
+    // when it closes (closeComm), unless it is urgent: then they interrupt. Someone in the same room just speaks; from elsewhere it chirps.
+    document.addEventListener('crew-call', (e) => {
+      if (!callIn || commsLocked()) return;
+      const { id, urgent } = e.detail || {};
+      if (comm && !(urgent && openCrewId() !== id)) return;   // busy: they wait in line
+      if (comm) closeComm(true);
+      callOpen(id);
+    });
     document.addEventListener('inbox-change', () => $('#pin').classList.toggle('unread', unreadCount() > 0));
     $('#ped-btn').hidden = !hasPed(); $('#ped-btn').addEventListener('click', togglePed);
     // sound effects (sfx.js, 2026-11-27): the moments that should be heard
