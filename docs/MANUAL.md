@@ -594,7 +594,7 @@ Samples come from Remora. Each instrument runs one job at a time:
 Each has a live display. A finished analysis files a **finding** (PED → Findings) and earns a **research grant** of **$10,000**, paid when the finding **reaches UOA**: send it with **Comms → Transmit report**. Until then the lab's Upgrades tab shows the grants waiting to be sent.
 
 ### Upgrades
-The lab's **Upgrades** tab groups them by what they improve (**AURAs, Ship, Remora, Tern**); each card lists its **Requirements**: the research time, where it is fitted (dry dock, or Engineering at sea with the supplies it uses) and any upgrade it needs first. An upgrade goes through three steps:
+The lab's **Upgrades** tab groups them by what they improve (**AURAs, Ship, Remora, Tern**); each card lists its **Requirements**: **Research** (hours in the lab), **Labor** (hours to fit it), **Supplies** (every upgrade uses some, in the dry dock too), **Needs dry dock** when only the yard can fit it, and any upgrade it needs first. An upgrade goes through three steps:
 1. **Fund it** with **money** (see chapter 13, Money and supplies). It goes on Dr. Patel's **research list**.
 2. **Research it** in the lab. This takes hours (shown on each). The lab does **one thing at a time, and analysis comes first**: while a sample is being analysed, research waits. Change the order of the research list with **▲ ▼**. When it is done the upgrade is **unlocked**.
 3. **Fit it.** It works only once it is in.
@@ -603,21 +603,21 @@ The lab's **Upgrades** tab groups them by what they improve (**AURAs, Ship, Remo
 
 **Related technology costs less:** once you have funded one of a pair, the other is **40% off** (for example AURA and Aqua Nova quiet super cruise).
 
-| Upgrade | Price | Research, then fitted | Effect |
+| Upgrade | Price | Research; labor, supplies, where | Effect |
 |---|---|---|---|
-| Longer tether | $80,000 | 6 h; Dry dock, 12 h | Remora's tether 750 m |
-| AURA formations and orders | $150,000 | 4 h; At sea, 2 h, 1% supplies | More AURA orders |
-| AURA long-life cells | $120,000 | 8 h; Dry dock, 8 h | AURA battery 12 h |
-| AURA deep-cycle cells | $200,000 | 16 h; Dry dock, 12 h | AURA battery 24 h (needs long-life) |
-| AURA drive tuning | $120,000 | 8 h; At sea, 8 h, 6% supplies | AURA base speed doubles: 20 to 40 kt (Sprat 24 to 48) |
-| AURA quiet super cruise | $240,000 | 24 h; Dry dock, 24 h | AURA super cruise no longer gives it away; a lost AURA may come home in super cruise (needs drive tuning) |
-| AURA high-speed hearing | $160,000 | 12 h; At sea, 6 h, 4% supplies | In super cruise an AURA hears 70% of its range (not 40%) and its LPI reaches half as far (not a quarter) |
-| Aqua Nova quiet super cruise | $400,000 | 48 h; Dry dock, 3 days | The ship's super cruise no longer gives her away |
-| Aqua Nova high-speed hearing | $200,000 | 24 h; Dry dock, 36 h | At speed she keeps 70% of her sonar range (not 40%); in super cruise her LPI reaches half as far (not a quarter) |
-| Tern long-life cells | $120,000 | 8 h; Dry dock, 8 h | Tern battery 3 h |
-| Tern deep-cycle cells | $200,000 | 16 h; Dry dock, 12 h | Tern battery 6 h (needs long-life) |
-| Tern air scrubbers | $100,000 | 6 h; At sea, 6 h, 5% supplies | Tern air 9 h |
-| Synthetic forward view | $200,000 | 12 h; At sea, 4 h, 2% supplies | A forward view built from the chart (VW page) |
+| Longer tether | $80,000 | 6 h; labor 12 h, 2% supplies; needs dry dock | Remora's tether 750 m |
+| AURA formations and orders | $150,000 | 4 h; labor 2 h, 1% supplies | More AURA orders |
+| AURA long-life cells | $120,000 | 8 h; labor 8 h, 2% supplies; needs dry dock | AURA battery 12 h |
+| AURA deep-cycle cells | $200,000 | 16 h; labor 12 h, 2% supplies; needs dry dock | AURA battery 24 h (needs long-life) |
+| AURA drive tuning | $120,000 | 8 h; labor 8 h, 6% supplies | AURA base speed doubles: 20 to 40 kt (Sprat 24 to 48) |
+| AURA quiet super cruise | $240,000 | 24 h; labor 24 h, 4% supplies; needs dry dock | AURA super cruise no longer gives it away; a lost AURA may come home in super cruise (needs drive tuning) |
+| AURA high-speed hearing | $160,000 | 12 h; labor 6 h, 4% supplies | In super cruise an AURA hears 70% of its range (not 40%) and its LPI reaches half as far (not a quarter) |
+| Aqua Nova quiet super cruise | $400,000 | 48 h; labor 3 days, 12% supplies; needs dry dock | The ship's super cruise no longer gives her away |
+| Aqua Nova high-speed hearing | $200,000 | 24 h; labor 36 h, 6% supplies; needs dry dock | At speed she keeps 70% of her sonar range (not 40%); in super cruise her LPI reaches half as far (not a quarter) |
+| Tern long-life cells | $120,000 | 8 h; labor 8 h, 2% supplies; needs dry dock | Tern battery 3 h |
+| Tern deep-cycle cells | $200,000 | 16 h; labor 12 h, 2% supplies; needs dry dock | Tern battery 6 h (needs long-life) |
+| Tern air scrubbers | $100,000 | 6 h; labor 6 h, 5% supplies | Tern air 9 h |
+| Synthetic forward view | $200,000 | 12 h; labor 4 h, 2% supplies | A forward view built from the chart (VW page) |
 
 (Deep sonar sweep, $120,000, 12 h research, has no effect yet.)
 

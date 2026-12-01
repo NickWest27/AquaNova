@@ -3,7 +3,7 @@ import { tell } from '../notify.js';
 import { sim } from '../sim.js';
 import { el, toast } from '../util.js';
 import { drawScreen } from '../analysisView.js';
-import { funds, supplies, money, installs, priceOf, atDryDock, researching, researched, reorder, pendingGrants, RELATED_OFF, GRANT_ANALYSIS } from '../economy.js';
+import { funds, supplies, money, installs, priceOf, supOf, atDryDock, researching, researched, reorder, pendingGrants, RELATED_OFF, GRANT_ANALYSIS } from '../economy.js';
 import { SAMPLE_KINDS, LABS, TOPICS, samples, sampleName, jobs, points, research, startAnalysis, startTopic, tickLab } from '../science.js';
 
 const fmt = (secs) => { const m = Math.max(0, Math.ceil(secs / 60)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
@@ -60,8 +60,10 @@ export function mount(body, ctx) {
         ...CATS.flatMap(([cat, test]) => { const list = TOPICS.filter((t) => catOf(t) === cat); return list.length ? [el('h3', { class: 'lab-cat', text: cat }), ...list.map((t) => {
           const rq = researching(), ri = rq.findIndex((x) => x.id === t.id), j = ins.find((x) => x.id === t.id), p = priceOf(t), off = p < t.price;
           const need = t.requires ? TOPICS.find((x) => x.id === t.requires) : null;
+          // owner, 2026-12-01: Research, Labor and Supplies for every upgrade, and "Needs dry dock" where the yard has to fit it
           const reqs = el('div', { class: 'lab-req' }, el('b', { text: 'Requirements:' }), el('span', { text: `Research ${t.rh || 6} h` }),
-            el('span', { text: t.install.where === 'dock' ? `Dry dock ${hrs(t.install.h * 3600)}` : `Engineering at sea ${hrs(t.install.h * 3600)}, ${t.install.sup || 0}% supplies` }),
+            el('span', { text: `Labor ${hrs(t.install.h * 3600)}` }), el('span', { text: `Supplies ${supOf(t)}%` }),
+            t.install.where === 'dock' ? el('span', { class: 'warn', text: 'Needs dry dock' }) : null,
             need ? el('span', { text: `First: ${need.name}` }) : null);
           const mv = (d) => el('button', { class: 'btn chip', text: d < 0 ? '▲' : '▼', disabled: d < 0 ? ri === 0 : ri === rq.length - 1, onclick: () => { reorder('res', t.id, d); sig = ''; update(); } });
           const state = done.includes(t.id) ? el('span', { class: 'ok', text: 'Installed' })

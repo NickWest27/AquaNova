@@ -67,6 +67,8 @@ export function resupply(where) {
 }
 
 // ---- upgrades ----
+/** Supplies an install uses (%) (owner, 2026-12-01: every upgrade uses supplies, in the dry dock too): its own figure, or about 1% for every 6 h of work. */
+export const supOf = (t) => (t.install.sup != null ? t.install.sup : Math.max(2, Math.round(t.install.h / 6)));
 /** Price of a topic now: its list price, less RELATED_OFF if the related technology has been bought. */
 export const priceOf = (t) => Math.round(t.price * (RELATED[t.id] && bought(RELATED[t.id]) ? 1 - RELATED_OFF : 1));
 export const atDryDock = () => { const s = sim.s, home = sim.dockPoi(); return !!(s.docked && home && s.at && s.at.id === home.id); };
@@ -92,13 +94,13 @@ export function tickInstalls(dtGame, done, labBusy = false) {
     if (!labBusy) { r.left -= dtGame; changed = true; } else if (!was) changed = true;
     if (r.left <= 0) {
       e.res = e.res.slice(1); e.researched = [...e.researched, r.id];
-      const t = r.t; e.installs = [...e.installs, { id: t.id, name: t.name, where: t.install.where, left: t.install.h * 3600, total: t.install.h * 3600, sup: t.install.sup || 0 }];
+      const t = r.t; e.installs = [...e.installs, { id: t.id, name: t.name, where: t.install.where, left: t.install.h * 3600, total: t.install.h * 3600, sup: supOf(t) }];
       save(e); sim.emit('research-done', { id: r.id, name: r.name, where: t.install.where }); changed = false;
     }
   }
   let sea = false;
   for (const j of e.installs) {
-    if (j.where === 'dock') { if (!atDryDock()) continue; }
+    if (j.where === 'dock') { if (!atDryDock()) continue; const use = (j.sup * dtGame) / j.total; e.supplies = Math.max(0, e.supplies - use); }   // the yard's materials come out of our supplies too (resupplied alongside)
     else {
       if (sea) continue; sea = true;
       const teams = sim.engFitTeams ? sim.engFitTeams() : engBusy() ? 0 : 1;   // engineering.js teamPlan: the teams left over from repairs
