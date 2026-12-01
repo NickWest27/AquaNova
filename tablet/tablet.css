@@ -994,9 +994,14 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 
 /* ---------- General alarm (engineering.js soundAlarm): the ship's lighting pulses red; page frames turn red ---------- */
 body.general-alarm { --line: rgba(255, 92, 92, 0.6); --line-soft: rgba(255, 92, 92, 0.3); }
-body.general-alarm .stage::after { content: ''; position: absolute; inset: 0; z-index: 40; pointer-events: none; background: #ff2020; mix-blend-mode: multiply; animation: genalarm 2.2s ease-in-out infinite; }
-body.general-alarm #station::after { content: ''; position: absolute; inset: 0; z-index: 60; pointer-events: none; box-shadow: inset 0 0 40px 10px rgba(255, 30, 30, 0.7); animation: genalarm 2.2s ease-in-out infinite; }
-@keyframes genalarm { 0%, 100% { opacity: 0.12; } 50% { opacity: 0.6; } }
+/* General alarm (owner, 2026-12-01): the red flashes with the klaxon's three whoops (1.15 s apart), then stays on, steady. */
+body.general-alarm .stage::after { content: ''; position: absolute; inset: 0; z-index: 40; pointer-events: none; background: #ff2020; mix-blend-mode: multiply; opacity: 0.42; animation: genalarm 1.15s ease-in-out 3; }
+body.general-alarm #station::after { content: ''; position: absolute; inset: 0; z-index: 60; pointer-events: none; box-shadow: inset 0 0 40px 10px rgba(255, 30, 30, 0.7); opacity: 0.8; animation: genalarm 1.15s ease-in-out 3; }
+@keyframes genalarm { 0%, 100% { opacity: 0.08; } 45% { opacity: 0.7; } }
+/* the overhead light bars turn red (tools/alarm_lights.py), flashing with the whoops, then steady */
+.stage .frame.alarm-bars { display: none; }
+body.general-alarm .stage .frame.alarm-bars { display: block; animation: gabars 1.15s ease-in-out 3; filter: drop-shadow(0 0 10px rgba(255, 40, 40, 0.9)); }
+@keyframes gabars { 0%, 100% { opacity: 0.2; } 45% { opacity: 1; } }
 .gen-alarm-btn { margin-left: auto; color: var(--red); border-color: var(--red); }
 .gen-alarm-btn.lit { background: rgba(255, 60, 60, 0.3); color: #fff; }
 

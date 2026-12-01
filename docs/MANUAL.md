@@ -230,7 +230,7 @@ The raised grey block of three keys on the desk, beside the coffee mug.
 - It **flashes red** while a warning is sounding or the general alarm is on.
 - **Press it while it flashes** to **silence**: the warning tone stops and the general alarm is secured (not while there is still fire or flooding aboard; ARIA tells you so). The warning **stays up**, red and steady, with the key lit, until the danger is over; then it clears itself. Securing the general alarm by order to ARIA silences the warnings too.
 - **Press it again while it is lit and steady** to clear the warning at once.
-- **Press it when it is dark** to sound **general quarters**: three klaxon whoops, red lighting, and the crew close up at emergency stations. (Lt. Washington puts on his security vest. He also wears it on poaching patrols and rescues, when a hostile vessel is within about 12 nm, and alongside an unfriendly port.) Press it again to stand down.
+- **Press it when it is dark** to sound **general quarters**: three klaxon whoops, the red lighting flashing with them and then staying on, the overhead light bars red, and the crew close up at emergency stations. (Lt. Washington puts on his security vest. He also wears it on poaching patrols and rescues, when a hostile vessel is within about 12 nm, and alongside an unfriendly port.) Press it again to stand down.
 
 ### The desk
 Three pads, **five buttons each**:

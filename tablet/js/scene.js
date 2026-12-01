@@ -54,7 +54,7 @@ export function createScene(stage, { onOpen }) {
 
   // Retro skin: the bridge frame (Display > Pictures: the owner's smooth original or the 320x240 pixel frame), transparent holes for the screens, stretched to the 1920x1440 stage.
   // The bridge stage is 1920x1440 (4:3). Everything below is in stage pixels = art pixels x 6.
-  const frame = artImg('bridge');
+  const frame = artImg('bridge'), alarmBars = artImg('bridgeAlarm'); alarmBars.classList.add('alarm-bars');
   const hs = (label, x, y, w, h, onclick, tagPos = 'top', extra = '') =>
     el('button', { class: `hs ${extra}`, style: `left:${x}px;top:${y}px;width:${w}px;height:${h}px`, 'aria-label': label, onclick },
       el('span', { class: `tag ${tagPos}`, text: label }));
@@ -105,7 +105,7 @@ export function createScene(stage, { onOpen }) {
     slanted('', leftD, 592, 125, [[297, 1310], [690, 1310], [658, 1406], [240, 1406]]),                                // left pad: the page selector
     slanted('', ctrD, 690, 125, [[723, 1310], [1193, 1310], [1220, 1406], [698, 1406]]),                                 // centre pad: the page's own controls
     slanted('', rightD, 590, 125, [[1230, 1310], [1620, 1310], [1679, 1406], [1260, 1406]]),                                // right pad: range, display and more
-    frame,
+    frame, alarmBars,
     hs('COMMS', 250, 690, 270, 300, () => onOpen('comms'), 'top'),        // the comms console, left
     hs('SENSORS', 1400, 690, 270, 300, () => onOpen('sensors'), 'top'),   // the sensors console, right
     hs('NICOLE', 0, 590, 250, 520, () => onOpen('talk-communications'), 'top'),   // Nicole at comms: tap her to talk
