@@ -15,7 +15,14 @@ const turnDps = (kt) => (kt <= MAX_KT ? 6 - 3 * Math.max(0, kt) / MAX_KT : 3 - 1
 // Vertical speed depends on forward speed: the planes can pitch the boat about 20 degrees, so it climbs or dives at forward speed x tan(20 deg).
 // Stopped, only ballast and thrusters move it, slowly. Capped at 3 m/s (10 m/s in super cruise).
 const PITCH_TAN = Math.tan((20 * Math.PI) / 180), HOVER_MPS = 0.5, MAX_DIVE_MPS = 3, MAX_DIVE_CRUISE_MPS = 10, KT_MPS = 0.5144;
-export const diveRate = (kt, cruise = false) => Math.min(cruise ? MAX_DIVE_CRUISE_MPS : MAX_DIVE_MPS, Math.max(HOVER_MPS, Math.abs(kt) * KT_MPS * PITCH_TAN));
+export const diveRate = (kt, cruise = false) => Math.min(cruise ? MAX_DIVE_CRUISE_MPS : MAX_DIVE_MPS, HOVER_MPS + Math.abs(kt) * KT_MPS * PITCH_TAN);   // ballast plus the planes at 20 degrees
+/** Vertical speed wanted for a depth change of dd metres (owner, 2026-11-30: "a few metres should be ballast, or a gentle climb").
+ *  Ballast alone moves her up to HOVER_MPS, with no pitch; beyond that the planes pitch her, in proportion to how far she has to go
+ *  (about 30 s to close the gap; when the helm is clearing the floor, at once: safety first), up to the limit the speed allows. Returns m/s (unsigned). */
+export const vzWanted = (dd, kt, cruise = false, fast = false) => { const a = Math.abs(dd); return Math.min(diveRate(kt, cruise), Math.max(Math.min(HOVER_MPS, a), a / (fast ? 2 : 30))); };
+export const BALLAST_MPS = HOVER_MPS;
+/** Sea state 0 (calm) to 1 (rough): it changes slowly over the day (no weather model yet). */
+export const seaState = (clock = sim.s.clock) => 0.5 + 0.3 * Math.sin(clock / 15000 + 1.1) + 0.2 * Math.sin(clock / 4100 + 0.4);
 const pace = () => 1;   // handling is per real second, so turns, speed changes and dives feel the same at any time compression
 export const MAX_KT = 14;
 export const SCRUB_DAYS = 90;   // the Aqua Nova carries scrubbers for about three months submerged
@@ -119,26 +126,20 @@ sim.setHug = (on) => {
   s.hug = true; sim.touch(); return { ok: true };
 };
 const HARBOR_CLEAR = 3;     // metres under the ship the dredged channel guarantees
-const hugTarget = (alt = HUG_ALT) => {
-  const s = sim.s, ahead = clamp((s.speed / 3600) * 60, 0.08, 4), r = (s.heading * Math.PI) / 180;
-  let low = seafloor.depthAt(s.lat, s.lon);
-  for (let d = 0.05; d <= ahead + 1e-6; d += 0.05) {
-    const f = seafloor.depthAt(s.lat + (d * Math.cos(r)) / NM_PER_DEG_LAT, s.lon + (d * Math.sin(r)) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)));
-    if (f != null && (low == null || f < low)) low = f;
-  }
-  return low == null ? null : Math.max(0, low - alt);
-};
 /** Hug mode: hold HUG_ALT above the floor under the ship. The ship only looks ahead as far as it needs to: it may wait to climb until the rise is
  *  within what it can still climb before reaching it. Also returns the steepest floor gradient (m per m) just ahead, to cap speed on slopes the helm cannot follow. */
-const hugHold = () => {
+// gap: metres from the ship's depth to the floor that the helm holds. The hull needs KEEL under it, so "10 m off the bottom" is KEEL + 10
+// (owner, 2026-11-30: the old hold of 10 left 2 m under the keel, and in the harbour none at all, so a rise or a bump put her on the bottom).
+const HOLD_GAP = KEEL + HUG_ALT, HARBOR_GAP = HARBOR_CLEAR + 3;
+const hugHold = (gap = HOLD_GAP) => {
   const s = sim.s, r = (s.heading * Math.PI) / 180, here = seafloor.depthAt(s.lat, s.lon), v = Math.max(s.speed, 0.5) * KT_MPS, climb = 0.9 * diveRate(s.speed, s.cruise);
   if (here == null) return null;
-  let t = here - HUG_ALT, g = 0;
+  let t = here - gap, g = 0;
   for (let d = 0.02; d <= 4 + 1e-6; d += d < 0.2 ? 0.02 : 0.1) {
     const f = seafloor.depthAt(s.lat + (d * Math.cos(r)) / NM_PER_DEG_LAT, s.lon + (d * Math.sin(r)) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)));
     if (f == null) continue;
     const secs = (d * 1852) / v;
-    t = Math.min(t, f - HUG_ALT + climb * secs);
+    t = Math.min(t, f - gap + climb * secs);   // a rise ahead: start up early enough to clear it at the rate she can climb
     if (d <= 0.6 && d >= 0.1) g = Math.max(g, Math.abs(f - here) / (d * 1852));
     if (secs > 600) break;
   }
@@ -218,6 +219,15 @@ sim.plotRoute = () => {
   s.wpt = s.fixes[s.fixes.length - 1]; s.route = r.route; s.routeSnapped = r.snapped; s._routeFor = s.wpt; s.targetHeading = toward(s, s.route[0]).brg;
   sim.touch(); return r;
 };
+/** Plot only (owner, 2026-11-30): the NAV page's Plot draws the course round the land; the helm does not follow it until NAV is engaged
+ *  (the NAV key on the helm display, or "Navigate the route" to Marcus). */
+sim.plotOnly = () => {
+  const s = sim.s, r = sim.legsFor(s.fixes); if (!r.ok) return r;
+  s.wpt = null; s.route = r.route; s.routeSnapped = r.snapped; s.plotted = true; s._routeFor = null; sim.touch(); return r;
+};
+/** Engage NAV: steer the plotted Route, plotted again from where the ship is now. */
+sim.engageNav = () => { const s = sim.s; if (s.docked) return { ok: false, why: 'docked' }; if (!s.fixes.length) return { ok: false, why: 'empty' }; const r = sim.plotRoute(); if (r.ok) s.plotted = true; return r; };
+sim.navOn = () => !!sim.s.wpt;
 /** Replace the Route with one destination and plot it (missions, orders and the Navigation station use this). */
 sim.setWpt = (p) => { sim.s.fixes = p ? [p] : []; if (p) sim.plotRoute(); else { sim.s.wpt = null; sim.s.route = []; sim.touch(); } };
 /** Plot a search pattern as the ship's Route (fixes SP1, SP2, ...). Points on land or outside the Area of Operations are dropped.
@@ -229,7 +239,7 @@ sim.plotSearch = (spec, datum) => {
   const r = sim.plotRoute(); if (!r.ok) { s.fixes = old; return { ok: false, why: r.why }; }
   return { ok: true, n: wps.length, nm: lengthPattern(wps, s) };
 };
-sim.clearRoute = () => { const s = sim.s; s.fixes = []; s.wpt = null; s.route = []; sim.touch(); };
+sim.clearRoute = () => { const s = sim.s; s.fixes = []; s.wpt = null; s.route = []; s.plotted = false; sim.touch(); };
 sim.stop = () => { if (sim.s.cruise) { sim.s.cruise = false; sim.emit('cruise-off', { why: 'throttle' }); } sim.s.throttle = 0; sim.touch(); };   // speed only: a plotted course stays
 sim.cancelCourse = () => { sim.s.wpt = null; sim.touch(); };   // steering by hand: speed stays and the Route is kept
 /** AURAs: autonomous remote sensors. They hold a ring formation round the ship (better readings, stereoscopic data),
@@ -628,12 +638,12 @@ const stepOnce = (dt) => {
   if (s.docked) { s.throttle = 0; s.speed = 0; s.targetDepth = 0; s.wpt = null; }   // clamps hold the ship
   // heading
   let capDist = Infinity;
-  if (!s.wpt) { s.route = []; s._routeFor = null; if (s.fixes.length && s.fixes.some((f) => f.type === 'waypoint' && toward(s, f).nm < 0.3)) s.fixes = s.fixes.filter((f) => !(f.type === 'waypoint' && toward(s, f).nm < 0.3)); }   // steering by hand: a waypoint we reach is done with
+  if (!s.wpt) { if (!s.plotted || !s.fixes.length) { s.route = []; s.plotted = false; } s._routeFor = null; if (s.fixes.length && s.fixes.some((f) => f.type === 'waypoint' && toward(s, f).nm < 0.3)) s.fixes = s.fixes.filter((f) => !(f.type === 'waypoint' && toward(s, f).nm < 0.3)); }   // steering by hand: a waypoint we reach is done with
   else {
     if (s._routeFor !== s.wpt) { if (s.fixes[s.fixes.length - 1] !== s.wpt) s.fixes = [s.wpt]; if (!sim.plotRoute().ok) s.wpt = null; }   // the destination is always the last fix; after a load the steering points are rebuilt from the Route
     while (s.route.length > 1 && toward(s, s.route[0]).nm < 0.25) { const q = s.route.shift(); if (q.fix) s.fixes = s.fixes.filter((f) => f.id !== q.fix); }   // a fix we have passed leaves the Route
     const end = s.route.length ? s.route[s.route.length - 1] : s.wpt, t = toward(s, end);
-    if (t.nm < POI_RADIUS_NM * 0.6) { s.wpt = null; s.route = []; s.fixes = []; s.throttle = 0; sim.emit('arrived'); }
+    if (t.nm < POI_RADIUS_NM * 0.6) { s.wpt = null; s.route = []; s.fixes = []; s.plotted = false; s.throttle = 0; sim.emit('arrived'); }
     else { const steer = toward(s, s.route[0] || s.wpt); s.targetHeading = steer.brg; capDist = s.route.length > 1 ? Infinity : t.nm; }
   }
   const turn = angDiff(s.targetHeading, s.heading);
@@ -644,7 +654,7 @@ const stepOnce = (dt) => {
   if (s.depth < SURFACE_M) wantKt = Math.min(wantKt, SURFACE_KT);
   { let held = false; for (const f of sim.speedCaps) { const c = f(s); if (c != null && wantKt > c) { wantKt = c; held = true; if (!s.speedCapSaid) { s.speedCapSaid = true; sim.emit('speed-cap', { kt: c }); } } } if (!held) s.speedCapSaid = false; }   // a limit is held and the Captain told, unless overridden
   // hugging a steep floor: slow down until the climb or dive needed to follow it is one the ship can make
-  if (s.hug && s.hugG > 0.05 && (s.hugG > 0.85 * PITCH_TAN || s.hugG * KT_MPS * s.speed > 0.85 * MAX_DIVE_MPS)) wantKt = Math.min(wantKt, Math.max(1, (0.85 * (s.hugG > 0.85 * PITCH_TAN ? HOVER_MPS : MAX_DIVE_MPS)) / (s.hugG * KT_MPS)));
+  if ((s.hug || s.avoiding) && s.hugG > 0.05 && (s.hugG > 0.85 * PITCH_TAN || s.hugG * KT_MPS * s.speed > 0.85 * MAX_DIVE_MPS)) wantKt = Math.min(wantKt, Math.max(1, (0.85 * (s.hugG > 0.85 * PITCH_TAN ? HOVER_MPS : MAX_DIVE_MPS)) / (s.hugG * KT_MPS)));
   if (s.wpt) wantKt = Math.min(wantKt, autopilotCap(Math.abs(turn), capDist));
   // super cruise spools up first (like a turbo: SPOOL_S seconds at full jets before the drive bites), then speed eases in and out:
   // fast while far from the target, gentle as it closes (owner, 2026-11-27)
@@ -668,17 +678,20 @@ const stepOnce = (dt) => {
   // to the ordered depth (never deeper). s.targetDepth stays the Captain's order.
   let want = s.targetDepth;
   if (!s.hug && !s.docked && s.autoAvoid !== false && seafloor.ready && seafloor.inside(s.lat, s.lon)) {
-    const dock = sim.dockPoi(), harbor = dock && toward(s, dock).nm < HARBOR_NM, lim = hugTarget(harbor ? HARBOR_CLEAR : HUG_ALT);   // in the harbour a shallower margin, but never into the floor
+    // in the harbour a shallower margin, but never into the floor. The look-ahead is the floor-following one (hugHold): it climbs early for a
+    // rise, at the rate the ship can climb at this speed, and slows her on a slope too steep to follow (owner, 2026-11-30)
+    const dock = sim.dockPoi(), harbor = dock && toward(s, dock).nm < HARBOR_NM, h = hugHold(harbor ? HARBOR_GAP : HOLD_GAP), lim = h ? h.t : null;
+    s.hugG = h && lim < s.targetDepth ? h.g : 0;
     if (lim != null && lim < s.targetDepth) {
       want = lim;
-      if (!s.avoiding) { s.avoiding = true; const now = Date.now(); if (now - (sim.lastAvoid || 0) > 20000) { sim.lastAvoid = now; sim.emit('avoid-on', { margin: harbor ? HARBOR_CLEAR : HUG_ALT, hold: Math.round(lim), ordered: Math.round(s.targetDepth), ahead: s.speed > 0.5 }); } }
+      if (!s.avoiding) { s.avoiding = true; const now = Date.now(); if (now - (sim.lastAvoid || 0) > 20000) { sim.lastAvoid = now; sim.emit('avoid-on', { margin: harbor ? HARBOR_GAP - HARBOR_CLEAR : HUG_ALT, hold: Math.round(lim), ordered: Math.round(s.targetDepth), ahead: s.speed > 0.5 }); } }
     } else if (s.avoiding) { s.avoiding = false; if (Date.now() - (sim.lastAvoid || 0) > 3000) sim.emit('avoid-off', { ordered: Math.round(s.targetDepth) }); }
   } else s.avoiding = false;
   for (const f of sim.depthCaps) { const c = f(s); if (c != null && want > c) { want = c; if (!s.capSaid) { s.capSaid = true; sim.emit('depth-cap', { depth: c }); } } }
   if (want <= 0 || s.depth < 5) s.capSaid = false;
   s.wantDepth = want;   // what the helm is steering for now (the order, or less to clear the floor): the vertical profile draws the path to it
   const dd = want - s.depth;
-  const vz = diveRate(s.speed, s.cruise) * dt * pace();
+  const vz = vzWanted(dd, s.speed, s.cruise, s.avoiding || s.hug) * dt * pace();
   s.depth = clamp(s.depth + clamp(dd, -vz, vz), 0, 6000);
   // move, then check the sea floor
   const prevLat = s.lat, prevLon = s.lon;

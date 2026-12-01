@@ -50,20 +50,21 @@ def main():
         page.screenshot(path=f"{SHOTS}/d-2woke.png")
         page.tap(".modal .btn"); page.wait_for_timeout(200)
 
-        # --- undock and dock on the Helm ---
+        # --- undock and dock (a spoken order to Marcus since 2026-11-30: the Helm page has the console's ten keys) ---
+        dockJs = "(async()=>{const d=await import('./js/dock.js'); d.toggleDock(()=>{});})()"
         page.evaluate("window.__aq.open('helm')"); page.wait_for_timeout(500)
-        check("helm Dock button is filled when docked", "on" in page.locator('#station button:text-is("Dock")').first.get_attribute("class").split())
-        page.tap('#station button:text-is("Dock")'); page.wait_for_timeout(5200)
-        check("undocked after the sequence", js("return sim.s.docked") is False and "on" not in page.locator('#station button:text-is("Dock")').first.get_attribute("class").split())
+        check("the Helm page has the console's keys", all(page.locator(f'#station button:text-is("{k}")').count() for k in ["Port", "Stbd", "Stop", "Slow", "Fast", "Up", "Dn", "Srfc", "NOE", "Cruise"]))
+        page.evaluate(dockJs); page.wait_for_timeout(6500)
+        check("undocked after the sequence", js("return sim.s.docked") is False)
         js("sim.setThrottle(0.5)"); check("throttle works once undocked", js("return sim.s.throttle") == 0.5)
         js("sim.setThrottle(0); sim.s.speed = 0")
-        page.tap('#station button:text-is("Dock")'); page.wait_for_timeout(5800)
+        page.evaluate(dockJs); page.wait_for_timeout(6500)
         check("docked again at the dock", js("return sim.s.docked") is True)
         page.screenshot(path=f"{SHOTS}/d-3docked-helm.png")
         # not at a dock: refused
-        page.tap('#station button:text-is("Dock")'); page.wait_for_timeout(5200)
+        page.evaluate(dockJs); page.wait_for_timeout(6500)
         js("sim.s.at = null; sim.s.lat += 0.5")
-        page.tap('#station button:text-is("Dock")'); page.wait_for_timeout(500)
+        page.evaluate(dockJs); page.wait_for_timeout(500)
         said = page.evaluate("(async()=>{const n=await import('./js/notify.js'); return [...(n.takeHeld('helm')||[]), ...n.transcript('helm').map(l=>l.text)].join(' ')})()")   # Marcus says why: held for his dialogue (it opens), or in his log
         check("docking away from a dock is refused", js("return sim.s.docked") is False and "dock" in said.lower(), said)
         page.tap("#station .st-head .btn"); page.wait_for_timeout(200)

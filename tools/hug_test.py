@@ -61,7 +61,7 @@ def main():
         r = js("sim.s.docked=true; sim.s.hug=true; sim.step(0.1); return sim.s.hug"); 
         check("docking ends it", r is False, str(r))
         r = js("const S=await import('./js/sim.js'); return [S.diveRate(0), S.diveRate(5), S.diveRate(14), S.diveRate(60), S.diveRate(100,true)]")
-        check("dive rate depends on speed (0.5 stopped, about 0.9 at 5 kt, 2.6 at 14 kt, capped at 3, 10 in cruise)", abs(r[0]-0.5)<1e-6 and 0.8<r[1]<1.0 and 2.4<r[2]<2.8 and r[3]==3 and r[4]==10, str(r))
+        check("dive rate depends on speed: ballast 0.5 plus the planes (about 1.4 at 5 kt, 3 at 14 kt, capped at 3, 10 in cruise)", abs(r[0]-0.5)<1e-6 and 1.3<r[1]<1.5 and r[2]==3 and r[3]==3 and r[4]==10, str(r))
         check("no page errors", not errs, str(errs))
     server.shutdown()
     print("\nAll checks passed." if not fails else f"\n{len(fails)} failed"); sys.exit(1 if fails else 0)

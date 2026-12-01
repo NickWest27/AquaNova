@@ -266,7 +266,10 @@ body.show-labels .hs, body.show-labels .door { border-color: rgba(100,255,218,0.
 
 /* Helm station */
 .helm-st { align-items: stretch; flex-direction: column !important; gap: 0.6rem; }
-.helm-panel { position: relative; flex: none; height: 25rem; border: 1px solid var(--line-soft); border-radius: 12px; overflow: hidden; } .helm-panel .bd-helm2 { position: absolute; inset: 0; width: 100%; height: 100%; }
+.helm-panel { position: relative; flex: 1; min-height: 0; border: 1px solid var(--line-soft); border-radius: 12px; overflow: hidden; } .helm-panel .bd-helm2 { position: absolute; inset: 0; width: 100%; height: 100%; }
+.helm-keys { flex: none; display: flex; flex-direction: column; gap: 0.5rem; }   /* the bridge desk's ten helm keys (helmKeys.js; owner, 2026-11-30) */
+.helm-keyrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
+.btn.helm-key { min-height: 3.6rem; font-size: 1.15rem; letter-spacing: 0.08em; } .btn.helm-key.on { background: var(--cyan); color: #04101f; border-color: var(--cyan); } .btn.helm-key.stop { color: var(--amber); border-color: var(--amber); }
 .helm-row { flex: 1; min-height: 0; display: flex; gap: 1rem; } .helm-row .lever-card { height: 100%; } .helm-row .lever { min-height: 0; } .helm-row .lever-thumb { height: 3rem; } .helm-row .helm-col.lever-col { width: 13rem; }
 .helm-col { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
 .helm-col.lever-col { width: 14rem; flex: none; }
@@ -1082,6 +1085,7 @@ body.on-bridge .dock-status { background: rgba(3,14,24,.82); border-radius: 0 0 
 /* the alarm key (scene.js): the grey block of three keys beside the coffee mug flashes red while a warning or the general alarm is up */
 .alarm-lamp { position: absolute; pointer-events: none; border-radius: 4px; background: transparent; }
 .alarm-lamp.on { background: rgba(255, 40, 40, 0.55); box-shadow: 0 0 18px 4px rgba(255, 50, 50, 0.8); animation: alarm-flash 0.9s steps(2, jump-none) infinite; }
+.alarm-lamp.on.steady { animation: none; }   /* silenced: lit, not flashing, until the danger is over */
 @keyframes alarm-flash { 0% { opacity: 1; } 100% { opacity: 0.15; } }
 
 /* dialogue box placements for the crew scenes of 2026-11-27 (SCENE_BOX in art.js) */
@@ -1095,6 +1099,7 @@ body.on-bridge .dock-status { background: rgba(3,14,24,.82); border-radius: 0 0 
 /* overhead panel notices (owner, 2026-11-27): an error is a red warning, a caution amber */
 .bt.compact .bt-place.note.error { color: #fff; background: rgba(190, 28, 28, 0.6); border-radius: 6px; box-shadow: 0 0 18px rgba(255, 60, 60, 0.55); animation: bt-alert 1s ease-in-out 3; }
 .bt.compact .bt-place.note.error.sticky { animation: bt-alert 1s ease-in-out infinite; }   /* held until the Captain taps the panel */
+.bt.compact .bt-place.note.error.sticky.silenced { animation: none; }   /* silenced: steady red until the danger is over (owner, 2026-11-30) */
 .bt.compact .bt-place.note.warn { color: #1a1204; background: rgba(255, 176, 32, 0.85); border-radius: 6px; }
 @keyframes bt-alert { 50% { background: rgba(255, 50, 50, 0.85); } }
 

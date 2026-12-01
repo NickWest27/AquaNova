@@ -3,11 +3,13 @@
 //   top right: AFT STEERING, four scales: 1 left stern plane, 2 upper rudder, 3 right stern plane, 4 lower rudder
 //   left: BOW PLANES, port and starboard                                lower left: THRUST (port and starboard jets, or the fusion drive)
 //   centre: artificial horizon with a pitch ladder, inside a compass card; heading on top; tap the card to order a heading
-//   lower right: vertical profile along the heading
+//   lower right: vertical profile along the heading (the NAV page's own profile, profile.js, drawn at this size)
+//   between the read-outs and THRUST: NAV and NOE annunciators; tap one to turn it on or off
 // The sim has no pitch or control surfaces of its own: they are worked out from what the ship is doing (dive rate, turn rate, and how far
 // she is from the ordered depth and heading), so the gauges always agree with the ship's motion.
-import { sim } from './sim.js';
-import { profileSamples } from './profile.js';
+import { sim, vzWanted, BALLAST_MPS, seaState } from './sim.js';
+import { createProfile } from './profile.js';
+import { toggleNav, toggleNoe } from './helmKeys.js';
 import { part, eng } from './engineering.js';
 
 const NS = 'http://www.w3.org/2000/svg', W = 1000, H = 420, KT_MPS = 0.5144;
@@ -29,21 +31,28 @@ export function helmModel() {
     const v = Math.max(0.3, s.speed * KT_MPS), t = now / 1000;
     // turbulence (owner, 2026-11-30): a little always (eddies and currents), more with speed, a lot in super cruise, and the sea state near
     // the surface. Smooth, not jumpy: a few slow waves mixed. It moves the horizon, and the autopilot's planes and rudders fight it.
-    const surf = s.docked ? 0 : clamp(1 - s.depth / 40, 0, 1), A = s.docked ? 0.15 : 0.25 + 0.7 * Math.min(1, s.speed / 14) + (s.cruise ? 2.2 * Math.min(1, s.speed / 100) : 0) + 2.2 * surf;
+    // Sizes (owner, 2026-11-30): on the surface half a degree to a degree with the sea state; submerged about half a degree in a rough sea,
+    // smoother with depth; a little more crossing the thermocline (about 80 m) and when pushing the limits (flank, super cruise).
+    const sea = seaState(s.clock), surf = s.depth < 3 ? 1 : Math.exp(-s.depth / 25);
+    const A = s.docked ? 0.08 + 0.2 * sea : 0.06 + surf * (0.5 + 0.5 * sea) * (s.depth < 3 ? 1 : 0.5) + 0.12 * Math.min(1, s.speed / 14) + 0.3 * Math.exp(-(((s.depth - 80) / 25) ** 2))
+      + (s.speed > 14.2 && !s.cruise ? 0.3 : 0) + (s.cruise ? 0.8 * Math.min(1, s.speed / 100) : 0);
     const wave = (a, b, c) => (Math.sin(1.3 * t + a) + 0.6 * Math.sin(2.9 * t + b) + 0.8 * Math.sin(0.47 * t + c)) / 2.4;
-    const tp = A * wave(0.3, 1.7, 4.1), tro = A * 1.4 * wave(2.2, 0.4, 5.3), ty = A * 0.4 * wave(4.4, 3.1, 0.9);
-    const pitch0 = s.docked ? 0 : clamp((-Math.atan2(vs, v) * 180) / Math.PI, -20, 20);   // nose up = positive (climbing: depth falling)
+    const tp = A * wave(0.3, 1.7, 4.1), tro = A * 1.2 * wave(2.2, 0.4, 5.3), ty = A * 0.4 * wave(4.4, 3.1, 0.9);
+    // the pitch is what the planes do: the ballast's share of the vertical speed (up to BALLAST_MPS) needs no pitch (owner, 2026-11-30)
+    const vPl = Math.sign(vs) * Math.max(0, Math.abs(vs) - BALLAST_MPS);
+    const pitch0 = s.docked ? 0 : clamp((-Math.atan2(vPl, v) * 180) / Math.PI, -20, 20);   // nose up = positive (climbing: depth falling)
     const pitch = clamp(pitch0 + tp, -25, 25), roll = s.docked ? tro * 0.3 : clamp(tr * 2.2 * Math.min(1, s.speed / 8) + tro, -25, 25);
-    const dz = s.targetDepth - s.depth, dhd = ((s.targetHeading - s.heading + 540) % 360) - 180;
+    const dz = (s.wantDepth != null ? s.wantDepth : s.targetDepth) - s.depth, dhd = ((s.targetHeading - s.heading + 540) % 360) - 180;
     // the control model: an autopilot on the planes and rudders. The planes hold the small steady angle a climb or dive needs, plus a
     // correction for the error and the turbulence; the rudders hold a steady angle in a turn. At rest every surface sits in the middle
     // of its scale, twitching against the sea.
-    const pitchCmd = s.docked ? 0 : clamp(-dz / 40, -1, 1) * 20;                     // the pitch wanted (nose up to climb)
+    const want = Math.max(0, vzWanted(dz, s.speed, s.cruise, s.avoiding || s.hug) - BALLAST_MPS);
+    const pitchCmd = s.docked ? 0 : (-Math.sign(dz) * Math.atan2(want, v) * 180) / Math.PI;   // the pitch wanted (nose up to climb): gentle for a small change
     const turnCmd = s.docked ? 0 : clamp(dhd / 10, -1, 1) * 3;                       // the turn rate wanted, degrees a second
     const planes = s.docked ? 0 : clamp(0.35 * pitchCmd + 0.9 * (pitchCmd - pitch0) - 1.6 * tp, -MAX_DEFL, MAX_DEFL);   // + = nose up
     const rud = s.docked ? 0 : clamp(4 * turnCmd + 3 * (turnCmd - tr) - 2.5 * ty, -MAX_DEFL, MAX_DEFL);              // + = to starboard
     const diff = clamp(-roll * 0.5, -8, 8);                                          // the stern planes work against each other to hold her level
-  mMemo = { at: nowMs, pitch, roll, planes, rud, diff, A, ty, dhd, pitchCmd,
+  mMemo = { at: nowMs, pitch, roll, planes, rud, diff, A, ty, dhd, dz, pitchCmd,
     aft: [-(planes + diff), rud, -(planes - diff), rud], bow: [-clamp(0.8 * planes - 0.5 * diff, -MAX_DEFL, MAX_DEFL), -clamp(0.8 * planes + 0.5 * diff, -MAX_DEFL, MAX_DEFL)] };
   return mMemo;
 }
@@ -114,7 +123,17 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
   cardFix.append(sv('path', { d: `M ${CX - 58} ${CY} H ${CX - 18} L ${CX} ${CY + 14} L ${CX + 18} ${CY} H ${CX + 58}`, fill: 'none', stroke: C.val, 'stroke-width': 5 }), sv('circle', { cx: CX, cy: CY, r: 4, fill: C.val }));
   const hdgBox = sv('g'); cardFix.append(hdgBox);
   // ---- vertical profile ----
-  const PFX = 636, PFY = 276, PFW = 354, PFH = 134, profG = sv('g'); svg.append(box(PFX - 6, PFY - 6, PFW + 12, PFH + 12), profG);
+  // the NAV page's profile (owner, 2026-11-30: "make it like the nav map's"), drawn on its own canvas and shown here as a picture
+  const PFX = 636, PFY = 276, PFW = 354, PFH = 134, prof = createProfile(document.createElement('div'), { w: PFW, h: PFH });
+  const profImg = sv('image', { x: PFX, y: PFY, width: PFW, height: PFH, preserveAspectRatio: 'none' }); let profN = -1;
+  svg.append(box(PFX - 6, PFY - 6, PFW + 12, PFH + 12), sv('rect', { x: PFX, y: PFY, width: PFW, height: PFH, fill: '#03121c' }), profImg, T(PFX + 150, PFY + 16, 'PROFILE', C.lbl, 18, 'middle'));
+  // ---- NAV and NOE annunciators (owner, 2026-11-30): lit while on; tap to toggle ----
+  const ann = [['NAV', 138, toggleNav], ['NOE', 186, toggleNoe]].map(([t, y, fn]) => {
+    const r = sv('rect', { x: 170, y, width: 128, height: 40, rx: 8, fill: '#0c0a14', stroke: C.dim, 'stroke-width': 3 }), tx = T(234, y + 30, t, C.dim, 28, 'middle');
+    const g = sv('g', { class: 'hlm-ann', style: 'cursor:pointer' }); g.append(r, tx); svg.append(g);
+    g.addEventListener('click', (ev) => { ev.stopPropagation(); fn(); update(); });
+    return { r, tx, set(on) { r.setAttribute('fill', on ? C.ok : '#0c0a14'); r.setAttribute('stroke', on ? C.ok : C.dim); tx.setAttribute('fill', on ? '#04101f' : C.dim); } };
+  });
 
   // ---- tap the compass card: order that heading ----
   svg.addEventListener('click', (ev) => {
@@ -129,7 +148,7 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
   // ---- state for rates ----
   let cardKey = '';
   function update() {
-    const now = performance.now(), m = helmModel(), s = sim.s, { pitch, roll, planes, rud, diff, A, ty, dhd, pitchCmd } = m;
+    const now = performance.now(), m = helmModel(), s = sim.s, { pitch, roll, planes, rud, diff, A, ty, dhd, dz, pitchCmd } = m;
     // a scale shows + below its middle line, so the planes are drawn with the sign turned: nose-up plane above the middle
     m.aft.forEach((d, i) => aft[i](d));
     api.state = { planes, rud, pitch, roll, A };   // for tests
@@ -144,7 +163,8 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
       ...line(118, 'HDG', pad3(s.heading), ord(0, Math.abs(dhd), 1) != null ? pad3(s.targetHeading) : null));
     // ballast: four tanks, forward pair and aft pair. Trim moves water forward to dive, aft to climb; an emergency blow empties them all.
     const e = eng(), blow = !!e.blowing, trim = clamp(-pitchCmd / 20, -1, 1);
-    const lvl = [55 + trim * 30, 55 + trim * 30, 55 - trim * 30, 55 - trim * 30].map((x) => (blow ? 4 : s.depth < 3 && !s.targetDepth ? 8 : clamp(x, 5, 95)));
+    const bal = s.docked ? 0 : clamp(dz / 8, -1, 1) * 20;   // all four flood to go down a little, blow to come up (owner, 2026-11-30: small changes are ballast)
+    const lvl = [55 + bal + trim * 30, 55 + bal + trim * 30, 55 + bal - trim * 30, 55 + bal - trim * 30].map((x) => (blow ? 4 : s.depth < 3 && !s.targetDepth ? 8 : clamp(x, 5, 95)));
     tankG.replaceChildren(...lvl.flatMap((p, i) => { const x = 310 + i * 52, y = 42, h = 78; return [
       sv('rect', { x, y, width: 40, height: h, rx: 14, fill: '#0c0a14', stroke: C.lbl, 'stroke-width': 3 }),
       sv('rect', { x: x + 4, y: y + 4 + (h - 8) * (1 - p / 100), width: 32, height: (h - 8) * (p / 100), rx: 10, fill: blow ? C.bad : '#3a8fd8' }),
@@ -175,16 +195,9 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
       hdgBox.replaceChildren(sv('polygon', { points: `${CX - 8},${CY - RC - 2} ${CX + 8},${CY - RC - 2} ${CX},${CY - RC + 12}`, fill: C.val }),
         sv('rect', { x: CX - 40, y: CY - RC - 44, width: 80, height: 38, fill: '#0c0a14', stroke: C.val, 'stroke-width': 3, rx: 6 }), T(CX, CY - RC - 15, pad3(s.heading), C.val, 32, 'middle'));
     }
-    // vertical profile along the heading, 4 nm ahead
-    const pts = profileSamples(s, 4), known = pts.filter((x) => x != null);
-    const bot = Math.max(30, ...known, s.depth + 20, s.targetDepth + 20) * 1.08, X = (i) => PFX + (PFW * i) / (pts.length - 1), Y = (m) => PFY + (PFH * clamp(m, 0, bot)) / bot;
-    let d = ''; pts.forEach((m, i) => { if (m == null) return; d += `${d ? 'L' : 'M'}${X(i).toFixed(1)},${Y(m).toFixed(1)} `; });
-    const near = known.some((m) => m - s.depth < 20);
-    profG.replaceChildren(sv('rect', { x: PFX, y: PFY, width: PFW, height: PFH, fill: '#0c0a14' }),
-      d ? sv('path', { d: `${d}L${X(pts.length - 1)},${PFY + PFH} L${PFX},${PFY + PFH} Z`, fill: near ? 'rgba(255,120,60,.45)' : 'rgba(70,140,200,.5)', stroke: near ? C.ord : '#82c8ff', 'stroke-width': 2 }) : T(PFX + PFW / 2, PFY + 70, 'NO CHART', C.dim, 22, 'middle'),
-      Math.abs(s.targetDepth - s.depth) > 2 ? sv('line', { x1: PFX, y1: Y(s.targetDepth), x2: PFX + PFW, y2: Y(s.targetDepth), stroke: C.ord, 'stroke-width': 2, 'stroke-dasharray': '6 5' }) : null,
-      sv('polygon', { points: `${PFX + 4},${Y(s.depth) - 7} ${PFX + 4},${Y(s.depth) + 7} ${PFX + 22},${Y(s.depth)}`, fill: C.val }),
-      T(PFX + 8, PFY + 22, 'PROFILE', C.lbl, 22), T(PFX + PFW - 4, PFY + 20, `${Math.round(bot)} m · 4 nm`, C.lbl, 16, 'end'));
+    // vertical profile along the heading, 4 nm ahead: redrawn by profile.js at most once a second, copied here when it changes
+    prof.draw(s, 4); if (prof.n !== profN) { profN = prof.n; profImg.setAttribute('href', prof.canvas.toDataURL()); }
+    ann[0].set(!!s.wpt); ann[1].set(!!s.hug);
   }
   const m = document.createElement('div'); m.className = 'bd bd-helm2' + (compact ? ' compact' : ''); m.append(svg);
   api.m = m; api.update = update;

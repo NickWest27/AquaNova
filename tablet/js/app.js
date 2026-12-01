@@ -488,7 +488,7 @@ function syncLessonFlags() {
   sim.missionAreas = [...missions.activeMissions].map((id) => missions.missions.get(id)).filter((m) => m && m.area).map((m) => m.area);
   const box = (sim.missionAreas || []).find((a) => a.name === 'TRIALS AO') || (missions.missions.get('seaTrials') || {}).area;
   const inAO = (p) => !!(p && box && p.lat >= box.lat0 && p.lat <= box.lat1 && p.lon >= box.lon0 && p.lon <= box.lon1);
-  if (inAO(s.wpt) || (inAO(s) && objStatus('seaTrials_plot'))) flag('plotted_ao');
+  if (inAO(s.wpt || (s.plotted && s.fixes.length ? s.fixes[s.fixes.length - 1] : null)) || (inAO(s) && objStatus('seaTrials_plot'))) flag('plotted_ao');
   if (inAO(s) && objStatus('seaTrials_arrive') === 'active') flag('arrived_ao');
   if (['active', 'waiting'].includes(objStatus('seaTrials_arrive')) && !limitsWarned && (s.depth > 305 || s.speed > 15.5)) { limitsWarned = true; say('aria', `${s.depth > 305 ? 'We are below 300 metres' : 'We are over 15 knots'}, Captain. Our orders are 15 knots and 300 metres until we reach the trials area.`, 'error'); }
   const ledgePoi = s.pois.find(ledge); if (ledgePoi && scanned(ledgePoi)) { flag('scanned'); flag('scanned_ledge'); }   // a scan filed by the ship or by an AURA
@@ -601,7 +601,7 @@ async function boot() {
       if (type === 'tick') {
         const s = sim.s;
         document.body.classList.toggle('general-alarm', !!(s.eng && s.eng.general)); if (!current || tickN % 10 === 0) scene.update(); /* under a station page the room is hidden: refresh it every 2 s, not 5 times a second (performance, 2026-11-30) */ updateChips(); current && current.api.update(); ped && ped.api.update(); updateHum(s.speed);
-        if (++tickN % 5 === 0) { liveNav(); if (sim.s.wpt) flag('plotted'); syncLessonFlags(); if (awardSurveyBonus()) say('science', 'UOA has granted a research grant for the survey, Captain: $30,000. Upgrades are in the Lab, on the Upgrades tab.', 'mission'); for (const q of tickLab()) say('science', `Analysis of sample #${q.id} (${SAMPLE_KINDS[q.kind].label.toLowerCase()}) is done: ${q.result} Finding filed.`, 'mission'); }            // about once a second
+        if (++tickN % 5 === 0) { liveNav(); if (sim.s.wpt || sim.s.plotted) flag('plotted'); syncLessonFlags(); if (awardSurveyBonus()) say('science', 'UOA has granted a research grant for the survey, Captain: $30,000. Upgrades are in the Lab, on the Upgrades tab.', 'mission'); for (const q of tickLab()) say('science', `Analysis of sample #${q.id} (${SAMPLE_KINDS[q.kind].label.toLowerCase()}) is done: ${q.result} Finding filed.`, 'mission'); }            // about once a second
         const t = `${s.lat.toFixed(3)}°N ${Math.abs(s.lon).toFixed(3)}°W`;
         if (st.pos.textContent !== t) st.pos.textContent = t;
         const ck = clockText() + (s.docked ? ' · DOCKED' : ''); if (st.clock.textContent !== ck) st.clock.textContent = ck;
@@ -652,7 +652,7 @@ async function boot() {
       else if (type === 'undocked' && econInstalls().some((j) => j.where === 'dock')) say('aria', `Yard work stops while we are away, {captain}: ${econInstalls().filter((j) => j.where === 'dock').map((j) => `${j.name} (${Math.ceil(j.left / 3600)} h left)`).join(', ')}. It carries on when we are back alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.`, 'mission');
       else if (type === 'supplies-delivered') { const rs = econResupply(data.dest ? data.dest.name : 'port'); if (rs.pct) say('aria', `The supply run cost ${econMoney(rs.cost)}. Supplies are at ${Math.round(econSupplies())}%.`, '', { hold: false }); checkpoint(); say('security', `The away team is back with ${SHUTTLE_NAME}, Captain, with supplies: food, science equipment, mail and fresh CO2 scrubbers. The scrubbers are changed.`, 'mission'); }   // resupply by the Tern: an autosave too (owner, 2026-11-29)
       else if (type === 'shuttle-clear') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. You are above 800 metres. We are closing and ready to dock.`, 'mission');
-      else if (type === 'avoid-on') say('helm', `Captain, the sea floor is rising ahead. We would hit it within a minute at ${data.ordered} metres. I am holding ${data.hold} metres, ${data.margin || 10} off the bottom, and will go back to ${data.ordered} when it falls away.`, 'error', { notice: 'COLLISION AVOIDANCE', hold: false });
+      else if (type === 'avoid-on') say('helm', `Captain, the sea floor is rising ahead. I am holding ${data.hold} metres, ${data.margin || 10} metres under the keel, and climbing early for the rise. Your order stands: I go back down to ${data.ordered} when it falls away.`, 'error', { notice: 'COLLISION AVOIDANCE', hold: false });
       else if (type === 'avoid-off') say('helm', `The floor has dropped away, Captain. Continuing to ${data.ordered} metres.`, '', { hold: false });
       else if (type === 'cruise-off') say('helm', data.why === 'shallow' ? 'Shallow water ahead, Captain. Dropping out of super cruise.' : data.why === 'docked' ? 'Super cruise disengaged.' : 'Power is gone. Super cruise is off.', 'mission');
       else if (type === 'cruise-hold') say('helm', 'Holding the drive at the jets while the AURAs close up, Captain. A minute or two at most.', '', { hold: false });

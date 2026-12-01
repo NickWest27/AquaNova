@@ -98,7 +98,7 @@
     {
       "type": "crew_say",
       "role": "aria",
-      "text": "Navigation, Sensors and the AURA link are signed off, Captain. We will commission the rest on the way. Open Navigation and plot a course to Vineyard Ledge, about 16 nautical miles south. Plotting steers the ship but does not change speed, so set a speed at the Helm too. Super cruise will save you time. Slow below 8 knots when you launch an AURA."
+      "text": "Navigation, Sensors and the AURA link are signed off, Captain. We will commission the rest on the way. Open Navigation and plot a course to Vineyard Ledge, about 16 nautical miles south. Plot draws the course; NAV on the HLM panel, or an order to Marcus, steers it. Neither changes the speed, so set a speed too. Super cruise will save you time. Slow below 8 knots when you launch an AURA."
     }
   ],
   "onComplete": [
@@ -138,7 +138,7 @@
         "objectiveId": "plot",
         "seconds": 60
       },
-      "message": "On the NAV page, tap Dest, pick Vineyard Ledge, then tap Plot, {captain}. It is on the way home, south of Martha's Vineyard."
+      "message": "On the NAV page, tap Dest, pick Vineyard Ledge, then tap Plot, and NAV on the HLM panel, {captain}. It is on the way home, south of Martha's Vineyard."
     },
     {
       "condition": {
@@ -162,7 +162,7 @@
         "objectiveId": "arrive",
         "seconds": 120
       },
-      "message": "Set a speed and the ship will follow the plotted course. Super cruise makes the run shorter."
+      "message": "With NAV on, set a speed and the ship will follow the plotted course. Super cruise makes the run shorter."
     },
     {
       "condition": {

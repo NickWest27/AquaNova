@@ -189,10 +189,10 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     // The Route: a line through the fixes (amber once plotted, with the turn points the helm will steer through; a dim straight preview until then),
     // a cross and name for each waypoint, and a small square for each turn point.
     if (!craft && (s.fixes.length || s.wpt)) {
-      const plotted = !!s.wpt, pts = plotted ? s.route : s.fixes;
-      ctx.setLineDash([8, 8]); ctx.strokeStyle = plotted ? '#ffb020' : 'rgba(255,176,32,0.45)'; ctx.lineWidth = 2;
+      const plotted = !!s.wpt || (!!s.plotted && s.route && s.route.length > 0), pts = plotted ? s.route : s.fixes;   // plotted: NAV engaged (s.wpt) or drawn only (s.plotted)
+      ctx.setLineDash(s.wpt ? [12, 6] : [8, 8]); ctx.strokeStyle = plotted ? '#ffb020' : 'rgba(255,176,32,0.45)'; ctx.lineWidth = s.wpt ? 3 : 2;
       ctx.beginPath(); ctx.moveTo(shipPt.x, shipPt.y); for (const q of pts) { const a = px(q); ctx.lineTo(a.x, a.y); }
-      if (plotted && s.routeSnapped) { const e = px(s.wpt); ctx.lineTo(e.x, e.y); }
+      if (s.wpt && s.routeSnapped) { const e = px(s.wpt); ctx.lineTo(e.x, e.y); }
       ctx.stroke(); ctx.setLineDash([]);
       ctx.font = '700 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffb020';
       let n = 0;

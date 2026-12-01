@@ -203,16 +203,17 @@ Shows the **nav chart** (or the page you put there with DSP), with the speed, de
 ### The HLM page
 The ship-control panel. Yellow numbers are what the ship is doing; orange is what you have ordered.
 - **Top left:** **SPEED**, **DEPTH** and **HDG** (heading), with the ordered value in orange beside each while they differ.
-- **Ballast:** the four trim tanks: 1 and 2 forward, 3 and 4 aft. To dive, water moves forward; to climb, aft. An emergency blow empties them all (red, BLOWING).
+- **Ballast:** the four trim tanks: 1 and 2 forward, 3 and 4 aft. **A small depth change is ballast alone**: all four flood a little to go down, or blow a little to come up, and she stays level. For a bigger change water also moves forward to dive, aft to climb. An emergency blow empties them all (red, BLOWING).
+- **NAV and NOE** (under the read-outs): lit while on. **Tap NAV** to steer the plotted route, or to stop steering it. **Tap NOE** to follow the floor, or to stop.
 - **Centre: the artificial horizon.** Sky above, sea below, a **pitch ladder** every 2.5° (numbers every 5°; dashed below the horizon). It tilts as she turns and rises or falls as she climbs or dives. The yellow symbol in the middle is the ship.
 - **Around it: the compass card.** It turns with the ship; the heading is in the box at the top. The **orange caret** is the ordered heading. **Tap anywhere on the card** to order that heading: the helm turns to it.
 - **Aft steering:** four scales. **1** left stern plane, **2** upper rudder, **3** right stern plane, **4** lower rudder. The middle line is the surface straight; the marker shows how far it is over, either way. The autopilot works them like a helmsman: a quick deflection to start a climb, dive or turn, a small steady angle while it goes on, back to the middle when she settles. The stern planes also work against each other a little to hold her level in a turn.
 - **Bow planes:** port (P) and starboard (S), the forward diving planes.
-- **The sea pushes back.** Currents and eddies always nudge her a little; more at speed, a lot in super cruise, and most near the surface (the sea state, above about 40 m). The horizon and the compass card wobble, and you can see the planes and rudders twitch as the autopilot corrects. It is only a feel of the ship: she holds her ordered course and depth.
+- **The sea pushes back.** On the surface she moves half a degree to a degree, with the sea state (it changes through the day). Submerged it is about half a degree near the surface in a rough sea, and smoother the deeper she goes. It gets a little rougher crossing the **thermocline** (about 80 m, where warm water meets cold) and when you push her: flank speed, super cruise. The horizon and the compass card wobble, and you can see the planes and rudders twitch as the autopilot corrects. It is only a feel of the ship: she holds her ordered course and depth.
 - **Thrust:** the port and starboard jets (green: how hard they push; orange caret: the power ordered; OFF if a jet is out), or the **fusion drive** in super cruise.
-- **Profile:** the sea floor along your heading, 4 nm ahead, with the ordered depth as a dashed line. It turns orange when the floor comes within 20 m of your depth.
+- **Profile:** the same vertical profile as on the main screen, 4 nm ahead: the floor along your heading, the path she will take, the ordered depth (**ORD**), and amber and red where the floor comes close.
 
-**Marcus's two small screens** show a **mini horizon** (left) and the **four aft steering surfaces** (right, 1 to 4 as on the panel). **Bigger:** tap either of them: the **Helm station** opens with the panel across the top and the throttle, depth levers and quick orders below.
+**Marcus's two small screens** show a **mini horizon** (left) and the **four aft steering surfaces** (right, 1 to 4 as on the panel). **Bigger:** tap either of them: the **Helm station** opens with the panel across the top and, below it, **the same ten keys as the desk**: Port, Stbd, Stop, Slow, Fast; Up, Dn, Srfc, NOE, Cruise. Docking and an exact depth are orders to Marcus.
 
 [Picture: The HLM panel, with the horizon, the compass card and the aft steering scales.]
 
@@ -226,8 +227,9 @@ The status line: your place (or the next waypoint), position, date and time. Sho
 
 ### The alarm key
 The raised grey block of three keys on the desk, beside the coffee mug.
-- It **flashes red** while a warning is up or the general alarm is sounding.
-- **Press it while it flashes** to cancel: the warnings clear and the general alarm is secured. The general alarm will not secure while there is still fire or flooding aboard; ARIA tells you so.
+- It **flashes red** while a warning is sounding or the general alarm is on.
+- **Press it while it flashes** to **silence**: the warning tone stops and the general alarm is secured (not while there is still fire or flooding aboard; ARIA tells you so). The warning **stays up**, red and steady, with the key lit, until the danger is over; then it clears itself. Securing the general alarm by order to ARIA silences the warnings too.
+- **Press it again while it is lit and steady** to clear the warning at once.
 - **Press it when it is dark** to sound **general quarters**: three klaxon whoops, red lighting, and the crew close up at emergency stations. (Lt. Washington puts on his security vest. He also wears it on poaching patrols and rescues, when a hostile vessel is within about 12 nm, and alongside an unfriendly port.) Press it again to stand down.
 
 ### The desk
@@ -239,7 +241,7 @@ Three pads, **five buttons each**:
 | Page | Centre pad | Right pad |
 |---|---|---|
 | **NAV** | Dest, Route, Plot | PAN, SHW, CTR/AHD, N UP/HDG/TRK |
-| **HLM** | Port, Stbd, Stop, Slow, Fast | Up, Dn, Srfc, NOE, Cruise |
+| **HLM** | Port, Stbd, Stop, Slow, Fast | Up, Dn, Srfc, NOE, Cruise (NAV and NOE are also on the panel: tap them) |
 | **TAC** | (not installed) | |
 | **SNR** | Mode, Beam, Listen, Map, Source | Scan, Probe, Clear (aim the beam by tapping the scope) |
 | **VW** | Lights, camera or synthetic view | |
@@ -255,7 +257,7 @@ Also on the desk:
 - **The round trackpad** (right of the centre display): **DSP**, puts the selected page on the main screen. Its lamp is lit while on.
 
 ### The bridge crew
-Tap **Marcus**, **Nicole** or **Alex** to talk. Tap Marcus's left monitor for the Helm station; Nicole's console for Comms; Alex's for Sensors. His two small monitors show heading and speed, and depth and floor.
+Tap **Marcus**, **Nicole** or **Alex** to talk. Tap Marcus's small monitors for the Helm station; Nicole's console for Comms; Alex's for Sensors. Marcus's monitors show the mini horizon and the aft steering.
 
 ---
 
@@ -272,12 +274,13 @@ Navigating is two jobs. **Where are we?** Satellites give an exact fix only near
 Under water, the sea floor is the danger. The **vertical profile** shows the floor ahead and the path the ship will take; terrain protection holds her clear of the bottom even when your ordered depth would not.
 
 [Picture: The NAV page with Dest, Route and Plot, and the route editor.]
-[Picture: The Helm station: the speed and depth levers, the heading dial and the buttons.]
+[Picture: The Helm station: the HLM panel and the ten helm keys.]
 
-### Course and speed are separate
-- **Plotting a course steers.** It does not change the speed. Set a speed at the Helm too.
-- **Changing speed keeps the course.**
-- **Steering by hand cancels the course.**
+### Plot, then NAV
+- **Plot** (on the NAV page) draws the course: the helm plans a path round the land and shows it on the chart as a dashed amber line. **It does not steer yet.**
+- **NAV** steers it: tap **NAV** on the HLM panel, or tell Marcus **Navigate the route**. On NAV the line is bolder. Plot again while on NAV and she steers the new plot.
+- **Any other steering order takes her off NAV**: Port or Stbd, a tap on the compass card, a heading order to Marcus, or **Steer by hand**. The route stays plotted; NAV picks it up again from wherever she is.
+- **Course and speed are separate.** NAV does not change the speed: set a speed too. Changing speed keeps the course.
 - On arrival the autopilot stops the ship.
 
 ### Making a destination (NAV → Dest)
@@ -289,14 +292,16 @@ Three ways: **Place** (pick a charted place), **Lat / Long** (degrees and minute
 A waypoint you reach drops off the Route, even when you are steering by hand, and a new waypoint takes the lowest free number (WP1 again once the old WP1 is done).
 
 ### Speed orders
-Tell Marcus **Make your speed**: All stop, 5, 8 (bay safe), 10, **Full** (14 knots, the jets' rating), and **Flank** once the Sea Trials have found more (the top speed: the last speed reached without damage). **All ahead flank** is the same. On the Helm station's throttle lever, FLANK is the top and FULL is marked below it. The order starts when you close the communicator.
+Tell Marcus **Make your speed**: All stop, 5, 8 (bay safe), 10, **Full** (14 knots, the jets' rating), and **Flank** once the Sea Trials have found more (the top speed: the last speed reached without damage). **All ahead flank** is the same. **Slow** and **Fast** on the helm keys change the power by a tenth. The order starts when you close the communicator.
 
 ### Depth
-- **Dive rate depends on speed**, like a plane: about 0.5 m/s stopped, 2.6 m/s at 14 kt, up to 3 m/s (10 m/s in super cruise).
+- **Small changes are ballast.** A few metres up or down and she stays level: the tanks do it, at up to 0.5 m/s.
+- **Bigger changes pitch her**, gently for a short way and more for a long one: about 7° to go 30 m at 8 kt, up to **20°** for a long dive. She closes most of the gap in about half a minute, then eases in.
+- **Speed matters.** The planes need water flowing over them: the faster she goes, the steeper and quicker she can climb or dive. Stopped, only the ballast moves her (0.5 m/s); about 1.4 m/s at 5 kt; 3 m/s at 14 kt and above (10 m/s in super cruise).
 - **Periscope depth:** 10 m.
 - **Surface:** you are limited to 7 kt.
-- **Terrain protection:** if a depth order would take the ship into the sea floor within about a minute of travel, Marcus holds 10 m above it, and says so. **Your order stands:** when the floor drops away he carries on down to the depth you asked for.
-- **Hug the floor (NOE):** the helm keeps the ship 10 m above the bottom, looking ahead. Needs 30 m of water. Any depth order ends it.
+- **Terrain protection:** if a depth order would take the ship too close to the sea floor, Marcus holds **10 m of water under the keel** (in the harbour, 3 m), and says so. He looks ahead along the heading and **starts climbing early for a rise**, at the rate she can climb at this speed; on a slope too steep to follow he slows her down. **Your order stands:** when the floor drops away he carries on down to the depth you asked for. (The keel is 8 m below the depth reading, so 10 m under the keel is the floor 18 m below the depth.)
+- **Hug the floor (NOE):** the helm keeps **10 m under the keel**, following the bottom and climbing early for a rise. It needs **20 m of water**; in less, Marcus says how much there is. Any depth order ends it.
 
 ### Super cruise
 - The fusion drive takes her to **100 kt**. It **spools up for 8 seconds**, then eases up to speed (and eases down after).
@@ -306,7 +311,7 @@ Tell Marcus **Make your speed**: All stop, 5, 8 (bay safe), 10, **Full** (14 kno
 - At speed the ship is deaf and loud. She hears less: the sonar's range falls to 40% at 100 kt (70% with **high-speed hearing**). Once a minute anyone near hears her go by: poachers within about **12 nm** run and hostiles within about **18 nm** come to look, as if you had pinged at half power. **Quiet super cruise** (research) ends that.
 
 ### Docking
-At a dock, under 1.5 kt and at 5 m or shallower: **Dock** (Helm station, or tell Marcus). No conversation: the steps show on the overhead panel (ALONGSIDE, CLAMPS LATCHED, SHORE POWER CONNECTED) with their sounds, and then ARIA tells you where you are docked and that the resupply has started. Undocking works the same way, ending with ARIA's "We are clear of ...". Docked, the battery charges, the air refills, fresh scrubbers come aboard and the hull is repaired. **Undock** before you leave.
+At a dock, under 1.5 kt and at 5 m or shallower: tell Marcus **Dock**. No conversation: the steps show on the overhead panel (ALONGSIDE, CLAMPS LATCHED, SHORE POWER CONNECTED) with their sounds, and then ARIA tells you where you are docked and that the resupply has started. Undocking works the same way, ending with ARIA's "We are clear of ...". Docked, the battery charges, the air refills, fresh scrubbers come aboard and the hull is repaired. **Undock** before you leave.
 
 ### Charts
 - **Colours:** bold dark yellow is **land**; light yellow is **shallow water** (20 m or less); blue lines are depth contours.
@@ -496,7 +501,9 @@ A spread-spectrum signal **below the ocean's own noise**. It works at any depth,
 **Super cruise drowns it** (and the AURAs' control link, which is acoustic too). LPI is acoustic, and the roar of a ship in super cruise swamps it. While **either end** is in super cruise (the ship, or an AURA), LPI reaches only **a quarter** of its range: about **6 nm** instead of 25. **High-speed hearing** (an upgrade) on the noisy craft makes that **half**. Go fast, or stay in touch.
 
 ### Hailing
-**Comms → Contacts.** Pick a band (VHF, HF, UHF, LPI), tune to a contact (or **Scan band**), tap **Hail**. VHF needs the mast up. If a band cannot be used, Scan and Hail say which antenna is too deep and what to do. Meridian Habitat answers on VHF 156.825 MHz and LPI 13.3 kHz.
+**Comms → Contacts.** Pick a band (VHF, HF, UHF, LPI), tune to a contact (or **Scan band**), tap **Hail**. A station that answers comes in with a squelch click; if nobody answers (nothing on that frequency, or out of range) you hear **static**.
+
+**The Directory** is the ship's radio book: the published stations and frequencies (bases, harbour offices, the Coast Guard, research ships that list a channel). Being in the book does not mean they are near, or that you have detected them. Ships you meet at sea go on the **Carriers found** list when a scan hears them, by name once they have answered a hail or their AIS has given it. VHF needs the mast up. If a band cannot be used, Scan and Hail say which antenna is too deep and what to do. Meridian Habitat answers on VHF 156.825 MHz and LPI 13.3 kHz.
 
 Or ask Nicole: **Orders → Radio → Hail the nearest contact.** She calls the nearest station that can hear you on any band (LPI included), and if nobody can, says who is nearest and why not.
 

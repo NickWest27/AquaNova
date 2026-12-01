@@ -78,7 +78,7 @@ export function createProfile(parent, { w: W = 360, h: H = 216 } = {}) {
     // distance ticks
     ctx.textBaseline = 'top'; ctx.textAlign = 'center'; ctx.fillStyle = '#8fa6bd'; ctx.font = '600 13px ui-monospace, Menlo, monospace';
     for (let k = 0; k <= 2; k++) { const x = L + ((R - L) * k) / 2; ctx.fillText(k === 0 ? 'NOW' : (rangeNm * k / 2).toFixed(rangeNm < 4 ? 1 : 0) + ' nm', Math.min(Math.max(x, 22), R - 12), B + 4); }
-    api.warn = worst;
+    api.warn = worst; api.n = (api.n || 0) + 1;   // n: how many times it has been drawn (the HLM panel copies it when it changes)
   } };
   return api;
 }

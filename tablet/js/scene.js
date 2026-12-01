@@ -84,10 +84,13 @@ export function createScene(stage, { onOpen }) {
   // alarm is up; pressing it then cancels them (the general alarm secures only once fire and flooding are dealt with). Otherwise it sounds general quarters.
   const alarmLamp = el('div', { class: 'alarm-lamp', style: 'left:378px;top:1165px;width:96px;height:48px' });
   const pressAlarm = () => {
-    if (consoleApi.warning || E.alarmOn()) {
-      consoleApi.ackWarnings();
-      if (E.alarmOn()) { const r = E.secureAlarm(); if (!r.ok && r.why === 'casualty') say('aria', 'Not yet, {captain}. We still have fire or flooding aboard. The general alarm stays on.', 'error'); }
-    } else E.soundAlarm('captain');
+    // Owner, 2026-11-30: a press while something is sounding silences it (the warning stays up, red, until the danger is over);
+    // a press on a silenced warning clears it; with nothing up, it sounds general quarters.
+    if (consoleApi.sounding || E.alarmOn()) {
+      consoleApi.silence();
+      if (E.alarmOn()) { const r = E.secureAlarm(); if (!r.ok && r.why === 'casualty') say('aria', 'Not yet, {captain}. We still have fire or flooding aboard. The general alarm stays on.', ''); }
+    } else if (consoleApi.warning) consoleApi.ackWarnings();
+    else E.soundAlarm('captain');
   };
   const tpLamp = el('div', { class: 'tp-lamp' + (consoleApi.dsp ? ' on' : ''), style: 'left:1339px;top:1169px;width:34px;height:9px' });   // the little lamp above the trackpad: lit while DSP is on
   bridge.append(
@@ -371,7 +374,7 @@ export function createScene(stage, { onOpen }) {
       if (api.where === 'launchbay') { updateBay(); return; }
       if (api.where !== 'bridge') return;
       const s = sim.s;
-      consoleApi.update(); updateStations(); { const on = consoleApi.warning || E.alarmOn(); if (alarmLamp.classList.contains('on') !== on) alarmLamp.classList.toggle('on', on); }
+      consoleApi.update(); updateStations(); { const on = consoleApi.warning || E.alarmOn(), st = on && !consoleApi.sounding && !E.alarmOn(); if (alarmLamp.classList.contains('on') !== on) alarmLamp.classList.toggle('on', on); if (alarmLamp.classList.contains('steady') !== st) alarmLamp.classList.toggle('steady', st); }
     },
     console: consoleApi,
     quartersScreen: qscreen,

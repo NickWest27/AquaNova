@@ -11,6 +11,7 @@ import { createND } from './nd.js';
 import { routeLength } from './route.js';
 import { createDial } from './ui.js';
 import { createHelmDisplay } from './helmDisplay.js';
+import { createHelmKeys } from './helmKeys.js';
 import { el, pad, modal, toast } from './util.js';
 import { createProfile } from './profile.js';
 import { openPlotDialog } from './plot.js';
@@ -54,14 +55,19 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     const n = { text: String(d.text), sub: d.sub ? String(d.sub) : '', kind: d.kind || '' };   // sub: a smaller second line (a contact's bearing)
     const same = (q) => q.text === n.text && q.sub === n.sub;
     if ((note && same(note)) || noteQ.some(same)) return;
-    if (n.kind === 'error') { n.sticky = true; noteQ.unshift(n); if (note && !note.sticky) nextNote(); }   // damage and errors go first and stay until acknowledged (owner, 2026-11-29)
+    if (n.kind === 'error') { n.sticky = true; silenced = false; noteQ.unshift(n); if (note && !note.sticky) nextNote(); }   // a new warning sounds again   // damage and errors go first and stay until acknowledged (owner, 2026-11-29)
     else { noteQ.push(n); if (noteQ.length > 6) noteQ.shift(); }
     if (!note) nextNote();
   });
   // A warning stays on the panel, flashing, with a warning tone every few seconds, until the Captain presses the alarm key on the desk
   // (scene.js: the grey block of three keys beside the coffee mug; owner, 2026-11-29: the panel itself is not something you tap).
-  const ackWarnings = () => { for (let i = noteQ.length - 1; i >= 0; i--) if (noteQ[i].sticky) noteQ.splice(i, 1); if (note && note.sticky) nextNote(); update(); };
-  let toneAt = 0;
+  const ackWarnings = () => { for (let i = noteQ.length - 1; i >= 0; i--) if (noteQ[i].sticky) noteQ.splice(i, 1); if (note && note.sticky) nextNote(); silenced = false; update(); };
+  // Silence (owner, 2026-11-30): the alarm key, or securing the general alarm, stops the warning tone; the warning stays up, red and steady,
+  // until the danger is over (then it clears itself), or the Captain presses the alarm key again to clear it.
+  let toneAt = 0, silenced = false, safeSince = 0;
+  const silence = () => { silenced = true; safeSince = 0; update(); };
+  const danger = () => { const e = sim.s.eng || {}; return !!(sim.onBottom || e.fire || (e.leak && (e.leak.fwd || e.leak.aft)) || (sim.s.wantDepth != null && sim.s.floor != null && sim.s.floor - sim.s.depth < 9 && sim.s.speed > 0.5)); };
+  sim.on((type, data) => { if (type === 'general-alarm' && data && !data.on) silence(); });
 
   const views = {};
 
@@ -103,15 +109,15 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     const fixDialog = (opts) => openPlotDialog({ preselect: sel, ...opts });
     const helm = (text) => tell('helm', text);
     // Dest: the waypoint dialog; the waypoint becomes the end of the Route (owner, 2026-11-27: no Fix button, Route + adds waypoints)
-    const dest = bbtn('Dest', () => fixDialog({ title: 'Destination', action: 'Done', initial: null, onFix: (f) => { const fx = sim.s.fixes; fx.length ? fx.splice(fx.length - 1, 1, f) : fx.push(f); sim.s.wpt = null; sim.touch(); refresh(); } }));
+    const dest = bbtn('Dest', () => fixDialog({ title: 'Destination', action: 'Done', initial: null, onFix: (f) => { const fx = sim.s.fixes; fx.length ? fx.splice(fx.length - 1, 1, f) : fx.push(f); sim.s.wpt = null; sim.s.plotted = false; sim.touch(); refresh(); } }));
     const routeB = bbtn('Route', () => openRoute());
     const plot = bbtn('Plot', () => {
       const s = sim.s;
       if (s.docked) return helm('We are docked, Captain. Undock first, then plot.');
-      const r = sim.plotRoute();
+      const on = !!s.wpt, r = on ? sim.plotRoute() : sim.plotOnly();   // Plot draws the course; NAV on the helm display steers it (owner, 2026-11-30). Already navigating: re-plot and keep steering.
       if (!r.ok) return helm(r.why === 'empty' ? 'The route is empty, Captain. Set a destination first.' : `No safe way to ${r.fix.name}, Captain: land or shallows block every way round.`);
       const tps = r.route.filter((q) => q.tp).length;
-      helm(`Course plotted through ${s.fixes.length} fix${s.fixes.length === 1 ? '' : 'es'}${tps ? `, ${tps} turn point${tps === 1 ? '' : 's'} to clear the land` : ''}. ${s.throttle > 0.01 ? 'Speed unchanged.' : 'We are not under way. Set a speed when you are ready.'}`);
+      helm(`Course plotted through ${s.fixes.length} fix${s.fixes.length === 1 ? '' : 'es'}${tps ? `, ${tps} turn point${tps === 1 ? '' : 's'} to clear the land` : ''}. ${on ? 'Still navigating it.' : 'Say the word, or press NAV, and I will steer it.'}`);
       refresh();
     }, 'go');
     // The Route editor (owner, 2026-11-27): starts at the ship's present position; waypoints below it. Tap a row to select it.
@@ -135,7 +141,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
       const up = el('button', { class: 'btn chip sym', text: '▲', 'aria-label': 'Move up', onclick: () => mv(-1) });
       const down = el('button', { class: 'btn chip sym', text: '▼', 'aria-label': 'Move down', onclick: () => mv(1) });
       const edit = el('button', { class: 'btn chip', text: 'Edit', 'aria-label': 'Edit the waypoint', onclick: () => { const f = work[at]; if (!f) return; fixDialog({ title: `Edit ${f.name}`, action: 'Done', initial: f.type === 'waypoint' ? f : null, onFix: (nf) => { work[at] = f.type === 'waypoint' && nf.type === 'waypoint' ? { ...nf, id: f.id, name: f.name } : nf; draw(); } }); } });
-      const done = el('button', { class: 'btn primary', text: 'Done', onclick: () => { sim.s.fixes = work; sim.s.wpt = null; sim.s.route = []; sim.touch(); close(); refresh(); } });   // a changed Route is plotted again with Plot
+      const done = el('button', { class: 'btn primary', text: 'Done', onclick: () => { sim.s.fixes = work; sim.s.wpt = null; sim.s.route = []; sim.s.plotted = false; sim.touch(); close(); refresh(); } });   // a changed Route is plotted again with Plot
       const cancel = el('button', { class: 'btn', text: 'Cancel', onclick: () => close() });
       draw();
       close = modal({ title: 'Route', body: el('div', {}, list, el('div', { class: 'row route-btns' }, plus, minus, up, down, edit, done, cancel)), actions: [] });
@@ -210,21 +216,11 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
         dep.update({ cur: s.depth, set: s.targetDepth, rate: vs, ground: s.floor, span: 120, step: 10, major: 20, unit: 'M', eps: 2 });
       } };
     };
-    // Controls. Every button does one thing; Dock is a spoken order now.
-    const thr = (d) => sim.setThrottle(Math.round(Math.min(1, Math.max(0, sim.s.throttle + d)) * 20) / 20);
-    const dep = (d) => sim.setDepth(Math.min(6000, Math.max(0, Math.round((sim.s.targetDepth + d) / 10) * 10)));
-    const turn = (d) => { sim.setHeading(sim.s.targetHeading + d); sim.cancelCourse(); };   // steering by hand: the Route is kept, Plot on NAV returns to it
-    const noeB = bbtn('NOE', () => {
-      if (sim.s.hug) { sim.setHug(false); return tell('helm', `Leaving the floor, Captain. Holding ${Math.round(sim.s.depth)} metres.`); }
-      const r = sim.setHug(true);
-      tell('helm', r.ok ? 'Nap of the earth, Captain. Ten metres off the bottom.' : r.why === 'docked' ? 'We are docked, Captain.' : 'Not enough water here to follow the floor, Captain.');
-    });
-    const cruiseB = bbtn('Cruise', () => { const r = sim.setCruise(!sim.s.cruise); tell('helm', r.ok ? (sim.s.cruise ? 'Spooling up the drive, Captain.' : 'Out of super cruise. Easing back.') : cruiseWhy(r.why)); });
+    // Controls (helmKeys.js): the same ten keys as the Helm station. Every button does one thing; Dock is a spoken order.
     // the bridge desk pads are one row each (bridge frame of 2026-11-27): steering on the centre pad, depth and cruise on the right pad
-    const c = el('div', { class: 'bc' },
-      el('div', { class: 'rowN' }, bbtn('Port', () => turn(-10)), bbtn('Stbd', () => turn(10)), bbtn('Stop', () => sim.stop(), 'stop'), bbtn('Slow', () => thr(-0.1)), bbtn('Fast', () => thr(0.1))));
-    const v = [bbtn('Up', () => dep(-50)), bbtn('Dn', () => dep(50)), bbtn('Srfc', () => sim.setDepth(0)), noeB, cruiseB];
-    return { make, c, v, expand: 'helm', side() { noeB.classList.toggle('on', !!sim.s.hug); cruiseB.classList.toggle('on', !!sim.s.cruise); } };
+    const keys = createHelmKeys(bbtn);
+    const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, ...keys.c));
+    return { make, c, v: keys.v, expand: 'helm', side() { keys.paint(); } };
   })();
 
   // ---------- SYS ----------
@@ -365,10 +361,11 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   function update() {
     const s = sim.s;
     if (note && !note.sticky && Date.now() - note.at > readMs(note.text)) nextNote();
-    if (note && note.sticky && Date.now() - toneAt > 6000) { toneAt = Date.now(); sfx('collisionAlarm', 0.45); }
+    if (note && note.sticky && !silenced && Date.now() - toneAt > 6000) { toneAt = Date.now(); sfx('collisionAlarm', 0.45); }
+    if (silenced && note && note.sticky) { if (danger()) safeSince = 0; else if (!safeSince) safeSince = Date.now(); else if (Date.now() - safeSince > 8000) ackWarnings(); }   // clear of danger: the silenced warning goes
     if (note && note.sub) { const v = note.text + '|' + note.sub; if (tPlace._v !== v) { tPlace._v = v; tPlace.replaceChildren(el('span', { text: note.text }), el('small', { class: 'bt-sub', text: note.sub })); } }
     else set(tPlace, note ? note.text : s.docked ? 'DOCKED' + (s.at ? ' · ' + s.at.name.toUpperCase() : '') : s.at ? s.at.name.toUpperCase() : s.wpt ? 'EN ROUTE: ' + s.wpt.name.toUpperCase() : 'OPEN WATER');
-    const cls = 'bt-place' + (note ? ' note' : '') + (note && note.kind ? ' ' + note.kind : '') + (note && note.sticky ? ' sticky' : ''); if (tPlace.className !== cls) tPlace.className = cls; { const n = note ? note.text.length : 0, fs = !note ? '' : n <= 22 ? '38px' : n <= 30 ? '34px' : n <= 52 ? '30px' : '25px'; if (tPlace.style.getPropertyValue('--nfs') !== fs) tPlace.style.setProperty('--nfs', fs); }   // a notice is sized to fill the panel (owner, 2026-11-28)   // a notice wraps onto two lines and takes the whole panel
+    const cls = 'bt-place' + (note ? ' note' : '') + (note && note.kind ? ' ' + note.kind : '') + (note && note.sticky ? ' sticky' : '') + (note && note.sticky && silenced ? ' silenced' : ''); if (tPlace.className !== cls) tPlace.className = cls; { const n = note ? note.text.length : 0, fs = !note ? '' : n <= 22 ? '38px' : n <= 30 ? '34px' : n <= 52 ? '30px' : '25px'; if (tPlace.style.getPropertyValue('--nfs') !== fs) tPlace.style.setProperty('--nfs', fs); }   // a notice is sized to fill the panel (owner, 2026-11-28)   // a notice wraps onto two lines and takes the whole panel
     set(tPos, `${deg(s.lat, 'N', 'S', 2)}  ${deg(s.lon, 'E', 'W', 3)}  ·  ${gameDateText().slice(0, -3)}`);   // the overhead panel is the bridge's status strip (the screen-edge strip hides here)
     big[mainId].update(); if (current !== mainId) small[current].update(); else small[current].update();
     views[current].side();
@@ -385,5 +382,5 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   select(saved);
   return { select, update, get current() { return current; }, get main() { return mainId; }, get dsp() { return dspOn; }, nds: views.nav.nds,
     toggleDsp: () => flip('dsp'), zoom: (dir) => views.nav.zoom(dir),
-    get warning() { return !!(note && note.sticky) || noteQ.some((q) => q.sticky); }, ackWarnings };   // the trackpad and the yellow range keys in the desk art
+    get warning() { return !!(note && note.sticky) || noteQ.some((q) => q.sticky); }, get sounding() { return this.warning && !silenced; }, ackWarnings, silence };   // the trackpad and the yellow range keys in the desk art
 }

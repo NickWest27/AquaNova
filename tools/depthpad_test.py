@@ -33,10 +33,8 @@ def main():
         check("Marcus answers in the reply", "125" in page.inner_text(".comm-reply") or "metres" in page.inner_text(".comm-reply"), page.inner_text(".comm-reply"))
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)
         page.evaluate("window.__aq.open('helm')"); page.wait_for_timeout(500)
-        page.locator(".btn.chip", has_text="Set depth").first.tap(); page.wait_for_timeout(300)
-        for k in ["2", "0", "0"]: page.locator(".dp-key", has_text=k).first.tap()
-        page.locator(".modal .btn.primary").tap(); page.wait_for_timeout(300)
-        check("helm station sets the depth", js("return sim.s.targetDepth") == 200, str(js("return sim.s.targetDepth")))
+        page.locator('#station button:text-is("Dn")').tap(); page.wait_for_timeout(300)   # the Helm page has the console's keys (owner, 2026-11-30): Dn is 50 m deeper
+        check("helm station Dn key orders 50 m deeper (to the next 10 m)", js("return sim.s.targetDepth") == 180, str(js("return sim.s.targetDepth")))
         check("no page errors", not errs, str(errs))
     server.shutdown()
     print("\nAll checks passed." if not fails else f"\n{len(fails)} failed"); sys.exit(1 if fails else 0)

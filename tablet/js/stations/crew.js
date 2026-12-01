@@ -56,7 +56,7 @@ const hdgText = (h) => String(Math.round(((h % 360) + 360) % 360)).padStart(3, '
 // "come left 10" build on earlier orders), but its changes are kept aside, not given to the ship. On close they go to the ship together:
 // for each setting the latest order wins (three speed orders: the last one), and other settings ordered meanwhile go with it.
 const STAGE_F = ['throttle', 'overdrive', 'cruise', 'targetHeading', 'targetDepth', 'hug', 'avoiding', 'wpt'];
-const STAGED_ORDERS = new Set(['Make your depth', 'Come left', 'Come right', 'Make your heading', 'Make your speed', 'All stop', 'All ahead flank', 'Make periscope depth', 'Hug the floor', 'Stop hugging the floor']);
+const STAGED_ORDERS = new Set(['Make your depth', 'Come left', 'Come right', 'Make your heading', 'Make your speed', 'All stop', 'All ahead flank', 'Make periscope depth', 'Hug the floor', 'Stop hugging the floor', 'Navigate the route', 'Steer by hand']);
 let staged = null;   // { field: value } waiting for the communicator to close
 function stage(fn) {
   const s = sim.s, real = {}; STAGE_F.forEach((f) => { real[f] = s[f]; });
@@ -166,7 +166,7 @@ const ORDERS = {
     return no({ docked: 'We are docked, Captain. Undock first.', fast: `We are over ${BAY_SAFE_KT} knots, Captain. Slow down and the bay will launch them.`, full: 'Every AURA is already out, Captain.', charge: 'None of the AURAs in the rack has the charge to launch, Captain. They need 20 percent.' }[r.why] || 'The bay cannot launch them now, Captain.');
   },
   'Recall all AURAs': () => { const n = sim.recallAuras(); return n ? `Recalling ${n === 1 ? 'the AURA' : `all ${n} AURAs`}, aye. The bay takes each one aboard when we are under ${BAY_SAFE_KT} knots.` : no('No AURAs are out, Captain.'); },
-  'Hug the floor': () => { const r = sim.setHug(true); return r.ok ? `Hugging the floor, aye. I will hold ${HUG_ALT} metres off the bottom and follow it.` : r.why === 'docked' ? no('We are docked, Captain.') : no('Not enough water here to hug the floor, Captain. I need at least ' + HUG_MIN_FLOOR + ' metres under us.'); },
+  'Hug the floor': () => { const r = sim.setHug(true); return r.ok ? `Hugging the floor, aye. I will keep ${HUG_ALT} metres under the keel and follow the bottom.` : r.why === 'docked' ? no('We are docked, Captain.') : no('Not enough water here to hug the floor, Captain. I need at least ' + HUG_MIN_FLOOR + ' metres under us.'); },
   'Stop hugging the floor': () => { if (!sim.s.hug) return no('We are not following the floor, Captain.'); sim.setHug(false); return `Leaving the floor, aye. Holding ${Math.round(sim.s.depth)} metres.`; },
   'Engage super cruise': () => { const r = sim.setCruise(true); return r.ok ? 'Spooling up the drive, Captain. Eight seconds.' : no(cruiseWhy(r.why)); },
   'Disengage super cruise': () => { sim.setCruise(false); return 'Out of super cruise, aye. Easing back to the jets.'; },
@@ -200,6 +200,9 @@ const PARAM = {
   'Make your depth': () => ({ title: 'Make your depth …', opts: [['Surface', 0], ['30 m', 30], ['100 m', 100], ['300 m', 300], ['500 m', 500], ['1000 m', 1000], ['2000 m', 2000]].map(([l, v]) => [l, () => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.'))]).concat([['Custom depth …', null, (give) => askDepth((v) => give(stage(() => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.')))), 'Make your depth')]]) }),
   'Come left': () => ({ title: 'Come left …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading - d); sim.s.wpt = null; return `Coming left to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
   'Come right': () => ({ title: 'Come right …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading + d); sim.s.wpt = null; return `Coming right to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
+  // NAV (owner, 2026-11-30): Plot on the NAV page draws the course; Marcus steers it on this order (or the NAV key). Any other heading order ends it.
+  'Navigate the route': () => { const r = sim.engageNav(); return r.ok ? `Navigating the route, aye. ${sim.s.fixes.length} fix${sim.s.fixes.length === 1 ? '' : 'es'} to ${sim.s.wpt.name}.${sim.s.throttle > 0.01 ? '' : ' We are stopped, Captain: give me a speed.'}` : r.why === 'empty' ? no('There is no route, Captain. Set one on the NAV page.') : r.why === 'docked' ? no('We are docked, Captain.') : no(`No safe way to ${r.fix.name}, Captain: land or shallows block every way round.`); },
+  'Steer by hand': () => { sim.cancelCourse(); return `NAV off, aye. Holding ${hdgText(sim.s.targetHeading)}. The route stays plotted.`; },
   'Make your heading': () => ({ title: 'Make your heading …', opts: HEADINGS.map(([l, v]) => [l, () => { sim.setHeading(v); sim.s.wpt = null; return `Steering ${hdgText(v)}, aye.`; }]) }),
   'Make your speed': () => {   // in knots (owner, 2026-11-27). Full is the jets' rating, 14 kt; Flank is the top speed the Sea Trials found, when that is more (owner, 2026-11-29).
     const top = jetTop(), kts = [['All stop', 0], ['5 knots', 5], ['8 knots (bay safe)', 8], ['10 knots', 10], [`Full: ${MAX_KT} knots`, MAX_KT], ...(top > MAX_KT ? [[`Flank: ${top} knots`, top]] : [])];
@@ -241,7 +244,7 @@ const SAY = {
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
   'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
-  'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.',
+  'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
   'Open the bulkheads': 'Open the bulkheads.', 'Engage super cruise': 'Super cruise.', 'Disengage super cruise': 'Out of super cruise.',
 };
@@ -267,7 +270,7 @@ const TREE = {
   ],
   helm: () => [
     F('Depth', O('Make periscope depth', () => underway() && Math.abs(sim.s.depth - PERISCOPE_M) > 1.5), O('Make your depth', underway), O('Hug the floor', () => underway() && !sim.s.hug), O('Stop hugging the floor', () => !!sim.s.hug)),
-    F('Heading', O('Make your heading', underway), O('Come left', underway), O('Come right', underway)),
+    F('Heading', O('Navigate the route', () => underway() && !sim.s.wpt && sim.s.fixes.length > 0), O('Steer by hand', () => !!sim.s.wpt), O('Make your heading', underway), O('Come left', underway), O('Come right', underway)),
     F('Speed', O('Make your speed', underway), O('All stop', () => underway() && (sim.s.speed > 0.1 || sim.s.throttle > 0)), O('Override the bay speed limit', () => bayDoorsOpen() && !bayState().override), O('Restore the bay speed limit', () => bayDoorsOpen() && !!bayState().override), O('Engage super cruise', () => underway() && !sim.s.cruise), O('Disengage super cruise', () => !!sim.s.cruise)),
     F('Docking', O('Undock', docked), O('Dock', () => underway() && atDock())),
     F('Navigation', O("Let's go home", () => underway() && !!sim.dockPoi() && !atDock())),
