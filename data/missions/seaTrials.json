@@ -15,7 +15,7 @@
   "objectives": [
     {
       "id": "undock",
-      "description": "Undock from Woods Hole: tell Marcus on the communicator (Orders, Docking, Undock)",
+      "description": "Undock from Woods Hole: open the communicator, call Marcus, then Orders, Docking, Undock",
       "required": true,
       "triggers": [
         {
@@ -27,7 +27,7 @@
     },
     {
       "id": "plot",
-      "description": "Make a waypoint inside the Trials AO box (NAV page: Dest, then Lat / Long), then tap LNAV",
+      "description": "Plot the course: on the bridge NAV page tap Dest, choose Lat / Long and enter a point inside the amber Trials AO box (39 54 N, 71 00 W), then tap LNAV",
       "required": true,
       "triggers": [
         {
@@ -39,8 +39,52 @@
       "after": "undock"
     },
     {
+      "id": "underway",
+      "description": "Set a speed: the Fast key on the Helm (a tenth of full power a tap), or tell Marcus \"Make your speed\". No more than 15 knots on the way",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.underway",
+          "value": true
+        }
+      ],
+      "after": "plot"
+    },
+    {
+      "id": "rest",
+      "description": "Recommended: the run south takes about 7 hours, so get some rest. In your quarters tap the bed and choose Until arrival, or tell ARIA \"XO has the con\", or speed up time in PED, Settings",
+      "required": false,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.slept",
+          "value": true
+        },
+        {
+          "type": "property_change",
+          "property": "tutorial.warped",
+          "value": true
+        }
+      ],
+      "after": "underway"
+    },
+    {
+      "id": "crew",
+      "description": "While she runs south, meet your crew: tap someone on the bridge, or call them on the communicator, and ask them about themselves",
+      "required": false,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.talked",
+          "value": true
+        }
+      ],
+      "after": "underway"
+    },
+    {
       "id": "arrive",
-      "description": "Sail into the Trials AO, about 100 nm south (no faster than 15 knots)",
+      "description": "Arrive in the Trials AO, about 100 nm south",
       "required": true,
       "triggers": [
         {
@@ -49,7 +93,7 @@
           "value": true
         }
       ],
-      "after": "plot",
+      "after": "underway",
       "onComplete": [
         {
           "type": "unlock_room",
@@ -81,7 +125,7 @@
     },
     {
       "id": "eng",
-      "description": "Check the fusion drive on the engineering computer (the console in Engineering)",
+      "description": "Check the fusion drive: Engineering is now open (walkway AN-1, the door on the right). Tap the engineering console",
       "required": true,
       "triggers": [
         {
@@ -94,7 +138,7 @@
     },
     {
       "id": "deep",
-      "description": "In the AO, take her down to 300 m: the first depth certification step",
+      "description": "Dive to 300 m, the first depth certification step: the Dn key on the Helm (50 m a tap), or tell Marcus \"Make your depth\"",
       "required": true,
       "triggers": [
         {
@@ -107,7 +151,7 @@
     },
     {
       "id": "speed",
-      "description": "Run at full speed (13 knots or faster)",
+      "description": "Full speed: tap Fast on the Helm until she makes 13 knots or more. Marcus may ask to push her a knot further: it is your call, and each knot is riskier",
       "required": true,
       "triggers": [
         {
@@ -120,7 +164,7 @@
     },
     {
       "id": "cruise",
-      "description": "Engage super cruise and reach 100 knots (run south, over deep water)",
+      "description": "Super cruise to 100 knots: the Cruise key on the Helm. She needs deep water ahead (120 m or more): head south first",
       "required": true,
       "triggers": [
         {
@@ -133,7 +177,7 @@
     },
     {
       "id": "surface",
-      "description": "Come up to 15 m or shallower, so the antenna has a link",
+      "description": "Come up to 15 m or shallower so the antenna has a link: the Srfc key on the Helm",
       "required": true,
       "triggers": [
         {
@@ -146,7 +190,7 @@
     },
     {
       "id": "report",
-      "description": "Transmit your trials report from the Comms station",
+      "description": "Transmit the trials report: the Comms station on the bridge (left of the centre desk), Transmit report",
       "required": true,
       "triggers": [
         {
@@ -167,8 +211,8 @@
       "message": {
         "id": "oera-trials-done",
         "from": "UOA Operations",
-        "subject": "Sea trials: report received",
-        "text": "Report received. Good work, Captain. The Aqua Nova passes her trials and is commissioned. Bring her home. On the way, Dr. Patel and the sensors team want to try their equipment at Vineyard Ledge. Your first survey assignment will follow."
+        "subject": "Sea trials passed: science on the way home",
+        "text": "{captain},\n\nReport received. The Aqua Nova passes her sea trials. Well done.\n\nBefore the Directorate signs her commissioning papers, her science systems must be proven too. Bring her home to Woods Hole by way of Vineyard Ledge and Mystic Reef: Dr. Patel and the sensors team will test their equipment at both. Then put her into the dry dock at Woods Hole, and the yard will put right anything the trials found.\n\nU.O.A. Operations Directorate"
       }
     },
     {
@@ -193,14 +237,6 @@
     {
       "condition": {
         "type": "objective_active_for",
-        "objectiveId": "arrive",
-        "seconds": 180
-      },
-      "message": "It is a long way at 14 knots, {captain}. Order me to take the con and get some rest, or speed up time in Settings."
-    },
-    {
-      "condition": {
-        "type": "objective_active_for",
         "objectiveId": "eng",
         "seconds": 90
       },
@@ -213,10 +249,50 @@
         "seconds": 90
       },
       "message": "Super cruise is on the Helm station, or ask Marcus. Head south first, {captain}: it needs deep water ahead."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "undock",
+        "seconds": 60
+      },
+      "message": "Tap the badge at the top right to open the communicator, {captain}, then Marcus, Orders, Docking, Undock. Or tell me \"Let's take her to sea\" and I will see to it."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "underway",
+        "seconds": 60
+      },
+      "message": "LNAV steers, {captain}, but it does not set the speed. Tap Fast on the Helm, or ask Marcus for a speed. Fourteen knots is a good cruising speed."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "rest",
+        "seconds": 120
+      },
+      "message": "It is a long way at 14 knots, {captain}, and I can mind her. Your bed is in your quarters: tap it and choose Until arrival. Or tell me \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "deep",
+        "seconds": 90
+      },
+      "message": "Dn on the Helm takes her down 50 metres a tap, {captain}. Or tell Marcus \"Make your depth\" and pick 300."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "report",
+        "seconds": 90
+      },
+      "message": "The Comms station is on the left of the bridge, {captain}. Tap it, then Transmit report."
     }
   ],
   "logBriefing": "My orders from Admiral Okafor: commission the Aqua Nova. Depart Woods Hole for the Trials AO on the edge of the shelf, about 100 miles south, keeping under 15 knots and 300 metres on the way. In the AO: test depth, full speed and super cruise, then send the trials report from Comms.",
-  "logOutcome": "We reached the Trials AO, took her to 300 metres, ran her at full speed and opened her up in super cruise. I sent the trials report to UOA from {location} and the Aqua Nova is commissioned.",
+  "logOutcome": "We reached the Trials AO, took her to 300 metres, ran her at full speed and opened her up in super cruise. I sent the trials report to UOA from {location}. She passes her trials; the science systems are to be proven on the way home, and then the dry dock.",
   "area": {
     "name": "TRIALS AO",
     "lat0": 39.75,

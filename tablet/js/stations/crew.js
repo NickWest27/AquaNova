@@ -25,6 +25,7 @@ import * as E from '../engineering.js';
 import { say as crewSay, takeHeld, unreadFor, unreadCount, transcript, logLine, setOpenCrew } from '../notify.js';
 
 // First meeting with each crew member. Spoken once, saved in progress.met.<id>. {captain} = "Captain Surname".
+const ARRIVAL_DIRECTIONS = 'Welcome aboard. Your quarters are forward: through the hatch to walkway AN-1, on to walkway A1, then the door on the right. Your communicator pin is on the desk. Put it on and ARIA will take it from there.';
 const INTRO = {
   executiveOfficer: 'Welcome aboard, {captain}. I am ARIA, the Aqua Nova\'s executive officer. I run the ship\'s systems, watch the sea around us and keep the log. I answer to you, and I will tell you plainly when I think something is unwise. Admiral Okafor speaks highly of you. I hope to earn the same opinion. Ask me for anything, any time.',
   helm: 'Marcus Chen, helm, {captain}. I have spent the fitting-out in the simulator with her, and I am glad to finally have water under the keel. Tell me where you want to go and I will get us there. I will also tell you if the floor comes up to meet us.',
@@ -426,7 +427,10 @@ export function mount(body, ctx, opts = {}) {
     document.dispatchEvent(new CustomEvent('dialogue-complete', { detail: { characterId: c.id, dialogueId: 'first_contact' } }));   // reaching them is meeting them (tutorial)
     const met = !!gameState.getProperty('progress.met.' + c.id);
     if (c.id === 'executiveOfficer' && pendingDecisions().length) { gameState.updateProperty('progress.met.' + c.id, true); greeted = true; page = 'decision'; markRead(); render(); return; }   // ARIA is waiting for an answer
-    if (INTRO[c.id] && !met) { gameState.updateProperty('progress.met.' + c.id, true); greeted = true; logLine(c.id, 'crew', fill(INTRO[c.id])); reply = { said: null, text: fill(INTRO[c.id]) }; page = 'reply'; markRead(); render(); return; }   // first meeting comes before anything they were holding back
+    if (INTRO[c.id] && !met) { gameState.updateProperty('progress.met.' + c.id, true); greeted = true;
+      // just aboard, before the pin (owner, 2026-12-02): Washington, in the bay where the Captain arrives, sends him to his quarters
+      const arriving = c.id === 'security' && !!opts.face && (gameState.getProperty('mission.objectives') || []).some((o) => o.id === 'meetTheCrew_pickup_communicator' && o.status !== 'completed');   // the pin not picked up yet (app.js commsLocked)
+      const intro = INTRO[c.id] + (arriving ? ' ' + ARRIVAL_DIRECTIONS : ''); logLine(c.id, 'crew', fill(intro)); reply = { said: null, text: fill(intro) }; page = 'reply'; markRead(); render(); return; }
     const held = takeHeld(c.id);   // what they tried to tell the Captain while he was elsewhere
     if (held.length) { greeted = true; reply = { said: null, text: held.map((h, i) => (i || /\bCaptain\b/.test(h) ? h : `Captain, ${h.charAt(0).toLowerCase()}${h.slice(1)}`)).join('\n\n'), held: true }; page = 'reply'; } else page = 'cat';
     markRead(); render();

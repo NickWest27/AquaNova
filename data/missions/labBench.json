@@ -1,0 +1,79 @@
+{
+  "id": "labBench",
+  "tutorial": true,
+  "name": "The Lab Bench",
+  "category": "main",
+  "priority": "high",
+  "autoStart": false,
+  "prerequisites": [],
+  "description": "Commissioning: analyse the ledge core in Dr. Patel's lab and send the findings to UOA.",
+  "logBriefing": "Commissioning, part three: the science lab. Dr. Patel analyses the ledge core, and I send the findings to UOA.",
+  "logOutcome": "Dr. Patel analysed the Vineyard Ledge core and the findings went to UOA from {location}.",
+  "onStart": [
+    {
+      "type": "unlock_station",
+      "station": "lab"
+    },
+    {
+      "type": "crew_say",
+      "role": "science",
+      "text": "This is my lab, Captain. Each sample goes on the instrument that suits it: the rock saw and the spectrometers for a core, the sequencer for anything alive. An analysis takes time, and one instrument runs one job. Then the findings go to UOA from Comms. Every new finding earns the department a research grant."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "analyse",
+      "description": "Analyse the rock core: in the Science Lab tap the lab computer, then Analyse beside the core",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_at_least",
+          "property": "mission.science.stats.analysed",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "description": "Send the findings to UOA: the Comms station on the bridge, Transmit report (the antenna needs 15 m or shallower)",
+      "required": true,
+      "triggers": [
+        {
+          "type": "report_sent"
+        }
+      ],
+      "after": "analyse"
+    }
+  ],
+  "hints": [
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "analyse",
+        "seconds": 90
+      },
+      "message": "The lab computer is the big console at the back of the lab, {captain}. Analysis lists the samples aboard: tap Analyse beside the core."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "report",
+        "seconds": 120
+      },
+      "message": "Findings only count once UOA has them, {captain}. Bring her up to 15 metres, then Comms, Transmit report."
+    }
+  ],
+  "onComplete": [
+    {
+      "type": "crew_say",
+      "role": "aria",
+      "text": "The science lab is signed off, {captain}. One more test: Mystic Reef, beside Woods Hole, on the way into the dry dock."
+    },
+    {
+      "type": "start_mission",
+      "missionId": "mysticReef",
+      "delaySeconds": 15
+    }
+  ],
+  "rewards": {}
+}

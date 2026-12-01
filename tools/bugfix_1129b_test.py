@@ -60,8 +60,10 @@ def main():
         # station introduction
         js("N.clearHeld(); g.updateProperty('tutorial.opened_eng', false); return 1")
         page.evaluate("window.__aq.open('eng')"); page.wait_for_timeout(1500)
-        t = " ".join(js("return [...N.takeHeld('engineering'), ...N.takeHeld('executiveOfficer')]"))   # tests do not auto-open the dialogue; read what is waiting
-        check("Chief Doyle explains the engineering computer the first time it opens", "engineering computer" in t.lower() and "repair" in t.lower(), t[:160])
+        # since 2026-12-02 the first-use explanation is a card (tests do not pop it up by themselves: the ? shows it)
+        page.evaluate("document.querySelector('.st-help').click()"); page.wait_for_timeout(300)
+        t = page.inner_text(".st-brief") if page.is_visible(".st-brief") else ""
+        check("Chief Doyle explains the engineering computer on its card", "doyle" in t.lower() and "repair" in t.lower(), t[:160])
         page.evaluate("document.querySelector('#comm-pop').hidden || document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#station .st-head .btn') && document.querySelector('#station .st-head .btn').click()"); page.wait_for_timeout(300)
         # Alex groups the unidentified

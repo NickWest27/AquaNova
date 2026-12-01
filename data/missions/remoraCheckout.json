@@ -1,0 +1,148 @@
+{
+  "id": "remoraCheckout",
+  "tutorial": true,
+  "name": "Remora Checkout",
+  "category": "main",
+  "priority": "high",
+  "autoStart": false,
+  "prerequisites": [],
+  "description": "Commissioning: prove Remora, the science ROV, at Vineyard Ledge. Dr. Patel shows you how.",
+  "logBriefing": "Commissioning, part two: Remora. At Vineyard Ledge Dr. Patel and I take the science ROV down on her tether, drill a rock core and bring her home to be unloaded.",
+  "logOutcome": "Remora went down at Vineyard Ledge, drilled a rock core and came home on her tether. The core is in the lab.",
+  "onStart": [
+    {
+      "type": "unlock_room",
+      "room": "science"
+    },
+    {
+      "type": "unlock_room",
+      "room": "medbay"
+    },
+    {
+      "type": "unlock_station",
+      "station": "remora"
+    },
+    {
+      "type": "unlock_station",
+      "station": "bay"
+    },
+    {
+      "type": "crew_say",
+      "role": "science",
+      "text": "Captain, while we are at the ledge, let me show you Remora. She is our science ROV: she works on a 500 metre tether, collects and drills, and brings it all home to my lab. Her controls are in the science lab, at the ROV station, and on the Launch Bay computer. Keep us at 8 knots or less while her doors are open."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "launch",
+      "description": "Launch Remora: in the Science Lab tap the ROV station (or the Launch Bay computer), then Launch. The ship must be at 8 knots or less",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_at_least",
+          "property": "mission.science.stats.launched",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "description": "Take her down to the ledge: on the Remora station tap To floor. She holds 1.5 m off the bottom and follows it",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.rov_floor",
+          "value": true
+        }
+      ],
+      "after": "launch"
+    },
+    {
+      "id": "core",
+      "description": "Drill a rock core: tap Core drill (15 minutes). Floor tools work within 3 m of the bottom",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.cored",
+          "value": true
+        }
+      ],
+      "after": "floor"
+    },
+    {
+      "id": "home",
+      "description": "Bring her home: tap Auto return. When she is close alongside, tap Recover",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.rov_aboard",
+          "value": true
+        }
+      ],
+      "after": "core"
+    },
+    {
+      "id": "unload",
+      "description": "Wait while the bay team unload her: the core goes to the lab (a few minutes)",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_at_least",
+          "property": "mission.science.stats.rock_vineyard_ledge",
+          "value": 1
+        }
+      ],
+      "after": "home"
+    }
+  ],
+  "hints": [
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "launch",
+        "seconds": 90
+      },
+      "message": "The ROV station is on the left of the science lab, {captain}, past the specimen tank. Tap it, then Launch. Slow us below 8 knots first: her bay doors open to the sea."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "floor",
+        "seconds": 90
+      },
+      "message": "On the Remora page, tap To floor, {captain}. She dives at 2 metres a second, so it takes a little while at the ledge."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "core",
+        "seconds": 120
+      },
+      "message": "Core drill is in her tool row, {captain}. It lights up once she is within 3 metres of the bottom."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "home",
+        "seconds": 120
+      },
+      "message": "Auto return brings her back along her tether, {captain}. Recover only works close alongside, within about 50 metres and level with us."
+    }
+  ],
+  "onComplete": [
+    {
+      "type": "crew_say",
+      "role": "science",
+      "text": "That is Remora proven, Captain. The core is on my bench. Come to the lab and I will show you what we do with it."
+    },
+    {
+      "type": "start_mission",
+      "missionId": "labBench",
+      "delaySeconds": 10
+    }
+  ],
+  "rewards": {}
+}

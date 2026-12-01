@@ -10,7 +10,7 @@
   "objectives": [
     {
       "id": "find_communicator",
-      "description": "Locate your communicator on your desk in your quarters",
+      "description": "Go to your quarters (Lt. Washington will point the way) and find your communicator on the desk",
       "required": true,
       "triggers": [
         {
@@ -57,7 +57,7 @@
     },
     {
       "id": "learn_communicator",
-      "description": "Open your communicator (tap the badge, or press C)",
+      "description": "Open your communicator: tap the badge at the top right",
       "required": true,
       "triggers": [
         {
@@ -111,16 +111,7 @@
       "delaySeconds": 8
     }
   ],
-  "followUpMissions": [],
-  "rewards": {
-    "experience": 100,
-    "items": [
-      {
-        "id": "communicator_manual",
-        "quantity": 1
-      }
-    ]
-  },
+  "rewards": {},
   "hints": [
     {
       "condition": {

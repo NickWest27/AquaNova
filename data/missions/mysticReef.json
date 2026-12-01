@@ -1,0 +1,135 @@
+{
+  "id": "mysticReef",
+  "tutorial": true,
+  "name": "Home by the Reef",
+  "category": "main",
+  "priority": "high",
+  "autoStart": false,
+  "prerequisites": [],
+  "description": "Commissioning: a water sample at Mystic Reef, then into the dry dock at Woods Hole.",
+  "logBriefing": "The last of the commissioning: a water sample from Mystic Reef, beside Woods Hole, analysed and sent to UOA. Then into the dry dock for the yard.",
+  "logOutcome": "Remora took a water sample at Mystic Reef, Dr. Patel analysed it, and the findings went to UOA. We docked at Woods Hole, and the Aqua Nova is commissioned.",
+  "onStart": [],
+  "objectives": [
+    {
+      "id": "plot",
+      "description": "Set course for Mystic Reef, right beside Woods Hole: NAV page, Dest, Mystic Reef, then LNAV",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.plotted_reef",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "arrive",
+      "description": "Take her to Mystic Reef",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.arrived_reef",
+          "value": true
+        }
+      ],
+      "after": "plot"
+    },
+    {
+      "id": "water",
+      "description": "Take a water sample with Remora: Launch, then Sample collector (or tell Dr. Patel \"Remora: take a water sample\"). Bring her home to be unloaded",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_at_least",
+          "property": "mission.science.stats.water_mystic_reef",
+          "value": 1
+        }
+      ],
+      "after": "arrive"
+    },
+    {
+      "id": "analyse",
+      "description": "Analyse the water sample in the lab",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_at_least",
+          "property": "mission.science.stats.analysed",
+          "value": 2
+        }
+      ],
+      "after": "water"
+    },
+    {
+      "id": "report",
+      "description": "Send the findings to UOA from the Comms station",
+      "required": true,
+      "triggers": [
+        {
+          "type": "report_sent"
+        }
+      ],
+      "after": "analyse"
+    },
+    {
+      "id": "dock",
+      "description": "Dock at Woods Hole for the dry dock: tell Marcus \"Dock\" (Orders, Docking, Dock). He surfaces and slows her himself",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "navigation.docked",
+          "value": true
+        }
+      ],
+      "after": "report"
+    }
+  ],
+  "hints": [
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "plot",
+        "seconds": 60
+      },
+      "message": "Mystic Reef is right beside the dock, {captain}. NAV page, Dest, Mystic Reef, then LNAV, and give Marcus a speed."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "water",
+        "seconds": 150
+      },
+      "message": "You know the drill now, {captain}: Launch, then the Sample collector. Water can be taken anywhere in the water, but this one we want from the reef."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "dock",
+        "seconds": 120
+      },
+      "message": "Marcus can bring her in, {captain}: communicator, Marcus, Orders, Docking, Dock."
+    }
+  ],
+  "onComplete": [
+    {
+      "type": "set_property",
+      "property": "progress.firstSurveyComplete",
+      "value": true
+    },
+    {
+      "type": "send_message",
+      "message": {
+        "id": "oera-commissioned",
+        "from": "Admiral Okafor, U.O.A.",
+        "subject": "The Aqua Nova is commissioned",
+        "text": "{captain},\n\nThe Directorate has your sea trials, the ledge core and the reef water, and the Aqua Nova is commissioned as of today. Well done, to you and to your crew.\n\nThe yard at Woods Hole will put right whatever the trials found while you are alongside. Dr. Webb's research division has survey work for the shelf and the canyon, and other requests will come as word gets round. From here, the work you take on is your call.\n\nWe have also released a research budget to Dr. Patel's department for the first survey.\n\nBeneath the waves lies our future.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A."
+      }
+    }
+  ],
+  "rewards": {
+    "money": 100000
+  }
+}

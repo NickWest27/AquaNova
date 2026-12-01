@@ -83,14 +83,21 @@ It then opens full screen, works offline, and your saves are kept safe. Safari c
 
 ### Your first hour
 1. **Sign in.** You arrive in the launch bay and sign in on a crew PED.
-2. **Go to your quarters.** Walk through the walkways. The way to your quarters glows.
+2. **Go to your quarters.** Lt. Washington meets you in the bay and tells you the way: walkway AN-1, walkway A1, the door on the right.
 3. **Read the logbook.** The laptop on the desk glows. Admiral Okafor's welcome letter is the first entry.
 4. **Collect your PED** (on the bed) and your **communicator pin** (on the desk).
 5. **Call ARIA.** Tap the pin. ARIA, the ship's artificial intelligence and your Executive Officer, takes you through the ship.
-6. **Go to the bridge.** ARIA introduces the bridge crew. Your commissioning orders arrive by mail soon after.
+6. **Go to the bridge.** ARIA introduces the bridge crew. Your commissioning orders arrive by mail soon after: Nicole tells you, and you read them at the Comms station and tap **Accept mission**.
+
+### Stations open as the ship is commissioned
+The ship is new, and her systems are signed off one at a time. A station that is not ready yet will not open, and ARIA tells you what to finish first. The Helm and Systems open after the ship tour, Navigation with the sea trials, Engineering and super cruise in the trials area, Sensors and the AURAs on the way home, then Remora, the launch bay and the science lab at Vineyard Ledge.
+
+**The first time a station opens**, the crew member who runs it shows you its controls on a card: a few steps, and a button to this manual's chapter. Tap **?** at the top of any station to see its card again.
+
+*Developer switch:* **PED → Settings → Developer: open everything** opens every station and room for testing. It does not change your save: turn it off and the story locks are back.
 
 ### Rooms open with the story
-At first you can walk to the launch bay, the two walkways, your quarters and the bridge. Other rooms open when a mission needs them: the **science lab and sick bay** with your first survey, **engineering** when you reach the trials area. A locked door gets an excuse from ARIA and a reminder of your current task.
+At first you can walk to the launch bay, the two walkways, your quarters and the bridge. Other rooms open when a mission needs them: **engineering** when you reach the trials area, the **science lab and sick bay** when Dr. Patel shows you Remora at Vineyard Ledge. A locked door gets an excuse from ARIA and a reminder of your current task.
 
 ### Tasks
 Your current task is always in **PED → Tasks**. One step shows at a time, with how many are still to come.
@@ -693,13 +700,16 @@ You answer to Admiral Okafor and U.O.A. They send orders and offers by mail: sur
 1. **First Contact:** find the pin, call ARIA.
 2. **Know Your Ship:** the logbook, the PED, the walkways, the bridge.
 3. **Sea Trials:** sail to the Trials AO (about 100 nm south) under 15 kt and above 300 m. Then test depth (300 m), full speed, super cruise, and report. The depth test is only a 300 m tick (she can go much deeper). After the full-speed run, Marcus tells ARIA how the helm is handling and Chief Doyle tells her how the engine and jets are handling. ARIA puts it to you: **push her** one knot more (15, 16, 17 kt ...) or **back it off**. She asks again after each safe step, and each step is riskier (the reports get worse). Each speed reached without damage becomes her new **top speed** (Flank). If a push damages the propulsion, Chief Doyle reports it, the last safe speed stays her top speed, and the pushing ends. **Back it off** keeps the speed you have. Marcus starts the push when you close the communicator, and tells you when he has made it (out of super cruise first: this is the jets alone).
-4. **Charting a Course:** on the way home: plot to Vineyard Ledge, launch an AURA, run a sweep, scan the ledge.
-5. **First Survey:** Remora samples, analysis, report.
+   Each step says how: which key on the Helm, or which order to give Marcus. **The run south is about 7 hours**: it is the time to learn to **rest** (tap the bed in your quarters and choose **Until arrival**, or tell ARIA **XO has the con**, or speed up time in PED → Settings) and to **meet your crew** (tap them, or call them, and ask about themselves). Passing the trials does not finish the commissioning: UOA wants the science systems proven on the way home.
+4. **Charting a Course:** on the way home: plot to Vineyard Ledge, open Sensors, launch an AURA, run a sweep, scan the ledge.
+5. **Remora Checkout** (at the ledge): Dr. Patel shows you Remora. Launch her, **To floor**, drill a **rock core**, **Auto return** and **Recover** close alongside, and wait while the bay team unload her.
+6. **The Lab Bench:** analyse the core in the lab, then send the findings from Comms. The first grant arrives, and Dr. Patel explains what grants are for.
+7. **Home by the Reef:** plot to Mystic Reef (beside Woods Hole), take a water sample with Remora, analyse it, send the findings, then tell Marcus **Dock**. Docked at Woods Hole, the yard puts right what the trials found, and Admiral Okafor writes: **the Aqua Nova is commissioned.**
 
 Each step **commissions** a system. ARIA congratulates you when a mission is complete.
 
 ### UOA's missions
-After the first survey UOA sends **offers** by mail: unknown contacts, site surveys, seabed surveys, distress calls (Tern rescues), and patrols.
+Once the Aqua Nova is commissioned, UOA sends **offers** by mail: unknown contacts, site surveys, seabed surveys, distress calls (Tern rescues), and patrols.
 - **Accept or Decline.** Declining an optional offer costs nothing; a compulsory one costs standing. **Quit** costs a little.
 - **Positions are given, not plotted for you:** lat/long, or bearing and distance from a known place. Plot them yourself.
 - **There are no failed missions, only different outcomes.** A peaceful outcome is preferred.

@@ -363,6 +363,6 @@ export async function initGenerator() {
   traffic.scripted = g.vessels || []; sim.tempAOs = g.patrol ? [{ id: g.patrol.id, name: g.patrol.name, lat: g.patrol.lat, lon: g.patrol.lon, radius: g.patrol.radius, from: g.patrol.from, to: g.patrol.to }] : []; missionManager.restoreFromState();
   document.addEventListener('mission-completed', onEnd);
   sim.afterStep.push(tick);
-  // the first generated offer follows the first survey; after that, every report starts the timer
-  document.addEventListener('mission-completed', (e) => { const g2 = st(); if (!g2.active && !g2.offer && g2.nextAt == null && e.detail.id === 'firstSurvey') { scheduleNext(g2); g2.distressAt = sim.s.clock + (6 + Math.random() * 30) * H; save(g2); } });
+  // the first generated offer follows the commissioning (mysticReef; firstSurvey in older saves); after that, every report starts the timer
+  document.addEventListener('mission-completed', (e) => { const g2 = st(); if (!g2.active && !g2.offer && g2.nextAt == null && (e.detail.id === 'firstSurvey' || e.detail.id === 'mysticReef')) { scheduleNext(g2); g2.distressAt = sim.s.clock + (6 + Math.random() * 30) * H; save(g2); } });
 }

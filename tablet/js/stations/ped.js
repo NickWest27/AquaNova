@@ -4,6 +4,7 @@ import { funds, supplies, money } from '../economy.js';
 import { fill } from '../player.js';
 import { el, pad, toast } from '../util.js';
 import { getQuality, setQuality, getFit, setFit } from '../art.js';
+import { devOpen, setDevOpen } from '../unlocks.js';
 import { sim, clockText, TIMESCALE, TIME_SCALES, setTimeScale } from '../sim.js';
 import { gameState, saveManager } from '../persist.js';
 import { syncNow, requestSync, syncState, onSyncChange } from '../sync.js';
@@ -232,7 +233,14 @@ export function mount(body, ctx) {
         el('div', { class: 'row' }, ...[['original', 'Original shape'], ['full', 'Full screen']].map(([k, t]) => el('button', { class: 'btn' + (k === f ? ' primary' : ''), text: t, onclick: () => { setFit(k); render(); } }))),
         el('p', { text: 'Station pages, the PED and the communicator keep their shape.' }));
 
-      return [sync, time, pics, screenFit, sound, version, el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Text size' }), el('div', { class: 'row' }, zoomBtn('Smaller', -0.1), zoomBtn('Reset', 0), zoomBtn('Larger', 0.1))), bugs];
+      // developer switch (owner, 2026-12-02): every station and room open, for testing on the iPad. Stored on this device only.
+      const dev = devOpen();
+      const devCard = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Developer: open everything' }),
+        el('p', { text: dev ? 'ON: every station and room is open, whatever the story has reached.' : 'OFF: stations and rooms open as the story commissions them.' }),
+        el('div', { class: 'row' }, ...[[false, 'Off (play)'], [true, 'On (testing)']].map(([k, t]) => el('button', { class: 'btn' + (k === dev ? ' primary' : ''), text: t, onclick: () => { setDevOpen(k); render(); toast(k ? 'Everything open' : 'Story locks back on'); } }))),
+        el('p', { text: 'For testing only. It changes nothing in the save: turn it off and the story locks are as they were.' }));
+
+      return [sync, time, pics, screenFit, sound, version, devCard, el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Text size' }), el('div', { class: 'row' }, zoomBtn('Smaller', -0.1), zoomBtn('Reset', 0), zoomBtn('Larger', 0.1))), bugs];
     },
   };
   const TITLES = { status: 'Status', missions: 'Missions', tasks: 'Tasks', contacts: 'Contacts', findings: 'Findings', journal: 'Journal', settings: 'Settings' };

@@ -4,10 +4,11 @@
 // needs samples, Engineering when the trials reach the AO. A tap on a locked door gets an excuse from ARIA (app.js).
 // ?open=1 in the URL opens every room (development).
 import { gameState } from './persist.js';
+import { devOpen } from './unlocks.js';
 
 export const START_ROOMS = ['launchbay', 'walkway', 'walkway2', 'quarters', 'bridge'];
 const ALL_OPEN = /[?&]open=1/.test(location.search);
-export const isOpen = (room) => ALL_OPEN || START_ROOMS.includes(room) || (gameState.getProperty('progress.roomsOpen') || []).includes(room);
+export const isOpen = (room) => ALL_OPEN || devOpen() || START_ROOMS.includes(room) || (gameState.getProperty('progress.roomsOpen') || []).includes(room);
 export function openRoom(room) { const l = gameState.getProperty('progress.roomsOpen') || []; if (!l.includes(room)) gameState.updateProperty('progress.roomsOpen', [...l, room]); }
 
 // who works in each room: visiting it puts them on the communicator

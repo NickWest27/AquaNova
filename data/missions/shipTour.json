@@ -101,7 +101,7 @@
     {
       "type": "crew_say",
       "role": "aria",
-      "text": "This is the bridge, {captain}. The centre desk is yours: the chart, the helm and the ship's systems, all at your fingertips. Marcus Chen has the helm; tell him where you want to go. Nicole Brooks, on your left, runs communications, and Alex Torres, on your right, reads the sonar. The others you will meet as we need them: Dr. Patel in the science lab and Chief Doyle in engineering. Lieutenant Washington keeps the launch bay, where you came aboard. The helm and systems are signed off. U.O.A.'s orders will come soon."
+      "text": "This is the bridge, {captain}. The centre desk is yours: the chart, the helm and the ship's systems, all at your fingertips. Marcus Chen has the helm; tell him where you want to go. Nicole Brooks, on your left, runs communications, and Alex Torres, on your right, reads the sonar. The others you will meet as we need them: Dr. Patel in the science lab and Chief Doyle in engineering. Lieutenant Washington keeps the launch bay, where you came aboard. The helm and systems are signed off. U.O.A.'s orders will come soon: Nicole will tell you when they arrive. Read them at the Comms station, on the left, and tap Accept mission."
     },
     {
       "type": "send_message",

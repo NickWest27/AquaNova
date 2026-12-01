@@ -73,7 +73,7 @@ export function armAway(maxH) {
   const s = sim.s;
   sim.away = { maxH, armClock: s.clock, real: Date.now(), clock: s.clock, throttle: s.throttle, speed: s.speed, cruise: !!s.cruise,
     from: { lat: +s.lat.toFixed(4), lon: +s.lon.toFixed(4), name: where(s) }, nm: 0, last: { lat: s.lat, lon: s.lon }, log: [], stop: null, plan: forecast(s), fromBat: Math.round(s.battery), fromOxy: Math.round(s.oxygen), fromHull: Math.round(s.hull) };
-  sim.dirty = true; snapshotSim(); checkpoint(); requestSync(200);
+  sim.dirty = true; snapshotSim(); checkpoint(); requestSync(200); sim.emit('sleep-start', { maxH });   // Sea Trials' rest step (app.js)
 }
 
 /** The app is leaving the screen: stamp the real time and the ship's state, save, and tell the phone. */

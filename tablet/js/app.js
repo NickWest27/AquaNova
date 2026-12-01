@@ -5,7 +5,7 @@ import { loadReputation } from './reputation.js';
 import { installs as econInstalls, resupply as econResupply, money as econMoney, supplies as econSupplies } from './economy.js';
 import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
-import { sim, clockText, toward, auraName, AURA_LOST_MIN, cruiseLinkNm } from './sim.js';
+import { sim, clockText, toward, auraName, AURA_LOST_MIN, cruiseLinkNm, TIMESCALE } from './sim.js';
 import { createScene } from './scene.js';
 import { say, hush, unreadCount, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
@@ -24,9 +24,9 @@ import { startSync, syncAtBoot } from './sync.js';
 import { getPlayer, setPlayer, fill } from './player.js';
 import { runIntake } from './intake.js';
 import { startAria } from './aria.js';
-import { applyFit } from './art.js';
+import { applyFit, portrait } from './art.js';
 import { armAway, catchUp, wakeNow, briefing, onWake, AWAY_CAPS, skipTime, peekAway, note as awayNote } from './away.js';
-import { isCommissioned, excuse } from './unlocks.js';
+import { isCommissioned, excuse, startLocked } from './unlocks.js';
 import { isOpen, visit, LOCKED } from './rooms.js';
 sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned('cruise') ? null : 'commission'));   // super cruise is commissioned in the trials area
 import { initMissionLog } from './missionLog.js';
@@ -43,20 +43,68 @@ const STATIONS = {
   main: { title: 'Main display', icon: 'nav', hidden: true },   // a tap on the bridge desk's centre display (owner, 2026-12-01)
 };
 const FILES = { sys: 'systems', main: 'mainDisplay' };
-// The first time a station opens, the crew member who runs it says what it is for (owner, 2026-11-29: the Sea Trials step 'check the
-// engineering computer' was done the moment it opened, and nobody said what the console does).
-const STATION_INTRO = {
-  eng: ['engineering', "This is the engineering computer, Captain, and she is my pride and joy. The fusion drive and the battery are at the top. The systems list shows the health of everything aboard; a damaged system gets a repair team from here. The valves, the bulkheads, fire suppression and the air bank are all on it too. If something breaks, this is where we fix it."],
-  sys: ['engineering', 'Systems is the ship at a glance, Captain: power, air, the hull and every system. For repairs and valves, come down to the engineering computer.'],
-  helm: ['helm', 'The Helm, Captain. The panel is the ship: speed, depth and heading, the horizon, the planes and rudders, the profile ahead. Tap the compass card for a heading. The keys below are the same as on the desk. Docking and exact depths, just tell me.'],
-  nav: ['helm', 'Navigation is the big chart, Captain. Tap a place to pick it, plot a course, and I steer it round the land.'],
-  sensors: ['sensors', 'Sensors, Captain: the sonar picture and the AURAs. Contacts show on the scope; tap one to see what we know about it.'],
-  aura: ['sensors', 'The AURA page, Captain. Launch a drone, send it somewhere, and it listens and looks for us. Each card shows its range and charge.'],
-  comms: ['comms', 'Comms, Captain. Links shows which channels reach the surface, Controls raises the antennas and sends reports, Contacts is the radio, and Mail is our inbox.'],
-  lab: ['science', 'The lab, Captain. Samples come in from Remora, I analyse them on the benches, and research turns what we learn into new equipment.'],
-  remora: ['science', "Remora's controls, Captain: launch her, drive her on the tether, pick a tool and bring the samples home."],
-  bay: ['security', 'The bay console, Captain: the doors and every craft, the AURA tubes, Remora and the Tern. Charging, and the speed limit while the doors are open, are here too.'],
+// The first time a station opens (owner, 2026-12-02: "each station needs its own tutorial"), the crew member who runs it shows its controls
+// on a card: a few steps, the manual chapter, and Got it. The ? in the station's header shows it again at any time.
+const BRIEFS = {
+  helm: { who: 'helm', ch: 'Helm and navigation', lines: [
+    'The panel is the ship: speed, depth and heading, the horizon, and the sea floor ahead.',
+    'Tap the compass card to order a heading.',
+    'Port and Stbd turn 10°. Fast and Slow change power a tenth at a time. Up and Dn change depth 50 m. Srfc takes her up; Stop stops her.',
+    'NOE follows the sea floor; Cruise is super cruise. For docking and exact depths, ask me on the communicator.'] },
+  nav: { who: 'helm', ch: 'Helm and navigation', lines: [
+    'The big chart. Drag it to move; + and − zoom.',
+    'Tap a place to pick it, then Plot a course. I steer round the land. LNAV on the bridge desk turns my steering on and off.',
+    'A course does not set a speed: give me one, on the Helm or on the communicator.',
+    'Search pattern sets out a search box for an AURA or the Tern.'] },
+  sys: { who: 'engineering', ch: 'Engineering', lines: [
+    'The ship at a glance: power, air, the hull and every system.',
+    'Switches turn the lights and the big loads on and off.',
+    'Repairs, valves and the work list are on the engineering computer, down in Engineering.'] },
+  eng: { who: 'engineering', ch: 'Engineering', lines: [
+    'Top row: the fusion drive, the battery, the power draw and the hull.',
+    'The list on the left is every system. Tap one for its diagram, its reading and Repair.',
+    'Work List: repairs come first, then the upgrades to fit at sea, in your order (▲ ▼).',
+    'My teams mend systems, not the hull. The hull is the dry dock\'s work, at Woods Hole.'] },
+  sensors: { who: 'sensors', ch: 'Sonar and the sensors', lines: [
+    'The scope shows what we hear. Tap a contact for what we know: then ID scan, or Send AURA to look.',
+    'PASSIVE SONAR listens; ACTIVE SONAR pings: it hears twice as far, but everyone hears it.',
+    'MAPPING charts the sea floor 4 nm round us. Map sweep charts 8 nm, but it is loud.',
+    'At a place, Scan site files a survey. The AURAs tab is the drones.'] },
+  aura: { who: 'sensors', ch: 'AURAs', lines: [
+    'Launch sends a drone out of its tube. The ship must be at 8 knots or less.',
+    'Each card is one AURA: charge, range, and what it is doing.',
+    'Orders: Investigate (tap a site), Search…, Relay to the surface, or Recall. Manual control lets you fly it.',
+    'Out of link range they follow the lost-link steps and find their own way home.'] },
+  comms: { who: 'communications', ch: 'Communications', lines: [
+    'Links shows which channels reach the surface from where we are.',
+    'Controls raises the antennas and the buoy, and Transmit report sends our reports and findings. The antenna needs 15 m or shallower.',
+    'Contacts is the radio: hail a station or a ship.',
+    'Mail is our inbox. Orders arrive there: read them, then Accept mission.'] },
+  lab: { who: 'science', ch: 'The science lab', lines: [
+    'Samples lists what Remora has brought aboard.',
+    'Analysis: tap Analyse beside a sample. Each instrument runs one job at a time, and it takes time.',
+    'A finding earns a grant once UOA has it: send it from Comms, Transmit report.',
+    'Upgrades: spend the grants on research. Some upgrades the engineers fit at sea, some need the dry dock.'] },
+  remora: { who: 'science', ch: 'The launch bay, Remora and the Tern', lines: [
+    'Launch sends her out through the bay. Keep the ship at 8 knots or less while her doors are open.',
+    'Drive her with the speed, heading and depth taps, or Go to a site. To floor holds her 1.5 m off the bottom.',
+    'Tools: Sample collector (5 min), Core drill (15 min), Magnetometer. Floor tools work within 3 m of the bottom.',
+    'She is on a 500 m tether: keep the ship close. Auto return brings her alongside; then Recover.'] },
+  bay: { who: 'security', ch: 'The launch bay, Remora and the Tern', lines: [
+    'Every craft in the bay: Remora, the Tern and the four AURA tubes, with their charge and state.',
+    'The doors open to the sea: 8 knots or less while anything is going in or out.',
+    'The Tern: set pilots and passengers, then Launch. Once she is out: Send to…, Fetch, Recall, Take aboard.',
+    'Supply run sends the Tern to the nearest friendly dock for stores.'] },
 };
+const BRIEF_WHO = { helm: 'Marcus Chen', engineering: 'Chief Doyle', sensors: 'Alex Torres', communications: 'Nicole Brooks', science: 'Dr. Patel', security: 'Lt. Washington' };
+function briefCard(name, b, close) {
+  const face = portrait(b.who, 'brief-face');
+  return el('div', { class: 'st-brief', role: 'dialog', 'aria-label': 'How this station works' },
+    el('div', { class: 'brief-hd' }, face, el('div', {}, el('b', { text: (STATIONS[name] || {}).title || name }), el('small', { text: BRIEF_WHO[b.who] || '' }))),
+    el('ol', { class: 'brief-list' }, ...b.lines.map((t) => el('li', { text: t }))),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Got it', onclick: close }),
+      el('button', { class: 'btn', text: 'Read the manual', onclick: () => { close(); ctx.manualAt = b.ch; openStation('manual'); } })));
+}
 const WHERE = { bridge: 'Bridge', quarters: 'Quarters', walkway: 'Walkway', walkway2: 'Walkway AN-1', science: 'Science Lab', medbay: 'Medbay', launchbay: 'Launch Bay', engineering: 'Engineering' };   // the back button returns to the room you came from
 const SYSTEM_TEXT = {
   communicator_tutorial: ['Communicator ready', 'Pin on. Tap the badge in the top-right corner to talk to your crew. ARIA, your executive officer, is waiting to hear from you.'],
@@ -202,17 +250,20 @@ async function openStation(name) {
   if (name === 'crew') return toggleComm();
   if (current) closeStation();
   const def = STATIONS[name]; if (!def) return;
-  if (!isCommissioned(name)) { say('aria', excuse(name)); return; }   // ARIA explains: she sees what is and is not commissioned
+  if (!isCommissioned(name)) { if (hush.fn()) toast(fill(excuse(name)).replace(/^That system/, 'This station')); else say('aria', excuse(name)); return; }   // before the pin ARIA cannot speak: a note instead   // ARIA explains: she sees what is and is not commissioned
   const firstTime = gameState.getProperty('tutorial.opened_' + name) !== true;
   flag('opened_' + name);
-  if (firstTime && STATION_INTRO[name]) setTimeout(() => say(STATION_INTRO[name][0], STATION_INTRO[name][1], 'mission'), 700);   // whoever runs it says what it is for, once (owner, 2026-11-29)
+  // the first time, whoever runs it shows the controls on a card (owner, 2026-12-02); the ? in the header shows it again
   if (name === 'log') gameState.updateProperty('progress.read_welcome', true);
   const root = $('#station');
   const chips = el('div', { class: 'st-chips' });
   const body = el('div', { class: 'st-body' });
+  const brief = BRIEFS[name], toggleBrief = () => { const old = root.querySelector('.st-brief'); if (old) { old.remove(); return; } root.append(briefCard(name, brief, () => root.querySelector('.st-brief')?.remove())); };
   root.replaceChildren(el('header', { class: 'st-head' },
-    el('button', { class: 'btn', text: '‹ ' + (WHERE[scene.where] || 'Back'), onclick: closeStation }), el('div', { class: 'st-title', text: def.title }), chips), body);
+    el('button', { class: 'btn', text: '‹ ' + (WHERE[scene.where] || 'Back'), onclick: closeStation }), el('div', { class: 'st-title', text: def.title }), chips,
+    brief ? el('button', { class: 'btn chip st-help', text: '?', 'aria-label': 'How this station works', onclick: toggleBrief }) : null), body);
   root.hidden = false; document.body.classList.add('has-line');
+  if (firstTime && brief && !(navigator.webdriver && !/[?&]brief=1/.test(location.search))) setTimeout(() => { if (current && current.name === name && !root.querySelector('.st-brief')) toggleBrief(); }, 500);
   try {
     modules[name] ||= await import(`./stations/${FILES[name] || name}.js`);
     current = { name, api: modules[name].mount(body, ctx), chips };
@@ -436,6 +487,8 @@ document.addEventListener('comms-message', (e) => {
   if (boarded) say('comms', 'Captain, sorry to interrupt, but we have an incoming message.', 'mission', { notice: 'INCOMING MESSAGE', key: 'mail-' + id, valid: id ? unread : undefined, keep: `We have an incoming message from ${e.detail.from}. It is waiting at the Comms station.` });
   syncUI();
 });
+// Sea Trials' optional "meet your crew" step: a line opened to anyone but ARIA
+document.addEventListener('crew-talk', (e) => { const id = e.detail && e.detail.id; if (id && id !== 'executiveOfficer') flag('talked'); });
 let lastReportAt = -1e9; document.addEventListener('report-sent', () => { lastReportAt = Date.now(); });
 // The first grants paid (owner, 2026-12-02): Dr. Patel says once what they are for, and why sampling one place again pays little
 document.addEventListener('grants-paid', (e) => {
@@ -500,6 +553,13 @@ function syncLessonFlags() {
   if (inAO(s) && objStatus('seaTrials_arrive') === 'active') flag('arrived_ao');
   if (['active', 'waiting'].includes(objStatus('seaTrials_arrive')) && !limitsWarned && (s.depth > 305 || s.speed > 15.5)) { limitsWarned = true; say('aria', `${s.depth > 305 ? 'We are below 300 metres' : 'We are over 15 knots'}, Captain. Our orders are 15 knots and 300 metres until we reach the trials area.`, 'error'); }
   const ledgePoi = s.pois.find(ledge); if (ledgePoi && scanned(ledgePoi)) { flag('scanned'); flag('scanned_ledge'); }   // a scan filed by the ship or by an AURA
+  // commissioning on the way home (owner, 2026-12-02): the trip out teaches rest and time; Remora at the ledge; the reef by Woods Hole
+  if (s.speed >= 4) flag('underway');
+  if (TIMESCALE > 1) flag('warped');
+  const r = s.rov, rf = r && !r.lost && seafloor.ready ? seafloor.depthAt(r.lat, r.lon) : null; if (rf != null && rf - r.depth <= 3) flag('rov_floor');   // within a tool's reach of the bottom
+  const reef = (p) => p && p.name === 'Mystic Reef', RP = s.pois.find(reef);
+  if ((dest && (reef(dest) || (RP && dest.lat != null && toward(dest, RP).nm < 0.5))) || (reef(s.at) && objStatus('mysticReef_arrive'))) flag('plotted_reef');
+  if (reef(s.at)) flag('arrived_reef');
   missions.checkTriggers();
 }
 async function boot() {
@@ -617,6 +677,9 @@ async function boot() {
         if (st.obj.textContent !== ot) st.obj.textContent = ot;
         const b = `BAT ${Math.round(s.battery)}%`; if (st.bat.textContent !== b) st.bat.textContent = b;
       } else if (type === 'enter') { say('helm', `We are at ${data.name}, Captain.`, '', { notice: `Arrival at ${data.name}` }); firstVisit(data); }
+      else if (type === 'sleep-start') flag('slept');
+      else if (type === 'rov-sample' && data && data.kind === 'rock') flag('cored');
+      else if (type === 'remora-aboard') flag('rov_aboard');
       else if (type === 'arrived') { flag('arrived'); say('helm', 'Destination reached, Captain.'); }
       else if (type === 'sonar-sweep') flag('swept');
       else if (type === 'aura-found') { const fresh = fileScan(data.poi); say('sensors', fresh ? `${auraName(data.aura)} has finished investigating ${data.poi.name}. Scan filed, Captain.` : `${auraName(data.aura)} re-checked ${data.poi.name}. Nothing new.`, 'mission'); }
@@ -716,9 +779,10 @@ async function boot() {
     const fresh = !getPlayer() && commsLocked();
     if (!fresh && !hasPed() && !getPlayer()) gameState.updateProperty('progress.got_ped', true);
     const skip = navigator.webdriver && !/[?&]intake=1/.test(location.search);   // automated tests skip the form
+    if (fresh) startLocked();   // a new game: stations open as the story commissions them (the developer switch in Settings opens them all)
     if (fresh && !skip) {
       openScene('launchbay');
-      runIntake({ dateText: clockText(), onDone: () => { checkpoint(); syncUI(); } });
+      runIntake({ dateText: clockText(), onDone: () => { checkpoint(); syncUI(); setTimeout(() => toggleComm('security', true), 1200); } });   // Washington greets him in the bay and sends him to his quarters
     } else {
       if (fresh) { setPlayer('Alex', 'Mercer'); gameState.updateProperty('progress.got_ped', true); }
       const resume = !fresh && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask

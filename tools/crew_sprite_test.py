@@ -46,7 +46,10 @@ def main():
               return {{edge:[toScr(L+4), r.top+r.height*0.4], corner:[toScr(cs.i), r.top+cs.j/c.height*r.height], d:cs.d, m:c.width*0.06, w:c.width, h:c.height}}; }})()""")
             page.mouse.click(*pts["edge"]); page.wait_for_timeout(700)
             check(f"a tap at the edge of the figure (pose {pose}, mirrored {flip}) opens the line", page.is_visible("#comm-pop"))
-            if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
+            # the communicator ignores taps for 0.7 s after it opens (TAP_GUARD_MS): wait past that, or the close is swallowed and the next check sees it still open
+            for _ in range(5):
+                if not page.is_visible("#comm-pop"): break
+                page.wait_for_timeout(400); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
             page.evaluate("document.querySelectorAll('.hs').forEach(h=>h.style.pointerEvents='none')")   # only the sprite is tested here: a door behind it may answer in Washington's voice
             page.mouse.click(*pts["corner"]); page.wait_for_timeout(500)
             check(f"a tap on the empty corner of the picture does not open his line (it goes to what is behind; pose {pose})", not page.is_visible("#comm-pop"), pts)
