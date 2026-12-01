@@ -6,7 +6,7 @@
 import { tell } from '../notify.js';
 import { auraBaseKt, sim, auraMinutes, auraName, auraCraft, auraDepthFor, AURA_PERKS, AURA_DEPTHS, AURA_LINK_NM, AURA_LOST_MIN, AURA_LOW_PCT, toward, auraBatteryHours } from '../sim.js';
 import { selectedContact, selectContact, targetOf, contactList } from '../contacts.js';
-import { launchAura, launchAllAuras, launchText, slowAndLaunch, tooFastToLaunch, bay as bayState, rackBat, tubeBusy, MIN_LAUNCH_PCT, BAY_SAFE_KT } from '../bayops.js';
+import { launchAura, launchAllAuras, launchText, tooFastToLaunch, rackBat, tubeBusy, MIN_LAUNCH_PCT, BAY_SAFE_KT } from '../bayops.js';
 const noBay = () => [1, 2, 3, 4].every((n) => sim.s.auras.some((w) => w.n === n) || tubeBusy(n));   // every AURA is out or its own launch bay is cycling
 import { AURA_CHARGE_H } from '../sim.js';
 import { mountCraftView } from '../craftview.js';
@@ -135,8 +135,9 @@ export function mountAuraPanel(body) {
         el('span', { class: 'wk-sep', text: 'Depth' }), ...Object.entries(AURA_DEPTHS).map(([k, t]) => act(t, s.auraDepth === k, () => { sim.setAuraDepth(k); say(`AURA depth: ${t.toLowerCase()}`); }, !ok))];
     } else if (!w) {
       const b = rackBat(sel);
-      const fast = tooFastToLaunch(), pend = !!bayState().pendingLaunch;   // too fast: the button says so and one tap slows us, then launches (owner, 2026-12-01)
-      list = [act(fast ? (pend ? 'Slowing to launch…' : `Slow to ${BAY_SAFE_KT} kt & launch`) : 'Launch', false, () => say(launchText(fast ? slowAndLaunch(sel) : launchAura(sel))), s.docked || s.auras.length >= 4 || tubeBusy(sel) || b < MIN_LAUNCH_PCT || pend)];
+      // too fast (owner, 2026-12-01): the button is greyed out; a tap on it has Alex say why. Slowing down is the Captain's own order to Marcus.
+      const fast = tooFastToLaunch(), lb = act('Launch', false, () => say(launchText(fast ? { ok: false, why: 'fast' } : launchAura(sel))), s.docked || s.auras.length >= 4 || tubeBusy(sel) || b < MIN_LAUNCH_PCT);
+      lb.classList.toggle('dim', fast); list = [lb];
     } else {
       const poi = c && c.poi && c.poi.type !== 'dock' ? c.poi : null, off = !ok || w.dead || w.arrived || w.dark;
       list = [act(w.mode === 'escort' ? 'In formation' : 'Rejoin formation', w.mode === 'escort', () => { sim.orderAura(w.n, 'escort'); say(`${auraName(w)} rejoining formation`); }, off || w.mode === 'escort'),
@@ -158,7 +159,7 @@ export function mountAuraPanel(body) {
 
   function update() {
     const s = sim.s, c = selectedContact();
-    const next = JSON.stringify([tooFastToLaunch(), !!bayState().pendingLaunch, sel, ordersOk(), s.auraForm, s.auraDepth, s.docked, noBay(), Object.keys(sim.s.bay && sim.s.bay.tubes || {}).join(), s.auras.map((q) => [q.n, q.mode, q.target, !!q.dead, !!q.arrived, !!q.dark, q.reachFor]), c && c.id, Math.round(rackBat(sel || 1) / 20)]);
+    const next = JSON.stringify([tooFastToLaunch(), sel, ordersOk(), s.auraForm, s.auraDepth, s.docked, noBay(), Object.keys(sim.s.bay && sim.s.bay.tubes || {}).join(), s.auras.map((q) => [q.n, q.mode, q.target, !!q.dead, !!q.arrived, !!q.dark, q.reachFor]), c && c.id, Math.round(rackBat(sel || 1) / 20)]);
     if (next !== sig) {
       sig = next;
       const w = cur(), outCount = s.auras.length;

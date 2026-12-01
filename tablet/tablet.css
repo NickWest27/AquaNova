@@ -81,6 +81,7 @@ textarea, input { font: inherit; font-size: 16px; user-select: text; -webkit-use
 .btn.danger { color: var(--red); border-color: rgba(255, 92, 92, 0.5); }
 .btn.big { min-height: 4.2rem; font-size: 1.15rem; padding: 0 2.4rem; }
 .btn[disabled] { opacity: 0.45; pointer-events: none; }
+.btn.dim { opacity: 0.45; }   /* looks disabled but still takes a tap, so the crew can say why (owner, 2026-12-01) */
 .btn.chip { min-height: 3rem; border-radius: 999px; padding: 0 1rem; font-size: 0.9rem; }
 .btn.chip.on { background: var(--cyan); color: #04101f; border-color: var(--cyan); }
 .btn.sq { min-width: var(--tap); padding: 0; font-size: 1.5rem; }
