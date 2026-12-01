@@ -3,7 +3,7 @@ import { activeDef } from './missionGen.js';
 import { miniHorizon, miniSteering } from './helmDisplay.js';
 import { traffic } from './traffic.js';
 import { enemyDock } from './reputation.js';
-import { money, installs } from './economy.js';
+import { money, installs, researching } from './economy.js';
 import { sim, toward, gameDateText } from './sim.js';
 import { el } from './util.js';
 import { artImg, getQuality } from './art.js';
@@ -233,11 +233,12 @@ export function createScene(stage, { onOpen }) {
   // per pose (the whole 5 x 2 sheet), all at one scale. A crew member is placed only when nobody can see it happen: on entering the room, and while
   // the communicator covers the screen. Each time: a random spot on the floor (sized for its distance), a random pose, sometimes mirrored.
   // Only the figure's middle takes taps, and the spots keep clear of the room's working tap areas (consoles, Remora).
-  const SPRITES = { engineering: [[217, 504, 126], [184, 505, 97], [285, 509, 129], [190, 505, 107], [177, 507, 94], [248, 478, 130], [262, 441, 133], [313, 362, 156], [187, 481, 107], [286, 480, 130]],
-    security: [[196, 504, 97], [213, 502, 115], [282, 502, 117], [203, 502, 115], [176, 502, 90], [286, 471, 140], [293, 464, 146], [272, 470, 143], [204, 482, 109], [258, 482, 131]],
-    security_vest: [[231, 509, 119], [204, 506, 104], [326, 506, 145], [230, 508, 125], [212, 508, 114], [311, 495, 158], [296, 473, 146], [290, 476, 147], [242, 485, 115], [287, 482, 141]],
-    science: [[191, 499, 98], [187, 496, 93], [243, 499, 97], [186, 499, 97], [224, 499, 106], [288, 489, 144], [283, 328, 145], [192, 491, 92], [190, 493, 97], [284, 490, 129]] };
-  const WALK = { science: [[171, 492, 88], [154, 493, 89], [173, 492, 87], [218, 493, 117], [161, 493, 79], [158, 492, 73], [167, 489, 87], [166, 489, 80]] };   // tools/patel_walk.py: [w, h, body x]
+  // sizes at the rooms' pixel grid (tools/sprite_art.py density() and blocky(), owner 2026-12-01: the sprites had three times the rooms' detail; 2 px blocks)
+  const SPRITES = { engineering: [[108, 250, 63], [92, 252, 48], [142, 254, 64], [94, 252, 53], [88, 252, 47], [124, 238, 65], [130, 220, 66], [156, 180, 78], [94, 240, 54], [142, 238, 65]],
+    security: [[104, 266, 51], [112, 266, 60], [150, 266, 62], [108, 266, 61], [94, 266, 48], [152, 250, 74], [156, 246, 78], [144, 248, 76], [108, 256, 58], [136, 256, 69]],
+    security_vest: [[122, 266, 63], [106, 266, 54], [170, 266, 76], [120, 266, 65], [112, 266, 60], [162, 260, 82], [156, 248, 77], [152, 250, 77], [126, 254, 60], [150, 252, 74]],
+    science: [[86, 224, 44], [84, 222, 42], [110, 224, 44], [84, 224, 44], [100, 224, 47], [130, 220, 65], [128, 148, 66], [86, 220, 41], [86, 222, 44], [128, 220, 58]] };
+  const WALK = { science: [[76, 220, 39], [70, 222, 40], [78, 220, 39], [98, 222, 53], [72, 222, 35], [70, 220, 32], [74, 220, 39], [74, 220, 35]] };   // tools/patel_walk.py: [w, h, body x]
   const POSES = [0, 1, 3, 4, 6, 7, 8];   // the open-hand (2) and pointing (9) poses are for talking to someone; the walking pose (5) looked odd standing still (owner, 2026-11-30)
   // floor spots: feet x, feet y on the stage; heights follow the room's perspective (horizon y, and a height at a reference y)
   const ROOMS_FLOOR = {
@@ -250,7 +251,7 @@ export function createScene(stage, { onOpen }) {
     // Pose 7 (at a console) has two places: in front of the ROV console, and at the left end of the sample table, her hands on its top.
     // owner, 2026-12-01 (second look): bigger in the foreground (horizon 250); at the ROV console facing left, her left hand on its left
     // joystick; at the sample table her shoe almost at its side; by the main computer close to its desk, not out in the aisle.
-    science: { horizon: 250, refY: 1026, refH: 420, maxK: 3, spots: [[825, 1204], [694, 1364], [947, 1364], [1655, 1300]], poses: [0, 1, 3, 4, 6, 7, 8], at: { 7: [{ spot: [737, 1092], flip: true }, { spot: [898, 1148], flip: false }] } },
+    science: { horizon: 250, refY: 1026, refH: 420, maxK: 3, spots: [[825, 1204], [694, 1364], [947, 1364], [1655, 1300]], poses: [0, 1, 3, 4, 6, 7, 8], at: { 7: [{ spot: [737, 1092], flip: true }, { spot: [872, 1150], flip: false }] } },
   };
   // Washington wears his vest (AQUA NOVA on the tape) when there is security work about (owner, 2026-11-30): general quarters, a poaching
   // or patrol mission, a rescue (his team stands ready to board), an identified hostile within 12 nm, or alongside an unfriendly port.
@@ -300,32 +301,31 @@ export function createScene(stage, { onOpen }) {
     const walkSrc = (n) => `retro/assets/crew/sprites/${id}_walk_${n}.${getQuality() === 'retro' ? 'png' : 'webp'}`;
     const kAt = (fy) => Math.min(floor.maxK || 1.3, (fy - floor.horizon) / (floor.refY - floor.horizon)) * floor.refH / frames[0][1];
     const stopWalk = () => { if (walking) { cancelAnimationFrame(walking.raf); walking = null; } };
-    box.walkTo = (next) => {
-      stopWalk(); if (!walkF) { cur = next; draw(); return; }
+    // next: { pose, spot, flip }; via: points to pass on the way (round a table); done: called on arrival
+    box.walkTo = (next, via = [], done = null) => {
+      stopWalk(); if (!walkF) { cur = next; draw(); if (done) done(); return; }
       if (!walkF.pre) walkF.pre = walkF.map((_, n) => { const i = new Image(); i.src = walkSrc(n); return i; });   // no flicker on the first steps
-      const [x0, y0] = cur.spot, [x1, y1] = next.spot, flip = x1 < x0, t0 = performance.now(); let dist = 0, last = t0;
-      const len = Math.hypot(x1 - x0, (y1 - y0) * 1.6) || 1;   // the floor is foreshortened: a step toward us covers less screen
+      const pts = [cur.spot, ...via, next.spot], t0 = performance.now(); let leg = 0, dist = 0, last = t0;
       const step = (now) => {
         const g = Math.min(0.1, (now - last) / 1000); last = now;
-        const fy = y0 + (y1 - y0) * Math.min(1, dist / len), k = kAt(fy);
-        dist += 0.8 * floor.refH / 420 * frames[0][1] * k * g * 0.6;   // about 0.8 of her drawn height a second, slowed by the foreshortening
-        const f = Math.min(1, dist / len), x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f, n = Math.floor((Math.max(0, now - t0) / 1000) * 7.5) % walkF.length;   // a frame time can be a touch before t0
-        if (f >= 1) { walking = null; cur = next; draw(); return; }
-        const [w, h, ax] = walkF[n], kk = kAt(y); drawnFlip = flip;
-        img.src = walkSrc(n); alphaFor = ''; img.classList.toggle('px', getQuality() === 'retro'); img.classList.toggle('flip', flip);
-        Object.assign(box.style, { left: `${Math.round(flip ? x - (w - ax) * kk : x - ax * kk)}px`, top: `${Math.round(y - h * kk)}px`, width: `${Math.round(w * kk)}px`, height: `${Math.round(h * kk)}px`, zIndex: String(2 + Math.round(y / 100)) });
+        const [x0, y0] = pts[leg], [x1, y1] = pts[leg + 1], flip = x1 < x0 - 2 || (Math.abs(x1 - x0) <= 2 && drawnFlip);
+        const len = Math.hypot(x1 - x0, (y1 - y0) * 1.6) || 1;   // the floor is foreshortened: a step toward us covers less screen
+        dist += 0.8 * frames[0][1] * kAt(y0 + (y1 - y0) * Math.min(1, dist / len)) * g * 0.6;   // about 0.8 of her drawn height a second
+        if (dist >= len) { leg++; dist = 0; if (leg >= pts.length - 1) { walking = null; cur = next; draw(); if (done) done(); return; } }
+        const [ax0, ay0] = pts[leg], [ax1, ay1] = pts[leg + 1], fl = ax1 < ax0 - 2 || (Math.abs(ax1 - ax0) <= 2 && flip);
+        const f = Math.min(1, dist / (Math.hypot(ax1 - ax0, (ay1 - ay0) * 1.6) || 1)), x = ax0 + (ax1 - ax0) * f, y = ay0 + (ay1 - ay0) * f, n = Math.floor((Math.max(0, now - t0) / 1000) * 7.5) % walkF.length;   // a frame time can be a touch before t0
+        const [w, h, ax] = walkF[n], kk = kAt(y); drawnFlip = fl;
+        img.src = walkSrc(n); alphaFor = ''; img.classList.toggle('px', getQuality() === 'retro'); img.classList.toggle('flip', fl);
+        Object.assign(box.style, { left: `${Math.round(fl ? x - (w - ax) * kk : x - ax * kk)}px`, top: `${Math.round(y - h * kk)}px`, width: `${Math.round(w * kk)}px`, height: `${Math.round(h * kk)}px`, zIndex: String(2 + Math.round(y / 100)) });
         walking.raf = requestAnimationFrame(step);
       };
       walking = { raf: requestAnimationFrame(step) };
     };
+    box.cur = () => cur;
     box.walking = () => !!walking;
-    const choose = () => {
-      const spots = floor.spots.filter((p) => p !== cur.spot), pose = pick(floor.poses || POSES), atp = floor.at && floor.at[pose], at = Array.isArray(atp) ? pick(atp) : atp;
-      return at ? { pose, spot: at.spot, flip: at.flip } : { pose, spot: pick(spots), flip: Math.random() < 0.5 };
-    };
-    box.wander = () => { const next = choose(); if (next.spot === cur.spot) { cur = next; draw(); } else box.walkTo(next); };
     box.place = () => {
       stopWalk();
+      const ruled = box.placeRule && box.placeRule(pick); if (ruled) { cur = ruled; draw(); return; }   // the room's own rule (the lab: at the ROV station while Remora is out)
       const spots = floor.spots.filter((p) => p !== cur.spot), pose = pick(floor.poses || POSES), atp = floor.at && floor.at[pose], at = Array.isArray(atp) ? pick(atp) : atp;
       cur = at ? { pose, spot: at.spot, flip: at.flip } : { pose, spot: pick(spots), flip: Math.random() < 0.5 }; draw();   // a pose tied to a place (at a console) goes there
     };
@@ -338,15 +338,50 @@ export function createScene(stage, { onOpen }) {
   const doyle = crewSprite('engineering', 'CHIEF DOYLE'), washington = crewSprite('security', 'LT. WASHINGTON'), patel = crewSprite('science', 'DR. PATEL');
   window.__crewSprites = { engineering: doyle, security: washington, science: patel };   // tests
   science.append(patel);
-  { // Dr. Patel walks to another place now and then while the Captain is in the lab (not while the communicator or a station is open)
-    let due = 0;
-    setInterval(() => {
-      const now = Date.now();
-      if (science.hidden || document.hidden || document.querySelector('#comm-pop:not([hidden]), #station:not([hidden]), #ped-pop:not([hidden])') || patel.walking()) { if (science.hidden) due = 0; return; }
-      if (!due) { due = now + 15000 + Math.random() * 20000; return; }
-      if (now >= due) { due = now + 25000 + Math.random() * 30000; patel.wander(); }
-    }, 1000);
+  { // Dr. Patel in the lab (owner, 2026-12-01). Her walk is drawn facing the front, to the left or the right, so she never walks away from us:
+    // only sideways or toward the front. The island table (TABLE) is walked round by the front aisle (AISLE_Y).
+    //  - Remora out: she is at the ROV station, put there unseen (entering the lab, or while a station or the communicator covers it).
+    //  - An analysis or research running: she waits for it, pacing the front aisle: a few seconds left, a pause in a standing pose, then right.
+    //  - Otherwise: now and then she walks to another place she can reach going sideways or forward, and takes a pose there.
+    const F = ROOMS_FLOOR.science, ROV_AT = { pose: 7, spot: F.at[7][0].spot, flip: F.at[7][0].flip }, STAND = [0, 1, 3, 4, 8];
+    const AISLE_Y = 1335, AISLE = [660, 1700], TABLE = [940, 970, 1420, 1290];   // the island table's footprint on the stage, with room for her feet
+    const rovOut = () => !!(sim.s.rov && !sim.s.rov.lost);
+    const labBusy = () => { if (jobs().length) return true; const r = researching(); return Array.isArray(r) ? r.length > 0 : !!r; };
+    const hits = (a, b) => { for (let t = 0; t <= 1; t += 0.05) { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; if (x > TABLE[0] && x < TABLE[2] && y > TABLE[1] && y < TABLE[3]) return true; } return false; };
+    /** The way from a to b without walking away from us: [] (straight), [a point on the aisle] (round the table), or null (she cannot walk it). */
+    const route = (a, b) => { if (b[1] < a[1] - 40) return null;   // a little back is still sideways
+    if (!hits(a, b)) return []; if (b[1] < AISLE_Y - 40) return null; const v = [a[0], AISLE_Y]; return hits(a, v) || hits(v, b) ? null : [v]; };
+    const one = (a) => a[Math.floor(Math.random() * a.length)];
+    patel.placeRule = (pick) => rovOut() ? { ...ROV_AT } : labBusy() ? { pose: pick(STAND), spot: [AISLE[0] + Math.random() * (AISLE[1] - AISLE[0]), AISLE_Y], flip: Math.random() < 0.5 } : null;
+    const covered = () => !!document.querySelector('#comm-pop:not([hidden]), #station:not([hidden]), #ped-pop:not([hidden])');
+    let due = 0, dir = 1;
+    const rest = (lo, hi) => { due = Date.now() + lo + Math.random() * (hi - lo); };
+    patel.tick = () => {
+      const now = Date.now(), c = patel.cur();
+      if (science.hidden) { due = 0; return; }
+      if (rovOut() && c.spot !== ROV_AT.spot && !patel.walking() && (covered() || document.hidden)) { patel.setFor({ ...ROV_AT }); return; }   // to her console, unseen
+      if (document.hidden || covered() || patel.walking()) return;
+      if (!due) { rest(4000, 9000); return; }
+      if (now < due || rovOut()) return;
+      const [x, y] = c.spot;
+      if (labBusy()) {   // waiting on the lab: pace the front aisle
+        if (y < AISLE_Y - 25) { const to = [Math.max(AISLE[0], Math.min(AISLE[1], x + 60)), AISLE_Y], via = route(c.spot, to); if (via) { patel.walkTo({ pose: one(STAND), spot: to, flip: false }, via, () => rest(3000, 7000)); return; } }
+        if (x + dir * 220 > AISLE[1] || x + dir * 220 < AISLE[0]) dir = -dir;
+        const nx = Math.max(AISLE[0], Math.min(AISLE[1], x + dir * (220 + Math.random() * 260))); dir = -dir;
+        patel.walkTo({ pose: one(STAND), spot: [nx, AISLE_Y], flip: nx < x }, [], () => rest(3000, 7000));
+        return;
+      }
+      // idle: another place she can reach walking sideways or forward
+      const all = [...F.spots.map((p) => ({ pose: one(STAND), spot: p, flip: Math.random() < 0.5 })), ...F.at[7].map((q) => ({ pose: 7, spot: q.spot, flip: q.flip }))];
+      const ok = all.filter((n) => n.spot !== c.spot && route(c.spot, n.spot) !== null);
+      if (ok.length) { const n = one(ok); patel.walkTo(n, route(c.spot, n.spot), () => rest(25000, 55000)); }
+      else { const nx = x > (AISLE[0] + AISLE[1]) / 2 ? x - 400 : x + 400; patel.walkTo({ pose: one(STAND), spot: [nx, Math.max(y, AISLE_Y)], flip: nx < x }, [], () => rest(25000, 55000)); }
+    };
+    patel.route = route;   // tests
+    setInterval(patel.tick, 1000);
+    sim.on((type) => { if (type === 'bay-launched' || type === 'remora-aboard') due = Date.now() + 1500; });
   }
+
   // engineering (the owner's picture, 1024x765; art px x 1.875 across, x 1.88 down): the console and the power cores open Systems,
   // the octagonal hatch goes back to walkway AN-1, the workbench is locked for now
   const eng = el('div', { class: 'scene engineering', hidden: true });

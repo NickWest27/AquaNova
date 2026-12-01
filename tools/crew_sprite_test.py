@@ -39,7 +39,11 @@ def main():
               await new Promise(r=>img.complete?r():img.onload=r);
               const c=document.createElement('canvas'); c.width=img.naturalWidth; c.height=img.naturalHeight; const x=c.getContext('2d'); x.drawImage(img,0,0);
               const r=img.getBoundingClientRect(), y=Math.round(c.height*0.4); let L=-1,R=-1; for(let i=0;i<c.width;i++){{ if(x.getImageData(i,y,1,1).data[3]>40){{ if(L<0)L=i; R=i; }} }}
-              const toScr=(u)=>r.left+({flip}? 1-u/c.width : u/c.width)*r.width; return {{edge:[toScr(L+4), r.top+r.height*0.4], corner:[r.left+4, r.top+4]}}; }})()""")
+              const toScr=(u)=>r.left+({flip}? 1-u/c.width : u/c.width)*r.width;
+              // the emptiest corner of the picture: the one farthest from any of his pixels (a kneeling pose fills the top-left corner)
+              const op=[]; for(let j=0;j<c.height;j+=2) for(let i=0;i<c.width;i+=2) if(x.getImageData(i,j,1,1).data[3]>40) op.push([i,j]);
+              const cs=[[2,2],[c.width-3,2],[2,c.height-3],[c.width-3,c.height-3]].map(([i,j])=>({{i,j,d:Math.min(...op.map(([a,b])=>Math.hypot(a-i,b-j)))}})).sort((a,b)=>b.d-a.d)[0];
+              return {{edge:[toScr(L+4), r.top+r.height*0.4], corner:[toScr(cs.i), r.top+cs.j/c.height*r.height]}}; }})()""")
             page.mouse.click(*pts["edge"]); page.wait_for_timeout(700)
             check(f"a tap at the edge of the figure (pose {pose}, mirrored {flip}) opens the line", page.is_visible("#comm-pop"))
             if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
@@ -62,12 +66,20 @@ def main():
         check("an identified hostile within 12 nm puts Washington in his vest, and out of it when it is gone", "security_vest" not in a0 and "security_vest" in a1 and "security_vest" not in a2, (a0, a1, a2))
         # Dr. Patel's walk (owner, 2026-12-01): walk frames on the way, her new pose on arrival
         page.evaluate("window.__aq.scene('science')"); page.wait_for_timeout(500)
-        page.evaluate("(()=>{const s=window.__crewSprites.science; s.setFor({pose:0, spot:s.spots[0], flip:false}); s.walkTo({pose:4, spot:s.spots[3], flip:false});})()"); page.wait_for_timeout(400)
+        page.evaluate("(()=>{const s=window.__crewSprites.science; s.setFor({pose:0, spot:s.spots[1], flip:false}); s.walkTo({pose:4, spot:s.spots[2], flip:false});})()"); page.wait_for_timeout(400)
         mid = page.evaluate("({w: window.__crewSprites.science.walking(), src: window.__crewSprites.science.querySelector('img').src})")
         check("Dr. Patel walks to her next place, with the walk frames", mid["w"] and "science_walk_" in mid["src"], mid)
         page.wait_for_timeout(6000)
         end = page.evaluate("({w: window.__crewSprites.science.walking(), src: window.__crewSprites.science.querySelector('img').src})")
         check("she arrives and takes her new pose", not end["w"] and end["src"].split("/")[-1].startswith("science_4."), end)
+        # owner, 2026-12-01: she only walks sideways or forward (no sheet for walking away), round the island table, not through it
+        r = page.evaluate("(()=>{const s=window.__crewSprites.science; return {back: s.route([700,1364],[737,1092]), round: s.route([825,1204],[1655,1340]), side: s.route([694,1364],[1600,1335])}})()")
+        check("she never walks away from us", r["back"] is None, r)
+        check("she goes round the island table by the front aisle", r["round"] and len(r["round"]) == 1 and r["round"][0][1] >= 1300, r)
+        check("along the front aisle she walks straight", r["side"] == [], r)
+        # Remora out: she is put at the ROV station
+        r = page.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim; const was=sim.s.rov; sim.s.rov={lat:sim.s.lat,lon:sim.s.lon,depth:0,lost:false}; const s=window.__crewSprites.science; s.place(); const c=s.cur(); sim.s.rov=was; return c})()")
+        check("with Remora out she is at the ROV station", r["pose"] == 7 and r["spot"] == [737, 1092], r)
         check("no errors", not errs, str(errs))
     server.shutdown()
     print("\nAll checks passed." if not fails else f"\n{len(fails)} failed"); sys.exit(1 if fails else 0)

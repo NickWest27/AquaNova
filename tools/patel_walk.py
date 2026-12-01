@@ -55,13 +55,13 @@ def main():
         band = f[int(h * 0.22):int(h * 0.42)]   # chest to belt: steady through the stride
         ax = float(np.nonzero(band)[1].mean())
         frames.append((fr, ax))
-    out = []
+    out = []; d = sa.density('science', stand_h)   # the rooms' density, as her standing poses (sprite_art.density)
     for n, (fr, ax) in enumerate(frames):
         fr = sa.crisp(sa.tone(fr, 'science'))
-        fr.save(os.path.join(sa.OUT, f'science_walk_{n}.webp'), lossless=True)
+        bl = sa.blocky(fr, d); bl.save(os.path.join(sa.OUT, f'science_walk_{n}.webp'), lossless=True)
         small = fr.resize((max(1, round(fr.width / 6)), max(1, round(fr.height / 6))), Image.LANCZOS)
         p = sa.snap(small.convert('RGB')); p.putalpha(small.getchannel('A').point(lambda v: 0 if v < 128 else 255)); p = sa.retro_skin(p, small); p.save(os.path.join(sa.OUT, f'science_walk_{n}.png'))
-        out.append([fr.width, fr.height, round(ax)])
+        out.append([bl.width, bl.height, round(ax * bl.width / fr.width)])
     print(json.dumps(out))
 
 if __name__ == '__main__':

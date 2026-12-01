@@ -168,7 +168,7 @@ The choices are one list. If there are more than fit, a **▼** shows at the bot
 
 You can reach a crew member only after you have met them in their room. Until then, ARIA passes on what they say ("Engineering reports: …").
 
-The crew work in their rooms: Chief Doyle in Engineering, Lt. Washington in the launch bay and Dr. Patel in the science lab. **Tap one to talk to them.** Each time you come in they are somewhere new. Dr. Patel also walks between the consoles and the benches while you watch.
+The crew work in their rooms: Chief Doyle in Engineering, Lt. Washington in the launch bay and Dr. Patel in the science lab. **Tap one to talk to them.** Each time you come in they are somewhere new. Dr. Patel moves about the lab: while Remora is out she is at the ROV station; while an analysis or research is running she paces the front of the lab, waiting on it; otherwise she now and then goes to another bench or console.
 
 ### Messages
 - **Important messages open the conversation** with that crew member. If you are reading, a new line waits behind **Continue**; nothing is lost.

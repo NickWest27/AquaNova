@@ -31,6 +31,28 @@ def repatch(fr):
     q = inner.convert('RGB').quantize(colors=5, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB'); q.putalpha(inner.getchannel('A').point(lambda v: 255 if v > 110 else 0))
     small.alpha_composite(q, (1, 1)); out = fr.copy(); out.alpha_composite(small, (int(x0), int(y0))); return out
 
+# owner, 2026-12-01 ("her resolution is a bit too high compared to the background"): the rooms are 1024 px pictures drawn 1.875x on the
+# 1920 stage, but the sprites came out about 1 stage pixel per sprite pixel: twice the rooms' detail. Each smooth sprite is now stored at the
+# rooms' density at its room's reference distance: (room reference height / sprite height) / 1.875. Sizes printed for scene.js follow.
+STAGE_PER_ART = 1.875
+REF_H = {'engineering': 470, 'security': 500, 'security_vest': 500, 'science': 420}   # scene.js ROOMS_FLOOR refH
+def density(cid, h0): return (REF_H[cid] / h0) / STAGE_PER_ART
+# ...and the rooms are pixel art in 3 px blocks (their 1024 px pictures are a ~340 px grid, 3x). Each sprite is reduced to a 2 px block grid
+# (3 px lost the faces: tried 2026-12-01) and enlarged in hard blocks. Each block takes the average of its covered pixels, but a block that is
+# a third or more dark outline takes the outline's colour, and a thin edge of outline keeps its block: the black lines survive the reduction.
+BLOCK = 2
+def blocky(fr, d):
+    import numpy as np
+    w, h = max(1, round(fr.width * d / BLOCK)), max(1, round(fr.height * d / BLOCK))
+    a = np.array(fr.resize((w * 4, h * 4), Image.LANCZOS)).astype(float).reshape(h, 4, w, 4, 4).transpose(0, 2, 1, 3, 4).reshape(h, w, 16, 4)   # 4x4 samples a block
+    al = a[..., 3] >= 128; n = np.maximum(1, al.sum(-1)); cov = al.mean(-1)
+    rgb = (a[..., :3] * al[..., None]).sum(2) / n[..., None]
+    dark = (a[..., :3].mean(-1) < 55) & al; nd = dark.sum(-1); dk = (a[..., :3] * dark[..., None]).sum(2) / np.maximum(1, nd)[..., None]
+    m = nd / n >= 0.3; rgb[m] = dk[m]
+    edge = (cov >= 0.25) & (cov < 0.5) & (nd >= 3); rgb[edge] = dk[edge]
+    out = np.zeros((h, w, 4), np.uint8); out[..., :3] = rgb.clip(0, 255); out[..., 3] = np.where((cov >= 0.5) | edge, 255, 0)
+    return Image.fromarray(out, 'RGBA').resize((w * BLOCK, h * BLOCK), Image.NEAREST)
+
 ROOM = { 'engineering': 'engineering_original.jpg', 'security': 'launchbay_original.jpg', 'security_vest': 'launchbay_original.jpg', 'science': 'launchbay_original.jpg' }   # science: graded like Washington, not to the pale lab (owner, 2026-12-01: she looked a different palette)
 def tone(fr, cid):
     """Grade the figure to its room (owner, 2026-11-30: the sprites looked out of place, darker and more saturated than the rooms):
@@ -118,12 +140,13 @@ def main():
             feet = np.nonzero(m[-40:].any(0))[0]; fx = int((feet[0] + feet[-1]) / 2)   # where the figure stands: the middle of the feet
             fr = tone(fr if cid == 'science' else repatch(fr), cid)   # Dr. Patel's coat has no old badge (repatch would take her blue ID card for one)
             if cid == 'science': fr = crisp(fr)
-            fr.save(os.path.join(OUT, f'{cid}_{n}.webp'), lossless=True)
+            if n == 0: d = density(cid, fr.height)   # one scale for every pose, from the first (standing) one
+            bl = blocky(fr, d); bl.save(os.path.join(OUT, f'{cid}_{n}.webp'), lossless=True)
             small = fr.resize((max(1, round(fr.width / 6)), max(1, round(fr.height / 6))), Image.LANCZOS)
             rgb = snap(small.convert('RGB')); rgb.putalpha(small.getchannel('A').point(lambda v: 0 if v < 128 else 255))
             if cid == 'science': rgb = retro_skin(rgb, small)
             rgb.save(os.path.join(OUT, f'{cid}_{n}.png'))
-            out.append([fr.width, fr.height, fx])
+            out.append([bl.width, bl.height, round(fx * bl.width / fr.width)])
         info[cid] = out
     print(json.dumps(info))
 
