@@ -27,7 +27,7 @@
     },
     {
       "id": "plot",
-      "description": "Make a waypoint inside the Trials AO box (NAV page: Dest, then Lat / Long), tap Plot, then NAV on the HLM panel",
+      "description": "Make a waypoint inside the Trials AO box (NAV page: Dest, then Lat / Long), then tap LNAV",
       "required": true,
       "triggers": [
         {
@@ -188,7 +188,7 @@
         "objectiveId": "plot",
         "seconds": 60
       },
-      "message": "The Trials AO is the amber box on the chart, {captain}. On the NAV page tap Dest, choose Lat / Long and enter a point inside it, for example 39 54 N, 71 00 W. Then tap Plot to draw the course, tap NAV on the HLM panel (or tell Marcus to navigate the route), and set a speed."
+      "message": "The Trials AO is the amber box on the chart, {captain}. On the NAV page tap Dest, choose Lat / Long and enter a point inside it, for example 39 54 N, 71 00 W. Then tap LNAV: the helm plots the course and steers it. Set a speed too."
     },
     {
       "condition": {

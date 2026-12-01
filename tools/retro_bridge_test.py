@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.tap(".bleft .bbtn:nth-child(2)"); pg.wait_for_timeout(300)
     check("HLM page shows on the center screen and its buttons on the desk", "HDG" in pg.inner_text(".rdisp") and "Prt" in pg.inner_text(".rctl"))
     pg.tap(".bleft .bbtn:nth-child(1)"); pg.wait_for_timeout(300)
-    check("NAV page has Dst Fix Rte Plot", "Plot" in pg.inner_text(".rctl"))
+    check("NAV page has Dst Rte LNAV", "LNAV" in pg.inner_text(".rctl"))
     pg.tap(".rhs[aria-label=COMMS]"); pg.wait_for_timeout(300)
     check("a station hotspot opens its page", pg.locator(".rstub").count() == 1 and "COMMS" in pg.inner_text(".rstub .head"))
     pg.tap(".rstub .rbtn"); pg.wait_for_timeout(300)

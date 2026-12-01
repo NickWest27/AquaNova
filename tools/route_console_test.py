@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bridge NAV and HLM pages: Dest, Route, Plot (with turn points), manual control and return to route, SHW, and the HLM controls.  python3 tools/route_console_test.py"""
+"""Bridge NAV and HLM pages: Dest, Route, LNAV (with turn points), manual control and return to route, SHW, and the HLM controls.  python3 tools/route_console_test.py"""
 import importlib.util, os, sys
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -58,12 +58,9 @@ with sync_playwright() as p:
     pg.locator(".modal .btn", has_text="Cancel").last.tap(); pg.wait_for_timeout(300)
     r = st(); check("Cancel drops the changes", len(r["fixes"]) == 2, str(r))
     last = r["fixes"][-1]
-    # Plot
-    tap("Plot"); pg.wait_for_timeout(400)
-    r = st(); check("Plot draws the course but does not steer it (owner, 2026-11-30)", r["wpt"] is None and r["route"] >= 2 and js("return !!sim.s.plotted"), str(r))
-    pg.locator(".selector .bbtn", has_text="HLM").tap(); pg.wait_for_timeout(300)
-    pg.evaluate("document.querySelector('.hlm-ann').dispatchEvent(new MouseEvent('click', {bubbles: true}))"); pg.wait_for_timeout(300)
-    r = st(); check("NAV on the HLM display steers the course to the last fix", r["wpt"] == last and r["route"] >= 2, str(r))
+    # LNAV (owner, 2026-12-01): plots the route round the land and steers it
+    tap("LNAV"); pg.wait_for_timeout(400)
+    r = st(); check("LNAV plots the course and steers it to the last fix", r["wpt"] == last and r["route"] >= 2, str(r))
     pg.screenshot(path=os.path.join(R, "tools", "shots", "console_nav_route.png"))
     # manual control keeps the route; Plot returns to it
     tap("Port") if False else None
@@ -72,14 +69,14 @@ with sync_playwright() as p:
     r = st(); check("manual control drops the course but keeps the route", r["wpt"] is None and len(r["fixes"]) == 2, str(r))
     check("the route stays plotted after manual control", js("return !!sim.s.plotted && sim.s.route.length > 0"))
     pg.evaluate("document.querySelector('.hlm-ann').dispatchEvent(new MouseEvent('click', {bubbles: true}))"); pg.wait_for_timeout(300)
-    r = st(); check("NAV returns to the route", r["wpt"] == last, str(r))
+    r = st(); check("LNAV on the helm panel returns to the route", r["wpt"] == last, str(r))
     pg.locator(".selector .bbtn", has_text="NAV").tap(); pg.wait_for_timeout(300)
     # turn points: a fix across land is reached by turn points
     pair = js("""const water=(la,lo)=>sim.shipPassable(la,lo); const cross=(a,b)=>{for(let i=0;i<=200;i++){const la=a.lat+(b.lat-a.lat)*i/200, lo=a.lon+(b.lon-a.lon)*i/200; if(!water(la,lo)) return true;} return false;};
       const a={lat:41.30,lon:-70.65}; for (const b of [{lat:41.62,lon:-70.40},{lat:41.50,lon:-70.30},{lat:41.45,lon:-71.00},{lat:41.60,lon:-70.60}]) { if(water(a.lat,a.lon)&&water(b.lat,b.lon)&&cross(a,b)) return {a,b}; } return null""")
     check("found two points with land between", pair is not None)
     js("const a=%s,b=%s; sim.clearRoute(); Object.assign(sim.s,{lat:a.lat,lon:a.lon}); sim.s.fixes=[sim.newFix({lat:b.lat,lon:b.lon,name:'Far side'})]; return 1" % (__import__('json').dumps(pair["a"]), __import__('json').dumps(pair["b"])))
-    tap("Plot"); pg.wait_for_timeout(300); js("sim.engageNav(); return 1")
+    tap("LNAV"); pg.wait_for_timeout(300)
     r = st(); check("the helm adds turn points where land is in the way, and they are not in the route list", r["tps"] >= 1 and r["fixes"] == ["Far side"], str(r))
     # SHW
     tap("SHW"); pg.wait_for_timeout(200)

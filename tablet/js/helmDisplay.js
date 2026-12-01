@@ -128,7 +128,8 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
   const profImg = sv('image', { x: PFX, y: PFY, width: PFW, height: PFH, preserveAspectRatio: 'none' }); let profN = -1;
   svg.append(box(PFX - 6, PFY - 6, PFW + 12, PFH + 12), sv('rect', { x: PFX, y: PFY, width: PFW, height: PFH, fill: '#03121c' }), profImg, T(PFX + 150, PFY + 16, 'PROFILE', C.lbl, 18, 'middle'));
   // ---- NAV and NOE annunciators (owner, 2026-11-30): lit while on; tap to toggle ----
-  const ann = [['NAV', 138, toggleNav], ['NOE', 186, toggleNoe]].map(([t, y, fn]) => {
+  // LNAV: lateral navigation, steering the plotted route (owner, 2026-12-01)
+  const ann = [['LNAV', 138, toggleNav], ['NOE', 186, toggleNoe]].map(([t, y, fn]) => {
     const r = sv('rect', { x: 170, y, width: 128, height: 40, rx: 8, fill: '#0c0a14', stroke: C.dim, 'stroke-width': 3 }), tx = T(234, y + 30, t, C.dim, 28, 'middle');
     const g = sv('g', { class: 'hlm-ann', style: 'cursor:pointer' }); g.append(r, tx); svg.append(g);
     g.addEventListener('click', (ev) => { ev.stopPropagation(); fn(); update(); });

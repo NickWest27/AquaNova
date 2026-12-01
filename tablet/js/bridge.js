@@ -111,13 +111,13 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     // Dest: the waypoint dialog; the waypoint becomes the end of the Route (owner, 2026-11-27: no Fix button, Route + adds waypoints)
     const dest = bbtn('Dest', () => fixDialog({ title: 'Destination', action: 'Done', initial: null, onFix: (f) => { const fx = sim.s.fixes; fx.length ? fx.splice(fx.length - 1, 1, f) : fx.push(f); sim.s.wpt = null; sim.s.plotted = false; sim.touch(); refresh(); } }));
     const routeB = bbtn('Route', () => openRoute());
-    const plot = bbtn('Plot', () => {
+    const plot = bbtn('LNAV', () => {   // LNAV (owner, 2026-12-01): plots the route round the land and steers it; the helm panel's LNAV turns it off
       const s = sim.s;
       if (s.docked) return helm('We are docked, Captain. Undock first, then plot.');
-      const on = !!s.wpt, r = on ? sim.plotRoute() : sim.plotOnly();   // Plot draws the course; NAV on the helm display steers it (owner, 2026-11-30). Already navigating: re-plot and keep steering.
+      const on = !!s.wpt, r = sim.engageNav();
       if (!r.ok) return helm(r.why === 'empty' ? 'The route is empty, Captain. Set a destination first.' : `No safe way to ${r.fix.name}, Captain: land or shallows block every way round.`);
       const tps = r.route.filter((q) => q.tp).length;
-      helm(`Course plotted through ${s.fixes.length} fix${s.fixes.length === 1 ? '' : 'es'}${tps ? `, ${tps} turn point${tps === 1 ? '' : 's'} to clear the land` : ''}. ${on ? 'Still navigating it.' : 'Say the word, or press NAV, and I will steer it.'}`);
+      helm(`Course plotted through ${s.fixes.length} fix${s.fixes.length === 1 ? '' : 'es'}${tps ? `, ${tps} turn point${tps === 1 ? '' : 's'} to clear the land` : ''}. ${on ? 'Still on LNAV.' : 'LNAV on: I am steering it.'}${s.throttle > 0.01 ? '' : ' Give me a speed.'}`);
       refresh();
     }, 'go');
     // The Route editor (owner, 2026-11-27): starts at the ship's present position; waypoints below it. Tap a row to select it.

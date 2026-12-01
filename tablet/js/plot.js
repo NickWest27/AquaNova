@@ -54,9 +54,9 @@ export function openPlotDialog({ preselect = null, onPlotted, onFix = null, titl
     const wp = (r.poi !== sim.s && r.poi) || sim.newFix({ lat: r.point.lat, lon: r.point.lon });
     const route = sim.routeTo(wp);
     if (route === null) return fail('No safe route there: land or shallows block every way round.');
-    const on = !!sim.s.wpt; sim.s.fixes = [wp]; if (on) sim.plotRoute(); else sim.plotOnly(); close();   // Plot draws the course; NAV steers it (owner, 2026-11-30). Speed stays as the Helm has it
+    sim.s.fixes = [wp]; sim.engageNav(); close();   // plotting a course steers it (LNAV, owner 2026-12-01); speed stays as the Helm has it
     const legs = route.length ? `, round land in ${route.length} leg${route.length === 1 ? '' : 's'}` : '';
-    tell('helm', `Course plotted to ${wp.name}${legs}. ${on ? 'Steering it now.' : 'Press NAV, or tell me to navigate the route, and I will steer it.'}`);
+    tell('helm', `Course plotted to ${wp.name}${legs}. LNAV on: I am steering it.${sim.s.throttle > 0.01 ? '' : ' We are not under way: set a speed when you are ready.'}`);
     onPlotted && onPlotted(wp);
   } });
   const cancel = el('button', { class: 'btn', text: 'Cancel', onclick: () => close() });

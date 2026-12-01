@@ -204,7 +204,7 @@ Shows the **nav chart** (or the page you put there with DSP), with the speed, de
 The ship-control panel. Yellow numbers are what the ship is doing; orange is what you have ordered.
 - **Top left:** **SPEED**, **DEPTH** and **HDG** (heading), with the ordered value in orange beside each while they differ.
 - **Ballast:** the four trim tanks: 1 and 2 forward, 3 and 4 aft. **A small depth change is ballast alone**: all four flood a little to go down, or blow a little to come up, and she stays level. For a bigger change water also moves forward to dive, aft to climb. An emergency blow empties them all (red, BLOWING).
-- **NAV and NOE** (under the read-outs): lit while on. **Tap NAV** to steer the plotted route, or to stop steering it. **Tap NOE** to follow the floor, or to stop.
+- **LNAV and NOE** (under the read-outs): lit while on. **Tap LNAV** to steer the plotted route, or to stop steering it. **Tap NOE** to follow the floor, or to stop.
 - **Centre: the artificial horizon.** Sky above, sea below, a **pitch ladder** every 2.5° (numbers every 5°; dashed below the horizon). It tilts as she turns and rises or falls as she climbs or dives. The yellow symbol in the middle is the ship.
 - **Around it: the compass card.** It turns with the ship; the heading is in the box at the top. The **orange caret** is the ordered heading. **Tap anywhere on the card** to order that heading: the helm turns to it.
 - **Aft steering:** four scales. **1** left stern plane, **2** upper rudder, **3** right stern plane, **4** lower rudder. The middle line is the surface straight; the marker shows how far it is over, either way. The autopilot works them like a helmsman: a quick deflection to start a climb, dive or turn, a small steady angle while it goes on, back to the middle when she settles. The stern planes also work against each other a little to hold her level in a turn.
@@ -213,7 +213,7 @@ The ship-control panel. Yellow numbers are what the ship is doing; orange is wha
 - **Thrust:** the port and starboard jets (green: how hard they push; orange caret: the power ordered; OFF if a jet is out), or the **fusion drive** in super cruise.
 - **Profile:** the same vertical profile as on the main screen, 4 nm ahead: the floor along your heading, the path she will take, the ordered depth (**ORD**), and amber and red where the floor comes close.
 
-**Marcus's two small screens** show a **mini horizon** (left) and the **four aft steering surfaces** (right, 1 to 4 as on the panel). **Bigger:** tap either of them: the **Helm station** opens with the panel across the top and, below it, **the same ten keys as the desk**: Port, Stbd, Stop, Slow, Fast; Up, Dn, Srfc, NOE, Cruise. Docking and an exact depth are orders to Marcus.
+**Marcus's two small screens** show a **mini horizon** (left) and the **four aft steering surfaces** (right, 1 to 4 as on the panel). **Bigger:** tap either of them: the **Helm station** opens with the panel across the top and, below it, **the same ten keys as the desk**: PORT, STBD, STOP, FAST, UP on the top row; SRFC, NOE, CRUISE, SLOW, DN below. Docking and an exact depth are orders to Marcus.
 
 [Picture: The HLM panel, with the horizon, the compass card and the aft steering scales.]
 
@@ -240,8 +240,8 @@ Three pads, **five buttons each**:
 
 | Page | Centre pad | Right pad |
 |---|---|---|
-| **NAV** | Dest, Route, Plot | PAN, SHW, CTR/AHD, N UP/HDG/TRK |
-| **HLM** | Port, Stbd, Stop, Slow, Fast | Up, Dn, Srfc, NOE, Cruise (NAV and NOE are also on the panel: tap them) |
+| **NAV** | Dest, Route, LNAV | PAN, SHW, CTR/AHD, N UP/HDG/TRK |
+| **HLM** | Port, Stbd, Stop, Slow, Fast | Up, Dn, Srfc, NOE, Cruise (LNAV and NOE are also on the panel: tap them) |
 | **TAC** | (not installed) | |
 | **SNR** | Mode, Beam, Listen, Map, Source | Scan, Probe, Clear (aim the beam by tapping the scope) |
 | **VW** | Lights, camera or synthetic view | |
@@ -275,21 +275,22 @@ Navigating is two jobs. **Where are we?** Satellites give an exact fix only near
 
 Under water, the sea floor is the danger. The **vertical profile** shows the floor ahead and the path the ship will take; terrain protection holds her clear of the bottom even when your ordered depth would not.
 
-[Picture: The NAV page with Dest, Route and Plot, and the route editor.]
+[Picture: The NAV page with Dest, Route and LNAV, and the route editor.]
 [Picture: The Helm station: the HLM panel and the ten helm keys.]
 
-### Plot, then NAV
-- **Plot** (on the NAV page) draws the course: the helm plans a path round the land and shows it on the chart as a dashed amber line. **It does not steer yet.**
-- **NAV** steers it: tap **NAV** on the HLM panel, or tell Marcus **Navigate the route**. On NAV the line is bolder. Plot again while on NAV and she steers the new plot.
-- **Any other steering order takes her off NAV**: Port or Stbd, a tap on the compass card, a heading order to Marcus, or **Steer by hand**. The route stays plotted; NAV picks it up again from wherever she is.
-- **Course and speed are separate.** NAV does not change the speed: set a speed too. Changing speed keeps the course.
+### LNAV: following the route
+**LNAV** (lateral navigation) is the autopilot that steers the route.
+- **LNAV on the NAV page** plots the route (the helm plans a path round the land and draws it as a bold dashed amber line) and **steers it**. Tap it again after changing the route and she steers the new one.
+- **LNAV on the HLM panel** (under the read-outs) turns it on or off. Or tell Marcus **Navigate the route** or **Steer by hand**.
+- **Any other steering order takes her off LNAV**: Port or Stbd, a tap on the compass card, a heading order to Marcus. The route stays drawn (thinner); LNAV picks it up again from wherever she is.
+- **Course and speed are separate.** LNAV does not change the speed: set a speed too. Changing speed keeps the course.
 - On arrival the autopilot stops the ship.
 
 ### Making a destination (NAV → Dest)
 Three ways: **Place** (pick a charted place), **Lat / Long** (degrees and minutes: 39 54.00 N is 39°54′, not 39.54°), or **Bearing / Distance** from a place. The dialog reads it back so you can check.
 
 ### The route
-**Route** lists the waypoints. Tap a row, then **+** adds one after it, **−** deletes it, **▲ ▼** move it, **Edit** changes it. **Done** keeps it, **Cancel** drops it. **Plot** has the helm plan a path round the land.
+**Route** lists the waypoints. Tap a row, then **+** adds one after it, **−** deletes it, **▲ ▼** move it, **Edit** changes it. **Done** keeps it, **Cancel** drops it. **LNAV** has the helm plan a path round the land and steer it.
 
 A waypoint you reach drops off the Route, even when you are steering by hand, and a new waypoint takes the lowest free number (WP1 again once the old WP1 is done).
 

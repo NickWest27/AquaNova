@@ -14,9 +14,9 @@ export function toggleNoe() {
 }
 /** NAV: steer the plotted Route, or stop steering it (the Route stays plotted). */
 export function toggleNav() {
-  if (sim.s.wpt) { sim.cancelCourse(); return tell('helm', `NAV off, Captain. Holding ${String(Math.round(sim.s.targetHeading)).padStart(3, '0')}.`); }
+  if (sim.s.wpt) { sim.cancelCourse(); return tell('helm', `LNAV off, Captain. Holding ${String(Math.round(sim.s.targetHeading)).padStart(3, '0')}.`); }
   const r = sim.engageNav();
-  tell('helm', r.ok ? `Navigating the route, Captain. Next ${r.route.length > 1 && r.route[0].tp ? 'a turn point, then ' : ''}${sim.s.wpt.name}.${sim.s.throttle > 0.01 ? '' : ' Give me a speed.'}` : r.why === 'empty' ? 'There is no route to navigate, Captain. Set one on the NAV page.' : r.why === 'docked' ? 'We are docked, Captain.' : `No safe way to ${r.fix.name}, Captain.`, r.ok ? '' : 'error');
+  tell('helm', r.ok ? `LNAV on, Captain: navigating the route. Next ${r.route.length > 1 && r.route[0].tp ? 'a turn point, then ' : ''}${sim.s.wpt.name}.${sim.s.throttle > 0.01 ? '' : ' Give me a speed.'}` : r.why === 'empty' ? 'There is no route to navigate, Captain. Set one on the NAV page.' : r.why === 'docked' ? 'We are docked, Captain.' : `No safe way to ${r.fix.name}, Captain.`, r.ok ? '' : 'error');
 }
 export function createHelmKeys(btn) {
   const noe = btn('NOE', toggleNoe);
