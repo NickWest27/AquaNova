@@ -244,7 +244,10 @@ export function createScene(stage, { onOpen }) {
     security: { horizon: 580, refY: 1078, refH: 500, spots: [[1150, 1078], [980, 1180], [1080, 1300], [860, 1250], [1180, 1150]] },
     // Dr. Patel in the science lab (owner, 2026-12-01). Her "at a console" pose (7) has its own place: at the ROV console, facing it
     // (mirrored), her hand on its panel. The other poses stand in the aisles, clear of the island bench.
-    science: { horizon: 437, refY: 1054, refH: 403, spots: [[825, 1204], [694, 1364], [947, 1364], [1453, 1327]], poses: [0, 1, 3, 4, 6, 7, 8], at: { 7: { spot: [829, 1054], flip: true } } },
+    // Scale measured on the room (owner, 2026-12-01: she looked small beside a waist-high counter): the island bench (about 0.95 m) and the
+    // ROV console's desk; the lens is long, so size changes slowly with distance (horizon far above), and no cap (maxK) near the front.
+    // Pose 7 (at a console) has two places: in front of the ROV console, and at the left end of the sample table, her hands on its top.
+    science: { horizon: -139, refY: 1026, refH: 420, maxK: 3, spots: [[825, 1204], [694, 1364], [947, 1364], [1453, 1327]], poses: [0, 1, 3, 4, 6, 7, 8], at: { 7: [{ spot: [549, 1086], flip: false }, { spot: [853, 1148], flip: false }] } },
   };
   // Washington wears his vest (AQUA NOVA on the tape) when there is security work about (owner, 2026-11-30): general quarters, a poaching
   // or patrol mission, a rescue (his team stands ready to board), an identified hostile within 12 nm, or alongside an unfriendly port.
@@ -281,14 +284,14 @@ export function createScene(stage, { onOpen }) {
     const draw = () => {
       const sid = sheetId(); frames = SPRITES[sid];
       const { pose, spot: [fx0, fy] } = cur, flip = cur.flip && sid !== 'security_vest', [w, h, fx] = frames[pose], q = getQuality(); drawnFlip = flip;   // the vest is never mirrored: its lettering would read backwards
-      const k = Math.min(1.3, (fy - floor.horizon) / (floor.refY - floor.horizon)) * floor.refH / frames[0][1];
+      const k = Math.min(floor.maxK || 1.3, (fy - floor.horizon) / (floor.refY - floor.horizon)) * floor.refH / frames[0][1];
       const left = flip ? fx0 - (w - fx) * k : fx0 - fx * k;   // the feet stay on the spot whichever way they face
       img.src = `retro/assets/crew/sprites/${sid}_${pose}.${q === 'retro' ? 'png' : 'webp'}`; alphaFor = ''; img.classList.toggle('px', q === 'retro'); img.classList.toggle('flip', flip);
       Object.assign(box.style, { left: `${Math.round(left)}px`, top: `${Math.round(fy - h * k)}px`, width: `${Math.round(w * k)}px`, height: `${Math.round(h * k)}px`, zIndex: String(2 + Math.round(fy / 100)) });
     };
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
     box.place = () => {
-      const spots = floor.spots.filter((p) => p !== cur.spot), pose = pick(floor.poses || POSES), at = floor.at && floor.at[pose];
+      const spots = floor.spots.filter((p) => p !== cur.spot), pose = pick(floor.poses || POSES), atp = floor.at && floor.at[pose], at = Array.isArray(atp) ? pick(atp) : atp;
       cur = at ? { pose, spot: at.spot, flip: at.flip } : { pose, spot: pick(spots), flip: Math.random() < 0.5 }; draw();   // a pose tied to a place (at a console) goes there
     };
     draw(); window.addEventListener('art-change', draw);

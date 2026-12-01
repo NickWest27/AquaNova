@@ -184,7 +184,7 @@ You can reach a crew member only after you have met them in their room. Until th
 - **Nicole:** mail, reports, the surface link lost and back, the Tern by radio.
 - **Alex:** contacts (hostiles too), AURAs, the sonar.
 - **Dr. Patel:** Remora launches and recoveries, samples, analysis.
-- **Chief Doyle works in Engineering, Lt. Washington in the launch bay and Dr. Patel in the science lab** (sometimes at the ROV console, driving Remora). You will find them somewhere in their room, busy with something different each time you come in; tap one to talk. Anyone you can see in the room you can talk to in person, even before you have your communicator.
+- **Chief Doyle works in Engineering, Lt. Washington in the launch bay and Dr. Patel in the science lab** (sometimes at the ROV console driving Remora, or working at the sample table). You will find them somewhere in their room, busy with something different each time you come in; tap one to talk. Anyone you can see in the room you can talk to in person, even before you have your communicator.
 - **Marcus, Alex, Nicole and ARIA sit on the bridge.** While you are on the bridge they speak to you in person: no communicator chirp (the box reads *on the bridge*).
 - **Chief Doyle:** engineering, damage reports (including a jets push that goes wrong).
 - **Lt. Washington:** the Tern's launches and recoveries, a parted Remora tether.
