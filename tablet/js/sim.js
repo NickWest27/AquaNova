@@ -592,6 +592,11 @@ sim.safeHeading = (maxNm = 10) => {
 /** Deepest depth we can safely hold here: the floor minus the keel and a 5 m margin (null if unknown). */
 sim.deepest = () => { const fl = seafloor.ready ? seafloor.depthAt(sim.s.lat, sim.s.lon) : null; return fl == null ? null : Math.max(0, Math.floor(fl - KEEL - 5)); };
 
+export const HULL_YARD_PH = 6;   // % of hull the yard mends an hour (dry dock at the UOA base only)
+export const BATTERY_CHARGE_PH = 16, BATTERY_HOTEL_PER_KW_H = 0.25;   // % an hour from the plant; % an hour per kW of hotel load on the battery (20 kW: 5%/h)
+/** Is the fusion plant (or shore power) carrying the ship? engineering.js replaces plantOk with its own check. */
+sim.plantOk = () => true;
+sim.onShipPower = () => !!sim.s.docked || sim.plantOk();
 sim.dockPoi = () => sim.s.pois.find((p) => p.type === 'dock');
 
 /** Autopilot speed limit (knots). The ship turns at a fixed rate, so its turning circle grows with speed
@@ -733,12 +738,17 @@ const stepOnce = (dt) => {
   chartSurroundings();
   // systems
   s.power = Math.min(100, 8 + (Math.min(s.speed, MAX_KT) / MAX_KT) * 70 + (s.lights ? 5 : 0) + (s.sonar ? 4 : 0) + (s.sonar && s.sonarActive ? 6 : 0) + (s.snr && s.snr.sweep ? 30 : 0) + (s.sonar && s.mapping !== false ? 2 : 0) + Math.max(0, s.speed - MAX_KT) / (SUPER_KT - MAX_KT) * 18);
+  // The battery (owner, 2026-12-01): the ship's reserve. Shore power or the fusion plant keep it charged; it only runs down when the plant is
+  // off line (engineering.js sets sim.plantOk), carrying the hotel load and, if asked, recharging craft in the bay: its size is just enough
+  // to recharge the four AURAs from empty with nothing else drawing (BATTERY_PER_CRAFT in bayops.js).
   if (s.docked) { // shore power and air: about 20% battery and 30% oxygen per game hour
     const gh = (dt * TIMESCALE) / 3600;
     s.battery = clamp(s.battery + 20 * gh, 0, 100); s.oxygen = clamp(s.oxygen + 30 * gh, 0, 100);
     s.scrubbers = clamp((s.scrubbers == null ? 100 : s.scrubbers) + 50 * gh, 0, 100);   // fresh scrubber canisters come aboard
   } else {
-    s.battery = clamp(s.battery - (s.power / 100) * (1 + Math.max(0, s.speed - MAX_KT) / (SUPER_KT - MAX_KT) * 2) * 0.012 * dt * TIMESCALE / 30, 0, 100);
+    const gh = (dt * TIMESCALE) / 3600;
+    if (sim.plantOk()) s.battery = clamp(s.battery + BATTERY_CHARGE_PH * gh, 0, 100);   // the plant charges it (about 6 h from empty)
+    else s.battery = clamp(s.battery - (s.power || 0) * BATTERY_HOTEL_PER_KW_H * gh, 0, 100);   // plant off line: the hotel load runs on the battery
     if (s.scrubbers == null) s.scrubbers = 100;
     const gs = dt * TIMESCALE;
     if (s.depth < SURFACE_M) s.oxygen = clamp(s.oxygen + 30 * gs / 3600, 0, 100);   // on the surface: fresh air, and the scrubbers are not used
@@ -747,7 +757,7 @@ const stepOnce = (dt) => {
   }
   s.co2 = clamp(0.04 + (100 - (s.scrubbers == null ? 100 : s.scrubbers)) * 0.012 + (100 - s.oxygen) * 0.012 + ((s.eng && s.eng.co2x) || 0), 0, 5);   // co2x: scrubbers off or out (engineering.js)
   s.temp = clamp(20 - Math.sqrt(s.depth) * 0.28, 1.5, 20);
-  if (s.docked && s.at && sim.dockPoi() && s.at.id === sim.dockPoi().id) s.damage = Math.max(0, s.damage - 6 * (dt * TIMESCALE) / 3600);   // the hull is the yard's work: only in the dry dock at the UOA base, about 6% an hour (owner, 2026-11-30)
+  if (s.docked && s.at && sim.dockPoi() && s.at.id === sim.dockPoi().id) s.damage = Math.max(0, s.damage - HULL_YARD_PH * (dt * TIMESCALE) / 3600);   // the hull is the yard's work: only in the dry dock at the UOA base, about 6% an hour (owner, 2026-11-30)
   s.hull = clamp(100 - s.damage - Math.max(0, s.depth - CRUSH_M * 0.8) / 30, 0, 100);   // pressure strain starts at 80% of crush depth
   // arrival at POI
   let here = null;

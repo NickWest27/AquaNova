@@ -104,7 +104,7 @@ A submarine stays down by being exactly as heavy as the water she displaces. **B
 
 She has two ways to move. The **hydro-jets** push water like a jet ski's: quiet, efficient, about 14 knots. For **super cruise** the fusion drive forces gas through the hull skin until the ship rides in a bubble of her own making (**supercavitation**). Water barely touches her, drag falls away, and she can make 100 knots or more, at the price of noise, power and a blind spot behind her.
 
-Power comes from twin **quantum fusion** cores that never need refuelling. The **battery** is the buffer that runs everything else (the "hotel load": lights, air, sonar, the cabins) and smooths out what the plant delivers.
+Power comes from twin **quantum fusion** cores that never need refuelling. The **battery** is the reserve: if the plant goes off line it carries everything else (the "hotel load": lights, air, sonar, the cabins) and can still recharge the craft in the bay.
 
 [Diagram: How a submarine dives and surfaces: ballast tanks flooding and blowing.]
 [Picture: The Aqua Nova from the side, with her rooms and craft labelled.]
@@ -125,7 +125,7 @@ Power comes from twin **quantum fusion** cores that never need refuelling. The *
 - Tap the floor at the bottom of a walkway to walk to the other walkway.
 
 ### Power and battery
-The fusion plant never needs fuel. The **battery** is the ship's reserve for everything else (the "hotel load"): lights, sonar, the sweep, the cabin. It drains faster at speed and much faster in super cruise. Docked, shore power charges it.
+The fusion plant never needs fuel. While it runs it carries the ship and **charges the battery** (about 6 hours from empty); docked, shore power does. The battery only runs down when the plant is **off line**: then it carries the hotel load (lights, air, sonar, the cabin; about 5% an hour at a light load) and recharges craft in the bay. It holds **just enough to recharge four AURAs from empty**, with nothing else drawing: a full AURA charge takes a quarter of it, a full Tern charge half. With the battery flat and the plant off line, charging stops. The Engineering computer shows the battery as CHARGING, SHORE POWER or ON BATTERY.
 
 ---
 
@@ -580,6 +580,7 @@ A shuttle for crew, supplies, away teams and rescues.
 - **She keeps to the water.** She steers round land and through the shoals. If there is no way through, she holds position and Nicole tells you. Give her another destination.
 - **Fetching an AURA:** on the Launch Bay computer tap **Fetch AURA…** and pick one, or tell Lt. Washington (**Launch the Tern to → Fetch an AURA**) or Nicole (**Tell the Tern to → Fetch an AURA**). Any AURA that is out can be fetched: stuck in the shallows, low on battery, or already flat. Send her early: the AURA stops and waits for her, which saves its battery. She takes it into her cradle and brings it home, and it goes back on the rack with the charge it had. Search and rescue with a flat AURA out does the same. Her cradle holds one craft (an AURA or Remora) at a time.
 - If the ship goes below 800 m while she is out, she holds off at a safe depth until you come up.
+- **Coming home:** back alongside, Lt. Washington brings her aboard himself if the ship is at 8 kt or less. Faster, he asks you to slow down and brings her in as soon as you have.
 - **Rescues:** surfaced and within 0.2 nm of a casualty for a minute (or at a sunken sub's depth, within 0.12 nm, for 90 s). Four board at a time. Survivors land in the bay or at a friendly dock.
 - She **cannot resupply at an enemy port**.
 
@@ -662,7 +663,7 @@ Each system's page is a **live flow diagram**: tap pumps, valves and breakers to
 ### Damage
 - Every **impact** damages the hull and a system.
 - A hard hit (about 9 kt or faster) starts a **fire**; harder (about 12 kt) opens a **leak**. Close the bulkhead to contain a leak (the crew close it after a minute if you do not).
-- **Repairs:** two damage-control teams; tap a system, then REPAIR (25 health an hour for one team, 50 with both; 100 docked). The dock mends the hull. A repair at sea uses 3% of **supplies**; with none left the teams cannot repair until you resupply.
+- **Repairs:** two damage-control teams; tap a system, then REPAIR (25 health an hour for one team, 50 with both; 100 docked). Your teams mend **systems**, not the **hull**: only the **dry dock at the UOA base** mends the hull, about 6% an hour while you stay alongside. The Engineering computer shows the hull, with a **YARD: HULL** line saying how long the dry dock needs. Docking at the base, ARIA lists the yard's work; at any other dock she reminds you the hull needs the base. A repair at sea uses 3% of **supplies**; with none left the teams cannot repair until you resupply.
 - **What can be fixed at sea:** some systems can only be **patched** at sea: propulsion to **70%**, power relays and bulkheads to **85%**, ballast to **80%**, air charge to **90%**. A dock finishes them (any friendly dock). A patched bulkhead still seals a leak. The **hull** is yard work: it is mended only in the **dry dock** at the UOA base.
 - **Work list:** the first line in the list of systems. Engineering has **two teams**. Each **repair takes a team first**; the top upgrade to fit at sea (in the order you set with ▲ ▼) gets the team that is left. **Two teams on one job finish it in half the time**: with nothing else to do, both teams fit the upgrade, or both work on a single repair. With two repairs running, fitting waits. Dry-dock jobs are listed too. Chief Doyle tells you when an upgrade is in.
 

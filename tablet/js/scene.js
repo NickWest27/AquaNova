@@ -304,7 +304,7 @@ export function createScene(stage, { onOpen }) {
     // next: { pose, spot, flip }; via: points to pass on the way (round a table); done: called on arrival
     box.walkTo = (next, via = [], done = null) => {
       stopWalk(); if (!walkF) { cur = next; draw(); if (done) done(); return; }
-      if (!walkF.pre) walkF.pre = walkF.map((_, n) => { const i = new Image(); i.src = walkSrc(n); return i; });   // no flicker on the first steps
+      const q = getQuality(); if (walkF.preQ !== q) { walkF.preQ = q; walkF.pre = walkF.map((_, n) => { const i = new Image(); i.src = walkSrc(n); if (i.decode) i.decode().catch(() => {}); return i; }); }   // decoded before the first step
       const pts = [cur.spot, ...via, next.spot], t0 = performance.now(); let leg = 0, dist = 0, last = t0;
       const step = (now) => {
         const g = Math.min(0.1, (now - last) / 1000); last = now;
@@ -315,7 +315,10 @@ export function createScene(stage, { onOpen }) {
         const [ax0, ay0] = pts[leg], [ax1, ay1] = pts[leg + 1], fl = ax1 < ax0 - 2 || (Math.abs(ax1 - ax0) <= 2 && flip);
         const f = Math.min(1, dist / (Math.hypot(ax1 - ax0, (ay1 - ay0) * 1.6) || 1)), x = ax0 + (ax1 - ax0) * f, y = ay0 + (ay1 - ay0) * f, n = Math.floor((Math.max(0, now - t0) / 1000) * 7.5) % walkF.length;   // a frame time can be a touch before t0
         const [w, h, ax] = walkF[n], kk = kAt(y); drawnFlip = fl;
-        img.src = walkSrc(n); alphaFor = ''; img.classList.toggle('px', getQuality() === 'retro'); img.classList.toggle('flip', fl);
+        // the picture changes only when the frame does (owner, 2026-12-01, iPad: setting src every screen refresh restarted the load in
+        // Safari, so the old standing picture stayed up and she slid along with no steps)
+        const src = walkSrc(n); if (img.getAttribute('src') !== src) { img.src = src; alphaFor = ''; }
+        img.classList.toggle('px', getQuality() === 'retro'); img.classList.toggle('flip', fl);
         Object.assign(box.style, { left: `${Math.round(fl ? x - (w - ax) * kk : x - ax * kk)}px`, top: `${Math.round(y - h * kk)}px`, width: `${Math.round(w * kk)}px`, height: `${Math.round(h * kk)}px`, zIndex: String(2 + Math.round(y / 100)) });
         walking.raf = requestAnimationFrame(step);
       };
@@ -358,7 +361,7 @@ export function createScene(stage, { onOpen }) {
     const rest = (lo, hi) => { due = Date.now() + lo + Math.random() * (hi - lo); };
     patel.tick = () => {
       const now = Date.now(), c = patel.cur();
-      if (science.hidden) { due = 0; return; }
+      if (science.hidden || patel.paused) { due = 0; return; }   // paused: tests drive her by hand
       if (rovOut() && c.spot !== ROV_AT.spot && !patel.walking() && (covered() || document.hidden)) { patel.setFor({ ...ROV_AT }); return; }   // to her console, unseen
       if (document.hidden || covered() || patel.walking()) return;
       if (!due) { rest(4000, 9000); return; }

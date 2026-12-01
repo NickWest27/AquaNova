@@ -66,8 +66,10 @@ def main():
         check("an identified hostile within 12 nm puts Washington in his vest, and out of it when it is gone", "security_vest" not in a0 and "security_vest" in a1 and "security_vest" not in a2, (a0, a1, a2))
         # Dr. Patel's walk (owner, 2026-12-01): walk frames on the way, her new pose on arrival
         page.evaluate("window.__aq.scene('science')"); page.wait_for_timeout(500)
-        page.evaluate("(()=>{const s=window.__crewSprites.science; s.setFor({pose:0, spot:s.spots[1], flip:false}); s.walkTo({pose:4, spot:s.spots[2], flip:false});})()"); page.wait_for_timeout(400)
+        page.evaluate("(()=>{const s=window.__crewSprites.science; s.paused=true; s.setFor({pose:0, spot:s.spots[1], flip:false}); s.walkTo({pose:4, spot:s.spots[2], flip:false});})()"); page.wait_for_timeout(400)
         mid = page.evaluate("({w: window.__crewSprites.science.walking(), src: window.__crewSprites.science.querySelector('img').src})")
+        seen = page.evaluate("(async()=>{const im=window.__crewSprites.science.querySelector('img'), got=new Set(); for(let i=0;i<20;i++){ got.add(im.getAttribute('src')); await new Promise(r=>setTimeout(r,60)); } return [...got].filter(x=>x.includes('_walk_')).length})()")
+        check("her legs move: several walk frames shown while she walks", seen >= 4, seen)
         check("Dr. Patel walks to her next place, with the walk frames", mid["w"] and "science_walk_" in mid["src"], mid)
         page.wait_for_timeout(6000)
         end = page.evaluate("({w: window.__crewSprites.science.walking(), src: window.__crewSprites.science.querySelector('img').src})")

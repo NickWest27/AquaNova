@@ -132,6 +132,7 @@ sim.on((type, data) => { if (type === 'bump' && data && data.damage) onHit(data.
 sim.speedCaps.push(() => { const f = jetFactor(); return f >= 1 ? null : MAX_KT * f; });
 sim.cruiseGate = sim.cruiseGate || [];
 sim.cruiseGate.push(() => (fusionOk() ? null : 'fusion'));
+sim.plantOk = () => fusionOk();   // the battery charges from the plant while it runs (sim.js)
 
 sim.hooks.push((dt) => {
   const s = sim.s, e = eng(), g = dt * TIMESCALE, h = g / 3600, sub = s.depth >= 3 && !s.docked;

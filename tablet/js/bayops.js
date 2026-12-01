@@ -231,7 +231,15 @@ function pumpLaunches() {
   if (b.relaunch[r.n]) { delete b.relaunch[r.n]; sim.emit('aura-relaunch', { n: r.n }); }
 }
 
-function chargeRack(g) { const r = rack(); for (const k of Object.keys(r)) if (r[k] < 100) r[k] = Math.min(100, r[k] + (100 / (AURA_CHARGE_H * 3600)) * g); }
+// Charging craft in the bay: from the plant (or shore power) it costs nothing that shows. With the plant off line it comes out of the ship's
+// battery (owner, 2026-12-01: "just enough to recharge 4 AURAs alone"): a full AURA charge takes a quarter of it, a full Tern charge half.
+export const BATTERY_PER_CRAFT = { aura: 0.25, tern: 0.5 };   // % of the ship's battery per % of the craft's charge
+function fromBattery(inc, kind) {
+  if (sim.onShipPower()) return inc;
+  const s = sim.s, need = inc * BATTERY_PER_CRAFT[kind]; if (s.battery <= 0) return 0;
+  const f = Math.min(1, s.battery / need); s.battery = Math.max(0, s.battery - need * f); return inc * f;
+}
+function chargeRack(g) { const r = rack(); for (const k of Object.keys(r)) if (r[k] < 100) r[k] = Math.min(100, r[k] + fromBattery((100 / (AURA_CHARGE_H * 3600)) * g, 'aura')); }
 
 const atDock = (sh) => docks().some((p) => toward(sh, p).nm < 0.15);
 function aim(sh, goal) {
@@ -263,9 +271,18 @@ function steer(sh, g) {
   if (!passable(lat, lon) || !seafloor.inside(lat, lon)) { sh.mode = 'station'; sim.emit('shuttle-blocked', sh); return; }
   sh.heading = sh.ordHdg == null ? sh.heading : sh.ordHdg; sh.lat = lat; sh.lon = lon; sh.moving = true;
 }
+// Back alongside from a trip, Washington brings her in (owner, 2026-12-01: he asked to slow below 8 kt with the ship stopped): at once if
+// we are slow enough and the bay is free, else as soon as we are. Sent out again, or the ship too deep, and he lets it go.
+function bringIn(sh) {
+  const s = sim.s;
+  if (!sh.bringIn) return;
+  if (sh.state !== 'out' || sh.mode !== 'follow' || sh.dead) { sh.bringIn = false; return; }
+  if (s.speed > BAY_SAFE_KT || sh.standoff || bay().op) return;
+  const r = recoverShuttle(); if (r.ok) { sh.bringIn = false; sim.emit('shuttle-bringing-in', sh); }
+}
 function stepShuttle(g) {
   const s = sim.s, sh = shuttle();
-  if (sh.state === 'bay') { mannedDefaults(sh); if (sh.bat < 100) sh.bat = Math.min(100, sh.bat + (100 / (SHUTTLE_CHARGE_H * 3600)) * g); if (sh.o2 < 100) sh.o2 = Math.min(100, sh.o2 + (100 / (O2_CHARGE_H * 3600)) * g); return; }
+  if (sh.state === 'bay') { mannedDefaults(sh); if (sh.bat < 100) sh.bat = Math.min(100, sh.bat + fromBattery((100 / (SHUTTLE_CHARGE_H * 3600)) * g, 'tern')); if (sh.o2 < 100) sh.o2 = Math.min(100, sh.o2 + (100 / (O2_CHARGE_H * 3600)) * g); return; }
   sh.moving = false;
   for (const w of s.auras) if (w.fetch && (sh.dead || !(sh.mode === 'fetch' && sh.dest && sh.dest.aura === w.n))) { delete w.fetch; w.route = null; }   // the Tern was sent elsewhere: the AURA carries on coming home
   if (sh.dead) { if (toward(s, sh).nm < 0.15) { sh.lat = s.lat; sh.lon = s.lon; sh.mode = 'follow'; } return; }   // adrift: the ship must come to it
@@ -302,7 +319,7 @@ function stepShuttle(g) {
       else if (sh.mode === 'goto') { sh.mode = 'station'; sh.route = null; sim.emit('shuttle-onstation', sh); }
       else if (sh.mode === 'search') { sh.pat.k++; sh.route = null; if (sh.pat.k >= sh.pat.wps.length) { sh.mode = 'station'; sh.holdDepth = Math.round(sh.depth || 0); sim.emit('shuttle-search-done', sh); sh.pat = null; } }
       else if (sh.mode === 'relay') { /* stays up with the ship */ }
-      else { sh.mode = 'follow'; sh.lat = s.lat; sh.lon = s.lon; sh.route = null; if (s.depth <= TERN_SAFE_M) sim.emit('shuttle-alongside', sh); }
+      else { sh.mode = 'follow'; sh.lat = s.lat; sh.lon = s.lon; sh.route = null; if (s.depth <= TERN_SAFE_M) { sh.bringIn = true; sim.emit('shuttle-alongside', { ...sh, slow: s.speed <= BAY_SAFE_KT }); } }
     } else {
       const a = aim(sh, goal);
       if (!a) { sh.mode = 'station'; sh.route = null; sim.emit('shuttle-noroute', sh); }
@@ -330,7 +347,7 @@ function stepShuttle(g) {
 
 sim.hooks.push((dt) => {
   const g = dt * TIMESCALE, b = bay(), held = b.slow;
-  b.slow = false; stepOp(g); stepTubes(g); receive(); pumpLaunches(); chargeRack(g); stepShuttle(g);
+  b.slow = false; stepOp(g); stepTubes(g); receive(); pumpLaunches(); chargeRack(g); stepShuttle(g); bringIn(shuttle());
   if (b.slow && !held) sim.emit('bay-slowing', { kt: BAY_SAFE_KT });   // Marcus slows us for the bay
 });
 

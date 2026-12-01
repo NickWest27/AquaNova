@@ -81,8 +81,9 @@ def main():
                 if js("return sim.s.shuttle.mode") == "follow": break
             r = js("const sh=sim.s.shuttle; return {mode:sh.mode, pax:sh.pax, bat:sh.bat}")
             check("team boards and the shuttle is back alongside the ship", r["mode"] == "follow" and r["pax"] == 2, str(r))
-            r = js(B + "return B.recoverShuttle()")
-            check("shuttle can be taken aboard (1 min + 10 s airlock)", r["ok"] and r["secs"] >= 69, str(r))
+            # owner, 2026-12-01: back alongside with the ship slow, Washington brings her in himself
+            r = js("const o=sim.s.bay.op; return o ? {kind:o.kind, craft:o.craft, secs:(o.dur+(o.air||0))} : null")
+            check("back alongside and slow: Washington brings her aboard himself (1 min + 10 s airlock)", r and r["kind"] == "recover" and r["craft"] == "shuttle" and r["secs"] >= 69, str(r))
             page.wait_for_timeout(2500)
             r = js("const sh=sim.s.shuttle; return {st:sh.state, bat:sh.bat}")
             check("shuttle is aboard", r["st"] == "bay", str(r))

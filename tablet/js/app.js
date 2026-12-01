@@ -11,7 +11,7 @@ import { say, hush, unreadCount, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
 import { fileScan, scanned } from './findings.js';
 import './survey.js';   // site surveys run on the sim clock
-import './engineering.js';   // the ship's systems, damage and repairs
+import * as E from './engineering.js';   // the ship's systems, damage and repairs
 import './trials.js';   // pushing the trials in the Trials AO: records, and a risk of light damage
 import './rov.js';
 import { SHUTTLE_NAME, BAY_SAFE_KT, bay } from './bayops.js';
@@ -630,7 +630,7 @@ async function boot() {
       else if (type === 'eng-fire-out') say('engineering', data.auto ? 'Fire suppression has put the fire out, Captain.' : 'Fire is out, Captain.', '');
       else if (type === 'eng-leak') say('engineering', `We are taking on water in the ${data.comp === 'fwd' ? 'forward' : 'aft'} compartment, Captain! Close that bulkhead.`, 'error', { notice: 'FLOODING' });
       else if (type === 'eng-bulkhead-auto') say('engineering', `Damage control has closed the ${data.c === 'fwd' ? 'forward' : 'aft'} bulkhead, Captain. The flooding is contained. We need a repair team on the Bulkheads to seal the leak.`, 'error');
-      else if (type === 'eng-repaired') say('engineering', data.partial != null ? `${data.name} is patched up to ${data.partial}%, Captain. That is as far as we can take it at sea; the rest needs a dock.` : `${data.name} back to full, Captain.`, data.partial != null ? 'mission' : '');
+      else if (type === 'eng-repaired') say('engineering', data.partial != null ? `${data.name} is patched up to ${data.partial}%, Captain. That is as far as we can take it at sea; the rest needs a dock.` : `${data.name} back to full, Captain.${!E.eng().repairs.length && sim.s.hull < 99.5 ? ` That is all my teams can do. The hull is still at ${Math.round(sim.s.hull)}%: that is the dry dock's work, not ours.` : ''}`, data.partial != null ? 'mission' : '');
       else if (type === 'research-done') say('science', `Research complete: ${data.name}, Captain. ${data.where === 'dock' ? `It is unlocked; the yard fits it when we are alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.` : 'It is unlocked and on Chief Doyle\'s work list to fit.'}`, 'mission');
       else if (type === 'eng-cruise-lost') say('engineering', 'The fusion drive is down, Captain. Super cruise is out until it is back.', 'error');
       else if (type === 'survey-start') { /* told by the SONAR page */ }
@@ -688,7 +688,8 @@ async function boot() {
       else if (type === 'shuttle-landed') say('helm', `The away team is ashore at ${(data.dest || {}).name || 'the pier'}, ${SHUTTLE_NAME} is moored and charging. Recall her when they are ready.`);
       else if (type === 'shuttle-nolink') say('helm', `${SHUTTLE_NAME} has lost her radio link with one pilot aboard, Captain. She is turning back.`, 'mission');
       else if (type === 'shuttle-exchanged') say('helm', `Crew and supplies are across. ${SHUTTLE_NAME} is coming home.`);
-      else if (type === 'shuttle-alongside') say('security', `${SHUTTLE_NAME} is alongside, Captain. Get us below ${BAY_SAFE_KT} knots and I will bring her in.`);
+      else if (type === 'shuttle-alongside') { if (!data.slow) say('security', `${SHUTTLE_NAME} is alongside, Captain. Get us below ${BAY_SAFE_KT} knots and I will bring her in.`, '', { key: 'tern-alongside' }); }   // slow already: he just brings her in (next line)
+      else if (type === 'shuttle-bringing-in') say('security', `${SHUTTLE_NAME} is alongside, Captain. Bringing her aboard.`, '', { key: 'tern-alongside' });
       else if (type === 'shuttle-aboard') say('security', `${SHUTTLE_NAME} is aboard, Captain. The bay is dry and she is on charge.`);
       else if (type === 'shuttle-low') say('helm', `${SHUTTLE_NAME} is down to her reserve, Captain. Bringing her home.`, 'mission');
       else if (type === 'shuttle-o2-low') say('helm', `${SHUTTLE_NAME}'s air is down to her reserve, Captain. Bringing her home.`, 'mission');

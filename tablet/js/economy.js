@@ -6,7 +6,7 @@
 //  - Supplies (%): days at sea, repairs, re-equipping the Remora and at-sea installs use them. A resupply costs money: at a friendly
 //    dock, by the Tern's supply run, or by an away team.
 // State lives in `mission.economy` so it is saved with the game.
-import { sim } from './sim.js';
+import { sim, HULL_YARD_PH } from './sim.js';
 import { gameState } from './persist.js';
 import { say } from './notify.js';
 
@@ -161,8 +161,10 @@ sim.on((type, data) => {
   if (type === 'eng-repaired' && !sim.s.docked) useSupplies(REPAIR_SUPPLY, true);   // spares and materials
   else if (type === 'remora-aboard') useSupplies(REMORA_SUPPLY, true);             // sample bags, drill bits, batteries
   else if (type === 'docked-resupply') {
-    const yard = atDryDock() ? installs().filter((j) => j.where === 'dock') : [];
-    if (yard.length) say('aria', `The yard is starting work, {captain}: ${yard.map((j) => `${j.name}, ${Math.ceil(j.left / 3600)} h`).join('; ')}. We need to stay alongside until it is done.`, 'mission');
+    const s = sim.s, hullH = s.hull < 99.5 ? Math.ceil((100 - s.hull) / HULL_YARD_PH) : 0;
+    const yard = atDryDock() ? [...installs().filter((j) => j.where === 'dock').map((j) => `${j.name}, ${Math.ceil(j.left / 3600)} h`), ...(hullH ? [`the hull (${Math.round(s.hull)}%), ${hullH} h`] : [])] : [];
+    if (yard.length) say('aria', `The yard is starting work, {captain}: ${yard.join('; ')}. We need to stay alongside until it is done.`, 'mission');
+    else if (hullH) say('aria', `The hull is at ${Math.round(s.hull)}%, {captain}. Only the dry dock at ${(sim.dockPoi() || {}).name || 'the UOA base'} can mend it: about ${hullH} h there.`, 'mission');
     offerResupply(data.where);
   }
   else if (type === 'undocked') import('./aria.js').then((A) => A.withdrawDecisions('resupply_'));   // the question is only good alongside
