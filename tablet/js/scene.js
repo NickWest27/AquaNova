@@ -182,11 +182,11 @@ export function createScene(stage, { onOpen }) {
   science.append(
     sciFrame,
     // the picture is opaque, so the live screens sit on top of its dark screens (art px x 6 for the stage)
-    slanted('', sci.banner, 350, 72, rect2(722, 320, 1078, 386)),                 // the bar on the back wall
-    slanted('', sci.samples, 250, 206, rect2(1181, 508, 1350, 612)),              // the black screen on the right wall
-    slanted('', sci.analysis, 296, 186, rect2(1678, 706, 1847, 828)),             // Main Computer (the CRT)
-    slanted('', sci.research, 160, 172, rect2(0, 367, 178, 621)),                 // the left wall monitor
-    slanted('', sci.remora, 190, 96, rect2(563, 662, 709, 762)),                  // the ROV console
+    slanted('', sci.banner, 350, 72, [[756, 326], [1073, 326], [1073, 384], [756, 384]]),     // the bar on the back wall (corners measured on the art, owner 2026-12-01: the screens did not fit)
+    slanted('', sci.samples, 250, 206, [[1200, 514], [1335, 514], [1335, 627], [1202, 627]]),  // the black screen on the right wall
+    slanted('', sci.analysis, 230, 290, [[1697, 715], [1778, 719], [1778, 830], [1697, 811]]),  // Main Computer (the CRT): its glass only
+    slanted('', sci.research, 160, 300, [[0, 371], [165, 358], [165, 691], [0, 700]]),         // the left wall monitor
+    slanted('', sci.remora, 190, 130, [[585, 672], [698, 672], [699, 749], [598, 758]]),       // the ROV console
     hs('SAMPLES', 955, 810, 450, 450, () => onOpen('lab-samples'), 'top'),        // the island bench
     hs('SAMPLES', 0, 700, 300, 400, () => onOpen('lab-samples'), 'top'),          // the left bench, test tubes and microscope
     hs('ANALYSIS', 1550, 380, 370, 290, () => onOpen('lab-analysis'), 'top'),     // the reagent shelves on the right
