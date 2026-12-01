@@ -6,7 +6,7 @@ import { gameState } from './persist.js';
 
 export const GATES_ON = /[?&]locked=1/.test(location.search);
 // available from the first minute of play
-export const ALWAYS = ['ped', 'crew', 'log', 'manual'];
+export const ALWAYS = ['ped', 'crew', 'log', 'manual', 'main'];   // main: the centre display's page (its tabs show what the desk shows)
 // older missions name stations the long way
 const ALIAS = { communications: 'comms', logbook: 'log', navigation: 'nav', systems: 'sys', 'science lab': 'lab' };
 const norm = (n) => { const k = String(n).toLowerCase(); return ALIAS[k] || k; };

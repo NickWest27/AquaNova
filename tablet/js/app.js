@@ -40,14 +40,15 @@ const STATIONS = {
   lab: { title: 'Science Lab', icon: 'sensors' }, eng: { title: 'Engineering computer', icon: 'sys' }, aura: { title: 'AURAs', icon: 'sensors' }, remora: { title: 'Remora (Science ROV)', icon: 'helm' }, bay: { title: 'Launch Bay control', icon: 'helm' },
   crew: { title: 'Communicator', icon: 'comms', hidden: true }, // opened from the pin, not the dock
   manual: { title: "Captain's Manual", icon: 'log', hidden: true },   // the book on the bridge desk
+  main: { title: 'Main display', icon: 'nav', hidden: true },   // a tap on the bridge desk's centre display (owner, 2026-12-01)
 };
-const FILES = { sys: 'systems' };
+const FILES = { sys: 'systems', main: 'mainDisplay' };
 // The first time a station opens, the crew member who runs it says what it is for (owner, 2026-11-29: the Sea Trials step 'check the
 // engineering computer' was done the moment it opened, and nobody said what the console does).
 const STATION_INTRO = {
   eng: ['engineering', "This is the engineering computer, Captain, and she is my pride and joy. The fusion drive and the battery are at the top. The systems list shows the health of everything aboard; a damaged system gets a repair team from here. The valves, the bulkheads, fire suppression and the air bank are all on it too. If something breaks, this is where we fix it."],
   sys: ['engineering', 'Systems is the ship at a glance, Captain: power, air, the hull and every system. For repairs and valves, come down to the engineering computer.'],
-  helm: ['helm', 'The Helm, Captain. Left lever is speed, right lever is depth, the dial is the heading. The buttons do the quick jobs: surface, periscope depth, docking, super cruise and hugging the floor.'],
+  helm: ['helm', 'The Helm, Captain. The panel is the ship: speed, depth and heading, the horizon, the planes and rudders, the profile ahead. Tap the compass card for a heading. The keys below are the same as on the desk. Docking and exact depths, just tell me.'],
   nav: ['helm', 'Navigation is the big chart, Captain. Tap a place to pick it, plot a course, and I steer it round the land.'],
   sensors: ['sensors', 'Sensors, Captain: the sonar picture and the AURAs. Contacts show on the scope; tap one to see what we know about it.'],
   aura: ['sensors', 'The AURA page, Captain. Launch a drone, send it somewhere, and it listens and looks for us. Each card shows its range and charge.'],
@@ -271,7 +272,8 @@ function openScene(name) {
   else if (name === 'medbay-station') say('aria', 'The medbay equipment is not commissioned yet, Captain.');
   else if (name === 'bay-airlock') say('engineering', 'The inner airlock is not wired up yet, Captain. Use the control console.');
   else if (name === 'lab-samples' || name === 'lab-analysis' || name === 'lab-research') { ctx.labTab = name.slice(4); ctx.labOnly = true; openStation('lab'); }   // a bench shows only its own page
-  else if (name === 'lab') { ctx.labTab = 'samples'; ctx.labOnly = false; openStation('lab'); }   // the main computer offers all three
+  else if (name === 'lab') { ctx.labTab = 'samples'; ctx.labOnly = false; openStation('lab'); }
+  else if (name.startsWith('main-')) { ctx.mainTab = name.slice(5); openStation('main'); }   // the centre display: the Main display page, on the page the desk shows   // the main computer offers all three
   else if (name === 'engineering') { closeStation(); scene.show('engineering'); }
   else if (name === 'eng-bench') say('engineering', 'The workbench is not set up yet, Captain. Use the console for the ship\'s systems.');
   else if (name === 'pickup-ped') { gameState.updateProperty('progress.got_ped', true); }

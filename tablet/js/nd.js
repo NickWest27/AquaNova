@@ -10,7 +10,7 @@ const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];   // the chart is about 
 
 // stage: the canvas sits inside the scaled 1920x1080 bridge stage. Sizes then come from layout (not the scaled
 // rectangle), and `units` makes text and markers bigger so they read at the stage's smaller on-screen size.
-export function createND(wrap, { onPick, stage = false, units = 1, contours = false, rings = true, craft = null, trackUp = false, focus = null, bigAura = false, onAura = null, res = 1, bare = false } = {}) {   // bare: only the sea floor contours and our own ship (the quarters screen, owner 2026-11-29)   // res: canvas resolution factor (below 1 = chunky pixels, the quarters screen)   // focus: () => a point to centre on (the ship keeps its place and, with trackUp, its heading is still up); bigAura: AURA diamonds carry their code; onAura(q): a tap on an AURA   // trackUp: the ship's heading is up (the map turns); contours stay north-up, so use it without them   // craft: () => { lat, lon, heading } centres the map on a craft (Remora, an AURA) instead of the ship
+export function createND(wrap, { onPick, pickShips = false, stage = false, units = 1, contours = false, rings = true, craft = null, trackUp = false, focus = null, bigAura = false, onAura = null, res = 1, bare = false } = {}) {   // bare: only the sea floor contours and our own ship (the quarters screen, owner 2026-11-29)   // res: canvas resolution factor (below 1 = chunky pixels, the quarters screen)   // focus: () => a point to centre on (the ship keeps its place and, with trackUp, its heading is still up); bigAura: AURA diamonds carry their code; onAura(q): a tap on an AURA   // trackUp: the ship's heading is up (the map turns); contours stay north-up, so use it without them   // craft: () => { lat, lon, heading } centres the map on a craft (Remora, an AURA) instead of the ship
   const canvas = document.createElement('canvas');
   wrap.prepend(canvas);
   const ctx = canvas.getContext('2d');
@@ -352,6 +352,8 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     if (onAura) { let bw = null, dw = 40; for (const q of sim.s.auras || []) { const t = toward(ctr(), sim.auraSeen(q)), tt = turn(t), sc = (Math.min(nd.w, nd.h) / 2 - 24) / nd.range, d = Math.hypot(nd.w / 2 + tt.dx * sc - x, nd.h / 2 - tt.dy * sc - y); if (d < dw) { dw = d; bw = q; } } if (bw) { onAura(bw); return; } }
     let best = null, bd = 44 / ((r.width / (wrap.offsetWidth || r.width)) * units); // a finger-sized pick radius, in canvas units
     for (const poi of sim.s.pois) { const p = px(poi); const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = poi; } }
+    if (pickShips && !craft && nd.show && nd.show.ships) for (const a of chartShips()) { if (!a.pos) continue; const p = px(a.pos), d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = { kind: 'ship', a }; } }   // ships too (the Main display page: owner, 2026-12-01)
+    if (best && best.kind === 'ship') { onPick && onPick(best); return; }
     nd.sel = best; nd.draw(); onPick && onPick(best);
   });
 

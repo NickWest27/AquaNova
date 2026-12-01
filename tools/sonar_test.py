@@ -19,6 +19,7 @@ with sync_playwright() as p:
     check("a new game starts with the sonar off (owner, 2026-11-29)", js("return sim.s.sonar") is False)
     js("sim.setSonarMode('passive'); return 1")   # bring it up, as the Captain does once under way
     pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(500)
+    pg.evaluate("document.querySelector('button.hs[aria-label=\"MAIN DISPLAY\"]').style.pointerEvents='none'")   # a tap on the centre display opens the Main display (owner, 2026-12-01); the scope's own taps are tested here, as on its SNR tab
     tap = lambda t: pg.locator(f'.bbtn:visible:text-is("{t}")').first.dispatch_event("click")
     tap("SNR"); pg.wait_for_timeout(300)
     check("SNR shows the passive sonar page", pg.locator(".bd-snr:visible").count() >= 1 and "PASSIVE SONAR" in pg.inner_text(".bd-snr:visible .snr-head"))

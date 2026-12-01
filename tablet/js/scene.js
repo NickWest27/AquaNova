@@ -98,6 +98,7 @@ export function createScene(stage, { onOpen }) {
     box('bmainbox', 244, 196, 1430, 524, [mainD]),                                                       // the big window
     box('btbox', 604, 73, 710, 96, [topD]),                                                              // Top Strip, the panel above the window
     slanted('bdispbox', dispD, 592, 183, rect(664, 1065, 1256, 1248)),                                   // centre display
+    hs('MAIN DISPLAY', 664, 1065, 592, 183, () => onOpen('main-' + (consoleApi.current || 'nav')), 'top'),   // a tap opens the Main display page on the same page (owner, 2026-12-01)
     slanted('', stnL, 200, 92, rect(255, 700, 411, 772)),                                                // Nicole's monitor: comms links
     slanted('', stnR, 200, 92, rect(1508, 700, 1663, 772)),                                              // Alex's monitor: sensors
     slanted('', hmL, 150, 96, rect(728, 781, 827, 845)),                                                 // Marcus's left monitor: a mini horizon

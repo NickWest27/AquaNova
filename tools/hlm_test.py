@@ -21,14 +21,17 @@ with sync_playwright() as p:
     t = pg.inner_text(".bdisp .bd-helm2")
     check("the panel has its parts", all(x in t for x in ["DEPTH", "HDG", "SPEED", "BALLAST", "AFT STEERING", "BOW PLANES", "THRUST", "PROFILE", "L PLANE", "U RUDDER", "R PLANE", "L RUDDER"]), t[:300])
     check("the heading is shown at the top of the card", "090" in t, t[:200])
-    # tap the compass card on its right-hand side: 90 degrees to starboard of the heading
-    r = pg.evaluate("""(()=>{const sv=document.querySelector('.bdisp svg.hlm2'); const m=sv.getScreenCTM(); const p=new DOMPoint(455+112, 288).matrixTransform(m); return {x:p.x, y:p.y};})()""")
+    # the centre display is not a touch screen: a tap opens the Main display page on the HLM tab (owner, 2026-12-01); there, tap the
+    # compass card on its right-hand side: 90 degrees to starboard of the heading
+    pg.locator('button.hs[aria-label="MAIN DISPLAY"]').dispatch_event("click"); pg.wait_for_timeout(1200)
+    check("a tap on the centre display opens the Main display on HLM", pg.locator("#station .tabs .btn.on").inner_text() == "HLM")
+    r = pg.evaluate("""(()=>{const sv=document.querySelector('#station svg.hlm2'); const m=sv.getScreenCTM(); const p=new DOMPoint(455+112, 288).matrixTransform(m); return {x:p.x, y:p.y};})()""")
     pg.mouse.click(r["x"], r["y"]); pg.wait_for_timeout(300)
     h = js("return s.targetHeading")
     check("a tap on the card's right side orders a heading 90 degrees to starboard", abs(((h - 180 + 540) % 360) - 180) <= 6, h)
     pg.wait_for_timeout(800)
-    t = pg.inner_text(".bdisp .bd-helm2")
-    t = pg.evaluate("[...document.querySelectorAll('.bdisp svg.hlm2 text')].map(x=>x.textContent).join('|')"); check("the ordered heading shows beside the actual", ">18" in t or ">17" in t, t[:300])
+    t = pg.evaluate("[...document.querySelectorAll('#station svg.hlm2 text')].map(x=>x.textContent).join('|')"); check("the ordered heading shows beside the actual", ">18" in t or ">17" in t, t[:300])
+    pg.tap("#station .st-head .btn"); pg.wait_for_timeout(400)
     js("s.targetDepth=600; return 1"); pg.wait_for_timeout(1500)
     tr = pg.evaluate("(()=>{const g=[...document.querySelectorAll('.bdisp svg.hlm2 g')].find(x=>x.getAttribute('transform')&&x.getAttribute('transform').includes('rotate')); return g && g.getAttribute('transform')})()")
     check("the horizon moves with the ship (pitch and roll)", tr and "translate" in tr, tr)

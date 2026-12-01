@@ -200,6 +200,12 @@ The bridge is the ship's nerve centre. Marcus steers from the centre seat, Nicol
 ### The main screen
 Shows the **nav chart** (or the page you put there with DSP), with the speed, depth, floor and heading on the left and the **vertical profile** on the right: the sea floor ahead, with yellow and red warning lines. The dashed path from the ship climbs or dives at the rate your speed allows, then levels at the depth the helm is steering for. A thin yellow dashed line marked **ORD** shows the ordered depth while you are not there yet.
 
+### The centre display and the Main display page
+The **centre display** on the desk shows the page picked on the left pad (NAV, HLM, TAC, SNR, VW, SYS), the same as the main screen shows it. **The main screen is not a touch screen. The centre display opens one:** tap it and the **Main display** page opens on the same page, full size and touchable, with a tab for each page: **NAV, HLM, TAC, SNR, VW, SYS**.
+- **NAV:** the chart, with **−** and **+** to zoom. **Tap a place or a ship** and its information box opens: what it is, bearing and range, the floor depth (a place) or speed and AIS (a ship), and notes. **Tap it again** (or the box) to close it.
+- **HLM:** the ship-control panel; tap the compass card for a heading, LNAV and NOE to toggle them.
+- **TAC:** not installed yet.  **SNR:** the sonar page with its buttons.  **VW:** the synthetic forward view.  **SYS:** the systems page.
+
 ### The HLM page
 The ship-control panel. Yellow numbers are what the ship is doing; orange is what you have ordered.
 - **Top left:** **SPEED**, **DEPTH** and **HDG** (heading), with the ordered value in orange beside each while they differ.
