@@ -861,7 +861,8 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .bay-grid > .card.task { flex-wrap: wrap; align-content: flex-start; margin: 0; padding: 0.7rem 0.8rem; gap: 0.4rem 0.6rem; }
 .bay-grid > .card.task .grow { flex: 1 1 100%; } .bay-grid > .card.task p { font-size: 0.85rem; }
 .bay-grid > .card.task .btn.chip { min-height: 2.6rem; padding: 0 0.8rem; }
-.lab-res { align-content: start; } .lab-res > .card:first-child { grid-column: 1 / -1; padding: 0.6rem 1rem; display: flex; align-items: baseline; gap: 1rem; } .lab-res > .card:first-child p { margin: 0 !important; }
+.lab-res { align-content: start; } .lab-res > .lab-cat { grid-column: 1 / -1; margin: 0.6rem 0 0; font: 700 0.95rem var(--mono); letter-spacing: 0.14em; color: var(--amber); text-transform: uppercase; border-bottom: 1px solid var(--line-soft); padding-bottom: 0.2rem; }
+.lab-req { display: flex; flex-direction: column; gap: 0.05rem; margin-top: 0.35rem; font-size: 0.85rem; color: var(--dim); } .lab-req b { color: var(--text, #cfe6ff); font-weight: 600; } .lab-res > .card:first-child { grid-column: 1 / -1; padding: 0.6rem 1rem; display: flex; align-items: baseline; gap: 1rem; } .lab-res > .card:first-child p { margin: 0 !important; }
 .rem-low { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0.9rem; align-items: start; }
 .rem-low > .card { margin: 0; } .rem-low > .card:only-child, .rem-low > .card:first-child:has(+ .card[hidden]) { grid-column: 1 / -1; }
 .wk-cmds { gap: 0.35rem; } .wk-cmds .btn.chip { min-height: 2.6rem; padding: 0 0.8rem; font-size: 0.82rem; }   /* compact, so manual control fits in two rows */

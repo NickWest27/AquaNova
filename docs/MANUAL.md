@@ -587,7 +587,7 @@ Samples come from Remora. Each instrument runs one job at a time:
 Each has a live display. A finished analysis files a **finding** (PED → Findings) and UOA pays a **research grant** of **$10,000**.
 
 ### Upgrades
-An upgrade goes through three steps, on the lab's **Upgrades** tab:
+The lab's **Upgrades** tab groups them by what they improve (**AURAs, Ship, Remora, Tern**); each card lists its **Requirements**: the research time, where it is fitted (dry dock, or Engineering at sea with the supplies it uses) and any upgrade it needs first. An upgrade goes through three steps:
 1. **Fund it** with **money** (see chapter 13, Money and supplies). It goes on Dr. Patel's **research list**.
 2. **Research it** in the lab. This takes hours (shown on each). The lab does **one thing at a time, and analysis comes first**: while a sample is being analysed, research waits. Change the order of the research list with **▲ ▼**. When it is done the upgrade is **unlocked**.
 3. **Fit it.** It works only once it is in.

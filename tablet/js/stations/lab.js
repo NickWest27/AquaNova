@@ -8,6 +8,9 @@ import { SAMPLE_KINDS, LABS, TOPICS, samples, sampleName, jobs, points, research
 
 const fmt = (secs) => { const m = Math.max(0, Math.ceil(secs / 60)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
 
+// upgrade groups (owner, 2026-12-01)
+const CATS = [['AURAs'], ['Ship'], ['Remora'], ['Tern']];
+const catOf = (t) => (t.id.startsWith('aura-') ? 'AURAs' : t.id.startsWith('shuttle-') ? 'Tern' : t.id.startsWith('rov-') ? 'Remora' : 'Ship');
 export function mount(body, ctx) {
   body.style.flexDirection = 'column';
   let tab = ctx.labTab || 'samples', sig = '', screens = [], shown = {}, raf = 0, alive = true;
@@ -53,9 +56,13 @@ export function mount(body, ctx) {
           el('div', {}, el('div', { class: 'lbl', text: 'Funds' }), el('div', { class: 'num', text: money(funds()) })),
           el('div', {}, el('div', { class: 'lbl', text: 'Supplies' }), el('div', { class: 'num', text: `${Math.round(supplies())}%` })),
           el('p', { style: 'color:var(--dim)', text: `Fund an upgrade, then I research it here (analysis comes first), then it is fitted. Grants: ${money(GRANT_ANALYSIS)} for each new finding. Dry-dock work needs the ship alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the UOA base'}${atDryDock() ? ' (we are there)' : ''}.` })),
-        ...TOPICS.map((t) => {
+        // grouped by what they improve (owner, 2026-12-01), each with its requirements on lines of their own
+        ...CATS.flatMap(([cat, test]) => { const list = TOPICS.filter((t) => catOf(t) === cat); return list.length ? [el('h3', { class: 'lab-cat', text: cat }), ...list.map((t) => {
           const rq = researching(), ri = rq.findIndex((x) => x.id === t.id), j = ins.find((x) => x.id === t.id), p = priceOf(t), off = p < t.price;
-          const how = `Research ${t.rh || 6} h, then ${t.install.where === 'dock' ? `the dry dock, ${hrs(t.install.h * 3600)}` : `Engineering at sea, ${hrs(t.install.h * 3600)}, ${t.install.sup || 0}% supplies`}`;
+          const need = t.requires ? TOPICS.find((x) => x.id === t.requires) : null;
+          const reqs = el('div', { class: 'lab-req' }, el('b', { text: 'Requirements:' }), el('span', { text: `Research ${t.rh || 6} h` }),
+            el('span', { text: t.install.where === 'dock' ? `Dry dock ${hrs(t.install.h * 3600)}` : `Engineering at sea ${hrs(t.install.h * 3600)}, ${t.install.sup || 0}% supplies` }),
+            need ? el('span', { text: `First: ${need.name}` }) : null);
           const mv = (d) => el('button', { class: 'btn chip', text: d < 0 ? '▲' : '▼', disabled: d < 0 ? ri === 0 : ri === rq.length - 1, onclick: () => { reorder('res', t.id, d); sig = ''; update(); } });
           const state = done.includes(t.id) ? el('span', { class: 'ok', text: 'Installed' })
             : ri >= 0 ? el('div', { class: 'row' }, el('span', { class: 'warn', text: ri ? `Research queued (#${ri + 1})` : jb.length ? 'Research waits: analysis first' : `Researching: ${hrs(rq[0].left)} left` }), rq.length > 1 ? mv(-1) : null, rq.length > 1 ? mv(1) : null)
@@ -65,8 +72,8 @@ export function mount(body, ctx) {
               if (r.ok) tell('science', `Funded: ${t.name}. It goes on my research list. Analysis comes first, then research.`, 'mission');
               sig = ''; update(); } });
           return el('div', { class: 'card task' },
-            el('div', { class: 'grow' }, el('h3', { text: t.name }), el('p', { style: 'color:var(--dim)', text: `${t.text} ${how}.${off ? ` ${Math.round(RELATED_OFF * 100)}% off: we already have the related technology.` : ''}` })), state);
-        }));
+            el('div', { class: 'grow' }, el('h3', { text: t.name }), el('p', { style: 'color:var(--dim)', text: `${t.text.replace(/ Needs [^.]* first\./, '')}${off ? ` ${Math.round(RELATED_OFF * 100)}% off: we already have the related technology.` : ''}` }), reqs), state);
+        })] : []; }));
     }
   }
   // the instrument screens animate on their own clock; progress comes from the running job
