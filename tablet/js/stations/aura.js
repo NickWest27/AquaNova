@@ -142,7 +142,7 @@ export function mountAuraPanel(body) {
         act('Manual control', w.mode === 'manual', () => { sim.orderAura(w.n, 'manual'); say(`${auraName(w)} is yours, Captain`); }, off),
         act('Search…', w.mode === 'search', () => openSearchDialog({ craft: 'w' + w.n }), off),
         act('Relay', w.mode === 'relay', () => { sim.orderAura(w.n, 'relay'); say(`${auraName(w)} going up as a relay`); }, off),
-        act(poi ? `Investigate ${c.label}` : 'Investigate (tap a site)', w.mode === 'task' && poi && w.target === poi.id, () => { sim.taskAura(poi, w.n); say(`${auraName(w)} sent to ${poi.name}`); }, off || !poi),
+        act(w.low && w.mode === 'recall' ? `Low charge (${Math.round(w.bat)}%): coming home` : poi ? `Investigate ${c.label}` : 'Investigate (tap a site)', w.mode === 'task' && poi && w.target === poi.id, () => { const r = sim.taskAura(poi, w.n); say(r ? `${auraName(w)} sent to ${poi.name}` : `${auraName(w)} cannot take that now`); }, off || !poi || (w.low && w.mode === 'recall')),   // a low-charge AURA is on its way home to charge: no new task (owner, 2026-12-01)
         act('Recall', w.mode === 'recall', () => { sim.recallAura(w.n); say(`${auraName(w)} recalled`); }, w.dead || w.arrived || w.dark)];
       if (w.mode === 'manual') list.push(el('span', { class: 'wk-sep', text: 'Helm' }), hold('Turn left', (d) => sim.auraHelm(w.n, { turn: d ? -1 : 0 })), hold('Turn right', (d) => sim.auraHelm(w.n, { turn: d ? 1 : 0 })),
         el('button', { class: 'btn chip', text: 'Slower', onclick: () => sim.auraHelm(w.n, { thr: (cur().thr || 0) - 0.25 }) }), el('button', { class: 'btn chip', text: 'Faster', onclick: () => sim.auraHelm(w.n, { thr: (cur().thr || 0) + 0.25 }) }),

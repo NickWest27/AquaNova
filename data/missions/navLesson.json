@@ -170,7 +170,7 @@
         "objectiveId": "scan",
         "seconds": 90
       },
-      "message": "Scanning needs the ship at the ledge, {captain}. We are not there yet."
+      "message": "We are at the ledge, {captain}. To scan it: on the Sensors station, SONAR page, tap MAPPING, then Scan site. Or send an AURA to investigate it from the AURA page."
     }
   ]
 }

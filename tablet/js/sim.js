@@ -385,9 +385,10 @@ sim.deployAura = (want) => {
   s.auras.push({ n, lat: s.lat, lon: s.lon, mode: 'escort', target: null, busy: 0, bat }); sim.touch(); return { ok: true, n };
 };
 sim.taskAura = (poi, n) => {
-  const w = sim.s.auras.find((q) => !q.dark && (n ? q.n === n && !q.dead && q.mode !== 'recall' && !q.arrived : q.mode === 'escort'));
+  // a Captain's recall can be overridden by a new task; a low-charge recall cannot (it must get home to charge; owner, 2026-12-01)
+  const w = sim.s.auras.find((q) => !q.dark && (n ? q.n === n && !q.dead && !(q.mode === 'recall' && q.low) && !q.arrived : q.mode === 'escort'));
   if (!w) return null;
-  w.mode = 'task'; w.target = poi.id; w.busy = 0; w.route = null; sim.touch(); return w;
+  w.mode = 'task'; w.low = false; w.target = poi.id; w.busy = 0; w.route = null; sim.touch(); return w;
 };
 /** Send an AURA to investigate a sonar contact (ref { kind: 'ship' | 'inst', id }). It closes to AURA_TRAIL_NM (inside camera range, so it can identify), then stays with the contact
  *  until it is released (sim.orderAura, recall, or another task), or until the contact has been out of sight for 2 minutes. n: a particular AURA, else the nearest free one. */
