@@ -11,7 +11,7 @@ import { mountCraftView } from '../craftview.js';
 import { selectedContact, targetOf } from '../contacts.js';
 import { seafloor } from '../seafloor.js';
 
-const WHY = { floor: 'Get within 6 m of the sea floor first.', nothing: 'Nothing to take here. Move to a site.', busy: 'The ROV is busy.', none: 'No ROV out.', full: 'Her sample storage is full. Bring her home to unload.' };
+const WHY = { floor: 'Get within 3 m of the sea floor first: To floor.', nothing: 'Nothing to take here. Move to a site.', busy: 'The ROV is busy.', none: 'No ROV out.', full: 'Her sample storage is full. Bring her home to unload.' };
 
 export function mount(body) {
   body.style.flexDirection = 'column';   // fits the screen: the view on top, status and piloting side by side below
@@ -69,12 +69,12 @@ export function mount(body) {
     if (!r || lost) return;
     cv.update();
     const t = toward(s, r), site = rovSite(), fl = rovFloor();
-    const ids = toolIds, near = fl != null && fl - r.depth <= 6;
+    const ids = toolIds, near = fl != null && fl - r.depth <= 3;
     toolBtns.forEach((b, i) => {
       const id = ids[i], useful = !!pickKind(id, site);   // a tool that can take nothing at this spot is not shown
       b.hidden = !useful;
       b.disabled = !!r.job || r.auto || (rovCargo().length >= REMORA_STORE && pickKind(id, site) !== 'magnetic') || (TOOLS[id].needsFloor && pickKind(id, site) !== 'water' && !near);
-      b.title = TOOLS[id].needsFloor && pickKind(id, site) !== 'water' && !near ? 'Get within 6 m of the sea floor first.' : '';
+      b.title = TOOLS[id].needsFloor && pickKind(id, site) !== 'water' && !near ? 'Get within 3 m of the sea floor first: To floor.' : '';
     });
     const nearest = site ? null : s.pois.filter((p) => p.type !== 'dock').map((p) => ({ p, ...toward(r, p) })).sort((x, y) => x.nm - y.nm)[0];
     const alt = fl != null ? fl - r.depth : null, order = r.go ? `TO ${r.go.name.toUpperCase()}` : r.auto ? 'DRIVING HOME' : r.home ? 'ALONGSIDE' : r.thrSet ? `${(r.thrSet * 2).toFixed(1)} KT${r.hdgTo != null ? ` · HDG ${String(Math.round(r.hdgTo)).padStart(3, '0')}°` : ''}` : r.hdgTo != null ? `HDG ${String(Math.round(r.hdgTo)).padStart(3, '0')}°` : 'HOLDING';

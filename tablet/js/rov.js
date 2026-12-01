@@ -14,7 +14,8 @@ export const rovRange = () => tetherLen() / 1852;   // the same length in nautic
 /** Metres of tether out: the slant distance from the ship (or a point at the ship's depth) to her. */
 export const tetherOut = (r, lat = r.lat, lon = r.lon, depth = r.depth, s = sim.s) => Math.hypot(toward(s, { lat, lon }).nm * 1852, (depth || 0) - (s.depth || 0));
 const MAX_ROV_DEPTH = 600;
-export const ROV_DIVE_MPS = 2;   // Remora dives and climbs at 2 m per real second (was 8: too fast)
+export const ROV_DIVE_MPS = 2;
+export const FLOOR_HOLD_M = 1.5, FLOOR_REACH_M = 3;   // To floor holds her 1.5 m off the bottom; floor tools work within 3 m (arm's reach)   // Remora dives and climbs at 2 m per real second (was 8: too fast)
 export const REMORA_STORE = 3;   // she is small: three samples, then she has to come home and be unloaded
 export const rovCargo = () => (sim.s.rov && sim.s.rov.cargo) || [];
 /** Remora is tethered to the Aqua Nova: the tether carries her control and data. It parts if the ship gets further than its length from her
@@ -57,7 +58,7 @@ sim.rovUse = (toolId, want = null) => {   // want: a kind of sample asked for by
   const fl = rovFloor(), site = rovSite(), kind = want === 'water' && t.pick.includes('water') ? 'water' : pickKind(toolId, site);
   if (!kind) return { ok: false, why: 'nothing' };
   if (kind !== 'magnetic' && (r.cargo || []).length >= REMORA_STORE) return { ok: false, why: 'full' };   // readings go up the tether, so they need no storage
-  if (t.needsFloor && kind !== 'water' && !(fl != null && fl - r.depth <= 6)) return { ok: false, why: 'floor' };   // a water sample can be taken anywhere in the water
+  if (t.needsFloor && kind !== 'water' && !(fl != null && fl - r.depth <= FLOOR_REACH_M)) return { ok: false, why: 'floor' };   // a water sample can be taken anywhere in the water
   r.cmd = { thr: 0, turn: 0, dive: 0 }; r.auto = false; r.home = false; r.go = null; r.thrSet = 0; r.hdgTo = null; r.depTo = null;
   r.job = { tool: toolId, end: sim.s.clock + t.secs, site: site ? site.id : null };
   sim.touch(); return { ok: true };
@@ -87,7 +88,8 @@ sim.hooks.push((dt) => {
     return;
   }
   const c = r.cmd, manual = c.thr || c.turn || c.dive;
-  if (manual) { r.auto = false; r.home = false; r.go = null; if (c.turn) r.hdgTo = null; if (c.dive) r.depTo = null; }
+  if (manual) { r.auto = false; r.home = false; r.go = null; if (c.turn) r.hdgTo = null; if (c.dive) { r.depTo = null; r.floorHold = null; } }
+  if (r.floorHold != null) { const f = rovFloor(); if (f != null) r.depTo = Math.max(0, f - r.floorHold); }   // following the bottom
   else if (r.go) { r.auto = false; r.home = false; }
   else if (r.auto) { autoReturn(r, dt); return; }
   // set-and-go: a target site, or a set speed, heading and depth that she holds until told otherwise
@@ -126,8 +128,9 @@ const rv = () => { const r = sim.s.rov; if (!r || r.job || r.lost) return null; 
 sim.rovSpeed = (delta) => { const r = rv(); if (!r) return null; r.go = null; r.thrSet = Math.max(0, Math.min(1, Math.round(((r.thrSet || 0) + delta) * 4) / 4)); sim.touch(); return r.thrSet; };
 sim.rovStop = () => { const r = sim.s.rov; if (!r) return; r.thrSet = 0; r.go = null; r.hdgTo = null; r.depTo = null; r.auto = false; sim.touch(); };
 sim.rovYaw = (deg) => { const r = rv(); if (!r) return null; r.go = null; const from = r.hdgTo != null ? r.hdgTo : r.heading; r.hdgTo = (from + deg + 360) % 360; sim.touch(); return r.hdgTo; };
-sim.rovDepth = (deg) => { const r = rv(); if (!r) return null; const from = r.depTo != null ? r.depTo : r.depth; r.depTo = Math.max(0, Math.min(MAX_ROV_DEPTH, from + deg)); sim.touch(); return r.depTo; };
-sim.rovToFloor = () => { const r = rv(), fl = rovFloor(); if (!r || fl == null) return null; r.depTo = Math.max(0, fl - 3); sim.touch(); return r.depTo; };   // 3 m off the bottom: inside the 6 m the tools need
+sim.rovDepth = (deg) => { const r = rv(); if (!r) return null; r.floorHold = null; const from = r.depTo != null ? r.depTo : r.depth; r.depTo = Math.max(0, Math.min(MAX_ROV_DEPTH, from + deg)); sim.touch(); return r.depTo; };
+// To floor (owner, 2026-12-02: arm's reach): she holds FLOOR_HOLD_M off the bottom and follows it as she moves, until a depth order
+sim.rovToFloor = () => { const r = rv(), fl = rovFloor(); if (!r || fl == null) return null; r.floorHold = FLOOR_HOLD_M; r.depTo = Math.max(0, fl - FLOOR_HOLD_M); sim.touch(); return r.depTo; };
 /** Drive to a point and stop there. */
 sim.rovGo = (poi) => { const r = rv(); if (!r) return { ok: false, why: 'none' }; const nm = toward(r, poi).nm; r.go = { lat: poi.lat, lon: poi.lon, name: poi.name || 'the mark' }; r.goal = { ...r.go }; if (poi.id != null) sim.s.selContact = 'poi:' + poi.id; r.thrSet = 0; sim.touch(); return { ok: true, nm, minutes: nm / ROV_KT * 60 }; };   // goal: stays her target after she arrives or stops (owner, 2026-12-02: the readout went back to the old pick)
 /** Automatic return: she drives back to the ship at her own slow speed and rises to the ship's depth. Then she waits alongside to be taken aboard. */
@@ -136,7 +139,7 @@ sim.rovHomeNow = () => { const r = sim.s.rov; if (!r) return { ok: false, why: '
 sim.rovAuto = () => {
   const r = sim.s.rov; if (!r) return { ok: false, why: 'none' }; if (r.lost) return { ok: false, why: 'lost' };
   if (r.job) return { ok: false, why: 'busy' };
-  r.cmd = { thr: 0, turn: 0, dive: 0 }; r.auto = true; r.home = false; r.go = null; r.thrSet = 0; r.hdgTo = null; r.depTo = null;
+  r.cmd = { thr: 0, turn: 0, dive: 0 }; r.auto = true; r.floorHold = null; r.home = false; r.go = null; r.thrSet = 0; r.hdgTo = null; r.depTo = null;
   sim.touch(); return { ok: true, nm: toward(sim.s, r).nm, hours: toward(sim.s, r).nm / ROV_KT };
 };
 function autoReturn(r, dt) {

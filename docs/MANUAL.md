@@ -553,8 +553,9 @@ Shared by **Remora** and the **Tern**, one craft at a time. (AURAs have their ow
 ### Remora (Dr. Patel)
 A small unmanned sample collector on a **tether**.
 - **Tether: 500 m** (750 m with the Longer tether). It counts **in every direction**: 500 m along the floor, 500 m straight down from the ship, or anything between. **If the ship drags it past its length, it parts**: Remora is lost where she stops, until the Tern fetches her. A new tether takes Engineering 2 hours. Marcus will not dive the ship so far below her that it would part.
-- **Orders to Dr. Patel** (she runs Remora): **Remora: take a water sample** (5 min, anywhere in the water), **Remora: drill a core** (15 min, within 6 m of the floor), **Remora: come home now** (an emergency: any job is dropped and she drives straight home, to wait alongside).
-- **Tools:** sample collector (water anywhere; biological and sediment within 6 m of the floor; 5 min), core drill (rock cores near the floor; 15 min), magnetometer (readings at wrecks; 3 min, sent up the tether at once).
+- **Orders to Dr. Patel** (she runs Remora): **Remora: take a water sample** (5 min, anywhere in the water), **Remora: drill a core** (15 min, within 3 m of the floor), **Remora: come home now** (an emergency: any job is dropped and she drives straight home, to wait alongside).
+- **To floor** takes her down to **1.5 m off the bottom** and keeps her there as she moves (she follows the floor), until you give her a depth.
+- **Tools:** sample collector (water anywhere; biological and sediment within 3 m of the floor, arm's reach; 5 min), core drill (rock cores near the floor; 15 min), magnetometer (readings at wrecks; 3 min, sent up the tether at once).
 - **Storage:** 3 samples.
 - **Driving:** set speed, heading and depth with taps, or **Go to** a site; she does 2 kt and dives at 2 m/s. **Auto return** brings her alongside.
 - **Launch and recovery show each step** on the Remora page and the Launch Bay page: attaching the tether, hoisting into position, booting up, calibrating, closing the inner doors, flooding the airlock, opening the outer doors (and back again on recovery, when her screens go blank).
