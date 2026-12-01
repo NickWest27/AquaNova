@@ -15,7 +15,7 @@
   "objectives": [
     {
       "id": "undock",
-      "description": "Undock from Woods Hole (Helm station)",
+      "description": "Undock from Woods Hole: tell Marcus on the communicator (Orders, Docking, Undock)",
       "required": true,
       "triggers": [
         {
