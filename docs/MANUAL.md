@@ -316,7 +316,7 @@ Tell Marcus **Make your speed**: All stop, 5, 8 (bay safe), 10, **Full** (14 kno
 At a dock, under 1.5 kt and at 5 m or shallower: tell Marcus **Dock**. No conversation: the steps show on the overhead panel (ALONGSIDE, CLAMPS LATCHED, SHORE POWER CONNECTED) with their sounds, and then ARIA tells you where you are docked and that the resupply has started. Undocking works the same way, ending with ARIA's "We are clear of ...". Docked, the battery charges, the air refills, fresh scrubbers come aboard and the hull is repaired. **Undock** before you leave.
 
 ### Charts
-- **Colours:** bold dark yellow is **land**; light yellow is **shallow water** (20 m or less); blue lines are depth contours.
+- **Colours:** bold dark yellow is **land**; light yellow is **shallow water** (20 m or less); blue lines are depth contours; the **purple dashed line is 120 m**, the least water super cruise needs (it is on the published charts, so it shows everywhere the survey has it: the shelf and the canyons).
 - **Fog of war:** the chart starts rough. Wherever the ship (or an AURA) has been with her sonar on, the sea floor stays charted in detail. With the sonar on (passive or active) the ship maps **4 nm** round her, shown by a dashed ring; with the sonar **off** she charts nothing new and the ring is gone. AURAs map round themselves.
 - **Area of Operations:** outside the charted area is hatched red. Missions may add a box (a trials or patrol area).
 - **Zoom:** 0.5 to 256 nm.

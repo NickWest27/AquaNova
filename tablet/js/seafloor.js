@@ -10,7 +10,7 @@ const base = new URL('../../data/seafloor/', import.meta.url);
 const NM_PER_DEG = 60;
 
 export const seafloor = {
-  ready: false, idx: null, grids: [], rough: null,
+  ready: false, idx: null, grids: [], rough: null, c120: null,
   tiles: new Map(),      // "ix_iy" -> decoded tile, or null while loading / missing
 };
 
@@ -35,6 +35,8 @@ seafloor.load = async () => {
     ]);
     seafloor.idx = idx; seafloor.grids = list.map((g, i) => ({ ...g, data: new Uint16Array(bufs[i]) })); seafloor.rough = decode(rough);
     seafloor.have = new Set(idx.tiles.map(([i, j]) => `${i}_${j}`));
+    // the 120 m line, super cruise's limit (tools/make_c120.py; owner, 2026-12-01): drawn purple on the charts. Optional: the chart works without it
+    fetch(new URL('c120.json', base)).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) seafloor.c120 = decode(d); }).catch(() => {});
     seafloor.ready = true;
     dlog('seafloor: loaded', seafloor.grids.map((g) => `${g.nx}x${g.ny}`).join(' + '));
     return true;

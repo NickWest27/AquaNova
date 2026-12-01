@@ -111,6 +111,7 @@ export function createND(wrap, { onPick, stage = false, units = 1, contours = fa
     const p = { x: (lon) => w / 2 + (lon - s.lon) * kx, y: (lat) => h / 2 - (lat - s.lat) * ky };
     const rotOn = up !== 'north', D = rotOn ? Math.hypot(w, h) : 0, ox = rotOn ? (D - w) / 2 : 0, oy = rotOn ? (D - h) / 2 : 0;   // track up turns the chart, so its corners reach further
     strokeLevels(seafloor.rough, p, w, h, false, ox, oy);
+    if (seafloor.c120) { ctx.save(); ctx.setLineDash([7, 5]); strokeLevels(seafloor.c120, p, w, h, false, ox, oy, { c: 'rgba(196,120,255,0.85)', w: 1.6 }); ctx.restore(); }   // 120 m: super cruise needs this much water (owner, 2026-12-01)
     drawLimit(w, h, p, s, kx, ky, ox, oy);
     const swNow = sh.snr && sh.snr.sweep && (sh.snr.sweep.src === 'ship' || sh.snr.sweep.src == null);
     // the dashed rings show what each sonar charts (owner, 2026-11-30): the ship's mapping ring, 8 nm while a full sweep runs, and each AURA's own range
