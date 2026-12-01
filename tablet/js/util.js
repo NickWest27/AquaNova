@@ -42,12 +42,12 @@ export const viewProbe = { fn: () => false };
 
 /** The console line: one docked readout at the bottom edge (no floating cards). In a station it stays until replaced; elsewhere it fades after a few seconds. */
 let lineTimer = null;
-export function consoleLine(text, kind = '') {
+export function consoleLine(text, kind = '', speaker = '') {
   const box = document.getElementById('console-line');
   if (!box) return;
-  box.textContent = text; box.className = `on ${kind}`;
+  box.replaceChildren(...(speaker ? [Object.assign(document.createElement('span'), { className: 'cl-who', textContent: speaker.toUpperCase() + ':' })] : []), document.createTextNode(text)); box.className = `on ${kind}`;
   clearTimeout(lineTimer);
-  lineTimer = setTimeout(() => { box.classList.add('old'); box.classList.remove('on'); }, 7000);
+  lineTimer = setTimeout(() => { box.classList.add('old'); box.classList.remove('on'); }, Math.max(7000, Math.min(20000, 2500 + text.length * 70)));   // long lines stay up long enough to read
 }
 export function toast(text, kind = '') {
   document.dispatchEvent(new CustomEvent('notice', { detail: { text, kind } }));   // the bridge's upper display shows it

@@ -1234,3 +1234,7 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 /* dialogue readability (owner, 2026-12-02: "difficult to read with the background"): a near-solid box with the picture blurred behind it */
 #comm-pop .rd .rd-box, #comm-pop .rd .rd-box.comm-page { background: rgba(3, 10, 22, 0.97); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .rd-box .comm-reply p { text-shadow: 0 1px 0 #000; }
+/* the line at the foot of the screen wraps instead of cutting long messages off (owner, 2026-12-02); a speaker's name leads in amber */
+#console-line { height: auto; min-height: 2.4rem; white-space: normal; overflow: visible; text-overflow: clip; border-radius: 14px; padding: 0.45rem 1.4rem; text-align: center; width: max-content; max-width: 88%; box-sizing: border-box; }
+#console-line.on { line-height: 1.35; }
+#console-line .cl-who { color: var(--amber); margin-right: 0.5em; }

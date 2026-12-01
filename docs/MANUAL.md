@@ -180,7 +180,9 @@ The crew work in their rooms: Chief Doyle in Engineering, Lt. Washington in the 
 ### Messages
 - **Important messages open the conversation** with that crew member. If you are reading, a new line waits behind **Continue**; nothing is lost.
 - **Say that again:** each crew member's menu has *Say that again* (their last message), and the crew list has *Repeat the last message* (the latest from anyone). A message that pops up by itself ignores taps for a moment, so a tap meant for something else does not dismiss it.
-- **Short replies** (to a button you pressed) and routine reports do not open a conversation: they go into that crew member's history and the **pin pulses**. A reply that says something **could not be done** opens the conversation, so you see why.
+- **Someone calls while you are talking to someone else:** they come on as soon as you close the conversation, one after another, until everyone waiting has been heard.
+- **Short replies** (to a button you pressed) and routine reports do not open a conversation: they show for a few seconds on the **line at the foot of the screen**, with who said it, go into that crew member's history, and the **pin pulses**. A reply that says something **could not be done** opens the conversation, so you see why.
+- The line at the foot of the screen **wraps** long messages onto more lines and keeps them up longer, so nothing is cut off.
 - Anything longer than a short line opens the conversation too.
 - **Waiting messages stay short:** a newer report on the same thing (an AURA's contact, say) replaces the older one, ordinary lines more than 10 minutes old are dropped once a newer one comes, and at most three wait.
 - **UOA Finance writes one letter** for payments that come together: the grants for every finding in a report, and any contract paid at the same time, each in its own section, with your balance at the end.

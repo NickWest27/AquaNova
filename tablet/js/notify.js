@@ -2,7 +2,7 @@
 // the relevant crew member calls in: a communicator chirp and a short message under the top edge.
 // Anti-spam: the chirp sounds at most once every 20 s; messages from the same person within 8 s replace each other.
 import { fill } from './player.js';
-import { viewProbe } from './util.js';
+import { viewProbe, consoleLine } from './util.js';
 import { gameState } from './persist.js';
 import { chirp, ping, actionTick } from './audio.js';
 
@@ -21,6 +21,8 @@ const waiting = () => ((gameState.getProperty('progress.decisions') || {}).pendi
 const fresh = (m) => !(m.valid && !m.valid()) && !(m.ttl && Date.now() - m.at > m.ttl * 1000);
 function prune() { let gone = false; for (const [id, l] of held) { const k = l.filter(fresh); if (k.length !== l.length) { gone = true; if (k.length) held.set(id, k); else held.delete(id); } } if (gone) emitChange(); }
 export const unreadCount = () => { prune(); return [...held.values()].reduce((n, l) => n + l.length, 0) + waiting(); };
+/** Who is waiting to be heard, oldest message first (ARIA first when she is waiting on a decision). */
+export const waitingCallers = () => { prune(); const l = [...held.entries()].filter(([, m]) => m.length).sort((a, b) => a[1][0].at - b[1][0].at).map(([id]) => id); return waiting() && !l.includes('executiveOfficer') ? ['executiveOfficer', ...l] : l; };
 export const unreadFor = (id) => { prune(); return (held.get(id) || []).length + (id === 'executiveOfficer' ? waiting() : 0); };
 /** Drop every held message with this key (what it described is over). */
 export function retire(key) { let gone = false; for (const [id, l] of held) { const k = l.filter((m) => m.key !== key); if (k.length !== l.length) { gone = true; if (k.length) held.set(id, k); else held.delete(id); } } if (gone) emitChange(); }
@@ -89,7 +91,7 @@ export function say(role, text, kind = '', opts = {}) {
   if (!keepIt) {   // a short line (the reply to a button press): on the bridge a notice on the overhead console. Nothing at the foot of the screen
     // any more (owner, 2026-11-27): the line is in that crew member's communicator log, and the pin pulses, unless the Captain is talking to them.
     // The overhead panel carries only short ship messages (opts.notice, toast), never crew speech (owner, 2026-11-29).
-    if (CREW_ID[role] !== openCrew) document.dispatchEvent(new CustomEvent('pin-pulse'));
+    if (CREW_ID[role] !== openCrew) { document.dispatchEvent(new CustomEvent('pin-pulse')); consoleLine(text, kind, w.name); }   // owner, 2026-12-02: a reply only in the log went unnoticed ("a silent pulsing"); it shows at the foot of the screen with who said it
   }
 
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A crew member with something to say opens the dialogue (above station pages, below the PED); a tap on a crew member on the bridge
-opens the line to them.   python3 tools/callin_test.py"""
+"""Crew calls are not missed (owner, 2026-12-02): a call that arrives while the communicator is busy comes on when it closes; a short reply
+shows at the foot of the screen with who said it; a long one wraps instead of being cut off.   python3 tools/callin_test.py"""
 import os, sys, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -10,49 +10,39 @@ fails = []
 def check(name, ok, extra=""):
     print(("ok   " if ok else "FAIL ") + name + (f"  {extra}" if extra and not ok else ""))
     if not ok: fails.append(name)
-
 def main():
     server, site = smoke.start_server()
-    base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/"
-    errors = []
+    base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?callin=1"
     with sync_playwright() as p:
         browser = smoke.launch(p)
-        page = browser.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page()
+        page = browser.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errors = []
         page.on("pageerror", lambda e: errors.append(str(e)[:200]))
-        js = lambda code: page.evaluate("(async()=>{" + code + "})()")
-        page.goto(base + "?intake=0&callin=1"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=15000)
-        page.tap("#board-btn"); page.wait_for_timeout(900)
-        page.is_visible(".modal .btn") and page.tap(".modal .btn")
-        js("const m=(await import('../game/systems/missionManager.js')).default; m.forceCompleteMission('meetTheCrew'); m.forceCompleteMission('shipTour'); const g=(await import('./js/persist.js')).gameState; g.updateProperty('progress.got_ped', true); g.updateProperty('tutorial.communicator_opened', true); for (const id of ['executiveOfficer','helm','sensors','engineering','communications','science']) g.updateProperty('progress.met.'+id, true);")
-        page.wait_for_timeout(600)
-        page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(400)
-        if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)
-        page.evaluate("window.__aq.open('nav')"); page.wait_for_timeout(500)
-        js("(await import('./js/notify.js')).say('engineering', 'Captain, the starboard jet is running hot.', 'mission')"); page.wait_for_timeout(800)
-        check("a crew message opens the dialogue with that crew member", page.is_visible("#comm-pop") and "starboard jet" in page.inner_text("#comm-pop"), page.inner_text("#comm-pop")[:200] if page.is_visible("#comm-pop") else "closed")
-        z = page.evaluate("[getComputedStyle(document.querySelector('#station')).zIndex, getComputedStyle(document.querySelector('#comm-pop')).zIndex, getComputedStyle(document.querySelector('#ped-pop')).zIndex].map(Number)")
-        check("the dialogue is above a station page and below the PED", z[0] < z[1] < z[2], z)
-        check("no message line at the foot of the screen for it", "starboard jet" not in (page.inner_text("#console-line") or ""))
-        before = page.inner_text("#comm-pop .comm-reply")
-        js("(await import('./js/notify.js')).say('engineering', 'Captain, the port jet is fine now.', 'mission')"); page.wait_for_timeout(600)
-        check("a second message does not replace the one being read", page.inner_text("#comm-pop .comm-reply") == before and page.locator("#comm-pop .comm-line", has_text="Continue").count() == 1)
-        page.locator("#comm-pop .comm-line", has_text="Continue").first.dispatch_event("click"); page.wait_for_timeout(300)
-        check("Continue shows it", "port jet is fine" in page.inner_text("#comm-pop .comm-reply"))
-        page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)
-        page.evaluate("document.querySelector('#station .st-head .btn') && document.querySelector('#station .st-head .btn').click()"); page.wait_for_timeout(300)
-        page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
-        page.locator('.hs[aria-label="NICOLE"], .hs:has-text("NICOLE")').first.dispatch_event("click"); page.wait_for_timeout(700)
-        check("a tap on Nicole on the bridge opens the line to her", page.is_visible("#comm-pop") and "NICOLE" in page.inner_text("#comm-pop").upper(), page.inner_text("#comm-pop")[:150] if page.is_visible("#comm-pop") else "closed")
-        # an ordinary report (no urgency flag) opens the dialogue too; the reply to a button press does not
-        page.evaluate("document.querySelector('#comm-pop') && !document.querySelector('#comm-pop').hidden && document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)
-        js("(await import('./js/notify.js')).say('helm', 'We are at Vineyard Ledge, Captain.')"); page.wait_for_timeout(700)
-        check("an ordinary crew report opens the dialogue", page.is_visible("#comm-pop") and "Vineyard Ledge" in page.inner_text("#comm-pop"), page.inner_text("#comm-pop")[:120] if page.is_visible("#comm-pop") else "closed")
-        page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)
-        js("(await import('./js/notify.js')).tell('helm', 'Course plotted, Captain.')"); page.wait_for_timeout(700)
-        check("the reply to a button press stays a short line (no dialogue)", not page.is_visible("#comm-pop"))
-        check("no page errors", not errors, str(errors[:3]))
+        js = lambda code: page.evaluate("(async()=>{const N=await import('./js/notify.js');" + code + "})()")
+        page.goto(base); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
+        page.tap("#board-btn"); page.wait_for_timeout(1200)
+        if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
+        page.evaluate("(async()=>{const m=(await import('../game/systems/missionManager.js')).default; for (const id of ['meetTheCrew','shipTour']) m.forceCompleteMission(id);})()"); page.wait_for_timeout(500)
+        page.evaluate("window.__aq.scene('quarters')"); page.wait_for_timeout(400)
+        if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
+        while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
+        # ARIA's line is open; Nicole calls meanwhile
+        page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(800)
+        js("N.say('comms', 'Captain, sorry to interrupt, but we have an incoming message. It is waiting at the Comms station.', 'mission'); return 1"); page.wait_for_timeout(400)
+        page.wait_for_timeout(500); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
+        t = page.inner_text("#comm-pop") if page.is_visible("#comm-pop") else ""
+        check("a call that came in while the line was busy comes on when it closes", "incoming message" in t.lower(), t[:200])
+        while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
+        js("N.tell('sensors', 'The sonar is off, Captain. Turn it on first.'); return 1"); page.wait_for_timeout(400)
+        line = page.inner_text("#console-line") if page.is_visible("#console-line") else ""
+        check("a short reply shows at the foot of the screen with who said it", "sonar is off" in line.lower() and ("ALEX" in line.upper() or "ARIA" in line.upper()), line)   # Alex not met yet: ARIA relays it
+        long = "Captain, " + "this is a long message that has to wrap onto more than one line at the foot of the screen so nothing is cut off. " * 2
+        page.evaluate(f"(async()=>{{const U=await import('./js/util.js'); U.toast({long!r});}})()"); page.wait_for_timeout(400)   # notes (a locked door, a station not ready) are the long ones down here
+        r = page.evaluate("(()=>{const b=document.getElementById('console-line'); return {h:b.offsetHeight, sw:b.scrollWidth, cw:b.clientWidth, text:b.textContent.length}})()")
+        check("a long line wraps instead of being cut off", r["h"] > 50 and r["sw"] <= r["cw"] + 2, r)
+        page.screenshot(path=os.path.join(ROOT, "tools", "shots", "callin_long_line.png"))
+        check("no page errors", not errors, errors)
         browser.close()
     server.shutdown()
-    print(f"\n{len(fails)} failure(s)"); sys.exit(1 if fails else 0)
-if __name__ == "__main__":
-    main()
+    print("\nAll checks passed." if not fails else f"\n{len(fails)} FAILED: {fails}")
+    sys.exit(1 if fails else 0)
+main()

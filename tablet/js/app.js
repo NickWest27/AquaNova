@@ -7,7 +7,7 @@ import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
 import { sim, clockText, toward, auraName, AURA_LOST_MIN, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
 import { createScene } from './scene.js';
-import { say, hush, unreadCount, stats as notifyStats } from './notify.js';
+import { say, hush, unreadCount, waitingCallers, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
 import { fileScan, scanned } from './findings.js';
 import './survey.js';   // site surveys run on the sim clock
@@ -242,7 +242,13 @@ function closeComm() {
   if (!comm) return;
   try { comm.api.destroy(); } catch (e) { console.error(e); }
   comm = null; $('#comm-pop').hidden = true; $('#comm-pop').replaceChildren();
+  // someone called while the line was busy (owner, 2026-12-02: Nicole's "incoming message" waited unseen behind ARIA's): they come on next
+  clearTimeout(nextCallT); nextCallT = setTimeout(() => {
+    if (comm || commsLocked() || (navigator.webdriver && !/[?&]callin=1/.test(location.search))) return;
+    const id = waitingCallers()[0]; if (id) { $('#comm-pop').dataset.opened = String(Date.now()); toggleComm(id); }
+  }, 1600);
 }
+let nextCallT = null;
 
 // ---------- stations ----------
 async function openStation(name) {
