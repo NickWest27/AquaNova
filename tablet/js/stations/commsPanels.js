@@ -3,6 +3,7 @@
 // Contacts: directory of bases, ships, subs and organisations; tune a frequency, scan for carriers, hail.
 import { sim, clockText, timeBase } from '../sim.js';
 import { el, toast } from '../util.js';
+import { sfx, sfxLoop } from '../audio.js';
 import { ANTS, ant, setAnt, antDepth, SOURCES, cm, LINKS, linkState, activeLink, canTransmit, bestSource, DIAL, loadContacts, isActive, hailed, tune, scan, hail, emf, authCode } from '../commsModel.js';
 
 const chip = (text, on, fn) => el('button', { class: 'btn chip' + (on ? ' on' : ''), text, onclick: fn });
@@ -78,7 +79,7 @@ export function mountContacts(host) {
   const tunePanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Tune' }), bandBar, freq,
     el('div', { class: 'cp-btns' }, small('◀◀', () => bump(-D().coarse)), small('◀', () => bump(-D().fine)), small('▶', () => bump(D().fine)), small('▶▶', () => bump(D().coarse))),
     tuneNote, el('div', { class: 'cp-btns', style: 'margin-top:0.6rem' },
-      el('button', { class: 'btn', text: 'Scan band', onclick: () => { msg = scan().msg; } }), el('button', { class: 'btn primary', text: 'Hail', onclick: () => { const r = hail(); msg = r.msg; if (r.ok) toast(r.msg); } }), secBtn),
+      el('button', { class: 'btn', text: 'Scan band', onclick: () => { msg = scan().msg; } }), el('button', { class: 'btn primary', text: 'Hail', onclick: () => { const r = hail(); msg = r.msg; if (r.ok) { sfx('radioSquelch', 0.7); toast(r.msg); } else if (!r.closed) { sfx('radioSquelch', 0.5); const st = sfxLoop('radioStatic', 0.8); setTimeout(() => st.stop(), 1800); } } }), secBtn),
     msgLine, el('div', { class: 'lbl', text: 'Carriers found' }), found);
   const callBox = el('div'), logBox = el('div');
   const callPanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Call' }), callBox, logBox);

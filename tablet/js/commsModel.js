@@ -155,7 +155,7 @@ export function scan() {
 }
 export function hail() {
   const s = sim.s;
-  if (!bandOpen(cm.band)) return { ok: false, msg: bandWhy(cm.band) };
+  if (!bandOpen(cm.band)) return { ok: false, closed: true, msg: bandWhy(cm.band) };   // closed: the antenna is under water, nothing to hear
   const step = DIAL[cm.band].fine;
   const c = [...(cm.contacts || []), ...hailContacts()].find((x) => isActive(x) && x.band === cm.band && Math.abs(x.mhz - cm.mhz) < step * 0.6);
   if (!c) return { ok: false, msg: 'Only static. Nobody answers on this frequency.' };
