@@ -247,7 +247,9 @@ export function createScene(stage, { onOpen }) {
     // Scale measured on the room (owner, 2026-12-01: she looked small beside a waist-high counter): the island bench (about 0.95 m) and the
     // ROV console's desk; the lens is long, so size changes slowly with distance (horizon far above), and no cap (maxK) near the front.
     // Pose 7 (at a console) has two places: in front of the ROV console, and at the left end of the sample table, her hands on its top.
-    science: { horizon: -139, refY: 1026, refH: 420, maxK: 3, spots: [[825, 1204], [694, 1364], [947, 1364], [1453, 1327]], poses: [0, 1, 3, 4, 6, 7, 8], at: { 7: [{ spot: [549, 1086], flip: false }, { spot: [853, 1148], flip: false }] } },
+    // owner, 2026-12-01 (second look): bigger in the foreground (horizon 250); at the ROV console facing left, her left hand on its left
+    // joystick; at the sample table her shoe almost at its side; by the main computer close to its desk, not out in the aisle.
+    science: { horizon: 250, refY: 1026, refH: 420, maxK: 3, spots: [[825, 1204], [694, 1364], [947, 1364], [1655, 1300]], poses: [0, 1, 3, 4, 6, 7, 8], at: { 7: [{ spot: [737, 1092], flip: true }, { spot: [898, 1148], flip: false }] } },
   };
   // Washington wears his vest (AQUA NOVA on the tape) when there is security work about (owner, 2026-11-30): general quarters, a poaching
   // or patrol mission, a rescue (his team stands ready to board), an identified hostile within 12 nm, or alongside an unfriendly port.

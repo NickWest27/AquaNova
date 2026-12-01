@@ -3,6 +3,7 @@
 //  Tap a tile (or a diamond on the chart) to select it: the chart centres on that AURA (Aqua Nova still track up) and the right side
 //  becomes one big tile with more detail and the craft's synthetic view. Tap the big tile again to deselect.
 //  Along the bottom: commands. With nothing selected they act on every AURA; with one selected they act on it.
+import { auraView } from '../helmDisplay.js';
 import { tell } from '../notify.js';
 import { auraBaseKt, sim, auraMinutes, auraName, auraCraft, auraDepthFor, AURA_PERKS, AURA_DEPTHS, AURA_LINK_NM, AURA_LOST_MIN, AURA_LOW_PCT, toward, auraBatteryHours } from '../sim.js';
 import { selectedContact, selectContact, targetOf, contactList } from '../contacts.js';
@@ -49,7 +50,7 @@ export function mountAuraPanel(body) {
   const zoom = (d) => { const i = RANGES.indexOf(range); range = RANGES[Math.max(0, Math.min(RANGES.length - 1, i + d))]; nd.setRange(range); drawKey = ''; update(); };
   const zc = mapZoom(zoom), rangeLbl = zc.label; mapBox.append(zc.box);
   const viewBox = el('div', { class: 'wk-view' });
-  const cv = mountCraftView(viewBox, { only: 'synth', title: () => { const w = cur(); return w ? auraName(w) : 'AURA'; }, range: 2, readouts: () => ({ ship: sim.s, target: targetOf(taskContact(cur()) || selectedContact()) }), getCraft: () => { const w = cur(); return w ? auraCraft(w) : null; } });
+  const cv = mountCraftView(viewBox, { only: 'synth', title: () => { const w = cur(); return w ? auraName(w) : 'AURA'; }, range: 2, readouts: () => ({ ship: sim.s, target: targetOf(taskContact(cur()) || selectedContact()) }), getCraft: () => { const w = cur(); return w ? auraView(w, auraCraft(w)) : null; } });
   const say = (t) => tell('sensors', t);
   const toggle = (n) => { sel = sel === n ? null : n; sig = ''; drawKey = ''; update(); };
   const act = (text, on, fn, disabled) => el('button', { class: 'btn chip' + (on ? ' on' : ''), text, disabled: !!disabled, onclick: () => { fn(); sig = ''; update(); } });

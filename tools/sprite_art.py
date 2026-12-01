@@ -31,7 +31,7 @@ def repatch(fr):
     q = inner.convert('RGB').quantize(colors=5, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB'); q.putalpha(inner.getchannel('A').point(lambda v: 255 if v > 110 else 0))
     small.alpha_composite(q, (1, 1)); out = fr.copy(); out.alpha_composite(small, (int(x0), int(y0))); return out
 
-ROOM = { 'engineering': 'engineering_original.jpg', 'security': 'launchbay_original.jpg', 'security_vest': 'launchbay_original.jpg', 'science': 'science_original.jpg' }
+ROOM = { 'engineering': 'engineering_original.jpg', 'security': 'launchbay_original.jpg', 'security_vest': 'launchbay_original.jpg', 'science': 'launchbay_original.jpg' }   # science: graded like Washington, not to the pale lab (owner, 2026-12-01: she looked a different palette)
 def tone(fr, cid):
     """Grade the figure to its room (owner, 2026-11-30: the sprites looked out of place, darker and more saturated than the rooms):
     lift the shadows a little, take 20% off the colour, and pull the colour a quarter of the way toward the room's average."""
@@ -41,6 +41,16 @@ def tone(fr, cid):
     a = np.array(fr).astype(float); lab = ep.to_lab(a[..., :3])
     lab[..., 0] += 6 * (1 - lab[..., 0] / 100); lab[..., 1:] *= 0.8; lab[..., 1:] += (room - lab[..., 1:]) * 0.25
     return Image.fromarray(np.dstack([ep.to_rgb(lab).clip(0, 255), a[..., 3]]).astype('uint8'), 'RGBA')
+
+def crisp(fr):
+    """Dr. Patel's sheet is softer and flatter than the others (owner, 2026-12-01): sharpen the edges a little, take the coat's white down to
+    the others' brightest, and keep a pixel-art palette (48 colours, no dithering) so her shading steps like theirs."""
+    import numpy as np
+    from PIL import ImageFilter
+    a = fr.getchannel('A'); rgb = fr.convert('RGB').filter(ImageFilter.UnsharpMask(radius=1.4, percent=140, threshold=2))
+    x = np.array(rgb).astype(float); x = np.minimum(x, 225) * np.array([0.97, 0.98, 1.0]); x[..., 2] = np.minimum(255, x[..., 2] * 1.02)
+    q = Image.fromarray(x.clip(0, 255).astype('uint8')).quantize(colors=48, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB')
+    q.putalpha(a); return q
 
 def main():
     os.makedirs(OUT, exist_ok=True); info = {}
@@ -79,6 +89,7 @@ def main():
             if gap: top = gap[-1] + 1; fr = fr.crop((0, top, fr.width, fr.height)); m = m[top:]
             feet = np.nonzero(m[-40:].any(0))[0]; fx = int((feet[0] + feet[-1]) / 2)   # where the figure stands: the middle of the feet
             fr = tone(fr if cid == 'science' else repatch(fr), cid)   # Dr. Patel's coat has no old badge (repatch would take her blue ID card for one)
+            if cid == 'science': fr = crisp(fr)
             fr.save(os.path.join(OUT, f'{cid}_{n}.webp'), lossless=True)
             small = fr.resize((max(1, round(fr.width / 6)), max(1, round(fr.height / 6))), Image.LANCZOS)
             rgb = snap(small.convert('RGB')); rgb.putalpha(small.getchannel('A').point(lambda v: 0 if v < 128 else 255)); rgb.save(os.path.join(OUT, f'{cid}_{n}.png'))

@@ -60,6 +60,19 @@ export function helmModel() {
 /** Marcus's two small monitors (owner, 2026-11-30): a mini horizon on the left, the four aft control surfaces on the right. SVG text. */
 /** The ship as the synthetic view sees her (owner, 2026-12-01): position, the HLM's pitch and roll, and the ordered speed and depth. */
 export function shipView() { const s = sim.s, m = helmModel(); return { lat: s.lat, lon: s.lon, heading: s.heading, depth: s.depth, speed: s.speed, kt: s.speed, pitch: m.pitch, roll: m.roll, setKt: s.throttle * sim.maxKt(), setDepth: s.targetDepth }; }   // the orders as given (terrain protection may be holding her shallower)
+/** An AURA's attitude for its synthetic view (owner, 2026-12-01: AURAs pitch and roll more than the ship: faster and nimbler). Worked out
+ *  from its own turning and climbing, plus buffeting that grows with speed, a lot in super cruise, and near the surface. Per AURA. */
+const auraMem = new Map();
+export function auraView(w, c) {
+  const now = performance.now() / 1000, m = auraMem.get(w.n) || { t: now, h: c.heading, d: c.depth, vs: 0, tr: 0 };
+  const dt = now - m.t; if (dt > 0.05 && dt < 3) { let dh = ((c.heading - m.h + 540) % 360) - 180; m.tr = m.tr * 0.8 + 0.2 * (dh / dt); m.vs = m.vs * 0.8 + 0.2 * ((c.depth - m.d) / dt); }
+  if (dt > 0.05) Object.assign(m, { t: now, h: c.heading, d: c.depth }); auraMem.set(w.n, m);
+  const kt = c.kt || 0, v = Math.max(0.5, kt * KT_MPS), surf = c.depth < 3 ? 1 : Math.exp(-c.depth / 25);
+  const A = 0.4 + 1.2 * Math.min(1, kt / 40) + (w.super ? 2.2 : 0) + 1.5 * surf, wave = (a, b) => (Math.sin(1.9 * now + a) + 0.6 * Math.sin(4.1 * now + b) + 0.7 * Math.sin(0.8 * now + a + b)) / 2.3;
+  const pitch = clamp((-Math.atan2(m.vs, v) * 180) / Math.PI, -35, 35) + A * wave(w.n, 1.3);
+  const roll = clamp(m.tr * 4 * Math.min(1, kt / 10), -50, 50) + A * 1.4 * wave(w.n + 2.1, 0.4);   // banks hard into a turn
+  return { ...c, pitch, roll };
+}
 export function miniHorizon() {
   const m = helmModel(), W = 150, H = 96, cx = 75, cy = 48, R = 38, k = 2.2;
   const lad = [-10, -5, 5, 10].map((p) => `<line x1="${cx - (p % 10 ? 8 : 14)}" y1="${cy - p * k}" x2="${cx + (p % 10 ? 8 : 14)}" y2="${cy - p * k}" stroke="#e6f1ff" stroke-width="1.2"${p < 0 ? ' stroke-dasharray="3 2"' : ''}/>`).join('');
