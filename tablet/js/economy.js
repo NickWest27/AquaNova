@@ -24,7 +24,7 @@ export const RELATED_OFF = 0.4;
 const st = () => {
   let e = gameState.getProperty(KEY);
   if (!e || e.funds == null) { e = { funds: START_FUNDS, supplies: START_SUPPLIES, log: [], installs: [], bought: [], res: [], researched: [], paid: [] }; gameState.updateProperty(KEY, e); }
-  for (const k of ['installs', 'bought', 'log', 'res', 'researched', 'paid']) if (!e[k]) e[k] = [];
+  for (const k of ['installs', 'bought', 'log', 'res', 'researched', 'paid', 'pending']) if (!e[k]) e[k] = [];
   return e;
 };
 const save = (e) => gameState.updateProperty(KEY, e);
@@ -113,6 +113,16 @@ export function tickInstalls(dtGame, done, labBusy = false) {
   if (changed || fin.length) save(e);
   for (const j of fin) { done(j.id); sim.emit('upgrade-installed', j); }
 }
+/** Grants wait for the findings to reach UOA (owner, 2026-12-01: an analysis paid at once, before anything was sent). A grant earned in the
+ *  lab is held here and paid, with UOA's letter, when a report goes out (Comms: Transmit report; transfer.js 'report-sent'). */
+export function pendGrant(amount, why, letter) { const e = st(); e.pending = [...e.pending, { a: Math.round(amount), why, letter }]; save(e); document.dispatchEvent(new CustomEvent('funds-change', { detail: { pending: true } })); }
+export const pendingGrants = () => st().pending.reduce((t, g) => t + g.a, 0);
+document.addEventListener('report-sent', () => {
+  const e = st(), due = e.pending; if (!due.length) return; e.pending = []; save(e);
+  for (const g of due) earn(g.a, g.why);
+  const total = due.reduce((t, g) => t + g.a, 0);
+  payLetter(due.length === 1 ? due[0].why : `Research grants: ${due.length} findings`, `Captain,\n\nYour findings have reached the Science Directorate.\n\n${due.map((g) => `${g.why}: ${money(g.a)}`).join('\n')}\n\nTotal ${money(total)}, paid into the ship's account. Your funds stand at ${money(funds())}.\n\nUOA Finance`);
+});
 /** UOA mail: payments come with a letter (owner, 2026-11-30, second pass). */
 export function payLetter(subject, text) {
   import('../../game/systems/missionManager.js').then((m) => m.default.sendMessage({ id: `pay-${sim.s.clock | 0}-${Math.random().toString(36).slice(2, 6)}`, from: 'UOA Finance', subject, text })).catch(() => {});

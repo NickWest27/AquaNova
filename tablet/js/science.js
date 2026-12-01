@@ -1,7 +1,7 @@
 // Science model: samples, lab analysis and research. Saved under mission.science.
 // A sample comes from the Science ROV. The lab analyses it over game time and files a finding.
 // Findings earn research grants (money, economy.js). Upgrades are bought and installed; other modules ask research.has(id) (installed).
-import { buy, tickInstalls, setInstallHook, earn, funds, grantFor, payLetter, money, GRANT_ANALYSIS, GRANT_REPEAT, GRANT_SURVEY } from './economy.js';
+import { buy, tickInstalls, setInstallHook, earn, funds, grantFor, payLetter, pendGrant, money, GRANT_ANALYSIS, GRANT_REPEAT, GRANT_SURVEY } from './economy.js';
 import { sim } from './sim.js';
 import { gameState } from './persist.js';
 
@@ -110,9 +110,8 @@ export function tickLab() {
     found.push({ id: `sample-${q.id}`, name: `${SAMPLE_KINDS[q.kind].label} sample, ${q.site}`, description: res, type: 'sample', scannedAt: new Date().toISOString() });
     return n;
   });
-  for (const q of out) {   // a grant per finding: in full for something new, a token for a repeat (economy.grantFor); UOA writes for a new one
-    const g = grantFor(`${q.kind}_${slug(q.site)}`); earn(g, `Research grant: ${SAMPLE_KINDS[q.kind].label.toLowerCase()} sample, ${q.site}`);
-    if (g >= GRANT_ANALYSIS) payLetter(`Research grant: ${SAMPLE_KINDS[q.kind].label} sample, ${q.site}`, `Captain,\n\nThe Science Directorate has reviewed Dr. Patel's analysis (${SAMPLE_KINDS[q.kind].label.toLowerCase()} sample, ${q.site}) and released a research grant of ${money(g)}.\n\nRepeat samples from a place we already have pay a token ${money(GRANT_REPEAT)}.\n\nUOA Finance`);
+  for (const q of out) {   // a grant per finding: in full for something new, a token for a repeat (economy.grantFor); held until the findings reach UOA, who write then
+    const g = grantFor(`${q.kind}_${slug(q.site)}`); pendGrant(g, `Research grant: ${SAMPLE_KINDS[q.kind].label.toLowerCase()} sample, ${q.site}`);   // paid when the findings reach UOA (owner, 2026-12-01)
   }
   save({ ...r, samples: smp, jobs: r.jobs.filter((j) => !due.includes(j)), stats: { ...r.stats, analysed: (r.stats.analysed || 0) + out.length } });
   const d = gameState.getProperty('mission.discoveries') || [];
@@ -130,5 +129,5 @@ setInstallHook((g) => tickInstalls(g, (id) => { const r = root(); if (!r.done.in
 /** A finished survey pays a research budget, once. Returns the points granted (0 if none due). */
 export function awardSurveyBonus() {
   const r = root(); if (r.bonus.firstSurvey || !gameState.getProperty('progress.firstSurveyComplete')) return 0;
-  save({ ...r, bonus: { ...r.bonus, firstSurvey: true } }); earn(GRANT_SURVEY, 'Research grant: first survey'); payLetter('Research grant: first survey', `Captain,\n\nThe Science Directorate has released a research grant of ${money(GRANT_SURVEY)} for the first survey.\n\nUOA Finance`); return GRANT_SURVEY;
+  save({ ...r, bonus: { ...r.bonus, firstSurvey: true } }); pendGrant(GRANT_SURVEY, 'Research grant: first survey'); return GRANT_SURVEY;   // paid when the findings reach UOA
 }

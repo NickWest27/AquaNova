@@ -585,7 +585,7 @@ Samples come from Remora. Each instrument runs one job at a time:
 | **Spectral Analysis** | water, magnetic reading | 15 min |
 | **Gene Sequencing** | biological | 30 min |
 
-Each has a live display. A finished analysis files a **finding** (PED → Findings) and UOA pays a **research grant** of **$10,000**.
+Each has a live display. A finished analysis files a **finding** (PED → Findings) and earns a **research grant** of **$10,000**, paid when the finding **reaches UOA**: send it with **Comms → Transmit report**. Until then the lab's Upgrades tab shows the grants waiting to be sent.
 
 ### Upgrades
 The lab's **Upgrades** tab groups them by what they improve (**AURAs, Ship, Remora, Tern**); each card lists its **Requirements**: the research time, where it is fitted (dry dock, or Engineering at sea with the supplies it uses) and any upgrade it needs first. An upgrade goes through three steps:
@@ -702,7 +702,7 @@ What you do changes your **standing** with each (Logbook → Standings).
 The Aqua Nova runs on UOA money. The **Accounts** tab on the Captain's computer (the laptop in your quarters, with the logbook) has the full **ledger**: every payment in and out, and what is being researched and fitted. The quarters wall screen has a short ACCOUNTS page, and the PED's **Status** page, the lab's **Upgrades** tab and the **Launch Bay** computer show your **funds** and **supplies**. You start with **$200,000** and full supplies.
 
 **Money comes in from:**
-- **Research grants:** $10,000 for each analysis that is **new** (a kind of sample from a place not analysed before); a repeat earns a token $1,000, so collecting the same mud twice is not a business. $30,000 for your first survey. **UOA Finance writes** to you (Comms, mail) for each grant and contract payment, and each mission debrief says what it paid and why.
+- **Research grants:** $10,000 for each analysis that is **new** (a kind of sample from a place not analysed before); a repeat earns a token $1,000, so collecting the same mud twice is not a business. $30,000 for your first survey. **Grants are paid when your findings reach UOA** (Comms → Transmit report), not before. **UOA Finance writes** to you (Comms, mail) when they pay grants and contracts, and each mission debrief says what it paid and why.
 - **Contracts:** each mission order says what it pays ("Contract: $80,000 on a good result"). A good result pays it all; a poor one pays less (warned off three quarters, patrol in part half, withdrew less than half, too late very little). A rescue pays by the people saved. Abandoning **orders**, or letting them expire, costs a **$15,000** penalty. Story missions pay too: Sea Trials $250,000, First Survey $100,000.
 
 **Money goes on:** upgrades (chapter 10), and **supplies**.

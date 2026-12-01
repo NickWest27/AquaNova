@@ -3,7 +3,7 @@ import { tell } from '../notify.js';
 import { sim } from '../sim.js';
 import { el, toast } from '../util.js';
 import { drawScreen } from '../analysisView.js';
-import { funds, supplies, money, installs, priceOf, atDryDock, researching, researched, reorder, RELATED_OFF, GRANT_ANALYSIS } from '../economy.js';
+import { funds, supplies, money, installs, priceOf, atDryDock, researching, researched, reorder, pendingGrants, RELATED_OFF, GRANT_ANALYSIS } from '../economy.js';
 import { SAMPLE_KINDS, LABS, TOPICS, samples, sampleName, jobs, points, research, startAnalysis, startTopic, tickLab } from '../science.js';
 
 const fmt = (secs) => { const m = Math.max(0, Math.ceil(secs / 60)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
@@ -55,7 +55,7 @@ export function mount(body, ctx) {
       view.replaceChildren(el('div', { class: 'card econ' },
           el('div', {}, el('div', { class: 'lbl', text: 'Funds' }), el('div', { class: 'num', text: money(funds()) })),
           el('div', {}, el('div', { class: 'lbl', text: 'Supplies' }), el('div', { class: 'num', text: `${Math.round(supplies())}%` })),
-          el('p', { style: 'color:var(--dim)', text: `Fund an upgrade, then I research it here (analysis comes first), then it is fitted. Grants: ${money(GRANT_ANALYSIS)} for each new finding. Dry-dock work needs the ship alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the UOA base'}${atDryDock() ? ' (we are there)' : ''}.` })),
+          el('p', { style: 'color:var(--dim)', text: `Fund an upgrade, then I research it here (analysis comes first), then it is fitted. Grants: ${money(GRANT_ANALYSIS)} for each new finding, paid when the findings reach UOA (Comms: Transmit report)${pendingGrants() ? `; ${money(pendingGrants())} waiting to be sent` : ''}. Dry-dock work needs the ship alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the UOA base'}${atDryDock() ? ' (we are there)' : ''}.` })),
         // grouped by what they improve (owner, 2026-12-01), each with its requirements on lines of their own
         ...CATS.flatMap(([cat, test]) => { const list = TOPICS.filter((t) => catOf(t) === cat); return list.length ? [el('h3', { class: 'lab-cat', text: cat }), ...list.map((t) => {
           const rq = researching(), ri = rq.findIndex((x) => x.id === t.id), j = ins.find((x) => x.id === t.id), p = priceOf(t), off = p < t.price;
