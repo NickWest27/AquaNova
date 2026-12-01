@@ -392,7 +392,10 @@ sim.taskAura = (poi, n) => {
 /** Send an AURA to investigate a sonar contact (ref { kind: 'ship' | 'inst', id }). It closes to AURA_TRAIL_NM (inside camera range, so it can identify), then stays with the contact
  *  until it is released (sim.orderAura, recall, or another task), or until the contact has been out of sight for 2 minutes. n: a particular AURA, else the nearest free one. */
 sim.trailAura = (ref, n) => {
-  const s = sim.s, free = s.auras.filter((q) => !q.dead && !q.arrived && !q.dark && (n ? q.n === n && q.mode !== 'recall' : q.mode === 'escort')).sort((a, b) => toward(s, a).nm - toward(s, b).nm);
+  // the free AURA nearest the contact goes (owner, 2026-12-01: Lantern was sent although Scout was closer; it used to pick the one nearest the ship)
+  const s = sim.s, at = ref.kind === 'ship' ? ((sim.traffic && sim.traffic.active) || []).find((a) => String(a.v.id) === String(ref.id)) : s.pois.find((q) => String(q.id) === String(ref.id));
+  const from = at && at.lat != null ? at : s;
+  const free = s.auras.filter((q) => !q.dead && !q.arrived && !q.dark && (n ? q.n === n && q.mode !== 'recall' : q.mode === 'escort')).sort((a, b) => toward(from, a).nm - toward(from, b).nm);
   const w = free[0]; if (!w) return null;
   w.mode = 'trail'; w.trail = { kind: ref.kind, id: String(ref.id), last: null, seen: s.clock, said: false }; w.target = null; w.route = null; sim.touch(); return w;
 };
@@ -523,7 +526,7 @@ function stepAuras(dt) {
     else goal = s;
     if (homing) goal = shipIntercept(w);
     w.super = !!s.cruise || toward(w, goal).nm > AURA_FAR_NM;      // far to go, or the ship is in super cruise: super cruise too
-    if (homing && !auraQuietCruise()) w.super = false;   // lost: it comes back quietly at base speed (super cruise is loud), unless its super cruise is the quiet kind
+    if ((homing || w.lost) && !auraQuietCruise()) w.super = false;   // lost, or holding on through the LPI fallback (owner, 2026-12-01: Scout came back in super cruise on LPI): quietly at base speed, as super cruise is loud and drowns the LPI link; unless its super cruise is the quiet kind
     w.kt = baseKt;
     if (w.super) { const far = clamp((toward(w, goal).nm - 0.5) / 3, 0, 1); w.superKt = Math.min(AURA_SUPER_KT, Math.max(AURA_SUPER_MIN_KT + (AURA_SUPER_KT - AURA_SUPER_MIN_KT) * far, w.mode === 'escort' && s.cruise ? s.speed + 10 : 0)); /* an escort never falls behind a ship in super cruise */ step = (w.superKt * kf * dt * TIMESCALE) / 3600; }
     else {

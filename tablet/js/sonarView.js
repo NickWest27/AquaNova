@@ -6,6 +6,7 @@
 //   Centre controls: Source (a list: the ship or an AURA), Full sweep, and with a contact picked, Scan and Clear.   Right desk: range - and +, DSP.
 import { MAP_SWEEP_NM, sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText } from './sim.js';
 import { el } from './util.js';
+import { mapZoom } from './mapZoom.js';
 import { scanned, fileScan } from './findings.js';
 import { surveySite, surveying, startSurvey, stopSurvey, SURVEY_KT } from './survey.js';
 import { tell } from './notify.js';
@@ -124,8 +125,17 @@ export function createSnrView({ bbtn }) {
         ctx.textAlign = left ? 'right' : 'left'; ctx.fillText(label, p.x + (left ? -rad - 5 * u : rad + 5 * u), p.y); ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
         hits.push({ id: c.id, x: p.x, y: p.y, r: rad + 10 * u, x1: o.x, y1: o.y, x2: edge.x, y2: edge.y });
       }
-      // the listener: a small arrow, heading up
-      ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#64ffda'; ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(6 * u, 7 * u); ctx.lineTo(0, 3 * u); ctx.lineTo(-6 * u, 7 * u); ctx.closePath(); ctx.fill(); ctx.restore();
+      // the listener in the middle (owner, 2026-12-01: it follows the Source): the ship's arrow, or the AURA's diamond with its name.
+      // Listening through an AURA, the ship is drawn where she is, if she is on the map.
+      const shipArrow = (x, y, a) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = '#64ffda'; ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(6 * u, 7 * u); ctx.lineTo(0, 3 * u); ctx.lineTo(-6 * u, 7 * u); ctx.closePath(); ctx.fill(); ctx.restore(); };
+      if (src.id === 'ship') shipArrow(cx, cy, 0);
+      else {
+        ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = '#ffcf5a'; ctx.fillStyle = 'rgba(255,207,90,.25)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(8 * u, 0); ctx.lineTo(0, 9 * u); ctx.lineTo(-8 * u, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffcf5a'; ctx.font = `bold ${11 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(String(src.name || '').toUpperCase(), 0, 12 * u); ctx.restore();
+        const t = toward(src, sim.s);
+        if (t.nm <= range) { const p = at(t.brg, t.nm); shipArrow(p.x, p.y, ((sim.s.heading - src.heading) * Math.PI) / 180); ctx.fillStyle = '#64ffda'; ctx.font = `${11 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('AQUA NOVA', p.x, p.y + 11 * u); }
+        ctx.textBaseline = 'alphabetic';
+      }
       ctx.fillStyle = '#9fd6e8'; ctx.font = `${12 * u}px system-ui`; ctx.textAlign = 'left'; ctx.fillText('TRACK UP', 8, 16 * u); ctx.fillText(`RANGE ${range} NM`, 8, 30 * u);
     }
     // a tap: on a symbol, or near a bearing line
@@ -206,9 +216,12 @@ export function createSnrView({ bbtn }) {
   const survB = bbtn('Survey site', () => {   // hold station at a site for 30 minutes: a detailed chart and a survey finding (survey.js)
     if (surveying()) { stopSurvey('captain'); side(); return; }
     const x = startSurvey(); tell('sensors', x.ok ? `Surveying ${surveySite().name}, Captain. Thirty minutes. Hold station.` : x.why === 'fast' ? `Slow to ${SURVEY_KT} knots or less to survey` : 'Bring the ship to a site first', x.ok ? 'mission' : 'error'); side(); });
-  const scanB = bbtn('Scan', () => { startScan(); side(); });
-  const clearB = bbtn('Clear', () => { const st = snr(); if (st.sel) select(st.sel); side(); });
-  const invB = bbtn('Probe', () => { toggleInvestigate(); side(); sim.touch(); });
+  // for the picked contact (owner, 2026-12-01: the old Scan / Probe / Clear did not say what they did): ID SCAN takes a 10-second close
+  // listen for a fix and identity (within 6 nm, further for a known signature); SEND AURA sends one to close on it and stay with it;
+  // DESELECT drops the pick
+  const scanB = bbtn('ID scan', () => { startScan(); side(); });
+  const clearB = bbtn('Deselect', () => { const st = snr(); if (st.sel) select(st.sel); side(); });
+  const invB = bbtn('Send AURA', () => { toggleInvestigate(); side(); sim.touch(); });
   // each centre button names its setting above its value, as on the AURA page (owner, 2026-11-30): MODE Passive, BEAM All round, ...
   for (const [b, k] of [[modeB, 'MODE'], [beamB, 'BEAM'], [listenB, 'LISTEN'], [mapB, 'MAPPING'], [srcB, 'SOURCE']]) { b.dataset.k = k; b.classList.add('kv'); }
   const r1 = el('div', { class: 'rowN' }, modeB, beamB, listenB, mapB, srcB);
@@ -232,8 +245,8 @@ export function createSnrView({ bbtn }) {
     siteB.hidden = !atSite();
     const sv = surveying(); survB.hidden = !sv && !surveySite(); survB.classList.toggle('on', !!sv); survB.textContent = sv ? `Surveying ${Math.max(1, Math.ceil((sv.end - sim.s.clock) / 60))} min` : 'Survey site';
     clearB.disabled = !sel;
-    scanB.disabled = !canScan(); scanB.textContent = st.scan ? 'Scanning' : 'Scan'; scanB.classList.toggle('on', !!st.scan);
-    invB.disabled = !canInvestigate(); invB.classList.toggle('on', !!(sel && sel.inv.length)); invB.textContent = sel && sel.inv.length ? 'Probing' : 'Probe';   // Probe = send an AURA to the contact (short enough for a fifth of a desk pad)
+    scanB.disabled = !canScan(); scanB.textContent = st.scan ? 'Scanning' : 'ID scan'; scanB.classList.toggle('on', !!st.scan);
+    invB.disabled = !canInvestigate(); invB.classList.toggle('on', !!(sel && sel.inv.length)); invB.textContent = sel && sel.inv.length ? 'Recall AURA' : 'Send AURA';   // an AURA is on it: the button brings it back to formation
     const sig = row + '|' + st.src + '|' + srcs.map((x) => x.id + x.name + x.ok).join();
     if (row === 'src' && sig !== srcSig) {
       srcSig = sig; const bs = srcs.map((x) => { const b = bbtn(x.ok ? x.name : x.name + ' · NO LINK', () => { setSource(x.id); row = null; side(); }, x.id === st.src ? 'on' : ''); b.disabled = !x.ok; return b; });
@@ -241,7 +254,7 @@ export function createSnrView({ bbtn }) {
     }
   }
   const rng = [bbtn('−', () => zoom(1), 'sym'), el('div', { class: 'rngbox' }, el('small', { text: 'RANGE' }), rangeTxt), bbtn('+', () => zoom(-1), 'sym')];   // the Sensors station's range buttons (the bridge uses its yellow desk keys)
-  return { make, c, v: [scanB, invB, clearB], rng, expand: null, side };
+  return { make, c, v: [scanB, invB, clearB], rng, expand: null, side, zoom };
 }
 
 /** The Sensors station's main page: the SNR display with its controls and range buttons under it, in station buttons. */
@@ -250,7 +263,9 @@ export function mountSnr(body) {
   const v = createSnrView({ bbtn }), page = v.make(false);
   const screen = el('div', { style: 'position:relative;flex:1;min-height:330px' }, page.m);
   const ctl = el('div', { class: 'bc', style: 'position:relative;inset:auto;flex:none;height:120px' }, ...v.c.children);
-  const range = el('div', { class: 'rowN', style: 'flex:none;height:64px' }, ...v.rng, ...v.v);
+  // the map's + and - in its corner, as on the AURA page (owner, 2026-12-01); the contact buttons under it
+  const z = mapZoom((d) => v.zoom(d)); page.m.querySelector('.snr-map').append(z.box);
+  const range = el('div', { class: 'rowN', style: 'flex:none;height:64px' }, ...v.v);
   body.append(screen, el('div', { class: 'msc', style: 'flex:none;display:flex;flex-direction:column;gap:6px' }, ctl, range));
-  return { update() { page.update(); v.side(); }, el: [screen, ctl, range] };
+  return { update() { page.update(); v.side(); set(z.label, `${snrRange()} nm`); }, el: [screen, ctl, range] };
 }

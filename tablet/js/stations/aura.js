@@ -5,7 +5,7 @@
 //  Along the bottom: commands. With nothing selected they act on every AURA; with one selected they act on it.
 import { tell } from '../notify.js';
 import { auraBaseKt, sim, auraMinutes, auraName, auraCraft, auraDepthFor, AURA_PERKS, AURA_DEPTHS, AURA_LINK_NM, AURA_LOST_MIN, AURA_LOW_PCT, toward, auraBatteryHours } from '../sim.js';
-import { selectedContact, selectContact, targetOf } from '../contacts.js';
+import { selectedContact, selectContact, targetOf, contactList } from '../contacts.js';
 import { launchAura, launchAllAuras, launchText, rackBat, tubeBusy, MIN_LAUNCH_PCT, BAY_SAFE_KT } from '../bayops.js';
 const noBay = () => [1, 2, 3, 4].every((n) => sim.s.auras.some((w) => w.n === n) || tubeBusy(n));   // every AURA is out or its own launch bay is cycling
 import { AURA_CHARGE_H } from '../sim.js';
@@ -29,6 +29,14 @@ const trailName = (w) => { const t = w.trail; if (!t) return 'a contact'; const 
 const SAY = { escort: 'Holding formation', manual: 'Manual control', search: 'Search pattern', relay: 'Relay', recall: 'Returning to the bay', task: 'Investigating a contact', trail: 'Investigating a sonar contact' };
 const RANGES = [1, 2, 4, 8, 16];
 
+// What an AURA is working on, as a contact (owner, 2026-12-01: Lantern was sent to a contact but its view said NO CONTACT, because the view
+// showed the page's selection): the contact it trails, or the site it investigates. Otherwise the view falls back to the selection.
+function taskContact(w) {
+  if (!w) return null;
+  const id = w.mode === 'trail' && w.trail ? (w.trail.kind === 'ship' ? 'ship:' : 'poi:') + w.trail.id : w.mode === 'task' && w.target != null ? 'poi:' + w.target : null;
+  const c = id ? contactList().find((x) => x.id === id) : null; if (c) return c;
+  return w.mode === 'trail' && w.trail && w.trail.last ? { label: 'CONTACT ON TRAIL', lat: w.trail.last.lat, lon: w.trail.last.lon } : null;   // a ship the AURA hears but the chart has no fix for
+}
 export function mountAuraPanel(body) {
   body.style.flexDirection = 'column';
   let sel = null, sig = '', drawKey = '', drawAt = 0, range = 4;
@@ -41,7 +49,7 @@ export function mountAuraPanel(body) {
   const zoom = (d) => { const i = RANGES.indexOf(range); range = RANGES[Math.max(0, Math.min(RANGES.length - 1, i + d))]; nd.setRange(range); drawKey = ''; update(); };
   const zc = mapZoom(zoom), rangeLbl = zc.label; mapBox.append(zc.box);
   const viewBox = el('div', { class: 'wk-view' });
-  const cv = mountCraftView(viewBox, { only: 'synth', title: () => { const w = cur(); return w ? auraName(w) : 'AURA'; }, range: 2, readouts: () => ({ ship: sim.s, target: targetOf(selectedContact()) }), getCraft: () => { const w = cur(); return w ? auraCraft(w) : null; } });
+  const cv = mountCraftView(viewBox, { only: 'synth', title: () => { const w = cur(); return w ? auraName(w) : 'AURA'; }, range: 2, readouts: () => ({ ship: sim.s, target: targetOf(taskContact(cur()) || selectedContact()) }), getCraft: () => { const w = cur(); return w ? auraCraft(w) : null; } });
   const say = (t) => tell('sensors', t);
   const toggle = (n) => { sel = sel === n ? null : n; sig = ''; drawKey = ''; update(); };
   const act = (text, on, fn, disabled) => el('button', { class: 'btn chip' + (on ? ' on' : ''), text, disabled: !!disabled, onclick: () => { fn(); sig = ''; update(); } });

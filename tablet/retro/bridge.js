@@ -9,7 +9,7 @@ import { createND } from './navChart.js';
 import { el, setText, setClass } from './ui.js';
 
 export const waterSlot = (m) => (m < 10 ? 25 : m < 40 ? 24 : m < 100 ? 23 : m < 250 ? 22 : m < 500 ? 21 : m < 1000 ? 20 : m < 2000 ? 19 : m < 4000 ? 18 : m < 7000 ? 17 : 16);
-const SHORT = { Route: 'Rte', Port: 'Prt', Stbd: 'Sbd', Stop: 'Stp', Slow: 'Slo', Fast: 'Fst', Srfc: 'Srf', Cruise: 'Crs', Dest: 'Dst' };
+const SHORT = { Route: 'Rte', Port: 'Prt', Stbd: 'Sbd', Stop: 'Stp', Slow: 'Slo', Fast: 'Fst', Srfc: 'Srf', Cruise: 'Crs', Dest: 'Dst', 'ID scan': 'ID', 'Send AURA': 'AUR', Deselect: 'Dsl' };
 const box = (cls, x, y, w, h, kid) => { const b = el('div', `rbox ${cls}`, null, `left:${x}px;top:${y}px;width:${w}px;height:${h}px`); if (kid) b.append(kid); return b; };
 
 export function createBridge(stage, { onOpen }) {

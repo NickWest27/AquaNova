@@ -386,9 +386,14 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 - **Mapping** (On, Off or Sweeping): opens **Mapping on/off / Map sweep / Scan site / Survey site / Back**. With mapping on, the sonar charts everything inside its **4 nm** ring (the dashed ring round the ship on the nav chart) as you go; what it has charted stays on the chart. A **listen sweep** shows as a turning **cyan** line. (The coast and the main depth lines are on the chart from the start: they come from the published charts, not your sonar. The fine contours are the ones the sonar draws.)
   - **Scan site** (at a site you have not scanned): file a scan.
   - **Survey site** (at a site): hold station within 0.5 nm at 2 kt or less for **30 minutes**. The sea floor is charted in detail for 3 nm round it and a survey finding is filed.
-- **Source** (Ship or the AURA's name): listen with the ship or an AURA.
+- **Source** (Ship or the AURA's name): listen with the ship or an AURA. The scope is centred on the listener: the ship's green arrow, or the AURA's amber diamond with its name (the ship then shows as a green arrow where she is, if she is on the scope).
 
-**Right pad** (a contact picked): **Scan** identifies; **Probe** sends an AURA to look; **Clear** deselects.
+**Right pad** (a contact picked):
+- **ID scan:** ten seconds of close listening for a fix and an identity. It works within 6 nm of the listener (further for a ship whose sound is on file).
+- **Send AURA:** the free AURA **nearest the contact** goes to it, closes to about a mile and stays with it; it shows the contact in its view. Tap **Recall AURA** to bring it back to the formation.
+- **Deselect:** drops the pick.
+
+**Zoom:** on the bridge, the two yellow keys. On the Sensors station, the **− and +** in the scope's top-right corner.
 
 **Or tell Alex:** Go passive, Go active, Sonar off, Focus the sonar on … (the picked contact, dead ahead, or a compass point), Listen all round, Run a listen sweep, Mapping sonar on or off, Give me a full map sweep.
 
