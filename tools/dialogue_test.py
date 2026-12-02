@@ -40,11 +40,9 @@ def main():
         line = lambda t: page.locator(".comm-line", has_text=t).first.tap(); tap = lambda: page.wait_for_timeout(350)
         page.locator(".comm-who", has_text="Nicole").first.tap(); tap()
         if page.locator(".comm-reply", has_text="Nicole Brooks").count(): line("I need something"); tap()
-        line("Where can I read up"); tap()
-        check("Nicole points to her chapter of the manual", "communications" in page.inner_text(".comm-reply").lower(), page.inner_text(".comm-reply")[:200])
-        line("Something else"); tap()
+        check("no 'where can I read up' line: the manual is on the bridge (owner, 2026-12-02)", page.locator(".comm-line", has_text="read up").count() == 0)
         # --- relevant orders only ---
-        page.locator(".comm-line", has_text="Call another station").first.tap(); tap(); page.locator(".comm-who", has_text="Marcus").first.tap(); tap()
+        page.locator(".comm-line", has_text="Ask someone else").first.tap(); tap(); page.locator(".comm-who", has_text="Marcus").first.tap(); tap()
         if page.locator(".comm-reply", has_text="Marcus Chen").count(): line("I need something"); tap()
         line("Orders"); tap()
         folders = [t.strip() for t in page.locator(".comm-line").all_inner_texts()]

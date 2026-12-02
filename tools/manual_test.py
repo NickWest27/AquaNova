@@ -51,12 +51,13 @@ def main():
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         w = lambda: page.wait_for_timeout(350)
         if page.locator(".comm-who", has_text="Marcus").count(): page.locator(".comm-who", has_text="Marcus").first.tap(); w()
-        for t in ["I need something", "Something else"]:
+        for t in ["I need something"]:
             if page.locator(".comm-line", has_text=t).count(): page.locator(".comm-line", has_text=t).first.tap(); w()
-        page.locator(".comm-line", has_text="Where can I read up").first.tap(); w()
-        check("Marcus names his chapter", "helm and navigation" in page.inner_text(".comm-reply").lower(), page.inner_text(".comm-reply"))
+        check("no 'where can I read up' line any more (owner, 2026-12-02)", page.locator(".comm-line", has_text="read up").count() == 0)
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(1500)
-        check("the book opens at Helm and navigation", page.locator(".book-st").count() == 1 and "Helm and navigation" in page.inner_text(".bk-spread"))
+        page.evaluate("window.__aq.open('helm')"); page.wait_for_timeout(600); page.evaluate("document.querySelector('.st-help').click()"); page.wait_for_timeout(300)
+        page.locator(".st-brief button", has_text="Read the manual").tap(); page.wait_for_timeout(1500)
+        check("the helm's card opens the book at Helm and navigation", page.locator(".book-st").count() == 1 and "Helm and navigation" in page.inner_text(".bk-spread"))
         check("no errors", not errs, str(errs))
     server.shutdown()
     print("\nAll checks passed." if not fails else f"\n{len(fails)} failed"); sys.exit(1 if fails else 0)

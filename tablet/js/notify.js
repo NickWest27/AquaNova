@@ -3,6 +3,7 @@
 // Anti-spam: the chirp sounds at most once every 20 s; messages from the same person within 8 s replace each other.
 import { fill } from './player.js';
 import { viewProbe, consoleLine } from './util.js';
+import { portrait } from './art.js';
 import { gameState } from './persist.js';
 import { chirp, ping, actionTick } from './audio.js';
 
@@ -27,6 +28,8 @@ export const unreadFor = (id) => { prune(); return (held.get(id) || []).length +
 /** Drop every held message with this key (what it described is over). */
 export function retire(key) { let gone = false; for (const [id, l] of held) { const k = l.filter((m) => m.key !== key); if (k.length !== l.length) { gone = true; if (k.length) held.set(id, k); else held.delete(id); } } if (gone) emitChange(); }
 /** Returns and clears the held messages for one crew member that still apply, and files them in the conversation: the Captain has now read them. */
+/** The orders that answer what this crew member is waiting to tell the Captain (read before takeHeld clears them). */
+export function heldChoices(id) { prune(); return [...new Set((held.get(id) || []).flatMap((m) => m.choices || []))]; }
 export function takeHeld(id) { prune(); const l = held.get(id) || []; held.delete(id); if (l.length) emitChange(); for (const m of l) logLine(id, 'crew', m.text); return l.map((m) => m.text); }
 export function clearHeld() { held.clear(); emitChange(); }
 // The crew member whose communicator page is open right now: what they say meanwhile is read as it arrives.
@@ -57,6 +60,7 @@ export const inPerson = (id) => { const room = viewProbe.room ? viewProbe.room()
 /** The crew member whose conversation is open right now (or null). */
 export const openCrewId = () => openCrew;
 const DEPT = { helm: 'The helm', sensors: 'Sensors', engineering: 'Engineering', comms: 'Comms', science: 'The lab', security: 'Security' };
+const shortName = (n) => (/ARIA/.test(n) ? 'ARIA' : n.replace(/^(Captain|Commander|Dr\.|Specialist|Engineer|Lieutenant|Lt\.|Chief|Petty Officer|Ensign) /, '').split(' ')[0]);   // the portrait says who; the line just needs a name
 export function say(role, text, kind = '', opts = {}) {
   if (hush.fn()) return;
   // someone the Captain has not met yet (they join the communicator when he visits their room): ARIA passes the message on
@@ -80,7 +84,7 @@ export function say(role, text, kind = '', opts = {}) {
     // waiting messages stay short (owner, 2026-12-01: a long run of old lines about the same thing): a newer line with the same key replaces
     // the older; ordinary lines more than 10 minutes old go once a newer one comes; at most three wait (mission and warning lines are kept first)
     const id = CREW_ID[role] || role, l = (held.get(id) || []).filter((m) => !(opts.key && m.key === opts.key) && (m.keepIt || now - m.at < 600000));
-    l.push({ text: opts.keep || text, at: now, key: opts.key, valid: opts.valid, ttl: opts.ttl, keepIt: kind === 'mission' || refusal });
+    l.push({ text: opts.keep || text, at: now, key: opts.key, valid: opts.valid, ttl: opts.ttl, keepIt: kind === 'mission' || refusal, choices: opts.choices });   // choices: the orders that answer it (crew.js shows them when the crew member opens the line)
     while (l.length > 3) { const i = l.findIndex((m) => !m.keepIt); l.splice(i >= 0 && i < l.length - 1 ? i : 0, 1); }
     held.set(id, l); emitChange();
     const urgent = !!opts.urgent || (kind === 'error' && !opts.feedback);   // damage, fire, flooding, alarms: may interrupt a conversation in progress
@@ -96,7 +100,12 @@ export function say(role, text, kind = '', opts = {}) {
   if (!keepIt) {   // a short line (the reply to a button press): on the bridge a notice on the overhead console. Nothing at the foot of the screen
     // any more (owner, 2026-11-27): the line is in that crew member's communicator log, and the pin pulses, unless the Captain is talking to them.
     // The overhead panel carries only short ship messages (opts.notice, toast), never crew speech (owner, 2026-11-29).
-    if (CREW_ID[role] !== openCrew) { document.dispatchEvent(new CustomEvent('pin-pulse')); consoleLine(text, kind, w.name); }   // owner, 2026-12-02: a reply only in the log went unnoticed ("a silent pulsing"); it shows at the foot of the screen with who said it
+    if (CREW_ID[role] !== openCrew) {
+      document.dispatchEvent(new CustomEvent('pin-pulse'));
+      // owner, 2026-12-02: these lines break immersion, so only a direct reply to what the Captain just did shows at the foot of the screen
+      // (with the speaker's portrait); routine reports go to the communicator log and the pulsing pin only
+      if (opts.feedback) consoleLine(text, kind, shortName(w.name), portrait(CREW_ID[role], 'cl-face'));
+    }   // owner, 2026-12-02: a reply only in the log went unnoticed ("a silent pulsing"); it shows at the foot of the screen with who said it
   }
 
 }

@@ -64,7 +64,7 @@ def main():
         page.locator(".comm-who", has_text="ARIA").first.tap(); page.wait_for_timeout(300)
         if page.locator(".comm-line", has_text="I need something").count(): page.locator(".comm-line", has_text="I need something").first.tap(); page.wait_for_timeout(300)
         top = page.locator("#comm-pop .comm-line").all_inner_texts()
-        check("the menu is Ask about, Orders, EMERGENCY (no small talk, no placeholder folders)", any("Ask about" in t for t in top) and any("Orders" in t for t in top) and any("EMERGENCY" in t for t in top) and not any(("small talk" in t) or ("Not available" in t) or ("Other orders" in t) for t in top), top)
+        check("the menu is Orders, Something else, EMERGENCY (no small talk, no placeholder folders)", any("Something else" in t for t in top) and any("Orders" in t for t in top) and any("EMERGENCY" in t for t in top) and not any(("small talk" in t) or ("Not available" in t) or ("Other orders" in t) for t in top), top)
         ctx.close(); browser.close()
     server.shutdown(); shutil.rmtree(site, ignore_errors=True)
     check("no page errors", not errors, errors)

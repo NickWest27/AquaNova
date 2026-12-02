@@ -69,7 +69,7 @@ Commission her. Take the Aqua Nova out of Woods Hole, through her sea trials and
 ## 1. Welcome aboard
 
 ### Overview
-This manual is your ship's copy of the Aqua Nova's operating guide. Each chapter starts with an **overview**: what the system is for and the ideas behind it. Then come the details: the screens, the buttons and the numbers. You do not need to read it all before you sail. Your crew will point you to the right chapter when you ask them, *"Where can I read up on this?"*
+This manual is your ship's copy of the Aqua Nova's operating guide. Each chapter starts with an **overview**: what the system is for and the ideas behind it. Then come the details: the screens, the buttons and the numbers. You do not need to read it all before you sail. Each station's **?** card has a button to its chapter.
 
 You are the new Captain of the **DSV Aqua Nova**, a deep-submergence research vessel run by **U.O.A.** (the United Oceans Alliance). Admiral Catherine Okafor has brought you out of retirement to commission her: to take her through her trials and prove her ready.
 
@@ -156,14 +156,16 @@ Orders work like ordering at a restaurant. You give your list, change your mind 
 | **Lt. Andre Washington** | Security; runs the launch bay and the Tern | The launch bay |
 
 ### The communicator
-The first time you open a station, the crew member who runs it tells you what it is for (Chief Doyle the engineering computer, Nicole Comms, and so on).
+The first time you open a station, the crew member who runs it shows you its controls on a card, with a button to this manual's chapter (tap **?** on the station to see it again).
 
-Tap the **pin** to open it. Pick a crew member to talk. Each has:
-- **Ask about …** background topics: their history, the ship, the people.
-- **Where can I read up on this?** They name their chapter of this manual, and the book opens there when you close the communicator.
+Tap the **pin** to open it. Pick a crew member to talk. **When you start the conversation**, the choices come in this order:
+- **What fits the moment** first, if anything does: Alex offering *Go passive / Go active* while the sonar is off, Marcus *Undock* at the pier or *Navigate the route* with a route plotted, Nicole *Transmit a report* with findings to send, Dr. Patel *Remora: come home now*.
 - **Orders …** what they can do for you now. An order shows only when it makes sense.
+- **Something else …** background topics: their history, the ship, the people.
 - **EMERGENCY …** real emergency actions (only for crew who have them).
-- **Call another station** and **That's all**.
+- **Say again**, **Ask someone else …** and **That is all.**
+
+**When they call you**, you see only the choices that answer what they said (Alex's sonar briefing: *Go passive*, *Go active*), and **That is all.** to close. Pick one and the conversation carries on as usual.
 
 The choices are one list. If there are more than fit, a **▼** shows at the bottom of the box: swipe up, or tap the ▼, to see the rest.
 
@@ -179,11 +181,11 @@ The crew work in their rooms: Chief Doyle in Engineering, Lt. Washington in the 
 
 ### Messages
 - **Important messages open the conversation** with that crew member. If you are reading, a new line waits behind **Continue**; nothing is lost.
-- **Say that again:** each crew member's menu has *Say that again* (their last message), and the crew list has *Repeat the last message* (the latest from anyone). A message that pops up by itself ignores taps for a moment, so a tap meant for something else does not dismiss it.
+- **Say again:** each crew member's menu has *Say again* (their last message), and the crew list has *Repeat the last message* (the latest from anyone). A message that pops up by itself ignores taps for a moment, so a tap meant for something else does not dismiss it.
 - **The crew wait their turn.** If nobody is talking to you, a crew member with something to say comes on at once. If you are already in a conversation, they wait, and come on as soon as you close it, one after another until everyone has been heard.
 - **Urgent calls interrupt:** damage, fire, flooding, an alarm or a MAYDAY cuts into the conversation you are having.
 - **In the same room they just speak** (Marcus, Nicole, Alex and ARIA on the bridge; Dr. Patel in the lab and sick bay; Chief Doyle in Engineering; Lt. Washington in the launch bay): no communicator, no chirp. **From another room** they call on the communicator: it chirps as the call opens.
-- **Short replies** (to a button you pressed) and routine reports do not open a conversation: they show for a few seconds on the **line at the foot of the screen**, with who said it, go into that crew member's history, and the **pin pulses**. A reply that says something **could not be done** opens the conversation, so you see why.
+- **Short replies** to a button you pressed do not open a conversation: they show for a few seconds on the **line at the foot of the screen**, with the speaker's portrait and name. Routine reports stay off the screen: they go into that crew member's history and the **pin pulses**. A reply that says something **could not be done** opens the conversation, so you see why.
 - The line at the foot of the screen **wraps** long messages onto more lines and keeps them up longer, so nothing is cut off.
 - Anything longer than a short line opens the conversation too.
 - **Waiting messages stay short:** a newer report on the same thing (an AURA's contact, say) replaces the older one, ordinary lines more than 10 minutes old are dropped once a newer one comes, and at most three wait.

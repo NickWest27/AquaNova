@@ -24,7 +24,7 @@ def main():
         page.locator(".comm-who", has_text="Helm").first.tap(); w()
         if page.locator(".comm-reply", has_text="Marcus Chen").count(): page.locator(".comm-line", has_text="I need something").first.tap(); w()
         def order(folder, item, opt=None):
-            if page.locator(".comm-line", has_text="Something else").count(): page.locator(".comm-line", has_text="Something else").first.tap(); w()
+            if page.locator(".comm-line", has_text="I need something").count(): page.locator(".comm-line", has_text="I need something").first.tap(); w()
             page.locator(".comm-line", has_text="Orders").first.tap(); w()
             page.locator(".comm-line", has_text=folder).first.tap(); w()
             page.locator(".comm-line", has_text=item).first.tap(); w()
@@ -47,12 +47,12 @@ def main():
         # every other order: acknowledged now, done on close; picking the opposite cancels it
         js("sim.s.sonar=true; sim.s.sonarActive=false; sim.s.speed=0; sim.s.throttle=0; return 1")
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
-        if page.locator(".comm-line", has_text="Call another station").count(): page.locator(".comm-line", has_text="Call another station").first.tap(); w()
+        if page.locator(".comm-line", has_text="Ask someone else").count(): page.locator(".comm-line", has_text="Ask someone else").first.tap(); w()
         page.locator(".comm-who", has_text="Alex").first.tap(); w()
-        for t in ["I need something", "Something else"]:
+        for t in ["I need something"]:
             if page.locator(".comm-line", has_text=t).count(): page.locator(".comm-line", has_text=t).first.tap(); w()
         def go(*path):
-            if page.locator(".comm-line", has_text="Something else").count(): page.locator(".comm-line", has_text="Something else").first.tap(); w()
+            if page.locator(".comm-line", has_text="I need something").count(): page.locator(".comm-line", has_text="I need something").first.tap(); w()
             page.locator(".comm-line", has_text="Orders").first.tap(); w()
             for t in path:
                 exact = page.locator(".comm-line").filter(has_text=t)

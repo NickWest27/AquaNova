@@ -52,9 +52,23 @@ def main():
         js("N.say('helm', 'Captain, we are ready to get under way whenever you give the word from the bridge.', 'mission'); return 1"); page.wait_for_timeout(900)
         check("from another room: a chirp as the call opens", js("return N.stats.chirps") == c0 + 1 and page.is_visible("#comm-pop"))
         while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
+        # owner, 2026-12-02: when they call, only what answers them; when the Captain calls, context first, then Orders, Something else, EMERGENCY, Say again, Ask someone else, That is all
+        page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; g.updateProperty('contacts.crew.sensors.known', true); g.updateProperty('progress.met.sensors', true); const sim=(await import('./js/sim.js')).sim; Object.assign(sim.s,{docked:false,sonar:false,sonarActive:false});})()")
+        js("N.say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it.', 'mission', { choices: ['Go passive', 'Go active'] }); return 1"); page.wait_for_timeout(900)
+        opts = page.locator("#comm-pop .comm-line").all_inner_texts() if page.is_visible("#comm-pop") else []
+        check("when Alex calls, only the answers are offered", [o.strip().rstrip(".") for o in opts] == ["Go passive", "Go active", "That is all"], opts)
+        page.locator("#comm-pop .comm-line", has_text="That is all").first.tap(); page.wait_for_timeout(2500)
+        while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
+        page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(800)
+        page.locator(".comm-who", has_text="Alex").first.tap(); page.wait_for_timeout(600)
+        opts = [o.strip() for o in page.locator("#comm-pop .comm-line").all_inner_texts()]
+        idx = lambda t: next((i for i, o in enumerate(opts) if o.startswith(t)), 99)
+        check("when you call: context first, then Orders, Something else, EMERGENCY, Say again, Ask someone else, That is all",
+              idx("Go passive") < idx("Orders") < idx("Something else") < min(idx("EMERGENCY"), idx("Say again")) and idx("Say again") < idx("Ask someone else") < idx("That is all") < 99 and not any("read up" in o for o in opts), opts)
+        while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
         js("N.tell('sensors', 'The sonar is off, Captain. Turn it on first.'); return 1"); page.wait_for_timeout(400)
         line = page.inner_text("#console-line") if page.is_visible("#console-line") else ""
-        check("a short reply shows at the foot of the screen with who said it", "sonar is off" in line.lower() and ("ALEX" in line.upper() or "ARIA" in line.upper()), line)   # Alex not met yet: ARIA relays it
+        check("a short reply shows at the foot of the screen with who said it and their portrait", "sonar is off" in line.lower() and "ALEX" in line.upper() and page.locator("#console-line .cl-face").count() == 1, line)
         long = "Captain, " + "this is a long message that has to wrap onto more than one line at the foot of the screen so nothing is cut off. " * 2
         page.evaluate(f"(async()=>{{const U=await import('./js/util.js'); U.toast({long!r});}})()"); page.wait_for_timeout(400)   # notes (a locked door, a station not ready) are the long ones down here
         r = page.evaluate("(()=>{const b=document.getElementById('console-line'); return {h:b.offsetHeight, sw:b.scrollWidth, cw:b.clientWidth, text:b.textContent.length}})()")

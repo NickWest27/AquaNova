@@ -41,7 +41,7 @@ def main():
         page.locator(".comm-line", has_text="Hug the floor").first.tap(); tap()
         check("the order waits while the communicator is open", js("return sim.s.hug") is False)
         check("Chen answers", "floor" in page.inner_text(".comm-reply").lower(), page.inner_text(".comm-reply"))
-        page.locator(".comm-line", has_text="Something else").first.tap(); tap()
+        page.locator(".comm-line", has_text="I need something").first.tap(); tap()
         page.locator(".comm-line", has_text="Orders").first.tap(); tap()
         page.locator(".comm-line", has_text="Depth").first.tap(); tap()
         page.locator(".comm-line", has_text="Stop hugging").first.tap(); tap()
@@ -50,7 +50,7 @@ def main():
         check("closed: still not hugging (the stop was last)", js("return sim.s.hug") is False)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         if page.locator(".comm-who", has_text="Helm").count(): page.locator(".comm-who", has_text="Helm").first.tap(); tap()
-        for t in ["I need something", "Something else"]:
+        for t in ["I need something"]:
             if page.locator(".comm-line", has_text=t).count(): page.locator(".comm-line", has_text=t).first.tap(); tap()
         page.locator(".comm-line", has_text="Orders").first.tap(); tap()
         page.locator(".comm-line", has_text="Depth").first.tap(); tap()

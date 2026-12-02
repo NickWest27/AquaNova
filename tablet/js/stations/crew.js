@@ -19,10 +19,10 @@ import { openSearchDialog } from '../searchDialog.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
 import { TERN_SAFE_M, BAY_SAFE_KT, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, bay as bayState } from '../bayops.js';
 import { toggleDock } from '../dock.js';
-import { supplies, resupplyNow } from '../economy.js';
+import { supplies, resupplyNow, pendingGrants } from '../economy.js';
 import { alarmOn, soundAlarm, secureAlarm } from '../engineering.js';
 import * as E from '../engineering.js';
-import { say as crewSay, takeHeld, unreadFor, unreadCount, transcript, logLine, setOpenCrew } from '../notify.js';
+import { say as crewSay, takeHeld, heldChoices, unreadFor, unreadCount, transcript, logLine, setOpenCrew } from '../notify.js';
 
 // First meeting with each crew member. Spoken once, saved in progress.met.<id>. {captain} = "Captain Surname".
 const ARRIVAL_DIRECTIONS = 'Welcome aboard. Your quarters are forward: through the hatch to the hub, on into the main corridor, then the near door on the right. Your communicator pin is on the desk. Put it on and ARIA will take it from there.';
@@ -96,7 +96,6 @@ const opposite = (t) => { for (const [a, b] of PAIRS) { if (t === a) return b; i
 const SAME = [['Go passive', 'Go active', 'Sonar off']];   // one setting: the latest wins
 const groupOf = (t) => { const g = SAME.find((l) => l.includes(t)); return g ? g[0] : t; };
 const ROLE = { executiveOfficer: 'aria', communications: 'comms' };
-const READ_UP = { executiveOfficer: 'The crew and the communicator', helm: 'Helm and navigation', sensors: 'Sonar and the sensors', communications: 'Communications', engineering: 'Engineering', science: 'The science lab', security: 'The launch bay, Remora and the Tern' };   // each crew member's chapter in the manual
 const ACK = { executiveOfficer: 'Aye, Captain.', helm: 'Aye aye, Captain.', sensors: 'Aye, Captain.', engineering: 'Aye, Captain. On it.', communications: 'Aye, Captain.', security: 'Aye, sir.', science: 'Of course, Captain.' };
 let queue = [];   // [{ id, key, order, run }] waiting for the communicator to close
 /** Queue an order. Returns the acknowledgement. */
@@ -289,6 +288,13 @@ const relayOut = () => sim.s.auras.some((w) => w.mode === 'relay' && !w.dead);
 const ternOut = () => shuttle().state === 'out';
 const atDock = () => !!(sim.s.at && sim.s.at.type === 'dock');
 const underway = () => !sim.s.docked;
+// The orders that fit the moment, per crew member (owner, 2026-12-02). Shown first on the Captain's menu, and alone when they call him.
+const CONTEXT = {
+  helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
+  sensors: () => (!sim.s.docked && !sim.s.sonar ? ['Go passive', 'Go active'] : []),
+  communications: () => (pendingGrants() > 0 ? ['Transmit a report'] : []),
+  science: () => (sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home ? ['Remora: come home now'] : []),
+};
 const TREE = {
   executiveOfficer: () => [
     F('Ship', O('Status Report'), O('XO has the con'), O('Resupply the ship', () => docked() && supplies() < 99.5)),
@@ -347,29 +353,31 @@ export function mount(body, ctx, opts = {}) {
     const all = kids.flatMap((k) => k.kids);
     return all.length <= 6 ? all : kids;   // a few orders: show them straight away
   };
-  // The how-to guides went into the Captain's Manual (owner, 2026-11-29). Each crew member points to their chapter, and the book opens there once the line closes.
-  const readUp = () => {
-    const id = cur.id, ch = READ_UP[id];
-    say('Where can I read up on this?', `It is all in the Captain's Manual, Captain: the chapter on ${ch.toLowerCase()}. ${id === 'executiveOfficer' ? 'I will' : 'I will have ARIA'} open the book there for you when we are done.`);
-    enqueue(id, 'Read up', 'Read up', () => { ctx.manualAt = ch; ctx.openScene('manual'); });
-  };
   const askKids = () => {
     const id = cur && cur.id, kids = [];
     const topics = topicsFor(id);
     if (topics.length) kids.push({ folder: true, label: 'Background', title: `Ask ${first(cur)} about …`, kids: topics.map((q) => ({ label: `${q.told ? '✓ ' : ''}${q.label}`, cls: q.told ? 'stub' : '', run: () => say(`Ask about ${q.label}`, askTopic(id, q.id)) })) });
     return kids;
   };
-  const cats = () => {
-    const top = [];
-    const ak = askKids(); if (ak.length) top.push({ folder: true, label: 'Ask about', title: `Ask ${first(cur)} about`, kids: ak });
-    if (READ_UP[cur.id]) top.push({ label: 'Where can I read up on this?', run: () => readUp() });
-    const ok = asOrdered(orderKids); if (ok.length) top.push({ folder: true, label: 'Orders', title: `Orders for ${first(cur)}`, kids: ok });
-    const ro = cur.id === 'sensors' && sim.reachOffer ? sim.reachOffer() : null;   // Alex's offer to send a relay toward a lost AURA: the Captain decides (owner, 2026-11-30)
+  // What fits the moment (owner, 2026-12-02: "are dialogues context sensitive?"): the orders this crew member would expect now, and decisions
+  // they are waiting on. When they open the line only these are offered; when the Captain does, they come first.
+  const contextLeaves = (extra = []) => {
+    const id = cur && cur.id, top = [];
+    const ro = id === 'sensors' && sim.reachOffer ? sim.reachOffer() : null;   // Alex's offer to send a relay toward a lost AURA: the Captain decides (owner, 2026-11-30)
     if (ro) {
       const h = auraName(ro.helper), l = auraName(ro.lost);
-      top.unshift({ label: `Send ${h} as a relay toward ${l}`, cls: 'decide', run: () => { sim.acceptReach(); say(`Send ${h} as a relay toward ${l}.`, `Aye, Captain. ${h} is going out along ${l}'s last bearing. It stops short of our link limit, so we keep it.`); } },
+      top.push({ label: `Send ${h} as a relay toward ${l}`, cls: 'decide', run: () => { sim.acceptReach(); say(`Send ${h} as a relay toward ${l}.`, `Aye, Captain. ${h} is going out along ${l}'s last bearing. It stops short of our link limit, so we keep it.`); } },
         { label: `Keep ${h} in formation`, cls: 'decide', run: () => { sim.declineReach(); say(`Keep ${h} in formation.`, `Aye, Captain. ${h} stays with us. ${l} will have to find its own way back.`); } });
     }
+    const shown = new Set((TREE[id] ? TREE[id]() : []).flatMap((f) => f.items.filter((i) => i.show()).map((i) => i.text)));   // only orders that make sense now
+    const want = [...new Set([...extra, ...(CONTEXT[id] ? CONTEXT[id]() : [])])].filter((t) => (t in ORDERS || t in PARAM) && shown.has(t));
+    return [...top, ...swapQueued(want).map((t) => ({ ...orderLeaf(t), cls: 'context' }))];
+  };
+  const cats = () => {
+    const top = [...contextLeaves()];
+    const ok = asOrdered(orderKids); if (ok.length) top.push({ folder: true, label: 'Orders', title: `Orders for ${first(cur)}`, kids: ok });
+    const more = askKids().flatMap((f) => f.kids);   // the background topics (no "where can I read up": the manual is on the bridge, owner 2026-12-02)
+    if (more.length) top.push({ folder: true, label: 'Something else', title: `Ask ${first(cur)} about …`, kids: more });
     const em = EMERGENCY[cur.id] ? swapQueued(EMERGENCY[cur.id]()) : []; if (em.length) top.push({ folder: true, label: 'EMERGENCY', cls: 'danger', title: 'EMERGENCY', kids: em.map((t) => ({ label: t, cls: 'danger', run: () => speak(t) })) });
     return top;
   };
@@ -432,8 +440,8 @@ export function mount(body, ctx, opts = {}) {
       // just aboard, before the pin (owner, 2026-12-02): Washington, in the bay where the Captain arrives, sends him to his quarters
       const arriving = c.id === 'security' && !!opts.face && (gameState.getProperty('mission.objectives') || []).some((o) => o.id === 'meetTheCrew_pickup_communicator' && o.status !== 'completed');   // the pin not picked up yet (app.js commsLocked)
       const intro = INTRO[c.id] + (arriving ? ' ' + ARRIVAL_DIRECTIONS : ''); logLine(c.id, 'crew', fill(intro)); reply = { said: null, text: fill(intro) }; page = 'reply'; markRead(); render(); return; }
-    const held = takeHeld(c.id);   // what they tried to tell the Captain while he was elsewhere
-    if (held.length) { greeted = true; reply = { said: null, text: held.map((h, i) => (i || /\bCaptain\b/.test(h) ? h : `Captain, ${h.charAt(0).toLowerCase()}${h.slice(1)}`)).join('\n\n'), held: true }; page = 'reply'; } else page = 'cat';
+    const answers = heldChoices(c.id), held = takeHeld(c.id);   // what they tried to tell the Captain while he was elsewhere, and the orders that answer it
+    if (held.length) { greeted = true; reply = { said: null, text: held.map((h, i) => (i || /\bCaptain\b/.test(h) ? h : `Captain, ${h.charAt(0).toLowerCase()}${h.slice(1)}`)).join('\n\n'), held: true, called: !!opts.called, answers }; page = 'reply'; } else page = 'cat';
     markRead(); render();
   }
   function render() {
@@ -450,8 +458,8 @@ export function mount(body, ctx, opts = {}) {
       kids = [logView(5), withFace(el('div', {}, el('div', { class: 'comm-head', text: GREET[cur.id] || 'Yes, Captain?' }), el('div', { class: 'comm-who-label', text: `${cur.name} · ${cur.role}` }))),
         nextLine(),
         ...cats().map((f) => (f.folder ? line(sub(f.label), () => { trail = [f.label]; page = 'lines'; render(); }, f.cls || '') : line(f.label, f.run, f.cls || ''))),
-        lastLine(cur.id) && line('Say that again', sayAgain, 'back'),
-        !opts.face && line('Call another station', () => { page = 'crew'; render(); }, 'back'), line("That's all", () => ctx.closeComm(), 'back')];
+        lastLine(cur.id) && line('Say again', sayAgain, 'back'),
+        !opts.face && line('Ask someone else …', () => { page = 'crew'; render(); }, 'back'), line('That is all.', () => ctx.closeComm(), 'back')];
     } else if (page === 'lines') {
       const f = openFolder();
       if (!f) { trail = []; page = 'cat'; return render(); }
@@ -473,9 +481,11 @@ export function mount(body, ctx, opts = {}) {
         reply.said && el('div', { class: 'comm-you', text: `You: ${reply.said}` }),
         withFace(el('div', { class: 'comm-reply' + (reply.stub ? ' stub' : '') }, el('small', { text: cur.name }), el('p', { text: reply.text }))),
         nextLine(),
-        line(reply.said ? 'Something else' : `${first(cur)}, I need something`, () => { page = 'cat'; render(); }, 'back'),
-        !opts.face && line('Call another station', () => { page = 'crew'; render(); }, 'back'),   // face to face before the pin: nobody else to call
-        line("That's all", () => ctx.closeComm(), 'back')];
+        ...(reply.held && reply.called
+          ? [...contextLeaves(reply.answers || []).map((k) => line(k.label, k.run, k.cls || '')), line('That is all.', () => ctx.closeComm(), 'back')]   // they called: only what answers them
+          : [line(`${first(cur)}, I need something`, () => { page = 'cat'; render(); }, 'back'),
+            !opts.face && line('Ask someone else …', () => { page = 'crew'; render(); }, 'back'),   // face to face before the pin: nobody else to call
+            line('That is all.', () => ctx.closeComm(), 'back')])];
     }
     if (sceneOn()) {   // the retro dialogue screen: tap a choice, or tap the picture to end the call (app.js closes on a tap outside buttons and text)
       body.closest('#comm-pop')?.classList.add('rd-on');

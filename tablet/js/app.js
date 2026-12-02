@@ -222,7 +222,7 @@ const contactNote = (what, d) => viewProbe.bridge && viewProbe.bridge() && docum
 const BRIDGE_CREW = new Set(['executiveOfficer', 'helm', 'sensors', 'communications']);   // they sit (or stand, ARIA) on the bridge
 // When the communicator opens by itself (a crew member calls), it ignores taps for TAP_GUARD_MS, so one meant for what was underneath does not close it or pick a line.
 document.getElementById('comm-pop').addEventListener('click', (e) => { const t = +(e.currentTarget.dataset.opened || 0); if (Date.now() - t < TAP_GUARD_MS) { e.stopPropagation(); e.preventDefault(); } }, true);
-async function toggleComm(who = null, face = false) {   // face: the Captain tapped them in the same room, so no communicator is needed
+async function toggleComm(who = null, face = false, called = false) {   // called: the crew member opened the line (only what answers them is offered)   // face: the Captain tapped them in the same room, so no communicator is needed
   if (comm) { if (!who) return closeComm(); closeComm(); }   // opened on someone: start again on them
   if (commsLocked() && !face) return;
   if (!face) gameState.updateProperty('tutorial.communicator_opened', true); // "First Contact" step 3 (talking face to face does not count)
@@ -234,7 +234,7 @@ async function toggleComm(who = null, face = false) {   // face: the Captain tap
   root.hidden = false;
   try {
     modules.crew ||= await import('./stations/crew.js');
-    comm = { api: modules.crew.mount(body, ctx, { who, face: face && commsLocked() }) };   // before the pin: only the person in front of him
+    comm = { api: modules.crew.mount(body, ctx, { who, face: face && commsLocked(), called }) };   // before the pin: only the person in front of him
     const inPerson = who && (face || crewHere(who));   // in the same room as the Captain (notify.inPerson): no communicator, no squelch   // owner, 2026-11-29: the people beside him on the bridge do not use the communicator
     if (inPerson) root.querySelector('.comm-live').textContent = scene.where === 'bridge' ? '● on the bridge' : '● in person'; else sfx('radioSquelch', 0.7);
   } catch (e) { console.error('Communicator failed', e); toast('Could not open the communicator', 'error'); root.hidden = true; }
@@ -250,7 +250,7 @@ function closeComm(interrupted = false) {
   }, 1600);
 }
 /** A crew member comes on: in person if they are in the room (no chirp), on the communicator with a chirp if not. */
-function callOpen(id) { $('#comm-pop').dataset.opened = String(Date.now()); callChirp(id); toggleComm(id); }
+function callOpen(id) { $('#comm-pop').dataset.opened = String(Date.now()); callChirp(id); toggleComm(id, false, true); }
 let nextCallT = null;
 
 // ---------- stations ----------
@@ -795,7 +795,7 @@ async function boot() {
       else if (type === 'undocked' && !gameState.getProperty('progress.sonarIntro')) setTimeout(() => {   // the sonar was off at the pier: Alex explains the modes once we are under way (owner, 2026-11-29)
         if (sim.s.sonar || sim.s.docked) return;
         gameState.updateProperty('progress.sonarIntro', true);
-        say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it. Passive: we only listen, hear ships a good way off and give nothing away. That is how I would run her. Active: we ping, hear much further and sharper, but everyone out there hears us, and poachers run. Off: we are deaf past a mile. Say the word, or tap Sonar on the SNR page.', 'mission', { valid: () => !sim.s.sonar });
+        say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it. Passive: we only listen, hear ships a good way off and give nothing away. That is how I would run her. Active: we ping, hear much further and sharper, but everyone out there hears us, and poachers run. Off: we are deaf past a mile. Say the word, or tap Sonar on the SNR page.', 'mission', { valid: () => !sim.s.sonar, choices: ['Go passive', 'Go active'] });
       }, 30000);   // after ARIA's 'clear of the berth' and the first orders have settled
       else if (type === 'aura-recovered') say('sensors', `${auraName(data)} is recovered, Captain. Chief Doyle is looking it over.`, '', { action: true, notice: `${auraName(data).toUpperCase()} RECOVERED` });   // owner, 2026-11-29
       else if (type === 'bump') {

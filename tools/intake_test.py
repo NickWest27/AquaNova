@@ -45,7 +45,7 @@ def main():
         # face to face before the pin (owner, 2026-11-29: Washington is right there in the launch bay)
         page.locator("[aria-label='LT. WASHINGTON']").tap(); page.wait_for_timeout(900)
         check("a tap on Washington talks to him in person, no communicator needed", page.is_visible("#comm-pop") and "in person" in page.inner_text("#comm-pop .comm-live"), page.inner_text("#comm-pop")[:120] if page.is_visible("#comm-pop") else "closed")
-        check("nobody else to call before the pin", page.locator("#comm-pop .comm-line", has_text="Call another station").count() == 0)
+        check("nobody else to call before the pin", page.locator("#comm-pop .comm-line", has_text="Ask someone else").count() == 0)
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(400)
         check("talking face to face does not count as using the communicator", not js("return g.getProperty('tutorial.communicator_opened')"))
         check("the way to quarters glows", page.locator('.hs[aria-label="TO THE MAIN CORRIDOR ▼"].glow').count() == 1)

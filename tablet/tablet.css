@@ -1238,3 +1238,6 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 #console-line { height: auto; min-height: 2.4rem; white-space: normal; overflow: visible; text-overflow: clip; border-radius: 14px; padding: 0.45rem 1.4rem; text-align: center; width: max-content; max-width: 88%; box-sizing: border-box; }
 #console-line.on { line-height: 1.35; }
 #console-line .cl-who { color: var(--amber); margin-right: 0.5em; }
+/* a crew reply at the foot of the screen carries the speaker's portrait (owner, 2026-12-02) */
+#console-line.on.has-face { display: flex; align-items: center; gap: 0.7rem; text-align: left; padding-left: 0.5rem; }
+#console-line .cl-face { width: 2.6rem; height: 2.6rem; flex: none; border-radius: 8px; border: 2px solid var(--line); object-fit: cover; image-rendering: pixelated; }

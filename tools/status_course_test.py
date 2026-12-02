@@ -33,7 +33,7 @@ def main():
         def report(who, label):
             for _ in range(2):
                 if not page.locator(".comm-who", has_text=who).count(): page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
-            if not page.locator(".comm-who").count() and page.locator(".comm-line", has_text="Call another station").count(): page.locator(".comm-line", has_text="Call another station").first.tap(); tap()
+            if not page.locator(".comm-who").count() and page.locator(".comm-line", has_text="Ask someone else").count(): page.locator(".comm-line", has_text="Ask someone else").first.tap(); tap()
             page.locator(".comm-who", has_text=who).first.tap(timeout=5000); tap()
             if page.locator(".comm-line", has_text="I need something").count(): page.locator(".comm-line", has_text="I need something").first.tap(); tap()
             page.locator(".comm-line", has_text="Orders").first.tap(); tap()

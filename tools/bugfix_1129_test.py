@@ -24,7 +24,7 @@ def main():
         # 5 / 2: an old save still has Sea Trials' removed 30 m step
         r = js("""M.forceCompleteMission('meetTheCrew'); M.startMission('seaTrials'); const o=g.getProperty('mission.objectives');
           o.push({id:'seaTrials_dive', missionId:'seaTrials', description:'Dive deeper than 30 m (stay above 300 m)', required:true, status:'active'}); g.updateProperty('mission.objectives', o);
-          for (const x of ['undock','plot','arrive','eng','deep','speed','cruise','surface']) M.completeObjective('seaTrials', x);
+          for (const x of ['undock','plot','underway','arrive','eng','deep','speed','cruise','surface']) M.completeObjective('seaTrials', x);
           M.restoreFromState(); M.completeObjective('seaTrials','report'); await new Promise(r=>setTimeout(r,300));
           return {left:(g.getProperty('mission.objectives')||[]).some(x=>x.id==='seaTrials_dive'), done:M.completedMissions.has('seaTrials')}""")
         check("a step the mission no longer has is dropped", not r["left"], r)
@@ -43,7 +43,7 @@ def main():
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         w = lambda: page.wait_for_timeout(350)
         if page.locator(".comm-who", has_text="Helm").count(): page.locator(".comm-who", has_text="Helm").first.tap(); w()
-        for t in ["I need something", "Something else"]:
+        for t in ["I need something"]:
             if page.locator(".comm-line", has_text=t).count(): page.locator(".comm-line", has_text=t).first.tap(); w()
         for t in ["Orders", "Speed", "Make our speed"]: page.locator(".comm-line", has_text=t).first.tap(); w()
         opts = page.locator(".comm-line").all_inner_texts()
