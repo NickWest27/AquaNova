@@ -30,6 +30,7 @@ export const CRUSH_M = 11000, DEEPEST_KNOWN_M = 10935, PERISCOPE_M = 10;   // cr
 export const SURFACE_M = 3, SURFACE_KT = 7;   // above 3 m the ship is on the surface, where she is limited to 7 knots (built for sub-sea movement)
 /** Super cruise: Aqua Nova can run at 100 kt in deep water. It drops out on its own when the water ahead is shallow. AURAs have one too (120 kt). */
 export const SPOOL_S = 8;   // seconds for super cruise to spool up
+export const CRUISE_MIN_DEPTH = 10;   // super cruise needs 10 m of water over her (owner, 2026-12-02): the gas envelope breaks the surface above that
 export const CRUISE_HOLD_S = 120, SUPER_KT = 100, SUPER_MIN_FLOOR = 120, SUPER_LOOK_NM = [3, 6, 9], AURA_SUPER_KT = 120, AURA_SUPER_MIN_KT = 90, AURA_FAR_NM = 6;   // AURA super cruise: 90 kt manoeuvring, up to 120 kt on a long run (owner, 2026-11-30)
 const NM_PER_DEG_LAT = 60;
 const POI_RADIUS_NM = 0.3;
@@ -92,13 +93,14 @@ sim.jetTop = sim.jetTop || (() => MAX_KT);   // the jets' top speed found in the
 sim.maxKt = () => { const od = sim.s.overdrive; return sim.s.cruise ? SUPER_KT : od && od.kind === 'speed' ? MAX_KT * od.f : sim.jetTop(); };   // overdrive: a trials push past the top speed (trials.js)
 /** Engage or drop super cruise. Needs deep water under and ahead of the ship, and not docked. */
 /** Why super cruise was refused, as the helm says it. */
-export const cruiseWhy = (why) => ({ docked: 'We are docked, Captain.', power: 'We have no power for super cruise, Captain.', fusion: 'The fusion drive is down, Captain. Engineering can bring it back.', commission: 'Super cruise has not been commissioned yet, Captain. UOA wants it tested in the trials area first.' })[why] || 'Not enough deep water ahead, Captain. Super cruise needs 120 m under us for the next 9 miles.';
+export const cruiseWhy = (why) => ({ docked: 'We are docked, Captain.', power: 'We have no power for super cruise, Captain.', fusion: 'The fusion drive is down, Captain. Engineering can bring it back.', commission: 'Super cruise has not been commissioned yet, Captain. UOA wants it tested in the trials area first.', surface: `She needs ${CRUISE_MIN_DEPTH} metres of water over her for super cruise, Captain. Take her down first.` })[why] || 'Not enough deep water ahead, Captain. Super cruise needs 120 m under us for the next 9 miles.';
 sim.setCruise = (on) => {
   const s = sim.s;
   if (!on) { if (s.cruise) { s.cruise = false; sim.touch(); } return { ok: true }; }
   if (s.docked) return { ok: false, why: 'docked' };
   if (s.battery <= 0) return { ok: false, why: 'power' };
   for (const f of sim.cruiseGate || []) { const why = f(); if (why) return { ok: false, why }; }   // e.g. the fusion drive offline (engineering.js)
+  if (s.depth < CRUISE_MIN_DEPTH - 1) return { ok: false, why: 'surface' };
   if (!superWaterAhead()) return { ok: false, why: 'shallow' };
   s.cruise = true; s.spool = 0; s.cruiseAt = s.clock; s.holdSaid = false; s.throttle = 1; sim.touch(); sim.emit('cruise-on', {}); return { ok: true };   // super cruise is a power setting of its own: full, after the spool-up
 };
@@ -709,6 +711,7 @@ const stepOnce = (dt) => {
       if (!s.avoiding) { s.avoiding = true; const now = Date.now(); if (now - (sim.lastAvoid || 0) > 20000) { sim.lastAvoid = now; sim.emit('avoid-on', { margin: harbor ? HARBOR_GAP - HARBOR_CLEAR : HUG_ALT, hold: Math.round(lim), ordered: Math.round(s.targetDepth), ahead: s.speed > 0.5 }); } }
     } else if (s.avoiding) { s.avoiding = false; if (Date.now() - (sim.lastAvoid || 0) > 3000) sim.emit('avoid-off', { ordered: Math.round(s.targetDepth) }); }
   } else s.avoiding = false;
+  if (s.cruise && want < CRUISE_MIN_DEPTH) { want = CRUISE_MIN_DEPTH; if (!s.cruiseDepthSaid) { s.cruiseDepthSaid = true; sim.emit('cruise-depth', { depth: CRUISE_MIN_DEPTH }); } } else if (!s.cruise) s.cruiseDepthSaid = false;   // in super cruise she holds 10 m or deeper
   for (const f of sim.depthCaps) { const c = f(s); if (c != null && want > c) { want = c; if (!s.capSaid) { s.capSaid = true; sim.emit('depth-cap', { depth: c }); } } }
   if (want <= 0 || s.depth < 5) s.capSaid = false;
   s.wantDepth = want;   // what the helm is steering for now (the order, or less to clear the floor): the vertical profile draws the path to it

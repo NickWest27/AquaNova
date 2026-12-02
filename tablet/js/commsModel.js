@@ -43,11 +43,11 @@ export const buoyState = () => { const a = ant('buoy'); return a.fix ? 'fixing' 
 export function deployBuoy() {
   const a = ant('buoy'), s = sim.s;
   if (a.broken || a.fix) { tell('comms', `The buoy is gone, Captain. Engineering are fitting the spare: ${Math.ceil(((a.fix ? a.fix.dur - a.fix.t : BUOY_FIX_S)) / 60)} minutes.`, 'warn'); return false; }
-  if (s.speed > BUOY_KT) { tell('comms', `Too fast for the buoy, Captain. Slow to ${BUOY_KT} knots or less and I will float it.`, 'warn'); return false; }
+  if (s.speed > BUOY_KT) { a.pending = true; sim.touch(); tell('comms', `Too fast for the buoy, Captain. Slow to ${BUOY_KT} knots or less and I will float it.`, 'warn'); return false; }   // she floats it herself once we slow (owner, 2026-12-02)
   if (s.docked) { tell('comms', 'We are docked, Captain. Shore lines carry our traffic.', 'warn'); return false; }
   a.on = true; a.warned = false; sim.touch(); return true;
 }
-export function stowBuoy() { const a = ant('buoy'); a.on = false; sim.touch(); return true; }
+export function stowBuoy() { const a = ant('buoy'); a.on = false; a.pending = false; sim.touch(); return true; }
 let motor = null;   // the hydraulics running while any antenna moves
 sim.hooks.push((dt) => {
   const moving = Object.keys(ANTS).some((k) => Math.abs(ant(k).set - ant(k).ext) > 0.05);
@@ -56,7 +56,8 @@ sim.hooks.push((dt) => {
   { // the buoy's winch: out to the surface (up to 300 m), or in; over 8 kt the tether parts
     const a = ant('buoy'), D = ANTS.buoy, s = sim.s;
     if (a.fix) { a.fix.t += dt * TIMESCALE; if (a.fix.t >= a.fix.dur) { a.fix = null; a.broken = false; say('engineering', 'The spare comm buoy is fitted, Captain. Nicole can float it when you want it.', ''); } }
-    if (s.docked && (a.on || a.ext > 0)) { a.on = false; a.ext = 0; }
+    if (s.docked && (a.on || a.ext > 0 || a.pending)) { a.on = false; a.ext = 0; a.pending = false; }
+    if (a.pending && !a.on && !a.broken && !a.fix && s.speed <= BUOY_KT) { a.pending = false; a.on = true; a.warned = false; say('comms', `We are at ${Math.round(s.speed)} knots, Captain. Floating the comm buoy now. Keep us at ${BUOY_KT} knots or less while it is out.`, ''); }
     if (a.ext > 5 && s.speed > BUOY_KT + 0.3) {   // parted
       a.on = false; a.ext = 0; a.broken = true; a.fix = { t: 0, dur: BUOY_FIX_S }; sim.emit('buoy-snapped', { kt: s.speed });
       say('comms', `Captain, the buoy tether has parted: we went over ${BUOY_KT} knots with it out. The buoy is gone. Chief Doyle is fitting the spare, about an hour.`, 'error');

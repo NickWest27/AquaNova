@@ -31,10 +31,13 @@ export const TRIALS = {
     ok: (t) => `${t} knots on the jets, Captain. Holding her there.`,
     record: (t) => `Top speed on the hydro-jets: ${t} knots, found in the Sea Trials (rated ${MAX_KT}).` },
 };
+/** Marcus briefs super cruise once the jets trial is done (owner, 2026-12-02: nobody said what to do next, or what super cruise needs). */
+export const CRUISE_BRIEF = 'Next is super cruise, Captain. The rules first. She needs deep water: 120 metres under her, and the same for 9 miles ahead, so keep off the shelf and point her south. She needs 10 metres of water over her, or the gas envelope breaks the surface. Any other power order drops her out, and so does shallow water ahead. She is loud, and blind astern, while she runs. Tap Cruise on the Helm, or tell me, when you are ready.';
 const DMG = [8, 18];   // light damage: this much health off one system
 
 const st = () => gameState.getProperty('progress.trials') || {};   // { speed: { top, done }, push: { kind, target } }
 const put = (v) => gameState.updateProperty('progress.trials', v);
+const objActive = (id) => ((gameState.getProperty('mission.objectives') || []).find((o) => o.id === id) || {}).status === 'active';
 const objDone = (id) => ((gameState.getProperty('mission.objectives') || []).find((o) => o.id === id) || {}).status === 'completed';
 const commOpen = () => { const c = typeof document !== 'undefined' && document.getElementById('comm-pop'); return !!(c && !c.hidden); };
 const trialsOn = () => (gameState.getProperty('mission.objectives') || []).some((o) => o.missionId === 'seaTrials');
@@ -77,7 +80,7 @@ function check() {
       e.health[id] = Math.max(0, e.health[id] - d);
       const name = SYSTEMS.find((x) => x.id === id).name;
       sfx('impact');
-      say('engineering', `We touched ${target} knots, Captain, but we paid for it. ${name} took ${d}% damage. It is on the engineering computer for a repair team. ${top} knots is her safe top speed. I would not push her past it.`, 'error', { notice: `DAMAGE: ${name.toUpperCase()} ${d}%` });
+      say('engineering', `We touched ${target} knots, Captain, but we paid for it. ${name} took ${d}% damage. It is on the engineering computer for a repair team, and the yard at Woods Hole will finish the job. ${top} knots is her safe top speed. I would not push her past it. Nothing here stops the trials: super cruise is next.`, 'error', { notice: `DAMAGE: ${name.toUpperCase()} ${d}%` });
       setTop(top); put({ ...t, push: null, speed: { top, done: true } });
     } else {
       toast(`JETS HOLDING ${target} KT`);   // a short ship notice instead of Marcus talking
@@ -88,6 +91,11 @@ function check() {
   }
   if (!trialsOn() || Date.now() < waitUntil) return;
   if (pendingDecisions().some((d) => d.id.startsWith('trials_'))) return;   // one question at a time
+  if (t.speed && t.speed.done && !t.briefed && objActive('seaTrials_cruise') && !commOpen()) {   // what next, and the rules of super cruise (owner, 2026-12-02)
+    put({ ...t, briefed: true });
+    say('helm', CRUISE_BRIEF, 'mission');
+    return;
+  }
   if (!objDone(TRIALS.speed.obj) || (t.speed && t.speed.done)) return;
   if (!t.speed) put({ ...t, speed: { top: MAX_KT, done: false } });
   offer(topNow(st()));

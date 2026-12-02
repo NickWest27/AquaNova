@@ -339,7 +339,8 @@ Tell Marcus **Make your speed**: All stop, 5, 8 (bay safe), 10, **Full** (14 kno
 
 ### Super cruise
 - The fusion drive takes her to **100 kt**. It **spools up for 8 seconds**, then eases up to speed (and eases down after).
-- Needs: undocked, power, and at least **120 m of water** under the ship and ahead. If the water ahead gets shallow, she drops out on her own.
+- Needs: undocked, power, and at least **120 m of water** under the ship and for **9 nm ahead** (the shelf is no place for it). If the water ahead gets shallow, she drops out on her own.
+- **At least 10 m down.** Shallower, the gas envelope breaks the surface: the helm refuses super cruise above 10 m, and while she runs he holds her at 10 m or deeper. Drop out of super cruise to come higher. Marcus briefs these rules in the Sea Trials, once the jets trial is done.
 - **Any other power setting** (Slow, Fast, Stop, a speed order) drops super cruise.
 - **The AURAs close in.** Their control link is acoustic, and the drive's roar cuts it to a quarter: about **2.5 nm** (5 nm with **high-speed hearing** on both the ship and the AURAs). From the moment you order super cruise the screen pulls in to about 70% of that, and **Marcus holds the drive at the jets** while they close up (two minutes at most) before he opens it up. An AURA working further out (on a search, a task or a contact) will lose its link until you slow down. Alex tells you when they pull in and when they open out again.
 - At speed the ship is deaf and loud. She hears less: the sonar's range falls to 40% at 100 kt (70% with **high-speed hearing**). Once a minute anyone near hears her go by: poachers within about **12 nm** run and hostiles within about **18 nm** come to look, as if you had pinged at half power. **Quiet super cruise** (research) ends that.
@@ -540,6 +541,7 @@ Raise them on **Comms → Controls**. The **mast** comes in above 8 kt and the *
 **The comm buoy** (satellite, UHF) rides a **300 m tether**, like Remora's. Tap **Float to surface** (or tell Nicole **Float the comm buoy**) and the winch sends it up and **keeps it on the surface**, paying out or taking in as the ship changes depth. **Reel in** brings it home.
 - **Speed streams the tether back:** at 3 kt it lies at about 45°, at 8 kt at about 70°, so it takes more tether to reach the surface. Stopped, 300 m reaches from 300 m down; at 3 kt from about 210 m; at 8 kt from about 100 m. Deeper than that the buoy is **pulled under** and the satellite link drops; the row says how deep it is.
 - **Over 8 kt the tether parts.** Nicole warns you at 7 kt. The buoy is lost and Chief Doyle fits the spare: **about an hour**.
+- **Too fast to float it?** Ask anyway: Nicole tells you to slow to 8 kt, and **floats it herself** as soon as you do.
 
 ### Staying in touch when deep
 - **Float the comm buoy**, **put an AURA up as a relay**, or **put the Tern up as a relay** (both within 10 nm).
