@@ -10,7 +10,7 @@ const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];   // the chart is about 
 
 // stage: the canvas sits inside the scaled 1920x1080 bridge stage. Sizes then come from layout (not the scaled
 // rectangle), and `units` makes text and markers bigger so they read at the stage's smaller on-screen size.
-export function createND(wrap, { onPick, pickShips = false, stage = false, units = 1, contours = false, rings = true, craft = null, trackUp = false, focus = null, bigAura = false, onAura = null, res = 1, bare = false } = {}) {   // bare: only the sea floor contours and our own ship (the quarters screen, owner 2026-11-29)   // res: canvas resolution factor (below 1 = chunky pixels, the quarters screen)   // focus: () => a point to centre on (the ship keeps its place and, with trackUp, its heading is still up); bigAura: AURA diamonds carry their code; onAura(q): a tap on an AURA   // trackUp: the ship's heading is up (the map turns); contours stay north-up, so use it without them   // craft: () => { lat, lon, heading } centres the map on a craft (Remora, an AURA) instead of the ship
+export function createND(wrap, { onPick, pickShips = false, stage = false, units = 1, contours = false, rings = true, craft = null, trackUp = false, focus = null, bigAura = false, onAura = null, res = 1, bare = false, frame = false } = {}) {   // frame: a thick chamfered border, fore/aft/port/starboard lines through the ship and a north pointer (the AURA page, owner 2026-12-02)   // bare: only the sea floor contours and our own ship (the quarters screen, owner 2026-11-29)   // res: canvas resolution factor (below 1 = chunky pixels, the quarters screen)   // focus: () => a point to centre on (the ship keeps its place and, with trackUp, its heading is still up); bigAura: AURA diamonds carry their code; onAura(q): a tap on an AURA   // trackUp: the ship's heading is up (the map turns); contours stay north-up, so use it without them   // craft: () => { lat, lon, heading } centres the map on a craft (Remora, an AURA) instead of the ship
   const canvas = document.createElement('canvas');
   wrap.prepend(canvas);
   const ctx = canvas.getContext('2d');
@@ -157,6 +157,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     const R = Math.min(w, h) / 2 - 24;
     if (R < 20) return; // not laid out yet (hidden)
     ctx.clearRect(0, 0, w, h);
+    if (frame) { ctx.save(); chamfer(w, h, FRAME_W / 2); ctx.clip(); }
     ctx.fillStyle = '#03121c'; ctx.fillRect(0, 0, w, h);
     const hd = (upDeg() * Math.PI) / 180, rotOn = up !== 'north';
     if (contours) { if (rotOn) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(-hd); ctx.translate(-cx, -cy); } drawSeafloor(w, h, R); if (rotOn) ctx.restore(); if (!rings) drawScale(w, h, R); }
@@ -186,7 +187,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     }
     { const rip = sim.rippleNm(s); if (rip != null && rip < nd.range * 1.6) {   // active sonar: the ping's ripple spreading out from the ship
       const rr = (rip / nd.range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (nd.range * 1.6)); ctx.strokeStyle = '#9ff3ff'; ctx.lineWidth = 2.5; ctx.beginPath(); if (s.beam == null) ctx.arc(shipPt.x, shipPt.y, rr, 0, 6.2832); else { const off = (upDeg() * Math.PI) / 180; ctx.arc(shipPt.x, shipPt.y, rr, ((s.beam - 20) * Math.PI) / 180 - Math.PI / 2 - off, ((s.beam + 20) * Math.PI) / 180 - Math.PI / 2 - off); } ctx.stroke(); ctx.restore(); } }   // a directed ping: an arc down its beam
-    { const lbl = [up === 'hdg' ? (craft || focus ? 'TRACK UP' : 'HDG UP') : up === 'trk' ? 'TRK UP' : '', nd.ahead && !nd.pan ? 'AHEAD' : ''].filter(Boolean).join(' · '); if (lbl) { ctx.fillStyle = '#8fa6bd'; ctx.font = '700 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; ctx.fillText(lbl, Math.max(10, w * 0.07), 22); } }
+    { const lbl = [up === 'hdg' ? (craft || focus ? 'TRACK UP' : 'HDG UP') : up === 'trk' ? 'TRK UP' : '', nd.ahead && !nd.pan ? 'AHEAD' : ''].filter(Boolean).join(' · '); if (lbl) { ctx.fillStyle = '#8fa6bd'; ctx.font = '700 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; if (frame) ctx.fillText(lbl, cut(w, h) + 66, cut(w, h) + 35); else ctx.fillText(lbl, Math.max(10, w * 0.07), 22); } }
     // The Route: a line through the fixes (amber once plotted, with the turn points the helm will steer through; a dim straight preview until then),
     // a cross and name for each waypoint, and a small square for each turn point.
     if (!craft && (s.fixes.length || s.wpt)) {
@@ -333,7 +334,32 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       if (ex > 0 && ex < w && ey > 0 && ey < h) { ctx.beginPath(); ctx.arc(ex, ey, 4, 0, 6.2832); ctx.stroke(); ctx.fillStyle = 'rgba(190,235,255,0.85)'; ctx.font = '600 13px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; ctx.fillText(`1 h · ${nm.toFixed(1)} nm`, ex + 8, ey - 6); }
       ctx.restore();
     }
+    if (frame) { drawCross(shipPt, w, h); ctx.restore(); drawFrame(w, h); drawNorth(); }
   };
+
+  // ---- the framed chart (AURA page): chamfered border, the ship's four lines, north pointer ----
+  const FRAME_W = 6, FRAME_COL = '#9fe6df', cut = (w, h) => Math.round(Math.min(w, h) * 0.075);
+  function chamfer(w, h, i) {   // the chart's outline, inset i px, corners cut at 45 degrees
+    const c = cut(w, h); ctx.beginPath();
+    ctx.moveTo(i + c, i); ctx.lineTo(w - i - c, i); ctx.lineTo(w - i, i + c); ctx.lineTo(w - i, h - i - c); ctx.lineTo(w - i - c, h - i); ctx.lineTo(i + c, h - i); ctx.lineTo(i, h - i - c); ctx.lineTo(i, i + c); ctx.closePath();
+  }
+  function drawFrame(w, h) { ctx.save(); ctx.strokeStyle = FRAME_COL; ctx.lineWidth = FRAME_W; ctx.lineJoin = 'miter'; chamfer(w, h, FRAME_W / 2); ctx.stroke(); ctx.restore(); }
+  function drawCross(p, w, h) {   // fore, aft, port and starboard from the ship out to the frame, with a gap round her mark
+    const a = ((sim.s.heading - upDeg()) * Math.PI) / 180, L = Math.hypot(w, h), g = 22;
+    ctx.save(); ctx.strokeStyle = FRAME_COL; ctx.lineWidth = 2; ctx.beginPath();
+    for (let k = 0; k < 4; k++) { const b = a + (k * Math.PI) / 2, sx = Math.sin(b), cy = -Math.cos(b); ctx.moveTo(p.x + sx * g, p.y + cy * g); ctx.lineTo(p.x + sx * L, p.y + cy * L); }
+    ctx.stroke(); ctx.restore();
+  }
+  function drawNorth() {   // a compass pointer in the top-left corner: the arrow points to true north as the chart turns
+    const x = cut(nd.w, nd.h) + 30, y = cut(nd.w, nd.h) + 30, r = 22, a = (-upDeg() * Math.PI) / 180;
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(3,18,28,0.85)'; ctx.strokeStyle = FRAME_COL; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill(); ctx.stroke();
+    ctx.rotate(a);
+    ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.moveTo(0, -r + 3); ctx.lineTo(7, 4); ctx.lineTo(0, 0); ctx.lineTo(-7, 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5c6f86'; ctx.beginPath(); ctx.moveTo(0, r - 3); ctx.lineTo(7, 4); ctx.lineTo(0, 0); ctx.lineTo(-7, 4); ctx.closePath(); ctx.fill();
+    ctx.rotate(-a); ctx.fillStyle = '#ffd27a'; ctx.font = '800 15px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('N', Math.sin(a) * (r + 11), -Math.cos(a) * (r + 11)); ctx.restore();
+  }
 
   nd.setPan = (p) => { nd.pan = p; nd.draw(); };
   nd.setUp = (u) => { up = u; nd.draw(); };   // 'north' | 'hdg' | 'trk'
