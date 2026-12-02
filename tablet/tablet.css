@@ -414,7 +414,7 @@ textarea.field { min-height: 6rem; resize: none; }
 .bmain, .bt, .bctl, .bleft, .bright { position: absolute; inset: 0; font-family: var(--mono); color: var(--text); background: #04121f; }
 .bd { position: absolute; inset: 0; overflow: hidden; }
 .bd[hidden], .bc[hidden], .br[hidden] { display: none; }
-.bd.view .water, .bd.view .dark { position: absolute; inset: 0; }
+.bd.view .snow { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
 .bd.view .water { background: linear-gradient(#1b8fb0 0%, #0b4a6e 40%, #031a2e 100%); }
 .bd.view .hud-place { top: 40px; } .bd.view .hud-row { bottom: 40px; }
 .bd.view .hud-row b { font-size: 84px; }
@@ -667,7 +667,7 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .bd-synth { position: absolute; inset: 0; display: none; background: #0a0a52; }
 .bd-synth .synth-canvas { width: 100%; height: 100%; display: block; }
 .bd.view.synth-on .bd-synth { display: block; }
-.bd.view.synth-on .water, .bd.view.synth-on .dark, .bd.view.synth-on .bubbles, .bd.view.synth-on .hud-place, .bd.view.synth-on .hud-row { display: none; }
+.bd.view.synth-on .snow, .bd.view.synth-on .hud-place, .bd.view.synth-on .hud-row { display: none; }
 
 /* AURA page (Sensors console) */
 .wst { display: flex; flex-direction: column; gap: 0.4rem; }

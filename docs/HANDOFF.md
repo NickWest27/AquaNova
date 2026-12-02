@@ -5,7 +5,8 @@ Last updated: 2026-12-02. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 ## The 37-item list (owner, 2026-12-02, builds dafaf521c9 / 215e04d583 / b24667a25d: "take it slow"): IN PROGRESS
 - Done: 1-10 and 28 (batch 1: hints, ARIA's quarters tour, sleep screen with press-and-hold wake, captain's log in narrative voice, quiet acks for LNAV/NOE; batch 2: mail fits the window by shrinking the font, util.retroScroll() 90s scroll bar on the inbox and long letters, COMMS console glows only before the first mission is logged).
 - Item 28: UOA replies are no longer instant. transfer.js queueIncoming(msg, gameMin) holds them in gameState 'mission.incoming'; when due and canTransmit() is ok, a down-only job runs the DOWNLINK bar ('INCOMING · from'), then sendMessage. A stall puts it back in the queue (no failure call). Mission messages with "linkMinutes" (seaTrials and firstSurvey report replies) go through missionManager.linkQueue; economy.queueLetter uses it too. app.js imports transfer.js so the queue runs from boot.
-- Next: 11 (marine snow camera), 12, 13-16, then onward (task list #61-73 in the session; items listed in the owner's message).
+- Item 11 done: tablet/js/snow.js draws the VW camera (160 px wide canvas, pixelated, palette only): flakes in a 3D box move at the ship's speed (streaks), sink when stopped; ambient = daylight(clock) * exp(-depth/60); lamps fade in/out in ~0.25 s and light near flakes and a pool. The bubbles and the .dark overlay are gone.
+- Next: 12, 13-16, then onward (task list #61-73 in the session; items listed in the owner's message).
 - Known failing before this work: comms_test (2, link 1 carrier at 30 m), transfer_test (6), trials_flow (objective count), synth_test, bridge_test, notices_test.
 
 ## AURA page restyle (owner, 2026-12-02, reference shots of the show's WSKR screens): done

@@ -16,6 +16,7 @@ import { el, pad, modal, toast } from './util.js';
 import { createProfile } from './profile.js';
 import { openPlotDialog } from './plot.js';
 import { createSynth } from './synth.js';
+import { createSnow } from './snow.js';
 import { seafloor } from './seafloor.js';
 import { research } from './science.js';
 import { GATES_ON } from './unlocks.js';
@@ -257,12 +258,11 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   // ---------- VIEW (outside camera) ----------
   views.vw = (() => {
     const make = (compact) => {
-      const water = el('div', { class: 'water' }), dark = el('div', { class: 'dark' });
-      const bubbles = el('div', { class: 'bubbles' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(() => el('i')));
+      const snow = el('canvas', { class: 'snow' }); createSnow(snow);   // marine snow, lit by daylight and the lamps (snow.js)
       const place = el('div', { class: 'hud-place' }); const bSpd = el('b'), bDep = el('b'), bHdg = el('b');
       const hud = el('div', { class: 'hud-row' }, el('div', {}, bSpd, el('small', { text: 'KNOTS' })), el('div', {}, bDep, el('small', { text: 'DEPTH M' })), el('div', {}, bHdg, el('small', { text: 'HEADING' })));
       const syn = el('div', { class: 'bd-synth' }), sy = createSynth(syn);
-      const m = el('div', { class: 'bd view' + (compact ? ' compact' : '') }, water, bubbles, dark, place, hud, syn);
+      const m = el('div', { class: 'bd view' + (compact ? ' compact' : '') }, snow, place, hud, syn);
       let last = 0;
       return { m, update() {
         const s = sim.s, on = vopt.mode === 'synth' && synthOk();
@@ -275,8 +275,6 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
         }
         set(place, s.at ? s.at.name : s.wpt ? 'En route: ' + s.wpt.name : 'Open water');
         set(bSpd, s.speed.toFixed(1)); set(bDep, String(Math.round(s.depth))); set(bHdg, pad(s.heading) + '°');
-        m.classList.toggle('moving', s.speed > 0.3);
-        const dk = Math.min(0.9, s.depth / 900).toFixed(2); if (dark._v !== dk) { dark._v = dk; dark.style.opacity = dk; }
       } };
     };
     const lightsB = bbtn('', () => { sim.s.lights = !sim.s.lights; paint(); }); const paint = () => { lightsB.classList.toggle('on', !!sim.s.lights); }; lightsB.textContent = 'Lights'; paint();

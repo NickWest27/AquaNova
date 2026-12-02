@@ -272,6 +272,8 @@ Three pads, **five buttons each**:
 | **VW** | Lights, camera or synthetic view | |
 | **SYS** | status, Lights, Sonar | |
 
+**The camera** (VW page) looks straight ahead into the water. What drifts past is **marine snow**: dead plankton and dust, falling slowly from the sunlit water above. It hangs still, so the ship drives through it: specks at a few knots, **streaks** at 15. Stopped, it sinks slowly past the lens. **Daylight** fades with depth (about a tenth is left at 140 m) and with the hour (the sea is dark at night). Below that, only the **Lights** show anything: they light the near flakes and a pool of water ahead. Lights off at depth, the picture goes black.
+
 **Synthetic vision** (VW page, and the Remora and AURA views) is a forward window built from the chart: **1 nm ahead, 70° across**. Ground charted in detail (where the mapping sonar has been) shows bright, with its real contour lines. Ground not yet charted shows **faint and dashed**, from the rough survey: you see the lie of the land, but not its detail. The water is drawn in bands of blue, lightest at the horizon. With the mapping sonar off, nothing new is charted, so ahead of you it stays faint.
 
 **Instruments over every synthetic view:** the **speed** tape on the left, the **depth** tape on the right and the **heading** tape along the bottom. On the Remora and AURA views a **yellow target box** on the right gives the target's name, speed, depth and heading, with an **arrow** below pointing to it (and its range). **Tap the box** to pick any known contact as the target, **Aqua Nova** included.
