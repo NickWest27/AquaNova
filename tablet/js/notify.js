@@ -65,7 +65,8 @@ export function say(role, text, kind = '', opts = {}) {
   if (hush.fn()) return;
   // someone the Captain has not met yet (they join the communicator when he visits their room): ARIA passes the message on
   if (CREW_ID[role] && role !== 'aria' && gameState.getProperty(`contacts.crew.${CREW_ID[role]}`) && !gameState.getProperty(`contacts.crew.${CREW_ID[role]}.known`)) {
-    return say('aria', `${DEPT[role] || 'The crew'} reports: ${fill(text).replace(/^Captain, /, '')}`, kind, opts);
+    const nm = (who(role) || {}).name || DEPT[role] || 'The crew';   // quoted and named, so "my lab" is plainly theirs, not ARIA's (owner, 2026-12-02)
+    return say('aria', `${nm} asks me to pass this on: “${fill(text).replace(/^Captain, /, '')}”`, kind, opts);
   }
   text = fill(text); if (opts.keep) opts = { ...opts, keep: fill(opts.keep) };
   const now = Date.now(), w = who(role);

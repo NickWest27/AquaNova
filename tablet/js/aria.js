@@ -6,6 +6,13 @@ import { gameState } from './persist.js';
 import { say, hush } from './notify.js';
 import { fill } from './player.js';
 import missionManager from '../../game/systems/missionManager.js';
+import { sim } from './sim.js';
+// A hint waits while the Captain is already doing what it would ask (owner, 2026-12-02: "you know the drill" came after the sample was taken;
+// the analysis reminder came while the analysis ran). Mission JSON: "waitWhile": "remora" | "lab".
+const BUSY = {
+  remora: () => { const s = sim.s, r = s.rov, b = s.bay || {}; return !!((r && (r.job || (r.cargo || []).length || r.auto)) || (b.op && b.op.craft === 'rov') || b.rearm); },
+  lab: () => ((gameState.getProperty('mission.science') || {}).jobs || []).length > 0,
+};
 
 // ---------- decisions ----------
 const store = () => { const d = gameState.getProperty('progress.decisions') || {}; return { pending: d.pending || [], made: d.made || {} }; };
@@ -53,6 +60,7 @@ export function checkHints() {
       const oid = `${mid}_${c.objectiveId}`, entry = objs.find((o) => o.id === oid), def = m.objectives.find((o) => o.id === c.objectiveId);
       const prev = def && def.after ? objs.find((o) => o.id === `${mid}_${def.after}`) : null;
       if (!entry || entry.status === 'completed' || (def.after && !(prev && prev.status === 'completed'))) { since.delete(oid); return; }
+      if (h.waitWhile && BUSY[h.waitWhile] && BUSY[h.waitWhile]()) { since.set(oid, now); return; }   // busy with it: the clock starts again
       if (!since.has(oid)) since.set(oid, now);
       if (now - since.get(oid) >= Math.max(60, c.seconds) * 1000 * scale) {   // a hint never comes sooner than a minute (owner, 2026-11-27)
         gameState.updateProperty('progress.hintsShown', [...shown(), key]);

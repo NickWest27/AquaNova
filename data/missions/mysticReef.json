@@ -102,6 +102,7 @@
         "objectiveId": "water",
         "seconds": 150
       },
+      "waitWhile": "remora",
       "message": "You know the drill now, {captain}: Launch, then the Sample collector. Water can be taken anywhere in the water, but this one we want from the reef."
     },
     {

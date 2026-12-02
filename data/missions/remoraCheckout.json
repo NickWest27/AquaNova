@@ -28,8 +28,8 @@
     },
     {
       "type": "crew_say",
-      "role": "science",
-      "text": "Captain, while we are at the ledge, let me show you Remora. She is our science ROV: she works on a 500 metre tether, collects and drills, and brings it all home to my lab. Her controls are in the science lab, at the ROV station, and on the Launch Bay computer. Keep us at 8 knots or less while her doors are open."
+      "role": "aria",
+      "text": "The science lab and the sick bay are signed off, {captain}. The lab is in the main corridor, the near door on the left, across from your quarters. Dr. Patel is waiting there to show you Remora."
     }
   ],
   "objectives": [
@@ -121,6 +121,7 @@
         "objectiveId": "core",
         "seconds": 120
       },
+      "waitWhile": "remora",
       "message": "Core drill is in her tool row, {captain}. It lights up once she is within 3 metres of the bottom."
     },
     {

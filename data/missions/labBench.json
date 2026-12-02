@@ -17,7 +17,7 @@
     {
       "type": "crew_say",
       "role": "science",
-      "text": "This is my lab, Captain. Each sample goes on the instrument that suits it: the rock saw and the spectrometers for a core, the sequencer for anything alive. An analysis takes time, and one instrument runs one job. Then the findings go to UOA from Comms. Every new finding earns the department a research grant."
+      "text": "Now the analysis, Captain. Each sample goes on the instrument that suits it: the rock saw and the spectrometers for a core, the sequencer for anything alive. An analysis takes time, and one instrument runs one job. Then the findings go to UOA from Comms. Every new finding earns the department a research grant."
     }
   ],
   "objectives": [
@@ -52,6 +52,7 @@
         "objectiveId": "analyse",
         "seconds": 90
       },
+      "waitWhile": "lab",
       "message": "The lab computer is the big console at the back of the lab, {captain}. Analysis lists the samples aboard: tap Analyse beside the core."
     },
     {

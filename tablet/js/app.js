@@ -318,6 +318,13 @@ function openScene(name) {
     name = room;
   }
   visit(name);   // the people who work here are now on the communicator
+  if (name === 'science' && !gameState.getProperty('progress.labIntro')) {   // the first time in: Dr. Patel shows the Captain round (owner, 2026-12-02)
+    gameState.updateProperty('progress.labIntro', true);
+    const remora = (gameState.getProperty('mission.objectives') || []).some((o) => o.missionId === 'remoraCheckout' && o.status !== 'completed');
+    setTimeout(() => say('science', `Welcome to my lab, Captain. ${remora
+      ? 'This is where the science happens. On the left, past the specimen tank, is the ROV station: that is Remora, our science ROV. She works on a 500 metre tether, collects and drills, and brings it all home to us. The big console at the back is the lab computer, where we analyse what she brings. Shall we start with Remora? Tap the ROV station, then Launch. Keep us at 8 knots or less while her doors are open.'
+      : 'The ROV station on the left runs Remora, our science ROV. The big console at the back is the lab computer: samples, analysis and research. Come and see me whenever you like.'}`, 'mission'), 900);
+  }
   roomSound(name);
   if (name.startsWith('talk-')) { const id = name.slice(5); if (gameState.getProperty(`contacts.crew.${id}`)) gameState.updateProperty(`contacts.crew.${id}.known`, true); return toggleComm(id, true); }   // a tap on a crew member in a room: talk to them in person (no communicator needed; owner, 2026-11-29) (meeting them in person makes them reachable)
   if (['bridge', 'walkway', 'walkway2', 'science', 'medbay', 'launchbay', 'engineering'].includes(name)) setTimeout(() => document.dispatchEvent(new CustomEvent('location-enter', { detail: { location: name } })), 0);
