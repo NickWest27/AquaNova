@@ -9,6 +9,7 @@ Last updated: 2026-12-02. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - synth.js: heading tape moved to the bottom (every synthetic view: AURA, Remora, VW, bridge, quarters). Instruments split out as export instruments(g, W, H, craft, st, { reticle }).
 - Tests: aura_page_test covers VIEW toggle, target pick, cut-out deselect (shots aura_page_sel/map.png); aura_orders_test and fit_test tap .wk-id to deselect. synth_test and bridge_test fail as before this change (stale selectors).
 - Manual: synthetic-vision instruments paragraph; new "The AURA page" section.
+- **Second pass (owner):** a selected AURA's view takes the whole top area (.wk.one hides the chart; side spans both columns; no AURA STATUS header); cut-out is a fixed 430 px wide (--nw). Tap the cut-out = back to chart + tiles. Synthetic view recoloured to the 64-colour palette: PAL ramps in synth.js (banded water, contour/mesh fades step down a ramp, no rgba, no shadow blur); target box, VIEW label and NO TELEMETRY cover are solid palette colours.
 
 ## Context-sensitive dialogue (owner, 2026-12-02): done
 - crew.js: CONTEXT[id]() lists the orders that fit the moment (Marcus Undock/Dock/Navigate the route, Alex Go passive/active with the sonar off, Nicole Transmit a report with grants pending, Patel Remora: come home now), plus Alex's relay offer. A say() can carry opts.choices (notify heldChoices); Alex's sonar briefing offers Go passive / Go active.

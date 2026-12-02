@@ -11,6 +11,11 @@ import { seafloor } from './seafloor.js';
 import { SITE_NM } from './rov.js';
 
 const NM_PER_DEG = 60, M_PER_NM = 1852, W0 = 640, H0 = 360, SCALE = 2, ROWS = 44;
+// Colours: only the 64-colour palette (data/palette.json, owner 2026-12-02). Fades step down a ramp instead of using transparency.
+const PAL = { sky: ['#071324', '#0C213D', '#113259', '#174575'], major: ['#87DCFF', '#5CD1D4', '#36B0BA'], minor: ['#5CD1D4', '#36B0BA', '#258E9E'],
+  interp: ['#87DCFF', '#59C3F7', '#3DA8E3'], rough: ['#829BB3', '#647E99', '#4A6582'], mesh: ['#59C3F7', '#3DA8E3', '#2F8EC9'], meshRough: ['#2F8EC9', '#2673AD', '#1E5B91'],
+  site: '#FFE066', ship: '#008751', line: '#A6BCCF', ink: '#D8E6F2', box: '#071324', ord: '#FFA300', trend: '#FFFDF5' };
+const ramp = (r, fade) => r[Math.max(0, Math.min(r.length - 1, Math.floor((1 - fade) * r.length * 1.2)))];   // fade 1 = near (brightest)
 export const FOV = 70, VIEW_NM = 1, EXAG = 5;   // a window: 70 degrees across, 1 nm of sight. EXAG stretches height only, so gentle slopes read (1 = true scale, which looks flat).
 // Is the fine (10 m) contour tile for this spot in memory? Then every 10 m line there is real data.
 const fineLoaded = (lat, lon) => { const { bounds: [Wd, , , Nd], tile } = seafloor.idx; return !!seafloor.tiles.get(`${Math.floor((lon - Wd) / tile)}_${Math.floor((Nd - lat) / tile)}`); };
@@ -38,8 +43,10 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
     draw(craft) {
     g.setTransform(scale, 0, 0, scale, 0, 0);
     const cx = W / 2, cy = H * 0.42, F = (W / 2) / Math.tan((FOV / 2) * Math.PI / 180), range = VIEW_NM;
-    const grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#0a0a52'); grad.addColorStop(cy / H, '#2a2ab0'); grad.addColorStop(1, '#0a0a52');
-    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    { // the water: palette bands, darkest at the top and bottom, lightest at the horizon (no blended gradient)
+      const n = PAL.sky.length, up = cy / n, dn = (H - cy) / n;
+      for (let i = 0; i < n; i++) { g.fillStyle = PAL.sky[i]; g.fillRect(0, Math.floor(i * up), W, Math.ceil(up) + 1); g.fillStyle = PAL.sky[n - 1 - i]; g.fillRect(0, Math.floor(cy + i * dn), W, Math.ceil(dn) + 1); }
+    }
     // the ship's attitude (owner, 2026-12-01: it should agree with the HLM's artificial horizon): craft.pitch and craft.roll (degrees,
     // from helmModel) tilt and shift the world, the horizon line and its ladder with it; the reticle in the middle stays fixed. AURAs and
     // Remora pass none: their view stays level.
@@ -98,7 +105,7 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
           if (hit.length < 2) continue;
           const major = known && L % (mid < 200 ? 50 : 100) === 0, al = (0.55 + 0.45 * fade).toFixed(2);
           g.beginPath(); g.lineWidth = rough ? 1.1 : known ? (major ? 2.4 : 1.6) : 1.3;
-          g.strokeStyle = rough ? `rgba(120,130,220,${(0.45 * al).toFixed(2)})` : known ? (major ? `rgba(150,255,225,${al})` : `rgba(100,235,190,${al})`) : `rgba(130,170,255,${(0.85 * al).toFixed(2)})`;
+          g.strokeStyle = ramp(rough ? PAL.rough : known ? (major ? PAL.major : PAL.minor) : PAL.interp, fade);
           seg(hit[0][0], hit[0][1], hit[1][0], hit[1][1], rough || !known); if (hit.length === 4) seg(hit[2][0], hit[2][1], hit[3][0], hit[3][1], rough || !known);
           g.stroke();
         }
@@ -129,7 +136,7 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
           if (a0 === null) a0 = q.nm;
           if (!open) { g.moveTo(q.x, q.y); open = true; } else g.lineTo(q.x, q.y);
         }
-        const fade = 1 - Math.min(1, (a0 == null ? 1 : a0) / range) * 0.7; g.strokeStyle = rough ? `rgba(130,140,230,${(0.05 + 0.1 * fade).toFixed(2)})` : `rgba(150,170,255,${(0.1 + 0.2 * fade).toFixed(2)})`; g.lineWidth = 1; g.stroke();
+        const fade = 1 - Math.min(1, (a0 == null ? 1 : a0) / range) * 0.7; g.strokeStyle = ramp(rough ? PAL.meshRough : PAL.mesh, fade); g.lineWidth = 1; g.stroke();
       };
       for (const rough of [true, false]) {
         for (let i = Math.ceil((craft.lat - rLat) / dLat); i <= Math.floor((craft.lat + rLat) / dLat); i++) trace((v) => [i * dLat, v], craft.lon - rLon, craft.lon + rLon, (STEP / (M_PER_NM * NM_PER_DEG * KFIX)), rough);
@@ -138,7 +145,7 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
     }
     for (const p of sim.s.pois) {
       if (p.type === 'dock') continue; const fl = seafloor.depthAt(p.lat, p.lon); if (fl == null || toward(craft, p).nm > range * 1.1) continue;
-      g.strokeStyle = 'rgba(255,225,74,0.9)'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); let st = false;
+      g.strokeStyle = PAL.site; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); let st = false;
       for (let k = 0; k <= 32; k++) { const a = (k / 32) * 6.2832, lat = p.lat + (SITE_NM * Math.cos(a)) / NM_PER_DEG, lon = p.lon + (SITE_NM * Math.sin(a)) / (NM_PER_DEG * Math.cos((p.lat * Math.PI) / 180));
         const dd = seafloor.depthAt(lat, lon), q = dd == null ? null : P(lat, lon, dd); if (!q || !shown(q)) { st = false; continue; } if (!st) { g.moveTo(q.x, q.y); st = true; } else g.lineTo(q.x, q.y); }
       g.stroke(); g.setLineDash([]);
@@ -147,11 +154,11 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
       const q = P(p.lat, p.lon, depth); if (!shown(q)) return;
       g.fillStyle = col; g.beginPath(); g.moveTo(q.x, q.y - 12); g.lineTo(q.x + 7, q.y); g.lineTo(q.x - 7, q.y); g.closePath(); g.fill();
     };
-    for (const p of sim.s.pois) if (p.type !== 'dock') mark(p, '#ffe14a', seafloor.depthAt(p.lat, p.lon) || 0);
-    mark(sim.s, '#3ddc84', sim.s.depth);
+    for (const p of sim.s.pois) if (p.type !== 'dock') mark(p, PAL.site, seafloor.depthAt(p.lat, p.lon) || 0);
+    mark(sim.s, PAL.ship, sim.s.depth);
     if (craft.pitch != null) {   // the horizon and a pitch ladder every 5 degrees, in the world's frame
-      g.strokeStyle = 'rgba(190,235,255,0.75)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-200, cy); g.lineTo(cx - 34, cy); g.moveTo(cx + 34, cy); g.lineTo(W + 200, cy); g.stroke();
-      g.lineWidth = 1; g.font = '700 10px monospace'; g.fillStyle = 'rgba(190,235,255,0.7)'; g.textAlign = 'left';
+      g.strokeStyle = PAL.line; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-200, cy); g.lineTo(cx - 34, cy); g.moveTo(cx + 34, cy); g.lineTo(W + 200, cy); g.stroke();
+      g.lineWidth = 1; g.font = '700 10px monospace'; g.fillStyle = PAL.line; g.textAlign = 'left';
       for (const d of [-10, -5, 5, 10]) { const y = cy - d * PXD, w2 = d % 10 ? 14 : 26; g.setLineDash(d < 0 ? [4, 3] : []); g.beginPath(); g.moveTo(cx - 34 - w2, y); g.lineTo(cx - 34, y); g.moveTo(cx + 34, y); g.lineTo(cx + 34 + w2, y); g.stroke(); g.fillText(String(Math.abs(d)), cx + 38 + w2, y + 3); }
       g.setLineDash([]);
     }
@@ -167,10 +174,10 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
 // Also drawn over the AURA page's map view (reticle off). st keeps the smoothed rates for the trend lines.
 export function instruments(g, W, H, craft, st, { reticle = true } = {}) {
     const cx = W / 2, cy = H * 0.42, api = st;
-    const INK = 'rgba(225,240,255,0.95)', DIM = 'rgba(225,240,255,0.55)';
-    g.save(); g.shadowColor = 'rgba(0,0,30,0.9)'; g.shadowBlur = 3; g.lineCap = 'butt'; g.setLineDash([]);
+    const INK = PAL.ink;
+    g.save(); g.lineCap = 'butt'; g.setLineDash([]);
     // horizon: the level line of sight, with a small gap at the centre and a fixed reticle for the craft
-    if (reticle && craft.pitch == null) { g.strokeStyle = 'rgba(190,235,255,0.75)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, cy); g.lineTo(cx - 34, cy); g.moveTo(cx + 34, cy); g.lineTo(W, cy); g.stroke(); }   // level: no attitude given
+    if (reticle && craft.pitch == null) { g.strokeStyle = PAL.line; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, cy); g.lineTo(cx - 34, cy); g.moveTo(cx + 34, cy); g.lineTo(W, cy); g.stroke(); }   // level: no attitude given
     if (reticle) {
     g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 18, cy); g.lineTo(cx - 8, cy); g.moveTo(cx + 8, cy); g.lineTo(cx + 18, cy); g.moveTo(cx, cy - 8); g.lineTo(cx, cy - 3); g.stroke();
     g.beginPath(); g.arc(cx, cy, 3, 0, 6.2832); g.stroke();
@@ -185,7 +192,7 @@ export function instruments(g, W, H, craft, st, { reticle = true } = {}) {
       g.beginPath(); g.moveTo(x, hy); g.lineTo(x, hy + (big ? 9 : 5)); g.stroke();
       if (big && Math.abs(x - cx) > 42) g.fillText(String(b).padStart(3, '0'), x, hy + 21);
     }
-    g.fillStyle = 'rgba(6,8,60,0.85)'; g.fillRect(cx - 22, hy + 8, 44, 17); g.strokeRect(cx - 22, hy + 8, 44, 17);
+    g.fillStyle = PAL.box; g.fillRect(cx - 22, hy + 8, 44, 17); g.strokeRect(cx - 22, hy + 8, 44, 17);
     g.fillStyle = INK; g.fillText(String(Math.round(hdg) % 360).padStart(3, '0'), cx, hy + 21);
     g.beginPath(); g.moveTo(cx, hy - 1); g.lineTo(cx - 5, hy - 9); g.lineTo(cx + 5, hy - 9); g.closePath(); g.fill();
     // a vertical tape: value scrolls past a fixed box. side -1 = labels on the right of the line (left tape), +1 = labels on the left (right tape)
@@ -199,13 +206,13 @@ export function instruments(g, W, H, craft, st, { reticle = true } = {}) {
         g.beginPath(); g.moveTo(x, y); g.lineTo(x - side * (isMajor ? 9 : 5), y); g.stroke();
         if (isMajor && Math.abs(y - cy) > 12) g.fillText(fmt(v), x - side * 13, y + 4);
       }
-      const bw = 46; g.fillStyle = 'rgba(6,8,60,0.88)'; const bx = side < 0 ? x + 4 : x - 4 - bw; g.fillRect(bx, cy - 9, bw, 18); g.strokeRect(bx, cy - 9, bw, 18);
+      const bw = 46; g.fillStyle = PAL.box; const bx = side < 0 ? x + 4 : x - 4 - bw; g.fillRect(bx, cy - 9, bw, 18); g.strokeRect(bx, cy - 9, bw, 18);
       g.fillStyle = INK; g.textAlign = 'center'; g.fillText(boxText, bx + bw / 2, cy + 4);
       g.textAlign = 'center'; g.fillText(unit, x, cy - half - 7);   // the unit above the tape
       const yOf = (v) => cy + (inv ? 1 : -1) * (v - value) * pxPerUnit, clampY = (y) => Math.max(cy - half, Math.min(cy + half, y));
-      if (Math.abs(rate) * 10 * pxPerUnit > 2) { const ty = clampY(yOf(value + rate * 10)); g.save(); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + side * 3, cy); g.lineTo(x + side * 3, ty); g.stroke(); g.restore(); }   // trend
+      if (Math.abs(rate) * 10 * pxPerUnit > 2) { const ty = clampY(yOf(value + rate * 10)); g.save(); g.strokeStyle = PAL.trend; g.lineWidth = 3; g.beginPath(); g.moveTo(x + side * 3, cy); g.lineTo(x + side * 3, ty); g.stroke(); g.restore(); }   // trend
       if (ord != null) {
-        const oy = clampY(yOf(ord)); g.save(); g.fillStyle = '#ffb020'; g.beginPath(); g.moveTo(x - side * 1, oy); g.lineTo(x - side * 11, oy - 6); g.lineTo(x - side * 11, oy + 6); g.closePath(); g.fill();
+        const oy = clampY(yOf(ord)); g.save(); g.fillStyle = PAL.ord; g.beginPath(); g.moveTo(x - side * 1, oy); g.lineTo(x - side * 11, oy - 6); g.lineTo(x - side * 11, oy + 6); g.closePath(); g.fill();
         if (Math.abs(ord - value) > (unit === 'M' ? 1.5 : 0.25)) { g.font = '700 11px monospace'; g.textAlign = 'center'; g.fillText(fmt(Math.round(ord * (unit === 'M' ? 1 : 10)) / (unit === 'M' ? 1 : 10)), x, cy - half - 19); }
         g.restore();
       }

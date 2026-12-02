@@ -270,7 +270,7 @@ Three pads, **five buttons each**:
 | **VW** | Lights, camera or synthetic view | |
 | **SYS** | status, Lights, Sonar | |
 
-**Synthetic vision** (VW page, and the Remora and AURA views) is a forward window built from the chart: **1 nm ahead, 70° across**. Ground charted in detail (where the mapping sonar has been) shows bright, with its real contour lines. Ground not yet charted shows **faint and dashed**, from the rough survey: you see the lie of the land, but not its detail. With the mapping sonar off, nothing new is charted, so ahead of you it stays faint.
+**Synthetic vision** (VW page, and the Remora and AURA views) is a forward window built from the chart: **1 nm ahead, 70° across**. Ground charted in detail (where the mapping sonar has been) shows bright, with its real contour lines. Ground not yet charted shows **faint and dashed**, from the rough survey: you see the lie of the land, but not its detail. The water is drawn in bands of blue, lightest at the horizon. With the mapping sonar off, nothing new is charted, so ahead of you it stays faint.
 
 **Instruments over every synthetic view:** the **speed** tape on the left, the **depth** tape on the right and the **heading** tape along the bottom. On the Remora and AURA views a **yellow target box** on the right gives the target's name, speed, depth and heading, with an **arrow** below pointing to it (and its range). **Tap the box** to pick any known contact as the target, **Aqua Nova** included.
 
@@ -453,9 +453,9 @@ The Aqua Nova's own noise and speed limit what she can hear. An **AURA** (Autono
 [Picture: The AURA page: the cards, the orders and the formation.]
 
 ### The AURA page
-- **Left: the chart.** A thick frame with cut corners. The **Aqua Nova** stays in the middle, heading up, with lines **fore, aft, port and starboard** out to the frame. The **north pointer** in the top-left corner turns as she turns; its amber arrow points to true north. **−** and **+** set the range.
-- **Right, nothing selected:** a card for each AURA. Tap a card (or its diamond on the chart) to select it.
-- **Right, one selected:** the AURA's own view fills a framed screen. **VIEW** (top left) says what it shows; tap it to change between **SYNTHETIC VISION** and **NAV MAP** (a chart round the AURA, heading up, with its own − and +). Both have the speed, depth and heading tapes and the yellow target box. The cut-out top right shows the AURA's diamond and name, its **order**, its **link** and its **battery**. **Tap the cut-out** (✕) to go back to all four cards.
+- **Nothing selected, left: the chart.** A thick frame with cut corners. The **Aqua Nova** stays in the middle, heading up, with lines **fore, aft, port and starboard** out to the frame. The **north pointer** in the top-left corner turns as she turns; its amber arrow points to true north. **−** and **+** set the range.
+- **Nothing selected, right:** a card for each AURA. Tap a card (or its diamond on the chart) to select it.
+- **One selected:** the AURA's own view fills a framed screen across the whole top of the page, in place of both the chart and the cards. **VIEW** (top left) says what it shows; tap it to change between **SYNTHETIC VISION** and **NAV MAP** (a chart round the AURA, heading up, with its own − and +). Both have the speed, depth and heading tapes and the yellow target box. The cut-out top right shows the AURA's diamond and name, its **order**, its **link** and its **battery**. **Tap the cut-out** (✕) to go back to the chart and all four cards.
 
 [Diagram: The selected-AURA screen: VIEW label, the cut-out with name, order, link and battery, the tapes and the target box.]
 

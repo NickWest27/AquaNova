@@ -1,8 +1,8 @@
 // AURA page (the Sensors console's AURAs tab), laid out like the show's AURA STATUS screen:
 //  left: a navigation chart with Aqua Nova track up (north turns with her heading); right: a tile for each of the four AURAs.
-//  Tap a tile (or a diamond on the chart) to select it: the right side becomes the AURA's own view (synthetic vision or a nav map) in a
-//  chamfered frame, its order, link and battery in the cut-out top right. Tap the cut-out to go back to all four. Aqua Nova stays in the
-//  middle of the chart.
+//  Tap a tile (or a diamond on the chart) to select it: the AURA's own view (synthetic vision or a nav map) fills the whole top of the page
+//  (chart and tiles both) in a chamfered frame, its order, link and battery in the cut-out top right. Tap the cut-out to go back to the
+//  chart and all four tiles.
 //  Along the bottom: commands. With nothing selected they act on every AURA; with one selected they act on it.
 import { auraView } from '../helmDisplay.js';
 import { tell } from '../notify.js';
@@ -47,7 +47,7 @@ export function mountAuraPanel(body) {
   const out = (n) => sim.s.auras.find((q) => q.n === n);
   const cur = () => (sel ? out(sel) : null);
   const mapBox = el('div', { class: 'wk-map' }), side = el('div', { class: 'wk-side' }), cmds = el('div', { class: 'wk-cmds' });
-  body.append(el('div', { class: 'wk' }, mapBox, side, cmds));
+  const wk = el('div', { class: 'wk' }, mapBox, side, cmds); body.append(wk);
   const nd = createND(mapBox, { trackUp: true, contours: true, rings: false, bigAura: true, frame: true, onAura: (q) => toggle(q.n), onPick: (p) => { if (p && sim.s.selContact !== 'poi:' + p.id) selectContact('poi:' + p.id); drawKey = ''; update(); } });   // tap a site: it becomes the selected contact (Investigate)
   nd.range = range;
   const zoom = (d) => { const i = RANGES.indexOf(range); range = RANGES[Math.max(0, Math.min(RANGES.length - 1, i + d))]; nd.setRange(range); drawKey = ''; update(); };
@@ -158,7 +158,8 @@ export function mountAuraPanel(body) {
       sig = next;
       const w = cur(), outCount = s.auras.length;
       const head = el('div', { class: 'wk-title' }, el('b', { text: 'AURA STATUS' }), el('span', { text: `${outCount} of 4 out` }), el('span', { class: sim.hasGps() ? 'ok' : 'bad', text: sim.hasGps() ? 'GPS fix' : 'No GPS fix (dead reckoning)' }));
-      if (sel) { side.replaceChildren(head, big()); } else { side.replaceChildren(head, ...[1, 2, 3, 4].map(tile)); }
+      wk.classList.toggle('one', !!sel);   // one AURA: its view takes the chart's place too (owner, 2026-12-02)
+      if (sel) { side.replaceChildren(big()); } else { side.replaceChildren(head, ...[1, 2, 3, 4].map(tile)); }
       buildCmds();
     }
     if (sel) { const t = side.querySelector('.wk-big'); if (t) fillBig(t); } else for (const t of side.querySelectorAll('.wk-tile')) fillTile(t, +t.dataset.n);
