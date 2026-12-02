@@ -145,7 +145,7 @@ export function mountAuraPanel(body) {
         act('Recall', w.mode === 'recall', () => { sim.recallAura(w.n); say(`${auraName(w)} recalled`); }, w.dead || w.arrived || w.dark)];
       if (w.mode === 'manual') list.push(el('span', { class: 'wk-sep', text: 'Helm' }), hold('Turn left', (d) => sim.auraHelm(w.n, { turn: d ? -1 : 0 })), hold('Turn right', (d) => sim.auraHelm(w.n, { turn: d ? 1 : 0 })),
         el('button', { class: 'btn chip', text: 'Slower', onclick: () => sim.auraHelm(w.n, { thr: (cur().thr || 0) - 0.25 }) }), el('button', { class: 'btn chip', text: 'Faster', onclick: () => sim.auraHelm(w.n, { thr: (cur().thr || 0) + 0.25 }) }),
-        el('button', { class: 'btn chip', text: 'Stop', onclick: () => sim.auraHelm(w.n, { thr: 0 }) }), act('Super cruise', !!w.cruise, () => { w.cruise = !w.cruise; say(`${auraName(w)} super cruise ${w.cruise ? 'on' : 'off'}`); }));
+        el('button', { class: 'btn chip', text: 'Stop', onclick: () => sim.auraHelm(w.n, { thr: 0 }) }), act('Super cruise', !!w.cruise, () => { if (!sim.auraLink(w).raw) { say(`${auraName(w)}: no control link`); return; } w.cruise = !w.cruise; say(`${auraName(w)} super cruise ${w.cruise ? 'on' : 'off'}`); }));
     }
     if (w && w.dark) {   // a lost AURA hears nothing; the one thing we can do is send another out as a relay (Alex offers it too)
       const helping = s.auras.find((q) => q.mode === 'reach' && q.reachFor === w.n);

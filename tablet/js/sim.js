@@ -338,7 +338,7 @@ sim.setAuraDepth = (dep) => { if (!AURA_DEPTHS[dep]) return false; sim.s.auraDep
 sim.setAuraAuto = (on) => { sim.s.auraAuto = !!on; sim.touch(); return sim.s.auraAuto; };
 sim.setAuraForm = (f) => { if (f !== 'loose' && f !== 'tight') return false; sim.s.auraForm = f; sim.s.auras.forEach((w) => { if (w.mode === 'escort') w.route = null; }); sim.touch(); return true; };
 /** Manual helm: turn -1/0/1 (held), thr 0..1 (share of top speed). */
-sim.auraHelm = (n, { turn, thr } = {}) => { const w = sim.s.auras.find((q) => q.n === n); if (!w || w.mode !== 'manual') return false; if (turn != null) w.turn = turn; if (thr != null) w.thr = Math.max(0, Math.min(1, thr)); return true; };
+sim.auraHelm = (n, { turn, thr } = {}) => { const w = sim.s.auras.find((q) => q.n === n); if (!w || w.mode !== 'manual' || !sim.auraLink(w).raw) return false; if (turn != null) w.turn = turn; if (thr != null) w.thr = Math.max(0, Math.min(1, thr)); return true; };
 /** Control link: distance to the nearest of the ship and any relay AURA (not itself). */
 /** Control link to an AURA (owner, 2026-11-30: the lost-link protocol; quiet ways first, noisy ones only as a fallback).
  *  raw: within AURA_LINK_NM of the ship or a relay, the normal control link.
@@ -504,6 +504,10 @@ function stepAuras(dt) {
     }
     const homing = w.lost && w.lost !== 'lpi' && !sim.auraLink(w).ok;   // the protocol is running: head for the ship's predicted position
     if (w.mode === 'manual' && !homing) {
+      if (!sim.auraLink(w).raw) {   // no control link (LPI or worse): manual control goes, and so does its super cruise (owner, 2026-12-02)
+        if (w.cruise || w.thr || w.turn) { const was = !!w.cruise; w.cruise = false; w.super = false; w.thr = 0; w.turn = 0; sim.emit('aura-manual-lost', { aura: w, cruise: was }); }
+        w.moving = false; return true;
+      }
       w.super = !!w.cruise; const kt = (w.cruise ? AURA_SUPER_KT * kf : baseKt) * (w.thr || 0), nm = (kt * dt * TIMESCALE) / 3600;
       w.heading = (((w.heading == null ? s.heading : w.heading) + (w.turn || 0) * AURA_TURN_DPS * dt * pace()) % 360 + 360) % 360;
       if (nm > 0 && seafloor.ready) {
