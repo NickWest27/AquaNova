@@ -38,4 +38,4 @@ This loads each screen at iPad size from a `/AquaNova/` subpath. It fails on con
 - Add `?debug=1` to a page URL to see routine logs. `?debug=0` turns it off.
 
 ## Hosting
-GitHub Pages serves the repo at `https://nickwest27.github.io/AquaNova/`. Local option: `start_server.command` (Mac).
+GitHub Pages serves the repo at `https://nickwest27.github.io/AquaNova/` (a menu; `.github/workflows/pages.yml` puts branch `tablet` under `/tablet/` and `main` under `/desktop/`). **The iPhone PED companion is `https://nickwest27.github.io/AquaNova/tablet/ped/`** (not `/AquaNova/ped/`: that is a 404). Local option: `start_server.command` (Mac).

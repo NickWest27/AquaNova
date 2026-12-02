@@ -798,7 +798,7 @@ Your personal tablet (the PED button in the top corner, next to the communicator
 ---
 
 ### The iPhone PED
-A companion app for your phone (the same PED, portrait). It shows what the iPad last reported: status, an **Alerts** card (alarms, fire, flooding, damage, no surface link, active sonar), a nav chart, missions, findings, and your tasks and journal (these two sync both ways). Connect it in its Settings with the same GitHub token and passphrase as the iPad (PED → Settings → Sync with the iPhone PED). While the crew have the con and the iPad is closed, the phone estimates where the ship is; anything that happens aboard shows when the iPad is opened again.
+A companion app for your phone (the same PED, portrait), at **https://nickwest27.github.io/AquaNova/tablet/ped/**: open it in Safari on the iPhone, then Share, Add to Home Screen. The address is also in **PED → Settings → General**, on the Sync card. It shows what the iPad last reported: status, an **Alerts** card (alarms, fire, flooding, damage, no surface link, active sonar), a nav chart, missions, findings, and your tasks and journal (these two sync both ways). Connect it in its Settings with the same GitHub token and passphrase as the iPad (PED → Settings → Sync with the iPhone PED). While the crew have the con and the iPad is closed, the phone estimates where the ship is; anything that happens aboard shows when the iPad is opened again.
 
 ## 16. Sound
 

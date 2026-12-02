@@ -239,6 +239,7 @@ The owner works from an iPad and a phone, does not use git, and wants Claude to 
 - `https://nickwest27.github.io/AquaNova/` = a small menu (Tablet, Desktop).
 - `https://nickwest27.github.io/AquaNova/tablet/` = branch `tablet`; it redirects to the game in that build's `tablet/` folder (game pages are `.../tablet/tablet/...`). This is the address of the owner's iPad icon.
 - `https://nickwest27.github.io/AquaNova/desktop/` = branch `main`.
+- **`https://nickwest27.github.io/AquaNova/tablet/ped/` = the iPhone PED companion** (owner confirmed 2026-12-02; `/AquaNova/ped/` is a 404). Also shown in PED > Settings > General > Sync.
 - Owner settings done: Pages source = GitHub Actions; environment `github-pages` deployment branches include `main` and `tablet`. A new branch that should publish must be added there too.
 - The workflow file must stay on both branches. Runs: `gh run list -R NickWest27/AquaNova`. A failed run cannot be re-run from here; push an empty commit to retry. The deploy step sometimes fails with "No artifacts named github-pages"; a 30 s wait before it (already in the workflow) fixed that.
 

@@ -143,7 +143,11 @@ export function mount(body, ctx) {
       const token = el('input', { class: 'field', type: 'password', placeholder: 'GitHub token (ghp_…)', autocapitalize: 'off', autocorrect: 'off' });
       const pass = el('input', { class: 'field', type: 'password', placeholder: 'Passphrase (8 or more characters)', autocapitalize: 'off', autocorrect: 'off' });
       syncLine = el('p', { text: syncText() });
-      const sync = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Sync with the iPhone PED' }),
+      // where the iPhone app lives (owner, 2026-12-02: the old /AquaNova/ped/ address gave a 404)
+      const PED_URL = 'https://nickwest27.github.io/AquaNova/tablet/ped/';
+      const pedLink = el('p', {}, 'iPhone PED app: ', el('a', { href: PED_URL, target: '_blank', rel: 'noopener', text: PED_URL, style: 'color:var(--cyan);word-break:break-all' }),
+        el('br'), el('small', { style: 'color:var(--dim)', text: 'Open it in Safari on the iPhone, then Share, Add to Home Screen.' }));
+      const sync = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Sync with the iPhone PED' }), pedLink,
         ...(connected ? [syncLine,
           el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Sync now', onclick: () => syncNow({ manual: true }) }),
             el('button', { class: 'btn danger', text: 'Disconnect', onclick: () => { clearConfig(); syncState.status = 'off'; render(); } }))]
