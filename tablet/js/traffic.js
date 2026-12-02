@@ -216,12 +216,14 @@ export function step() {
     const focus = !s.sonar || s.beam == null || s.sonarActive ? 1 : inB ? FOCUS_IN : FOCUS_OUT;   // passive focused on a bearing
     const lsw = s.sonar && sim.listenPassed(bShip, s) ? 2 : 1;   // the passive listen sweep, once its beam has passed that bearing
     if (hears(v, 'ship', d, sonarNm(s) * loud * gain('ship', s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now)) ears.push(bearingFrom(s, 0, 'ship'));
-    obs.forEach((w, i) => { if (hears(v, w.n, dist(w, p), sn.aura_sonar_nm * loud * gain(w.n, w) * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
+    // an AURA close by always hears it (owner, 2026-12-02: AURAs found a contact, then lost it while right next to it)
+    obs.forEach((w, i) => { const dw = dist(w, p); if (dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * gain(w.n, w) * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
+    const seenBy = obs.find((w) => dist(w, p) <= sn.aura_camera_nm);   // and its camera sees it: a contact and an optical position, even a silent ship
     // 3. a fix: two bearings from different places that cross at a good angle
     const fix = ais ? null : triangulate(ears);
     // 4. identity: AIS, inside 4 nm, an AURA within 2 nm, a hail answered on VHF, or a sensor sweep (started from Sensors, ship inside 8 nm)
     const vis = s.depth <= sn.visual_max_depth_m && d <= sn.visual_nm[v.size];
-    const b = toward(s, p), heard = ears.length > 0 || vis, shown = ais || heard;
+    const b = toward(s, p), heard = ears.length > 0 || vis || !!seenBy, shown = ais || heard;
     // the name belongs to the track: picked up again after track_hold_s without contact, it is only a probable match
     if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const m = matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }
     if (v.sweepAt && now >= v.sweepAt) { if (d <= sweepNm(v)) v.ident = true; v.sweepAt = 0; }
@@ -231,7 +233,7 @@ export function step() {
     if (shown) { v.heardAt = now; v.heardPos = { lat: p.lat, lon: p.lon }; }
     { const k = traffic.known.get(v.id), i = v.ident ? 1 : v.prob || 0;   // keep the file: a live track while it is heard; the identity state whenever it changes
       if ((i > 0 && (shown || !k)) || (k && k.i !== +i.toFixed(3))) fileTrack(v, v.heardAt != null ? v.heardAt : now, v.heardPos || p); }
-    const pos = ais ? { lat: p.lat, lon: p.lon, err: 0, hdg: p.hdg } : v.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1, hdg: p.hdg } : fix ? { lat: fix.lat, lon: fix.lon, err: fix.err } : vis ? { lat: p.lat, lon: p.lon, err: 0.05, hdg: p.hdg } : null;
+    const pos = ais ? { lat: p.lat, lon: p.lon, err: 0, hdg: p.hdg } : v.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1, hdg: p.hdg } : seenBy ? { lat: p.lat, lon: p.lon, err: 0.03, hdg: p.hdg } : fix ? { lat: fix.lat, lon: fix.lon, err: fix.err } : vis ? { lat: p.lat, lon: p.lon, err: 0.05, hdg: p.hdg } : null;
     out.push({ v, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, lines: ears.map((e) => ({ src: e.src, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
     if ((ais || heard) && (hostile || v.size >= 2 && d < 1) && !v.alerted && (hostile || v.ident)) {
       v.alerted = true; if (hostile && v.ident) v.identSaid = true; const bb = String(Math.round(ears.length ? ears[0].brg : b.brg)).padStart(3, '0');
@@ -311,6 +313,7 @@ sim.afterStep = sim.afterStep || []; sim.afterStep.push(step);
 
 // Everyone hears an active ping (owner, 2026-11-27). Poachers inside PING_SPOOK_NM run from us; other hostiles inside PING_HEARD_NM come to look.
 // Alex says so when he can see it happen (the vessel is on our sonar and identified).
+export const AURA_CLOSE_NM = 0.5;   // an AURA this close hears any vessel, however quiet
 export const PING_SPOOK_NM = 24, PING_HEARD_NM = 36, DIRECTED_GAIN = 3, FOCUS_IN = 1.6, FOCUS_OUT = 0.6;
 // A directed ping is heard only by ships inside its beam (a little further than an all-round ping). A full map sweep is loud too (owner, 2026-11-29).
 sim.on((type, data) => {

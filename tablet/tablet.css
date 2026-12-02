@@ -524,6 +524,7 @@ textarea.field { min-height: 6rem; resize: none; }
 .pc { display: flex; flex-direction: column; gap: 0.8rem; }
 .pc-box { display: flex; flex-direction: column; gap: 0.6rem; } .pc-box[hidden] { display: none; }
 .pc-row { display: flex; align-items: center; gap: 0.8rem; } .sp-chips { gap: 0.4rem; } .pc.sp { display: flex; flex-direction: column; max-height: 540px; }
+.sp-preview { display: block; width: 100%; max-width: 360px; height: auto; aspect-ratio: 2 / 1; margin: 0 auto 0.3rem; image-rendering: pixelated; border: 1px solid #263B59; }
 .sp-scroll { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 0.5rem; padding-right: 0.3rem; -webkit-overflow-scrolling: touch; } .sp-foot { padding-top: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .pc.sp .lbl { margin-top: 0.4rem; } .pc.sp .pc-row span { width: 12rem; }
 .pc-row span { width: 8rem; color: var(--dim); font-size: 0.95rem; letter-spacing: .06em; }

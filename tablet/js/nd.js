@@ -1,5 +1,5 @@
 // Navigation display: one canvas, north-up, ship-centred. Redraws only when asked.
-import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM } from './sim.js';
+import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
 import { frameThrottle } from './util.js';
 const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (not imported: survey.js imports the sim before the charts are wanted)
 import { seafloor } from './seafloor.js';
@@ -233,6 +233,19 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
         }
         ctx.setLineDash([]); ctx.restore();
       }
+    }
+    // Search patterns (owner, 2026-12-02: see the planned search on the map): the legs still to fly in amber, dashed; the legs flown, dim
+    { const scale = R / nd.range, at = (o) => { const t = turn(toward(c, o)); return { x: w / 2 + t.dx * scale, y: h / 2 - t.dy * scale }; };
+      const draw = (from, pts, k) => {   // k: index of the next waypoint
+        if (!pts || pts.length < 2) return;
+        ctx.save(); ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#4A6582'; ctx.setLineDash([]); ctx.beginPath(); pts.slice(0, Math.max(1, k)).forEach((p, i) => { const q = at(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.stroke();
+        ctx.strokeStyle = '#FFA300'; ctx.setLineDash([6, 4]); ctx.beginPath(); const f = at(from); ctx.moveTo(f.x, f.y); for (const p of pts.slice(k)) { const q = at(p); ctx.lineTo(q.x, q.y); } ctx.stroke();
+        ctx.setLineDash([]); ctx.fillStyle = '#FFA300'; for (const p of pts.slice(k)) { const q = at(p); ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
+        ctx.restore();
+      };
+      for (const q of s.auras || []) if (q.mode === 'search' && q.pat && !q.dead) { try { draw(sim.auraSeen(q), patternPoints(q.pat), q.pat.k - 1); } catch (e) { /* no pattern yet */ } }
+      const tn = shuttle(); if (tn && tn.state === 'out' && tn.mode === 'search' && tn.pat && tn.pat.wps) draw(tn, tn.pat.wps, tn.pat.k);
     }
     // AURAs (deployed sensor probes): diamonds
     for (const q0 of s.auras || []) {   // drawn where we believe it is: no link, its last known position with a '?' (owner, 2026-11-30)

@@ -227,13 +227,13 @@
  },
  "decisions": {
   "adrift": {
-   "text": "We are alongside the trawler, Captain. Her crew are cold but whole. What do we do?",
+   "text": "We are on scene with the trawler, Captain, holding just below her. Her crew are cold but whole. What do we do?",
    "options": [
     {
      "id": "assist",
      "label": "Help them",
      "outcome": "assist",
-     "reply": "Marcus is putting a line across. I will call the harbour for a tow."
+     "reply": "Lieutenant Washington is taking the Tern across. Chief Doyle goes with them to board her and look at her engine, and Dr. Patel to see to the crew. I will ask the harbour to send a tug in case the engine is past saving."
     },
     {
      "id": "document",
@@ -256,7 +256,7 @@
      "id": "assist",
      "label": "Help them",
      "outcome": "assist",
-     "reply": "Dr. Patel will lend them a spare antenna. Sending a repair crew by Tern."
+     "reply": "Chief Doyle has a spare antenna. Lieutenant Washington is taking him and a repair crew across in the Tern."
     },
     {
      "id": "document",
@@ -296,7 +296,7 @@
    ]
   },
   "sinking": {
-   "text": "We are alongside, Captain. She is low in the water and her crew are tired. What do we do?",
+   "text": "We are on scene, Captain. She is low in the water and her crew are tired. What do we do?",
    "options": [
     {
      "id": "assist",

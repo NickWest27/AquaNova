@@ -409,7 +409,7 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 ### Identifying a ship
 - **AIS:** commercial and friendly ships say who they are (VHF mast up).
 - Any ship **within 4 nm** is identified.
-- A **AURA within 2 nm** identifies her.
+- An **AURA within 2 nm** identifies her, and while it stays that close it **keeps** her: its camera gives an exact position (a silent, stopped ship included). Within **half a mile** it always hears her. (It needs its link to the ship to tell you.)
 - **Scan** (with a contact picked): within 6 nm, or 12 nm if her signature is on file. About 10 seconds.
 - **Hail** her on VHF.
 
@@ -487,6 +487,8 @@ With **ALL AURAS** shown: **Deploy all** (every AURA in the rack goes out, one a
 
 ### The screen
 AURAs ride round the ship as a listening screen. With auto-intercept on, a free AURA closes on an unidentified ship within 6 nm to identify her, then comes back.
+
+**Search patterns on the chart:** the planner (*Search pattern*) draws the pattern on a small chart before you start it: the legs in amber, the datum as a cross, the ship as a blue square. Once an AURA or the Tern is searching, the nav charts show its pattern: the legs still to go dashed in amber with their waypoints, the legs already flown dim.
 
 ### Out of link range: the lost-telemetry protocol
 An AURA is uncrewed, so what links it to the ship is its **telemetry**: its data and your control. (The Remora's telemetry runs up its tether. The Tern has people aboard and a radio, so with the Tern it is **comms**.)
@@ -741,6 +743,7 @@ Each step **commissions** a system. ARIA congratulates you when a mission is com
 
 ### UOA's missions
 Once the Aqua Nova is commissioned, UOA sends **offers** by mail: unknown contacts, site surveys, seabed surveys, distress calls (Tern rescues), and patrols.
+- **Rescues are the Tern's work.** The Aqua Nova is a submarine: she holds below the casualty and does not tow. Lt. Washington takes the Tern across; Chief Doyle goes when a boat needs boarding or repairing, and Dr. Patel looks after the people.
 - **Accept or Decline.** Declining an optional offer costs nothing; a compulsory one costs standing. **Quit** costs a little.
 - **Positions are given, not plotted for you:** lat/long, or bearing and distance from a known place. Plot them yourself.
 - **There are no failed missions, only different outcomes.** A peaceful outcome is preferred.

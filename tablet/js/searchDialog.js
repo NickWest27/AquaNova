@@ -67,6 +67,22 @@ export function openSearchDialog({ craft = 'ship', spec = null } = {}) {
   const contact = (() => { try { const c = snrSelected(); return c && c.pos ? { name: `${c.desig ? c.desig + ' · ' : ''}${c.name}`, lat: c.pos.lat, lon: c.pos.lon } : null; } catch (e) { return null; } })();
   const wpBox = el('div', { class: 'pc-box' }, row('Waypoint', wptSel));
   const msg = el('div', { class: 'pc-msg' });
+  // a small chart of the pattern as planned (owner, 2026-12-02: see the predicted search): north up, the datum, the ship and the craft
+  const pv = el('canvas', { class: 'sp-preview', width: 240, height: 120 });
+  function drawPreview(pts, d) {
+    const g = pv.getContext('2d'), W = pv.width, H = pv.height; g.fillStyle = '#071324'; g.fillRect(0, 0, W, H);
+    if (!pts || pts.length < 2) return;
+    const craft = who === 'ship' ? sim.s : who === 'tern' ? shuttle() : (sim.s.auras.find((w) => 'w' + w.n === who) || sim.s);
+    const all = [...pts, d, sim.s, craft], k = Math.cos((d.lat * Math.PI) / 180);
+    const xs = all.map((p) => p.lon * k), ys = all.map((p) => p.lat), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const sc = Math.min((W - 16) / Math.max(1e-4, x1 - x0), (H - 16) / Math.max(1e-4, y1 - y0)), ox = (W - (x1 - x0) * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
+    const at = (p) => ({ x: ox + (p.lon * k - x0) * sc, y: H - oy - (p.lat - y0) * sc });
+    g.strokeStyle = '#FFA300'; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); const c0 = at(craft); g.moveTo(c0.x, c0.y); for (const p of pts) { const q = at(p); g.lineTo(q.x, q.y); } g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#FFA300'; for (const p of pts) { const q = at(p); g.fillRect(q.x - 1, q.y - 1, 3, 3); }
+    const dd = at(d); g.strokeStyle = '#D8E6F2'; g.beginPath(); g.moveTo(dd.x - 4, dd.y); g.lineTo(dd.x + 4, dd.y); g.moveTo(dd.x, dd.y - 4); g.lineTo(dd.x, dd.y + 4); g.stroke();   // the datum: a cross
+    const sp = at(sim.s); g.fillStyle = '#59C3F7'; g.fillRect(sp.x - 2, sp.y - 2, 5, 5);   // the ship
+    g.fillStyle = '#829BB3'; g.font = '9px monospace'; g.fillText('N', W - 10, 10);
+  }
   const whoRow = el('div', { class: 'row sp-chips' }), kindRow = el('div', { class: 'row sp-chips' }), dRow = el('div', { class: 'row sp-chips' });
   const hint = el('p', { class: 'pc-hint' }), fields = el('div', { class: 'pc-box' });
   const llBox = el('div', { class: 'pc-box' }, row('Latitude', lat), row('Longitude', lon));
@@ -87,6 +103,7 @@ export function openSearchDialog({ craft = 'ship', spec = null } = {}) {
     const sp = normalize(specNow()), w = build(sp, d.point);
     if (w.length < 2) { msg.textContent = 'That pattern has no points.'; msg.className = 'pc-msg bad'; return null; }
     msg.textContent = `${describe(sp)}. ${w.length} waypoints, ${lengthNm(w, d.point).toFixed(1)} nm.`; msg.className = 'pc-msg ok';
+    drawPreview(w, d.point);
     return { spec: sp, point: d.point };
   }
   function paint() {
@@ -108,7 +125,7 @@ export function openSearchDialog({ craft = 'ship', spec = null } = {}) {
   } });
   const body = el('div', { class: 'pc sp' },
     el('div', { class: 'sp-scroll' }, el('div', { class: 'lbl', text: 'Craft' }), whoRow, el('div', { class: 'lbl', text: 'Pattern' }), kindRow, hint, fields, el('div', { class: 'lbl', text: 'Datum (the centre)' }), dRow, llBox, plBox, wpBox),
-    el('div', { class: 'sp-foot' }, msg, el('div', { class: 'row' }, go, el('button', { class: 'btn', text: 'Cancel', onclick: () => close() }))));
+    el('div', { class: 'sp-foot' }, pv, msg, el('div', { class: 'row' }, go, el('button', { class: 'btn', text: 'Cancel', onclick: () => close() }))));
   close = modal({ title: 'Search pattern', body, actions: [] });
   paint();
 }

@@ -81,6 +81,11 @@ def main():
         check("a non-AIS ship heard by sonar gives a bearing, no position, no name", r.get("none") or (r["one"]["shown"] and not r["one"]["pos"] and r["one"]["lines"] >= 1 and not r["one"]["ident"] and r["one"]["name"] == "Unidentified contact"), r)
         check("an AURA on another bearing makes a fix with an error", r.get("none") or (r["two"]["pos"] and r["two"]["err"] > 0), r)
         check("an AURA camera alongside identifies the ship", r.get("none") or r["seenBy"], r)
+        # an AURA next to a contact keeps it, with an optical position, even when the ship is far off and the contact is quiet (owner, 2026-12-02)
+        r = js(place + setup + """const f=put(null,false); if(!f) return {none:true}; const old=sim.auraLink; sim.auraLink=()=>({raw:true}); const kt=f.v.kt; f.v.kt=0;
+          const res=[]; for(let i=0;i<6;i++){ const q=tr.posAt(f.v, sim.s.clock+10); Object.assign(sim.s,{lat:q.lat+0.25,lon:q.lon,depth:60}); sim.s.auras=[{n:1,id:1,dead:false,arrived:false,lat:q.lat+0.004,lon:q.lon}]; tr.traffic.candKey=''; sim.s.clock+=10; tr.step(); const a=tr.traffic.active.find(x=>x.v===f.v); res.push(!!(a&&a.shown&&a.pos&&a.pos.err<=0.05)); }
+          sim.auraLink=old; sim.s.auras=[]; f.v.kt=kt; return {held:res.every(Boolean), res}""")
+        check("an AURA close to a contact holds it with a good position", r.get("none") or r["held"], r)
         r = js(place + setup + """const f=put(null,false); if(!f) return {none:true}; Object.assign(sim.s,{lat:f.p.lat,lon:f.p.lon,depth:5}); tr.traffic.candKey=''; f.v.ident=false; tr.traffic.known.delete(f.v.id); tr.step(); const a=tr.traffic.active.find(x=>x.v===f.v); return {pos:!!(a&&a.pos), ident:f.v.ident}""")
         check("close and near the surface a ship is seen by eye and identified", r.get("none") or (r["pos"] and r["ident"]), r)
         r = js(place + setup + """const f=put(null,false); if(!f) return {none:true}; const at=(dn)=>{ Object.assign(sim.s,{lat:f.p.lat+dn/60,lon:f.p.lon,depth:60}); f.v.ident=false; tr.traffic.known.delete(f.v.id); f.v.sweepAt=0; tr.traffic.candKey=''; tr.step(); return tr.traffic.active.find(a=>a.v===f.v); };
