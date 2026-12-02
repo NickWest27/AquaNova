@@ -242,27 +242,50 @@ export function step() {
       say('sensors', `Captain, the contact bearing ${bb} is identified: ${v.label}, ${v.factionName}. Hostile.`, 'mission', { notice: 'HOSTILE IDENTIFIED' });
     }
     if (d < 0.05 && s.depth < c.draft_m[v.size] + c.collide_margin_m && now - v.hitAt > 60) collide(v, p, d);   // only on or just below the surface
+    watch(v, p, d, c.draft_m[v.size] + c.collide_margin_m);
   }
+  if (s.xoAvoid && !out.some((a) => a.v.id === s.xoAvoid.id && a.nm < 1)) { s.targetDepth = s.xoAvoid.prev; sim.emit('xo-avoid-clear', s.xoAvoid); s.xoAvoid = null; }   // she has passed: back to the depth we had
   traffic.active = out; traffic.stats.active = out.length; traffic.stats.ms = performance.now() - t0;
   // the chart's memory: a contact heard in the last CHART_HOLD_S stays on the chart (faded) where it was last placed, so it does not blink at the edge of range
   for (const a of out) if (a.shown) traffic.recent.set(a.v.id, { a, at: now });
   for (const [id, x] of traffic.recent) if (now - x.at > CHART_HOLD_S || now < x.at || traffic.sunk.has(id)) traffic.recent.delete(id);
 }
 
+// The watch (owner, 2026-12-02: the XO had the con and we struck a surface ship). A ship closing on us inside half a mile while we are
+// shallow enough to hit her: asleep, the XO takes her down under the keel (or turns away if the floor is too close); awake, Marcus warns.
+export function watch(v, p, d, keel) {
+  const s = sim.s, closing = v._d != null && d < v._d; v._d = d;
+  if (s.docked || d > 0.5 || !closing || s.depth >= keel + 2) return;
+  const safe = keel + 12, room = s.floor == null || s.floor > safe + 8;
+  if (sim.away) {
+    if (s.xoAvoid) return;
+    s.xoAvoid = { id: v.id, name: v.name, prev: s.targetDepth, at: s.clock };
+    if (room) s.targetDepth = Math.max(s.targetDepth, safe);
+    else { const away = Math.atan2((s.lon - p.lon) * SK, s.lat - p.lat) * 180 / Math.PI; sim.setHeading && sim.setHeading(((away % 360) + 360) % 360); }
+    sim.emit('xo-avoid', { name: v.name, deep: room, depth: safe });
+  } else if (!v.closeSaid) { v.closeSaid = true; say('helm', `Captain, ${v.name} is closing, under half a mile, and we are shallow enough to hit her. Recommend we go deeper${room ? `: ${safe} metres clears her keel` : ', or turn away: the floor is too close to dive'}.`, 'error', { notice: 'COLLISION RISK' }); }
+}
 function collide(v, p) {
   const s = sim.s, kt = Math.max(s.speed, 1); v.hitAt = s.clock;
   sim.hurt(kt, 'ship');
   const sinks = v.size <= 1 && s.speed >= 3;
   say('helm', sinks ? `Collision! We have struck ${v.name}, Captain. She is going down.` : `Collision, Captain! We have hit ${v.name}. Checking the hull.`, 'error', { notice: 'COLLISION' });
+  const rec = { id: v.id, name: v.name, label: v.label, lat: +p.lat.toFixed(4), lon: +p.lon.toFixed(4), at: s.clock, sunk: sinks, crew: Math.max(2, (v.size + 1) * 4), searched: false };
+  gameState.updateProperty('world.collisions', [...(gameState.getProperty('world.collisions') || []), rec]);   // the crew know what happened (crew dialogue, search and rescue)
+  sim.emit('collision', rec);
   if (sinks) sink(v, p);
 }
+/** The latest collision whose site has not been searched yet (for search and rescue). */
+export const unsearchedCollision = () => (gameState.getProperty('world.collisions') || []).filter((r) => r.sunk && !r.searched).pop() || null;
+export const collisionById = (id) => (gameState.getProperty('world.collisions') || []).find((r) => r.id === id) || null;
+export function markSearched(id, found) { gameState.updateProperty('world.collisions', (gameState.getProperty('world.collisions') || []).map((r) => (r.id === id ? { ...r, searched: true, found } : r))); }
 function sink(v, p) {
   traffic.sunk.add(v.id); gameState.updateProperty('world.sunk', [...traffic.sunk]); sim.emit('ship-sunk', { id: v.id, name: v.name });
   const w = { id: v.id, name: `Wreck of ${v.name}`, lat: +p.lat.toFixed(4), lon: +p.lon.toFixed(4), text: `The ${v.label.toLowerCase()} ${v.name}, sunk in a collision with the Aqua Nova.` };
   gameState.updateProperty('world.wrecks', [...(gameState.getProperty('world.wrecks') || []), w]);
   sim.s.pois.push({ id: sim.s.pois.length, type: 'wreck', name: w.name, text: w.text, lat: w.lat, lon: w.lon, sunkId: v.id });
   sim.touch();
-  setTimeout(() => say('aria', `For the record, Captain: that is a ship lost with her crew's mercy, not the Aqua Nova's. The Directorate will ask about this.`, 'mission'), 3000);
+  setTimeout(() => say('security', `Captain, ${v.name} is going down and there will be people in the water. The Tern is ready for search and rescue: give me the order and I will take her out. Dr. Patel is getting the sick bay ready.`, 'mission', { notice: 'SURVIVORS?' }), 3000);
 }
 
 // ---- what the rest of the game sees ----

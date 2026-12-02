@@ -60,4 +60,5 @@ sim.on((type, data) => {
   if (!cfg) return;
   if (type === 'bump' && data.kind === 'ship') applyOutcome('accident', {}, 'collision');
   else if (type === 'ship-sunk') applyOutcome('sunk_ship', {}, 'sunk ship');
+  else if (type === 'survivors-aboard' && data.n) applyOutcome('rescued_crew', {}, 'rescued survivors');   // it does not undo a sinking, but it counts
 });

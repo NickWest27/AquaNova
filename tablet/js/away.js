@@ -111,6 +111,12 @@ const listener = (type, data) => {
   else if (type === 'rov-snapped') { note('Remora\'s tether parted. She is out of contact.'); hold('craft'); if (a.stop) a.stop.name = 'Remora'; }
   else if (type === 'rov-blocked' && a.rovHold) note('Remora stopped at shoal water on her way back. The crew held the ship for you.');
   else if (type === 'tether-repaired') note('Engineering finished fitting Remora\'s new tether.');
+  else if (type === 'xo-avoid') note(data.deep ? `${data.name} closed on us near the surface. The XO took us down to ${data.depth} m, under her keel.` : `${data.name} closed on us near the surface. The floor was too close to dive, so the XO turned away.`);
+  else if (type === 'xo-avoid-clear') note(`${data.name} passed clear. The XO brought us back to our depth.`);
+  else if (type === 'collision') { note(`We struck ${data.name}${data.sunk ? '. She sank' : ''}.`); hold('collision'); if (a.stop) a.stop.name = data.name; }
+  else if (type === 'xo-sar') note(data.ok ? `The XO sent ${SHUTTLE_NAME} to search for survivors.` : `The XO could not send ${SHUTTLE_NAME} to search for survivors: ${data.text}`);
+  else if (type === 'sar-found') note(`${SHUTTLE_NAME} found ${data.found} survivor${data.found === 1 ? '' : 's'} where ${data.name} went down.`);
+  else if (type === 'survivors-aboard') note(`${data.n} survivor${data.n === 1 ? ' is' : 's are'} aboard, in Dr. Patel's care.`);
 };
 listener.keep = true;
 sim.on(listener);

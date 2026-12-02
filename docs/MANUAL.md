@@ -791,6 +791,10 @@ At the top, pick **Time warp** or **Sleep**. Then tap a length under **How long*
 
 **The standing orders:** keep your course and speed; stop on arrival, short of the Area of Operations limit, before shallow water, or when a craft is lost; bring her up and hold if air, scrubbers or battery run low, or hold if the hull is weak; stand down at your limit. **If you arrive while asleep, the science team send Remora down at the site after an hour, if they can** (the site you are at, or one within half a mile). An away team takes the Tern for supplies only if a port is near **and supplies are below 60%**.
 
+**Surface traffic while you sleep:** when the ship is shallow enough to be hit (she is often up near the surface to change air) and a ship closes inside **half a mile**, the XO takes her **under the ship's keel** (about 12 m below it) and comes back to the old depth once the ship is a mile past. If the floor is too close to dive, the XO turns away. Awake, Marcus warns you instead (*COLLISION RISK*) and leaves the decision to you.
+
+**After a collision:** the crew know. If the other ship sinks, **Lieutenant Washington** offers the Tern for **search and rescue**; tell Washington *Launch the Tern to → Search and rescue* and the Tern goes to where she went down before anything else. Asleep, the XO sends her at once. The team searches, takes the survivors aboard and radios the count through Nicole; the sooner they get there, the more they find. Back aboard, the survivors go to **Dr. Patel** in sick bay. A rescue wins back some standing with the civil community and the Directorate. It does not undo the sinking.
+
 ### Saving
 - The game saves when you leave, at every logbook entry, and **at every docking and resupply** (docking at a pier, or the Tern bringing supplies aboard).
 - Saves stay on your iPad, in the browser's database storage, which has room for a very long campaign. Nothing is sent anywhere unless you set up the iPhone PED sync.

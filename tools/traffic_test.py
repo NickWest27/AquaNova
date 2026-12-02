@@ -132,6 +132,18 @@ def main():
         check("ramming a small vessel hurts the hull, sinks her and leaves a wreck", not r.get("none") and r["sunk"] and r["damage"] > 0 and r["newWreck"] == 1 and r["saved"], r)
         r2 = js("""const id=%s; await tr.load(); return {stillSunk: tr.traffic.sunk.has(id), wrecks: sim.s.pois.filter(p=>p.sunkId===id).length}""" % (repr(r.get("id")).replace("'", '"')))
         check("a sunk ship stays sunk after a reload", r2["stillSunk"] and r2["wrecks"] == 1, r2)
+        # the crew know about it: the collision is recorded, and search and rescue goes there and brings survivors home
+        r3 = js("""const id=%s; const c=tr.unsearchedCollision(); const T=await import('./js/tern.js'); const B=await import('./js/bayops.js'); const sh=B.shuttle();
+          const keep={mission:sh.mission,mode:sh.mode,state:sh.state}; sh.mission={kind:'sar',dest:{id:'sar',name:'x',lat:c.lat,lon:c.lon,collision:c.id}}; sh.mode='station'; sh.state='out';
+          let found=null; const off=sim.on((t,d)=>{ if(t==='sar-found') found=d; }); sim.emit('shuttle-onstation', sh); off&&off();
+          const after=tr.collisionById(c.id), r={rec: c.id===id && c.sunk, found, searched: after.searched, survivors: sh.survivors, mode: sh.mode}; Object.assign(sh,keep,{survivors:0}); return r""" % (repr(r.get("id")).replace("'", '"')))
+        print("     rescue", r3)
+        check("a collision is recorded and the Tern's search finds survivors and comes home", r3["rec"] and r3["found"] and r3["found"]["found"] > 0 and r3["searched"] and r3["mode"] == "returning", r3)
+        # asleep, the XO dives under a ship that is closing on us near the surface
+        r4 = js("""const v={id:'t',name:'Test Trawler',size:1}; sim.s.depth=2; sim.s.targetDepth=0; sim.s.floor=200; sim.s.xoAvoid=null; const keep=sim.away; sim.away={log:[],stop:null};
+          tr.watch(v,{lat:sim.s.lat+0.006,lon:sim.s.lon},0.4,8); tr.watch(v,{lat:sim.s.lat+0.005,lon:sim.s.lon},0.3,8); const r={target:sim.s.targetDepth, avoid:!!sim.s.xoAvoid, log:sim.away.log.map(x=>x.t)}; sim.away=keep; sim.s.xoAvoid=null; return r""")
+        print("     xo watch", r4)
+        check("asleep, the XO takes her under the keel of a closing ship", r4["avoid"] and r4["target"] >= 20, r4)
         # the Sensors page lists a ship
         page.evaluate("window.__aq.open('sensors')"); page.wait_for_timeout(600)
         check("no page errors", not errors, errors[:3])

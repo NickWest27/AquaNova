@@ -149,6 +149,10 @@
    "oera": -4,
    "science": -2
   },
+  "rescued_crew": {
+   "civil": 5,
+   "oera": 2
+  },
   "survey": {
    "oera": 3,
    "science": 4

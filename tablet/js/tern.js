@@ -4,6 +4,7 @@
 // The Tern is manned: out of contact she keeps to her last mission, and once an hour she surfaces and tries to check in.
 import { sim, toward, SURFACE_M } from './sim.js';
 import { seafloor } from './seafloor.js';
+import { unsearchedCollision, markSearched, collisionById } from './traffic.js';
 import { build as buildPattern, normalize as normPattern, clip as clipPattern, lengthNm, describe as describePattern } from './searchPattern.js';
 import { SHUTTLE_NAME, SHUTTLE_KT, SHUTTLE_LINK_NM, TERN_SAFE_M, TERN_CRUISE_M, shuttle, shuttleLink, shuttleRangeNm, passable, TERN_SEARCH_KT, dockList, launchShuttle, sendShuttle, recallShuttle, fetchAura, setManning, bay } from './bayops.js';
 
@@ -116,8 +117,9 @@ export function launchTern(spec) {
     if (!near) return { ok: false, text: 'There is no dock on the charts, Captain.' };
     dest = asDest(near.d); label = `supply run to ${dest.name}`;
   } else if (spec.kind === 'sar') {
-    const dead = (s.auras || []).filter((w) => w.dead).sort((a, b) => toward(s, a).nm - toward(s, b).nm)[0];
-    if (dead) { dest = { id: 'sar', name: `AURA ${dead.n}`, lat: dead.lat, lon: dead.lon }; mission = 'fetch'; spec = { ...spec, n: dead.n }; }
+    const dead = (s.auras || []).filter((w) => w.dead).sort((a, b) => toward(s, a).nm - toward(s, b).nm)[0], wreck = unsearchedCollision();
+    if (wreck) dest = { id: 'sar', name: `where ${wreck.name} went down`, lat: wreck.lat, lon: wreck.lon, collision: wreck.id };   // people first (owner, 2026-12-02: no one looked for survivors)
+    else if (dead) { dest = { id: 'sar', name: `AURA ${dead.n}`, lat: dead.lat, lon: dead.lon }; mission = 'fetch'; spec = { ...spec, n: dead.n }; }
     else if (s.wpt) dest = { id: 'sar', name: s.wpt.name || 'the search position', lat: s.wpt.lat, lon: s.wpt.lon };
     else return { ok: false, text: 'Search and rescue needs a position, Captain. Plot a course to the last known position first, or send me somewhere.' };
     label = `search and rescue at ${dest.name}`;
@@ -143,6 +145,17 @@ sim.on((type, data) => {
     else if (p.kind === 'fetch') { const t = apply(sh, { kind: 'fetch', n: p.n }); if (/Refused|aboard/.test(t)) sim.emit('shuttle-mission-fail', sh); }
     else { const t = apply(sh, { kind: 'goto', dest: p.dest, mission: p.kind, label: p.label }); if (/refused/.test(t)) sim.emit('shuttle-mission-fail', sh); }
   }
+  // search and rescue at a collision site: the team searches, takes the survivors aboard and brings them home to Dr. Patel
+  if (type === 'shuttle-onstation' && sh.mission && sh.mission.dest && sh.mission.dest.collision) {
+    const w = collisionById(sh.mission.dest.collision);
+    const hrs = w ? Math.max(0, (sim.s.clock - w.at) / 3600) : 0, found = w ? Math.max(0, Math.round(w.crew * Math.max(0.3, 1 - hrs * 0.15))) : 0;
+    if (w) markSearched(w.id, found);
+    sh.survivors = found; sh.mission = null; sh.mode = 'returning'; sh.route = null; sh.dest = null;
+    sim.emit('sar-found', { name: w ? w.name : 'the ship', found, crew: w ? w.crew : 0, eta: toward(sh, sim.s).nm / SHUTTLE_KT });
+  }
+  if (type === 'shuttle-aboard' && sh.survivors) { sim.emit('survivors-aboard', { n: sh.survivors }); sh.survivors = 0; }
+  // asleep: the XO sends the Tern without waiting for the Captain
+  if (type === 'collision' && data.sunk && sim.away) setTimeout(() => { const r = launchTern({ kind: 'sar' }); sim.emit('xo-sar', { ok: r.ok, text: r.text }); }, 1500);
   if (type === 'shuttle-aboard') {
     if (sh.supply) { sh.supply = false; sim.s.scrubbers = 100; sim.emit('supplies-delivered', sh); }
     sh.mission = null; sh.queue = []; sh.lost = false; sh.missed = 0; sh.surfUntil = 0; sh.holdDepth = undefined; sh.ordKt = undefined; sh.ordHdg = undefined;
