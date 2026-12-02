@@ -784,7 +784,10 @@ async function boot() {
       else if (type === 'shuttle-search-done') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. Search pattern finished. Holding position and waiting for orders.`, 'mission');
       else if (type === 'aura-search-done') say('sensors', `${auraName(data)} has finished its search pattern and is rejoining the formation.`);
       else if (type === 'bay-launched') say(data.craft === 'shuttle' ? 'security' : data.craft === 'rov' ? 'science' : 'sensors', data.craft === 'shuttle' ? `${SHUTTLE_NAME} is away, Captain.` : data.craft === 'rov' ? 'Remora is away. The bay doors stay open for her tether until she is back aboard, Captain.' : `${auraName(sim.s.auras.find((w) => w.n === data.n) || data)} away, good telemetry!`, '', { action: true, notice: `${auraName(sim.s.auras.find((w) => w.n === data.n) || data).toUpperCase()} AWAY` });   // by its name, as renamed
-      else if (type === 'speed-cap') say('helm', `Captain, the outer bay doors are open. I am holding us at ${data.kt} knots to protect the ship and the doors. Tell me to override the limit, or use Systems, if you want more.`, 'mission');
+      else if (type === 'speed-cap') {   // each limit has its own reason (owner, 2026-12-02)
+        if (data.why === 'jets') say('helm', `Captain, ${E.jetWhy()}. The best she can make is ${Math.round(data.kt)} knots. Chief Doyle can put it right in Engineering.`, 'mission');
+        else if (data.why === 'bay') say('helm', `Captain, the outer bay doors are open. I am holding us at ${data.kt} knots to protect the ship and the doors. Tell me to override the limit, or use Systems, if you want more.`, 'mission');
+      }
       else if (type === 'speed-override') say('helm', 'Limit overridden, Captain. Speed is yours until the doors close. Watch the bay.');
       else if (type === 'bay-warn') say('engineering', `Captain, the bay doors are open and she is taking a beating at ${Math.round(data.kt)} knots. Come below ${BAY_SAFE_KT}, if ya please.`, 'mission');
       else if (type === 'bay-door-damage') say('engineering', `Captain, ya killing the bay doors at this speed! I recommend we slow down. They are ${Math.round(data.pct)} percent gone, and only a dry dock fixes that.`, 'mission');

@@ -214,7 +214,7 @@ function receive() {
 
 /** While the crew have the con a bay job waits on speed, Marcus holds the ship at bay speed until it is done. The standing speed comes back after. */
 const crewSlows = () => { bay().slow = true; };
-sim.speedCaps.push(() => (bay().slow ? BAY_SAFE_KT : null));
+sim.speedCaps.push(Object.assign(() => (bay().slow ? BAY_SAFE_KT : null), { why: 'slow' }));
 /** AURAs that go out by themselves: the ones recalled for low charge, once they are full again, and all of them after "launch all". */
 function pumpLaunches() {
   const s = sim.s, b = bay(); b.relaunch = b.relaunch || {};

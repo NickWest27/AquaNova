@@ -30,6 +30,9 @@ def main():
         check("the override lapses when the doors close", r["ov"] is False, r)
         r = js(setup.replace("throttle:1", "throttle:1") + "for(let i=0;i<900;i++) sim.step(0.1); const x=bo.launchRemora(); return {kt:sim.s.speed, x}")
         check("a launch above the limit is refused until the Captain slows or overrides", r["kt"] > 9 and r["x"]["ok"] is False and r["x"]["why"] == "fast", r)
+        # a jet switched off: the limit is the jets, not the bay doors (owner, 2026-12-02)
+        r = js(setup + "const E=await import('./js/engineering.js'); E.togglePart('prop.port'); let why=null; sim.on((t,d)=>{if(t==='speed-cap')why=d.why}); sim.s.speedCapSaid=false; for(let i=0;i<300;i++) sim.step(0.1); const w=E.jetWhy(); E.togglePart('prop.port'); return {why, w}")
+        check("a jet off: the helm's limit report names the jet, not the bay doors", r["why"] == "jets" and "port jet" in r["w"], r)
         # science lab hotspots
         page.evaluate("window.__aq.scene('science')"); page.wait_for_timeout(500)
         for name, want_tabs in [("lab-samples", False), ("lab-analysis", False), ("lab-research", False), ("lab", True)]:

@@ -160,7 +160,7 @@ function tendRemora(a, s) {
   if (!r.auto && !r.home && !r.job) sim.rovAuto();            // drive home (a tool job finishes first)
   if (r.home && !busy()) recoverRemora();                   // alongside: take her aboard
 }
-sim.speedCaps.push(() => (sim.away && sim.away.rovHold ? 0 : null));
+sim.speedCaps.push(Object.assign(() => (sim.away && sim.away.rovHold ? 0 : null), { why: 'rov' }));
 /** Damage control while the crew have the con: close a flooding compartment, send a team to seal the leak, put out a fire by hand if the
  *  automatic suppression is off, and send the free teams to the worst-hurt systems. */
 function damageControl(a) {

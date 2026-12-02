@@ -687,6 +687,8 @@ The **engineering computer** (the console in Engineering) shows ten systems, eac
 | **Ballast** | Follows the dive; **EMERGENCY BLOW** drives her to the surface |
 | **Air charge** | The high-pressure air bank; recharges near the surface. A blow uses 60% |
 
+When the jets cannot give full thrust (a jet or the intake switched off, or damage), **Marcus tells you why** and the best speed she can make. The bay doors have a limit of their own (8 knots while open), and he names that too.
+
 Each system's page is a **live flow diagram**: tap pumps, valves and breakers to switch them.
 
 ### Damage

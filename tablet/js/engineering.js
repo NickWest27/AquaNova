@@ -129,7 +129,15 @@ function onHit(d) {
 sim.on((type, data) => { if (type === 'bump' && data && data.damage) onHit(data.damage); });
 
 // speed and super cruise follow the hydro-jets and the fusion drive
-sim.speedCaps.push(() => { const f = jetFactor(); return f >= 1 ? null : MAX_KT * f; });
+sim.speedCaps.push(Object.assign(() => { const f = jetFactor(); return f >= 1 ? null : MAX_KT * f; }, { why: 'jets' }));
+/** Why the jets are short of thrust, for Marcus (owner, 2026-12-02: a pump switched off had him talking about the bay doors). */
+export function jetWhy() {
+  if (!working('propulsion')) return 'the propulsion system is down';
+  if (!part('prop.intake')) return 'the jet intake is shut';
+  const p = part('prop.port'), st = part('prop.stbd');
+  if (!p && !st) return 'both hydro-jets are off'; if (!p) return 'the port jet is off'; if (!st) return 'the starboard jet is off';
+  return 'the jets are damaged';
+}
 sim.cruiseGate = sim.cruiseGate || [];
 sim.cruiseGate.push(() => (fusionOk() ? null : 'fusion'));
 sim.plantOk = () => fusionOk();   // the battery charges from the plant while it runs (sim.js)
