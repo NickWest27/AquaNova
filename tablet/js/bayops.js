@@ -92,16 +92,35 @@ export function launchRemora() {
 // only close alongside (owner, 2026-12-02): within about 55 m and 6 m of our depth; Auto return brings her there
 export const ROV_ALONGSIDE_NM = 0.03;
 export function recoverRemora() { const s = sim.s; if (!s.rov) return { ok: false, why: 'aboard' }; if (s.rov.lost) return { ok: false, why: 'lost' }; if (toward(s, s.rov).nm > ROV_ALONGSIDE_NM || Math.abs((s.rov.depth || 0) - s.depth) > 6) return { ok: false, why: 'far' }; return startOp({ kind: 'recover', craft: 'rov' }); }
-/** The step a Remora launch or recovery is at (owner, 2026-12-02: status updates), from how far along it is. */
-const ROV_STEPS = { launch: ['Attaching the tether', 'Hoisting into position', 'Booting up', 'Calibrating', 'Closing the inner doors', 'Flooding the airlock', 'Opening the outer doors'],
-  recover: ['Guiding her into the bay', 'Closing the outer doors', 'Pumping the airlock dry', 'Opening the inner doors', 'Hoisting onto the cradle', 'Detaching the tether', 'Powering down'] };
+/** The steps of a main bay launch or recovery (owner, 2026-12-02: status updates; the sounds match the steps; the Tern's airlock takes as long as
+ *  Remora's). Each step: [what the bay computer says, its share of the cycle, the sounds at its start]. The flood and the pump are the long part
+ *  and have the same share for both craft, so the airlock time is the same. app.js plays the sounds from opPlan(). */
+const FLOOD = 4, PUMP = 4;
+const BAY_STEPS = {
+  rov: {
+    launch: [['Attaching the tether', 1], ['Hoisting into position', 1], ['Booting up', 1, ['powerUp']], ['Calibrating', 1], ['Closing the inner doors', 0.5, ['hatchClose']],
+      ['Flooding the airlock', FLOOD, ['airlockFlood', 'loop:bayFlood']], ['Opening the outer doors', 0.6, ['stop', 'hatchOpen']], ['Away', 0.4]],
+    recover: [['Guiding her into the bay', 1], ['Closing the outer doors', 0.6, ['hatchClose']], ['Pumping the airlock dry', PUMP, ['airlockDrain', 'loop:bayPump']],
+      ['Opening the inner doors', 0.5, ['stop', 'hatchOpen']], ['Hoisting onto the cradle', 1], ['Detaching the tether', 0.8], ['Powering down', 0.6, ['powerDown']]] },
+  shuttle: {
+    launch: [['Safety checks', 1], ['Crew buckling in', 0.8], ['Sealing the hatch', 0.5, ['hatchClose']], ['Powering up', 0.7, ['powerUp']], ['Aligning the INS', 0.6],
+      ['Flooding the airlock', FLOOD, ['airlockFlood', 'loop:bayFlood']], ['Opening the outer doors', 0.6, ['stop', 'hatchOpen']], ['Away', 0.4]],
+    recover: [['Guiding her into the bay', 1], ['Closing the outer doors', 0.6, ['hatchClose']], ['Pumping the airlock dry', PUMP, ['airlockDrain', 'loop:bayPump']],
+      ['Opening the inner doors', 0.5, ['stop', 'hatchOpen']], ['Securing her on the cradle', 1], ['Opening her hatch', 0.5, ['hatchOpen']], ['Crew disembarking', 1.2]] } };
+const stepsOf = (op) => op && BAY_STEPS[op.craft] && BAY_STEPS[op.craft][op.kind];
+/** [[fraction of the cycle, sound], ...] for app.js. */
+export function opPlan(op) { const L = stepsOf(op); if (!L) return null; const tot = L.reduce((a, x) => a + x[1], 0); let at = 0; const out = []; for (const [, w, cues] of L) { for (const c of cues || []) out.push([at / tot, c]); at += w; } return out; }
+/** The step a main bay launch or recovery is at, from how far along it is. */
+export function opStep(op) { const L = stepsOf(op); if (!L) return null; const tot = L.reduce((a, x) => a + x[1], 0), f = Math.min(0.999, op.t / ((op.dur + (op.air || 0)) || 1)) * tot; let at = 0; for (const [name, w] of L) { at += w; if (f < at) return name; } return L[L.length - 1][0]; }
 // An AURA's own bay (owner, 2026-12-02: the AURA status should show launching and recovering)
 const AURA_STEPS = { launch: ['Running up its systems', 'Flooding the launch bay', 'Opening the outer hatch', 'Launching'],
   recover: ['Guiding it into the bay', 'Closing the outer hatch', 'Pumping the bay dry', 'On the charger'] };
 /** What an AURA's bay is doing: { kind: 'launch' | 'recover', step, left (s) } or null. */
 export function tubeStatus(n) { const op = bay().tubes[n]; if (!op) return null; const L = AURA_STEPS[op.kind] || AURA_STEPS.launch, f = Math.min(0.999, op.t / (op.dur || 1)); return { kind: op.kind, step: L[Math.floor(f * L.length)], left: Math.max(0, Math.ceil(op.dur - op.t)) }; }
-export function opStep(op) { const L = op && op.craft === 'rov' && ROV_STEPS[op.kind]; if (!L) return null; const f = Math.min(0.999, op.t / ((op.dur + (op.air || 0)) || 1)); return L[Math.floor(f * L.length)]; }
 export const remoraRearm = () => bay().rearm;
+/** Re-equipping Remora (owner, 2026-12-02): unloading the samples takes the first half of the time, re-equipping her the rest. With no samples it is all re-equipping. */
+export const rearmUnloadS = (rr) => (rr && rr.load ? rr.dur / 2 : 0);
+export const rearmStep = (rr) => (!rr ? null : rr.t < rearmUnloadS(rr) ? 'Unloading samples' : 'Re-equipping');
 export function launchShuttle() {
   const s = sim.s, sh = mannedDefaults(shuttle()); if (sh.state !== 'bay') return { ok: false, why: 'out' }; if (s.docked) return { ok: false, why: 'docked' };
   if (sh.pilots < 1) return { ok: false, why: 'pilot' };
@@ -114,7 +133,7 @@ export function recoverShuttle() {
   const sh = shuttle(); if (sh.state !== 'out' || sh.mode !== 'follow') return { ok: false, why: 'away' };
   if (sh.standoff) return { ok: false, why: 'standoff' };
   if (toward(sim.s, sh).nm > 0.2) return { ok: false, why: 'far' };
-  return startOp({ kind: 'recover', craft: 'shuttle', air: AIRLOCK_S });
+  return startOp({ kind: 'recover', craft: 'shuttle' });   // the airlock is a step of the cycle, as long as Remora's (owner, 2026-12-02)
 }
 /** Send the shuttle to a dock with crew and supplies: out, a 10 s airlock cycle, and home. */
 export function sendShuttle(poi, stay = false) {
@@ -186,7 +205,7 @@ function stepOp(g) {
   const b = bay(), op = b.op, s = sim.s, kt = s.speed;
   if (b.rearm) {
     b.rearm.t += g;
-    while (b.rearm.cargo && b.rearm.cargo.length && b.rearm.t >= (b.rearm.load - b.rearm.cargo.length + 1) * REMORA_UNLOAD_S) {   // one sample reaches the lab per unload step
+    while (b.rearm.cargo && b.rearm.cargo.length && b.rearm.t >= ((b.rearm.load - b.rearm.cargo.length + 1) / b.rearm.load) * rearmUnloadS(b.rearm)) {   // the samples reach the lab one by one through the first half
       const c = b.rearm.cargo.shift(); sim.deliverSample(c); sim.emit('remora-unloaded', { kind: c.kind, left: b.rearm.cargo.length });
     }
     if (b.rearm.t >= b.rearm.dur) { b.rearm = null; sim.emit('remora-ready'); } }

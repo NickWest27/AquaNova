@@ -593,8 +593,8 @@ A small unmanned sample collector on a **tether**.
 - **Tools:** sample collector (water anywhere; biological and sediment within 3 m of the floor, arm's reach; 5 min), core drill (rock cores near the floor; 15 min), magnetometer (readings at wrecks; 3 min, sent up the tether at once).
 - **Storage:** 3 samples.
 - **Driving:** set speed, heading and depth with taps, or **Go to** a site; she does 2 kt and dives at 2 m/s. **Auto return** brings her alongside.
-- **Launch and recovery show each step** on the Remora page and the Launch Bay page: attaching the tether, hoisting into position, booting up, calibrating, closing the inner doors, flooding the airlock, opening the outer doors (and back again on recovery, when her screens go blank).
-- **Recover** only **close alongside** (within about 50 m and level with the ship; **Auto return** brings her there), the ship at 8 kt or less. The team unload her **one sample per 2 minutes** (each reaches the lab when unloaded), then re-equip her in 5 minutes.
+- **Launch and recovery show each step** on the Remora page and the Launch Bay page: attaching the tether, hoisting into position, booting up, calibrating, closing the inner doors, flooding the airlock, opening the outer doors (and back again on recovery, when her screens go blank). In the launch bay you **hear each step** as the screen shows it: the inner doors shut, the airlock floods (the long part), the outer doors open. The airlock takes as long for Remora as for the Tern.
+- **Recover** only **close alongside** (within about 50 m and level with the ship; **Auto return** brings her there), the ship at 8 kt or less. Then the team **unload and re-equip** her: 5 minutes, plus 2 more for each sample. **Unloading takes the first half** (each sample reaches the lab as it comes out; the bay shows *UNLOADING*), **re-equipping the rest** (*RE-EQUIP*). With no samples it is all re-equipping.
 - While she is out her tether **holds the bay doors open**, so no other craft can use the bay.
 
 ### The Tern (Lt. Washington, then Nicole by radio)
@@ -608,7 +608,7 @@ A shuttle for crew, supplies, away teams and rescues.
 | Air | 7 h with all 8 aboard (9 h with research); longer with fewer. Refills in 1 h |
 | Safe depth | 800 m (crush 1,000 m) |
 
-- **Launch** (tell Lt. Washington): a supply run, search and rescue, or go to a place. Not below 800 m.
+- **Launch** (tell Lt. Washington): a supply run, search and rescue, or go to a place. Not below 800 m. The Launch Bay page shows each step: safety checks, crew buckling in, sealing the hatch, powering up, aligning the INS, flooding the airlock, opening the outer doors. Recovery: guiding her in, closing the outer doors, pumping the airlock dry, opening the inner doors, securing her on the cradle, opening her hatch, crew disembarking. One bay cycle each way, the airlock included.
 - **Once she is out**, Nicole gives her orders by radio: hold, surface, relay, go to, make depth, heading or speed, search pattern, fetch an AURA, call back.
 - **She keeps to the water.** She steers round land and through the shoals. If there is no way through, she holds position and Nicole tells you. Give her another destination.
 - **Fetching an AURA:** on the Launch Bay computer tap **Fetch AURA…** and pick one, or tell Lt. Washington (**Launch the Tern to → Fetch an AURA**) or Nicole (**Tell the Tern to → Fetch an AURA**). Any AURA that is out can be fetched: stuck in the shallows, low on battery, or already flat. Send her early: the AURA stops and waits for her, which saves its battery. She takes it into her cradle and brings it home, and it goes back on the rack with the charge it had. Search and rescue with a flat AURA out does the same. Her cradle holds one craft (an AURA or Remora) at a time.

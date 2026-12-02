@@ -20,10 +20,11 @@ with sync_playwright() as p:
       const L=B.launchRemora(); const a=run(); window.__sfxLog=[]; await new Promise(r=>setTimeout(r,3000)); const after=window.__sfxLog.slice();
       const R=B.recoverRemora(); const c=run(); return {L:L.ok, a, after, R:R.ok, c};})()""")
     seq = lambda xs: [x for x, _ in xs]
-    check("launch: inner hatch open, close, flood, outer hatch open", r["L"] and seq(r["a"]) == ["hatchOpen", "hatchClose", "airlockFlood", "loop:bayFlood", "hatchOpen"], r["a"])
-    check("launch: the flood runs for most of the cycle (hatches near the ends)", r["a"] and r["a"][1][1] <= 8 and r["a"][-1][1] >= 44, r["a"])
+    sub = lambda a, keep: [w for w, _ in a if w in keep]; at = lambda a, w: next((t for x, t in a if x == w), None)   # the cues follow the bay computer's steps (bayops.opPlan, owner 2026-12-02)
+    check("launch: inner hatch closes, the airlock floods, the outer hatch opens", r["L"] and sub(r["a"], ["hatchClose", "airlockFlood", "loop:bayFlood", "hatchOpen"]) == ["hatchClose", "airlockFlood", "loop:bayFlood", "hatchOpen"], r["a"])
+    check("launch: the flood is the long part of the cycle", r["a"] and at(r["a"], "hatchOpen") - at(r["a"], "airlockFlood") >= 20, r["a"])
     check("launch: the outer hatch closes after the craft is away", "hatchClose" in r["after"], r["after"])
-    check("recovery: outer hatch open, close, pump, inner hatch open, close", r["R"] and seq(r["c"]) == ["hatchOpen", "hatchClose", "airlockDrain", "loop:bayPump", "hatchOpen", "hatchClose"], r["c"])
+    check("recovery: outer hatch closes, the airlock is pumped dry, the inner hatch opens", r["R"] and sub(r["c"], ["hatchClose", "airlockDrain", "loop:bayPump", "hatchOpen"]) == ["hatchClose", "airlockDrain", "loop:bayPump", "hatchOpen"] and at(r["c"], "hatchOpen") - at(r["c"], "airlockDrain") >= 20, r["c"])
     # heard only in their rooms (owner, 2026-11-27)
     pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(300)
     h = pg.evaluate("""(async()=>{const sim=(await import('./js/sim.js')).sim, B=await import('./js/bayops.js'); const res={};

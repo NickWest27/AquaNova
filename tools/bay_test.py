@@ -83,7 +83,7 @@ def main():
             check("team boards and the shuttle is back alongside the ship", r["mode"] == "follow" and r["pax"] == 2, str(r))
             # owner, 2026-12-01: back alongside with the ship slow, Washington brings her in himself
             r = js("const o=sim.s.bay.op; return o ? {kind:o.kind, craft:o.craft, secs:(o.dur+(o.air||0))} : null")
-            check("back alongside and slow: Washington brings her aboard himself (1 min + 10 s airlock)", r and r["kind"] == "recover" and r["craft"] == "shuttle" and r["secs"] >= 69, str(r))
+            check("back alongside and slow: Washington brings her aboard (one bay cycle, airlock included, as long as Remora's)", r and r["kind"] == "recover" and r["craft"] == "shuttle" and r["secs"] >= 60, str(r))
             page.wait_for_timeout(2500)
             r = js("const sh=sim.s.shuttle; return {st:sh.state, bat:sh.bat}")
             check("shuttle is aboard", r["st"] == "bay", str(r))
@@ -133,6 +133,8 @@ def main():
             page.wait_for_timeout(4000)
             check("then she is ready again", js("return sim.s.bay.rearm") is None and js(B + "return B.launchRemora().ok") is True)
             check("the unloaded sample reached the lab", js("return (await import('./js/science.js')).samples().length-window.__lab0") == 1)
+            r = js("const B=await import('./js/bayops.js'); const rr={t:0,dur:540,load:2}; const at=(t)=>B.rearmStep({...rr,t}); return [at(10), at(260), at(280), at(530), B.rearmStep({t:10,dur:300,load:0})]")
+            check("re-equip: unloading the samples is the first half, re-equipping the rest", r == ["Unloading samples", "Unloading samples", "Re-equipping", "Re-equipping", "Re-equipping"], r)
             page.wait_for_timeout(1500); js("sim.s.rov=null; sim.s.bay.op=null; return 1")
             # UI
             js("window.__aq.open('bay'); return 1"); page.wait_for_timeout(700)

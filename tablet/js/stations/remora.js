@@ -2,7 +2,7 @@
 // Hold a button to steer. Tools work only at a site, some only near the sea floor.
 import { tell } from '../notify.js';
 import { sim, toward } from '../sim.js';
-import { launchRemora, recoverRemora, remoraRearm, bay, opStep } from '../bayops.js';
+import { launchRemora, recoverRemora, remoraRearm, rearmStep, bay, opStep } from '../bayops.js';
 import { ROV_NAME, rovRange, tetherLen, tetherOut, rovSite, rovFloor, rovCargo, REMORA_STORE, tetherBar } from '../rov.js';
 import { TOOLS, samples, pickKind } from '../science.js';
 import { el, toast, modal } from '../util.js';
@@ -52,14 +52,14 @@ export function mount(body) {
   function update() {
     const s = sim.s, r = s.rov, op = bay().op, rr = remoraRearm();
     const lost = !!(r && r.lost), fix = bay().tetherFix, rovOp = op && op.craft === 'rov';   // tether parted: no control, no telemetry
-    const st = rovOp ? lamp(op.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING', 'warn') : r ? linkLamp(r) : rr ? lamp('RE-EQUIP', 'warn') : lamp('ABOARD', 'ok');
+    const st = rovOp ? lamp(op.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING', 'warn') : r ? linkLamp(r) : rr ? lamp(rearmStep(rr) === 'Unloading samples' ? 'UNLOADING' : 'RE-EQUIP', 'warn') : lamp('ABOARD', 'ok');
     const tn = r && !lost ? tetherOut(r) : 0;   // metres, slant (owner, 2026-12-01)
     const lines = [
       bay().tetherBroken ? gauge('TETHER', 0, 'PARTED', 'bad') : fix ? gauge('NEW TETHER', fix.t / fix.dur, mins((fix.dur - fix.t) / 60), 'warn') : null,
       r && !lost ? gauge('TETHER', tn / tetherLen(), `${Math.round(tn)} / ${tetherLen()} m`, tn / tetherLen() >= 0.9 ? 'warn' : '') : null,
       rovOp ? airlock(op, 'BAY') : null,
       rovOp ? field('STEP', opStep(op).toUpperCase(), 'warn') : null,   // launch and recovery steps (owner, 2026-12-02)
-      !r && rr ? gauge('RE-EQUIP', rr.t / rr.dur, mins((rr.dur - rr.t) / 60), 'warn') : null,
+      !r && rr ? gauge(rearmStep(rr) === 'Unloading samples' ? 'UNLOAD' : 'RE-EQUIP', rr.t / rr.dur, mins((rr.dur - rr.t) / 60), 'warn') : null,
       lost ? field('RECOVERY', 'THE TERN · LAUNCH BAY', 'bad') : null];
     const sig = JSON.stringify([st.textContent, lines.map((x) => x && x.textContent)]);
     if (headG._sig !== sig) { headG._sig = sig; headHd.replaceChildren(el('b', { text: ROV_NAME.toUpperCase() }), st); headG.replaceChildren(...lines.filter(Boolean)); }

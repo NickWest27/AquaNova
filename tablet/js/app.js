@@ -14,7 +14,7 @@ import './survey.js';   // site surveys run on the sim clock
 import * as E from './engineering.js';   // the ship's systems, damage and repairs
 import './trials.js';   // pushing the trials in the Trials AO: records, and a risk of light damage
 import './rov.js';
-import { SHUTTLE_NAME, BAY_SAFE_KT, bay } from './bayops.js';
+import { SHUTTLE_NAME, BAY_SAFE_KT, bay, opPlan } from './bayops.js';
 import './tern.js';
 import './commsModel.js';
 import './transfer.js';   // report replies wait in its incoming queue and download over the link
@@ -689,8 +689,7 @@ async function boot() {
     // The launch bay cycle (owner, 2026-11-27): hatches are quick, equalising the pressure takes most of the cycle. Cues are at fractions of the op
     // (game time, so they follow time compression). Launch: inner hatch open, close, flood, outer hatch open, the craft goes, outer hatch closes.
     // Recovery: outer hatch open, the craft comes in, outer hatch closes, pump out, inner hatch open, close. Heard only in the launch bay.
-    const BAY_PLAN = { launch: [[0, 'hatchOpen'], [0.1, 'hatchClose'], [0.15, 'airlockFlood'], [0.15, 'loop:bayFlood'], [0.76, 'stop'], [0.78, 'hatchOpen']],
-      recover: [[0, 'hatchOpen'], [0.12, 'hatchClose'], [0.17, 'airlockDrain'], [0.17, 'loop:bayPump'], [0.82, 'stop'], [0.85, 'hatchOpen'], [0.95, 'hatchClose']] };
+    // The cues come from the bay computer's own steps (bayops.js opPlan), so what you hear matches what the screen says (owner, 2026-12-02).
     let bayCue = null;
     const bayVol = () => (heardHere('bayFlood') ? 1 : 0);   // only in the launch bay (the loop keeps running, so walking in you hear it)
     sim.on((type) => {
@@ -701,19 +700,19 @@ async function boot() {
         if (!op && bayCue.op.kind === 'launch' && bayCue.op.t >= bayCue.op.dur) setTimeout(() => play('hatchClose'), 2500);   // the craft is away: outer hatch shuts
         bayCue = null;
       }
-      if (!op || !BAY_PLAN[op.kind]) return;
+      const PLAN = opPlan(op); if (!PLAN) return;
       const f = op.t / (op.dur + (op.air || 0));
       if (!bayCue) {   // joined mid-cycle (a reload): skip what is past, but pick up a flood or pump that is still running
-        const plan = BAY_PLAN[op.kind], past = plan.filter(([at]) => at < f - 0.02), stopAt = (plan.find(([, w]) => w === 'stop') || [1])[0];
+        const plan = PLAN, past = plan.filter(([at]) => at < f - 0.02), stopAt = (plan.find(([, w]) => w === 'stop') || [1])[0];
         bayCue = { op, done: new Set(past.map(([at, w]) => at + w)), loop: null };
         const lp = past.find(([, w]) => w.startsWith('loop:')); if (lp && f < stopAt) bayCue.loop = sfxLoop(lp[1].slice(5), bayVol());
       }
-      for (const [at, what] of BAY_PLAN[op.kind]) {
+      for (const [at, what] of PLAN) {
         if (f < at || bayCue.done.has(at + what)) continue;
         bayCue.done.add(at + what);
         if (what === 'stop') { if (bayCue.loop) { bayCue.loop.stop(); bayCue.loop = null; } }
         else if (what.startsWith('loop:')) bayCue.loop = sfxLoop(what.slice(5), bayVol());
-        else play(what);
+        else play(what, 1, 'launchbay');
       }
       if (bayCue.loop && bayCue.loop.setVol) bayCue.loop.setVol(bayVol() * (getSound().fx ?? 0.8));   // walking into or out of the bay
     });
