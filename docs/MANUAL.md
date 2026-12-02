@@ -90,7 +90,7 @@ It then opens full screen, works offline, and your saves are kept safe. Safari c
 6. **Go to the bridge.** ARIA introduces the bridge crew. Your commissioning orders arrive by mail soon after: Nicole tells you, and you read them at the Comms station and tap **Accept mission**.
 
 ### Stations open as the ship is commissioned
-The ship is new, and her systems are signed off one at a time. A station that is not ready yet will not open, and ARIA tells you what to finish first. The Helm and Systems open after the ship tour, Navigation with the sea trials, Engineering and super cruise in the trials area, Sensors and the AURAs on the way home, then Remora, the launch bay and the science lab at Vineyard Ledge.
+The ship is new, and her systems are signed off one at a time. A station that is not ready yet will not open, and ARIA tells you what to finish first. The Helm and Systems open when you first reach the bridge, Navigation with the sea trials, Engineering and super cruise in the trials area, Sensors and the AURAs on the way home, then Remora, the launch bay and the science lab at Vineyard Ledge.
 
 **The first time a station opens**, the crew member who runs it shows you its controls on a card: a few steps, and a button to this manual's chapter. Tap **?** at the top of any station to see its card again.
 
@@ -716,7 +716,7 @@ You answer to Admiral Okafor and U.O.A. They send orders and offers by mail: sur
 
 ### Commissioning (the opening missions)
 1. **First Contact:** find the pin, call ARIA.
-2. **Know Your Ship:** the logbook, the PED, the walkways, the bridge.
+2. **Know Your Ship:** ARIA explains your quarters (the logbook, the PED, the bed, the wall screen), then sends you down the main corridor to the bridge.
 3. **Sea Trials:** sail to the Trials AO (about 100 nm south) under 15 kt and above 300 m. Then test depth (300 m), full speed, super cruise, and report. The depth test is only a 300 m tick (she can go much deeper). After the full-speed run, Marcus tells ARIA how the helm is handling and Chief Doyle tells her how the engine and jets are handling. ARIA puts it to you: **push her** one knot more (15, 16, 17 kt ...) or **back it off**. She asks again after each safe step, and each step is riskier (the reports get worse). Each speed reached without damage becomes her new **top speed** (Flank). If a push damages the propulsion, Chief Doyle reports it, the last safe speed stays her top speed, and the pushing ends. **Back it off** keeps the speed you have. Marcus starts the push when you close the communicator, and tells you when he has made it (out of super cruise first: this is the jets alone).
    Each step says how: which key on the Helm, or which order to give Marcus. **The run south is about 7 hours**: it is the time to learn to **rest** (tap the bed in your quarters and choose **Until arrival**, or tell ARIA **XO has the con**, or speed up time in PED → Settings) and to **meet your crew** (tap them, or call them, and ask about themselves). Passing the trials does not finish the commissioning: UOA wants the science systems proven on the way home.
 4. **Charting a Course:** on the way home: plot to Vineyard Ledge, open Sensors, launch an AURA, run a sweep, scan the ledge.
@@ -776,7 +776,7 @@ The game runs in **real time** by default. **PED → Settings → General → Ti
 Both kinds of sleep work the same way: **the XO has the con**, the crew run the ship under their standing orders, and you wake to the XO's **briefing** of the passage, in time order.
 At the top, pick **Time warp** or **Sleep**. Then tap a length under **How long**; that starts it.
 - **Time warp:** *Until arrival* (when a course is set), or 1, 2, 4, 8 or 12 hours. The time passes at once.
-- **Sleep:** tap how long the crew keep going (4, 8, 12 or 24 hours), then **close the app**. When you open the app again the game catches the ship up to now (and sends the iPhone PED the new position), then asks **Still asleep, Captain**: where you are, your ETA, and **Take the con** (the XO's briefing) or **Keep sleeping** (close the app again).
+- **Sleep:** tap how long the crew keep going (4, 8, 12 or 24 hours), then **close the app**. The screen says good night, then fades to black with Zs drifting across it. There is no wake button; to wake with the app still open, **press and hold** the screen. When you open the app again the game catches the ship up to now (and sends the iPhone PED the new position), then asks **Still asleep, Captain**: where you are, your ETA, and **Take the con** (the XO's briefing) or **Keep sleeping** (close the app again).
 
 **The standing orders:** keep your course and speed; stop on arrival, short of the Area of Operations limit, before shallow water, or when a craft is lost; bring her up and hold if air, scrubbers or battery run low, or hold if the hull is weak; stand down at your limit. **If you arrive while asleep, the science team send Remora down at the site after an hour, if they can** (the site you are at, or one within half a mile). An away team takes the Tern for supplies only if a port is near **and supplies are below 60%**.
 
@@ -784,7 +784,7 @@ At the top, pick **Time warp** or **Sleep**. Then tap a length under **How long*
 - The game saves when you leave, at every logbook entry, and **at every docking and resupply** (docking at a pier, or the Tern bringing supplies aboard).
 - Saves stay on your iPad, in the browser's database storage, which has room for a very long campaign. Nothing is sent anywhere unless you set up the iPhone PED sync.
 - Play from the **Home Screen** icon (see *Installing the game* in chapter 1): Safari clears the saved data of websites left unvisited for a week, but not of games added to the Home Screen.
-- **Logbook:** you can go back to any entry, or **Restart from the beginning** from the first one.
+- **Logbook:** you can go back to any entry, or **Restart from the beginning** from the first one. When you accept a mission, and again when it is done, a **captain's log** entry is written in your own voice. The tasks are on the PED's **Tasks** page and the orders on its **Missions** page.
 
 ---
 

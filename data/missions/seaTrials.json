@@ -27,7 +27,7 @@
     },
     {
       "id": "plot",
-      "description": "Plot the course: on the bridge NAV page tap Dest, choose Lat / Long and enter a point inside the amber Trials AO box (39 54 N, 71 00 W), then tap LNAV",
+      "description": "Plot the course: at your desk on the bridge, with the NAV page up, tap Dest on the desk keys, choose Lat / Long and enter a point inside the amber Trials AO box (39 54 N, 71 00 W), then tap LNAV",
       "required": true,
       "triggers": [
         {
@@ -232,7 +232,7 @@
         "objectiveId": "plot",
         "seconds": 60
       },
-      "message": "The Trials AO is the amber box on the chart, {captain}. On the NAV page tap Dest, choose Lat / Long and enter a point inside it, for example 39 54 N, 71 00 W. Then tap LNAV: the helm plots the course and steers it. Set a speed too."
+      "message": "The Trials AO is the amber box on the chart, {captain}. At your desk, with the NAV page up, tap Dest, choose Lat / Long and enter a point inside it, for example 39 54 N, 71 00 W. Then tap LNAV: the helm plots the course and steers it. Set a speed too."
     },
     {
       "condition": {
@@ -256,7 +256,7 @@
         "objectiveId": "undock",
         "seconds": 60
       },
-      "message": "Tap the badge at the top right to open the communicator, {captain}, then Marcus, Orders, Docking, Undock. Or tell me \"Let's take her to sea\" and I will see to it."
+      "message": "When you are ready to sail, {captain}, give Marcus the order: Ask someone else, Marcus, then Undock. Or tell me \"Let's take her to sea\" and I will see to it."
     },
     {
       "condition": {
@@ -291,8 +291,8 @@
       "message": "The Comms station is on the left of the bridge, {captain}. Tap it, then Transmit report."
     }
   ],
-  "logBriefing": "My orders from Admiral Okafor: commission the Aqua Nova. Depart Woods Hole for the Trials AO on the edge of the shelf, about 100 miles south, keeping under 15 knots and 300 metres on the way. In the AO: test depth, full speed and super cruise, then send the trials report from Comms.",
-  "logOutcome": "We reached the Trials AO, took her to 300 metres, ran her at full speed and opened her up in super cruise. I sent the trials report to UOA from {location}. She passes her trials; the science systems are to be proven on the way home, and then the dry dock.",
+  "logBriefing": "I have taken command of the Aqua Nova. Her last captain left in a hurry, and nobody aboard seems keen to say why. Admiral Okafor's orders are plain enough: take her to the Trials AO on the edge of the shelf and prove her, depth, speed and super cruise. She is a new design and the crew have never sailed together. That makes three of us with something to prove.",
+  "logOutcome": "The trials are behind us. We took her down to three hundred metres, ran her flat out and opened her up in super cruise, and she answered. Not without a few bruises. The report went to UOA from {location}. The Directorate wants her science systems proven before they sign the papers, so we prove them on the way home.",
   "area": {
     "name": "TRIALS AO",
     "lat0": 39.75,

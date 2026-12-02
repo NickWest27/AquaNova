@@ -21,9 +21,9 @@ const ALIAS = { communications: 'comms', logbook: 'log', navigation: 'nav', syst
 const norm = (n) => { const k = String(n).toLowerCase(); return ALIAS[k] || k; };
 // shown when a station is tried too early
 export const EXCUSES = {
-  helm: 'The helm has not been commissioned yet. Finish the ship tour with ARIA first.',
+  helm: 'The helm has not been commissioned yet. It opens once you reach the bridge.',
   nav: 'Navigation has not been commissioned yet. Finish your sea trials first.',
-  sys: 'Systems monitoring has not been commissioned yet. Finish the ship tour first.',
+  sys: 'Systems monitoring has not been commissioned yet. It opens once you reach the bridge.',
   sensors: 'The sensor suite has not been commissioned yet. Finish your sea trials first.',
   comms: 'The communications console has not been commissioned yet. Use the communicator for now.',
   lab: 'The science lab has not been commissioned yet. The equipment is still in crates.',
@@ -34,15 +34,15 @@ export const EXCUSES = {
   cruise: 'Super cruise has not been commissioned yet. UOA wants it tested in the trials area first.',
 };
 export const isCommissioned = (name) => !stationGates() || ALWAYS.includes(name) || (gameState.getProperty('progress.stationsUnlocked') || []).map(norm).includes(name);
-const TOUR_STEPS = { log: 'open your logbook', ped: 'open your PED', walkway: 'walk the main walkway', bridge: 'visit the bridge' };
+const TOUR_STEPS = { log: 'open your logbook', ped: 'open your PED', walkway: 'step into the main corridor', bridge: 'go to the bridge' };
 /** ARIA's reason a station is not ready. For the ship tour stations she names only the steps still left. */
 export function excuse(name) {
   if ((name === 'helm' || name === 'sys') && !(gameState.getProperty('progress.stationsUnlocked') || []).map(norm).includes(name)) {
     const objs = (gameState.getProperty('mission.objectives') || []).filter((o) => o.missionId === 'shipTour');
     const left = objs.filter((o) => o.status !== 'completed').map((o) => TOUR_STEPS[String(o.id).replace(/^shipTour_/, '')]).filter(Boolean);
     const what = name === 'helm' ? 'The helm' : 'Systems monitoring';
-    if (!objs.length) return `${what} has not been commissioned yet. Call me on the communicator first, ${'{captain}'}, and I will start the ship tour.`;
-    if (left.length) return `${what} has not been commissioned yet. Still to do on the ship tour: ${left.join(', ')}.`;
+    if (!objs.length) return `${what} has not been commissioned yet. Call me on the communicator first, ${'{captain}'}, and I will show you your quarters.`;
+    if (left.length) return `${what} has not been commissioned yet. Still to do first: ${left.join(', ')}.`;
   }
   return EXCUSES[name] || 'That system has not been commissioned yet.';
 }

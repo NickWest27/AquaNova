@@ -7,10 +7,12 @@
   "prerequisites": [],
   "name": "Charting a Course",
   "description": "Commissioning, part one: Navigation and Sensors on the way home to Vineyard Ledge.",
+  "logBriefing": "We turn for home, but the Directorate wants us to earn the trip. Navigation and the sensors are signed off; now we learn to use them. Vineyard Ledge lies on our way, and Alex is eager to show me what his sonar and the AURAs can do there.",
+  "logOutcome": "Vineyard Ledge is charted and scanned. Alex had the AURAs out and the sonar sweeping, and for the first time the sea floor around us felt less like a rumour. Next, Remora.",
   "objectives": [
     {
       "id": "plot",
-      "description": "On the bridge NAV page, set Dest to Vineyard Ledge (on the way home, about 16 nm south of Woods Hole) and tap LNAV",
+      "description": "At your bridge desk, NAV page up, set Dest to Vineyard Ledge (on the way home, about 16 nm south of Woods Hole) and tap LNAV",
       "required": true,
       "triggers": [
         {
@@ -120,7 +122,7 @@
         "objectiveId": "plot",
         "seconds": 60
       },
-      "message": "On the NAV page, tap Dest, pick Vineyard Ledge, then tap LNAV, {captain}. It is on the way home, south of Martha's Vineyard."
+      "message": "At your desk, NAV page up, tap Dest, pick Vineyard Ledge, then tap LNAV, {captain}. It is on the way home, south of Martha's Vineyard."
     },
     {
       "condition": {

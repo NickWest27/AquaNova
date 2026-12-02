@@ -19,7 +19,7 @@ import { createSynth } from './synth.js';
 import { seafloor } from './seafloor.js';
 import { research } from './science.js';
 import { GATES_ON } from './unlocks.js';
-import { tell } from './notify.js';
+import { tell, ack } from './notify.js';
 import { sfx } from './audio.js';
 import { createSnrView, setSnrRange, onSnrRange } from './sonarView.js';
 
@@ -117,7 +117,8 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
       const on = !!s.wpt, r = sim.engageNav();
       if (!r.ok) return helm(r.why === 'empty' ? 'The route is empty, Captain. Set a destination first.' : `No safe way to ${r.fix.name}, Captain: land or shallows block every way round.`);
       const tps = r.route.filter((q) => q.tp).length;
-      helm(`Course plotted through ${s.fixes.length} fix${s.fixes.length === 1 ? '' : 'es'}${tps ? `, ${tps} turn point${tps === 1 ? '' : 's'} to clear the land` : ''}. ${on ? 'Still on LNAV.' : 'LNAV on: I am steering it.'}${s.throttle > 0.01 ? '' : ' Give me a speed.'}`);
+      const said = `Course plotted through ${s.fixes.length} fix${s.fixes.length === 1 ? '' : 'es'}${tps ? `, ${tps} turn point${tps === 1 ? '' : 's'} to clear the land` : ''}. ${on ? 'Still on LNAV.' : 'LNAV on: I am steering it.'}`;
+      if (s.throttle > 0.01) ack('helm', said, 'LNAV ENGAGED'); else helm(said + ' Give me a speed.');   // the lit LNAV key says it; a line only when he needs a speed (owner, 2026-12-02)
       refresh();
     }, 'go');
     // The Route editor (owner, 2026-11-27): starts at the ship's present position; waypoints below it. Tap a row to select it.

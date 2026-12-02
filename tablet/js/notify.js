@@ -100,7 +100,7 @@ export function say(role, text, kind = '', opts = {}) {
   if (!keepIt) {   // a short line (the reply to a button press): on the bridge a notice on the overhead console. Nothing at the foot of the screen
     // any more (owner, 2026-11-27): the line is in that crew member's communicator log, and the pin pulses, unless the Captain is talking to them.
     // The overhead panel carries only short ship messages (opts.notice, toast), never crew speech (owner, 2026-11-29).
-    if (CREW_ID[role] !== openCrew) {
+    if (CREW_ID[role] !== openCrew && !opts.quiet) {   // quiet: an acknowledgement the Captain can already see (a lamp lit); log and status panel only (owner, 2026-12-02)
       document.dispatchEvent(new CustomEvent('pin-pulse'));
       // owner, 2026-12-02: these lines break immersion, so only a direct reply to what the Captain just did shows at the foot of the screen
       // (with the speaker's portrait); routine reports go to the communicator log and the pulsing pin only
@@ -114,3 +114,6 @@ export function say(role, text, kind = '', opts = {}) {
 export function callChirp(id) { if (inPerson(id)) return; const now = Date.now(); if (now - lastChirp < 4000) return; lastChirp = now; stats.chirps++; chirp(); }
 /** A crew member reports on what the Captain just did. Replaces the old pop-up toast. kind 'mission' keeps it until read. */
 export const tell = (role, text, kind = '', opts = {}) => say(role, text, kind === 'mission' || kind === 'warn' || kind === 'error' ? kind : '', kind === 'mission' ? opts : { feedback: true, ...opts });   // the reply to what the Captain just did: a short line, no dialogue (a 'mission' tell still opens it)
+/** The quiet acknowledgement of a button whose result shows for itself (LNAV lit, NOE lit): into the log, and on the bridge the status panel
+ * says it in a few words (notice). No line at the foot of the screen (owner, 2026-12-02: these break immersion). */
+export const ack = (role, text, notice) => say(role, text, '', { feedback: true, quiet: true, notice });

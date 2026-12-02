@@ -7,8 +7,8 @@
   "autoStart": false,
   "prerequisites": [],
   "description": "Commissioning: analyse the ledge core in Dr. Patel's lab and send the findings to UOA.",
-  "logBriefing": "Commissioning, part three: the science lab. Dr. Patel analyses the ledge core, and I send the findings to UOA.",
-  "logOutcome": "Dr. Patel analysed the Vineyard Ledge core and the findings went to UOA from {location}.",
+  "logBriefing": "Dr. Patel has the Vineyard Ledge core on her bench. Once she has read it, the findings go to UOA. Science is the reason this ship exists; today it starts paying for itself.",
+  "logOutcome": "Dr. Patel's analysis of the ledge core is done and the findings went to UOA from {location}. She was quietly pleased. I suspect that is as excited as she gets about rocks.",
   "onStart": [
     {
       "type": "unlock_station",

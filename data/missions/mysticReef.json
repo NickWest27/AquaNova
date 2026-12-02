@@ -7,8 +7,8 @@
   "autoStart": false,
   "prerequisites": [],
   "description": "Commissioning: a water sample at Mystic Reef, then into the dry dock at Woods Hole.",
-  "logBriefing": "The last of the commissioning: a water sample from Mystic Reef, beside Woods Hole, analysed and sent to UOA. Then into the dry dock for the yard.",
-  "logOutcome": "Remora took a water sample at Mystic Reef, Dr. Patel analysed it, and the findings went to UOA. We docked at Woods Hole, and the Aqua Nova is commissioned.",
+  "logBriefing": "One last task before the yard: a water sample from Mystic Reef, almost within sight of Woods Hole. Then the dry dock, and the paperwork that makes all of this official.",
+  "logOutcome": "Remora brought up the Mystic Reef water, Dr. Patel read it, and the findings went to UOA. We are tied up at Woods Hole and the Aqua Nova is commissioned. The yard has her now. I find I am already impatient to take her out again.",
   "onStart": [],
   "objectives": [
     {

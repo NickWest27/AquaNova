@@ -89,8 +89,9 @@ def main():
         check("the sleep dialog offers Time warp and Sleep", "time warp" in txt.lower() and "sleep" in txt.lower(), txt[:120])
         page.locator('.modal .sl-mode button:text-is("Sleep")').tap(); page.wait_for_timeout(200)
         page.locator('.modal .sl-row button:text-is("4 h")').tap(); page.wait_for_timeout(500)   # Sleep, 4 h
-        check("'Good night' screen appears and the plan is armed", "good night" in page.inner_text(".modal").lower() and js("return !!sim.away") is True)
-        page.evaluate("[...document.querySelectorAll('.modal .btn')].find(b=>b.textContent==='Wake up now').click()"); page.wait_for_timeout(500)
+        check("'Good night' screen appears and the plan is armed", "good night" in page.inner_text(".zz").lower() and js("return !!sim.away") is True)
+        check("no wake button to tap by mistake", page.locator(".zz button").count() == 0 and page.locator(".modal .btn", has_text="Wake").count() == 0)
+        page.mouse.move(600, 400); page.mouse.down(); page.wait_for_timeout(1800); page.mouse.up(); page.wait_for_timeout(500)   # press and hold
         check("waking at once clears the plan", js("return !!sim.away") is False)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn")
 

@@ -1260,3 +1260,12 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 /* a crew reply at the foot of the screen carries the speaker's portrait (owner, 2026-12-02) */
 #console-line.on.has-face { display: flex; align-items: center; gap: 0.7rem; text-align: left; padding-left: 0.5rem; }
 #console-line .cl-face { width: 2.6rem; height: 2.6rem; flex: none; border-radius: 8px; border: 2px solid var(--line); object-fit: cover; image-rendering: pixelated; }
+
+/* asleep (owner, 2026-12-02): the good-night words, then a fade to black with Zs drifting across; press and hold to wake */
+.zz { position: fixed; inset: 0; z-index: 9000; background: #0B0F1A; color: #D8E6F2; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+.zz-words { max-width: 30rem; padding: 1.5rem; text-align: center; transition: opacity 4s ease 5s; } .zz-words b { font-size: 1.4rem; letter-spacing: 0.08em; color: #5CD1D4; } .zz-words p { color: #A6BCCF; }
+.zz.dark .zz-words { opacity: 0; }
+.zz-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 3s ease 8s; } .zz.dark .zz-sky { opacity: 1; }
+.zz-z { position: absolute; left: -8%; color: #4A6582; font-family: var(--mono); font-weight: 800; animation: zz-drift 16s linear infinite; }
+@keyframes zz-drift { 0% { transform: translate(0, 0) rotate(-8deg); left: -8%; } 50% { transform: translate(0, -30px) rotate(8deg); } 100% { transform: translate(0, 0) rotate(-8deg); left: 108%; } }
+.zz-hint { position: absolute; bottom: 8%; left: 0; right: 0; text-align: center; color: #647E99; font: 700 0.9rem var(--mono); letter-spacing: 0.1em; opacity: 0; transition: opacity 0.6s; } .zz-hint.on { opacity: 1; }

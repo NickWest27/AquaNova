@@ -33,22 +33,22 @@ def main():
         e = entries(); new = e[n0:]
         check("accepting writes one mission log", len(new) == 1 and new[0]["type"] == "mission_log" and new[0]["id"].startswith("M.LOG-"), new)
         a = new[0] if new else {}
-        check("entry has the mission name, briefing and task list", "Sea Trials" in a.get("text", "") and "Trials AO" in a.get("text", "") and len(a.get("tasks", [])) == 10 and a.get("done") == [], a)
+        check("entry is a captain's log in his own voice, no task list", a.get("text", "").startswith("Captain's log.") and "Trials AO" in a.get("text", "") and a.get("tasks", []) == [], a)
         check("entry is a revert point with a snapshot", a.get("snap") and a.get("rev"), a)
         check("mission is active", js("return M.activeMissions.has('seaTrials')"))
         # fly the trials and report
-        js("for (const o of ['undock','plot','dive','arrive','eng','deep','speed','cruise','surface']) M.completeObjective('seaTrials',o); return 1"); page.wait_for_timeout(300)
+        js("for (const o of ['undock','plot','underway','dive','arrive','eng','deep','speed','cruise','surface']) M.completeObjective('seaTrials',o); return 1"); page.wait_for_timeout(300)
         check("no outcome entry before the report", len(entries()) == n0 + 1)
         js("M.completeObjective('seaTrials','report'); return 1"); page.wait_for_timeout(900)
         e = entries(); new = e[n0:]
         check("completion writes the second mission log", len(new) == 2 and new[1]["type"] == "mission_log", [x["id"] for x in new])
         b = new[1] if len(new) > 1 else {}
-        check("outcome is the captain's account as a summary, without the task list again", "Mission complete: Sea Trials" in b.get("text", "") and "is commissioned" in b.get("text", "") and b.get("tasks", []) == [] and b.get("snap"), b)
+        check("outcome is the captain's account as a summary, without the task list again", b.get("text", "").startswith("Captain's log, supplemental.") and "trials are behind us" in b.get("text", "") and b.get("tasks", []) == [] and b.get("snap"), b)
         check("log numbers rise", a.get("id") != b.get("id"))
         # the logbook shows both
         page.evaluate("window.__aq.open('log')"); page.wait_for_timeout(500)
         check("no task is crossed out in the logbook", page.locator("#station .entry li.done").count() == 0 and page.evaluate("[...document.querySelectorAll('#station .entry li')].every(x=>getComputedStyle(x).textDecorationLine==='none')"))
-        t = page.inner_text("#station"); check("logbook lists the mission logs", t.upper().count("MISSION LOG") >= 2 and "Mission accepted: Sea Trials" in t, t[:200])
+        t = page.inner_text("#station"); check("logbook lists the mission logs", t.upper().count("MISSION LOG") >= 2 and "Captain's log." in t, t[:200])
         # revert to the acceptance entry: mission is active again, the outcome entry is gone
         js(f"P.saveManager.revertToEntry('{a['id']}'); P.restoreSim(); M.restoreFromState(); return 1"); page.wait_for_timeout(300)
         check("revert returns to the accepted moment", js("return M.activeMissions.has('seaTrials') && !M.completedMissions.has('seaTrials')") and len(entries()) == n0 + 1)

@@ -86,8 +86,8 @@
       }
     }
   ],
-  "logBriefing": "UOA wants baseline samples from the shelf off Woods Hole. The plan: launch Remora and take a water sample at Mystic Reef with the sample collector and bring Remora home and have her unloaded so it reaches the lab, take the ship about 16 nautical miles south to Vineyard Ledge and drill a rock core, have Dr. Patel analyse both samples, then send the findings to UOA from Comms.",
-  "logOutcome": "Remora brought up the reef water and the ledge core, and Dr. Patel analysed both. The findings went to UOA from {location}, with {findings} on file. They have released a $30,000 research grant to the science department. Deeper survey work will follow.",
+  "logBriefing": "UOA wants baseline samples from the shelf off Woods Hole: reef water from Mystic Reef and a rock core from Vineyard Ledge, both for Dr. Patel's bench.",
+  "logOutcome": "The reef water and the ledge core are analysed and the findings went to UOA from {location}. They have released a research grant to the science department. Dr. Patel already has a list.",
   "onStart": [
     {
       "type": "unlock_room",

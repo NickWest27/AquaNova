@@ -452,7 +452,21 @@ function sleepDialog() {
 // "Crew has the con" screen: shown while the app is open and the Captain sleeps. Closing the app is fine.
 let awayClose = null;
 function awayScreen(cap) {
-  awayClose = modal({ title: 'Good night, Captain', body: el('div', {}, el('p', { text: `The crew have the con for up to ${cap} hours. You can close the app now. When you open it again I will catch the ship up, tell you where we are, and ask whether you want the con.` })), actions: [{ label: 'Wake up now', primary: true, run: () => { const rep = wakeNow(); syncUI(); scene.update(); showBriefing(rep); } }] });
+  // owner, 2026-12-02: no "Wake up now" button to tap by mistake. The good-night words, then the screen fades to black with Zs drifting
+  // across it until the app is closed. Coming back to the app asks whether he wants the con (onWake -> stillAsleep). To wake with the app
+  // still open: press and hold the screen (a tap only shows that hint).
+  const hint = el('div', { class: 'zz-hint', text: 'Press and hold to wake' });
+  const ov = el('div', { class: 'zz', role: 'dialog', 'aria-label': 'Asleep' },
+    el('div', { class: 'zz-words' }, el('b', { text: 'Good night, Captain' }), el('p', { text: `The crew have the con for up to ${cap} hours. You can close the app now. When you open it again I will catch the ship up, tell you where we are, and ask whether you want the con.` })),
+    el('div', { class: 'zz-sky' }, ...Array.from({ length: 9 }, (_, i) => el('span', { class: 'zz-z', text: 'Z', style: `top:${8 + ((i * 37) % 80)}%;animation-delay:${(i * 1.7).toFixed(1)}s;font-size:${18 + ((i * 13) % 28)}px` }))),
+    hint);
+  let held = null, hintT = null;
+  const wake = () => { close(); const rep = wakeNow(); syncUI(); scene.update(); showBriefing(rep); };
+  ov.addEventListener('pointerdown', (e) => { e.preventDefault(); hint.classList.add('on'); clearTimeout(hintT); held = setTimeout(wake, 1500); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => ov.addEventListener(n, () => { clearTimeout(held); clearTimeout(hintT); hintT = setTimeout(() => hint.classList.remove('on'), 2500); }));
+  const close = () => { clearTimeout(held); clearTimeout(hintT); ov.remove(); if (awayClose === close) awayClose = null; };
+  document.body.append(ov); requestAnimationFrame(() => ov.classList.add('dark'));
+  awayClose = close;
 }
 /** Back while the crew have the con: where we are, then Take the con (the XO's briefing) or Keep sleeping. */
 function stillAsleep(rep) {
@@ -795,7 +809,7 @@ async function boot() {
       else if (type === 'undocked' && !gameState.getProperty('progress.sonarIntro')) setTimeout(() => {   // the sonar was off at the pier: Alex explains the modes once we are under way (owner, 2026-11-29)
         if (sim.s.sonar || sim.s.docked) return;
         gameState.updateProperty('progress.sonarIntro', true);
-        say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it. Passive: we only listen, hear ships a good way off and give nothing away. That is how I would run her. Active: we ping, hear much further and sharper, but everyone out there hears us, and poachers run. Off: we are deaf past a mile. Say the word, or tap Sonar on the SNR page.', 'mission', { valid: () => !sim.s.sonar, choices: ['Go passive', 'Go active'] });
+        say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it. Passive: we only listen, hear ships a good way off and give nothing away. That is how I would run her. Active: we ping, hear much further and sharper, but everyone out there hears us, and poachers run. Off: we are deaf past a mile. Tell me on the communicator, or tap Sonar on the SNR page of the main display, at your desk.', 'mission', { valid: () => !sim.s.sonar, choices: ['Go passive', 'Go active'] });
       }, 30000);   // after ARIA's 'clear of the berth' and the first orders have settled
       else if (type === 'aura-recovered') say('sensors', `${auraName(data)} is recovered, Captain. Chief Doyle is looking it over.`, '', { action: true, notice: `${auraName(data).toUpperCase()} RECOVERED` });   // owner, 2026-11-29
       else if (type === 'bump') {

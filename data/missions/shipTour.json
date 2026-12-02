@@ -2,7 +2,7 @@
   "id": "shipTour",
   "tutorial": true,
   "name": "Know Your Ship",
-  "description": "ARIA shows you round the Aqua Nova.",
+  "description": "ARIA explains your quarters and sends you to the bridge.",
   "category": "main",
   "priority": "high",
   "autoStart": false,
@@ -45,7 +45,7 @@
     },
     {
       "id": "walkway",
-      "description": "Leave your quarters for the walkway",
+      "description": "Leave your quarters for the main corridor",
       "required": true,
       "triggers": [
         {
@@ -57,7 +57,7 @@
     },
     {
       "id": "bridge",
-      "description": "Walk to the bridge, the door at the end of the walkway",
+      "description": "Walk to the bridge: the door at the end of the main corridor",
       "required": true,
       "triggers": [
         {
@@ -86,7 +86,7 @@
     {
       "type": "crew_say",
       "role": "aria",
-      "text": "{captain}, before we take her out, a short tour of the ship. Anything you have already done, I have already noted. The walkway and the bridge are the rest."
+      "text": "These are your quarters, {captain}. The laptop on the desk is your logbook: your orders, and the log you keep. Your PED is on the bed; take it with you, it goes everywhere you do, and its button sits at the top of the screen. The bed is for sleeping: when you rest I keep the watch and wake you if you are needed. The screen on the wall repeats the bridge displays. When you are ready, the bridge is out into the main corridor and straight ahead, the door at the end."
     }
   ],
   "onComplete": [
@@ -138,7 +138,7 @@
         "objectiveId": "bridge",
         "seconds": 60
       },
-      "message": "The bridge is the door at the end of the main walkway, {captain}."
+      "message": "The bridge is the door at the end of the main corridor, {captain}: out of your quarters and straight ahead."
     }
   ]
 }
