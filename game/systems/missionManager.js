@@ -399,6 +399,8 @@ class MissionManager {
     sendMessage(msg) {
         const inbox = gameStateInstance.getProperty('mission.inbox') || [];
         if (inbox.some(m => m.id === msg.id)) return;
+        // A reply to a report: people read the report first, then it downloads over the link (tablet/js/transfer.js sets linkQueue)
+        if (msg.linkMinutes && this.linkQueue) { const { linkMinutes, ...m } = msg; this.linkQueue(m, linkMinutes); return; }
         if (msg.delaySeconds) {   // real seconds; the due time is saved so a reload keeps the wait
             const pending = { ...(gameStateInstance.getProperty('mission.pending') || {}) };
             if (pending[msg.id] == null) { pending[msg.id] = Date.now() + msg.delaySeconds * 1000 * (this.delayScale ?? 1); gameStateInstance.updateProperty('mission.pending', pending); }

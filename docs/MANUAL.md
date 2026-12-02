@@ -190,6 +190,8 @@ The crew work in their rooms: Chief Doyle in Engineering, Lt. Washington in the 
 - Anything longer than a short line opens the conversation too.
 - **Waiting messages stay short:** a newer report on the same thing (an AURA's contact, say) replaces the older one, ordinary lines more than 10 minutes old are dropped once a newer one comes, and at most three wait.
 - **UOA Finance writes one letter** for payments that come together: the grants for every finding in a report, and any contract paid at the same time, each in its own section, with your balance at the end.
+- **Replies take time.** People at UOA read your report before they answer. A reply (or a payment letter) comes about **20 minutes** of game time later, and then it **downloads over the link** like anything else: the bar on the Communications console reads **INCOMING**. With no link (too deep, mast down), it waits until you have one.
+- **Long letters fit the screen.** When a list is longer than its window (the inbox, a long letter in small print), a **scroll bar** shows on the right: tap ▲ / ▼ or drag the block.
 - The **overhead panel** on the bridge carries only short ship messages (DAMAGE, MAST PULLED IN, ARIA NEEDS A DECISION), never the crew talking.
 - **Warnings on the panel:** red for damage and errors (it flashes), amber for cautions.
 

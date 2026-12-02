@@ -138,7 +138,8 @@ function queueLetter(kind, subject, body) {
     const L = pend.splice(0); if (!L.length) return;
     const subject = L.length === 1 ? L[0].subject : `Payments: ${L.map((x) => x.subject.replace(/:.*$/, '')).join(', ')}`;
     const text = `Captain,\n\n${L.map((x) => (L.length > 1 ? `${x.subject.toUpperCase()}\n${x.body}` : x.body)).join('\n\n')}\n\nYour funds now stand at ${money(funds())}.\n\nUOA Finance`;
-    import('../../game/systems/missionManager.js').then((m) => m.default.sendMessage({ id: `pay-${sim.s.clock | 0}-${Math.random().toString(36).slice(2, 6)}`, from: 'UOA Finance', subject, text })).catch(() => {});
+    const msg = { id: `pay-${sim.s.clock | 0}-${Math.random().toString(36).slice(2, 6)}`, from: 'UOA Finance', subject, text };
+    import('./transfer.js').then((t) => t.queueIncoming(msg, 20)).catch(() => {});   // UOA reads the report first, then the letter downloads (owner, 2026-12-02)
   }, 1500);
 }
 /** A payment letter: subject and the body (without the greeting and the balance: the letter adds them). */

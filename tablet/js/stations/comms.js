@@ -6,7 +6,7 @@ import { tell } from '../notify.js';
 import { fill } from '../player.js';
 import { sim, gameDateText } from '../sim.js';
 import { mailZoom } from '../audio.js';
-import { el, toast } from '../util.js';
+import { el, toast, retroScroll } from '../util.js';
 import { gameState } from '../persist.js';
 import * as links from './commsLinks.js';
 import { mountControls, mountContacts } from './commsPanels.js';
@@ -55,7 +55,8 @@ export function mount(body) {
     ordersCard.replaceChildren(...rows);
   };
   side.append(ordersCard); side.style.overflowY = 'auto';
-  const mailPane = el('div', { style: 'flex:1;min-height:0;display:flex;gap:0.9rem' }, side, list);
+  const listWrap = retroScroll(list); listWrap.style.flex = '1';   // the inbox scrolls with a 90s bar when it is long (owner, 2026-12-02)
+  const mailPane = el('div', { style: 'flex:1;min-height:0;display:flex;gap:0.9rem' }, side, listWrap);
   const pane = () => el('div', { style: 'flex:1;min-height:0;overflow-y:auto' });
   const linkPane = pane(), ctlPane = pane(), conPane = pane();
   const lv = links.mount(linkPane), cv = mountControls(ctlPane, { transmit }), nv = mountContacts(conPane);
@@ -97,10 +98,14 @@ export function mount(body) {
          ...(isGenerated(mid) ? [el('button', { class: 'btn', text: m.compulsory ? 'Decline (costs standing)' : 'Decline', onclick: () => { declineOffer(mid); fillTail(); render(); } })] : [])]
       : [el('p', { class: st === 'done' ? 'ok' : 'warn', text: st === 'done' ? 'Mission complete' : st === 'closed' ? 'This offer is closed.' : 'Mission accepted. See PED → Missions.' })])); };
     fillTail();
-    const win = el('div', { class: 'mail-win', style: 'visibility:hidden' },
+    const page = el('div', { class: 'mail-page' },
       field('From:', FROM_FULL[m.from] || m.from), field('To:', 'Captain of the Aqua Nova'), field('Date:', stamp(m)), field('Subject:', fill(m.subject)),
       el('div', { class: 'mail-text', text: fill(m.text) }), tail);
+    const win = el('div', { class: 'mail-win', style: 'visibility:hidden' }, page);
     back.append(win); host.append(back);
+    // fit the letter in the window (owner, 2026-12-02): smaller type first; only a letter too long for that scrolls, with a 90s scroll bar
+    for (const f of [1.05, 0.98, 0.92, 0.86, 0.8]) { page.style.fontSize = `${f}rem`; if (page.scrollHeight <= page.clientHeight + 1) break; }
+    retroScroll(page);
     const to = rectIn(win, host);
     reading = { m, win, back, rowEl };
     mailZoom(true);

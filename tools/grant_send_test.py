@@ -23,8 +23,17 @@ def main():
         # many payments at once: one letter (owner, 2026-12-01)
         js("const g=(await import('./js/persist.js')).gameState; window.__in0=(g.getProperty('mission.inbox')||[]).length; E.pendGrant(10000,'Research grant: water sample, A'); E.pendGrant(10000,'Research grant: rock sample, B'); document.dispatchEvent(new CustomEvent('report-sent')); E.payLetter('Contract payment: Test', 'Captain,\\n\\nUOA has paid the contract.\\n\\nUOA Finance'); return 1")
         pg.wait_for_timeout(2500)
-        r = js("const g=(await import('./js/persist.js')).gameState; const ib=g.getProperty('mission.inbox')||[]; const nw=ib.slice(0, ib.length-window.__in0); return {n: ib.length-window.__in0, subj: (ib[0]||{}).subject, text: (ib[0]||{}).text}")
-        check("two grants and a contract payment arrive as one letter", r["n"] == 1 and "rock sample" in (r["text"] or "") and "contract" in (r["text"] or "").lower(), r)
+        r = js("const g=(await import('./js/persist.js')).gameState; const q=g.getProperty('mission.incoming')||[]; const ib=g.getProperty('mission.inbox')||[]; return {now: ib.length-window.__in0, n: q.length, text: (q[0]||{msg:{}}).msg.text}")
+        check("two grants and a contract payment make one letter", r["n"] == 1 and "rock sample" in (r["text"] or "") and "contract" in (r["text"] or "").lower(), r)
+        check("UOA's letter is not instant (owner, 2026-12-02)", r["now"] == 0, r)
+        # 20 game minutes later, near the surface, it downloads
+        js("const S=(await import('./js/sim.js')).sim; Object.assign(S.s,{depth:3,targetDepth:3,docked:false}); S.s.clock += 21*60; return 1")
+        for _ in range(40):
+            pg.wait_for_timeout(1000)
+            n = js("const g=(await import('./js/persist.js')).gameState; return (g.getProperty('mission.inbox')||[]).length - window.__in0")
+            if n: break
+        r = js("const g=(await import('./js/persist.js')).gameState; const ib=g.getProperty('mission.inbox')||[]; return {n: ib.length-window.__in0, q:(g.getProperty('mission.incoming')||[]).length, text:(ib[ib.length-1]||{}).text}")
+        check("then it downloads into the inbox", r["n"] == 1 and r["q"] == 0 and "rock sample" in (r["text"] or ""), r)
         check("no page errors", not errs, errs[:2]); b.close()
     server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)
 main()

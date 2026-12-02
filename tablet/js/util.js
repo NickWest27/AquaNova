@@ -75,3 +75,35 @@ export function frameThrottle(fn) {
   let queued = false;
   return () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; fn(); }); };
 }
+
+/** A 90s style scroll bar for a scrolling box on a computer screen (owner, 2026-12-02: if a display must scroll, make it obvious):
+ * ▲ and ▼ buttons, a track and a chunky thumb you can drag. It shows only while the content is taller than the box.
+ * Returns a wrapper holding the box and its bar; put the wrapper where the box was. Dialogue boxes (people talking) get no bar. */
+export function retroScroll(box) {
+  const up = el('button', { class: 'rs-btn', 'aria-label': 'Scroll up', text: '▲' }), dn = el('button', { class: 'rs-btn', 'aria-label': 'Scroll down', text: '▼' });
+  const thumb = el('div', { class: 'rs-thumb' }), track = el('div', { class: 'rs-track' }, thumb), bar = el('div', { class: 'rs-bar' }, up, track, dn);
+  const wrap = el('div', { class: 'rs-wrap' });
+  box.classList.add('rs-box');
+  const geo = () => { const H = box.scrollHeight, h = box.clientHeight, th = track.clientHeight, tH = Math.max(28, H > 0 ? (th * h) / H : th); return { H, h, th, tH }; };
+  const sync = () => {
+    const { H, h, th, tH } = geo(), need = H > h + 2;
+    wrap.classList.toggle('rs-on', need); if (!need) return;
+    thumb.style.height = `${tH}px`; thumb.style.top = `${((th - tH) * box.scrollTop) / Math.max(1, H - h)}px`;
+  };
+  const page = (d) => box.scrollBy({ top: d * box.clientHeight * 0.8, behavior: 'smooth' });
+  up.addEventListener('click', () => page(-1)); dn.addEventListener('click', () => page(1));
+  track.addEventListener('pointerdown', (e) => { if (e.target !== track) return; page(e.offsetY < thumb.offsetTop ? -1 : 1); });
+  thumb.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); thumb.setPointerCapture(e.pointerId); const y0 = e.clientY, s0 = box.scrollTop;
+    const move = (ev) => { const { H, h, th, tH } = geo(); box.scrollTop = s0 + ((ev.clientY - y0) * (H - h)) / Math.max(1, th - tH); };
+    const end = () => { thumb.removeEventListener('pointermove', move); thumb.removeEventListener('pointerup', end); thumb.removeEventListener('pointercancel', end); };
+    thumb.addEventListener('pointermove', move); thumb.addEventListener('pointerup', end); thumb.addEventListener('pointercancel', end);
+  });
+  box.addEventListener('scroll', sync, { passive: true });
+  const ro = new ResizeObserver(sync); ro.observe(box);
+  new MutationObserver(sync).observe(box, { childList: true, subtree: true, characterData: true });
+  if (box.parentNode) box.parentNode.replaceChild(wrap, box);
+  wrap.append(box, bar); requestAnimationFrame(sync);
+  wrap.sync = sync;
+  return wrap;
+}

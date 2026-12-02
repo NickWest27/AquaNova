@@ -17,6 +17,7 @@ import './rov.js';
 import { SHUTTLE_NAME, BAY_SAFE_KT, bay } from './bayops.js';
 import './tern.js';
 import './commsModel.js';
+import './transfer.js';   // report replies wait in its incoming queue and download over the link
 import { tickLab, SAMPLE_KINDS, awardSurveyBonus } from './science.js';
 import { el, $, toast, pad, modal, frameThrottle, viewProbe, TAP_GUARD_MS } from './util.js';
 import { ICONS } from './ui.js';
@@ -163,7 +164,7 @@ const syncUI = frameThrottle(() => {
   scene.glow('TO THE MAIN CORRIDOR ▼', toQuarters); scene.glow('QUARTERS', toQuarters);
   $('#ped-btn').hidden = !hasPed();   // the PED button stays in its corner over a station too, framed as everywhere (owner, 2026-11-29)
   const unread = (gameState.getProperty('mission.inbox') || []).filter((m) => !m.read).length;
-  scene.glow('COMMS', unread > 0);   // new mail: the comms station glows on the bridge
+  scene.glow('COMMS', unread > 0 && !(gameState.getProperty('mission.logged') || []).length);   // the first orders only (owner, 2026-12-02): after that Nicole's call is enough
   const pin = $('#pin');
   const quiet = firstUI; firstUI = false;   // the first pass only restores state: no chirp on load
   if (pin.hidden === locked) return;

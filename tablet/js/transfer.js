@@ -8,6 +8,7 @@ import { gameState } from './persist.js';
 import { say } from './notify.js';
 import { dataTick, dataDone } from './audio.js';
 import { el } from './util.js';
+import missionManager from '../../game/systems/missionManager.js';
 
 const UP_S = { 1: 18, 2: 7, 3: 45 };     // base seconds to upload at full strength, by link number
 const DOWN_S = { 1: 8, 2: 3, 3: 20 };    // base seconds for the reply
@@ -24,7 +25,7 @@ function paint() {
   const j = xfer.job; if (!j || !bar) return;
   const pct = Math.round(j.p * 100);
   bar.className = `xfer ${j.phase}${j.stalled ? ' stalled' : ''}`;
-  bar.querySelector('.xf-title').textContent = j.phase === 'up' ? `UPLINK · ${j.label}` : j.phase === 'wait' ? `AWAITING UOA · ${j.label}` : j.phase === 'down' ? `DOWNLINK · ${j.label}` : j.phase === 'done' ? 'REPORT SENT' : 'TRANSFER FAILED';
+  bar.querySelector('.xf-title').textContent = j.incoming && j.phase === 'down' ? `INCOMING · ${j.incoming.msg.from}` : j.incoming && j.phase === 'done' ? 'MESSAGE RECEIVED' : j.phase === 'up' ? `UPLINK · ${j.label}` : j.phase === 'wait' ? `AWAITING UOA · ${j.label}` : j.phase === 'down' ? `DOWNLINK · ${j.label}` : j.phase === 'done' ? 'REPORT SENT' : 'TRANSFER FAILED';
   bar.querySelector('.xf-fill').style.width = `${j.phase === 'wait' ? 100 : pct}%`;
   const eta = j.phase === 'up' ? (1 - j.p) * j.upS / j.f : j.phase === 'down' ? (1 - j.p) * j.downS / j.f : 0;
   bar.querySelector('.xf-note').textContent = j.stalled ? 'Signal lost. Holding.' : j.phase === 'wait' ? 'Report delivered. Waiting for an answer…' : j.phase === 'done' ? 'Report sent.' : j.phase === 'fail' ? j.why : `${pct}% · ${j.dB} dB · ${secs(eta)} left`;
@@ -46,6 +47,7 @@ function step() {
   j.stalled = !(t.ok && L.n === j.n);   // the link must stay up, on the same source
   if (j.stalled) {
     j.stallFor = (j.stallFor || 0) + dt;
+    if (j.incoming && j.stallFor > STALL_FAIL_S) { xfer.job = null; if (bar) bar.remove(); emit(); return; }   // incoming mail: it waits for the next link
     if (j.stallFor > STALL_FAIL_S) { j.phase = 'fail'; j.why = 'No link for 40 s. Report not sent.'; dataDone(false); say('comms', 'We lost the link, Captain. The report did not go. Bring the antenna up and I will send it again.', 'error'); paint(); emit(); hideSoon(6000); return; }
     paint(); return;
   }
@@ -75,6 +77,32 @@ export function startReport() {
   paint(); emit(); dataTick(true);
   return { ok: true, L, eta: xfer.job.upS / f };
 }
+// ---- incoming mail (owner, 2026-12-02: "UOA has speedy replies... it didn't even have to download") ----
+// A reply from UOA comes some game minutes after the report (people read it first), and then downloads over the link like anything else.
+// No link: it waits for one. The queue is saved, so a reload keeps it.
+const INQ = 'mission.incoming';
+const inq = () => gameState.getProperty(INQ) || [];
+/** Queue a message from UOA: it arrives gameMin game minutes from now, once there is a link, after a download. */
+export function queueIncoming(msg, gameMin = 20) {
+  if (inq().some((q) => q.msg.id === msg.id) || (gameState.getProperty('mission.inbox') || []).some((m) => m.id === msg.id)) return;
+  gameState.updateProperty(INQ, [...inq(), { msg, at: sim.s.clock + gameMin * 60 }]);
+}
+missionManager.linkQueue = queueIncoming;
+function deliverReply(j) {
+  if (!j.incoming) return;
+  gameState.updateProperty(INQ, inq().filter((q) => q.msg.id !== j.incoming.msg.id));
+  missionManager.sendMessage(j.incoming.msg);
+}
+setInterval(() => {
+  if (xfer.job && xfer.job.phase !== 'done' && xfer.job.phase !== 'fail') return;
+  const due = inq().find((q) => sim.s.clock >= q.at); if (!due) return;
+  const t = canTransmit(); if (!t.ok) return;
+  clearTimeout(hideTimer);
+  const L = t.L, f = speed(L, t.st);
+  xfer.job = { phase: 'down', p: 0, n: L.n, label: L.label, dB: t.st.dB, f, upS: 1, downS: DOWN_S[L.n] || 8, incoming: due };
+  bar ||= el('div', { class: 'xfer', style: 'pointer-events:none' }, el('div', { class: 'xf-title' }), el('div', { class: 'xf-track' }, el('div', { class: 'xf-fill' })), el('div', { class: 'xf-note' }));
+  lastTick = Date.now(); lastBeep = 0; clearInterval(timer); timer = setInterval(step, 250); paint(); emit(); dataTick(false);
+}, 1000);
 /** The progress bar. The Communications console mounts it, so it is part of the console and never a pop-up over other scenes. */
 export const xferBar = () => (xfer.job && bar ? bar : null);
 export const transferring = () => !!xfer.job && xfer.job.phase !== 'done' && xfer.job.phase !== 'fail';

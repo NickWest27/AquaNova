@@ -210,6 +210,7 @@
       "type": "send_message",
       "message": {
         "id": "oera-trials-done",
+        "linkMinutes": 20,
         "from": "UOA Operations",
         "subject": "Sea trials passed: science on the way home",
         "text": "{captain},\n\nReport received. The Aqua Nova passes her sea trials. Well done.\n\nBefore the Directorate signs her commissioning papers, her science systems must be proven too. Bring her home to Woods Hole by way of Vineyard Ledge and Mystic Reef: Dr. Patel and the sensors team will test their equipment at both. Then put her into the dry dock at Woods Hole, and the yard will put right anything the trials found.\n\nU.O.A. Operations Directorate"

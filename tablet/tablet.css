@@ -553,9 +553,10 @@ textarea.field { min-height: 6rem; resize: none; }
 .mail-zoom { position: absolute; z-index: 90; border: 3px solid var(--cyan); background: rgba(100,255,218,0.07); box-shadow: 0 0 0 1px #04101f; pointer-events: none; }
 .mail-back { position: absolute; inset: 4.2rem 0 0 0; z-index: 80; background: rgba(2, 8, 16, 0.55); display: flex; align-items: center; justify-content: center; }
 .mail-back.clear { background: transparent; }
-.mail-win { width: 82%; height: 84%; box-sizing: border-box; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #061b2b; border: 3px solid var(--cyan); border-radius: 6px; padding: 2.2rem 2.8rem; outline: 1px solid rgba(100,255,218,0.35); outline-offset: -10px;   /* owner, 2026-12-01: more room inside the frame */ box-shadow: 0 0 0 2px #04101f, 0 12px 40px rgba(0,0,0,0.6); }
+.mail-win { width: 88%; height: 90%; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; background: #061b2b; border: 3px solid var(--cyan); border-radius: 6px; padding: 1.4rem 1rem 1.4rem 2.4rem; outline: 1px solid rgba(100,255,218,0.35); outline-offset: -10px;   /* owner, 2026-12-01: more room inside the frame */ box-shadow: 0 0 0 2px #04101f, 0 12px 40px rgba(0,0,0,0.6); }
 .mail-field { display: flex; gap: 0.8rem; padding: 0.15rem 0; } .mail-field span { flex: 0 0 5.5rem; color: var(--dim); } .mail-field b { color: var(--text, #e6f1ff); }
-.mail-text { white-space: pre-wrap; margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--line-soft); line-height: 1.5; font-size: 1.05rem; }
+.mail-text { white-space: pre-wrap; margin-top: 0.8em; padding-top: 0.8em; border-top: 2px solid var(--line-soft); line-height: 1.45; }
+.mail-win .rs-wrap { flex: 1; min-height: 0; } .mail-page { height: 100%; overflow-y: auto; padding-right: 1.4rem; box-sizing: border-box; font-size: 1.05rem; }
 .mail-tail { margin-top: 1.2rem; }
 
 .btn.chip.comm-btn { border-color: #d9b93a; color: #e8d27a; }
@@ -1269,3 +1270,10 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .zz-z { position: absolute; left: -8%; color: #4A6582; font-family: var(--mono); font-weight: 800; animation: zz-drift 16s linear infinite; }
 @keyframes zz-drift { 0% { transform: translate(0, 0) rotate(-8deg); left: -8%; } 50% { transform: translate(0, -30px) rotate(8deg); } 100% { transform: translate(0, 0) rotate(-8deg); left: 108%; } }
 .zz-hint { position: absolute; bottom: 8%; left: 0; right: 0; text-align: center; color: #647E99; font: 700 0.9rem var(--mono); letter-spacing: 0.1em; opacity: 0; transition: opacity 0.6s; } .zz-hint.on { opacity: 1; }
+
+/* the 90s scroll bar (util.retroScroll, owner 2026-12-02): only on computer screens, only when the content does not fit */
+.rs-wrap { position: relative; display: flex; min-height: 0; } .rs-wrap > .rs-box { flex: 1; min-width: 0; scrollbar-width: none; } .rs-box::-webkit-scrollbar { display: none; }
+.rs-bar { display: none; flex: 0 0 26px; flex-direction: column; margin-left: 6px; border: 2px solid #5CD1D4; background: #071324; } .rs-wrap.rs-on > .rs-bar { display: flex; }
+.rs-btn { flex: 0 0 26px; padding: 0; border: 0; border-bottom: 2px solid #5CD1D4; background: #145466; color: #D8E6F2; font: 700 12px var(--mono); line-height: 1; } .rs-btn:last-child { border-bottom: 0; border-top: 2px solid #5CD1D4; } .rs-btn:active { background: #258E9E; }
+.rs-track { position: relative; flex: 1; background: repeating-linear-gradient(0deg, #0C213D 0 2px, #071324 2px 4px); touch-action: none; }
+.rs-thumb { position: absolute; left: 2px; right: 2px; background: #36B0BA; border: 2px solid #87DCFF; border-bottom-color: #1C7082; border-right-color: #1C7082; box-sizing: border-box; touch-action: none; }
