@@ -45,7 +45,7 @@ export function mountAuraPanel(body) {
   const cur = () => (sel ? out(sel) : null);
   const mapBox = el('div', { class: 'wk-map' }), side = el('div', { class: 'wk-side' }), cmds = el('div', { class: 'wk-cmds' });
   body.append(el('div', { class: 'wk' }, mapBox, side, cmds));
-  const nd = createND(mapBox, { trackUp: true, contours: true, rings: false, bigAura: true, focus: () => { const w = cur(); return w && sim.auraSeen(w); }, onAura: (q) => toggle(q.n), onPick: (p) => { if (p && sim.s.selContact !== 'poi:' + p.id) selectContact('poi:' + p.id); drawKey = ''; update(); } });   // tap a site: it becomes the selected contact (Investigate)
+  const nd = createND(mapBox, { trackUp: true, contours: true, rings: false, bigAura: true, frame: true, focus: () => { const w = cur(); return w && sim.auraSeen(w); }, onAura: (q) => toggle(q.n), onPick: (p) => { if (p && sim.s.selContact !== 'poi:' + p.id) selectContact('poi:' + p.id); drawKey = ''; update(); } });   // tap a site: it becomes the selected contact (Investigate)
   nd.range = range;
   const zoom = (d) => { const i = RANGES.indexOf(range); range = RANGES[Math.max(0, Math.min(RANGES.length - 1, i + d))]; nd.setRange(range); drawKey = ''; update(); };
   const zc = mapZoom(zoom), rangeLbl = zc.label; mapBox.append(zc.box);
