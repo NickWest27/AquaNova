@@ -95,6 +95,11 @@ export function recoverRemora() { const s = sim.s; if (!s.rov) return { ok: fals
 /** The step a Remora launch or recovery is at (owner, 2026-12-02: status updates), from how far along it is. */
 const ROV_STEPS = { launch: ['Attaching the tether', 'Hoisting into position', 'Booting up', 'Calibrating', 'Closing the inner doors', 'Flooding the airlock', 'Opening the outer doors'],
   recover: ['Guiding her into the bay', 'Closing the outer doors', 'Pumping the airlock dry', 'Opening the inner doors', 'Hoisting onto the cradle', 'Detaching the tether', 'Powering down'] };
+// An AURA's own bay (owner, 2026-12-02: the AURA status should show launching and recovering)
+const AURA_STEPS = { launch: ['Running up its systems', 'Flooding the launch bay', 'Opening the outer hatch', 'Launching'],
+  recover: ['Guiding it into the bay', 'Closing the outer hatch', 'Pumping the bay dry', 'On the charger'] };
+/** What an AURA's bay is doing: { kind: 'launch' | 'recover', step, left (s) } or null. */
+export function tubeStatus(n) { const op = bay().tubes[n]; if (!op) return null; const L = AURA_STEPS[op.kind] || AURA_STEPS.launch, f = Math.min(0.999, op.t / (op.dur || 1)); return { kind: op.kind, step: L[Math.floor(f * L.length)], left: Math.max(0, Math.ceil(op.dur - op.t)) }; }
 export function opStep(op) { const L = op && op.craft === 'rov' && ROV_STEPS[op.kind]; if (!L) return null; const f = Math.min(0.999, op.t / ((op.dur + (op.air || 0)) || 1)); return L[Math.floor(f * L.length)]; }
 export const remoraRearm = () => bay().rearm;
 export function launchShuttle() {

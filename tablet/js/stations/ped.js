@@ -138,7 +138,6 @@ export function mount(body, ctx) {
         ...(notes.length ? notes.map((e) => el('div', { class: 'card entry' }, el('div', { class: 'meta' }, el('span', { text: new Date(e.logbook.timestamp).toLocaleString() })), el('p', { text: e.logbook.content }))) : [el('div', { class: 'empty', text: 'No notes yet.' })])];
     },
     settings() {
-      const zoomBtn = (t, d) => el('button', { class: 'btn', text: t, onclick: () => ctx.zoom(d) });
       const connected = !!getConfig();
       const token = el('input', { class: 'field', type: 'password', placeholder: 'GitHub token (ghp_…)', autocapitalize: 'off', autocorrect: 'off' });
       const pass = el('input', { class: 'field', type: 'password', placeholder: 'Passphrase (8 or more characters)', autocapitalize: 'off', autocorrect: 'off' });
@@ -245,8 +244,7 @@ export function mount(body, ctx) {
         el('p', { text: 'For testing only. It changes nothing in the save: turn it off and the story locks are as they were.' }));
 
       // sections (owner, 2026-12-02: "settings need child pages: a developer section, one for audio")
-      const textSize = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Text size' }), el('div', { class: 'row' }, zoomBtn('Smaller', -0.1), zoomBtn('Reset', 0), zoomBtn('Larger', 0.1)));
-      const SECTIONS = [['general', 'General', [time, textSize, sync, version]], ['display', 'Display', [pics, screenFit]], ['sound', 'Sound', [sound]], ['bugs', 'Bug notes', [bugs]], ['dev', 'Developer', [devCard]]];
+      const SECTIONS = [['general', 'General', [time, sync, version]], ['display', 'Display', [pics, screenFit]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
       if (!SECTIONS.some(([k]) => k === setTab)) setTab = 'general';
       const nav = el('div', { class: 'row set-tabs' }, ...SECTIONS.map(([k, t]) => el('button', { class: `btn chip ${k === setTab ? 'on' : ''}`, text: t, onclick: () => { setTab = k; render(); } })));
       return [nav, ...SECTIONS.find(([k]) => k === setTab)[2]];

@@ -62,6 +62,12 @@ def main():
         page.locator(".wk-id").tap(); page.wait_for_timeout(400)
         page.locator("#station .wk-cmds .btn", has_text="Search…").tap(); page.wait_for_timeout(400); page.locator(".pc.sp .btn", has_text="Start search").tap(); page.wait_for_timeout(400)
         check("with none selected, search applies to all (manual one too)", js("return sim.s.auras.filter(w=>w.mode==='search').length") >= 1)
+        # a bay cycling shows on its tile (owner, 2026-12-02)
+        n_in = js("const B=await import('./js/bayops.js'); const inBay=[1,2,3,4].find(n=>!sim.s.auras.some(w=>w.n===n)); if(!inBay) return null; Object.assign(sim.s,{speed:0,throttle:0,docked:false}); B.bay().tubes[inBay]={t:5,dur:60,air:0,kind:'launch',craft:'aura',n:inBay}; return inBay")
+        if n_in:
+            page.wait_for_timeout(700)
+            txt = page.locator(".wk-tile").nth(n_in - 1).inner_text()
+            check("a launching AURA's tile says LAUNCHING and the step", "LAUNCHING" in txt, txt)
         check("no page errors", not errors, str(errors[:3]))
         browser.close()
     server.shutdown()

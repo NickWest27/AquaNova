@@ -459,7 +459,7 @@ The Aqua Nova's own noise and speed limit what she can hear. An **AURA** (Autono
 
 ### The AURA page
 - **Nothing selected, left: the chart.** A thick frame with cut corners. The **Aqua Nova** stays in the middle, heading up, with lines **fore, aft, port and starboard** out to the frame. The **north pointer** in the top-left corner turns as she turns; its amber arrow points to true north. **−** and **+** set the range.
-- **Nothing selected, right:** a card for each AURA. Tap a card (or its diamond on the chart) to select it.
+- **Nothing selected, right:** a card for each AURA. Tap a card (or its diamond on the chart) to select it. While its bay cycles, the card says **LAUNCHING** or **RECOVERING** in amber, with the step (flooding the bay, opening the hatch...) and the seconds left.
 - **One selected:** the AURA's own view fills a framed screen across the whole top of the page, in place of both the chart and the cards. **VIEW** (top left) says what it shows; tap it to change between **SYNTHETIC VISION** and **NAV MAP** (a chart round the AURA, heading up, with its own − and +). Both have the speed, depth and heading tapes and the yellow target box. The cut-out top right shows the AURA's diamond and name, its **order**, its **link** and its **battery**. **Tap the cut-out** (✕) to go back to the chart and all four cards.
 
 [Diagram: The selected-AURA screen: VIEW label, the cut-out with name, order, link and battery, the tapes and the target box.]
@@ -810,7 +810,7 @@ Your personal tablet (the PED button in the top corner, next to the communicator
 - **Contacts:** the crew you have met, with their bios.
 - **Findings:** survey and science results.
 - **Journal:** your notes, and arrival notes.
-- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, text size, display pictures (smooth or retro), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version, bug notes.
+- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, display pictures (smooth or retro), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version; under **Developer**, the switch that opens everything and the bug notes.
 
 ---
 
@@ -822,7 +822,7 @@ A companion app for your phone (the same PED, portrait), at **https://nickwest27
 ### Overview
 A submarine crew listens all the time. In the Aqua Nova, sounds tell you what is happening before a screen does: the hull groaning under pressure, a contact blip, the bay flooding, the alarm. Each sound plays where it would really be heard: sonar blips on the bridge, the bay in the bay, the hull everywhere.
 
-All sounds are made by the game, in a 16-bit style. Sliders in **PED → Settings → Sound** (Settings has sections: General, Display, Sound, Bug notes, Developer): Master, Ship, Ambient, Communicator, Notices, Interface, Effects.
+All sounds are made by the game, in a 16-bit style. Sliders in **PED → Settings → Sound** (Settings has sections: General, Display, Sound, Developer): Master, Ship, Ambient, Communicator, Notices, Interface, Effects.
 
 - **Heard everywhere:** hull hits, groans below 400 m, diving and surfacing, docking clamps, alarms, the drive spooling up and down, the emergency blow, active sonar pings, doors, the communicator.
 - **Only on the bridge:** new and lost contacts, the depth warning, incoming message teletype.

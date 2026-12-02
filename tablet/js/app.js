@@ -121,7 +121,7 @@ document.addEventListener('crew-say', (e) => say(e.detail.role, e.detail.text, '
 let scene, current = null, missions = null, boarded = false;
 const pendingModals = [];
 let zoom = 1;
-try { zoom = parseFloat(localStorage.getItem('aquaNova_zoom')) || 1; } catch (e) { /* ignore */ }
+try { localStorage.removeItem('aquaNova_zoom'); } catch (e) { /* ignore */ }   // the text size setting is gone (owner, 2026-12-02): everyone at 1
 const applyZoom = () => document.documentElement.style.setProperty('--zoom', zoom);
 applyZoom();
 

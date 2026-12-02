@@ -8,7 +8,7 @@ import { auraView } from '../helmDisplay.js';
 import { tell } from '../notify.js';
 import { auraBaseKt, sim, auraMinutes, auraName, auraCraft, auraDepthFor, AURA_PERKS, AURA_DEPTHS, AURA_LINK_NM, AURA_LOST_MIN, AURA_LOW_PCT, toward, auraBatteryHours } from '../sim.js';
 import { selectedContact, selectContact, targetOf, contactList } from '../contacts.js';
-import { launchAura, launchAllAuras, launchText, tooFastToLaunch, rackBat, tubeBusy, MIN_LAUNCH_PCT, BAY_SAFE_KT } from '../bayops.js';
+import { launchAura, launchAllAuras, launchText, tooFastToLaunch, rackBat, tubeBusy, tubeStatus, MIN_LAUNCH_PCT, BAY_SAFE_KT } from '../bayops.js';
 const noBay = () => [1, 2, 3, 4].every((n) => sim.s.auras.some((w) => w.n === n) || tubeBusy(n));   // every AURA is out or its own launch bay is cycling
 import { AURA_CHARGE_H } from '../sim.js';
 import { mountCraftView } from '../craftview.js';
@@ -72,6 +72,7 @@ export function mountAuraPanel(body) {
   const lostText = (w, l) => (l.via === 'lpi' ? `LPI link only (${l.nm.toFixed(1)} nm): orders, no manual control` : l.via === 'surface' ? `Surfaced: surface link (${l.nm.toFixed(1)} nm out)` : `NO TELEMETRY for ${darkMin(w)} min. By protocol it ${expect(w)}`);
   const linkText = (w) => { const l = sim.auraLink(w); return l.raw ? `Link up (${l.nm.toFixed(1)} of ${l.max} nm)` : lostText(w, l); };
   const orderText = (w) => { const poi = w.target != null ? sim.s.pois.find((p) => p.id === w.target) : null; return w.dead ? 'ADRIFT: no power' : w.arrived ? 'Alongside, waiting to be taken aboard' : w.mode === 'task' ? `Investigating ${poi ? poi.name : 'a site'}` : w.mode === 'trail' ? `Investigating ${trailName(w)}` : w.mode === 'reach' ? `Relay: reaching toward ${auraName(sim.s.auras.find((q) => q.n === w.reachFor) || { n: w.reachFor })} (stays in our link)` : SAY[w.mode] || w.mode; };
+  const tubeLine = (n) => { const t = tubeStatus(n); return t ? `${t.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING'}: ${t.step} · ${t.left} s` : null; };   // owner, 2026-12-02
   const bayText = (n) => { const b = rackBat(n); return b >= 99.5 ? 'In the bay, fully charged' : `In the bay, charging ${Math.round(b)}%, full in ${hm(((100 - b) / 100) * AURA_CHARGE_H * 60)}`; };
 
   // ---- the right side: tiles, or the selected AURA's framed view ----
@@ -83,12 +84,13 @@ export function mountAuraPanel(body) {
   const fillTile = (t, n) => {
     const q = out(n), set = (c, v, cls = '') => { const e = t.querySelector('.' + c); e.textContent = v; e.className = c + ' ' + cls; };
     set('wk-h', auraName(q || { n }).toUpperCase());
-    if (!q) { set('wk-l1', bayText(n)); set('wk-l2', AURA_PERKS[n].text); set('wk-l3', ''); return; }
+    const tl = tubeLine(n);
+    if (!q) { set('wk-l1', tl || bayText(n), tl ? 'warn' : ''); set('wk-l2', AURA_PERKS[n].text); set('wk-l3', ''); return; }
     const m = auraMinutes(q), bat = Math.round(q.bat == null ? 100 : q.bat);
     const lk = sim.auraLink(q);   // three lines so four tiles fit the column: position; order; battery and link
     const dg = t.querySelector('.wk-dia'); dg.classList.toggle('lost', !!q.dark); dg.querySelector('b').textContent = q.dark ? '?' : CODES[n - 1] || 'W' + n;
     if (q.dark) { const k = sim.auraSeen(q); set('wk-l1', `LAST KNOWN: ${lat(k.lat)}  ${lon(k.lon)} at ${hhmm(k.at)}`); set('wk-l2', `NO TELEMETRY for ${darkMin(q)} min`, 'warn'); set('wk-l3', `By protocol it ${expect(q)}`, 'warn'); return; }
-    set('wk-l1', `PSN: ${lat(q.lat)}  ${lon(q.lon)}`); set('wk-l2', orderText(q));
+    set('wk-l1', `PSN: ${lat(q.lat)}  ${lon(q.lon)}`); set('wk-l2', tl || orderText(q), tl ? 'warn' : '');
     set('wk-l3', `BAT ${bat}% · ${hm(m.empty)} left · ${lk.raw ? `link ${lk.nm.toFixed(1)}/${lk.max} nm` : lk.via === 'lpi' ? 'LPI link' : lk.via === 'surface' ? 'surface link' : 'NO TELEMETRY'}`, bat <= AURA_LOW_PCT ? 'bad' : lk.raw ? '' : 'warn');
   };
   // The selected AURA (owner, 2026-12-02): its view fills a chamfered frame with thick borders. Top left: VIEW (tap: synthetic vision /
@@ -102,11 +104,12 @@ export function mountAuraPanel(body) {
   };
   const fillBig = (t) => {
     const q = out(sel), set = (c, v, cls = '') => { const e = t.querySelector('.' + c); if (e) { e.textContent = v; e.className = c + (cls ? ' ' + cls : ''); } };
-    if (!q) { set('wk-o', bayText(sel)); set('wk-lk', AURA_PERKS[sel].text); set('wk-bt', ''); return; }
+    const tl = tubeLine(sel);
+    if (!q) { set('wk-o', tl || bayText(sel), tl ? 'warn' : ''); set('wk-lk', AURA_PERKS[sel].text); set('wk-bt', ''); const bx = t.querySelector('.wk-bay'); if (bx) bx.textContent = tl || bayText(sel); return; }
     const m = auraMinutes(q), bat = Math.round(q.bat == null ? 100 : q.bat), l = sim.auraLink(q);
     viewBox.classList.toggle('nolink', !!q.dark); t.querySelector('.wk-dia b').textContent = q.dark ? '?' : CODES[sel - 1] || 'W' + sel; t.querySelector('.wk-dia').classList.toggle('lost', !!q.dark);
     if (q.dark) { const k = sim.auraSeen(q); set('wk-o', `LAST KNOWN ${lat(k.lat)} ${lon(k.lon)} at ${hhmm(k.at)}`); set('wk-lk', `NO TELEMETRY for ${darkMin(q)} min`, 'warn'); set('wk-bt', `By protocol it ${expect(q)}`, 'warn'); return; }
-    set('wk-o', orderText(q)); set('wk-lk', linkText(q), l.raw ? '' : 'warn');
+    set('wk-o', tl || orderText(q), tl ? 'warn' : ''); set('wk-lk', linkText(q), l.raw ? '' : 'warn');
     set('wk-bt', `BAT ${bat}% · ${hm(m.empty)} left`, bat <= AURA_LOW_PCT ? 'bad' : '');
   };
 
