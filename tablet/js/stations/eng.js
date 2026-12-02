@@ -1,8 +1,8 @@
 // The engineering computer (docs/ENGINEERING.md): the ship's systems, their power, damage, fire, flooding and repairs.
 // Top: fusion drive, battery, power, damage-control teams, alarms. Left: the ten systems (tap one). Right: its instruments and controls.
-import { sim, MAX_KT, SUPER_KT, HULL_YARD_PH } from '../sim.js';
+import { sim, MAX_KT, SUPER_KT, HULL_YARD_PH, clockText } from '../sim.js';
 import { el } from '../util.js';
-import { installs, supplies, reorder } from '../economy.js';
+import { installs, supplies, reorder, yardWork } from '../economy.js';
 import { tell } from '../notify.js';
 import { gauge, field, lamp } from '../instruments.js';
 import { drawSchematic } from '../schematic.js';
@@ -16,7 +16,7 @@ export function mount(body) {
   body.style.flexDirection = 'column';
   const top = el('div', { class: 'card eng-top' }), list = el('div', { class: 'eng-list' }), detail = el('div', { class: 'card eng-detail' });
   body.append(top, el('div', { class: 'eng-main' }, list, detail));
-  let sel = 'relays', sig = '';
+  let sel = yardWork().here && yardWork().left > 0 ? 'work' : 'relays', sig = '';   // in the dry dock, open on the yard's work order
   const act = (label, fn, opts = {}) => el('button', { class: 'btn chip' + (opts.on ? ' on' : '') + (opts.cls ? ' ' + opts.cls : ''), text: label, disabled: !!opts.off, onclick: () => { const r = fn(); if (r && r.ok === false && opts.why) tell('engineering', opts.why(r.why), 'error'); sig = ''; update(); } });
   const toggle = (label, on, fn, off) => act(`${label}: ${on ? 'ON' : 'OFF'}`, fn, { on, off });
 
@@ -33,6 +33,8 @@ export function mount(body) {
       // the hull is not a team job (owner, 2026-12-01: Engineering said 100% while the hull was damaged): only the yard mends it
       ...(sim.s.hull < 99.5 ? [el('div', { class: 'eng-job dim' }, el('b', { text: `YARD: HULL ${Math.round(sim.s.hull)}%` }), el('span', { text: `${hrs((100 - sim.s.hull) / HULL_YARD_PH * 3600)} in the dry dock at ${(sim.dockPoi() || {}).name || 'the UOA base'}${sim.s.docked && sim.s.at && sim.dockPoi() && sim.s.at.id === sim.dockPoi().id ? ': in hand' : ''}` }))] : []),
     ];
+    const yw = yardWork();   // in the dry dock: the yard's work order on top, with when it will be done
+    if (yw.here && yw.left > 0) rows.unshift(el('div', { class: 'eng-job' }, el('b', { text: 'DRY DOCK: YARD WORKING' }), el('span', { text: `${yw.jobs.length} job${yw.jobs.length > 1 ? 's' : ''} · done in ${hrs(yw.left)} (${clockText(sim.s.clock + yw.left)})` }), lamp('IN HAND', 'warn')));
     return [head, ...(rows.length ? rows : [el('p', { style: 'color:var(--dim)', text: 'Nothing to do. Repairs come first; upgrades unlocked in the lab come here to be fitted at sea, or go to the yard.' })]),
       el('p', { class: 'eng-note', text: `Two teams. Each repair takes a team first; fitting gets what is left; two teams on one job finish it in half the time. At sea a team can patch some systems only so far: propulsion to 70%, relays and bulkheads to 85%, ballast to 80%, air charge to 90%. A dock finishes them. The hull is yard work.` })];
   }
@@ -70,7 +72,7 @@ export function mount(body) {
         alarmOn() ? act('Secure alarm', secureAlarm, { cls: 'gen-alarm-btn lit', why: (w) => (w === 'casualty' ? 'Not while there is fire or flooding' : '') }) : act('General alarm', () => soundAlarm('captain'), { cls: 'gen-alarm-btn' })),
       el('div', { class: 'eng-2' }, gauge('BATTERY', s.battery / 100, `${Math.round(s.battery)}% · ${s.docked ? 'SHORE POWER' : fusionOk() ? 'CHARGING' : 'ON BATTERY'}`, lvl(s.battery)), gauge('POWER DRAW', s.power / 100, `${Math.round(s.power)} kW`), gauge('HULL', s.hull / 100, `${Math.round(s.hull)}%`, lvl(s.hull))));
     const nJobs = e.repairs.length + installs().filter((j) => j.where === 'sea').length;
-    list.replaceChildren(el('button', { class: 'eng-sys' + (sel === 'work' ? ' sel' : ''), onclick: () => { sel = 'work'; sig = ''; update(); } }, el('div', { class: 'craft-hd' }, el('b', { text: 'WORK LIST' }), lamp(nJobs ? `${nJobs} JOB${nJobs > 1 ? 'S' : ''}` : s.hull < 99.5 ? 'HULL: YARD' : 'CLEAR', nJobs || s.hull < 99.5 ? 'warn' : 'ok'))), ...SYSTEMS.map((x) => {
+    list.replaceChildren(el('button', { class: 'eng-sys' + (sel === 'work' ? ' sel' : ''), onclick: () => { sel = 'work'; sig = ''; update(); } }, el('div', { class: 'craft-hd' }, el('b', { text: 'WORK LIST' }), lamp(nJobs ? `${nJobs} JOB${nJobs > 1 ? 'S' : ''}` : yardWork().here && yardWork().left > 0 ? 'YARD WORKING' : s.hull < 99.5 ? 'HULL: YARD' : 'CLEAR', nJobs || s.hull < 99.5 || (yardWork().here && yardWork().left > 0) ? 'warn' : 'ok'))), ...SYSTEMS.map((x) => {
       const st = status(x.id), h = e.health[x.id];
       return el('button', { class: 'eng-sys' + (x.id === sel ? ' sel' : ''), onclick: () => { sel = x.id; sig = ''; update(); } },
         el('div', { class: 'craft-hd' }, el('b', { text: x.name.toUpperCase() }), lamp(...LAMP[st])), el('span', { class: 'gz-bar' }, el('i', { style: `width:${Math.round(h)}%`, class: lvl(h) })));

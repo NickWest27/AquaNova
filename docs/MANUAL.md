@@ -643,7 +643,7 @@ The lab's **Upgrades** tab groups them by what they improve (**AURAs, Ship, Remo
 1. **Fund it** with **money** (see chapter 13, Money and supplies). It goes on Dr. Patel's **research list**.
 2. **Research it.** Dr. Patel's **research team** works on it while she keeps analysing samples: research and analysis run **at the same time**. One upgrade at a time, in the order of the research list (change it with ▲ ▼). The top of the Upgrades tab shows what the team is working on, how far along it is and the time left, and what is next.
 3. **Fit it.** It works only once it is in.
-   - **Dry dock:** most upgrades are fitted by the yard at the UOA base, **Woods Hole**, only while the ship is **docked there**. Undock and the work stops; come back and it carries on.
+   - **Dry dock:** most upgrades are fitted by the yard at the UOA base, **Woods Hole**, only while the ship is **docked there**. Undock and the work stops; come back and it carries on. **While the yard works** (upgrades or the hull, which only the yard can mend), ARIA lists the jobs and Chief Doyle tells you how long. The **engineering computer** opens on its **Work list**, with *DRY DOCK: YARD WORKING*, the jobs, and the day and time they will be done. There is nothing for you to do: it is a good time to sleep. Doyle calls you when the yard has finished.
    - **At sea:** a few go on **Chief Doyle's work list** (Engineering computer). His two teams do **repairs first**; the top upgrade gets whichever team is free, and both teams together fit it in half the time. Set the order with **▲ ▼**. Fitting uses **supplies** and stops if they run out.
 
 **Related technology costs less:** once you have funded one of a pair, the other is **40% off** (for example AURA and Aqua Nova quiet super cruise).

@@ -155,6 +155,15 @@ sim.hooks.push(() => {
   if (installHook) installHook(g);
 });
 let installHook = null;
+/** The yard's work order (owner, 2026-12-02: in the dry dock there was nothing to see and no word from Doyle): the hull and the dock installs, all worked at once. */
+export function yardWork() {
+  const s = sim.s, hullS = s.hull < 99.5 ? ((100 - s.hull) / HULL_YARD_PH) * 3600 : 0;
+  const jobs = [...(hullS ? [{ name: `Hull (${Math.round(s.hull)}%)`, left: hullS }] : []), ...installs().filter((j) => j.where === 'dock').map((j) => ({ name: j.name, left: j.left }))];
+  return { jobs, left: jobs.reduce((a, j) => Math.max(a, j.left), 0), here: atDryDock() };
+}
+// the yard finishing: Doyle says so (only while we are in the dry dock and there was work)
+let yardWas = 0;
+sim.hooks.push(() => { const y = atDryDock() ? yardWork().left : 0; if (yardWas > 0 && y <= 0 && atDryDock()) sim.emit('yard-done', {}); yardWas = y; });
 export const setInstallHook = (f) => { installHook = f; };
 
 // ---- what uses supplies, and what brings them ----
@@ -164,7 +173,11 @@ sim.on((type, data) => {
   else if (type === 'docked-resupply') {
     const s = sim.s, hullH = s.hull < 99.5 ? Math.ceil((100 - s.hull) / HULL_YARD_PH) : 0;
     const yard = atDryDock() ? [...installs().filter((j) => j.where === 'dock').map((j) => `${j.name}, ${Math.ceil(j.left / 3600)} h`), ...(hullH ? [`the hull (${Math.round(s.hull)}%), ${hullH} h`] : [])] : [];
-    if (yard.length) say('aria', `The yard is starting work, {captain}: ${yard.join('; ')}. We need to stay alongside until it is done.`, 'mission');
+    if (yard.length) {
+      say('aria', `The yard is starting work, {captain}: ${yard.join('; ')}. We need to stay alongside until it is done.`, 'mission');
+      const h = Math.max(1, Math.ceil(yardWork().left / 3600));
+      setTimeout(() => say('engineering', `The yard crews are aboard, Captain: welders on the hull plates, fitters in the machinery spaces. I am keeping an eye on them. The work order is on the engineering computer, under Work list. About ${h} hour${h > 1 ? 's' : ''}. There is nothing for us to do but stay out of their way: a good time to sleep. I will have you called when they are done.`, 'mission'), 4000);
+    }
     else if (hullH) say('aria', `The hull is at ${Math.round(s.hull)}%, {captain}. Only the dry dock at ${(sim.dockPoi() || {}).name || 'the UOA base'} can mend it: about ${hullH} h there.`, 'mission');
     offerResupply(data.where);
   }
