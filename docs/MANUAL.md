@@ -280,6 +280,8 @@ Three pads, **five buttons each**:
 
 The ship's view **moves with her attitude**, as the HLM's artificial horizon does: it pitches and rolls, with a horizon line and a ladder every 5°, round a fixed reticle. The **speed** (left) and **depth** (right) tapes show an **amber caret at the ordered value**, the ordered number above the tape while she is getting there, and a **white trend line**: where the value will be in about 10 seconds. An **AURA's view** moves too, and more: it banks hard into turns, pitches as it climbs and dives, and is buffeted at speed (most in super cruise and near the surface). (Remora's view stays level.)
 
+**Lines on the chart:** **Remora** (violet **Rm**) on her tether, a solid line with a little slack in it. The **comm buoy**, while it is out, is a short white line astern ending in an amber dot: the faster she goes, the further back it streams. While an AURA (or the Tern) is up as a **relay**, a blue line with **data pulsing** along it joins the ship to the relay, and the relay to any AURA it reaches for us.
+
 **The NAV view buttons** (they change only the picture; the ship goes on as she was):
 - **CTR / AHD:** **CTR** keeps the ship in the middle of the chart. **AHD** (look-ahead) draws her back from the middle, away from where she is going, so more of the chart **ahead** shows: heading east, she sits to the left. The range rings stay round the ship.
 - **N UP / HDG / TRK:** tap to step through. **N UP**: north at the top. **HDG**: the ship's heading at the top (the chart turns as she turns). **TRK**: the track at the top: the course she is steering to, so the chart stays steady while she settles on a new heading. A small **N** shows where north is, and the corner of the chart says which view is on.

@@ -1,5 +1,5 @@
 // Navigation display: one canvas, north-up, ship-centred. Redraws only when asked.
-import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm } from './sim.js';
+import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM } from './sim.js';
 import { frameThrottle } from './util.js';
 const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (not imported: survey.js imports the sim before the charts are wanted)
 import { seafloor } from './seafloor.js';
@@ -214,6 +214,26 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
         ctx.fillText(f.name, a.x, a.y + 28);
       }
     }
+    // Links (owner, 2026-12-02): the comm buoy on its short tether, and data pulsing along a relay's links
+    { const scale = R / nd.range, at = (o) => { const t = turn(toward(c, o)); return { x: w / 2 + t.dx * scale, y: h / 2 - t.dy * scale }; }, sp = at(s);
+      const b = s.ants && s.ants.buoy;
+      if (b && b.ext > 0.5 && !b.broken && !craft) {   // the buoy streams astern: horizontal reach = tether x sin(lean)
+        const lean = Math.atan(Math.max(0, s.speed) / 3), m = b.ext * Math.sin(lean), px = Math.max(10, (m / 1852) * scale), a = (((s.heading + 180) - upDeg()) * Math.PI) / 180;
+        const bx = sp.x + Math.sin(a) * px, by = sp.y - Math.cos(a) * px;
+        ctx.save(); ctx.strokeStyle = '#D8E6F2'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sp.x, sp.y); ctx.lineTo(bx, by); ctx.stroke();
+        ctx.fillStyle = '#FFA300'; ctx.fillRect(bx - 3, by - 3, 6, 6); ctx.restore();
+      }
+      const relays = [...(s.auras || []).filter((q) => (q.mode === 'relay' || q.mode === 'reach') && !q.dead && !q.dark), ...(() => { const t = shuttle(); return t && t.state === 'out' && t.mode === 'relay' && !t.dead ? [t] : []; })()];
+      if (relays.length && !craft) {
+        const pulse = (A, B) => { ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.strokeStyle = '#174575'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.stroke(); ctx.strokeStyle = '#59C3F7'; ctx.lineWidth = 2; ctx.setLineDash([3, 9]); ctx.lineDashOffset = -(Date.now() / 30) % 12; ctx.stroke(); };
+        ctx.save();
+        for (const r of relays) {
+          if (toward(s, r).nm <= AURA_LINK_NM) pulse(sp, at(r));   // ship to relay
+          for (const q of s.auras || []) if (q !== r && !q.dead && !q.dark && !relays.includes(q) && toward(s, q).nm > AURA_LINK_NM && toward(r, q).nm <= AURA_LINK_NM) pulse(at(r), at(q));   // relay to the craft it reaches for us
+        }
+        ctx.setLineDash([]); ctx.restore();
+      }
+    }
     // AURAs (deployed sensor probes): diamonds
     for (const q0 of s.auras || []) {   // drawn where we believe it is: no link, its last known position with a '?' (owner, 2026-11-30)
       const seen = sim.auraSeen(q0), q = { ...q0, lat: seen.lat, lon: seen.lon }, lost = !seen.known;
@@ -236,10 +256,14 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       ctx.fillStyle = (q.mode === 'task' || q.mode === 'trail') ? '#ff9f43' : '#ffd666'; ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 7); ctx.lineTo(x - 6, y); ctx.fill();
       ctx.font = '700 14px system-ui'; ctx.textAlign = 'left'; ctx.fillText(AURA_CODES[q.n - 1] || 'A' + q.n, x + 9, y + 5);
     }
-    // Remora (tethered science ROV): a violet rounded square marked Rm, on a dashed tether to the ship (AURAs are yellow or orange diamonds)
+    // Remora (tethered science ROV): a violet rounded square marked Rm, on a solid, slightly slack tether to the ship (AURAs are yellow or orange diamonds)
     if (s.rov && !craft) {   // tether parted (lost): no tether line, greyed, marked at the last known position
       const lost = !!s.rov.lost, scale = R / nd.range, tr = turn(toward(c, s.rov)), ts = turn(toward(c, s)), x = w / 2 + tr.dx * scale, y = h / 2 - tr.dy * scale, sx = w / 2 + ts.dx * scale, sy = h / 2 - ts.dy * scale;
-      ctx.save(); ctx.strokeStyle = '#c792ff'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); if (!lost) { ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x, y); ctx.stroke(); } ctx.setLineDash([]);
+      ctx.save(); ctx.strokeStyle = '#c792ff'; ctx.lineWidth = 2;
+      if (!lost) {   // a solid tether with a little slack in it, bowed to one side (owner, 2026-12-02)
+        const mx = (sx + x) / 2, my = (sy + y) / 2, L = Math.hypot(x - sx, y - sy), bow = Math.min(18, L * 0.15);
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx + ((y - sy) / (L || 1)) * bow, my - ((x - sx) / (L || 1)) * bow, x, y); ctx.stroke();
+      }
       if (lost) ctx.globalAlpha = 0.6;
       const k = bigAura ? 15 : 11; ctx.fillStyle = '#2b1a4d'; ctx.strokeStyle = lost ? '#ff6b6b' : '#c792ff'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(x - k, y - k * 0.75, k * 2, k * 1.5, 5); ctx.fill(); ctx.stroke();

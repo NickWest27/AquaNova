@@ -169,7 +169,8 @@ export function mountAuraPanel(body) {
     if (sel && cur()) cv.update();
     const w = cur(), key = [sel, w ? w.lat.toFixed(4) + w.lon.toFixed(4) : '', s.lat.toFixed(4), s.lon.toFixed(4), Math.round(s.heading), range, s.auras.map((q) => q.lat.toFixed(3) + q.lon.toFixed(3)).join()].join('|'), now = Date.now();
     nd.selAura = sel; rangeLbl.textContent = `${range} nm`;
-    if (key !== drawKey || now - drawAt > 1500) { drawKey = key; drawAt = now; nd.draw(); }
+    const live = s.auras.some((q) => q.mode === 'relay' || q.mode === 'reach');   // data pulses along a relay's links: keep it moving
+    if (key !== drawKey || now - drawAt > (live ? 120 : 1500)) { drawKey = key; drawAt = now; nd.draw(); }
   }
   update();
   return { update, destroy() { cv.destroy(); nd.destroy(); } };
