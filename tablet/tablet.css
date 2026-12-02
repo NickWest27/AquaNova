@@ -712,17 +712,24 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .map-range { color: var(--dim); font-size: 0.85rem; min-width: 3.2rem; text-align: center; }
 .wk-side { overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
 .wk-title { display: flex; gap: 0.9rem; align-items: baseline; flex-wrap: wrap; } .wk-title b { font-size: 1.25rem; letter-spacing: 0.1em; color: var(--cyan); }
-.wk-tile, .wk-big { display: flex; text-align: left; gap: 0.7rem; align-items: center; padding: 0.4rem 0.7rem; border-radius: 12px; background: rgba(100,255,218,0.05); border: 1px solid var(--line-soft); color: inherit; font: inherit; }
+.wk-tile { display: flex; text-align: left; gap: 0.7rem; align-items: center; padding: 0.4rem 0.7rem; border-radius: 12px; background: rgba(100,255,218,0.05); border: 1px solid var(--line-soft); color: inherit; font: inherit; }
 .wk-tile.sel { border-color: var(--amber); }
 .wk-tile { flex: 1 1 0; min-height: 0; }   /* four tiles share the column equally (no scrolling) */
 .wk-tx { display: flex; flex-direction: column; gap: 0.05rem; min-width: 0; font-size: 0.88rem; } .wk-tx .wk-h, .wk-bh .wk-h { letter-spacing: 0.06em; color: var(--cyan); } .wk-tx span { color: var(--dim); }
-.wk-big { flex-direction: column; align-items: stretch; flex: 1; min-height: 0; gap: 0.45rem; }
-.wk-bh { display: flex; gap: 0.8rem; align-items: center; } .wk-perk { display: block; color: var(--dim); font-size: 0.85rem; }
-.wk-bay { padding: 1rem; color: var(--dim); }
-.wk-view .cv-row { display: block; } .wk-view .cv-synth { width: fit-content; max-width: 100%; margin: 0 auto; }
-.wk-view .cv-synth .synth-canvas { height: 180px; width: auto; max-width: 100%; }   /* short enough that the details below fit */
-.wk-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.1rem 0.8rem; font-size: 0.86rem; } .wk-grid .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wk-grid .k.wide { grid-column: 1; } .wk-grid .v.wide { grid-column: span 3; } .wk-grid .k { color: var(--dim); letter-spacing: 0.05em; } .wk-grid .v { color: #e6f1ff; }
-.wk-note { color: var(--dim); font-size: 0.88rem; }
+/* the selected AURA (owner, 2026-12-02): its view in a chamfered frame with thick borders, a deep cut-out top right for its name and state */
+.wk-big { --c: 26px; --b: 6px; --n: 118px; position: relative; flex: 1; min-height: 0; }
+.wk-frame { position: absolute; inset: 0; background: #3DA8E3;
+  clip-path: polygon(var(--c) 0, 40% 0, calc(40% + var(--n)) var(--n), calc(100% - var(--c)) var(--n), 100% calc(var(--n) + var(--c)), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)); }
+.wk-in { position: absolute; inset: var(--b); background: #071324; --ci: calc(var(--c) - 2.5px);
+  clip-path: polygon(var(--ci) 0, calc(40% - 3.7px) 0, calc(40% - 3.7px + var(--n)) var(--n), calc(100% - var(--ci)) var(--n), 100% calc(var(--n) + var(--ci)), 100% calc(100% - var(--ci)), calc(100% - var(--ci)) 100%, var(--ci) 100%, 0 calc(100% - var(--ci)), 0 var(--ci)); }
+.wk-in .wk-view, .wk-in .cv-row.fill, .wk-in .cv-row.fill .cv-synth { position: absolute; inset: 0; display: block; }
+.cv-row.fill .synth-canvas { width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; }
+.wk-vlbl { position: absolute; top: 10px; left: calc(var(--c) + 6px); z-index: 4; background: rgba(7,19,36,0.75); border: 0; padding: 0.35rem 0.5rem; color: #FFFDF5; font: 800 0.95rem var(--mono); letter-spacing: 0.06em; text-align: left; max-width: calc(40% - var(--c)); line-height: 1.15; }
+.wk-id { position: absolute; top: 0; right: 0; left: calc(40% + var(--n) * 0.62); height: calc(var(--n) - 6px); display: flex; gap: 0.5rem; align-items: center; background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0 0.2rem; }
+.wk-idt { display: flex; flex-direction: column; min-width: 0; font-size: 0.8rem; line-height: 1.25; } .wk-idt .wk-h { color: #5CD1D4; letter-spacing: 0.08em; font-size: 1rem; } .wk-idt span { color: #A6BCCF; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.wk-idt span.warn { color: #FFB838; } .wk-idt span.bad { color: #E04358; }
+.wk-x { position: absolute; top: 2px; right: 4px; font-style: normal; color: #829BB3; font-size: 0.9rem; }
+.wk-bay { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; color: #829BB3; text-align: center; }
 .wk-dia { position: relative; width: 50px; height: 50px; flex: 0 0 50px; } .wk-dia i { position: absolute; inset: 8px; transform: rotate(45deg); background: #1d4a2c; border: 3px solid #ffd666; border-radius: 3px; }
 .wk-dia b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: #e6f1ff; } .wk-dia.dead i { border-color: #ff6b6b; }
 .wk-cmds { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding-top: 0.2rem; border-top: 1px solid var(--line-soft); }
@@ -905,8 +912,18 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .ro.empty { min-width: 0; } .ro.empty .ro-arrow { display: none; } .ro.empty .ro-row { display: block; text-align: center; } .ro.empty .ro-row i { display: none; } .ro.empty .ro-row ~ .ro-row { display: none; } .ro.empty .ro-row span { color: var(--dim); }
 .ro-name { letter-spacing: 0.06em; margin-bottom: 0.1rem; white-space: nowrap; }
 .ro-row { display: grid; grid-template-columns: 2.4rem auto; gap: 0.3rem; width: 100%; } .ro-row i { font-style: normal; color: var(--dim); } .ro-row span { text-align: right; white-space: nowrap; }
-.cv-synth .ro { position: absolute; bottom: 8px; } .cv-synth .ro.l { left: 8px; } .cv-synth .ro.r { right: 8px; }   /* the standard readouts over a craft's view */
-.wk-view .ro { font-size: 0.68rem; min-width: 6.4rem; padding: 0.2rem 0.45rem; } .wk-view .ro-arrow { font-size: 0.95rem; }   /* smaller over the AURA's short view */
+/* the target box over a craft's view (craftview.js, owner 2026-12-02): yellow, right side; tap to pick a contact */
+.tg { position: absolute; right: 8px; bottom: 42px; z-index: 3; display: flex; flex-direction: column; align-items: stretch; min-width: 7.2rem; padding: 0.3rem 0.5rem; background: rgba(7,19,36,0.6); border: 1px solid rgba(255,224,102,0.35); border-radius: 0; color: #FFE066; font: 700 0.74rem var(--mono); letter-spacing: 0.04em; text-align: left; }
+.tg-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; margin-bottom: 0.1rem; }
+.tg-row { display: grid; grid-template-columns: 2.3rem auto; gap: 0.3rem; } .tg-row i { font-style: normal; color: #FFB838; } .tg-row span { text-align: right; white-space: nowrap; }
+.tg-ptr { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; margin-top: 0.15rem; } .tg-arrow { font-size: 1.3rem; display: inline-block; line-height: 1; } .tg-arrow svg { display: block; }
+.tg.empty .tg-row { display: none; } .tg.empty .tg-rng { font-size: 0.66rem; color: #FFB838; }
+.wk-in .tg { right: 14px; bottom: 64px; font-size: 0.8rem; }
+.tg-list { display: flex; flex-direction: column; gap: 0.35rem; max-height: 50vh; overflow-y: auto; } .tg-list .btn { text-align: left; }
+/* the nav map view (fill mode): the same footprint as the synthetic view, the instruments over it */
+.cv-fmap { position: absolute; inset: 0; display: none; } .cv-synth.map .cv-fmap { display: block; } .cv-synth.map .synth-canvas { visibility: hidden; }
+.cv-fmap > canvas { display: block; } .cv-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.cv-fmap .cv-zoom { top: auto; right: auto; bottom: 64px; left: 14px; }
 
 /* The PED button and the communicator pin sit in the corner of the same 4:3 box (fit() in app.js) */
 #hud { position: absolute; left: 0; top: 0; width: 1024px; height: 768px; transform-origin: 0 0; z-index: 30; pointer-events: none; } #hud > * { pointer-events: auto; }
@@ -1196,7 +1213,7 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 
 /* AURA with no link (owner, 2026-11-30): a grey '?' diamond, and no picture from it */
 .wk-dia.lost i { background: #2a3340; border-color: #9aa7b8; border-style: dashed; } .wk-dia.lost b { color: #e6f1ff; }
-.wk-view { position: relative; } .wk-view.nolink::after { content: 'NO TELEMETRY · NO PICTURE'; position: absolute; inset: 0; display: grid; place-items: center; background: #05101c; color: #9aa7b8; font: 800 1rem var(--mono); letter-spacing: .15em; border-radius: 10px; z-index: 3; }
+.wk-view { position: relative; } .wk-view.nolink::after { content: 'NO TELEMETRY · NO PICTURE'; position: absolute; inset: 0; display: grid; place-items: center; background: #05101c; color: #9aa7b8; font: 800 1rem var(--mono); letter-spacing: .15em; z-index: 3; }
 
 /* Lab > Upgrades: funds and supplies (owner, 2026-11-30) */
 .card.econ { display: grid; grid-template-columns: auto auto 1fr; gap: .3rem 1.6rem; align-items: center; grid-column: 1 / -1; } .card.econ p { margin: 0; }

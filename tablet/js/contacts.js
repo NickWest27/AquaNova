@@ -9,7 +9,7 @@ export const contactList = () => {
   const s = sim.s; let n = 0;
   const sites = s.pois.map((p) => { n++; return { id: 'poi:' + p.id, tag: 'S' + n, name: p.name, label: `S${n} ${p.name}`, lat: p.lat, lon: p.lon, source: 'sonar', type: p.type, poi: p }; });
   let m = 0;   // surface ships with a usable position (AIS, a fix, or seen by eye): T1, T2, ...
-  return sites.concat(plotted().map((a) => { m++; const nm = shownName(a); return { id: 'ship:' + a.v.id, tag: 'T' + m, name: nm, label: `T${m} ${nm}`, lat: a.pos.lat, lon: a.pos.lon, source: 'sonar', type: 'ship', vessel: a.v }; }));
+  return sites.concat(plotted().map((a) => { m++; const nm = shownName(a); return { id: 'ship:' + a.v.id, tag: 'T' + m, name: nm, label: `T${m} ${nm}`, lat: a.pos.lat, lon: a.pos.lon, hdg: a.pos.hdg, source: 'sonar', type: 'ship', vessel: a.v }; }));
 };
 export const selectedContact = () => { const id = sim.s.selContact; return id ? contactList().find((c) => c.id === id) || null : null; };
 /** Select a contact by id; selecting the one already selected clears it. Returns the new selection id (or null). */

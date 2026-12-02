@@ -272,6 +272,8 @@ Three pads, **five buttons each**:
 
 **Synthetic vision** (VW page, and the Remora and AURA views) is a forward window built from the chart: **1 nm ahead, 70° across**. Ground charted in detail (where the mapping sonar has been) shows bright, with its real contour lines. Ground not yet charted shows **faint and dashed**, from the rough survey: you see the lie of the land, but not its detail. With the mapping sonar off, nothing new is charted, so ahead of you it stays faint.
 
+**Instruments over every synthetic view:** the **speed** tape on the left, the **depth** tape on the right and the **heading** tape along the bottom. On the Remora and AURA views a **yellow target box** on the right gives the target's name, speed, depth and heading, with an **arrow** below pointing to it (and its range). **Tap the box** to pick any known contact as the target, **Aqua Nova** included.
+
 The ship's view **moves with her attitude**, as the HLM's artificial horizon does: it pitches and rolls, with a horizon line and a ladder every 5°, round a fixed reticle. The **speed** (left) and **depth** (right) tapes show an **amber caret at the ordered value**, the ordered number above the tape while she is getting there, and a **white trend line**: where the value will be in about 10 seconds. An **AURA's view** moves too, and more: it banks hard into turns, pitches as it climbs and dives, and is buffeted at speed (most in super cruise and near the surface). (Remora's view stays level.)
 
 **The NAV view buttons** (they change only the picture; the ship goes on as she was):
@@ -450,6 +452,13 @@ The Aqua Nova's own noise and speed limit what she can hear. An **AURA** (Autono
 
 [Picture: The AURA page: the cards, the orders and the formation.]
 
+### The AURA page
+- **Left: the chart.** A thick frame with cut corners. The **Aqua Nova** stays in the middle, heading up, with lines **fore, aft, port and starboard** out to the frame. The **north pointer** in the top-left corner turns as she turns; its amber arrow points to true north. **−** and **+** set the range.
+- **Right, nothing selected:** a card for each AURA. Tap a card (or its diamond on the chart) to select it.
+- **Right, one selected:** the AURA's own view fills a framed screen. **VIEW** (top left) says what it shows; tap it to change between **SYNTHETIC VISION** and **NAV MAP** (a chart round the AURA, heading up, with its own − and +). Both have the speed, depth and heading tapes and the yellow target box. The cut-out top right shows the AURA's diamond and name, its **order**, its **link** and its **battery**. **Tap the cut-out** (✕) to go back to all four cards.
+
+[Diagram: The selected-AURA screen: VIEW label, the cut-out with name, order, link and battery, the tapes and the target box.]
+
 Four small autonomous sensor craft: **Scout** (charts a little further), **Lantern** (holds the lead), **Drifter** (swings wide), **Sprat** (faster). Each has its own launch tube.
 
 | | |
@@ -486,7 +495,7 @@ As soon as the AURA has a link again, the protocol ends and it **picks up its or
 **Short drop-outs do not count.** Comms counts an AURA as lost only after **30 seconds** with no link of any kind, and as back only after **15 seconds** of steady link, so an AURA at the very edge of range does not set off a string of reports. Alex offers a relay once for each loss.
 
 **What you know while it is lost.** Nothing, except what the protocol says. With no telemetry you do not know where the AURA is or which step it has reached:
-- On every map it stays at its **last known position**, as a grey diamond with a **?**. Its card on the AURA page says **NO TELEMETRY** and for how long, the last known position and time, and what the protocol says it should be doing by now. Its camera view is blank.
+- On every map it stays at its **last known position**, as a grey diamond with a **?**. Its card on the AURA page (and the cut-out when it is selected) says **NO TELEMETRY** and for how long, the last known position and time, and what the protocol says it should be doing by now. Its view is blank.
 - It cannot hear orders, including a recall.
 - Its camera still works. Anything it identifies is reported when its telemetry is back.
 - **Nicole (Comms)** reports the loss: the last contact, what the AURA was doing, and the protocol; then Alex offers a relay. At 10 minutes and at 20 minutes she tells you there is still no telemetry and what it will be falling back to.

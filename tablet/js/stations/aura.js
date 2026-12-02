@@ -1,7 +1,8 @@
 // AURA page (the Sensors console's AURAs tab), laid out like the show's AURA STATUS screen:
 //  left: a navigation chart with Aqua Nova track up (north turns with her heading); right: a tile for each of the four AURAs.
-//  Tap a tile (or a diamond on the chart) to select it: the chart centres on that AURA (Aqua Nova still track up) and the right side
-//  becomes one big tile with more detail and the craft's synthetic view. Tap the big tile again to deselect.
+//  Tap a tile (or a diamond on the chart) to select it: the right side becomes the AURA's own view (synthetic vision or a nav map) in a
+//  chamfered frame, its order, link and battery in the cut-out top right. Tap the cut-out to go back to all four. Aqua Nova stays in the
+//  middle of the chart.
 //  Along the bottom: commands. With nothing selected they act on every AURA; with one selected they act on it.
 import { auraView } from '../helmDisplay.js';
 import { tell } from '../notify.js';
@@ -29,6 +30,8 @@ const trailName = (w) => { const t = w.trail; if (!t) return 'a contact'; const 
   if (v && v.ident) return v.name; if (t.kind === 'inst') { const p = sim.s.pois.find((q) => String(q.id) === t.id); if (p) return p.name; } const d = desigOf(id); return d ? `${d}, unidentified` : 'an unidentified contact'; };
 const SAY = { escort: 'Holding formation', manual: 'Manual control', search: 'Search pattern', relay: 'Relay', recall: 'Returning to the bay', task: 'Investigating a contact', trail: 'Investigating a sonar contact' };
 const RANGES = [1, 2, 4, 8, 16];
+const VIEW_LBL = { synth: 'VIEW: SYNTHETIC VISION', map: 'VIEW: NAV MAP' };
+let viewMode = 'synth';   // the selected AURA's view, kept while the page is open and between AURAs
 
 // What an AURA is working on, as a contact (owner, 2026-12-01: Lantern was sent to a contact but its view said NO CONTACT, because the view
 // showed the page's selection): the contact it trails, or the site it investigates. Otherwise the view falls back to the selection.
@@ -45,12 +48,13 @@ export function mountAuraPanel(body) {
   const cur = () => (sel ? out(sel) : null);
   const mapBox = el('div', { class: 'wk-map' }), side = el('div', { class: 'wk-side' }), cmds = el('div', { class: 'wk-cmds' });
   body.append(el('div', { class: 'wk' }, mapBox, side, cmds));
-  const nd = createND(mapBox, { trackUp: true, contours: true, rings: false, bigAura: true, frame: true, focus: () => { const w = cur(); return w && sim.auraSeen(w); }, onAura: (q) => toggle(q.n), onPick: (p) => { if (p && sim.s.selContact !== 'poi:' + p.id) selectContact('poi:' + p.id); drawKey = ''; update(); } });   // tap a site: it becomes the selected contact (Investigate)
+  const nd = createND(mapBox, { trackUp: true, contours: true, rings: false, bigAura: true, frame: true, onAura: (q) => toggle(q.n), onPick: (p) => { if (p && sim.s.selContact !== 'poi:' + p.id) selectContact('poi:' + p.id); drawKey = ''; update(); } });   // tap a site: it becomes the selected contact (Investigate)
   nd.range = range;
   const zoom = (d) => { const i = RANGES.indexOf(range); range = RANGES[Math.max(0, Math.min(RANGES.length - 1, i + d))]; nd.setRange(range); drawKey = ''; update(); };
   const zc = mapZoom(zoom), rangeLbl = zc.label; mapBox.append(zc.box);
   const viewBox = el('div', { class: 'wk-view' });
-  const cv = mountCraftView(viewBox, { only: 'synth', title: () => { const w = cur(); return w ? auraName(w) : 'AURA'; }, range: 2, readouts: () => ({ ship: sim.s, target: targetOf(taskContact(cur()) || selectedContact()) }), getCraft: () => { const w = cur(); return w ? auraView(w, auraCraft(w)) : null; } });
+  const cv = mountCraftView(viewBox, { only: 'synth', fill: true, onPick: (id) => { if (id !== 'ship') { sim.s.selContact = id; sim.touch(); } sig = ''; }, title: () => { const w = cur(); return w ? auraName(w) : 'AURA'; }, range: 2, readouts: () => ({ ship: sim.s, target: targetOf(taskContact(cur()) || selectedContact()) }), getCraft: () => { const w = cur(); return w ? auraView(w, auraCraft(w)) : null; } });
+  cv.setMode(viewMode);
   const say = (t) => tell('sensors', t);
   const toggle = (n) => { sel = sel === n ? null : n; sig = ''; drawKey = ''; update(); };
   const act = (text, on, fn, disabled) => el('button', { class: 'btn chip' + (on ? ' on' : ''), text, disabled: !!disabled, onclick: () => { fn(); sig = ''; update(); } });
@@ -70,7 +74,7 @@ export function mountAuraPanel(body) {
   const orderText = (w) => { const poi = w.target != null ? sim.s.pois.find((p) => p.id === w.target) : null; return w.dead ? 'ADRIFT: no power' : w.arrived ? 'Alongside, waiting to be taken aboard' : w.mode === 'task' ? `Investigating ${poi ? poi.name : 'a site'}` : w.mode === 'trail' ? `Investigating ${trailName(w)}` : w.mode === 'reach' ? `Relay: reaching toward ${auraName(sim.s.auras.find((q) => q.n === w.reachFor) || { n: w.reachFor })} (stays in our link)` : SAY[w.mode] || w.mode; };
   const bayText = (n) => { const b = rackBat(n); return b >= 99.5 ? 'In the bay, fully charged' : `In the bay, charging ${Math.round(b)}%, full in ${hm(((100 - b) / 100) * AURA_CHARGE_H * 60)}`; };
 
-  // ---- the right side: tiles, or one big tile ----
+  // ---- the right side: tiles, or the selected AURA's framed view ----
   const tile = (n) => {
     const q = out(n), t = el('button', { class: 'wk-tile' + (n === sel ? ' sel' : ''), 'data-n': n, onclick: () => toggle(n) });
     t.append(dia(n, q && q.dead), el('div', { class: 'wk-tx' }, el('b', { class: 'wk-h' }), el('span', { class: 'wk-l1' }), el('span', { class: 'wk-l2' }), el('span', { class: 'wk-l3' })));
@@ -87,34 +91,23 @@ export function mountAuraPanel(body) {
     set('wk-l1', `PSN: ${lat(q.lat)}  ${lon(q.lon)}`); set('wk-l2', orderText(q));
     set('wk-l3', `BAT ${bat}% · ${hm(m.empty)} left · ${lk.raw ? `link ${lk.nm.toFixed(1)}/${lk.max} nm` : lk.via === 'lpi' ? 'LPI link' : lk.via === 'surface' ? 'surface link' : 'NO TELEMETRY'}`, bat <= AURA_LOW_PCT ? 'bad' : lk.raw ? '' : 'warn');
   };
+  // The selected AURA (owner, 2026-12-02): its view fills a chamfered frame with thick borders. Top left: VIEW (tap: synthetic vision /
+  // nav map). The cut-out top right: the AURA's diamond and name, its order, link and battery (tap to go back to all four).
   const big = () => {
-    const n = sel, q = out(n), t = el('button', { class: 'wk-big', onclick: () => toggle(n) });
-    t.append(el('div', { class: 'wk-bh' }, dia(n, q && q.dead), el('div', {}, el('b', { class: 'wk-h', text: auraName(q || { n }).toUpperCase() }), el('span', { class: 'wk-perk', text: AURA_PERKS[n].text }))),
-      q ? viewBox : el('div', { class: 'wk-bay', text: bayText(n) }), el('div', { class: 'wk-grid' }), el('div', { class: 'wk-note' }));
-    return t;
+    const n = sel, q = out(n);
+    const id = el('button', { class: 'wk-id', 'aria-label': 'Back to all AURAs', onclick: () => toggle(n) }, dia(n, q && q.dead), el('div', { class: 'wk-idt' }, el('b', { class: 'wk-h', text: auraName(q || { n }).toUpperCase() }), el('span', { class: 'wk-o' }), el('span', { class: 'wk-lk' }), el('span', { class: 'wk-bt' })), el('i', { class: 'wk-x', text: '✕' }));
+    const vlbl = el('button', { class: 'wk-vlbl', onclick: () => { viewMode = viewMode === 'map' ? 'synth' : 'map'; cv.setMode(viewMode); vlbl.textContent = VIEW_LBL[viewMode]; } , text: VIEW_LBL[viewMode] });
+    const inner = el('div', { class: 'wk-in' }, q ? viewBox : el('div', { class: 'wk-bay', text: bayText(n) }), q ? vlbl : '');
+    return el('div', { class: 'wk-big' }, el('div', { class: 'wk-frame' }, inner), id);
   };
   const fillBig = (t) => {
-    const q = out(sel); if (!q) return;
-    const m = auraMinutes(q), c = auraCraft(q), tw = toward(sim.s, q), bat = Math.round(q.bat == null ? 100 : q.bat), l = sim.auraLink(q);
+    const q = out(sel), set = (c, v, cls = '') => { const e = t.querySelector('.' + c); if (e) { e.textContent = v; e.className = c + (cls ? ' ' + cls : ''); } };
+    if (!q) { set('wk-o', bayText(sel)); set('wk-lk', AURA_PERKS[sel].text); set('wk-bt', ''); return; }
+    const m = auraMinutes(q), bat = Math.round(q.bat == null ? 100 : q.bat), l = sim.auraLink(q);
     viewBox.classList.toggle('nolink', !!q.dark); t.querySelector('.wk-dia b').textContent = q.dark ? '?' : CODES[sel - 1] || 'W' + sel; t.querySelector('.wk-dia').classList.toggle('lost', !!q.dark);
-    if (q.dark) {   // what we know: where it was, when, and what the protocol says
-      const k = sim.auraSeen(q), kt = toward(sim.s, k), f = q.loss || {};
-      const rows = [['LAST KNOWN', `${lat(k.lat)}  ${lon(k.lon)}`], ['AT', hhmm(k.at) + (k.ping ? ' (ping)' : '')], ['FROM SHIP', `BRG ${String(Math.round(kt.brg) % 360).padStart(3, '0')}° · ${kt.nm.toFixed(1)} nm (then)`], ['ORDER', `Was: ${orderText({ ...q, mode: f.mode || q.mode, target: f.target })}`], ['LINK', `NO TELEMETRY for ${darkMin(q)} min`], ['EXPECTED', `By protocol it ${expect(q)}`]];
-      const WIDE = ['ORDER', 'LINK', 'EXPECTED'];
-      t.querySelector('.wk-grid').replaceChildren(...rows.flatMap(([kk, v]) => [el('span', { class: 'k' + (WIDE.includes(kk) ? ' wide' : ''), text: kk }), el('span', { class: 'v' + (WIDE.includes(kk) ? ' wide' : '') + (kk === 'LINK' ? ' warn' : ''), text: v })]));
-      t.querySelector('.wk-note').textContent = `No telemetry: we do not know where ${auraName(q)} is now. The '?' on the map is where it last reported (or its last ping). Comms will tell you when it checks in.${sim.s.auras.some((r) => r.mode === 'reach' && r.reachFor === q.n) ? ` ${auraName(sim.s.auras.find((r) => r.mode === 'reach' && r.reachFor === q.n))} is reaching toward it as a relay.` : ''}`;
-      return;
-    }
-    const rows = [['PSN LAT', lat(q.lat)], ['PSN LNG', lon(q.lon)], ['FROM SHIP', `BRG ${String(Math.round(tw.brg) % 360).padStart(3, '0')}° · ${tw.nm.toFixed(1)} nm`], ['ORDER', orderText(q)],
-      ['SPEED', `${c.kt.toFixed(1)} kt${q.super ? ' (super)' : q.kt > auraBaseKt(q) ? ' (boost)' : ''}`], ['DEPTH', `${Math.round(c.depth)} m`], ['HEADING', `${String(Math.round(c.heading)).padStart(3, '0')}°`], ['LINK', linkText(q)],
-      ['BATTERY', `${bat}% · ${hm(m.empty)} left`], ['AUTO RECALL', `in about ${hm(m.recall)} (at ${AURA_LOW_PCT}%)`], ['CELL LIFE', `${auraBatteryHours()} h at base speed`]];
-    const WIDE = ['ORDER', 'LINK', 'BATTERY', 'AUTO RECALL'];   // two pairs to a row; the long ones take a whole row (the page fits without scrolling)
-    rows.sort((a, b) => WIDE.includes(a[0]) - WIDE.includes(b[0]));
-    t.querySelector('.wk-grid').replaceChildren(...rows.flatMap(([k, v]) => [el('span', { class: 'k' + (WIDE.includes(k) ? ' wide' : ''), text: k }), el('span', { class: 'v' + (WIDE.includes(k) ? ' wide' : '') + (k === 'BATTERY' && bat <= AURA_LOW_PCT ? ' bad' : k === 'LINK' && !l.raw ? ' warn' : ''), text: v })]));
-    const poi = q.target != null ? sim.s.pois.find((p) => p.id === q.target) : null;
-    t.querySelector('.wk-note').textContent = !l.raw && q.mode !== 'manual' ? (l.via === 'lpi' ? 'Beyond the control link, on the quiet LPI link: it keeps to its order and takes new ones.' : l.via === 'surface' ? 'It has surfaced and talks over the surface link: it keeps to its order and takes new ones.' : `Lost link: it has left its order and is ${l.via === 'surface' ? 'calling us from the surface' : q.lost === 'ping' ? 'pinging once every ' + AURA_LOST_MIN + ' minutes as it comes back' : 'running quietly toward where the ship should be'}. It picks the order up again when the link is back.`)
-      : q.mode === 'manual' ? `Manual: hold the turn buttons below. ${q.limited ? 'At the link limit: bring a relay out or turn back. ' : ''}${q.blockedNow ? 'Shallows ahead. ' : ''}Link reaches ${AURA_LINK_NM} nm from the ship or a relay.`
-      : q.mode === 'relay' ? (sim.relayUp() ? 'Relay up: comms and GPS work at any depth.' : 'Moving up to the surface to relay.') : q.mode === 'task' && poi ? `Going to investigate ${poi.name}.` : '';
+    if (q.dark) { const k = sim.auraSeen(q); set('wk-o', `LAST KNOWN ${lat(k.lat)} ${lon(k.lon)} at ${hhmm(k.at)}`); set('wk-lk', `NO TELEMETRY for ${darkMin(q)} min`, 'warn'); set('wk-bt', `By protocol it ${expect(q)}`, 'warn'); return; }
+    set('wk-o', orderText(q)); set('wk-lk', linkText(q), l.raw ? '' : 'warn');
+    set('wk-bt', `BAT ${bat}% · ${hm(m.empty)} left`, bat <= AURA_LOW_PCT ? 'bad' : '');
   };
 
   // ---- commands along the bottom: all AURAs, or the selected one ----

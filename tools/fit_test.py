@@ -71,7 +71,7 @@ def main():
                   probe(f"{st}/{label}", "#ped-pop" if st == "ped" else "#station")
                   if st == "sensors" and label == "auras":   # and with an AURA selected
                       tile = page.locator(".wk-tile").first
-                      if tile.count(): tile.dispatch_event("click"); probe("sensors/auras selected"); page.locator(".wk-big").first.dispatch_event("click") if page.locator(".wk-big").count() else None
+                      if tile.count(): tile.dispatch_event("click"); probe("sensors/auras selected"); page.locator(".wk-id").first.dispatch_event("click") if page.locator(".wk-id").count() else None
         stations(["nav", "helm", "sys", "sensors", "comms", "log", "lab", "remora", "bay", "eng"])
         # harder states: an AURA in manual control (more buttons), Remora out, the shuttle alongside (a Send button per dock)
         page.evaluate("window.__aq.open('sensors')"); page.wait_for_timeout(600)

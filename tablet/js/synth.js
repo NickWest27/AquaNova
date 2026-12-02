@@ -10,7 +10,7 @@ import { sim, toward } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { SITE_NM } from './rov.js';
 
-const NM_PER_DEG = 60, M_PER_NM = 1852, W = 640, H = 360, SCALE = 2, ROWS = 44;
+const NM_PER_DEG = 60, M_PER_NM = 1852, W0 = 640, H0 = 360, SCALE = 2, ROWS = 44;
 export const FOV = 70, VIEW_NM = 1, EXAG = 5;   // a window: 70 degrees across, 1 nm of sight. EXAG stretches height only, so gentle slopes read (1 = true scale, which looks flat).
 // Is the fine (10 m) contour tile for this spot in memory? Then every 10 m line there is real data.
 const fineLoaded = (lat, lon) => { const { bounds: [Wd, , , Nd], tile } = seafloor.idx; return !!seafloor.tiles.get(`${Math.floor((lon - Wd) / tile)}_${Math.floor((Nd - lat) / tile)}`); };
@@ -26,10 +26,16 @@ const roughLevels = (lo, hi) => { const S = (lo + hi) / 2 < 300 ? 20 : 100, out 
 
 export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas pixels per view pixel (the quarters screen uses less than 1: chunky, 90s)
   const canvas = document.createElement('canvas');
+  let W = W0, H = H0;   // view units; setAspect() changes the shape (the AURA page fills a tall frame)
   canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale); canvas.className = 'synth-canvas';
   parent.append(canvas);
   const g = canvas.getContext('2d');
-  const api = { canvas, target: null, draw(craft) {
+  const api = { canvas, target: null,
+    setAspect(a) {   // width / height of the box it fills: at least 400 view units across, so the tapes fit
+      const w = Math.round(Math.max(400, H0 * a)), h = Math.round(w / a); if (w === W && h === H) return; W = w; H = h;
+      canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
+    },
+    draw(craft) {
     g.setTransform(scale, 0, 0, scale, 0, 0);
     const cx = W / 2, cy = H * 0.42, F = (W / 2) / Math.tan((FOV / 2) * Math.PI / 180), range = VIEW_NM;
     const grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#0a0a52'); grad.addColorStop(cy / H, '#2a2ab0'); grad.addColorStop(1, '#0a0a52');
@@ -151,26 +157,37 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
     }
     g.restore();
 
-    // ---- instruments: horizon line, heading tape (top), speed tape (left), depth tape (right) ----
+    instruments(g, W, H, craft, api);
+    g.restore();
+  } };
+  return api;
+}
+
+// The instruments over a craft's view: horizon and reticle (reticle), heading tape (bottom), speed tape (left), depth tape (right).
+// Also drawn over the AURA page's map view (reticle off). st keeps the smoothed rates for the trend lines.
+export function instruments(g, W, H, craft, st, { reticle = true } = {}) {
+    const cx = W / 2, cy = H * 0.42, api = st;
     const INK = 'rgba(225,240,255,0.95)', DIM = 'rgba(225,240,255,0.55)';
     g.save(); g.shadowColor = 'rgba(0,0,30,0.9)'; g.shadowBlur = 3; g.lineCap = 'butt'; g.setLineDash([]);
     // horizon: the level line of sight, with a small gap at the centre and a fixed reticle for the craft
-    if (craft.pitch == null) { g.strokeStyle = 'rgba(190,235,255,0.75)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, cy); g.lineTo(cx - 34, cy); g.moveTo(cx + 34, cy); g.lineTo(W, cy); g.stroke(); }   // level: no attitude given
+    if (reticle && craft.pitch == null) { g.strokeStyle = 'rgba(190,235,255,0.75)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, cy); g.lineTo(cx - 34, cy); g.moveTo(cx + 34, cy); g.lineTo(W, cy); g.stroke(); }   // level: no attitude given
+    if (reticle) {
     g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 18, cy); g.lineTo(cx - 8, cy); g.moveTo(cx + 8, cy); g.lineTo(cx + 18, cy); g.moveTo(cx, cy - 8); g.lineTo(cx, cy - 3); g.stroke();
     g.beginPath(); g.arc(cx, cy, 3, 0, 6.2832); g.stroke();
-    // heading tape: scrolls under a fixed caret, ticks every 5 degrees, numbers every 15
-    const hy = 30, hdg = ((craft.heading % 360) + 360) % 360;
-    g.strokeStyle = INK; g.lineWidth = 1.5; g.fillStyle = INK; g.font = '700 11px monospace'; g.textAlign = 'center';
-    g.beginPath(); g.moveTo(cx - 150, hy); g.lineTo(cx + 150, hy); g.stroke();
-    for (let deg = Math.floor(hdg - 22); deg <= Math.ceil(hdg + 22); deg++) {
-      if (deg % 5) continue; const x = cx + (deg - hdg) * 6.4; if (x < cx - 150 || x > cx + 150) continue;
-      const b = ((deg % 360) + 360) % 360, big = b % 15 === 0;
-      g.beginPath(); g.moveTo(x, hy); g.lineTo(x, hy - (big ? 9 : 5)); g.stroke();
-      if (big && Math.abs(x - cx) > 22) g.fillText(String(b).padStart(3, '0'), x, hy + 13);
     }
-    g.fillStyle = 'rgba(6,8,60,0.85)'; g.fillRect(cx - 22, hy + 3, 44, 17); g.strokeRect(cx - 22, hy + 3, 44, 17);
-    g.fillStyle = INK; g.fillText(String(Math.round(hdg) % 360).padStart(3, '0'), cx, hy + 16);
-    g.beginPath(); g.moveTo(cx, hy + 3); g.lineTo(cx - 5, hy - 5); g.lineTo(cx + 5, hy - 5); g.closePath(); g.fill();
+    // heading tape along the bottom (owner, 2026-12-02): scrolls past a fixed caret, ticks every 5 degrees hanging down, numbers every 15 under them
+    const hy = H - 34, hdg = ((craft.heading % 360) + 360) % 360, hw = Math.min(150, W / 2 - 60);
+    g.strokeStyle = INK; g.lineWidth = 1.5; g.fillStyle = INK; g.font = '700 11px monospace'; g.textAlign = 'center';
+    g.beginPath(); g.moveTo(cx - hw, hy); g.lineTo(cx + hw, hy); g.stroke();
+    for (let deg = Math.floor(hdg - 25); deg <= Math.ceil(hdg + 25); deg++) {
+      if (deg % 5) continue; const x = cx + (deg - hdg) * 6.4; if (x < cx - hw || x > cx + hw) continue;
+      const b = ((deg % 360) + 360) % 360, big = b % 15 === 0;
+      g.beginPath(); g.moveTo(x, hy); g.lineTo(x, hy + (big ? 9 : 5)); g.stroke();
+      if (big && Math.abs(x - cx) > 42) g.fillText(String(b).padStart(3, '0'), x, hy + 21);
+    }
+    g.fillStyle = 'rgba(6,8,60,0.85)'; g.fillRect(cx - 22, hy + 8, 44, 17); g.strokeRect(cx - 22, hy + 8, 44, 17);
+    g.fillStyle = INK; g.fillText(String(Math.round(hdg) % 360).padStart(3, '0'), cx, hy + 21);
+    g.beginPath(); g.moveTo(cx, hy - 1); g.lineTo(cx - 5, hy - 9); g.lineTo(cx + 5, hy - 9); g.closePath(); g.fill();
     // a vertical tape: value scrolls past a fixed box. side -1 = labels on the right of the line (left tape), +1 = labels on the left (right tape)
     // ord: the ordered value (an amber caret on the tape and its number above it); rate: units a second (a white trend line: where it will be in 10 s)
     const vtape = (x, side, value, pxPerUnit, minor, major, fmt, boxText, unit, inv = false, ord = null, rate = 0) => {
@@ -201,6 +218,4 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
     const dStep = dep < 100 ? [1, 10] : dep < 600 ? [10, 50] : [50, 250];                                 // depth, metres: finer ticks when shallow
     vtape(W - 46, 1, dep, dep < 100 ? 4 : dep < 600 ? 0.8 : 0.16, dStep[0], dStep[1], (v) => String(v), String(Math.round(dep)), 'M', true, craft.setDepth, api.tr.vd);   // depth runs down: the surface is at the top
     g.restore();
-  } };
-  return api;
 }
