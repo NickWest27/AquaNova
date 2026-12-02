@@ -85,10 +85,10 @@ with sync_playwright() as p:
     check("centre pad: Mode, Beam, Listen, Map, Source", all(pg.locator(f'.bbtn:visible:text-is("{t}")').count() for t in ["Passive", "360°", "Off", "On", "Ship"]))
     tap("360°"); pg.wait_for_timeout(200)
     check("Beam focuses (on the heading)", js("return sim.s.beam") == 0)
-    box = pg.locator(".bd-snr:visible canvas").first.bounding_box()   # tap the scope due east of the centre (track up, heading 000)
-    pg.mouse.click(box["x"] + box["width"] / 2 + box["height"] * 0.3, box["y"] + box["height"] / 2); pg.wait_for_timeout(300)
+    pg.wait_for_timeout(400)   # tap the scope (the biggest canvas on the SNR page) due east of the centre (track up, heading 000)
+    pg.evaluate("""(()=>{const cs=[...document.querySelectorAll('.bd-snr canvas')].filter(c=>c.offsetParent).sort((a,b)=>b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight); const c=cs[0], r=c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2+r.height*0.3,clientY:r.top+r.height/2})); })()"""); pg.wait_for_timeout(300)
     b2 = js("return sim.s.beam")
-    check("a tap on the scope aims the beam at that bearing", b2 is not None and abs(((b2 - 90 + 540) % 360) - 180) <= 15, b2)
+    check("a tap on the scope aims the beam at that bearing", b2 is not None and abs(((b2 - 90 + 540) % 360) - 180) <= 15, str(b2))
     pg.locator(".bbtn:visible", has_text="TRACK LOG").count() or None
     check("no page errors", not errs, str(errs))
     b.close()
