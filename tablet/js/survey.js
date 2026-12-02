@@ -39,5 +39,7 @@ sim.hooks.push(() => {
   if (!p || s.docked) return stopSurvey('gone');
   if (toward(s, p).nm > SURVEY_NM) return stopSurvey('moved');
   if (s.speed > SURVEY_KT + 1) return stopSurvey('fast');
-  if (s.clock >= v.end) finish(v);
+  if (s.clock >= v.end) { finish(v); return; }
+  const nm = Math.round(SURVEY_CHART_NM * Math.min(1, (s.clock - v.start) / (v.end - v.start)) * 10) / 10;   // the detailed chart grows as the pulses go out (owner, 2026-12-02)
+  if (nm > (v.nm || 0)) { v.nm = nm; seafloor.mark('survey-' + p.id, p.lat, p.lon, nm); }
 });

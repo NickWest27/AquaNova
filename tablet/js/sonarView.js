@@ -7,7 +7,7 @@
 import { MAP_SWEEP_NM, sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText } from './sim.js';
 import { el } from './util.js';
 import { mapZoom } from './mapZoom.js';
-import { scanned, fileScan } from './findings.js';
+import { scanned, fileScan, observe } from './findings.js';
 import { surveySite, surveying, startSurvey, stopSurvey, SURVEY_KT } from './survey.js';
 import { tell } from './notify.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
@@ -208,14 +208,14 @@ export function createSnrView({ bbtn }) {
   const listenB = bbtn('Listen', () => { if (sim.s.listen) { sim.s.listen = null; sim.touch(); } else sim.startListen(); side(); });
   const mapB = bbtn('Map', () => { row = row === 'map' ? null : 'map'; side(); });
   const mapOnB = bbtn('Mapping on', () => { sim.setMapping(sim.s.mapping === false); side(); });
-  const sweepB = bbtn('Map sweep', () => { if (sweeping()) stopSweep(); else if (!startSweep()) return; side(); });
+  const sweepB = bbtn('Active map sweep', () => { if (sweeping()) stopSweep(); else if (!startSweep()) return; side(); });
   const srcB = bbtn('Source', () => { row = row === 'src' ? null : 'src'; side(); });
   const backB = () => bbtn('Back', () => { row = null; side(); }, 'back');
   const atSite = () => { const a = sim.s.at; return a && a.type !== 'dock' && !scanned(a) ? a : null; };   // the ship at a site it has not scanned yet
-  const siteB = bbtn('Scan site', () => { const a = atSite(); if (a && fileScan(a)) tell('sensors', `Scan filed: ${a.name}`, 'mission'); side(); });
-  const survB = bbtn('Survey site', () => {   // hold station at a site for 30 minutes: a detailed chart and a survey finding (survey.js)
+  const siteB = bbtn('Passive scan', () => { const a = atSite(); if (a && fileScan(a)) { const o = observe(a); tell('sensors', `Passive scan of ${a.name} filed, Captain: ${o.length} observations, in PED, Findings. ${o[0]}.`, 'mission'); } side(); });   // listen and look (owner, 2026-12-02)
+  const survB = bbtn('Active survey', () => {   // hold station at a site for 30 minutes: a detailed chart and a survey finding (survey.js)
     if (surveying()) { stopSurvey('captain'); side(); return; }
-    const x = startSurvey(); tell('sensors', x.ok ? `Surveying ${surveySite().name}, Captain. Thirty minutes. Hold station.` : x.why === 'fast' ? `Slow to ${SURVEY_KT} knots or less to survey` : 'Bring the ship to a site first', x.ok ? 'mission' : 'error'); side(); });
+    const x = startSurvey(); tell('sensors', x.ok ? `Surveying ${surveySite().name}, Captain: sonar pulses out to 3 miles, charting the floor in detail. Thirty minutes. Hold station.` : x.why === 'fast' ? `Slow to ${SURVEY_KT} knots or less to survey` : 'Bring the ship to a site first', x.ok ? 'mission' : 'error'); side(); });
   // for the picked contact (owner, 2026-12-01: the old Scan / Probe / Clear did not say what they did): ID SCAN takes a 10-second close
   // listen for a fix and identity (within 6 nm, further for a known signature); SEND AURA sends one to close on it and stay with it;
   // DESELECT drops the pick
@@ -223,7 +223,7 @@ export function createSnrView({ bbtn }) {
   const clearB = bbtn('Deselect', () => { const st = snr(); if (st.sel) select(st.sel); side(); });
   const invB = bbtn('Send AURA', () => { toggleInvestigate(); side(); sim.touch(); });
   // each centre button names its setting above its value, as on the AURA page (owner, 2026-11-30): MODE Passive, BEAM All round, ...
-  for (const [b, k] of [[modeB, 'MODE'], [beamB, 'BEAM'], [listenB, 'LISTEN'], [mapB, 'MAPPING'], [srcB, 'SOURCE']]) { b.dataset.k = k; b.classList.add('kv'); }
+  for (const [b, k] of [[modeB, 'MODE'], [beamB, 'BEAM'], [listenB, 'PASSIVE SWEEP'], [mapB, 'MAPPING'], [srcB, 'SOURCE']]) { b.dataset.k = k; b.classList.add('kv'); }
   const r1 = el('div', { class: 'rowN' }, modeB, beamB, listenB, mapB, srcB);
   const rMode = el('div', { class: 'rowN' }, offB, pasB, actB, backB());
   const rMap = el('div', { class: 'rowN' }, mapOnB, sweepB, siteB, survB, backB());
@@ -236,14 +236,14 @@ export function createSnrView({ bbtn }) {
     modeB.textContent = MODES[m] || 'Off'; modeB.classList.toggle('on', row === 'mode'); modeB.classList.toggle('warn', m === 'active');
     for (const [b, k] of [[offB, 'off'], [pasB, 'passive'], [actB, 'active']]) b.classList.toggle('on', m === k);
     beamB.disabled = !s.sonar; beamB.textContent = s.beam == null ? '360°' : `${pad3(s.beam)}°`; beamB.classList.toggle('on', focused);
-    listenB.disabled = !s.sonar || s.sonarActive; listenB.classList.toggle('on', !!s.listen); listenB.textContent = s.listen ? 'Sweeping' : 'Off';
+    listenB.disabled = !s.sonar || s.sonarActive; listenB.classList.toggle('on', !!s.listen); listenB.textContent = s.listen ? 'Sweeping' : '360°';
     mapB.classList.toggle('on', row === 'map' || !!st.sweep); mapB.textContent = st.sweep ? 'Sweeping' : s.mapping === false || !s.sonar ? 'Off' : 'On';
     mapOnB.textContent = s.mapping === false ? 'Mapping off' : 'Mapping on'; mapOnB.classList.toggle('on', s.mapping !== false && s.sonar); mapOnB.disabled = !s.sonar;
-    sweepB.classList.toggle('on', !!st.sweep); sweepB.textContent = st.sweep ? 'Stop sweep' : 'Map sweep'; sweepB.disabled = (!source().ok || (source().id === 'ship' && !s.sonar)) && !st.sweep;
+    sweepB.classList.toggle('on', !!st.sweep); sweepB.textContent = st.sweep ? 'Stop sweep' : 'Active map sweep'; sweepB.disabled = (!source().ok || (source().id === 'ship' && !s.sonar)) && !st.sweep;
     srcB.classList.toggle('on', row === 'src'); srcB.textContent = st.src && st.src !== 'ship' ? ((srcs.find((x) => x.id === st.src) || {}).name || 'Ship') : 'Ship';
     r1.hidden = !!row; rMode.hidden = row !== 'mode'; rMap.hidden = row !== 'map'; srcList.hidden = row !== 'src';
     siteB.hidden = !atSite();
-    const sv = surveying(); survB.hidden = !sv && !surveySite(); survB.classList.toggle('on', !!sv); survB.textContent = sv ? `Surveying ${Math.max(1, Math.ceil((sv.end - sim.s.clock) / 60))} min` : 'Survey site';
+    const sv = surveying(); survB.hidden = !sv && !surveySite(); survB.classList.toggle('on', !!sv); survB.textContent = sv ? `Surveying ${Math.max(1, Math.ceil((sv.end - sim.s.clock) / 60))} min` : 'Active survey';
     clearB.disabled = !sel;
     scanB.disabled = !canScan(); scanB.textContent = st.scan ? 'Scanning' : 'ID scan'; scanB.classList.toggle('on', !!st.scan);
     invB.disabled = !canInvestigate(); invB.classList.toggle('on', !!(sel && sel.inv.length)); invB.textContent = sel && sel.inv.length ? 'Recall AURA' : 'Send AURA';   // an AURA is on it: the button brings it back to formation

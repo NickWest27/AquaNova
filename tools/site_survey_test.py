@@ -29,11 +29,12 @@ def main():
         check("at a site, holding station, a survey can start", r["block"] is None, r)
         # the SONAR page offers it
         page.evaluate("window.__aq.open('sensors')"); page.wait_for_timeout(1200)
-        btn = page.locator('#station .bc:visible button:text-is("Survey site")')
-        check("the SONAR page shows Survey site", btn.count() > 0 and btn.first.is_visible())
+        page.locator('#station .bbtn:visible[data-k="MAPPING"]').first.dispatch_event("click"); page.wait_for_timeout(300)   # the survey key is in the MAPPING row
+        btn = page.locator('#station .bc:visible button:text-is("Active survey")')
+        check("the SONAR page shows Active survey", btn.count() > 0 and btn.first.is_visible())
         if btn.count(): btn.first.tap(); page.wait_for_timeout(400)
         r = js("const v=V.surveying(); return v && {mins:(v.end-v.start)/60}")
-        check("Survey site starts a 30 minute survey", r and r["mins"] == 30, r)
+        check("Active survey starts a 30 minute survey", r and r["mins"] == 30, r)
         r = js("const s=sim.s; for(let i=0;i<1700;i++) sim.step(1); const mid=!!V.surveying(); for(let i=0;i<200;i++) sim.step(1); const p=window.__p; return {mid, done:!V.surveying(), count:V.surveyCount(p), finding:(g.getProperty('mission.discoveries')||[]).some(f=>f.id==='survey-'+p.id), chart:sf.isCharted(p.lat+2/60, p.lon)}")
         check("it runs the full half hour", r["mid"], r)
         check("then the site is surveyed: count up, finding filed", r["done"] and r["count"] >= 1 and r["finding"], r)

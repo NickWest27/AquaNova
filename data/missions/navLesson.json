@@ -50,7 +50,7 @@
     },
     {
       "id": "sweep",
-      "description": "Run a full sonar sweep",
+      "description": "Run an active map sweep: Sensors station, SONAR page, tap MAPPING, then Active map sweep (charts 8 nm round us in one pulse)",
       "required": true,
       "triggers": [
         {
@@ -72,11 +72,18 @@
           "value": true
         }
       ],
-      "after": "sweep"
+      "after": "sweep",
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "sensors",
+          "text": "We are over Vineyard Ledge, Captain. Time to scan it. A passive scan just listens and looks: no pings, nothing touched, and I file what we observe. On my station, SONAR page, tap MAPPING, then Passive scan. Or send an AURA to investigate it. Later, an active survey charts a site in detail, and Remora samples it."
+        }
+      ]
     },
     {
       "id": "scan",
-      "description": "Scan Vineyard Ledge: at the ledge, tap Scan site on the Sensors station (SONAR page), or send an AURA to investigate it",
+      "description": "Scan Vineyard Ledge: at the ledge, on the Sensors station (SONAR page) tap MAPPING, then Passive scan. Or send an AURA to investigate it from the AURA page",
       "required": true,
       "triggers": [
         {
@@ -138,7 +145,7 @@
         "objectiveId": "sweep",
         "seconds": 60
       },
-      "message": "A full sonar sweep shows more of what is around us, {captain}. The button is on the Sensors station."
+      "message": "An active map sweep charts 8 miles round us in one loud pulse, {captain}. On the Sensors station, SONAR page, tap MAPPING, then Active map sweep. Watch the amber ring go out on the chart."
     },
     {
       "condition": {
@@ -154,7 +161,7 @@
         "objectiveId": "scan",
         "seconds": 90
       },
-      "message": "We are at the ledge, {captain}. To scan it: on the Sensors station, SONAR page, tap MAPPING, then Scan site. Or send an AURA to investigate it from the AURA page."
+      "message": "We are at the ledge, {captain}. A passive scan listens and looks, and files what we observe. On the Sensors station, SONAR page, tap MAPPING, then Passive scan. Or send an AURA to investigate it from the AURA page."
     }
   ]
 }

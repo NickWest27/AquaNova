@@ -1,6 +1,7 @@
 // Navigation display: one canvas, north-up, ship-centred. Redraws only when asked.
 import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm } from './sim.js';
 import { frameThrottle } from './util.js';
+const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (not imported: survey.js imports the sim before the charts are wanted)
 import { seafloor } from './seafloor.js';
 import { chartShips } from './traffic.js';
 import { shuttle } from './bayops.js';
@@ -115,11 +116,12 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     drawLimit(w, h, p, s, kx, ky, ox, oy);
     const swNow = sh.snr && sh.snr.sweep && (sh.snr.sweep.src === 'ship' || sh.snr.sweep.src == null);
     // the dashed rings show what each sonar charts (owner, 2026-11-30): the ship's mapping ring, 8 nm while a full sweep runs, and each AURA's own range
-    const src = [...(sh.sonar ? [{ lat: sh.lat, lon: sh.lon, nm: swNow ? MAP_SWEEP_NM : fineNm(sh), live: fineNm(sh), ship: true }] : []), ...(sh.auras || []).filter((q) => !q.dark).map((q) => ({ lat: q.lat, lon: q.lon, nm: auraRingNm(q) }))];   // sonar off: no mapping ring round the ship
+    const sv = sh.survey && (sh.pois || []).find((q) => q.id === sh.survey.id);   // a site survey running: pulses ring out from the site, and what it has charted shows live (owner, 2026-12-02)
+    const src = [...(sv ? [{ lat: sv.lat, lon: sv.lon, nm: SURVEY_PULSE_NM, live: Math.max(0.2, sh.survey.nm || 0) }] : []), ...(sh.sonar ? [{ lat: sh.lat, lon: sh.lon, nm: swNow ? MAP_SWEEP_NM : fineNm(sh), live: fineNm(sh), ship: true }] : []), ...(sh.auras || []).filter((q) => !q.dark).map((q) => ({ lat: q.lat, lon: q.lon, nm: auraRingNm(q) }))];   // sonar off: no mapping ring round the ship
     // Fine contours show wherever we have charted (fog of war) plus what the sonar and AURAs see right now. At very wide ranges they would only clutter.
     const dLonV = (D || w) / 2 / kx, dLatV = (D || h) / 2 / ky;
     const view = nd.range <= 16 ? seafloor.chartView(s.lat - dLatV, s.lat + dLatV, s.lon - dLonV, s.lon + dLonV) : { runs: [], keys: [] };
-    const tiles = nd.range <= 16 ? seafloor.loadTiles([...view.keys, ...src.flatMap((q) => seafloor.tilesNear(q.lat, q.lon, q.nm))], nd.redraw) : [];
+    const tiles = nd.range <= 16 ? seafloor.loadTiles([...view.keys, ...src.flatMap((q) => seafloor.tilesNear(q.lat, q.lon, q.nm)), ...(sv ? seafloor.tilesNear(sv.lat, sv.lon, SURVEY_PULSE_NM) : [])], nd.redraw) : [];
     if (tiles.length) {
       ctx.save(); const clip = new Path2D();
       for (const r of view.runs) clip.rect(p.x(r.lon0), p.y(r.lat1), (r.lon1 - r.lon0) * kx, (r.lat1 - r.lat0) * ky);
@@ -137,7 +139,14 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
         const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM;
         glow(ring(r - 1.6, r - 0.4), 'rgba(255,200,90,0.45)', 1.2); glow(ring(r - 0.4, r), 'rgba(255,230,150,0.95)', 1.8);
       }
+      let svR = null, svX = 0, svY = 0;
+      if (sv) {   // survey: a pulse every 4 seconds out to 3 nm; the contours it has charted light as it passes
+        svX = p.x(sv.lon); svY = p.y(sv.lat); svR = ((Date.now() / 4000) % 1) * SURVEY_PULSE_NM;
+        const ringAt = (r0, r1) => { const g = new Path2D(); g.arc(svX, svY, Math.max(0, r1) * scale, 0, 6.2832); if (r0 > 0) { g.moveTo(svX + r0 * scale, svY); g.arc(svX, svY, r0 * scale, 0, 6.2832); } return g; };
+        glow(ringAt(svR - 0.5, svR - 0.1), '#36B0BA', 1.2); glow(ringAt(svR - 0.1, svR), '#87DCFF', 1.8);
+      }
       ctx.restore();
+      if (svR != null) { ctx.save(); ctx.strokeStyle = '#5CD1D4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(svX, svY, svR * scale, 0, 6.2832); ctx.stroke(); ctx.restore(); }
       if (sw && (sw.src === 'ship' || sw.src == null)) { const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM; ctx.save(); ctx.strokeStyle = 'rgba(255,210,120,0.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, r * scale, 0, 6.2832); ctx.stroke(); ctx.restore(); }   // the pulse front, on top of everything
     }
     ctx.strokeStyle = 'rgba(100,255,218,0.25)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.beginPath();

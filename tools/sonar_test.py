@@ -85,7 +85,7 @@ with sync_playwright() as p:
     check("the SNR page says ACTIVE SONAR", "ACTIVE SONAR" in pg.inner_text(".bd-snr:visible .snr-head"), pg.inner_text(".bd-snr:visible .snr-head"))
     r = js("let n=0; const f=(t)=>{ if(t==='sonar-ping') n++; }; sim.on(f); for(let i=0;i<41;i++) sim.step(1); return {n, power: sim.s.power}")
     check("active pings every 20 s", r["n"] == 2, r)
-    pg.locator('.bbtn:visible[data-k="MAPPING"]').first.dispatch_event("click"); pg.wait_for_timeout(200); tap("Map sweep"); pg.wait_for_timeout(200); js("for(let i=0;i<20;i++) sim.step(1)")   # Map opens the mapping row
+    pg.locator('.bbtn:visible[data-k="MAPPING"]').first.dispatch_event("click"); pg.wait_for_timeout(200); tap("Active map sweep"); pg.wait_for_timeout(200); js("for(let i=0;i<20;i++) sim.step(1)")   # Map opens the mapping row
     az = js("return S.snr().sweep.az"); check("the sweep turns ten degrees a second", 190 <= az <= 215, str(az))
     js("S.snr().sweep.az=359.5")
     js("for(let i=0;i<12;i++) sim.step(1)")
@@ -123,11 +123,11 @@ with sync_playwright() as p:
     r = js("const s=sim.s, p=s.pois.find(q=>q.type!=='dock'); s.at=p; s.lat=p.lat; s.lon=p.lon; return p.name")
     pg.wait_for_timeout(1500)
     pg.locator('#station .bc:visible button[data-k="MAPPING"]').first.tap(); pg.wait_for_timeout(300)
-    site = pg.locator('#station .bc:visible button:text-is("Scan site")')
+    site = pg.locator('#station .bc:visible button:text-is("Passive scan")')
     vis = site.count() > 0 and site.first.is_visible()
     if vis: site.first.tap(); pg.wait_for_timeout(400)
     done = js("const F=await import('./js/findings.js'); return F.scanned(sim.s.at)")
-    check("at a site the SONAR page offers Scan site, and it files the scan", vis and done, f"{r} vis={vis} done={done}")
+    check("at a site the SONAR page offers Passive scan, and it files the scan", vis and done, f"{r} vis={vis} done={done}")
     check("the old Sites and scans tab is gone", pg.locator("#station .tabs .btn", has_text="Sites").count() == 0)
     # the chart's memory: a contact that drops out stays on the chart, faded, for a minute, then goes (no blinking at the edge of range)
     r = js("""const s=sim.s; const A=window.__at(3,0); const v={id:'t:h',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:2,kt:0,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'Hold',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9};

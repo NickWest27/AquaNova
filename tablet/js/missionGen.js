@@ -147,7 +147,7 @@ export function generate(seed, { type, compulsory, distress, reason: forced } = 
     { id: 'report', description: 'Send your report to the requester from Comms', required: true, after: REASONS[reason].distress ? 'rescue' : 'decide', triggers: [{ type: 'report_sent' }] },
   ] : type === 'mapping' ? [
     { id: 'go', description: `Go to ${poi.name} (${fmtPos(spot.p)})`, required: true, triggers: [{ type: 'location_enter', location: poi.name.toLowerCase() }] },
-    { id: 'survey', description: 'Survey the site: hold station there and tap Survey site on the SONAR page (30 minutes)', required: true, after: 'go', triggers: [{ type: 'property_at_least', property: `mission.surveyed.p${poi.id}`, value: 99999 }] },   // value set at acceptance (count + 1)
+    { id: 'survey', description: 'Survey the site: hold station there and tap MAPPING, then Active survey, on the SONAR page (30 minutes)', required: true, after: 'go', triggers: [{ type: 'property_at_least', property: `mission.surveyed.p${poi.id}`, value: 99999 }] },   // value set at acceptance (count + 1)
     { id: 'report', description: 'Send your survey from Comms', required: true, after: 'survey', triggers: [{ type: 'report_sent' }] },
   ] : [
     { id: 'go', description: `Go to ${poi.name} (${fmtPos(spot.p)})`, required: true, triggers: [{ type: 'location_enter', location: poi.name.toLowerCase() }] },

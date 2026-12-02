@@ -69,8 +69,9 @@ const BRIEFS = {
   sensors: { who: 'sensors', ch: 'Sonar and the sensors', lines: [
     'The scope shows what we hear. Tap a contact for what we know: then ID scan, or Send AURA to look.',
     'PASSIVE SONAR listens; ACTIVE SONAR pings: it hears twice as far, but everyone hears it.',
-    'MAPPING charts the sea floor 4 nm round us. Map sweep charts 8 nm, but it is loud.',
-    'At a place, Scan site files a survey. The AURAs tab is the drones.'] },
+    'PASSIVE SWEEP: one slow 360° listen round the ship. Silent: nobody hears us do it.',
+    'MAPPING charts the sea floor 4 nm round us. Active map sweep charts 8 nm in one pulse, but it is loud.',
+    'At a site: Passive scan listens and looks and files what we observe. Active survey pings it for 30 minutes and charts it in detail.'] },
   aura: { who: 'sensors', ch: 'AURAs', lines: [
     'Launch sends a drone out of its tube. The ship must be at 8 knots or less.',
     'Each card is one AURA: charge, range, and what it is doing.',
