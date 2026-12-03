@@ -13,7 +13,7 @@ import { say } from './notify.js';
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { lure: null, mask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -225,9 +225,9 @@ export function step() {
     let p = posAt(v, now), d = dist(s, p);
     const dead = traffic.disabled.has(v.id);
     if (v.dyn && !dead && !v.ordnance) {   // (rounds and decoys move themselves: arms.js) a reacting vessel is moved a step at a time; far away it goes back to its leg
-      if (d > (v.drawn ? 45 : v.spooked ? 30 : 14)) { v.dyn = null; v.drawn = v.spooked = false; p = posAt(v, now); d = dist(s, p); }
+      if (d > (v.drawn ? 45 : v.spooked || v.fleeFrom ? 30 : 14)) { v.dyn = null; v.drawn = v.spooked = false; p = posAt(v, now); d = dist(s, p); }
       else if (dt > 0 && dt < 120) {   // a poacher that heard our ping runs; a hostile that heard it comes for us; otherwise boldness decides
-        const tg = (traffic.lure && traffic.lure(p)) || s, toS = Math.atan2((tg.lon - p.lon) * SK, tg.lat - p.lat), a0 = v.spooked ? toS + Math.PI : v.drawn ? toS : v.boldness >= 0.5 ? toS : toS + Math.PI, nm = (v.kt * (v.spooked || v.drawn ? 1.5 : 1.2) * dt) / 3600;
+        const tg = v.fleeFrom || (traffic.lure && traffic.lure(p)) || s, toS = Math.atan2((tg.lon - p.lon) * SK, tg.lat - p.lat), a0 = v.fleeFrom || v.spooked ? toS + Math.PI : v.drawn ? toS : v.boldness >= 0.5 ? toS : toS + Math.PI, nm = (v.kt * (v.spooked || v.drawn || v.fleeFrom ? 1.5 : 1.2) * dt) / 3600;
         let a = a0; if (v.turn) { const want = (((a0 * 180) / Math.PI) % 360 + 360) % 360, cur = p.hdg == null ? want : p.hdg, dl = ((want - cur + 540) % 360) - 180, mx = turnRate(v) * dt, h2 = cur + Math.max(-mx, Math.min(mx, dl)); a = (h2 * Math.PI) / 180; }   // a submarine turns at its own rate
         const np = { lat: p.lat + toLat(Math.cos(a) * nm), lon: p.lon + toLonS(Math.sin(a) * nm) }, wd = seafloor.depthAt(np.lat, np.lon);
         if (wd != null && wd >= 6) v.dyn = { ...np, hdg: ((a * 180) / Math.PI + 360) % 360 }; else v.dyn = { lat: p.lat, lon: p.lon, hdg: ((a * 180) / Math.PI + 360) % 360 };   // a ship does not sail onto land
@@ -259,13 +259,14 @@ export function step() {
     const bShip = brgOf(s), inB = sim.inBeam(bShip, s);
     const act = s.sonar && s.sonarActive && d <= sim.activeReach(s) ? (s.beam == null ? ACTIVE_GAIN : inB ? DIRECTED_GAIN : 1) : 1;   // active: once the first ripple has passed it; a directed ping reaches much further down its beam
     const focus = !s.sonar || s.beam == null || s.sonarActive ? 1 : inB ? FOCUS_IN : FOCUS_OUT;   // passive focused on a bearing
+    const hide = traffic.npcMask ? traffic.npcMask(v, p) : 1;   /* its own decoy out: we hear the decoy, the ship is lost beside it (arms.js) */
     const mask = (o) => (traffic.mask ? traffic.mask(o) : 1);   // a decoy out: a listener near it hears much less (defense.js)
     const lsw = s.sonar && sim.listenPassed(bShip, s) ? 2 : 1;   // the passive listen sweep, once its beam has passed that bearing
-    if (hears(v, 'ship', d, sonarNm(s) * loud * gain('ship', s) * mask(s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now)) ears.push(bearingFrom(s, 0, 'ship'));
+    if (hears(v, 'ship', d, sonarNm(s) * loud * hide * gain('ship', s) * mask(s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now)) ears.push(bearingFrom(s, 0, 'ship'));
     // an AURA close by always hears it (owner, 2026-12-02: AURAs found a contact, then lost it while right next to it)
     obs.forEach((w, i) => { const dw = dist(w, p), e = w.son, bw = brgOf(w), inW = !e || sim.inBeam(bw, e);   // its own sonar (owner, 2026-12-03): active, focused, listen sweep, like the ship's
       const ka = !e ? 1 : !e.sonar ? 0 : e.sonarActive ? (dw <= sim.activeReach(e) ? (e.beam == null ? ACTIVE_GAIN : inW ? DIRECTED_GAIN : 1) : 1) : (e.beam == null ? 1 : inW ? FOCUS_IN : FOCUS_OUT) * (sim.listenPassed(bw, e) ? 2 : 1);
-      if (dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * gain(w.n, w) * mask(w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
+      if (dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * hide * gain(w.n, w) * mask(w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
     const seenBy = obs.find((w) => dist(w, p) <= sn.aura_camera_nm);   // and its camera sees it: a contact and an optical position, even a silent ship
     // 3. a fix: two bearings from different places that cross at a good angle
     const fix = ais ? null : triangulate(ears);

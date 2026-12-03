@@ -72,6 +72,13 @@ function sendRound(d, x, kind, tgt, tp, rk) {
   } else sim.emit('round-away', { id: o.id, from: x.id, target: tgt });
   sim.touch(); return o;
 }
+/** How well a ship hides beside its own decoy (owner, 2026-12-03): 1 far from it, down to DECOY_MASK_FLOOR right beside it. Hidden from our sonar, and it hears less itself (reach in step 1). */
+export function npcMask(v, p) {
+  const r = (cfg().fire || {}).decoy_mask_nm || 3; let m = 1;
+  for (const x of ordnanceNow()) { if (x.kind !== 'decoy' || x.by !== v.id) continue; m = Math.min(m, Math.max(0.12, Math.min(1, (nmBetween(p, x.dyn) / r) ** 2))); }
+  return m;
+}
+traffic.npcMask = npcMask;
 const nearestDecoy = (p) => { let best = null, bd = DECOY_NOISE_NM; for (const x of decoysOut()) { const dd = nmBetween(p, x); if (dd <= bd) { best = x; bd = dd; } } return best; };
 const nearestNpcDecoy = (p, by) => { let best = null, bd = DECOY_NOISE_NM; for (const x of ordnanceNow()) { if (x.kind !== 'decoy' || x.by !== by) continue; const dd = nmBetween(p, x.dyn); if (dd <= bd) { best = x.dyn; bd = dd; } } return best; };
 
@@ -85,6 +92,10 @@ function targetsOf(x, p) {
     const tv = y.target === 'ship' ? null : allVessels().find((q) => q.id === y.target);
     if (tv && (tv.stance === 'hostile' || tv.faction === x.faction)) continue;
     if (y.target !== 'ship' && !tv) continue;
+    out.push({ t: y.id, p: y.dyn, nm: nmBetween(p, y.dyn), y, defence: true });
+  }
+  if (f.self_defence && x.stance !== 'hostile' && !(f.defend || []).includes(x.faction)) for (const y of ordnanceNow()) {   /* a ship that is not hostile shoots at a round that is coming for it */
+    if (y.kind !== 'round' || y.air || y.from === x.id || y.target !== x.id) continue;
     out.push({ t: y.id, p: y.dyn, nm: nmBetween(p, y.dyn), y, defence: true });
   }
   const all = (f.attack_all || []).includes(x.faction), hostileOnly = (f.attack_hostile || []).includes(x.faction);
@@ -104,16 +115,25 @@ function step() {
   if (!d.npc) d.npc = []; if (!d.arms) d.arms = {};
   d.npc = d.npc.filter((r) => r.state === 'run' || now - r.at < MARK_HOLD_S);
   const f = cfg().fire || {}, reach = f.reach_nm || 6, lreach = f.lrc_reach_nm || 20;
+  // 0. timid ships: a ship that is not hostile runs from an armed hostile ship that comes close (traffic.js moves it while it is near us)
+  if (traffic.cfg) { const fl = f.flee_nm || 8, hos = allVessels().filter((y) => !isOrd(y) && live(y) && y.stance === 'hostile' && (rackOf(y).ctr > 0 || rackOf(y).lrc > 0));
+    for (const v of allVessels()) {
+      if (isOrd(v) || !live(v) || v.stance === 'hostile') continue;
+      const vp = posAt(v, now); let thr = null, bd = fl;
+      if (hos.length && nmBetween(s, vp) <= 30) for (const y of hos) { const dd = nmBetween(vp, posAt(y, now)); if (dd <= bd) { thr = posAt(y, now); bd = dd; } }
+      if (thr) { v.fleeFrom = { lat: thr.lat, lon: thr.lon }; if (!v.dyn) v.dyn = { lat: vp.lat, lon: vp.lon, hdg: vp.hdg || 0 }; }
+      else if (v.fleeFrom) { v.fleeFrom = null; v.dyn = null; }
+    } }
   // 1. sends
   if (dt > 0 && traffic.cfg) for (const x of allVessels()) {
     if (isOrd(x) || !live(x)) continue;
     const rk = rackOf(x); if (now < rk.next || (!rk.ctr && !rk.lrc)) continue;
     const p = posAt(x, now); if (nmBetween(s, p) > 45) continue;   // far from us: nobody there to hear it, and nothing to track
-    const tg = targetsOf(x, p); if (!tg.length) continue;
+    const tg = targetsOf(x, p); if (!tg.length) continue; const mk = npcMask(x, p);   /* beside its own decoy it hears little */
     const surfaced = !x.sub || (x.depth || 0) <= SURFACE_M;
-    const near = tg.find((t) => t.nm <= reach && rk.ctr > 0);
+    const near = tg.find((t) => t.nm <= reach * mk && rk.ctr > 0);
     if (near) { sendRound(d, x, 'ctr', near.t, near.p, rk); continue; }
-    const far = tg.find((t) => !t.defence && t.nm <= lreach && rk.lrc > 0 && surfaced);   /* a target below the surface: the round splashes down 5 nm short of it */
+    const far = tg.find((t) => !t.defence && t.nm <= lreach * mk && rk.lrc > 0 && surfaced);   /* a target below the surface: the round splashes down 5 nm short of it */
     if (far) sendRound(d, x, 'lrc', far.t, far.p, rk);
   }
   syncList();
@@ -134,7 +154,7 @@ function step() {
     for (let i = 0; i < n && o.state === 'run'; i++) {
       const tp = pos(o.target), tv = o.target === 'ship' ? null : allVessels().find((y) => y.id === o.target);
       if (o.target !== 'ship' && (!tv || !live(tv))) { end(o, 'lost'); break; }
-      if (tv && tv.kind === 'round' && tp) o.aim = leadPoint(o.dyn, o.kt, tp, tp.hdg, tv.kt);   /* its target is a round under way: it steers to where that round will be (its sonar hears it) */
+      if (tv && tp && !o.lock) o.aim = leadPoint(o.dyn, o.kt, tp, tp.hdg, tv.kt * (tv.fleeFrom ? 1.5 : 1));   /* its target is under way (a round, or a ship that runs): it steers to where that will be (its sonar hears it) */
       /* the loudest thing near it: a decoy of its target's, else the target */
       let near = null, bd = SEEKER_NM;
       const dcs = o.target === 'ship' ? decoysOut().map((x) => ({ id: x.id, lat: x.lat, lon: x.lon })) : ordnanceNow().filter((x) => x.kind === 'decoy' && x.by === o.target).map((x) => ({ id: x.id, lat: x.dyn.lat, lon: x.dyn.lon }));
@@ -184,6 +204,7 @@ function meet(o, tv) {
   }
   const h = Math.max(0, healthOf(tv) - DAMAGE[sizeOf(tv)]); traffic.health.set(tv.id, h); gameState.updateProperty('world.health', Object.fromEntries(traffic.health));
   const near = nmBetween(s, posAt(tv, s.clock)) <= 30;
+  if (h <= 0 && tv.stance !== 'hostile' && near) { const fv = allVessels().find((y) => y.id === o.from); if (fv && fv.stance === 'hostile') try { applyOutcome('witnessed_attack', {}, `${tv.name || tv.label} was disabled by ${o.fromName} while we watched`); } catch (e) { /* standing not loaded */ } }
   if (h <= 0) disable(tv, o, near ? o.fromName : null); else if (near) say('sensors', `${tv.name || tv.label} has been hit by a round from ${o.fromName}, Captain. It is damaged: ${Math.round(h)} percent.`);
   sim.emit('round-hit-other', { id: tv.id, by: o.from, health: h });
 }
@@ -193,7 +214,8 @@ function shoot(v, byName) {
   o.state = 'dead'; o.at = sim.s.clock; o.why = 'shot'; syncList();
   const mine = !byName;
   say('sensors', mine ? `We have met the round from ${o.fromName}, Captain. It is destroyed${o.target === 'ship' ? '' : ' and its target is safe'}.` : o.target === 'ship' ? `A counter-round from ${byName} has met the round coming for us, Captain. It is destroyed.` : `${byName} has shot down the round from ${o.fromName}.`, 'mission', { notice: 'ROUND INTERCEPTED' });
-  if (mine && o.target !== 'ship') {   /* we saved another ship: its side is grateful, and the sender's is not */
+  if (mine) { const fv = allVessels().find((y) => y.id === o.from); if (fv && fv.stance !== 'hostile' && !(cfg().fire.defend || []).includes(fv.faction)) try { applyOutcome('shot_civil_round', {}, `we shot down a round from ${fv.name || fv.label}`); } catch (e) { /* standing not loaded */ } }
+  if (mine && o.target !== 'ship' && !String(o.target).startsWith('r:')) {   /* we saved another ship (not: we shot a round that was itself a counter-round at a round): its side is grateful, and the sender's is not */
     const tv = allVessels().find((y) => y.id === o.target), fv = allVessels().find((y) => y.id === o.from), fg = fv ? groupOf(fv.faction) : null;
     try { applyOutcome('defended_other', fg && (fg === 'pirates' || fg === 'poachers') ? { [fg]: -1 } : {}, `shot down a round at ${(tv && (tv.name || tv.label)) || 'a ship'}`); } catch (e) { /* standing not loaded: nothing to move */ }
   }

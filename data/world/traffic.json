@@ -804,6 +804,10 @@
    }
   },
   "default": {
+   "ctr": {
+    "n": 1,
+    "q": 0.4
+   },
    "decoy": {
     "n": 2,
     "q": 0.5
@@ -811,7 +815,7 @@
   }
  },
  "fire": {
-  "_note": "Who sends rounds at whom. defend: these ships shoot at rounds coming for the Aqua Nova or for a ship that is not a pirate's or poacher's.",
+  "_note": "Who sends rounds at whom. defend: these ships shoot at rounds coming for the Aqua Nova or for a ship that is not a pirate's or poacher's. self_defence: ships that are not hostile shoot at a round that is coming for them. flee_nm: a ship that is not hostile runs from an armed hostile ship this close. decoy_mask_nm: a ship beside its own decoy is hidden from sonar and hears less (mask falls to 0.12 right beside it).",
   "reach_nm": 6,
   "lrc_reach_nm": 20,
   "reload_s": 240,
@@ -828,6 +832,9 @@
   ],
   "defend": [
    "foreign"
-  ]
+  ],
+  "self_defence": true,
+  "flee_nm": 8,
+  "decoy_mask_nm": 3
  }
 }

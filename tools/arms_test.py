@@ -21,13 +21,15 @@ with sync_playwright() as p:
       window.__mk=(id,faction,stance,n,e,x={})=>{ const A=window.__at(n,e); return {id,kind:'raider',faction,factionName:faction,stance,label:'Test '+faction,size:1,kt:12,A,B:A,L:1,phase:0,boldness:1,ais:true,bias:0,name:'Test '+id,mhz:156,reply:0,ident:true,alerted:true,dyn:null,hitAt:-1e9,...x}; };
       window.__set=(list)=>{ T2.cand=list; T2.scripted=[]; T2.candKey=(()=>{const c=T2.cfg.cell_nm;return Math.floor(s.lon/(c/(60*0.82)))+','+Math.floor(s.lat/(c/60))})(); const d=D.def(); d.npc=[]; d.arms={}; T2.ordnance=[]; T2.disabled.clear(); T2.health.clear(); sim.s.damage=0; sim.s.docked=false; };
       return 1""")
+    # civil ships now counter-fire: the older checks give them an empty round rack (decoys only) unless window.__keepCtr is set
+    js("const o=window.__set; window.__set=(l)=>{o(l); if(!window.__keepCtr){const a=(D.def().arms=D.def().arms||{}); for(const v of l) if(v.faction==='civil') a[v.id]={ctr:0,lrc:0,decoy:2,next:0};} return 1}; return 1")
     run = lambda n: js("for(let i=0;i<" + str(n) + ";i++){sim.s.clock+=1; sim.step(1);} return 1")
     # ---- loadouts
     js("window.__set([]); return 1")
     r = js("const mk=window.__mk; const L=(f)=>D && (async()=>0); const A=await import('./js/arms.js'); const o=(f)=>A.loadoutOf({faction:f}); return {navy:o('foreign'), pirates:o('pirates'), poachers:o('poachers'), civil:o('civil'), colony:o('deepcut')}")
     check("navy: rounds, long range rounds, decoys; pirates: low quality rounds, long range, decoys", r["navy"]["ctr"]["q"] == 1 and r["navy"]["lrc"] and r["navy"]["decoy"] and r["pirates"]["ctr"]["q"] < 1 and r["pirates"]["lrc"] and r["pirates"]["decoy"], r)
     check("poachers: low quality rounds and decoys, no long range", r["poachers"]["ctr"]["q"] < 1 and "lrc" not in r["poachers"] and r["poachers"]["decoy"], r)
-    check("civil and colony ships: low quality decoys only", list(r["civil"]) == ["decoy"] and r["civil"]["decoy"]["q"] < 1 and list(r["colony"]) == ["decoy"], r)
+    check("civil and colony ships: a low quality round (counter-fire only) and low quality decoys", list(r["civil"]) == ["ctr", "decoy"] and r["civil"]["ctr"]["q"] < 1 and r["civil"]["decoy"]["q"] < 1 and list(r["colony"]) == ["ctr", "decoy"], r)
     # ---- a pirate (and a pirate submarine) send rounds at the ship; a civil ship and a poacher far off send none
     js("window.__set([__mk('p1','pirates','hostile',3,0), __mk('p2','pirates','hostile',2,2,{sub:true,depth:150}), __mk('c1','civil','neutral',-3,-3)]); D.def(); D.rng.f=()=>0.5; sim.s.docked=false; return 1"); run(3)
     r = js("return D.def().npc.filter(x=>x.kind==='round').map(x=>[x.from,x.target,x.rcol])")
@@ -50,11 +52,11 @@ with sync_playwright() as p:
     js("window.__set([__mk('p1','pirates','hostile',-8,0), __mk('c1','civil','neutral',-8,3)]); D.rng.f=()=>0.5; sim.s.docked=true; return 1"); run(2)
     r = js("return D.def().npc.filter(x=>x.kind==='round').map(x=>[x.from,x.target,x.rcol])")
     check("pirates attack other factions: a round at a civil ship is orange (unknown)", len(r) == 1 and r[0][0] == "p1" and r[0][1] == "c1" and r[0][2] == "unknown", r)
-    run(150)
+    run(300)
     r = js("return {dec:D.def().npc.filter(x=>x.kind==='decoy').map(x=>[x.by,x.rcol]), ended:D.def().npc.filter(x=>x.kind==='round').map(x=>x.why), h:[...T.traffic.health], dis:[...T.traffic.disabled.keys()]}")
     check("the civil ship dropped its (low quality) decoy and the round was spent on it", r["dec"] and r["dec"][0][0] == "c1" and "decoy" in r["ended"] and not r["h"], r)
     # ---- a pirate with a forced hit disables a civil ship that has no decoy left
-    js("window.__set([__mk('p1','pirates','hostile',-8,0), __mk('c1','civil','neutral',-8,3)]); D.def().arms.c1={ctr:0,lrc:0,decoy:0,next:0}; D.rng.f=()=>0; sim.s.docked=true; return 1"); run(150)
+    js("window.__set([__mk('p1','pirates','hostile',-8,0), __mk('c1','civil','neutral',-8,3)]); D.def().arms.c1={ctr:0,lrc:0,decoy:0,next:0}; D.def().arms.p1={ctr:1,lrc:0,decoy:0,next:0}; D.rng.f=()=>0; sim.s.docked=true; return 1"); run(300)
     r = js("return {h:T.traffic.health.get('c1'), dis:T.traffic.disabled.has('c1')}")
     check("a hit damages the other ship (size 1 loses 55)", r["h"] == 45 and not r["dis"], r)
     # ---- navy ships attack pirates, not us; poachers do not attack civil ships
@@ -109,6 +111,31 @@ with sync_playwright() as p:
     c2 = st("civil")
     js("T.traffic.health.set('c1',1); for(let i=0;i<3;i++){sim.s.clock+=1; sim.step(1);} const c=S.contactsFor('ship').find(x=>x.ref&&x.ref.id==='c1'); D.def().cells.C1.state='ready'; D.def().stock.ctr=6; D.rng.f=()=>0; if(c) D.send('C1',c); return 1"); run(150)
     check("putting an innocent civil ship out of action costs civil standing", js("return T.traffic.disabled.has('c1')") and st("civil") < c2, [st("civil"), c2])
+    js('window.__keepCtr=true; return 1')
+    # ---- a civil ship counter-fires at a round coming for it (a hit forced), and shoots at nothing else
+    js("window.__set([__mk('p1','pirates','hostile',-6,0), __mk('c1','civil','neutral',-6,3)]); D.def().arms={}; D.def().npc=[]; D.rng.f=()=>0.5; sim.s.docked=true; return 1"); run(3)
+    r = js("return D.def().npc.filter(x=>x.kind==='round').map(x=>[x.from,x.target])")
+    check("a civil ship sends a counter-round at the round that is coming for it", ["c1", "p1"] not in r and any(i[0] == "c1" and i[1] != "ship" and i[1] != "p1" for i in r), r)
+    check("a civil ship does not shoot at the ship that sent it (only at rounds)", not any(i[0] == "c1" and i[1] == "p1" for i in r), r)
+    # ---- timid: a civil ship runs from an armed hostile ship that comes close
+    js("window.__set([__mk('p1','pirates','hostile',-3,0), __mk('c1','civil','neutral',-3,4)]); D.def().arms={}; D.def().npc=[]; D.def().arms.p1={ctr:3,lrc:0,decoy:0,next:1e12}; sim.s.docked=true; return 1"); run(2)
+    r = js("const c=T.allVessels().find(x=>x.id==='c1'); return {f:!!c.fleeFrom, d:!!c.dyn}")
+    check("a civil ship near an armed hostile ship runs: it has a flee point and moves itself", r["f"] and r["d"], r)
+    js("window.__set([__mk('c1','civil','neutral',-3,4)]); return 1"); run(2)
+    check("with no hostile ship near it goes back to its leg", js("const c=T.allVessels().find(x=>x.id==='c1'); return !c.fleeFrom") , "")
+    # ---- a decoy hides its ship: beside it the ship is quiet (sonar mask) and it hears little
+    js("const A=await import('./js/arms.js'); window.__A=A; window.__set([__mk('c1','civil','neutral',-3,4)]); D.def().npc=[]; return 1"); run(1)
+    r = js("const A=window.__A, v=T.allVessels().find(x=>x.id==='c1'), p=T.posAt(v,sim.s.clock); const before=A.npcMask(v,p); D.def().npc.push({id:'dx',kind:'decoy',by:'c1',state:'run',ordnance:true,dyn:{lat:p.lat,lon:p.lon,hdg:0},A:p,B:p,left:60,at:0}); const beside=A.npcMask(v,p), far=A.npcMask(v,{lat:p.lat+0.1,lon:p.lon}); return {before,beside,far}")
+    check("a ship beside its own decoy is masked (0.12), far from it not", r["before"] == 1 and r["beside"] <= 0.13 and r["far"] == 1, r)
+    # ---- standing: a hostile ship disables a civil ship while we watch; we shoot down a civil ship's round
+    js("D.def().npc=[]; D.def().arms={}; window.__set([__mk('p1','pirates','hostile',-6,0), __mk('c1','civil','neutral',-6,3)]); D.def().arms.c1={ctr:0,lrc:0,decoy:0,next:0}; D.rng.f=()=>0; sim.s.docked=true; return 1")
+    c3 = st("civil"); run(300)
+    check("a civil ship put out of action by a hostile ship while we watch costs us civil standing", js("return T.traffic.disabled.has('c1')") and st("civil") < c3, [st("civil"), c3])
+    js("D.def().npc=[]; D.def().arms={}; window.__set([__mk('x1','pirates','hostile',-3,0), __mk('c1','civil','neutral',-3,3)]); D.rng.f=()=>0.5; sim.s.docked=true; return 1"); run(3)
+    c4 = st("civil")
+    r = js("const o=D.def().npc.find(x=>x.kind==='round'&&x.from==='c1'); if(!o) return null; D.hooks.kill({id:o.id}); return o.why")
+    check("shooting down a civil ship's counter-round costs civil standing", r == "shot" and st("civil") < c4, [r, c4, st("civil")])
+    js('window.__keepCtr=false; return 1')
     # ---- save
     js("window.__set([__mk('p1','pirates','hostile',3,0)]); D.rng.f=()=>0.5; return 1"); run(5)
     r = js("const o=D.saveDef(); return {n:o.npc.length, a:Object.keys(o.arms).length}")
