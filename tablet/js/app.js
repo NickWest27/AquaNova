@@ -799,12 +799,12 @@ async function boot() {
       else if (type === 'bay-launched') say(data.craft === 'shuttle' ? 'security' : data.craft === 'rov' ? 'science' : 'sensors', data.craft === 'shuttle' ? `${SHUTTLE_NAME} is away, Captain.` : data.craft === 'rov' ? 'Remora is away. The bay doors stay open for her tether until she is back aboard, Captain.' : `${auraName(sim.s.auras.find((w) => w.n === data.n) || data)} away, good telemetry!`, '', { action: true, notice: `${auraName(sim.s.auras.find((w) => w.n === data.n) || data).toUpperCase()} AWAY` });   // by its name, as renamed
       else if (type === 'speed-cap') {   // each limit has its own reason (owner, 2026-12-02)
         if (data.why === 'jets') say('helm', `Captain, ${E.jetWhy()}. The best she can make is ${Math.round(data.kt)} knots. Chief Doyle can put it right in Engineering.`, 'mission');
-        else if (data.why === 'bay') say('helm', `Captain, the outer bay doors are open. I am holding us at ${data.kt} knots to protect the ship and the doors. Tell me to override the limit, or use Systems, if you want more.`, 'mission');
+        else if (data.why === 'bay') say('helm', `Captain, the outer doors are open. I am holding us at ${data.kt} knots to protect the ship and the doors. Tell me to override the limit, or use Systems, if you want more.`, 'mission');
       }
       else if (type === 'speed-override') say('helm', 'Limit overridden, Captain. Speed is yours until the doors close. Watch the bay.');
-      else if (type === 'bay-warn') say('engineering', `Captain, the bay doors are open and she is taking a beating at ${Math.round(data.kt)} knots. Come below ${BAY_SAFE_KT}, if ya please.`, 'mission');
-      else if (type === 'bay-door-damage') say('engineering', `Captain, ya killing the bay doors at this speed! I recommend we slow down. They are ${Math.round(data.pct)} percent gone, and only a dry dock fixes that.`, 'mission');
-      else if (type === 'bay-tether') say('sensors', `${auraName(data)} is alongside, Captain, but Remora's tether is holding the bay doors open. Get her aboard first.`);
+      else if (type === 'bay-warn') say('engineering', `Captain, the outer doors are open and she is taking a beating at ${Math.round(data.kt)} knots. Come below ${BAY_SAFE_KT}, if ya please.`, 'mission');
+      else if (type === 'bay-door-damage') say('engineering', `Captain, ya killing the outer doors at this speed! I recommend we slow down. They are ${Math.round(data.pct)} percent gone, and only a dry dock fixes that.`, 'mission');
+      else if (type === 'bay-tether') say('sensors', `${auraName(data)} is alongside, Captain, but Remora's tether is holding her outer doors open. Get her aboard first.`);
       else if (type === 'remora-aboard') say('science', `Remora is aboard. The team are unloading ${data.load} sample${data.load === 1 ? '' : 's'} and re-equipping her: about ${Math.ceil(data.dur / 60)} minutes.`, '', { action: true });
       else if (type === 'remora-ready') say('science', 'Remora is unloaded and re-equipped, Captain. She is ready to launch.', '', { action: true });
       else if (type === 'bay-wait') say('sensors', `${auraName(data)} is alongside, Captain. Slow below ${BAY_SAFE_KT} knots and we will take it aboard.`);

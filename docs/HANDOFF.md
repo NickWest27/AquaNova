@@ -7,6 +7,12 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - The owner confirmed the lowest-free number reuse is deliberate (no number spam from contacts at the edge of range).
 - `sonar_test` "the ship's display shows what an AURA hears" and `comms_test` "30 m" still fail as before this change.
 
+## Launch bay: six airlocks, port cards, nav icons, door naming (owner, 2026-12-03): DONE (owner to retest)
+- Naming: inner door and outer doors, airlocks; no hatches (except the Tern's own hatch), no main bay. `bayops.js` AURA_STEPS and BAY_STEPS ("Guiding ... into the airlock"), launchText, crew lines in `app.js`.
+- `stations/bay.js`: the MAIN BAY card is gone. Six port cards along the bottom (1 Scout, 2 Tern, 3 Lantern, 4 Drifter, 5 Remora, 6 Sprat): status (EMPTY while away), battery, time to full, light green / yellow (low battery or air, doors dented, tether near its end) / red (too fast, doors jammed, lost, no power). Cards replace the 1-6 buttons as tap targets. Detail panel: OUTER DOORS, INNER DOOR, AIRLOCK, SHIP SPEED. Stores + Supply run moved to the Tern's card.
+- `bayDiagram.js`: craft drawn with the nav map's icons (nd.js bigAura sizes): yellow diamond + code, Tn pink arrowhead, Rm violet box. Tracks widened to fit.
+- **Open question for the owner:** the mechanics still run ports 2 and 5 one at a time (one `b.op`) and Remora's tether blocks a Tern launch. If the six airlocks should be fully independent, `b.op` becomes per craft (touches bayops, app.js sounds, scene.js, aria, away, remora, systems, persist, tests).
+
 ## Launch bay port diagram (owner, 2026-12-03, a picture of the show's bay computer): DONE (owner to retest)
 - Tuned (owner, 2026-12-03): shorter, wider tracks with 4 rungs from R×0.5 to the hull; an inner airlock door per port (`portState().inner`, from the op's steps via `bayops.stepNames`; AURA bays keep it shut); bigger craft icons; port numbers on each track's line; thick doors, white shut / red open. The main bay card's OUTER DOOR now follows the diagram.
 - `tablet/js/bayDiagram.js` (new): the hull ring, six ports on ladder tracks (1, 3, 4, 6 AURAs 1-4; 2 Tern; 5 Remora), craft icons moving on the tracks from the op/tube progress, outer doors red when open, Remora's tether dashed. `portState(p)` gives the state; `drawBay(canvas, sel)` draws and returns tap areas.

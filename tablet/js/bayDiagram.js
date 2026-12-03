@@ -1,6 +1,7 @@
 // The launch bay computer's port diagram (owner, 2026-12-03, from a reference screen of the show's docking computer):
 // the hull as a ring, seen from above, bow up; six docking ports round it, each a ladder-like track from the hub out to the hull.
-// Ports 1, 3, 4 and 6 are the AURAs' launch bays, port 2 is the Tern's, port 5 is Remora's (2 and 5 share the main airlock: one at a time).
+// Ports 1, 3, 4 and 6 are the AURAs', port 2 is the Tern's, port 5 is Remora's. Each port is an airlock: an inner door and outer doors (owner, 2026-12-03).
+// The craft are drawn with the navigation map's icons (nd.js): AURA a yellow diamond with its code, Remora a violet rounded box 'Rm', the Tern a pink arrowhead 'Tn'.
 // A craft sits on its track: at the inner end in its cradle, moving out as it launches and in as it is recovered. The outer doors are two
 // short lines at the hull: blue shut, red open. The picked port's track is red, its craft yellow. Colours from data/palette.json only.
 import { sim, AURA_CODES } from './sim.js';
@@ -17,7 +18,7 @@ const C = { bg: '#0B0F1A', hull: '#2673AD', hullHi: '#3DA8E3', track: '#5CD1D4',
 const REST = 0.3, at0 = (launch, f) => (launch ? REST + 0.95 * f : 1.25 - 0.95 * f);
 export function portState(p) {
   const s = sim.s, b = bay(), P = PORTS[p];
-  if (P.aura) {   // an AURA's launch bay has no inner door step: it stays shut
+  if (P.aura) {   // an AURA's airlock has no inner door step: it stays shut
     const n = P.aura, w = s.auras.find((q) => q.n === n), tb = b.tubes[n], ts = tubeStatus(n);
     if (tb) { const f = Math.min(1, tb.t / (tb.dur || 1)), launch = tb.kind === 'launch', open = launch ? f >= 0.5 : f < 0.5;
       return { t: at0(launch, f), open, inner: false, lock: launch ? (f < 0.25 ? 'DRY' : 'FLOODED') : (f < 0.5 ? 'FLOODED' : f < 0.75 ? 'PUMPING' : 'DRY'), step: ts && ts.step, kind: tb.kind, label: launch ? 'LAUNCHING' : 'RECOVERING' }; }
@@ -64,7 +65,7 @@ export function drawBay(canvas, sel) {
   const hits = [];
   for (const p of [1, 2, 3, 4, 5, 6]) {
     // a short wide track (four rungs) from the inner airlock door out to the hull, leaving room inside for the door to swing
-    const a = ANG[p], st = portState(p), picked = +sel === p, inner = R * 0.5, outer = R - 6 * u, half = (PORTS[p].aura ? 17 : 21) * u;
+    const a = ANG[p], st = portState(p), picked = +sel === p, inner = R * 0.5, outer = R - 6 * u, half = (PORTS[p].aura ? 21 : 23) * u;
     const ux = Math.sin((a * Math.PI) / 180), uy = -Math.cos((a * Math.PI) / 180), nx = -uy, ny = ux, at = (t) => [cx + ux * (inner + (outer - inner) * t), cy + uy * (inner + (outer - inner) * t)];
     ctx.strokeStyle = picked ? C.red : C.track; ctx.lineWidth = (picked ? 3 : 2) * u; ctx.globalAlpha = picked || !st.out ? 1 : 0.6;
     const [ax, ay] = at(0), [bx, by] = at(1);
@@ -89,14 +90,24 @@ export function drawBay(canvas, sel) {
     }
     if (st.tether) { const [ex, ey] = at(1.3), ox = nx * (half + 14 * u), oy = ny * (half + 14 * u); ctx.strokeStyle = C.yel; ctx.setLineDash([4 * u, 4 * u]); ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(mx, my); ctx.quadraticCurveTo(ex, ey, ex + ox, ey + oy); ctx.stroke(); ctx.setLineDash([]); }
     // the craft on its track
-    if (st.t != null) {
-      const [x, y] = at(st.t), moving = !!st.kind, col = picked || moving ? C.yel : C.craft;
-      ctx.save(); ctx.translate(x, y); ctx.rotate((a * Math.PI) / 180); ctx.strokeStyle = col; ctx.fillStyle = C.bg; ctx.lineWidth = 2.5 * u;
-      if (PORTS[p].aura) { const k = 14 * u; ctx.beginPath(); ctx.moveTo(0, -k); ctx.lineTo(k, 0); ctx.lineTo(0, k); ctx.lineTo(-k, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-      else if (PORTS[p].craft === 'shuttle') { const L = 30 * u, W = 14 * u; ctx.beginPath(); ctx.moveTo(0, -L); ctx.lineTo(W, -L * 0.4); ctx.lineTo(W, L * 0.7); ctx.lineTo(-W, L * 0.7); ctx.lineTo(-W, -L * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-W, 0); ctx.lineTo(W, 0); ctx.moveTo(-W, L * 0.35); ctx.lineTo(W, L * 0.35); ctx.stroke(); }
-      else { const W = 15 * u; ctx.beginPath(); ctx.rect(-W, -W, 2 * W, 2 * W); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 6 * u, 0, 6.2832); ctx.stroke(); }
-      ctx.restore();
-      if (PORTS[p].aura) { ctx.fillStyle = col; ctx.font = `700 ${12 * u}px ui-monospace, Menlo, monospace`; ctx.fillText(AURA_CODES[PORTS[p].aura - 1], x, y + 0.5); }
+    if (st.t != null) {   // the navigation map's icons, at the map's large size (nd.js bigAura), scaled with the diagram
+      const [x, y] = at(st.t), z = Math.max(1, u * 1.15);
+      ctx.save(); ctx.translate(x, y); ctx.lineWidth = 2.5 * z; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      if (PORTS[p].aura) {
+        const q = sim.s.auras.find((w) => w.n === PORTS[p].aura), k = 17 * z, col = q && q.dead ? '#ff6b6b' : '#ffd666';
+        ctx.fillStyle = '#1d4a2c'; ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(0, -k); ctx.lineTo(k, 0); ctx.lineTo(0, k); ctx.lineTo(-k, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e6f1ff'; ctx.font = `800 ${14 * z}px system-ui`; ctx.fillText(AURA_CODES[PORTS[p].aura - 1], 0, 5 * z);
+      } else if (PORTS[p].craft === 'shuttle') {
+        const k = 15 * z, sh = shuttle();
+        ctx.save(); ctx.rotate((a * Math.PI) / 180); ctx.fillStyle = sh.dead ? '#5a2a3a' : '#4a1d38'; ctx.strokeStyle = sh.dead ? '#ff6b6b' : '#ff7eb6';
+        ctx.beginPath(); ctx.moveTo(0, -k * 1.2); ctx.lineTo(k, k); ctx.lineTo(0, k * 0.5); ctx.lineTo(-k, k); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = '#ffd0e6'; ctx.font = `800 ${13 * z}px system-ui`; ctx.fillText('Tn', 0, 4.5 * z);
+      } else {
+        const k = 15 * z; ctx.fillStyle = '#2b1a4d'; ctx.strokeStyle = '#c792ff';
+        ctx.beginPath(); ctx.roundRect(-k, -k * 0.75, k * 2, k * 1.5, 5 * z); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e9d8ff'; ctx.font = `800 ${14 * z}px system-ui`; ctx.fillText('Rm', 0, 4.5 * z);
+      }
+      ctx.restore(); ctx.textBaseline = 'middle';
     }
     // the port number on the track's line, outside the hull
     const [lx, ly] = P(a, R + 36 * u);
