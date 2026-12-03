@@ -195,6 +195,75 @@ export const disabledMarks = () => [...traffic.disabled.entries()].map(([id, m])
 /** What a round away knows: seconds of battery left and the chance of meeting its contact now. */
 export function roundInfo(r) { const v = findV(r.vid); return { left: Math.max(0, Math.ceil(r.left)), pk: v ? hitChance(v, r.lock ? r.errLock || 0 : r.aim ? r.aim.err : 0.5, r.air) : 0 }; }
 
+// ---- rounds coming at the ship (owner, 2026-12-03, #76) ----
+//   A hostile surface ship that has heard us (it is drawn to us) and is within IN_REACH_NM sends a round at the ship, then reloads (IN_RELOAD_S), up to IN_MAX of them each.
+//   The round flies at ROUND_KT. It steers at the place the ship is taken to be: the nearest decoy in earshot, else the ship with a position error that a decoy makes worse (enemyFixError).
+//   Inside SEEKER_NM it locks onto the loudest thing near it, the ship or a decoy. Meeting a decoy spends the round. Meeting the ship is not certain (IN_PK, less likely when the ship is fast) and costs IN_DAMAGE of hull.
+//   Submarines are unarmed, so only surface ships send them. Nothing is sent while the ship is moored at a pier.
+export const IN_REACH_NM = 6, IN_RELOAD_S = 240, IN_MAX = 3, IN_PK = 0.7, IN_DAMAGE = 15, IN_FIX_NM = 0.3, IN_RUN_S = 480;
+const armed = (x) => x.stance === 'hostile' && !x.sub && !traffic.disabled.has(x.id) && !traffic.sunk.has(x.id);
+/** For the plot and the strip: rounds coming at us. */
+export const incomingNow = () => (sim.s.def && sim.s.def.incoming ? sim.s.def.incoming.filter((r) => r.state === 'run') : []);
+export const incomingMarks = () => (sim.s.def && sim.s.def.incoming ? sim.s.def.incoming.filter((r) => r.state === 'dead') : []);
+let lastIn = null;
+function incomingStep() {
+  const s = sim.s, d = s.def; if (!d) return;
+  const now = s.clock, dt = lastIn == null ? 0 : Math.min(4000, now - lastIn); lastIn = now;
+  if (!d.incoming) d.incoming = []; if (!d.reload) d.reload = {};
+  d.incoming = d.incoming.filter((r) => r.state === 'run' || now - r.at < MARK_HOLD_S);
+  // launch
+  if (!s.docked && dt > 0) for (const x of allVessels()) {
+    if (!armed(x)) continue;
+    const p = posAt(x, now), nm = nmBetween(s, p), rl = d.reload[x.id] || { n: 0, next: 0 };
+    if (nm > IN_REACH_NM || !(x.drawn || x.alerted || nm < 3) || rl.n >= IN_MAX || now < rl.next) continue;
+    const tg = lure(p) || s, fe = enemyFixError(IN_FIX_NM), ang = rng.f() * 6.2832, rad = Math.sqrt(rng.f()) * fe, k = Math.cos((s.lat * Math.PI) / 180);
+    const aim = { lat: tg.lat + (Math.cos(ang) * rad) / NM, lon: tg.lon + (Math.sin(ang) * rad) / (NM * k) };
+    const hdg = (Math.atan2((aim.lon - p.lon) * k, aim.lat - p.lat) * 180 / Math.PI + 360) % 360;
+    d.reload[x.id] = { n: rl.n + 1, next: now + IN_RELOAD_S };
+    d.n = (d.n || 0) + 1;
+    const r = { id: d.n, from: x.id, name: x.label || x.name || 'contact', lat: p.lat, lon: p.lon, hdg, left: IN_RUN_S, aim, lock: null, state: 'run', at: now };
+    d.incoming.push(r);
+    const bb = String(Math.round((Math.atan2((p.lon - s.lon) * k, p.lat - s.lat) * 180 / Math.PI + 360) % 360)).padStart(3, '0');
+    say('sensors', `Round in the water, bearing ${bb}, Captain! Sent by ${r.name}, ${Math.round(nm * 10) / 10} miles off. About ${Math.round((nm / ROUND_KT) * 3600)} seconds. A decoy or a change of speed may help.`, 'mission', { notice: 'ROUND INCOMING' });
+    sim.emit('round-incoming', { id: r.id, from: x.id, bearing: +bb });
+    sim.touch();
+  }
+  // flight
+  const live = d.incoming.filter((r) => r.state === 'run'); if (!live.length || dt <= 0) return;
+  for (const r of live) {
+    const n = Math.max(1, Math.ceil(dt)), h = dt / n, k = Math.cos((s.lat * Math.PI) / 180);
+    for (let i = 0; i < n && r.state === 'run'; i++) {
+      /* the loudest thing near it: a decoy, else the ship */
+      let near = null, bd = SEEKER_NM; for (const x of decoysOut()) { const dd = nmBetween(r, x); if (dd <= bd) { near = x; bd = dd; } }
+      if (!near && nmBetween(r, s) <= SEEKER_NM) near = s;
+      if (near && !r.lock) r.lock = near === s ? 'ship' : near.id;
+      const goal = r.lock ? (r.lock === 'ship' ? s : decoysOut().find((x) => x.id === r.lock) || null) : r.aim;
+      if (r.lock && !goal) { r.lock = null; }   // the decoy went quiet: it runs on
+      if (goal && (r.lock || nmBetween(r, goal) > 0.08)) r.hdg = (Math.atan2((goal.lon - r.lon) * k, goal.lat - r.lat) * 180 / Math.PI + 360) % 360;
+      const nm = (ROUND_KT * h) / 3600, a = (r.hdg * Math.PI) / 180;
+      r.lat += (Math.cos(a) * nm) / NM; r.lon += (Math.sin(a) * nm) / (NM * k); r.left -= h;
+      const dx = decoysOut().find((q) => nmBetween(r, q) <= HIT_NM * 2);
+      if (dx) { endIncoming(r, 'decoy'); break; }
+      if (nmBetween(r, s) <= HIT_NM * 2) { meetShip(r); break; }
+      if (r.left <= 0) { endIncoming(r, 'battery'); break; }
+    }
+  }
+  sim.touch();
+}
+function endIncoming(r, why) {
+  r.state = 'dead'; r.at = sim.s.clock; r.why = why;
+  say('sensors', why === 'decoy' ? 'The round went for the decoy, Captain. It is spent.' : 'The round has run out of battery, Captain. It is disabled and sinking.', '', { notice: why === 'decoy' ? 'ROUND DECOYED' : 'ROUND SPENT' });
+  sim.emit('round-incoming-end', { id: r.id, why });
+}
+function meetShip(r) {
+  const s = sim.s, p = IN_PK * (1 - Math.min(0.4, s.speed / 50));
+  if (rng.f() >= p) { endIncoming(r, 'miss'); return; }
+  r.state = 'dead'; r.at = s.clock; r.why = 'hit'; s.damage = Math.min(100, s.damage + IN_DAMAGE);
+  say('sensors', `We are hit, Captain! The hull has taken ${IN_DAMAGE} percent damage.`, 'mission', { notice: 'HIT' });
+  sim.emit('ship-hit', { id: r.id, damage: IN_DAMAGE }); sim.touch();
+}
+sim.afterStep.push(incomingStep);
+
 sim.afterStep.push(step);
 /** What filling the racks would take: the cheapest rounds first (decoys, then counter-rounds, then long range), as far as `budget` goes. { items: [{ kind, n, cost }], rounds, cost, short }. */
 export function restockQuote(budget = Infinity) {
@@ -211,11 +280,12 @@ export function addRounds(kind, n) { const d = def(); d.stock[kind] = Math.min(S
 /** Take on the rounds the quote names (alongside a friendly pier): returns the quote. The caller takes the money. */
 export function restock(budget = Infinity) { const q = restockQuote(budget), d = def(); for (const it of q.items) d.stock[it.kind] += it.n; for (const t of CELLS) if (d.cells[t.id].state === 'empty' && d.stock[t.kind] > 0) d.cells[t.id].state = 'ready'; sim.touch(); return q; }
 /** Save and load (persist.js keeps this under navigation.def). */
-export const saveDef = () => { const d = sim.s.def; return d ? { stock: { ...d.stock }, n: d.n, cells: Object.fromEntries(CELLS.map((t) => [t.id, { state: d.cells[t.id].state, until: d.cells[t.id].until }])), rounds: d.rounds.map((r) => ({ ...r })), decoys: (d.decoys || []).map((x) => ({ ...x })) } : null; };
+export const saveDef = () => { const d = sim.s.def; return d ? { stock: { ...d.stock }, n: d.n, cells: Object.fromEntries(CELLS.map((t) => [t.id, { state: d.cells[t.id].state, until: d.cells[t.id].until }])), rounds: d.rounds.map((r) => ({ ...r })), decoys: (d.decoys || []).map((x) => ({ ...x })), incoming: (d.incoming || []).map((x) => ({ ...x })), reload: { ...(d.reload || {}) } } : null; };
 export function loadDef(o) {
   if (!o || !o.stock) { sim.s.def = null; return; }
   sim.s.def = null; const d = def(); Object.assign(d.stock, o.stock); d.n = o.n || 0; last = null;
   for (const t of CELLS) if (o.cells && o.cells[t.id]) Object.assign(d.cells[t.id], o.cells[t.id]);
   d.rounds = Array.isArray(o.rounds) ? o.rounds.map((r) => ({ ...r })) : [];
   d.decoys = Array.isArray(o.decoys) ? o.decoys.map((x) => ({ ...x })) : [];
+  d.incoming = Array.isArray(o.incoming) ? o.incoming.map((x) => ({ ...x })) : []; d.reload = o.reload && typeof o.reload === 'object' ? { ...o.reload } : {}; lastIn = null;
 }

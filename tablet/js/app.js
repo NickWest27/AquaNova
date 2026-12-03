@@ -675,6 +675,8 @@ async function boot() {
       else if (type === 'sonar-contact' && sim.s.clock - (sfxAt.contact ?? -1e9) > 4) { sfxAt.contact = sim.s.clock; play('sonarContact', 0.7); contactNote(data && data.desig ? (data.regained ? `${data.desig} REGAINED` : `NEW CONTACT ${data.desig}`) : 'NEW CONTACT', data); }   // at most one blip (and note) every 4 game seconds
       else if (type === 'tma-solution' && viewProbe.bridge && viewProbe.bridge()) document.dispatchEvent(new CustomEvent('notice', { detail: { text: `${data.desig || 'CONTACT'} SOLUTION`, sub: `RANGE ABOUT ${Math.round(data.nm)} NM` } }));   // TMA has a range (owner, 2026-11-29)
       else if (type === 'sonar-lost' && sim.s.clock - (sfxAt.lost ?? -1e9) > 4) { sfxAt.lost = sim.s.clock; play('sonarLost', 0.6); contactNote(data && data.desig ? `${data.desig} FADED` : 'CONTACT FADED', data); }
+      else if (type === 'round-incoming') play('depthAlarm', 0.9);   // a round has been sent at us
+      else if (type === 'ship-hit') play('impact', 1);
       else if (type === 'quote-accepted') play('chaChing', 0.9);
       else if (type === 'docked-resupply') { if (!sim.away) setTimeout(() => openQuote({ where: data.where, kind: 'ship' }), 1500); }   // the quote waits for the lines to be made fast
       else if (type === 'decoy-away') play('decoyLaunch', 0.9);   // the decoy is meant to be heard from anywhere in the ship
