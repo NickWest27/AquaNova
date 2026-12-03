@@ -45,10 +45,22 @@ export function setSource(id) { const st = snr(); if (st.src === id) return; st.
 // contact is dropped (owner, 2026-11-30: they had climbed past S170). A contact regained while its identity holds (identified, or a probable
 // match) keeps its number if nobody else has taken it; one that comes back as a stranger is a new track. The track log keeps the last 40
 // tracks; a reused number replaces the old track's entry.
+// ONE track file for everyone (owner, 2026-12-03): the ship and every AURA share it, so a contact keeps its number whoever holds it. The letter
+// says how we hold it now: S sonar only, O optical only (an AURA's camera, or our own eyes near the surface), M more than one kind of sensor
+// (sonar and optical, or either with AIS). The number stays when the letter changes (S4 seen by Lantern's camera becomes M4).
+// Inside, the file keys tracks by 'S' + number; the letter shown is worked out each time.
 const TRACK_LOG = 40;
 const tracks = () => { let t = gameState.getProperty('progress.tracks'); if (!t || !t.log) { t = { n: 0, cur: {}, log: {} }; gameState.updateProperty('progress.tracks', t); } return t; };
-export const desigOf = (id) => tracks().cur[id] || null;
-export const trackLog = () => Object.entries(tracks().log).map(([d, r]) => ({ d, ...r })).sort((a, b) => b.last - a.last);
+const lastLetter = new Map();   // contact id -> its letter when last held
+/** S, O or M for a contact now (its last letter when nobody holds it). */
+export function sensorLetter(id) {
+  const a = String(id).startsWith('ship:') && traffic.active.find((x) => 'ship:' + x.v.id === id);
+  if (a && (a.lines.length || a.opt != null)) { const kinds = (a.lines.length ? 1 : 0) + (a.opt != null ? 1 : 0) + (a.ais ? 1 : 0), L = kinds >= 2 ? 'M' : a.lines.length ? 'S' : 'O'; lastLetter.set(id, L); return L; }
+  return lastLetter.get(id) || 'S';   // an installation is heard only: S
+}
+const shown = (id, d) => (d ? sensorLetter(id) + d.slice(1) : null);
+export const desigOf = (id) => shown(id, tracks().cur[id]);
+export const trackLog = () => Object.entries(tracks().log).map(([d, r]) => ({ d: tracks().cur[r.id] === d ? shown(r.id, d) : (r.L || 'S') + d.slice(1), ...r })).sort((a, b) => b.last - a.last);
 function assignTrack(id, c, held = []) {
   const T = tracks(), had = T.cur[id];
   const taken = new Set(held.filter((x) => x !== id).map((x) => T.cur[x]).filter(Boolean));
@@ -63,7 +75,7 @@ function assignTrack(id, c, held = []) {
 let trackSaved = 0;
 function noteTrack(id, c) {   // keep a heard track's file up to date (a bearing every minute for its history)
   const T = tracks(), d = T.cur[id], r = d && T.log[d]; if (!r) return;
-  r.last = sim.s.clock; r.brg = Math.round(c.bearing); r.name = c.name; r.fix = r.fix || !!(c.pos && !c.pos.tma); if (c.pos && c.pos.tma) r.tma = Math.round(c.pos.tma * 100);
+  r.last = sim.s.clock; r.brg = Math.round(c.bearing); r.name = c.name; r.L = sensorLetter(id); r.fix = r.fix || !!(c.pos && !c.pos.tma); if (c.pos && c.pos.tma) r.tma = Math.round(c.pos.tma * 100);
   if (!r.hist.length || sim.s.clock - r.hist[r.hist.length - 1][0] >= 60) { r.hist.push([Math.round(sim.s.clock), Math.round(c.bearing)]); if (r.hist.length > 12) r.hist.shift(); }
   if (Date.now() - trackSaved > 3000) { trackSaved = Date.now(); gameState.updateProperty('progress.tracks', T); }
 }
@@ -203,7 +215,7 @@ function step() {
     if (!mem[L.id]) mem[L.id] = new Map();
     const m = mem[L.id];
     if (L.ok) {
-      for (const a of traffic.active) { const line = a.lines.find((l) => l.src === L.id); if (line) { m.set('ship:' + a.v.id, { ...shipContact(a, L, line), last: now }); heard.add('ship:' + a.v.id); } }
+      for (const a of traffic.active) { const line = a.lines.find((l) => l.src === L.id) || (String(a.opt) === String(L.id) ? { src: L.id, from: { lat: L.lat, lon: L.lon }, brg: toward(L, a).brg } : null); if (line) {   /* heard, or seen by this listener's camera or eyes */ m.set('ship:' + a.v.id, { ...shipContact(a, L, line), last: now }); heard.add('ship:' + a.v.id); } }
       for (const e of insts) { const line = e.ears.find((l) => l.src === L.id); if (line) { m.set('inst:' + e.p.id, { ...instContact(e, L, line), last: now }); heard.add('inst:' + e.p.id); } }
     }
     for (const [id, c] of m) if (now - c.last > LOST_S) m.delete(id);
@@ -214,7 +226,7 @@ function step() {
   const after = new Set(Object.values(mem).flatMap((m) => [...m.keys()]));
   const brgOf = (id) => { for (const m of Object.values(mem)) { const c = m.get(id), b = c && (c.bearing ?? c.brg); if (b != null) return b; } return lastBrg.get(id); };
   const cOf = (id) => { for (const m of Object.values(mem)) { const c = m.get(id); if (c) return c; } return null; };
-  for (const id of after) if (!before.has(id)) { const c = cOf(id), t = c ? assignTrack(id, c, [...after]) : { d: null }; sim.emit('sonar-contact', { id, brg: brgOf(id), desig: t.d, regained: t.regained }); }
+  for (const id of after) if (!before.has(id)) { const c = cOf(id), t = c ? assignTrack(id, c, [...after]) : { d: null }; sim.emit('sonar-contact', { id, brg: brgOf(id), desig: shown(id, t.d), regained: t.regained }); }
   for (const id of heard) { const c = cOf(id); if (c) noteTrack(id, c); }
   for (const id of before) if (!after.has(id)) sim.emit('sonar-lost', { id, brg: lastBrg.get(id), desig: desigOf(id) });
   lastBrg.clear(); for (const m of Object.values(mem)) for (const [id, c] of m) { const b = c.bearing ?? c.brg; if (b != null) lastBrg.set(id, b); }   // a lost contact's last bearing

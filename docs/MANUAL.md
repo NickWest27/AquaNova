@@ -438,7 +438,12 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 **Or tell Alex:** Go passive, Go active, Sonar off, Focus the sonar on … (the picked contact, dead ahead, or a compass point), Listen all round, Run a listen sweep, Mapping sonar on or off, Give me a full map sweep.
 
 ### Track numbers and the track log
-Every new contact gets a **track number**: S1, S2, S3 and so on (S for Sierra, a sonar contact). When a contact is dropped from the screen its number comes free, and the next new contact takes the lowest free number. That keeps the numbers short. The status console says **NEW CONTACT S7** with its bearing below, and **S7 FADED** when it drops below hearing. If a contact comes back while you still know (or can match) who she is, she keeps her number (**S7 REGAINED**); a stranger gets a new one. Alex uses the numbers in his reports.
+Every new contact gets a **track number** in **one track file that the Aqua Nova and every AURA share**: whoever hears or sees a contact, it is the same track with the same number. The letter in front says how you hold it **now**:
+- **S** (sonar): heard only, by the ship or an AURA.
+- **O** (optical): seen only, by an AURA's camera (about 2 nm) or by your own eyes near the surface.
+- **M** (multi-sensor): held by more than one kind of sensor (heard and seen, or either with AIS).
+
+The number stays when the letter changes: S4 becomes **M4** when Lantern's camera picks her up, and **O4** if the sonars then lose her and only the camera still has her. Charted places (sites, harbours) have no track letter: they show by name. When a contact is dropped from the screen its number comes free, and the next new contact takes the lowest free number. That keeps the numbers short. The status console says **NEW CONTACT S7** with its bearing below, and **S7 FADED** when it drops below hearing. If a contact comes back while you still know (or can match) who she is, she keeps her number (**S7 REGAINED**); a stranger gets a new one. Alex uses the numbers in his reports.
 
 **TRACK LOG** (the button beside the contact count on the sonar page) lists the last 40 tracks, newest first: number, name, when first and last heard, the last bearing, whether you have a range (fixed, or *TMA* with its quality) or only a bearing, and its recent bearings. Watching how a bearing changes tells you which way a contact is moving.
 
