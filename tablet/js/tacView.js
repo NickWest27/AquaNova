@@ -35,10 +35,11 @@ export function createTacView({ bbtn }) {
     const m = el('div', { class: 'bd bd-tac' + (compact ? ' compact' : '') });
     const frame = el('div', { class: 'tac-frame' }), plot = el('div', { class: 'tac-plot' }), canvas = el('canvas'); plot.append(canvas); frame.append(plot);
     const side = el('div', { class: 'tac-side' }), head = el('div', { class: 'tac-head', text: 'TACTICAL' }), stat = el('div', { class: 'tac-stat' });
-    const rows = new Map(), listBox = el('div', { class: 'tac-list' }), card = el('div', { class: 'tac-card' }), listFrame = el('div', { class: 'tac-lframe' }, listBox);
+    const rows = new Map(), listBox = el('div', { class: 'tac-list' }), card = el('div', { class: 'tac-card' }), listFrame = el('div', { class: 'tac-lframe' }), top = el('div', { class: 'tac-top' });
+    listFrame.append(el('div', { class: 'tac-linner' }, listBox, card));
     const cellBox = el('div', { class: 'tac-cells' }), away = el('div', { class: 'tac-away' });
     const restockB = el('button', { class: 'tt-restock', text: 'PORT QUOTE', onclick: () => { openQuote({ kind: 'ship' }); } });   // alongside a friendly pier: the quote opens again (quote.js)
-    side.append(head, stat, away, listFrame, card, restockB);   /* the cell table is gone (owner, 2026-12-03): the cells are picked on the contact card */ m.append(frame, side);
+    top.append(head, stat, away); side.append(top, listFrame, restockB);   /* the frame joins the map's frame (owner, 2026-12-03) */   /* the cell table is gone (owner, 2026-12-03): the cells are picked on the contact card */ m.append(frame, side);
     const ctx = canvas.getContext('2d'); const hits = []; let W = 0, H = 0;
     const cellRows = new Map();
     // ---- the card: the picked contact and the SEND key ----
@@ -109,7 +110,7 @@ export function createTacView({ bbtn }) {
       set(stat, `${cons.length} CONTACT${cons.length === 1 ? '' : 'S'}`);
       const ra = roundsAway(), dx = decoysOut(), inc = incomingNow(); away.hidden = !ra.length && !dx.length && !inc.length;
       set(away, (ra.length ? 'ROUNDS AWAY  ' + ra.map((r) => { const i = roundInfo(r); return `${r.cell} ${Math.floor(i.left / 60)}:${String(i.left % 60).padStart(2, '0')} · ${Math.round(i.pk * 100)}%`; }).join('   ') : '') + (dx.length ? `${ra.length ? '   ' : ''}DECOY ${dx.map((x) => Math.ceil(x.left) + ' S').join(' ')}` : '') + (inc.length ? `${ra.length || dx.length ? '   ' : ''}INCOMING ${inc.length}` : ''));
-      listFrame.hidden = !!sel; card.hidden = !sel;
+      listBox.hidden = !!sel; card.hidden = !sel;
       if (sel) {
         set(cName, nameOf(sel)); cName.style.color = sel.hostile ? '#FF004D' : '';
         set(cType, [sel.type, sel.side === 'Unknown' ? '' : String(sel.side).split(' · ')[0], depthText(sel)].filter(Boolean).join(' · '));

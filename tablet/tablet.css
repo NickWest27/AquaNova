@@ -1323,16 +1323,18 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .rs-thumb { position: absolute; left: 2px; right: 2px; background: #36B0BA; border: 2px solid #87DCFF; border-bottom-color: #1C7082; border-right-color: #1C7082; box-sizing: border-box; touch-action: none; }
 
 /* ---- TAC: the tactical display (owner, 2026-12-03). Palette colours only. Left: a chamfered box with bold blue edges; right: contacts, the picked contact's card, the tube table ---- */
-.bd-tac { display: flex; gap: 10px; padding: 10px; background: #0B0F1A; color: #D8E6F2; font-family: var(--mono); }
+.bd-tac { display: flex; gap: 0; padding: 10px; background: #0B0F1A; color: #D8E6F2; font-family: var(--mono); }   /* no gap: the contacts frame is joined to the map's frame */
 .bd-tac .tac-frame { flex: 1 1 50%; min-width: 0; position: relative; background: #1E5B91; clip-path: polygon(14% 0, 86% 0, 100% 9%, 100% 91%, 86% 100%, 14% 100%, 0 91%, 0 9%); }
 .bd-tac .tac-plot { position: absolute; inset: 6px; background: #0B0F1A; clip-path: polygon(14% 0, 86% 0, 100% 9%, 100% 91%, 86% 100%, 14% 100%, 0 91%, 0 9%); }
 .bd-tac .tac-plot canvas { display: block; }
-.bd-tac .tac-side { flex: 1 1 50%; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.tac-head { font: 700 1.3rem var(--mono); letter-spacing: 0.12em; color: #FFE066; border-bottom: 2px solid #1E5B91; padding-bottom: 2px; }
+.bd-tac .tac-side { flex: 1 1 50%; min-width: 0; position: relative; padding-left: 12px; }   /* title above, frame from 9% to 91% of the height (the map's straight edge), PORT QUOTE below */
+.tac-top { position: absolute; left: 12px; right: 0; top: 0; height: 9%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; overflow: hidden; }
+.tac-head { font: 700 1.3rem var(--mono); letter-spacing: 0.12em; color: #FFE066; }
 .tac-stat { font: 700 0.8rem var(--mono); letter-spacing: 0.1em; color: #829BB3; }
-.tac-lframe { flex: 1; min-height: 0; display: flex; padding: 6px; background: #5CD1D4; clip-path: polygon(0 0, calc(100% - 56px) 0, 100% 56px, 100% 100%, 0 100%); } .tac-lframe[hidden] { display: none; }   /* the AURA map's frame (6 px, #5CD1D4) with the torpedo page's notch, bigger, at the top right (owner, 2026-12-03) */
-.tac-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; background: #071324; padding: 6px; clip-path: polygon(0 0, calc(100% - 52.5px) 0, 100% 52.5px, 100% 100%, 0 100%); } .tac-list[hidden], .tac-card[hidden] { display: none; }
-.tac-card { flex: 1; min-height: 0; overflow-y: auto; border: 2px solid #1E5B91; background: #0C213D; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+.tac-lframe { position: absolute; left: -8px; right: 0; top: 9%; bottom: 9%; display: flex; padding: 6px; background: #1E5B91; clip-path: polygon(0 0, calc(100% - 56px) 0, 100% 56px, 100% 100%, 0 100%); }   /* the map's blue and 6 px; its left edge is the map's right edge; the notch is at the top right */
+.tac-linner { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #071324; clip-path: polygon(0 0, calc(100% - 52.5px) 0, 100% 52.5px, 100% 100%, 0 100%); }
+.tac-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px; } .tac-list[hidden], .tac-card[hidden] { display: none; }
+.tac-card { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
 .tc-name { font-size: 1.3rem; } .tc-type { color: #829BB3; font-size: 0.85rem; letter-spacing: 0.06em; }
 .tc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 8px; } .tc-r small { display: block; color: #829BB3; font-size: 0.65rem; letter-spacing: 0.1em; } .tc-r b { font-size: 1rem; white-space: nowrap; }
 .tc-pick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
@@ -1344,11 +1346,11 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .tt-h, .tt-r { display: grid; grid-template-columns: 1fr 1.6fr 0.7fr; gap: 6px; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 1px 0; width: 100%; }
 .tt-h { color: #829BB3; } .tt-r.on { color: #FFE066; }
 .tt-ready { color: #5CD1D4; } .tt-cycling { color: #FFB838; } .tt-empty { color: #FF004D; }
-.bd-tac.compact { padding: 6px; gap: 6px; } .bd-tac.compact .tac-head { font-size: 1rem; } .bd-tac.compact .tac-cells { font-size: 0.62rem; padding: 2px 6px; }
+.bd-tac.compact { padding: 6px; } .bd-tac.compact .tac-head { font-size: 1rem; } .bd-tac.compact .tac-cells { font-size: 0.62rem; padding: 2px 6px; }
 .bd-tac.compact .tc-name { font-size: 1rem; } .bd-tac.compact .tc-grid { gap: 2px 6px; } .bd-tac.compact .tc-cell, .bd-tac.compact .tc-close, .bd-tac.compact .tc-go { min-height: 30px; padding: 3px; font-size: 0.62rem; }
 .tac-away { font: 700 12px/1.3 system-ui; color: #FFE066; background: #0B0F1A; border: 1px solid #FFB838; padding: 4px 6px; }
 .tac-away[hidden] { display: none; }
-.tt-restock { margin-top: 6px; font: 700 13px/1.2 system-ui; color: #0B0F1A; background: #5CD1D4; border: 2px solid #1E5B91; padding: 8px 10px; min-height: 40px; }
+.tt-restock { position: absolute; left: 12px; right: 0; bottom: 0; height: 7%; margin-top: 0; font: 700 13px/1.2 system-ui; color: #0B0F1A; background: #5CD1D4; border: 2px solid #1E5B91; padding: 0 10px; }
 .tt-restock[hidden] { display: none; }
 
 /* the port quote (quote.js): an old paper quotation pad. Printed words are black serif capitals; what the port clerk writes (lines, amounts, total) is blue ink in a hand; the Captain ticks and signs. Palette colours only. */
