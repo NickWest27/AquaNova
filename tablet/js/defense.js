@@ -1,19 +1,41 @@
-// The ship's defence kit (owner, 2026-12-03): six cells. Bookkeeping first: which cells are loaded, how many spare rounds, what is cycling.
-//   Two counter-round cells (C1, C2), two vertical launch cells (L1, L2: long range, fly, splash down, dive) and two decoy cells (D1, D2).
+// The ship's defence kit (owner, 2026-12-03): six cells.
+//   Two counter-round cells (C1, C2), two vertical launch cells (L1, L2: long range, fly, splash down, dive; not built yet) and two decoy cells (D1, D2; not built yet).
 //   Spare rounds are limited; they are restocked alongside a friendly pier (restock below).
-// This module holds the state and the rules for loading. What a round does once it is away is added in later steps.
+// A counter-round (owner, 2026-12-03): leaves the ship at 100 kt, very noisy, matches the depth of its contact and runs for it. Its battery is a 20 nm run at 100 kt (12 minutes).
+//   It steers at the contact's latest estimated place (the sonar's estimate keeps updating after it has left); inside SEEKER_NM it locks onto the contact itself.
+//   Meeting is not certain: the chance (hitChance) depends on the contact's size and speed and on how well its place is known. A meeting costs the contact health;
+//   at 0% it is out of action: it stops, goes silent and stays on the plot as a red circle with a bold red X. Out of battery, the round is disabled and sinks: a grey X.
 import { sim } from './sim.js';
+import { traffic, posAt } from './traffic.js';
+import { gameState } from './persist.js';
+import { say } from './notify.js';
+import { contactsFor } from './sonar.js';
 
 export const KINDS = { ctr: { label: 'COUNTER', short: 'CTR', reload: 45 }, lrc: { label: 'LONG RANGE', short: 'LRC', reload: 90 }, decoy: { label: 'DECOY', short: 'DCY', reload: 30 } };
 export const CELLS = [{ id: 'C1', kind: 'ctr', n: 1 }, { id: 'C2', kind: 'ctr', n: 2 }, { id: 'L1', kind: 'lrc', n: 1 }, { id: 'L2', kind: 'lrc', n: 2 }, { id: 'D1', kind: 'decoy', n: 1 }, { id: 'D2', kind: 'decoy', n: 2 }];
 export const STOCK_MAX = { ctr: 6, lrc: 4, decoy: 6 };
 export const ROUND_PRICE = { ctr: 40000, lrc: 90000, decoy: 8000 };   // $ per round, at a friendly pier
+export const BUILT = { ctr: true };   // the kinds whose rounds do something yet
 export const cellLabel = (t) => `${KINDS[t.kind].short} ${t.n}`;
 
-/** The defence state, made on first use. cells[id]: { state: 'ready' | 'cycling' | 'empty', until } */
+// ---- the counter-round ----
+export const ROUND_KT = 100, RUN_NM = 20, RUN_S = (RUN_NM / ROUND_KT) * 3600;   // 720 s of battery
+export const SEEKER_NM = 0.4, HIT_NM = 0.05, CLIMB_MPS = 30, NOISE_NM = 30, MARK_HOLD_S = 1800;
+const SIZE_F = [0.55, 0.7, 0.85, 0.95], DAMAGE = [100, 55, 34, 25];   // by vessel size 0 (smallest) .. 3: the chance factor, and the health a meeting takes
+export const rng = { f: Math.random };   // tests replace it
+const NM = 60;
+const sizeOf = (v) => Math.max(0, Math.min(3, v.size == null ? 1 : v.size));
+/** The chance that a round meets its contact: size, the contact's speed, and how well its place is known (err: the estimate's error in nm). */
+export function hitChance(v, err = 0) {
+  const kt = v.dyn ? v.kt * 1.2 : v.kt, speedF = Math.max(0.4, Math.min(1, 1 - kt / 60)), accF = Math.max(0.3, 1 / (1 + (err / 0.5) ** 2));
+  return Math.max(0.05, Math.min(0.95, 0.95 * SIZE_F[sizeOf(v)] * speedF * accF));
+}
+export const healthOf = (v) => (traffic.health.has(v.id) ? +traffic.health.get(v.id) : 100);
+
+/** The defence state, made on first use. cells[id]: { state: 'ready' | 'cycling' | 'empty', until }. rounds: the rounds away and the grey marks of spent ones. */
 export function def() {
   const s = sim.s;
-  if (!s.def) s.def = { stock: { ...STOCK_MAX }, cells: Object.fromEntries(CELLS.map((t) => [t.id, { state: 'ready' }])), pick: null, cell: null };
+  if (!s.def) s.def = { stock: { ...STOCK_MAX }, cells: Object.fromEntries(CELLS.map((t) => [t.id, { state: 'ready' }])), cell: null, rounds: [], n: 0 };
   return s.def;
 }
 export const cellState = (id) => def().cells[id];
@@ -26,28 +48,118 @@ export function pickCell(id) { const d = def(); d.cell = d.cell === id ? null : 
 /** Why a cell cannot send now, or '' if it can. */
 export function whyNot(id) {
   const t = cellState(id); if (!t) return 'NO SUCH CELL';
+  if (!BUILT[CELLS.find((x) => x.id === id).kind]) return 'NOT YET';
   if (t.state === 'cycling') return `RELOADING ${cycleLeft(id)} S`;
   if (t.state === 'empty') return 'EMPTY';
   return '';
 }
-/** Fire a cell at a track id (or null for a noise maker). Bookkeeping only for now: it uses the loaded round and starts the reload. */
-export function send(id, track = null) {
-  const d = def(), t = d.cells[id], spec = CELLS.find((x) => x.id === id), why = whyNot(id); if (why) return { ok: false, why };
-  const k = KINDS[spec.kind]; t.track = track; t.sentAt = sim.s.clock;
-  if (d.stock[spec.kind] > 0) { d.stock[spec.kind]--; t.state = 'cycling'; t.until = sim.s.clock + k.reload; } else { t.state = 'empty'; }
-  sim.emit('rack-send', { cell: id, kind: spec.kind, track }); sim.touch();
+/** Why a contact (a sonar contact from sonar.js) cannot be the track of a counter-round, or ''. */
+export function whyTrack(c) {
+  if (!c) return 'PICK A CONTACT';
+  if (c.kind !== 'ship' || !c.ref) return 'NOT A SHIP';
+  if (traffic.disabled.has(c.ref.id)) return 'ALREADY OUT OF ACTION';
+  if (!c.pos || c.range == null) return 'NO FIX';
+  if (c.range > RUN_NM * 0.95) return 'OUT OF RANGE';
+  return '';
+}
+const findV = (id) => traffic.cand.concat(traffic.scripted || [], traffic.escorts || []).find((v) => v.id === id) || null;
+const depthOf = (c) => { const m = /(\d+)/.exec(String(c.depth || '')); return c.depth === 'Surface' || !m ? 0 : +m[1]; };
+const nmBetween = (a, b) => { const k = Math.cos((a.lat * Math.PI) / 180); return Math.hypot((b.lat - a.lat) * NM, (b.lon - a.lon) * NM * k); };
+
+/** Send a cell's round at a contact (a counter-round needs one). Uses the loaded round, starts the reload, and a counter-round leaves the ship. */
+export function send(id, c = null) {
+  const d = def(), t = d.cells[id], spec = CELLS.find((x) => x.id === id); let why = whyNot(id);
+  if (!why && spec.kind === 'ctr') why = whyTrack(c); if (why) return { ok: false, why };
+  const k = KINDS[spec.kind]; t.sentAt = sim.s.clock;
+  if (d.stock[spec.kind] > 0) { d.stock[spec.kind]--; t.state = 'cycling'; t.until = sim.s.clock + k.reload; } else { t.state = 'empty'; return { ok: false, why: 'EMPTY' }; }
+  if (spec.kind === 'ctr') launchRound(id, c);
+  sim.emit('rack-send', { cell: id, kind: spec.kind, track: c ? c.id : null }); sim.touch();
   return { ok: true };
 }
-/** Reload: a cycling cell becomes ready when its time is up. */
+function launchRound(cell, c) {
+  const d = def(), s = sim.s, v = c.ref, des = c.desig || 'the contact';
+  const r = { id: ++d.n, cell, vid: v.id, name: `${des}`, lat: s.lat, lon: s.lon, depth: s.depth, tdepth: depthOf(c), hdg: c.bearing, left: RUN_S, aim: { lat: c.pos.lat, lon: c.pos.lon, err: c.pos.err || 0 }, lock: false, state: 'run', at: s.clock, errLock: null };
+  d.rounds.push(r);
+  for (const x of traffic.cand.concat(traffic.scripted || [], traffic.escorts || [])) {   // very noisy: every hostile ship in earshot turns to look
+    if (x.stance !== 'hostile' || traffic.disabled.has(x.id) || nmBetween(s, posAt(x, s.clock)) > NOISE_NM) continue;
+    if (!x.dyn) { const p = posAt(x, s.clock); x.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg }; } x.drawn = true;
+  }
+  say('sensors', `Round away at ${des}, bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, ${c.range.toFixed(1)} miles. Hit chance ${Math.round(hitChance(v, r.aim.err) * 100)} percent. It is very loud: everyone out there will hear it.`);
+  sim.emit('round-away', { id: r.id, cell });
+}
+
+// ---- flight ----
+let last = null;
 function step() {
   const d = sim.s.def; if (!d) return;
-  for (const t of CELLS) { const x = d.cells[t.id]; if (x.state === 'cycling' && sim.s.clock >= x.until) { x.state = 'ready'; x.track = null; sim.touch(); } }
+  const now = sim.s.clock;
+  for (const t of CELLS) { const x = d.cells[t.id]; if (x.state === 'cycling' && now >= x.until) { x.state = 'ready'; sim.touch(); } }
+  const dt = last == null ? 0 : Math.min(4000, now - last); last = now;
+  if (!d.rounds || !d.rounds.length) return;
+  d.rounds = d.rounds.filter((r) => r.state === 'run' || now - r.at < MARK_HOLD_S);   // a grey mark stays a while
+  const live = d.rounds.filter((r) => r.state === 'run'); if (!live.length || dt <= 0) return;
+  let cons = null;
+  for (const r of live) {
+    const v = findV(r.vid);
+    if (v && !r.lock) {   // the sonar's latest estimate of its contact: it keeps improving after the round has left
+      cons = cons || contactsNow(); const c = cons.find((q) => q.ref && q.ref.id === r.vid && !q.lost && q.pos);
+      if (c) { r.aim = { lat: c.pos.lat, lon: c.pos.lon, err: c.pos.err || 0 }; r.tdepth = depthOf(c); }
+    }
+    const n = Math.max(1, Math.ceil(dt)), h = dt / n, k = Math.cos((sim.s.lat * Math.PI) / 180);
+    for (let i = 0; i < n && r.state === 'run'; i++) {
+      const truth = v && !traffic.disabled.has(v.id) ? posAt(v, now - dt + (i + 1) * h) : null;
+      if (truth && !r.lock && nmBetween(r, truth) <= SEEKER_NM) { r.lock = true; r.errLock = r.aim ? r.aim.err : 0.5; }
+      const goal = r.lock && truth ? truth : r.aim;
+      if (goal && (r.lock || nmBetween(r, goal) > 0.08)) r.hdg = (Math.atan2((goal.lon - r.lon) * k, goal.lat - r.lat) * 180 / Math.PI + 360) % 360;   // reached its estimate without a lock: keeps its heading
+      const nm = (ROUND_KT * h) / 3600, a = (r.hdg * Math.PI) / 180;
+      r.lat += (Math.cos(a) * nm) / NM; r.lon += (Math.sin(a) * nm) / (NM * k);
+      r.depth += Math.max(-CLIMB_MPS * h, Math.min(CLIMB_MPS * h, r.tdepth - r.depth)); r.left -= h;
+      if (truth && nmBetween(r, truth) <= HIT_NM) { resolve(r, v); break; }
+      if (r.left <= 0) { spend(r, 'battery'); break; }
+    }
+  }
+  sim.touch();
 }
+const contactsNow = () => contactsFor('ship');
+function spend(r, why) {
+  r.state = 'dead'; r.at = sim.s.clock; r.why = why;
+  say('sensors', why === 'battery' ? `The round at ${r.name} has run out of battery, Captain. It is disabled and sinking.` : `The round missed ${r.name}, Captain. It is spent and sinking.`);
+  sim.emit('round-spent', { id: r.id, why });
+}
+function resolve(r, v) {
+  const p = hitChance(v, r.errLock == null ? 0.5 : r.errLock);
+  if (rng.f() >= p) { spend(r, 'miss'); return; }
+  const h = Math.max(0, healthOf(v) - DAMAGE[sizeOf(v)]); traffic.health.set(v.id, h); gameState.updateProperty('world.health', Object.fromEntries(traffic.health));
+  d_remove(r);
+  if (h > 0) { say('sensors', `Hit on ${r.name}, Captain. It is damaged: ${Math.round(h)} percent.`); sim.emit('round-hit', { id: v.id, health: h }); }
+  else disable(v, r);
+  sim.touch();
+}
+const d_remove = (r) => { const d = def(); d.rounds = d.rounds.filter((x) => x !== r); };
+function disable(v, r) {
+  const p = posAt(v, sim.s.clock);
+  traffic.disabled.set(v.id, { lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), hdg: Math.round(p.hdg || 0), name: v.name, label: v.label, faction: v.factionName, size: v.size, stance: v.stance, at: sim.s.clock, crew: Math.max(2, (sizeOf(v) + 1) * 4) });
+  gameState.updateProperty('world.disabled', Object.fromEntries(traffic.disabled)); v.dyn = null;
+  say('sensors', `${r.name} is out of action, Captain: dead in the water and silent. There will be crew aboard.`, 'mission', { notice: 'CONTACT OUT OF ACTION' });
+  sim.emit('contact-disabled', { id: v.id, name: v.name });
+}
+/** For the plot: rounds away, the grey marks of spent ones, and the ships out of action (with their place). */
+export const roundsAway = () => (sim.s.def ? sim.s.def.rounds.filter((r) => r.state === 'run') : []);
+export const spentMarks = () => (sim.s.def ? sim.s.def.rounds.filter((r) => r.state === 'dead') : []);
+export const disabledMarks = () => [...traffic.disabled.entries()].map(([id, m]) => ({ id, ...m }));
+/** What a round away knows: seconds of battery left and the chance of meeting its contact now. */
+export function roundInfo(r) { const v = findV(r.vid); return { left: Math.max(0, Math.ceil(r.left)), pk: v ? hitChance(v, r.lock ? r.errLock || 0 : r.aim ? r.aim.err : 0.5) : 0 }; }
+
 sim.afterStep.push(step);
 /** The cost of filling the racks: { rounds, cost }. */
 export function restockQuote() { const d = def(); let rounds = 0, cost = 0; for (const k of Object.keys(STOCK_MAX)) { const n = STOCK_MAX[k] - d.stock[k]; rounds += n; cost += n * ROUND_PRICE[k]; } return { rounds, cost }; }
 /** Fill the racks (alongside a pier): returns the quote it paid. The caller takes the money. */
 export function restock() { const q = restockQuote(), d = def(); for (const k of Object.keys(STOCK_MAX)) d.stock[k] = STOCK_MAX[k]; for (const t of CELLS) if (d.cells[t.id].state === 'empty') d.cells[t.id].state = 'ready'; sim.touch(); return q; }
 /** Save and load (persist.js keeps this under navigation.def). */
-export const saveDef = () => { const d = sim.s.def; return d ? { stock: { ...d.stock }, cells: Object.fromEntries(CELLS.map((t) => [t.id, { state: d.cells[t.id].state, until: d.cells[t.id].until }])) } : null; };
-export function loadDef(o) { if (!o || !o.stock) { sim.s.def = null; return; } const d = (sim.s.def = null, def()); Object.assign(d.stock, o.stock); for (const t of CELLS) if (o.cells && o.cells[t.id]) Object.assign(d.cells[t.id], o.cells[t.id]); }
+export const saveDef = () => { const d = sim.s.def; return d ? { stock: { ...d.stock }, n: d.n, cells: Object.fromEntries(CELLS.map((t) => [t.id, { state: d.cells[t.id].state, until: d.cells[t.id].until }])), rounds: d.rounds.map((r) => ({ ...r })) } : null; };
+export function loadDef(o) {
+  if (!o || !o.stock) { sim.s.def = null; return; }
+  sim.s.def = null; const d = def(); Object.assign(d.stock, o.stock); d.n = o.n || 0; last = null;
+  for (const t of CELLS) if (o.cells && o.cells[t.id]) Object.assign(d.cells[t.id], o.cells[t.id]);
+  d.rounds = Array.isArray(o.rounds) ? o.rounds.map((r) => ({ ...r })) : [];
+}

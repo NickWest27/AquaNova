@@ -3,11 +3,12 @@
 //   Right: the contacts, nearest first. A tap on one (list or plot) opens its card: what it is, bearing, range, and the cells. Pick a cell, then SEND.
 //   Under the card the cell table: CELL, STATUS, ROUNDS (as the concept art's torpedo page).
 //   Contacts are the ship's own sonar contacts (sonar.js contactsFor).
-import { sim } from './sim.js';
+import { sim, toward } from './sim.js';
+import { traffic } from './traffic.js';
 import { el } from './util.js';
 import { contactsFor, desigOf } from './sonar.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
-import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, send } from './defense.js';
+import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, send, roundsAway, spentMarks, disabledMarks, roundInfo } from './defense.js';
 import { tell } from './notify.js';
 
 const RANGES = [1, 2, 4, 8, 16, 32];
@@ -21,10 +22,10 @@ const current = () => (view.sel ? list().find((c) => c.id === view.sel) || null 
 /** Fire the picked cell at the picked contact (the card's SEND key and the desk's). */
 export function sendNow() {
   const d = def(), c = current(); if (!d.cell) { tell('sensors', 'Pick a cell first, Captain.', 'error'); return false; }
-  const spec = CELLS.find((t) => t.id === d.cell), r = send(d.cell, spec.kind === 'decoy' ? null : c ? c.id : null);
+  const spec = CELLS.find((t) => t.id === d.cell), r = send(d.cell, spec.kind === 'decoy' ? null : c);
   if (!r.ok) tell('sensors', `${cellLabel(spec)}: ${r.why.toLowerCase()}.`, 'error'); return r.ok;
 }
-const canSend = () => { const d = def(); if (!d.cell) return false; const spec = CELLS.find((t) => t.id === d.cell); return !whyNot(d.cell) && (spec.kind === 'decoy' || !!current()); };
+const canSend = () => { const d = def(); if (!d.cell) return false; const spec = CELLS.find((t) => t.id === d.cell); return !whyNot(d.cell) && (spec.kind === 'decoy' || !whyTrack(current())); };
 
 export function createTacView({ bbtn }) {
   function make(compact) {
@@ -32,8 +33,8 @@ export function createTacView({ bbtn }) {
     const frame = el('div', { class: 'tac-frame' }), plot = el('div', { class: 'tac-plot' }), canvas = el('canvas'); plot.append(canvas); frame.append(plot);
     const side = el('div', { class: 'tac-side' }), head = el('div', { class: 'tac-head', text: 'TACTICAL' }), stat = el('div', { class: 'tac-stat' });
     const rows = new Map(), listBox = el('div', { class: 'tac-list' }), card = el('div', { class: 'tac-card' });
-    const cellBox = el('div', { class: 'tac-cells' });
-    side.append(head, stat, listBox, card, cellBox); m.append(frame, side);
+    const cellBox = el('div', { class: 'tac-cells' }), away = el('div', { class: 'tac-away' });
+    side.append(head, stat, away, listBox, card, cellBox); m.append(frame, side);
     const ctx = canvas.getContext('2d'); const hits = []; let W = 0, H = 0;
     const cellRows = new Map();
     // ---- the card: the picked contact and the SEND key ----
@@ -77,6 +78,11 @@ export function createTacView({ bbtn }) {
         ctx.fillText(`${c.desig || ''} ${c.range.toFixed(1)}`, p.x + (left ? -rad - 5 * u : rad + 5 * u), p.y); ctx.textBaseline = 'alphabetic';
         hits.push({ id: c.id, x: p.x, y: p.y, r: rad + 10 * u });
       }
+      const mark = (lat, lon, fn) => { const t = toward(sim.s, { lat, lon }); if (t.nm > range) return; const p = at(t.brg, t.nm); ctx.save(); ctx.translate(p.x, p.y); fn(); ctx.restore(); };
+      const xs = (k, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(-k, -k); ctx.lineTo(k, k); ctx.moveTo(k, -k); ctx.lineTo(-k, k); ctx.stroke(); };
+      for (const m of disabledMarks()) mark(m.lat, m.lon, () => { ctx.fillStyle = '#0B0F1A'; ctx.beginPath(); ctx.arc(0, 0, 13 * u, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#FF004D'; ctx.lineWidth = 2.4; ctx.stroke(); xs(7 * u, '#FF004D', 4 * u); });   // out of action: a red circle and a bold red X
+      for (const r of spentMarks()) mark(r.lat, r.lon, () => xs(6 * u, '#829BB3', 2.6 * u));   // a spent round: a grey X where it sank
+      for (const r of roundsAway()) mark(r.lat, r.lon, () => { ctx.rotate(((r.hdg - sim.s.heading) * Math.PI) / 180); ctx.fillStyle = '#FFE066'; ctx.beginPath(); ctx.moveTo(0, -8 * u); ctx.lineTo(5 * u, 6 * u); ctx.lineTo(0, 3 * u); ctx.lineTo(-5 * u, 6 * u); ctx.closePath(); ctx.fill(); });
       ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#5CD1D4'; ctx.beginPath(); ctx.moveTo(0, -10 * u); ctx.lineTo(7 * u, 8 * u); ctx.lineTo(0, 4 * u); ctx.lineTo(-7 * u, 8 * u); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.fillStyle = '#829BB3'; ctx.textAlign = 'left'; ctx.font = `${12 * u}px system-ui`; ctx.fillText('HEADING UP', 0.16 * lw, 0.14 * lh); ctx.fillText(`RANGE ${range} NM`, 0.16 * lw, 0.14 * lh + 14 * u);
     }
@@ -94,17 +100,19 @@ export function createTacView({ bbtn }) {
       const cons = list(), sel = current(), d = def(); if (view.sel && !sel) view.sel = null;
       draw(cons);
       set(stat, `${cons.length} CONTACT${cons.length === 1 ? '' : 'S'}`);
+      const ra = roundsAway(); away.hidden = !ra.length;
+      set(away, ra.length ? 'ROUNDS AWAY  ' + ra.map((r) => { const i = roundInfo(r); return `${r.cell} ${Math.floor(i.left / 60)}:${String(i.left % 60).padStart(2, '0')} · ${Math.round(i.pk * 100)}%`; }).join('   ') : '');
       listBox.hidden = !!sel; card.hidden = !sel;
       if (sel) {
         set(cName, nameOf(sel)); cName.style.color = sel.hostile ? '#FF004D' : '';
         set(cType, [sel.type, sel.side === 'Unknown' ? '' : String(sel.side).split(' · ')[0]].filter(Boolean).join(' · '));
-        set(cVals.brg, pad3(sel.bearing) + '°'); set(cVals.rng, sel.range == null ? 'NO FIX' : sel.range.toFixed(1) + ' nm'); set(cVals.spd, sel.speed); set(cVals.crs, sel.course == null ? '—' : pad3(sel.course) + '°');
+        set(cVals.brg, pad3(sel.bearing) + '°'); set(cVals.rng, sel.range == null ? 'NO FIX' : sel.range.toFixed(1) + ' nm'); set(cVals.spd, traffic.disabled.has(sel.ref.id) ? 'OUT OF ACTION' : sel.speed); set(cVals.crs, sel.course == null ? '—' : pad3(sel.course) + '°');
       } else {
         const keep = new Set();
         for (const c of cons) {
           const r = rowFor(c); keep.add(c.id); const key = c.icon.type + c.icon.aff + (c.pos ? 'f' : 'u');
           if (r.key !== key) { r.key = key; r.ic.innerHTML = contactSvg(c.pos ? c.icon.type : 'unknown', c.pos ? c.icon.aff : 'unknown', 34); }
-          set(r.nm, nameOf(c)); set(r.sub, `BRG ${pad3(c.bearing)}°`); set(r.rg, c.range != null ? c.range.toFixed(1) + ' nm' : '—'); r.b.style.setProperty('--col', frameColour(c.icon.aff));
+          set(r.nm, nameOf(c)); set(r.sub, traffic.disabled.has(c.ref.id) ? 'OUT OF ACTION' : `BRG ${pad3(c.bearing)}°`); set(r.rg, c.range != null ? c.range.toFixed(1) + ' nm' : '—'); r.b.style.setProperty('--col', frameColour(c.icon.aff));
         }
         for (const [id, r] of rows) if (!keep.has(id)) { r.b.remove(); rows.delete(id); }
         const want = cons.map((c) => rows.get(c.id).b); if (want.some((b, i) => listBox.children[i] !== b)) listBox.replaceChildren(...want);

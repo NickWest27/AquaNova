@@ -13,7 +13,7 @@ import { say } from './notify.js';
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -29,6 +29,8 @@ const seedOf = () => { let s = gameState.getProperty('world.seed'); if (s == nul
 export async function load() {
   traffic.cfg = await (await fetch(new URL('../../data/world/traffic.json', import.meta.url))).json();
   traffic.sunk = new Set(gameState.getProperty('world.sunk') || []);
+  traffic.disabled = new Map(Object.entries(gameState.getProperty('world.disabled') || {}));   // ships put out of action (defense.js): they stay where they are, silent
+  traffic.health = new Map(Object.entries(gameState.getProperty('world.health') || {}));
   // ships on file (identified at least once): id -> { t: last heard, lat, lon, i: 1 identified track, 0..1 probable, 0 none }. Old saves held a plain list of ids.
   const kn = gameState.getProperty('world.known');
   traffic.known = new Map(Array.isArray(kn) ? kn.map((id) => [id, { t: -1e12, lat: 0, lon: 0, i: 0 }]) : Object.entries(kn || {}));
@@ -106,6 +108,7 @@ function cellVessels(cx, cy) {
 
 /** Where a vessel is at game time t. */
 export function posAt(v, t) {
+  const dd = traffic.disabled.get(v.id); if (dd) return { lat: dd.lat, lon: dd.lon, hdg: dd.hdg };
   if (v.dyn) return v.dyn;
   const u = (((t / 3600) * v.kt) / v.L + v.phase) % 2, s = u <= 1 ? u : 2 - u;
   return { lat: v.A.lat + (v.B.lat - v.A.lat) * s, lon: v.A.lon + (v.B.lon - v.A.lon) * s, hdg: ((Math.atan2((v.B.lon - v.A.lon) * SK, v.B.lat - v.A.lat) * 180 / Math.PI + (u <= 1 ? 0 : 180)) + 360) % 360 };
@@ -181,7 +184,8 @@ export function step() {
   for (const v of traffic.scripted.length || traffic.escorts.length ? traffic.cand.concat(traffic.scripted, traffic.escorts) : traffic.cand) {   // scripted: vessels a generated mission placed; escorts: the trials escort (trials.js)
     if (traffic.sunk.has(v.id)) continue;
     let p = posAt(v, now), d = dist(s, p);
-    if (v.dyn) {   // a reacting vessel is moved a step at a time; far away it goes back to its leg
+    const dead = traffic.disabled.has(v.id);
+    if (v.dyn && !dead) {   // a reacting vessel is moved a step at a time; far away it goes back to its leg
       if (d > (v.drawn ? 45 : v.spooked ? 30 : 14)) { v.dyn = null; v.drawn = v.spooked = false; p = posAt(v, now); d = dist(s, p); }
       else if (dt > 0 && dt < 120) {   // a poacher that heard our ping runs; a hostile that heard it comes for us; otherwise boldness decides
         const toS = Math.atan2((s.lon - p.lon) * SK, s.lat - p.lat), a = v.spooked ? toS + Math.PI : v.drawn ? toS : v.boldness >= 0.5 ? toS : toS + Math.PI, nm = (v.kt * (v.spooked || v.drawn ? 1.5 : 1.2) * dt) / 3600;
@@ -200,12 +204,12 @@ export function step() {
   const darkObs = s.auras.filter((w) => w.dark && w.loss && !w.dead && w.lat != null);   // a lost AURA still sees with its camera, but can only tell us when its telemetry is back (owner, 2026-11-30)
   for (const { v, p, d } of near) {
     if (v.kr == null) { v.kr = 1; const k = traffic.known.get(v.id); if (k) { v.heardAt = k.t; v.heardPos = { lat: k.lat, lon: k.lon }; if (k.i === 1) v.ident = true; else if (k.i > 0) v.prob = k.i; } }   // a ship rebuilt after a reload picks up its saved track
-    const hostile = v.stance === 'hostile';
+    const hostile = v.stance === 'hostile' && !traffic.disabled.has(v.id);
     if (hostile && !v.dyn && d < 6) v.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg };
     // 1. AIS: friendly and commercial traffic tells us who and where it is, if the VHF mast is up
     const ais = v.ais && aisUp && d <= c.ais_nm;
     // 2. sonar: a bearing only, from the ship and from each AURA in range; bigger and faster vessels are heard from further
-    const loud = sn.sonar_size_factor[v.size] * (0.8 + Math.min(v.kt, 20) / 50);
+    const loud = sn.sonar_size_factor[v.size] * (0.8 + Math.min(v.kt, 20) / 50) * (traffic.disabled.has(v.id) ? 0.05 : 1);   // a ship put out of action is silent
     const ears = [];
     const noise = (k) => (v.bias * (k ? -0.7 : 1) + 0.8 * Math.sin(now / (37 + 16 * k) + v.phase * 3)) * Math.PI / 180;
     const bearingFrom = (o, k, src) => { const dy = (p.lat - o.lat) * NM, dx = (p.lon - o.lon) * NM * SK; return { src, from: { lat: o.lat, lon: o.lon }, brg: ((Math.atan2(dx, dy) + noise(k)) * 180 / Math.PI + 360) % 360, nm: Math.hypot(dx, dy) }; };
@@ -325,7 +329,7 @@ sim.on((type, data) => {
   const beam = type === 'sonar-ping' && data && data.beam != null ? data.beam : null, far = cruise ? data.far : aura ? 0.5 : beam != null ? 1.25 : 1;
   const s = cruise || aura || (data && data.lat != null) ? { lat: data.lat, lon: data.lon } : sim.s, now = sim.s.clock;   // an AURA's active ping comes from the AURA
   for (const v of traffic.cand.concat(traffic.scripted || [], traffic.escorts || [])) {
-    if (v.stance !== 'hostile' || traffic.sunk.has(v.id)) continue;
+    if (v.stance !== 'hostile' || traffic.sunk.has(v.id) || traffic.disabled.has(v.id)) continue;
     const p = v.dyn || posAt(v, now), d = dist(s, p), poacher = v.kind === 'poacher';
     if (beam != null && Math.abs(((((Math.atan2((p.lon - s.lon) * SK, p.lat - s.lat) * 180) / Math.PI + 360) % 360) - beam + 540) % 360 - 180) > 20) continue;   // outside the directed beam: did not hear it
     if (poacher ? d > PING_SPOOK_NM * far : d > PING_HEARD_NM * far) continue;

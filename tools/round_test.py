@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Counter-rounds (owner, 2026-12-03): launch, closing, hit chance, a hit and health, a miss, battery out, a contact put out of action, and the saved rounds."""
+import sys, os
+sys.path.insert(0, os.path.dirname(__file__))
+from playwright.sync_api import sync_playwright
+import smoke as sm
+server, site = sm.start_server(); base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?intake=0"
+SHOTS = os.environ.get("TAC_SHOTS")
+fails = []
+def check(n, ok, x=""):
+    print(("ok   " if ok else "FAIL ") + n + (f"  {x}" if x and not ok else ""))
+    if not ok: fails.append(n)
+with sync_playwright() as p:
+    b = sm.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
+    js = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const T=(await import('./js/traffic.js'));if(T.traffic.cfg&&!window.__det){window.__det=1;T.traffic.rand=()=>0.5;Object.assign(T.traffic.cfg.sensing,{check_s:0,drop_misses:1});}const S=await import('./js/sonar.js');const D=await import('./js/defense.js');" + code + "})()")
+    pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
+    if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
+    js("const s=sim.s, c=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:c.lat-0.3,lon:c.lon-0.1,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0,depth:0,targetDepth:0,heading:0,targetHeading:0,auras:[],hull:100}); sim.setSonarMode('passive'); return 1")
+    js("const traffic=T.traffic, s=sim.s; const k=Math.cos(s.lat*Math.PI/180)*60; const at=(n,e)=>({lat:s.lat+n/60,lon:s.lon+e/k}); window.__at=at; const A=at(2.5,0), B2=at(1.5,-1.5); const mk=(id,nm,A,st)=>({id,kind:'raider',faction:'raiders',factionName:'Raiders',stance:st,label:'Raider',size:1,kt:12,A,B:A,L:1,phase:0,boldness:1,ais:true,bias:0,name:nm,mhz:156,reply:0,ident:true,alerted:true,dyn:null,hitAt:-1e9}); traffic.cand=[mk('t:1','Test Raider',A,'hostile'),mk('t:2','MV Quiet',B2,'neutral')]; traffic.candKey=(()=>{const c=traffic.cfg.cell_nm;return Math.floor(s.lon/(c/(60*0.82)))+','+Math.floor(s.lat/(c/60))})(); return 1")
+    js("for(let i=0;i<3;i++) sim.step(1); return 1"); pg.wait_for_timeout(200)
+    ctr = lambda: js("const c=S.contactsFor('ship'); return c.map(x=>[x.id,x.range,!!x.pos])")
+    check("the contacts have a fix", all(x[2] for x in ctr()), str(ctr()))
+    r = js("const c=S.contactsFor('ship').find(x=>x.ref.id==='t:1'); const v=c.ref; return {pk:D.hitChance(v,0), pkBad:D.hitChance(v,2), slow:D.hitChance({...v,kt:2},0), big:D.hitChance({...v,size:3},0), why:D.whyTrack(c), none:D.whyTrack(null)}")
+    check("hit chance: sane, falls with a poor fix", 0.05 <= r["pkBad"] < r["pk"] <= 0.95 and r["slow"] > r["pk"] and r["big"] > r["pk"] and r["why"] == "" and r["none"] != "", str(r))
+    r = js("const c=S.contactsFor('ship').find(x=>x.ref.id==='t:1'); return D.send('C1',c)")
+    check("a round leaves", r["ok"] and js("return D.roundsAway().length") == 1, str(r))
+    r = js("const c=S.contactsFor('ship').find(x=>x.ref.id==='t:1'); return D.send('L1',c)")
+    check("a long range cell says not yet", not r["ok"] and r["why"] == "NOT YET", str(r))
+    d0 = js("const r=D.roundsAway()[0]; return S.contactsFor('ship').find(x=>x.ref.id==='t:1').range")
+    js("D.rng.f=()=>0; for(let i=0;i<120;i++){sim.s.clock+=1; sim.step(1);} return 1")
+    check("a forced hit took 55 health (size 1)", js("return T.traffic.health.get('t:1')") == 45 and js("return D.roundsAway().length") == 0, str(js("return [...T.traffic.health]")))
+    js("D.rng.f=()=>0; const c=S.contactsFor('ship').find(x=>x.ref.id==='t:1'); sim.s.clock+=60; sim.step(1); return 1")
+    js("const c=S.contactsFor('ship').find(x=>x.ref.id==='t:1'); D.send('C2',c); return 1")
+    js("for(let i=0;i<120;i++){sim.s.clock+=1; sim.step(1);} return 1")
+    check("a second hit puts it out of action", js("return T.traffic.disabled.has('t:1')") and js("return D.disabledMarks().length") == 1, str(js("return [...T.traffic.health]")))
+    check("it can't be tracked again", "OUT OF ACTION" in js("return D.whyTrack(S.contactsFor('ship').find(x=>x.ref.id==='t:1'))").upper() if False else js("return D.whyTrack(S.contactsFor('ship').find(x=>x.ref.id==='t:1'))") == "ALREADY OUT OF ACTION")
+    # a forced miss, and a round that runs out of battery
+    js("sim.s.clock+=60; sim.step(1); D.def().cells.C1.state='ready'; D.rng.f=()=>0.999; const c=S.contactsFor('ship').find(x=>x.ref.id==='t:2'); D.send('C1',c); return 1")
+    js("for(let i=0;i<120;i++){sim.s.clock+=1; sim.step(1);} return 1")
+    check("a forced miss leaves a grey X", js("return D.spentMarks().length") >= 1 and js("return D.roundsAway().length") == 0 and not js("return T.traffic.health.has('t:2')"))
+    js("sim.s.clock+=60; sim.step(1); D.def().cells.C2.state='ready'; const c=S.contactsFor('ship').find(x=>x.ref.id==='t:2'); const k=sim.s.def; D.send('C2',c); D.def().rounds.filter(r=>r.state==='run').forEach(r=>{r.left=2; r.lat+=0.5; r.aim=null; r.lock=false;}); return 1")
+    js("for(let i=0;i<5;i++){sim.s.clock+=1; sim.step(1);} return 1")
+    check("battery out: the round is spent", js("return D.roundsAway().length") == 0 and js("return D.spentMarks().length") >= 2)
+    pg.evaluate("window.__aq.scene('main-tac')"); pg.wait_for_timeout(500)
+    pg.screenshot(path=(SHOTS or "/tmp") + "/round_tac.png")
+    r = js("const s=D.saveDef(); D.loadDef(s); return D.def().rounds.length === s.rounds.length")
+    check("rounds save and load", r)
+    check("no page errors", not errs, str(errs))
+    b.close()
+server.shutdown()
+print("\n%d FAILED: %s" % (len(fails), fails) if fails else "\nAll checks passed.")
+sys.exit(1 if fails else 0)
