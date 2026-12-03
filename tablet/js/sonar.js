@@ -119,7 +119,7 @@ function shipContact(a, src, line) {
   const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = v.dyn ? v.kt * 1.2 : v.kt;
   const pos = a.pos || (src.id === 'ship' && !a.ais ? tmaFix('ship:' + v.id, line.brg, a.nm, a.hdg, kt) : null), range = pos ? toward(src, pos).nm : null;   // no fix: the ship's TMA estimate, once it has one
   return {
-    id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: iconOf(ident ? affiliation(v) : 'unknown', 'surface'), bearing: line.brg, range, pos, ident,
+    id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: iconOf(ident ? affiliation(v) : 'unknown', ident && v.depth > 1 ? 'sub' : 'surface'), bearing: line.brg, range, pos, ident,
     name: ident ? v.name : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), type: ident ? v.label : `Surface vessel (${SIZE_CLASS[v.size]})`, side: ident ? (v.stance === 'hostile' ? 'Hostile' : v.stance === 'wary' ? 'Unfriendly' : v.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + v.factionName : 'Unknown',
     depth: 'Surface', speed: ident ? `${kt.toFixed(1)} kt` : `~${Math.round(kt / 2) * 2} kt`, course: pos && pos.hdg != null ? Math.round(pos.hdg) : null,
     notes: [ident ? KIND_NOISE[v.kind] : SIZE_NOISE[v.size], ...(onFile(v) && !ident ? ['Signature on file: a sweep reaches 12 nm'] : [])], hostile: ident && v.stance === 'hostile', scanned: v.scanFixUntil > s.clock, size: v.size,

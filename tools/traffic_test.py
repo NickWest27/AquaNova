@@ -53,7 +53,7 @@ def main():
         print("     reaction (change in range, nm)", r)
         check("a bold vessel closes and a timid one runs", r["bold"] < -0.3 and r["timid"] > 0.3, r)
         # hail: a ship in the bubble answers on its channel and is identified
-        r = js(place + """sim.s.lat=39.8; sim.s.lon=-58.0; tr.traffic.cells.clear(); g.updateProperty('world.seed', 777); tr.traffic.candKey=''; let v=null; for(let k=0;k<48&&!v;k++){ sim.s.clock=k*1800; tr.step(); v=tr.traffic.active[0]; } if(!v) return {none:true}; const x=tr.hailContacts().find(c=>c.vessel===v.v); cm.cm.band='VHF'; cm.cm.mhz=x.mhz; sim.s.depth=0; sim.s.ants && 0; cm.setAnt && 0; const before=v.v.ident; const res=cm.hail(); return {before, ok:res.ok, msg:res.msg, after:v.v.ident, reply:x.reply}""")
+        r = js(place + """sim.s.lat=39.8; sim.s.lon=-58.0; tr.traffic.cells.clear(); g.updateProperty('world.seed', 777); tr.traffic.candKey=''; let v=null; for(let k=0;k<48&&!v;k++){ sim.s.clock=k*1800; tr.step(); v=tr.traffic.active.find(a=>!(a.v.depth>15)); } if(!v) return {none:true}; const x=tr.hailContacts().find(c=>c.vessel===v.v); cm.cm.band='VHF'; cm.cm.mhz=x.mhz; sim.s.depth=0; sim.s.ants && 0; cm.setAnt && 0; const before=v.v.ident; const res=cm.hail(); return {before, ok:res.ok, msg:res.msg, after:v.v.ident, reply:x.reply}""")
         print("     hail", r)
         check("a hail gets an answer or a clear refusal, and names the ship", r.get("none") or (r.get("ok") and r["after"]) or "Antenna" in r.get("msg", ""), r)
         # nobody sails over land: every leg of every ship near the coast is over water
@@ -64,7 +64,7 @@ def main():
         check("no ship sails over land or shoals", r["n"] > 50 and r["bad"] == 0, r)
         # sensing: AIS, bearings, fixes, identity
         setup = """g.updateProperty('world.seed', 99); g.updateProperty('world.sunk', []); tr.traffic.sunk.clear(); tr.traffic.cells.clear(); sim.s.auras=[]; Object.assign(sim.s,{depth:60,speed:0,sonar:true});
-          const put=(kind, ais)=>{ for(let k=0;k<600;k++){ sim.s.lat=39.8+(k%30)*0.05; sim.s.lon=-58.0-Math.floor(k/30)*0.12; tr.traffic.candKey=''; sim.s.clock=k*97; tr.step(); const v=tr.traffic.cand.find(x=>(kind?x.kind===kind:x.ais===ais)&&x.size>=1); if(v){ const p=tr.posAt(v,sim.s.clock); return {v,p}; } } return null; };"""
+          const put=(kind, ais)=>{ for(let k=0;k<600;k++){ sim.s.lat=39.8+(k%30)*0.05; sim.s.lon=-58.0-Math.floor(k/30)*0.12; tr.traffic.candKey=''; sim.s.clock=k*97; tr.step(); const v=tr.traffic.cand.find(x=>(kind?x.kind===kind:x.ais===ais)&&x.size>=1&&!(x.depth>15)); if(v){ const p=tr.posAt(v,sim.s.clock); return {v,p}; } } return null; };"""
         r = js(place + setup + """const f=put(null,true); if(!f) return {none:true}; const at=(dn)=>{ Object.assign(sim.s,{lat:f.p.lat+dn/60,lon:f.p.lon}); tr.traffic.candKey=''; tr.step(); return tr.traffic.active.find(a=>a.v===f.v); };
           const old=tr.gates.ais; tr.gates.ais=()=>true; const near=at(4); const withAis={shown:!!near&&near.shown, pos:!!(near&&near.pos), ais:!!(near&&near.ais), ident:f.v.ident};
           f.v.ident=false; tr.traffic.known.delete(f.v.id); tr.gates.ais=()=>false; const far=at(15); const noMast={pos:!!(far&&far.pos), ais:!!(far&&far.ais)}; tr.gates.ais=old; return {withAis, noMast}""")
@@ -129,10 +129,10 @@ def main():
         check("a submarine well below the surface does not collide with surface ships", r.get("none") or (not r["sunk"] and r["damage"] == 0), r)
         # collision with a small vessel at speed sinks it for good
         r = js(place + """g.updateProperty('world.seed', 4242); g.updateProperty('world.sunk', []); g.updateProperty('world.wrecks', []); tr.traffic.sunk.clear(); tr.traffic.cells.clear(); sim.s.lat=39.8; sim.s.lon=-58.0; tr.traffic.candKey=''; sim.s.clock=0; tr.step();
-          let small=null; for(let k=0;k<400&&!small;k++){ sim.s.lat=39.8+(k%20)*0.05; sim.s.lon=-58.0-Math.floor(k/20)*0.1; tr.traffic.candKey=''; tr.step(); small=tr.traffic.cand.find(v=>v.size<=1&&v.stance!=='hostile'); }
+          let small=null; for(let k=0;k<400&&!small;k++){ sim.s.lat=39.8+(k%20)*0.05; sim.s.lon=-58.0-Math.floor(k/20)*0.1; tr.traffic.candKey=''; tr.step(); small=tr.traffic.cand.find(v=>v.size<=1&&!(v.depth>15)&&v.stance!=='hostile'); }
           if(!small) return {none:true};
-          sim.s.clock+=5000; const p=tr.posAt(small, sim.s.clock); Object.assign(sim.s,{lat:p.lat,lon:p.lon,depth:2,speed:6}); tr.traffic.candKey=''; const hull0=sim.s.damage; const n0=sim.s.pois.length; tr.step();
-          return {sunk:tr.traffic.sunk.has(small.id), damage:sim.s.damage-hull0, newWreck:sim.s.pois.length-n0, saved:(g.getProperty('world.sunk')||[]).includes(small.id), id:small.id}""")
+          sim.s.clock+=1e6; const p=tr.posAt(small, sim.s.clock); Object.assign(sim.s,{lat:p.lat,lon:p.lon,depth:2,speed:6}); tr.traffic.candKey=''; const hull0=sim.s.damage; const n0=sim.s.pois.length; tr.step();
+          return {sunk:tr.traffic.sunk.has(small.id), damage:sim.s.damage-hull0, newWreck:sim.s.pois.length-n0, saved:(g.getProperty('world.sunk')||[]).includes(small.id), id:small.id, kind:small.kind, depth:small.depth}""")
         print("     collision", r)
         check("ramming a small vessel hurts the hull, sinks her and leaves a wreck", not r.get("none") and r["sunk"] and r["damage"] > 0 and r["newWreck"] == 1 and r["saved"], r)
         r2 = js("""const id=%s; await tr.load(); return {stillSunk: tr.traffic.sunk.has(id), wrecks: sim.s.pois.filter(p=>p.sunkId===id).length}""" % (repr(r.get("id")).replace("'", '"')))

@@ -465,6 +465,13 @@ A contact you only hear has a bearing but no range. **TMA** works the range out 
 
 ---
 
+### Submarines
+Not every contact is on the surface. Eight kinds of **submarine** work these waters, and all of them are **unarmed**:
+- **Deep submergence vessels** of the Meridian Free Colony, near colonies. **Mining submersibles** of the three mining groups, near their mines.
+- **Research submersibles** of the U.O.A. **Harbour inspection subs** of the Civil Harbour Authority, near ports. **Cargo submarines** of Atlantic Freight Lines, on the lanes.
+- **Naval submarines** of Concord Naval Command. **Unmarked submarines** of the Black Tide Syndicate, and **dredge subs** of the Grey Net Fleet, both hostile.
+A submarine has a **depth** (it keeps it, with at least 25 m of water under it). It has **no AIS** and **no VHF mast above the water**, so it cannot be hailed. It is **quieter** than a surface ship of the same size (a naval submarine most of all), so you hear it later. Below 15 m nobody sees it by eye. Once identified, it shows as a **sub symbol** (a bowl with a dot above it). Rounds run at its depth. A long range round fired at one flies in the air until 5 miles short, then enters the water: its reach is about 75 miles, against about 100 for a surface ship.
+
 ### The TAC page
 The tactical display shows what the ship's own sonar has found, laid out for quick decisions.
 - **Left, the plot:** a box with bold blue chamfered edges. The Aqua Nova is in the middle, heading up, with lines fore, aft, port and starboard and four range rings round her. A contact with a fix sits at its place; one heard by bearing only is a line out to the outer ring with a **?** at its end. Tap a symbol or a line to pick it. Range − and + change the scale (1 to 32 nm).

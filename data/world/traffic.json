@@ -341,6 +341,215 @@
    ],
    "pre": "",
    "ais": false
+  },
+  "dsv": {
+   "faction": "meridian",
+   "label": "Deep submergence vessel",
+   "kt": [
+    3,
+    6
+   ],
+   "leg": [
+    4,
+    12
+   ],
+   "size": 1,
+   "depth": [
+    120,
+    350
+   ],
+   "quiet": 0.6,
+   "names": [
+    "Halcyon",
+    "Lantern",
+    "Pilgrim",
+    "Tidewalker",
+    "Wayfarer"
+   ],
+   "pre": "DSV",
+   "ais": false,
+   "site": true
+  },
+  "minesub": {
+   "faction": "miners",
+   "label": "Mining submersible",
+   "kt": [
+    3,
+    6
+   ],
+   "leg": [
+    3,
+    10
+   ],
+   "size": 2,
+   "depth": [
+    100,
+    500
+   ],
+   "quiet": 0.8,
+   "names": [
+    "Burrower",
+    "Pit Pony",
+    "Core Drill",
+    "Sled 7",
+    "Ore Mole"
+   ],
+   "pre": "",
+   "ais": false,
+   "site": true
+  },
+  "survey": {
+   "faction": "oera",
+   "label": "Research submersible",
+   "kt": [
+    2,
+    5
+   ],
+   "leg": [
+    6,
+    15
+   ],
+   "size": 1,
+   "depth": [
+    100,
+    600
+   ],
+   "quiet": 0.5,
+   "names": [
+    "Cormorant",
+    "Skua",
+    "Fulmar",
+    "Abyss Walker"
+   ],
+   "pre": "RSV",
+   "ais": false
+  },
+  "harbour": {
+   "faction": "civil",
+   "label": "Harbour inspection sub",
+   "kt": [
+    3,
+    6
+   ],
+   "leg": [
+    5,
+    12
+   ],
+   "size": 1,
+   "depth": [
+    40,
+    120
+   ],
+   "quiet": 0.6,
+   "names": [
+    "Inspector",
+    "Warden",
+    "Beacon"
+   ],
+   "pre": "CGS",
+   "ais": false
+  },
+  "freight": {
+   "faction": "cargo",
+   "label": "Cargo submarine",
+   "kt": [
+    8,
+    12
+   ],
+   "leg": [
+    28,
+    45
+   ],
+   "size": 3,
+   "depth": [
+    150,
+    300
+   ],
+   "quiet": 0.5,
+   "names": [
+    "Silent Haul",
+    "Deep Pioneer",
+    "Under Trader"
+   ],
+   "pre": "MS",
+   "ais": false
+  },
+  "navysub": {
+   "faction": "foreign",
+   "label": "Naval submarine",
+   "kt": [
+    8,
+    14
+   ],
+   "leg": [
+    20,
+    40
+   ],
+   "size": 3,
+   "depth": [
+    100,
+    300
+   ],
+   "quiet": 0.25,
+   "names": [
+    "Njord",
+    "Skadi",
+    "Ymir"
+   ],
+   "pre": "CNS",
+   "ais": false
+  },
+  "smuggler": {
+   "faction": "pirates",
+   "label": "Unmarked submarine",
+   "kt": [
+    6,
+    12
+   ],
+   "leg": [
+    15,
+    30
+   ],
+   "size": 1,
+   "depth": [
+    60,
+    200
+   ],
+   "quiet": 0.4,
+   "names": [
+    "Undertow",
+    "Black Eel",
+    "Drowned Bell"
+   ],
+   "pre": "",
+   "ais": false,
+   "unreg": true
+  },
+  "dredger": {
+   "faction": "poachers",
+   "label": "Unmarked dredge sub",
+   "kt": [
+    2,
+    4
+   ],
+   "leg": [
+    3,
+    8
+   ],
+   "size": 1,
+   "depth": [
+    80,
+    200
+   ],
+   "quiet": 0.5,
+   "names": [
+    "Silt",
+    "Grey Eel",
+    "Whisper"
+   ],
+   "pre": "",
+   "ais": false,
+   "unreg": true
   }
  },
  "zone_weights": {
@@ -350,39 +559,48 @@
    "trawler": 2,
    "yacht": 2,
    "research": 1,
-   "navy": 1
+   "navy": 1,
+   "survey": 0.5,
+   "navysub": 0.4,
+   "freight": 0.4
   },
   "shelf": {
    "trawler": 8,
    "yacht": 3,
    "cargo": 2,
-   "patrol": 1
+   "patrol": 1,
+   "harbour": 0.3
   },
   "lane": {
    "cargo": 8,
    "tanker": 4,
    "yacht": 1,
    "navy": 1,
-   "research": 1
+   "research": 1,
+   "freight": 2,
+   "navysub": 0.4
   },
   "port": {
    "cargo": 3,
    "yacht": 4,
    "trawler": 3,
    "patrol": 2,
-   "tanker": 1
+   "tanker": 1,
+   "harbour": 1.5
   }
  },
  "site_weights": {
   "mine": {
-   "tender": 6
+   "tender": 6,
+   "minesub": 4
   },
   "platform": {
    "rig": 6
   },
   "colony": {
    "yacht": 1,
-   "research": 1
+   "research": 1,
+   "dsv": 5
   }
  },
  "poacher_per_sanctuary_cell": 1.2,
@@ -446,7 +664,8 @@
    1.0,
    1.2
   ],
-  "sonar_nm": 12, "aura_sonar_nm": 6,
+  "sonar_nm": 12,
+  "aura_sonar_nm": 6,
   "visual_nm": [
    0,
    2.5,
@@ -456,13 +675,23 @@
   "visual_max_depth_m": 15,
   "aura_camera_nm": 2,
   "ident_nm": 4,
-  "check_s": 5, "drop_misses": 2, "detect_exp": 6, "cutoff_ratio": 2,
-  "flow_quiet_kt": 15, "flow_top_kt": 100, "flow_min": 0.4,
-  "track_hold_s": 120, "match_r0_nm": 0.5, "match_ok_nm": 5, "match_min": 0.25, "sweep_nm_known": 12,
+  "check_s": 5,
+  "drop_misses": 2,
+  "detect_exp": 6,
+  "cutoff_ratio": 2,
+  "flow_quiet_kt": 15,
+  "flow_top_kt": 100,
+  "flow_min": 0.4,
+  "track_hold_s": 120,
+  "match_r0_nm": 0.5,
+  "match_ok_nm": 5,
+  "match_min": 0.25,
+  "sweep_nm_known": 12,
   "sweep_nm": 8,
   "sweep_s": 20,
   "min_cross_deg": 20,
-  "bearing_noise_deg": 1.5
+  "bearing_noise_deg": 1.5,
+  "sub_visual_max_depth_m": 15
  },
  "draft_m": [
   0,
@@ -470,5 +699,9 @@
   9,
   14
  ],
- "collide_margin_m": 4
+ "collide_margin_m": 4,
+ "sub_share": {
+  "raider": 0.25,
+  "poacher": 0.3
+ }
 }

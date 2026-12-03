@@ -61,11 +61,11 @@ function buildCell(cx, cy) {
   const sites = sim.s.pois.filter((p) => p.kind && c.site_weights[p.kind] && flat(mid, p) < 35);
   const haven = sim.s.pois.find((p) => p.type === 'hideout'), dh = haven ? flat(mid, haven) : 1e9;
   const make = (i, kind, o = {}) => {
-    const k = c.kinds[kind], fac = (sim.world.factions || {})[k.faction] || {}, group = k.faction === 'miners' && o.site ? o.site.faction : k.faction, f2 = (sim.world.factions || {})[group] || fac;
+    const k = c.kinds[kind], fac = (sim.world.factions || {})[k.faction] || {}, group = (k.faction === 'miners' || k.site) && o.site && o.site.faction ? o.site.faction : k.faction, f2 = (sim.world.factions || {})[group] || fac;
     const fish = kind === 'trawler' && z.shelf && rng() < 0.5;
     const kt = fish ? between(rng, [2, 3.5]) : between(rng, k.kt), leg0 = fish ? between(rng, [2, 6]) : between(rng, k.leg);
     // the whole leg must be over water deep enough for the ship: try other spots and headings (same seed, same answer), then shorter legs
-    const minD = Math.max(6, c.draft_m[k.size] * 1.5 + 3);   // harbours are shallow on the chart: small craft need 6 m, big ships more
+    const depth = k.depth ? Math.round(between(rng, k.depth)) : 0, minD = k.depth ? depth + 25 : Math.max(6, c.draft_m[k.size] * 1.5 + 3);   // a submarine: its depth, and 25 m of water under it   // harbours are shallow on the chart: small craft need 6 m, big ships more
     let org, hdg, leg = leg0, A, B, ok = false;
     for (let tries = 0; tries < 40 && !ok; tries++) {
       org = o.at && tries < 8 ? o.at : { lat: lat0 + rng() * cellDegLat, lon: lon0 + rng() * cellDegLon }; hdg = rng() * Math.PI * 2; leg = tries < 8 ? leg0 : Math.max(0.6, leg0 * (tries < 24 ? 0.5 : 0.25));
@@ -73,9 +73,9 @@ function buildCell(cx, cy) {
       ok = true; for (let q = 0; q <= 12 && ok; q++) { const dd = seafloor.depthAt(A.lat + ((B.lat - A.lat) * q) / 12, A.lon + ((B.lon - A.lon) * q) / 12); ok = dd != null && dd >= minD; }
     }
     if (!ok) return null;   // no water for this ship here
-    const hostile = f2.stance === 'hostile', unreg = kind === 'raider' || kind === 'poacher';
-    return { id: `${cx}:${cy}:${i}`, kind, faction: group, factionName: f2.name || group, stance: f2.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, leg), phase: rng() * 2, boldness: hostile && f2.boldness ? between(rng, f2.boldness) : 0,
-      ais: k.ais !== false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: unreg ? (kind === 'raider' ? pick(rng, k.names) : 'Unmarked trawler') : (k.pre + ' ' + pick(rng, k.names)).trim(), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
+    const hostile = f2.stance === 'hostile', unreg = kind === 'raider' || kind === 'poacher' || !!k.unreg;
+    return { id: `${cx}:${cy}:${i}`, kind, depth, quiet: k.quiet || 1, faction: group, factionName: f2.name || group, stance: f2.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, leg), phase: rng() * 2, boldness: hostile && f2.boldness ? between(rng, f2.boldness) : 0,
+      ais: k.ais !== false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: unreg ? (kind === 'poacher' ? 'Unmarked trawler' : pick(rng, k.names)) : (k.pre + ' ' + pick(rng, k.names)).trim(), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
   };
   for (let i = 0; i < n; i++) {
     const w = {};
@@ -87,14 +87,15 @@ function buildCell(cx, cy) {
     let kind;
     if (dh < c.pirate_haven_radius_nm && rng() < c.pirate_share * (1 - dh / c.pirate_haven_radius_nm)) kind = 'raider';
     else { let tot = 0; for (const v of Object.values(w)) tot += v; let r = rng() * tot; for (const [k, v] of Object.entries(w)) { r -= v; if (r <= 0) { kind = k; break; } } kind = kind || 'cargo'; }
-    if ((kind === 'tender' || kind === 'rig') && !site) kind = 'trawler';
+    if (kind === 'raider' && rng() < (c.sub_share || {}).raider) kind = 'smuggler';
+    if ((c.kinds[kind].site || kind === 'tender' || kind === 'rig') && !site) kind = 'trawler';
     const sp = site ? { lat: site.lat + toLat((rng() - 0.5) * 12), lon: site.lon + toLon((rng() - 0.5) * 12) } : null;
-    const vsl = make(i, kind, kind === 'tender' || kind === 'rig' ? { at: sp, site } : {}); if (vsl) out.push(vsl);
+    const vsl = make(i, kind, c.kinds[kind].site || kind === 'tender' || kind === 'rig' ? { at: sp, site } : {}); if (vsl) out.push(vsl);
   }
   // poachers work inside the protected zones: made in the cell that holds the zone's centre
   for (const p of sim.s.pois) if (p.type === 'sanctuary' && p.lat >= lat0 && p.lat < lat0 + cellDegLat && p.lon >= lon0 && p.lon < lon0 + cellDegLon) {
     const m = 1 + Math.floor(rng() * 3);
-    for (let j = 0; j < m; j++) { const a = rng() * 6.283, r = Math.sqrt(rng()) * (p.radius || 10) * 0.8; out.push(make(10 + j, 'poacher', { at: { lat: p.lat + toLat(Math.cos(a) * r), lon: p.lon + toLon(Math.sin(a) * r) } })); }
+    for (let j = 0; j < m; j++) { const a = rng() * 6.283, r = Math.sqrt(rng()) * (p.radius || 10) * 0.8; const pv = make(10 + j, rng() < (c.sub_share || {}).poacher ? 'dredger' : 'poacher', { at: { lat: p.lat + toLat(Math.cos(a) * r), lon: p.lon + toLon(Math.sin(a) * r) } }); if (pv) out.push(pv); }
   }
   return out;
 }
@@ -209,7 +210,7 @@ export function step() {
     // 1. AIS: friendly and commercial traffic tells us who and where it is, if the VHF mast is up
     const ais = v.ais && aisUp && d <= c.ais_nm;
     // 2. sonar: a bearing only, from the ship and from each AURA in range; bigger and faster vessels are heard from further
-    const loud = sn.sonar_size_factor[v.size] * (0.8 + Math.min(v.kt, 20) / 50) * (traffic.disabled.has(v.id) ? 0.05 : 1);   // a ship put out of action is silent
+    const loud = sn.sonar_size_factor[v.size] * (0.8 + Math.min(v.kt, 20) / 50) * (v.quiet || 1) * (traffic.disabled.has(v.id) ? 0.05 : 1);   // a ship put out of action is silent
     const ears = [];
     const noise = (k) => (v.bias * (k ? -0.7 : 1) + 0.8 * Math.sin(now / (37 + 16 * k) + v.phase * 3)) * Math.PI / 180;
     const bearingFrom = (o, k, src) => { const dy = (p.lat - o.lat) * NM, dx = (p.lon - o.lon) * NM * SK; return { src, from: { lat: o.lat, lon: o.lon }, brg: ((Math.atan2(dx, dy) + noise(k)) * 180 / Math.PI + 360) % 360, nm: Math.hypot(dx, dy) }; };
@@ -228,7 +229,7 @@ export function step() {
     // 3. a fix: two bearings from different places that cross at a good angle
     const fix = ais ? null : triangulate(ears);
     // 4. identity: AIS, inside 4 nm, an AURA within 2 nm, a hail answered on VHF, or a sensor sweep (started from Sensors, ship inside 8 nm)
-    const vis = s.depth <= sn.visual_max_depth_m && d <= sn.visual_nm[v.size];
+    const vis = s.depth <= sn.visual_max_depth_m && (v.depth || 0) <= sn.sub_visual_max_depth_m && d <= sn.visual_nm[v.size];   // a submarine below 15 m is not seen
     const b = toward(s, p), heard = ears.length > 0 || vis || !!seenBy, shown = ais || heard || (v.esmUntil || 0) > s.clock;   // ESM: a carrier found by a comms scan (owner, 2026-12-03)
     // the name belongs to the track: picked up again after track_hold_s without contact, it is only a probable match
     if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const m = matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }
@@ -249,8 +250,8 @@ export function step() {
       v.identSaid = true; const bb = String(Math.round(ears.length ? ears[0].brg : b.brg)).padStart(3, '0');
       say('sensors', `Captain, the contact bearing ${bb} is identified: ${v.label}, ${v.factionName}. Hostile.`, 'mission', { notice: 'HOSTILE IDENTIFIED' });
     }
-    if (d < 0.05 && s.depth < c.draft_m[v.size] + c.collide_margin_m && now - v.hitAt > 60) collide(v, p, d);   // only on or just below the surface
-    watch(v, p, d, c.draft_m[v.size] + c.collide_margin_m);
+    if (!(v.depth > 15) && d < 0.05 && s.depth < c.draft_m[v.size] + c.collide_margin_m && now - v.hitAt > 60) collide(v, p, d);   // only on or just below the surface
+    if (!(v.depth > 15)) watch(v, p, d, c.draft_m[v.size] + c.collide_margin_m);
   }
   if (s.xoAvoid && !out.some((a) => a.v.id === s.xoAvoid.id && a.nm < 1)) { s.targetDepth = s.xoAvoid.prev; sim.emit('xo-avoid-clear', s.xoAvoid); s.xoAvoid = null; }   // she has passed: back to the depth we had
   traffic.active = out; traffic.stats.active = out.length; traffic.stats.ms = performance.now() - t0;
@@ -309,7 +310,7 @@ export const plotted = () => traffic.active.filter((a) => a.shown && a.pos);
 export const probName = (v) => `Probable: ${v.name} (${Math.round(v.prob * 100)}%)`;
 export const shownName = (a) => (a.v.ident ? a.v.name : a.v.prob ? probName(a.v) : 'Unidentified contact');
 /** Vessels in the bubble that can be hailed on VHF (for the Comms scan and hail). */
-export const hailContacts = () => traffic.active.map((a) => ({ id: 'ship-' + a.v.id, kind: 'ship', name: a.v.name, band: 'VHF', mhz: a.v.mhz, lat: a.lat, lon: a.lon, range: 30, reply: replyOf(a.v), vessel: a.v }));
+export const hailContacts = () => traffic.active.filter((a) => !(a.v.depth > 15)).map((a) => ({ id: 'ship-' + a.v.id, kind: 'ship', name: a.v.name, band: 'VHF', mhz: a.v.mhz, lat: a.lat, lon: a.lon, range: 30, reply: replyOf(a.v), vessel: a.v }));
 export function replyOf(v) {
   const h = traffic.cfg.hail, name = v.name;
   const list = v.kind === 'raider' ? h[v.boldness >= 0.5 ? 'raider_bold' : 'raider_timid'] : v.kind === 'poacher' ? h[v.boldness >= 0.25 ? 'poacher_bold' : 'poacher_timid'] : h[v.kind] || ['{name}. Copy, Aqua Nova.'];
