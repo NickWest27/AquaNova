@@ -22,7 +22,6 @@ const when = (iso) => iso ? new Date(iso).toLocaleString([], { month: 'short', d
 
 export function mount(body) {
   const inbox = () => gameState.getProperty('mission.inbox') || [];
-  const outbox = () => gameState.getProperty('mission.outbox') || [];
   const setInbox = (list) => gameState.updateProperty('mission.inbox', list);
   body.style.flexDirection = 'column';
   const linkNum = el('div', { class: 'num' }), linkNote = el('p', { style: 'color:var(--dim);margin-top:0.4rem' });
@@ -33,10 +32,9 @@ export function mount(body) {
   };
   const send = el('button', { class: 'btn primary', text: 'Transmit report', onclick: transmit });
   const list = el('div', { class: 'tab-body', style: 'flex:1' });
-  const sentList = el('div');
   const side = el('div', { class: 'nav-side' },
     el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Satellite / laser link' }), linkNum, linkNote),
-    el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Outbox' }), el('p', { style: 'margin:0.4rem 0 0.8rem;color:var(--dim)', text: 'Send a status report and your findings to UOA.' }), send, sentList));
+    el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Outbox' }), el('p', { style: 'margin:0.4rem 0 0.8rem;color:var(--dim)', text: 'Send a status report and your findings to UOA.' }), send));   // no log of sent reports here (owner, 2026-12-03)
   // ---- orders: ask for work, see what is running, quit; and where we stand with each group ----
   const ordersCard = el('div', { class: 'card' });
   let quitArmed = 0, ordersSig = '';
@@ -55,12 +53,14 @@ export function mount(body) {
     ordersCard.replaceChildren(...rows);
   };
   side.append(ordersCard); side.style.overflowY = 'auto';
+  const sideWrap = retroScroll(side); sideWrap.style.flex = '0 0 auto';   // every box that scrolls gets the 90s bar (owner, 2026-12-03)
   const listWrap = retroScroll(list); listWrap.style.flex = '1';   // the inbox scrolls with a 90s bar when it is long (owner, 2026-12-02)
-  const mailPane = el('div', { style: 'flex:1;min-height:0;display:flex;gap:0.9rem' }, side, listWrap);
+  const mailPane = el('div', { style: 'flex:1;min-height:0;display:flex;gap:0.9rem' }, sideWrap, listWrap);
   const pane = () => el('div', { style: 'flex:1;min-height:0;overflow-y:auto' });
   const linkPane = pane(), ctlPane = pane(), conPane = pane();
   const lv = links.mount(linkPane), cv = mountControls(ctlPane, { transmit }), nv = mountContacts(conPane);
-  const views = { links: [linkPane, lv], controls: [ctlPane, cv], contacts: [conPane, nv] };
+  const wrapPane = (p) => { const w = retroScroll(p); w.style.flex = '1'; w.style.minHeight = '0'; return w; };
+  const views = { links: [wrapPane(linkPane), lv], controls: [wrapPane(ctlPane), cv], contacts: [wrapPane(conPane), nv] };
   let tab = inbox().some((m) => !m.read) ? 'mail' : 'links';   // new mail: open on the inbox
   const tabs = el('div', { class: 'tabs' });
   const paintTabs = () => {
@@ -72,7 +72,7 @@ export function mount(body) {
   };
   const xferSlot = el('div', { class: 'xfer-slot' });   // the uplink and downlink bar sits on the console, above the tabs
   const mountBar = () => { const b = xferBar(); if (b && b.parentNode !== xferSlot) xferSlot.append(b); };
-  body.append(xferSlot, tabs, mailPane, linkPane, ctlPane, conPane);
+  body.append(xferSlot, tabs, mailPane, views.links[0], views.controls[0], views.contacts[0]);
 
   // ---- reading a message: a 90s style zoom (4 outline frames) into a large window, and back out ----
   const FROM_FULL = { 'UOA Operations': 'U.O.A. - United Oceans Alliance (Operations)' };
@@ -108,16 +108,20 @@ export function mount(body) {
     retroScroll(page);
     const to = rectIn(win, host);
     reading = { m, win, back, rowEl };
-    mailZoom(true);
-    zoom(host, rectIn(rowEl, host), to, () => { win.style.visibility = ''; render(); });
+    // the letter always ends up shown (owner, 2026-12-03, iPad: the frame stayed hidden and only the scrolling text showed): a failed sound
+    // or zoom must not leave it hidden, so a timer shows it too
+    const show = () => { win.style.visibility = ''; }; setTimeout(show, 600);
+    try { mailZoom(true); } catch (e) { console.warn('mail sound', e); }
+    try { zoom(host, rectIn(rowEl, host), to, () => { show(); render(); }); } catch (e) { console.warn('mail zoom', e); show(); }
   }
   function closeMessage() {
     if (!reading) return;
     const { win, back, rowEl } = reading, host = container(), from = rectIn(win, host);
     win.style.visibility = 'hidden'; back.classList.add('clear');
     const target = rowEl.isConnected ? rectIn(rowEl, host) : { x: from.x + from.w / 2, y: from.y + from.h / 2, w: 10, h: 10 };
-    mailZoom(false);
-    zoom(host, from, target, () => { back.remove(); reading = null; render(); });
+    const gone = () => { if (!reading) return; back.remove(); reading = null; render(); }; setTimeout(gone, 600);
+    try { mailZoom(false); } catch (e) { console.warn('mail sound', e); }
+    try { zoom(host, from, target, gone); } catch (e) { console.warn('mail zoom', e); gone(); }
   }
   function messageCard(m) {
     const row = el('button', { class: 'card msg mail-row' + (m.read ? '' : ' unread'), onclick: () => openMessage(m, row) },
@@ -127,9 +131,7 @@ export function mount(body) {
   function render() {
     const msgs = [...inbox()].reverse();
     list.replaceChildren(el('div', { class: 'lbl', text: 'Inbox' }), ...(msgs.length ? msgs.map(messageCard) : [el('div', { class: 'empty', text: 'No messages yet.' })]));
-    const sent = [...outbox()].reverse().slice(0, 3);
     paintTabs();
-    sentList.replaceChildren(...sent.map((o) => el('p', { style: 'margin-top:0.6rem;font-size:0.9rem;color:var(--dim)', text: `${when(o.at)} — ${o.text}` })));
   }
   function update() {
     const t = canTransmit(), up = t.ok;

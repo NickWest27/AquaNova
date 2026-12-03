@@ -19,7 +19,7 @@ import './tern.js';
 import './commsModel.js';
 import './transfer.js';   // report replies wait in its incoming queue and download over the link
 import { tickLab, SAMPLE_KINDS, awardSurveyBonus } from './science.js';
-import { el, $, toast, pad, modal, frameThrottle, viewProbe, TAP_GUARD_MS } from './util.js';
+import { el, $, toast, pad, modal, frameThrottle, viewProbe, TAP_GUARD_MS, autoRetroScroll } from './util.js';
 import { ICONS } from './ui.js';
 import { startSync, syncAtBoot } from './sync.js';
 import { getPlayer, setPlayer, fill } from './player.js';
@@ -857,5 +857,6 @@ async function boot() {
 }
 // Offline play: the service worker keeps a copy of the game. Needs https (GitHub Pages) or localhost.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register(new URL('../../sw.js', import.meta.url)).catch((e) => dlog('service worker not registered: ' + e.message));
+autoRetroScroll(document.body);   // a 90s scroll bar on every list that scrolls (owner, 2026-12-03)
 window.__aq = { open: (n) => openStation(n), scene: (n) => openScene(n), toggleQuarters: () => openScene(scene.inQuarters ? 'bridge' : 'quarters'), notify: notifyStats, console: () => scene.console };   // used by the test scripts
 boot();

@@ -107,3 +107,24 @@ export function retroScroll(box) {
   wrap.sync = sync;
   return wrap;
 }
+
+// The lists and panels on computer screens that can scroll (owner, 2026-12-03: "the scroll bar should be used whenever there is
+// scrolling required"). Dialogue (the communicator, crew talk) is people talking and keeps no bar.
+const SCROLLERS = '.log-list, .cc .cp-list, .route-list, .snr-list, .snr-info, .tg-list, .sys-grid, .tab-body, .sp-scroll, .nav-side';
+/** Watch a root and give each scrolling box in SCROLLERS a retroScroll bar as it appears. The wrapper takes the box's place in the
+ * layout (its flex, grid cell, self alignment and max height); the box fills the wrapper. */
+export function autoRetroScroll(root = document.body) {
+  const adopt = (box) => {
+    if (box.classList.contains('rs-box') || !box.parentNode) return;
+    const cs = getComputedStyle(box), w = retroScroll(box);
+    w.style.flex = cs.flex; w.style.gridArea = cs.gridArea; w.style.alignSelf = cs.alignSelf; w.style.maxHeight = cs.maxHeight; w.style.minHeight = '0';
+    if (cs.maxHeight !== 'none') box.style.maxHeight = '100%';
+    // a box shown and hidden as a tab page takes its wrapper with it
+    const vis = () => { w.style.display = box.style.display === 'none' || box.hidden ? 'none' : ''; }; vis();
+    new MutationObserver(vis).observe(box, { attributes: true, attributeFilter: ['style', 'hidden'] });
+  };
+  const scan = () => { for (const b of root.querySelectorAll(SCROLLERS)) adopt(b); };
+  let queued = false;
+  new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; scan(); }); }).observe(root, { childList: true, subtree: true });
+  scan();
+}

@@ -600,6 +600,8 @@ textarea.field { min-height: 6rem; resize: none; }
 .cp-dial { position: relative; width: 4.6rem; height: 4.6rem; border: 2px solid #2f5fa8; border-radius: 50%; }
 .cp-needle { position: absolute; left: 50%; top: 4%; width: 2px; height: 46%; background: #e6e66a; transform-origin: 50% 100%; margin-left: -1px; transition: transform .3s; }
 .cc .cp-list { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.5rem; }
+/* the contacts page fills the pane; the directory and the carriers list scroll in their own column, with the 90s bar (owner, 2026-12-03) */
+.cp-grid.cc { height: 100%; grid-template-rows: minmax(0, 1fr); } .cc > .cl-panel { display: flex; flex-direction: column; min-height: 0; } .cc .cp-list { flex: 1; min-height: 0; overflow-y: auto; } .cc .cp-list > * { flex-shrink: 0; }
 .cp-contact { text-align: left; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line-soft); border-radius: 0.5rem; padding: 0.5rem 0.7rem; display: flex; flex-direction: column; min-height: 3rem; cursor: pointer; } .cp-contact b { font: 700 0.95rem var(--mono); color: #e6e66a; } .cp-contact.sos { border-color: var(--red); } .cp-contact.sos b { color: var(--red); }
 .cp-freq { font: 800 2.4rem var(--mono); color: #e6e66a; margin: 0.4rem 0; }
 .cp-msg { min-height: 1.4rem; color: var(--cyan); font-size: 0.95rem; margin-top: 0.5rem; }
