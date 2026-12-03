@@ -267,7 +267,7 @@ Three pads, **five buttons each**:
 |---|---|---|
 | **NAV** | Dest, Route, LNAV | PAN, SHW, CTR/AHD, N UP/HDG/TRK |
 | **HLM** | Port, Stbd, Stop, Slow, Fast | Up, Dn, Srfc, NOE, Cruise (LNAV and NOE are also on the panel: tap them) |
-| **TAC** | Range − and +, a SEND key and Deselect | The tactical display |
+| **TAC** | Range − and + (on the bridge desk), and Deselect. On the Main display page the − and + sit on the map, top right | The tactical display |
 | **SNR** | Mode, Beam, Passive sweep, Mapping, Source | ID scan, Send AURA, Deselect (aim the beam by tapping the scope) |
 | **VW** | Lights, camera or synthetic view | |
 | **SYS** | status, Lights, Sonar | |
