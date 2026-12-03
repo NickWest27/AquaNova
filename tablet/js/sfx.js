@@ -19,6 +19,7 @@ export const SFX_LIST = {
   crash: 'Crash: a heavy double hit and a grinding scrape of metal on rock',
   hullCreak: 'Hull groan under pressure: a slow bending moan, creaks, a pop',
   torpedoLaunch: 'Torpedo or launch tube: air burst, whoosh, bubbles',
+  decoyLaunch: 'Decoy: a launch thump, then a very loud pulsing shriek that sweeps up and down',
   doorOpen: 'Power-assisted door opening: hiss, servo whine up, clunk',
   doorClose: 'Power-assisted door closing: servo whine down, thunk, seal hiss',
   dockBump: 'Docking: the hull settles against the berth fenders',
@@ -165,6 +166,12 @@ const SHOTS = {
     let tt = t + 0.3; for (let i = 0; i < 14; i++) { tt += 0.05 + 0.1 * Math.abs(Math.sin(i * 0.7)); hiss(k, tt, 0.018, 0.22, 'bandpass', 1400 + Math.random() * 900, 6, 0.5, 0.001); }
     thud(k, t + 2.5, 95, 45, 0.35, 0.5);
     return 3.2;
+  },
+  decoyLaunch(k, t) {   // a decoy noise maker (owner, 2026-12-03): the launch, then a loud rasping siren that pulses
+    thud(k, t, 120, 45, 0.4, 0.5);
+    hiss(k, t, 0.15, 0.45, 'highpass', 1800, 0.7, 0.3, 0.002);
+    for (let i = 0; i < 9; i++) { const tt = t + 0.5 + i * 0.36, o = tone(k, 'sawtooth', 700, tt, 0.3, 0.09, 0.15, 0.01, 0.12); o.frequency.setValueAtTime(i % 2 ? 1500 : 700, tt); o.frequency.linearRampToValueAtTime(i % 2 ? 700 : 1500, tt + 0.3); hiss(k, tt, 0.3, 0.22, 'bandpass', 1900, 3, 0.4, 0.01); }
+    return 4;
   },
   torpedoLaunch(k, t) {
     hiss(k, t, 0.18, 0.5, 'highpass', 1500, 0.7, 0.3, 0.002);

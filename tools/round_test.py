@@ -13,7 +13,7 @@ def check(n, ok, x=""):
 with sync_playwright() as p:
     b = sm.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
-    js = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const T=(await import('./js/traffic.js'));if(T.traffic.cfg&&!window.__det){window.__det=1;T.traffic.rand=()=>0.5;Object.assign(T.traffic.cfg.sensing,{check_s:0,drop_misses:1});}const S=await import('./js/sonar.js');const D=await import('./js/defense.js');" + code + "})()")
+    js = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const T=(await import('./js/traffic.js'));if(T.traffic.cfg&&!window.__det){window.__det=1;T.traffic.rand=()=>0.5;Object.assign(T.traffic.cfg.sensing,{check_s:0,drop_misses:1});}const S=await import('./js/sonar.js');const D=await import('./js/defense.js');const E=await import('./js/economy.js');" + code + "})()")
     pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
     if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
     js("const s=sim.s, c=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:c.lat-0.3,lon:c.lon-0.1,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0,depth:0,targetDepth:0,heading:0,targetHeading:0,auras:[],hull:100}); sim.setSonarMode('passive'); return 1")
@@ -58,6 +58,18 @@ with sync_playwright() as p:
     check("the hostile goes for the decoy, not the ship", r["a1"] < r["a0"] - 0.03 and r["b1"] > r["b0"] - 0.03, str(r))
     r = js("""sim.s.clock+=70; sim.step(1); sim.s.clock+=1; sim.step(1); return {n:D.decoysOut().length, fix:D.enemyFixError(1)}""")
     check("after 60 s the decoy is gone and the fix is back to normal", r["n"] == 0 and r["fix"] == 1, str(r))
+    r = js("""const o=(nm)=>({lat:sim.s.lat+nm/60,lon:sim.s.lon}); D.def().decoys=[{id:99,cell:'D1',lat:sim.s.lat,lon:sim.s.lon,left:60}];
+      const near=D.maskAt(o(0)), mid=D.maskAt(o(6)), far=D.maskAt(o(20)); D.def().decoys=[]; return {near,mid,far,none:D.maskAt(o(0))}""")
+    check("a decoy deafens a listener beside it a lot, one 6 nm away some, one 20 nm away not at all", r["near"] <= 0.13 and 0.2 < r["mid"] < 0.35 and r["far"] == 1 and r["none"] == 1, str(r))
+    r = js("""const hear=()=>{ sim.s.depth=60; sim.s.sonar=true; sim.s.clock+=30; T.traffic.candKey=''; T.step(); sim.s.clock+=30; T.traffic.candKey=''; T.step(); const a=T.traffic.active.find(x=>x.v.id==='t:2'); return !!(a&&a.lines.length); };
+      const t=S.contactsFor('ship').find(x=>x.ref.id==='t:2'); T.traffic.scripted=[t.ref]; t.ref.dyn=null; t.ref.drawn=false; T.traffic.disabled.delete('t:2'); D.def().decoys=[]; const clear=hear();
+      D.def().decoys=[{id:98,cell:'D1',lat:sim.s.lat,lon:sim.s.lon,left:600}]; const masked=hear(); D.def().decoys=[]; return {clear, masked, mask:!!T.traffic.mask}""")
+    check("the ship's sonar hears a contact that a decoy beside the ship hides", r["mask"] and r["clear"] and not r["masked"], str(r))
+    r = js("""D.def().decoys=[]; sim.s.docked=true; sim.s.at={name:'Test Pier',faction:'civil',type:'dock'}; const d=D.def(); d.stock.decoy=2; d.stock.ctr=1; d.stock.lrc=4; E.earn(60000-E.funds(),'test');
+      const q=D.restockQuote(E.funds()); const line=E.ordnanceNow(); return {q, line, funds:E.funds(), decoy:d.stock.decoy, ctr:d.stock.ctr, lrc:d.stock.lrc}""")
+    check("alongside a friendly pier the racks are filled cheapest first, as far as the money goes", r["decoy"] == 6 and r["ctr"] == 1 and r["funds"] == 60000 - 4 * 8000 and "Restocked" in r["line"], str(r))
+    r = js("""const d=D.def(); d.stock.decoy=0; E.earn(500000-E.funds(),'test'); const full=E.ordnanceNow(); sim.s.at={name:'Raiders Cove',faction:'pirates',type:'dock'}; d.stock.decoy=0; const enemy=E.ordnanceNow(); sim.s.docked=false; const away=E.ordnanceNow(); return {full, enemy, away, decoy:d.stock.decoy, ctr:d.stock.ctr, lrc:d.stock.lrc, funds:E.funds()}""")
+    check("a full restock costs money, and an enemy port or open water sells nothing", r["decoy"] == 0 and r["ctr"] == 6 and r["lrc"] == 4 and "friendly" in r["enemy"] and "friendly" in r["away"], str(r))
     pg.evaluate("window.__aq.scene('main-tac')"); pg.wait_for_timeout(500)
     pg.screenshot(path=(SHOTS or "/tmp") + "/round_tac.png")
     r = js("const s=D.saveDef(); D.loadDef(s); return D.def().rounds.length === s.rounds.length")

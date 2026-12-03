@@ -13,7 +13,7 @@ import { say } from './notify.js';
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { lure: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { lure: null, mask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -259,12 +259,13 @@ export function step() {
     const bShip = brgOf(s), inB = sim.inBeam(bShip, s);
     const act = s.sonar && s.sonarActive && d <= sim.activeReach(s) ? (s.beam == null ? ACTIVE_GAIN : inB ? DIRECTED_GAIN : 1) : 1;   // active: once the first ripple has passed it; a directed ping reaches much further down its beam
     const focus = !s.sonar || s.beam == null || s.sonarActive ? 1 : inB ? FOCUS_IN : FOCUS_OUT;   // passive focused on a bearing
+    const mask = (o) => (traffic.mask ? traffic.mask(o) : 1);   // a decoy out: a listener near it hears much less (defense.js)
     const lsw = s.sonar && sim.listenPassed(bShip, s) ? 2 : 1;   // the passive listen sweep, once its beam has passed that bearing
-    if (hears(v, 'ship', d, sonarNm(s) * loud * gain('ship', s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now)) ears.push(bearingFrom(s, 0, 'ship'));
+    if (hears(v, 'ship', d, sonarNm(s) * loud * gain('ship', s) * mask(s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now)) ears.push(bearingFrom(s, 0, 'ship'));
     // an AURA close by always hears it (owner, 2026-12-02: AURAs found a contact, then lost it while right next to it)
     obs.forEach((w, i) => { const dw = dist(w, p), e = w.son, bw = brgOf(w), inW = !e || sim.inBeam(bw, e);   // its own sonar (owner, 2026-12-03): active, focused, listen sweep, like the ship's
       const ka = !e ? 1 : !e.sonar ? 0 : e.sonarActive ? (dw <= sim.activeReach(e) ? (e.beam == null ? ACTIVE_GAIN : inW ? DIRECTED_GAIN : 1) : 1) : (e.beam == null ? 1 : inW ? FOCUS_IN : FOCUS_OUT) * (sim.listenPassed(bw, e) ? 2 : 1);
-      if (dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * gain(w.n, w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
+      if (dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * gain(w.n, w) * mask(w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
     const seenBy = obs.find((w) => dist(w, p) <= sn.aura_camera_nm);   // and its camera sees it: a contact and an optical position, even a silent ship
     // 3. a fix: two bearings from different places that cross at a good angle
     const fix = ais ? null : triangulate(ears);

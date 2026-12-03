@@ -218,7 +218,7 @@ function step() {
     const ss = instState.get(p.id) || {}, ears = [];
     for (const L of list) {
       if (!L.ok) continue;
-      const t = toward(L, p), reach = (L.id === 'ship' ? sonarNm(s) : sn.aura_sonar_nm) * k.loud * snrGain(L.id, ss.scanUntil);
+      const t = toward(L, p), reach = (L.id === 'ship' ? sonarNm(s) : sn.aura_sonar_nm) * k.loud * snrGain(L.id, ss.scanUntil) * (traffic.mask ? traffic.mask(L) : 1);
       if (t.nm <= reach) ears.push({ src: L.id, from: { lat: L.lat, lon: L.lon }, brg: (t.brg + 0.6 * Math.sin(now / 41 + p.id)) % 360 });
     }
     if (ears.length) { const fix = ss.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1 } : triangulate(ears); insts.push({ p, ears, pos: fix }); }

@@ -9,6 +9,8 @@
 import { sim, HULL_YARD_PH } from './sim.js';
 import { gameState } from './persist.js';
 import { say } from './notify.js';
+import { restockQuote, restock, ROUND_PRICE } from './defense.js';
+import { enemyDock } from './reputation.js';
 
 const KEY = 'mission.economy';
 export const START_FUNDS = 200000, START_SUPPLIES = 100;
@@ -179,9 +181,9 @@ sim.on((type, data) => {
       setTimeout(() => say('engineering', `The yard crews are aboard, Captain: welders on the hull plates, fitters in the machinery spaces. I am keeping an eye on them. The work order is on the engineering computer, under Work list. About ${h} hour${h > 1 ? 's' : ''}. There is nothing for us to do but stay out of their way: a good time to sleep. I will have you called when they are done.`, 'mission'), 4000);
     }
     else if (hullH) say('aria', `The hull is at ${Math.round(s.hull)}%, {captain}. Only the dry dock at ${(sim.dockPoi() || {}).name || 'the UOA base'} can mend it: about ${hullH} h there.`, 'mission');
-    offerResupply(data.where);
+    offerResupply(data.where); offerOrdnance(data.where);
   }
-  else if (type === 'undocked') import('./aria.js').then((A) => A.withdrawDecisions('resupply_'));   // the question is only good alongside
+  else if (type === 'undocked') import('./aria.js').then((A) => { A.withdrawDecisions('resupply_'); A.withdrawDecisions('ordnance_'); });   // the question is only good alongside
 });
 /** Alongside a friendly pier ARIA offers supplies and waits for the Captain's word (owner, 2026-12-01). */
 const resupplyQuote = () => { const want = Math.ceil(100 - supplies() - 0.001); return { want, cost: Math.max(0, want) * SUPPLY_PRICE }; };
@@ -192,6 +194,25 @@ function offerResupply(where) {
     text: `${where} can resupply us, {captain}. Supplies are at ${Math.round(supplies())}%: filling her up is ${q.want}% for ${money(q.cost)}${q.cost > funds() ? `, more than our ${money(funds())}, so I would buy what we can afford` : `, and we have ${money(funds())}`}. Shall I order them?`,
     options: [{ id: 'yes', label: 'Yes, resupply', reply: 'Ordering them now, {captain}.' }, { id: 'no', label: 'Not now', reply: 'Understood, {captain}. Tell me to resupply any time while we are alongside.' }] }));
 }
+/** Rounds and decoys (owner, 2026-12-03): sold at a friendly pier. Rounds are very dear, decoys are cheap (defense.js ROUND_PRICE). */
+const NAME = { decoy: ['decoy', 'decoys'], ctr: ['counter-round', 'counter-rounds'], lrc: ['long range round', 'long range rounds'] };
+const listOf = (q) => q.items.map((i) => `${i.n} ${NAME[i.kind][i.n === 1 ? 0 : 1]} at ${money(ROUND_PRICE[i.kind])} each`).join(', ');
+function offerOrdnance(where) {
+  const q = restockQuote(); if (!q.rounds) return;   // the racks are full
+  const a = restockQuote(funds());
+  import('./aria.js').then((A) => A.offerDecision({ id: `ordnance_${Math.round(sim.s.clock)}`, where,
+    text: `${where} can restock our racks, {captain}: ${listOf(q)}, ${money(q.cost)} in all. We have ${money(funds())}${a.short ? `, so I would buy ${a.rounds ? listOf(a) : 'nothing'}, cheapest first` : ''}. Shall I order them?`,
+    options: [{ id: 'yes', label: 'Yes, restock', reply: 'Ordering them now, {captain}.' }, { id: 'no', label: 'Not now', reply: 'Understood, {captain}. The RESTOCK key on the TAC page does it any time while we are alongside.' }] }));
+}
+/** The Captain's word: restock the racks at this pier, as far as the money goes. Returns ARIA's line. */
+export function ordnanceNow() {
+  const s = sim.s, where = (s.at && s.at.name) || 'the pier';
+  if (!s.docked || !s.at || enemyDock(s.at)) return 'We can only restock alongside a friendly pier, {captain}.';
+  const full = restockQuote(); if (!full.rounds) return 'The racks are full, {captain}.';
+  const q = restock(funds()); if (!q.rounds) return `We cannot pay for any rounds, {captain}. We have ${money(funds())}.`;
+  earn(-q.cost, `Rounds and decoys at ${where}`);
+  return `Restocked at ${where}: ${listOf(q)}, ${money(q.cost)}. Funds ${money(funds())}.${q.short ? ' That is all we could afford.' : ''}`;
+}
 /** The Captain's word: buy supplies at this pier. Returns ARIA's line. */
 export function resupplyNow() {
   const s = sim.s, where = (s.at && s.at.name) || 'the pier';
@@ -200,7 +221,7 @@ export function resupplyNow() {
   if (r.pct) return `Resupply at ${where}: ${Math.round(r.pct)}% for ${money(r.cost)}. Supplies are at ${Math.round(supplies())}%.${r.short ? ' That is all we could afford.' : ''}`;
   return r.broke ? `We cannot pay for a resupply, {captain}. We have ${money(funds())}.` : 'We are full, {captain}.';
 }
-document.addEventListener('aria-decided', (e) => { const d = e.detail || {}; if (String(d.id).startsWith('resupply_') && d.optionId === 'yes') setTimeout(() => say('aria', resupplyNow(), '', { hold: false }), 400); });
+document.addEventListener('aria-decided', (e) => { const d = e.detail || {}; if (String(d.id).startsWith('ordnance_') && d.optionId === 'yes') setTimeout(() => say('aria', ordnanceNow(), '', { hold: false }), 400); if (String(d.id).startsWith('resupply_') && d.optionId === 'yes') setTimeout(() => say('aria', resupplyNow(), '', { hold: false }), 400); });
 /** Mission money: contract pay scaled by the outcome. */
 export const OUTCOME_PAY = { assist: 1, assist_rescue: 1.2, document: 1, survey: 1, patrol: 1, warn_off: 0.75, patrol_partial: 0.5, withdraw: 0.4, too_late: 0.15, quit: 0, quit_optional: 0, quit_rescue: 0 };
 export const QUIT_FINE = 15000;

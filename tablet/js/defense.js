@@ -32,7 +32,7 @@ export const LRC_REACH_SURFACE_NM = (AIR_KT * LRC_RUN_S) / 3600;
 export const LRC_REACH_DEEP_NM = SPLASH_NM + ((LRC_RUN_S - (SPLASH_NM / ROUND_KT) * 3600) * AIR_KT) / 3600;
 // ---- the decoy (owner, 2026-12-03): a very loud noise maker from a DCY cell. It lasts 60 s where it was dropped and masks the ship's sound:
 //   an enemy takes the decoy for the ship (hostiles in earshot go for it, not for us), and any fix an enemy has on the ship becomes much worse while one is out (enemyFixError).
-export const DECOY_S = 60, DECOY_NOISE_NM = 40, DECOY_FIX_FACTOR = 5;
+export const DECOY_S = 60, DECOY_NOISE_NM = 40, DECOY_FIX_FACTOR = 5, DECOY_MASK_NM = 12, DECOY_MASK_FLOOR = 0.12;
 export const rng = { f: Math.random };   // tests replace it
 const NM = 60;
 const sizeOf = (v) => Math.max(0, Math.min(3, v.size == null ? 1 : v.size));
@@ -103,6 +103,8 @@ function launchDecoy(cell) {
 export const decoysOut = () => (sim.s.def && sim.s.def.decoys ? sim.s.def.decoys.filter((x) => x.left > 0) : []);
 /** Where an enemy at p takes the ship to be: the nearest decoy within earshot, else null (the ship itself). traffic.js asks this when a hostile ship steers. */
 const lure = (p) => { let best = null, bd = DECOY_NOISE_NM; for (const x of decoysOut()) { const d = nmBetween(p, x); if (d <= bd) { best = x; bd = d; } } return best; };   // registered in step(): this module loads before traffic.js has finished
+/** How much a decoy deafens a listener (the ship or an AURA at o): 1 far away (DECOY_MASK_NM and more), DECOY_MASK_FLOOR right beside it. The nearest decoy counts. */
+export function maskAt(o) { let m = 1; for (const x of decoysOut()) { const d = nmBetween(o, x); m = Math.min(m, Math.max(DECOY_MASK_FLOOR, Math.min(1, (d / DECOY_MASK_NM) ** 2))); } return m; }
 /** How much worse an enemy's fix on the ship is: 1 normally, DECOY_FIX_FACTOR times worse while a decoy is out. For any enemy that aims at us (hostiles do not fire yet). */
 export const enemyFixError = (base) => base * (decoysOut().length ? DECOY_FIX_FACTOR : 1);
 function launchRound(cell, c, kind) {
@@ -120,7 +122,7 @@ function launchRound(cell, c, kind) {
 // ---- flight ----
 let last = null;
 function step() {
-  if (!traffic.lure) traffic.lure = lure;
+  if (!traffic.lure) traffic.lure = lure; if (!traffic.mask) traffic.mask = maskAt;
   const d = sim.s.def; if (!d) return;
   const now = sim.s.clock;
   for (const t of CELLS) { const x = d.cells[t.id]; if (x.state === 'cycling' && now >= x.until) { x.state = 'ready'; sim.touch(); } }
@@ -194,10 +196,18 @@ export const disabledMarks = () => [...traffic.disabled.entries()].map(([id, m])
 export function roundInfo(r) { const v = findV(r.vid); return { left: Math.max(0, Math.ceil(r.left)), pk: v ? hitChance(v, r.lock ? r.errLock || 0 : r.aim ? r.aim.err : 0.5, r.air) : 0 }; }
 
 sim.afterStep.push(step);
-/** The cost of filling the racks: { rounds, cost }. */
-export function restockQuote() { const d = def(); let rounds = 0, cost = 0; for (const k of Object.keys(STOCK_MAX)) { const n = STOCK_MAX[k] - d.stock[k]; rounds += n; cost += n * ROUND_PRICE[k]; } return { rounds, cost }; }
-/** Fill the racks (alongside a pier): returns the quote it paid. The caller takes the money. */
-export function restock() { const q = restockQuote(), d = def(); for (const k of Object.keys(STOCK_MAX)) d.stock[k] = STOCK_MAX[k]; for (const t of CELLS) if (d.cells[t.id].state === 'empty') d.cells[t.id].state = 'ready'; sim.touch(); return q; }
+/** What filling the racks would take: the cheapest rounds first (decoys, then counter-rounds, then long range), as far as `budget` goes. { items: [{ kind, n, cost }], rounds, cost, short }. */
+export function restockQuote(budget = Infinity) {
+  const d = def(), items = []; let left = budget, rounds = 0, cost = 0, short = false;
+  for (const k of ['decoy', 'ctr', 'lrc']) {
+    const want = STOCK_MAX[k] - d.stock[k]; if (want <= 0) continue;
+    const n = Math.min(want, Math.floor(left / ROUND_PRICE[k])); if (n < want) short = true; if (n <= 0) continue;
+    items.push({ kind: k, n, cost: n * ROUND_PRICE[k] }); left -= n * ROUND_PRICE[k]; rounds += n; cost += n * ROUND_PRICE[k];
+  }
+  return { items, rounds, cost, short };
+}
+/** Take on the rounds the quote names (alongside a friendly pier): returns the quote. The caller takes the money. */
+export function restock(budget = Infinity) { const q = restockQuote(budget), d = def(); for (const it of q.items) d.stock[it.kind] += it.n; for (const t of CELLS) if (d.cells[t.id].state === 'empty' && d.stock[t.kind] > 0) d.cells[t.id].state = 'ready'; sim.touch(); return q; }
 /** Save and load (persist.js keeps this under navigation.def). */
 export const saveDef = () => { const d = sim.s.def; return d ? { stock: { ...d.stock }, n: d.n, cells: Object.fromEntries(CELLS.map((t) => [t.id, { state: d.cells[t.id].state, until: d.cells[t.id].until }])), rounds: d.rounds.map((r) => ({ ...r })), decoys: (d.decoys || []).map((x) => ({ ...x })) } : null; };
 export function loadDef(o) {
