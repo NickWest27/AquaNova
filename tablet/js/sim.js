@@ -155,27 +155,32 @@ export const MAP_NM = 4, MAP_SWEEP_NM = 8, BEAM_HALF = 20, LISTEN_DPS = 10;
 // round, or DIRECTED down the beam (much further in that sector, and only ships in that sector hear it). The MAPPING sonar (s.mapping) is a quiet
 // high-frequency mode that charts the floor round the ship whenever the sonar is powered; a FULL MAP SWEEP charts 8 nm but is loud.
 const angGap = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+// Each AURA has its own sonar (owner, 2026-12-03: pick an AURA as the Source and run its sonar: active, focused, ping). An "ear" is the ship
+// (sim.s) or an AURA's w.son, with the same fields: sonar, sonarActive, beam, pingAt, activeSince, listen. Every function below takes one.
+/** The sonar of a listener: 'ship' or an AURA's number. AURAs start passive, all round. */
+sim.ear = (id) => { if (id == null || id === 'ship') return sim.s; const w = sim.s.auras.find((q) => q.n === +id); if (!w) return null; return w.son || (w.son = { sonar: true, sonarActive: false, beam: null, pingAt: -1e9, activeSince: 0, listen: null, n: w.n }); };
+const where = (e) => (e === sim.s || !e ? sim.s : sim.s.auras.find((q) => q.n === e.n) || sim.s);   // the place the ear is
 sim.inBeam = (brg, s = sim.s) => s.beam == null || angGap(brg, s.beam) <= BEAM_HALF;
-sim.setBeam = (brg) => { const s = sim.s; s.beam = brg == null ? null : ((Math.round(brg) % 360) + 360) % 360; sim.touch(); return s.beam; };
+sim.setBeam = (brg, e = sim.s) => { e.beam = brg == null ? null : ((Math.round(brg) % 360) + 360) % 360; sim.touch(); return e.beam; };
 sim.setMapping = (on) => { sim.s.mapping = !!on; sim.touch(); return sim.s.mapping; };
-sim.startListen = () => { const s = sim.s; if (!s.sonar) return false; s.listen = { t0: s.clock }; sim.touch(); return true; };
+sim.startListen = (e = sim.s) => { if (!e.sonar) return false; e.listen = { t0: sim.s.clock }; sim.touch(); return true; };
 /** The passive listen sweep: has its beam passed this bearing yet? (It turns from north, clockwise.) */
-sim.listenPassed = (brg, s = sim.s) => !!s.listen && (s.clock - s.listen.t0) * LISTEN_DPS >= ((brg % 360) + 360) % 360;
+sim.listenPassed = (brg, s = sim.s) => !!s.listen && (sim.s.clock - s.listen.t0) * LISTEN_DPS >= ((brg % 360) + 360) % 360;
 // Sonar modes (owner, 2026-11-27): OFF (s.sonar false: about 1 nm, contacts are lost), PASSIVE (listening: the normal setting) and ACTIVE.
 // Active pings every ACTIVE_PING_S. Each ping is a ripple spreading out at RIPPLE_NMPS; once the first ripple has passed a vessel, it is heard
 // ACTIVE_GAIN times further. The cost: everyone hears the ping. Poachers run, hostiles come to look (traffic.js, on 'sonar-ping').
 export const ACTIVE_PING_S = 20, RIPPLE_NMPS = 1.5, ACTIVE_GAIN = 2;
-export const sonarMode = (s = sim.s) => (!s.sonar ? 'off' : s.sonarActive ? 'active' : 'passive');
-sim.setSonarMode = (mode) => {
-  const s = sim.s;
-  if (mode === 'off') { s.sonar = false; s.sonarActive = false; }
-  else { s.sonar = true; const go = mode === 'active'; if (go && !s.sonarActive) { s.activeSince = s.clock; s.pingAt = s.clock; sim.emit('sonar-ping', { beam: s.beam }); } s.sonarActive = go; }
-  sim.touch(); return sonarMode(s);
+export const sonarMode = (s = sim.s) => (!s || !s.sonar ? 'off' : s.sonarActive ? 'active' : 'passive');
+const ping = (e) => { const at = where(e); sim.emit('sonar-ping', e === sim.s ? { beam: e.beam } : { beam: e.beam, lat: at.lat, lon: at.lon, n: e.n }); };
+sim.setSonarMode = (mode, e = sim.s) => {
+  if (mode === 'off') { e.sonar = false; e.sonarActive = false; }
+  else { e.sonar = true; const go = mode === 'active'; if (go && !e.sonarActive) { e.activeSince = sim.s.clock; e.pingAt = sim.s.clock; ping(e); } e.sonarActive = go; }
+  sim.touch(); return sonarMode(e);
 };
 /** How far the current ping has spread (nm), or null when not active. */
-sim.rippleNm = (s = sim.s) => (s.sonar && s.sonarActive ? (s.clock - s.pingAt) * RIPPLE_NMPS : null);
+sim.rippleNm = (s = sim.s) => (s.sonar && s.sonarActive ? (sim.s.clock - s.pingAt) * RIPPLE_NMPS : null);
 /** Out to here the active sonar is working (the first ripple's reach since going active). */
-sim.activeReach = (s = sim.s) => (s.sonar && s.sonarActive ? (s.clock - (s.activeSince || 0)) * RIPPLE_NMPS : 0);
+sim.activeReach = (s = sim.s) => (s.sonar && s.sonarActive ? (sim.s.clock - (s.activeSince || 0)) * RIPPLE_NMPS : 0);
 export const AURA_CHART_NM = 3;
 /** Record what the ship and the AURAs can see as charted (the fog of war lifts for good). The mapping sonar charts its whole ring at once;
  *  the full map sweep (sonar.js) charts out to MAP_SWEEP_NM as its pulse radiates out (owner, 2026-11-30). */
@@ -655,6 +660,12 @@ sim.hooks.push(() => {   // active sonar pings on a clock; with the sonar off it
   // super cruise is loud (owner, 2026-11-30): once a minute, whoever is near hears us go by (traffic.js), unless the drive is the quiet kind
   if (s.cruise && s.speed > 30 && !(sim.researched && sim.researched('ship-quiet-cruise')) && s.clock - (s.cruiseNoiseAt || 0) >= 60) { s.cruiseNoiseAt = s.clock; sim.emit('cruise-noise', { lat: s.lat, lon: s.lon, far: 0.5, ship: true }); }
   if (s.listen && (s.clock - s.listen.t0) * LISTEN_DPS >= 360 + 30) s.listen = null;   // the listen sweep has gone once round
+});
+sim.hooks.push(() => {   // each AURA's own sonar: pings on the same clock; the listen sweep ends after one turn
+  const s = sim.s;
+  for (const w of s.auras) { const e = w.son; if (!e) continue; if (!e.sonar) { e.sonarActive = false; continue; }
+    if (e.sonarActive && s.clock - e.pingAt >= ACTIVE_PING_S) { e.pingAt = s.clock; ping(e); }
+    if (e.listen && (s.clock - e.listen.t0) * LISTEN_DPS >= 360 + 30) e.listen = null; }
 });
 const stepOnce = (dt) => {
   const s = sim.s;

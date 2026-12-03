@@ -324,11 +324,17 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     // A bearing-only sonar contact is a dashed bearing line from the listener with its bearing at the end; two bearings make a fix (dashed ring = error).
     // Each bearing-only contact gets ONE line (the ship's own bearing when it hears it, else the first AURA's), with its marker ON the line and the
     // bearing beside it. A contact heard in the last minute stays, faded, where it was (traffic.chartShips), so nothing blinks at the edge of range.
-    if (!craft && nd.show.ships) for (const a of chartShips()) {
+    // On a craft's own chart (the selected AURA's NAV MAP; owner, 2026-12-03) the shared picture shows too, with EVERY bearing line: the
+    // ship's and each AURA's, so the lines can be seen to cross.
+    if (nd.show.ships) for (const a of chartShips()) {
       const ik = units > 1.5 ? 0.55 : 1, kf = ik < 1 ? 0.8 : 1;   // the big main screen draws contact symbols, vectors and text smaller
       const v = a.v, aff = affiliation(v), col = frameColour(aff), r = (9 + v.size * 1.5) * ik, fade = a.stale ? 0.4 : 1;
       if (!a.pos) {
         const ln = a.lines.find((l) => l.src === 'ship') || a.lines[0]; if (!ln) continue;
+        if (craft) for (const l2 of a.lines) if (l2 !== ln) {   // the other listeners' bearings: plain dashed lines to the chart edge
+          const o2 = px(l2.from), t2 = ((l2.brg - upDeg()) * Math.PI) / 180, L2 = Math.hypot(w, h);
+          ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = 0.55 * fade; ctx.lineWidth = 1.3; ctx.setLineDash([5, 6]); ctx.beginPath(); ctx.moveTo(o2.x, o2.y); ctx.lineTo(o2.x + Math.sin(t2) * L2, o2.y - Math.cos(t2) * L2); ctx.stroke(); ctx.restore();
+        }
         ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.globalAlpha = 0.75 * fade; ctx.lineWidth = 1.5; ctx.setLineDash([7, 5]); ctx.font = `700 ${12 * kf}px ui-monospace, Menlo, monospace`; ctx.textAlign = 'left';
         const o = px(ln.from), th = ((ln.brg - upDeg()) * Math.PI) / 180, ux = Math.sin(th), uy = -Math.cos(th), len = Math.min(w, h) / 2 - 20;
         // the marker sits on the line where it crosses 80% of the chart radius (kept inside the chart); the line runs from the listener through it
@@ -342,6 +348,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       }
       ctx.save(); ctx.globalAlpha = fade;
       const q = px(a.pos);
+      if (craft) for (const l2 of a.lines || []) { const o2 = px(l2.from); ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = 0.5 * fade; ctx.lineWidth = 1.2; ctx.setLineDash([5, 6]); ctx.beginPath(); ctx.moveTo(o2.x, o2.y); ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.restore(); }   // who hears it, and from where
       if (q.x < -20 || q.x > w + 20 || q.y < -20 || q.y > h + 20) { ctx.restore(); continue; }
       const isSel = s.selContact === 'ship:' + v.id, fixOnly = !a.ais && a.pos.err > 0.05;
       if (fixOnly) { const er = Math.max(r + 4, (a.pos.err / nd.range) * (Math.min(w, h) / 2 - 24)); ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = 0.7; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(q.x, q.y, er, 0, 6.2832); ctx.stroke(); ctx.restore(); }

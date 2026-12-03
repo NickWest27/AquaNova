@@ -217,7 +217,9 @@ export function step() {
     const lsw = s.sonar && sim.listenPassed(bShip, s) ? 2 : 1;   // the passive listen sweep, once its beam has passed that bearing
     if (hears(v, 'ship', d, sonarNm(s) * loud * gain('ship', s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now)) ears.push(bearingFrom(s, 0, 'ship'));
     // an AURA close by always hears it (owner, 2026-12-02: AURAs found a contact, then lost it while right next to it)
-    obs.forEach((w, i) => { const dw = dist(w, p); if (dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * gain(w.n, w) * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
+    obs.forEach((w, i) => { const dw = dist(w, p), e = w.son, bw = brgOf(w), inW = !e || sim.inBeam(bw, e);   // its own sonar (owner, 2026-12-03): active, focused, listen sweep, like the ship's
+      const ka = !e ? 1 : !e.sonar ? 0 : e.sonarActive ? (dw <= sim.activeReach(e) ? (e.beam == null ? ACTIVE_GAIN : inW ? DIRECTED_GAIN : 1) : 1) : (e.beam == null ? 1 : inW ? FOCUS_IN : FOCUS_OUT) * (sim.listenPassed(bw, e) ? 2 : 1);
+      if (dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * gain(w.n, w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
     const seenBy = obs.find((w) => dist(w, p) <= sn.aura_camera_nm);   // and its camera sees it: a contact and an optical position, even a silent ship
     // 3. a fix: two bearings from different places that cross at a good angle
     const fix = ais ? null : triangulate(ears);
@@ -321,7 +323,7 @@ sim.on((type, data) => {
   const cruise = type === 'cruise-noise';   // a noisy super cruise (sim.js): the ship at half ping range, an AURA at a quarter
   const aura = type === 'aura-ping' || (cruise && data.aura != null);   // from an AURA: where the AURA is, and no report of it
   const beam = type === 'sonar-ping' && data && data.beam != null ? data.beam : null, far = cruise ? data.far : aura ? 0.5 : beam != null ? 1.25 : 1;
-  const s = cruise || aura ? { lat: data.lat, lon: data.lon } : sim.s, now = sim.s.clock;
+  const s = cruise || aura || (data && data.lat != null) ? { lat: data.lat, lon: data.lon } : sim.s, now = sim.s.clock;   // an AURA's active ping comes from the AURA
   for (const v of traffic.cand.concat(traffic.scripted || [], traffic.escorts || [])) {
     if (v.stance !== 'hostile' || traffic.sunk.has(v.id)) continue;
     const p = v.dyn || posAt(v, now), d = dist(s, p), poacher = v.kind === 'poacher';

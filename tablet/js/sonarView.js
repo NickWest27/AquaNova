@@ -4,7 +4,7 @@
 //   Right half: the contacts by range (or, with no range, by age). A tap on a symbol, a line or a row opens the info box in its place.
 //   The same page is the main page of the Sensors station (mountSnr below).
 //   Centre controls: Source (a list: the ship or an AURA), Full sweep, and with a contact picked, Scan and Clear.   Right desk: range - and +, DSP.
-import { MAP_SWEEP_NM, sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText } from './sim.js';
+import { MAP_SWEEP_NM, sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText, AURA_CODES } from './sim.js';
 import { el } from './util.js';
 import { mapZoom } from './mapZoom.js';
 import { scanned, fileScan, observe } from './findings.js';
@@ -24,6 +24,8 @@ export const setSnrRange = (r) => { view.range = r; };
 export const snrRange = () => view.range;
 /** Call f(range) when the SNR range buttons change the range. */
 export const onSnrRange = (f) => hooks.push(f);
+/** The sonar the page works: the Source's (the ship, or the AURA picked as Source; owner, 2026-12-03). */
+const ear = (id = source().id) => sim.ear(id) || sim.s;
 const ageText = (s) => (s < 90 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min`);
 
 export function createSnrView({ bbtn }) {
@@ -50,13 +52,17 @@ export function createSnrView({ bbtn }) {
     for (const [k, l] of [['brg', 'BRG'], ['rng', 'RNG'], ['spd', 'SPEED'], ['dep', 'DEPTH'], ['crs', 'CRS'], ['age', 'AGE']]) { iVals[k] = el('b'); iRows.append(el('div', { class: 'in-r' }, el('small', { text: l }), iVals[k])); }
     info.append(iName, iType, iRows, iNotes); info.addEventListener('click', () => select(snr().sel));
 
+    // a tap on a contact (scope or list) selects it; with a focused beam it also centres the beam on it, and a second tap keeps it selected
+    // (owner, 2026-12-03: select AND focus). Without a focused beam a second tap closes it, as before.
+    const pick = (id) => { const E = ear(), c = contactsFor(source().id).find((q) => q.id === id), focused = E.sonar && E.beam != null;
+      if (focused && c) { sim.setBeam(c.bearing, E); if (snr().sel !== id) select(id); } else select(id); };
     // ---- the list ----
     const rows = new Map();
     const rowFor = (c) => {
       let r = rows.get(c.id);
       if (!r) {
         const ic = el('span', { class: 'sr-ic' }), nm = el('b'), sub = el('small'), rg = el('span', { class: 'sr-rg' });
-        const b = el('button', { class: 'snr-row', onclick: () => select(c.id) }, ic, el('span', { class: 'sr-t' }, nm, sub), rg);
+        const b = el('button', { class: 'snr-row', onclick: () => pick(c.id) }, ic, el('span', { class: 'sr-t' }, nm, sub), rg);
         r = { b, ic, nm, sub, rg, key: '' }; rows.set(c.id, r);
       }
       return r;
@@ -83,17 +89,17 @@ export function createSnrView({ bbtn }) {
       }
       ctx.textBaseline = 'alphabetic';
       // active sonar: the ping's ripple spreading out from the ship (owner, 2026-11-27: like a ripple in a pond)
-      const rip = src.id === 'ship' ? sim.rippleNm() : null;
-      if (rip != null && rip < range * 1.6) { const rr = (rip / range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (range * 1.6)); ctx.strokeStyle = '#9ff3ff'; ctx.lineWidth = 3 * u; ctx.beginPath(); (sim.s.beam == null ? ctx.arc(cx, cy, rr, 0, 6.2832) : ctx.arc(cx, cy, rr, ((sim.s.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, ((sim.s.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2)); ctx.stroke(); ctx.globalAlpha *= 0.35; ctx.lineWidth = 10 * u; ctx.beginPath(); (sim.s.beam == null ? ctx.arc(cx, cy, Math.max(0, rr - 8 * u), 0, 6.2832) : ctx.arc(cx, cy, Math.max(0, rr - 8 * u), ((sim.s.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, ((sim.s.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2)); ctx.stroke(); ctx.restore(); }
+      const E = ear(src.id), rip = sim.rippleNm(E);
+      if (rip != null && rip < range * 1.6) { const rr = (rip / range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (range * 1.6)); ctx.strokeStyle = '#9ff3ff'; ctx.lineWidth = 3 * u; ctx.beginPath(); (E.beam == null ? ctx.arc(cx, cy, rr, 0, 6.2832) : ctx.arc(cx, cy, rr, ((E.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, ((E.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2)); ctx.stroke(); ctx.globalAlpha *= 0.35; ctx.lineWidth = 10 * u; ctx.beginPath(); (E.beam == null ? ctx.arc(cx, cy, Math.max(0, rr - 8 * u), 0, 6.2832) : ctx.arc(cx, cy, Math.max(0, rr - 8 * u), ((E.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, ((E.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2)); ctx.stroke(); ctx.restore(); }
       // the beam (owner, 2026-11-29): a wedge down the focused or directed bearing; the passive listen sweep: a turning line
-      if (src.id === 'ship' && sim.s.sonar && sim.s.beam != null) {
-        const a0 = ((sim.s.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, a1 = ((sim.s.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2;
-        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fillStyle = sim.s.sonarActive ? 'rgba(159,243,255,.16)' : 'rgba(100,255,218,.12)'; ctx.fill();
-        ctx.strokeStyle = sim.s.sonarActive ? 'rgba(159,243,255,.7)' : 'rgba(100,255,218,.6)'; ctx.lineWidth = 1.5 * u; ctx.stroke();
-        ctx.fillStyle = '#9fd6e8'; ctx.font = `700 ${12 * u}px system-ui`; ctx.textAlign = 'center'; const am = (a0 + a1) / 2; ctx.fillText(`BEAM ${pad3(sim.s.beam)}`, cx + Math.cos(am) * R * 0.55, cy + Math.sin(am) * R * 0.55); ctx.restore();
+      if (E.sonar && E.beam != null) {
+        const a0 = ((E.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, a1 = ((E.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2;
+        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fillStyle = E.sonarActive ? 'rgba(159,243,255,.16)' : 'rgba(100,255,218,.12)'; ctx.fill();
+        ctx.strokeStyle = E.sonarActive ? 'rgba(159,243,255,.7)' : 'rgba(100,255,218,.6)'; ctx.lineWidth = 1.5 * u; ctx.stroke();
+        ctx.fillStyle = '#9fd6e8'; ctx.font = `700 ${12 * u}px system-ui`; ctx.textAlign = 'center'; const am = (a0 + a1) / 2; ctx.fillText(`BEAM ${pad3(E.beam)}`, cx + Math.cos(am) * R * 0.55, cy + Math.sin(am) * R * 0.55); ctx.restore();
       }
-      if (src.id === 'ship' && sim.s.listen) {
-        const az = Math.min(360, (sim.s.clock - sim.s.listen.t0) * LISTEN_DPS), a = (az * Math.PI) / 180 - hd - Math.PI / 2;
+      if (E.listen) {
+        const az = Math.min(360, (sim.s.clock - E.listen.t0) * LISTEN_DPS), a = (az * Math.PI) / 180 - hd - Math.PI / 2;
         ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -hd - Math.PI / 2, a); ctx.closePath(); ctx.fillStyle = 'rgba(100,255,218,.07)'; ctx.fill();
         ctx.strokeStyle = '#64ffda'; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke(); ctx.restore();
       }
@@ -125,6 +131,17 @@ export function createSnrView({ bbtn }) {
         ctx.textAlign = left ? 'right' : 'left'; ctx.fillText(label, p.x + (left ? -rad - 5 * u : rad + 5 * u), p.y); ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
         hits.push({ id: c.id, x: p.x, y: p.y, r: rad + 10 * u, x1: o.x, y1: o.y, x2: edge.x, y2: edge.y });
       }
+      // the AURAs out, as on the AURA page (owner, 2026-12-03): a diamond with its two letters where it is; a tap makes it the Source.
+      // Its contacts' bearing lines already start from it. No link: grey, dashed, at its last known place with a '?'.
+      for (const w of sim.s.auras) {
+        if (w.dead || String(w.n) === String(src.id)) continue;
+        const seen = sim.auraSeen(w), t = toward(src, seen); if (t.nm > range) continue;
+        const p = at(t.brg, t.nm), k = 10 * u, lost = !seen.known, col = lost ? '#9aa7b8' : (w.mode === 'task' || w.mode === 'trail') ? '#ff9f43' : '#ffd666';
+        ctx.save(); if (lost) ctx.setLineDash([4, 3]); ctx.fillStyle = lost ? 'rgba(40,48,60,0.85)' : '#1d4a2c'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y - k); ctx.lineTo(p.x + k, p.y); ctx.lineTo(p.x, p.y + k); ctx.lineTo(p.x - k, p.y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = '#e6f1ff'; ctx.font = `800 ${9 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lost ? '?' : AURA_CODES[w.n - 1] || 'A' + w.n, p.x, p.y + 0.5); ctx.textBaseline = 'alphabetic';
+        hits.push({ aura: w.n, x: p.x, y: p.y, r: k + 8 * u, x1: p.x, y1: p.y, x2: p.x, y2: p.y });
+      }
       // the listener in the middle (owner, 2026-12-01: it follows the Source): the ship's arrow, or the AURA's diamond with its name.
       // Listening through an AURA, the ship is drawn where she is, if she is on the map.
       const shipArrow = (x, y, a) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = '#64ffda'; ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(6 * u, 7 * u); ctx.lineTo(0, 3 * u); ctx.lineTo(-6 * u, 7 * u); ctx.closePath(); ctx.fill(); ctx.restore(); };
@@ -148,15 +165,16 @@ export function createSnrView({ bbtn }) {
         if (t > 0 && t <= 1.02 && dl < 16 && dl + 8 < bd) { best = h; bd = dl + 8; }
       }
       const st = snr();
-      if (!best && G && G.src === 'ship' && sim.s.sonar && sim.s.beam != null) { sim.setBeam(((Math.atan2(x - G.cx, G.cy - y) + G.hd) * 180) / Math.PI); return; }   // a focused beam: a tap on empty water aims it there
-      if (best && G && G.src === 'ship' && sim.s.sonar && sim.s.beam != null) sim.setBeam(((Math.atan2(best.x - G.cx, G.cy - best.y) + G.hd) * 180) / Math.PI);   // a focused beam: a tap on a contact centres the beam on it (owner, 2026-12-02)
-      if (best) select(best.id); else if (st.sel) select(st.sel);   // a tap on a contact opens it, a second tap closes it
+      if (best && best.aura) { setSource(best.aura); sim.touch(); return; }   // an AURA's diamond: listen through that AURA (as a tap on it picks it on the AURA page)
+      const E = G && ear(G.src), focused = E && E.sonar && E.beam != null;
+      if (!best && focused) { sim.setBeam(((Math.atan2(x - G.cx, G.cy - y) + G.hd) * 180) / Math.PI, E); return; }   // a focused beam: a tap on empty water aims it there
+      if (best) pick(best.id); else if (st.sel) select(st.sel);   // a tap on a contact opens it, a second tap closes it
     });
 
     function update() {
       const src = source(), st = snr(), cons = contactsFor(src.id), sel = selected(), sw = st.sweep;
       draw(src, cons);
-      set(head, `${{ off: 'SONAR OFF', passive: 'PASSIVE SONAR', active: 'ACTIVE SONAR' }[src.id === 'ship' ? sonarMode() : 'passive']} · ${src.name}${src.ok ? '' : ' · NO LINK'}`);
+      set(head, `${{ off: 'SONAR OFF', passive: 'PASSIVE SONAR', active: 'ACTIVE SONAR' }[sonarMode(ear(src.id))]} · ${src.name}${src.ok ? '' : ' · NO LINK'}`);
       const live = cons.filter((c) => !c.lost).length;
       set(stat, sw ? `MAP PULSE ${((Math.min(360, sw.az) / 360) * MAP_SWEEP_NM).toFixed(1)} NM` : st.scan ? `SCANNING… ${Math.max(0, Math.ceil(st.scan.until - sim.s.clock))} s` : `${live} CONTACT${live === 1 ? '' : 'S'}${cons.length > live ? ` · ${cons.length - live} FADED` : ''}`);
       stat.className = 'snr-stat' + (sw || st.scan ? ' act' : '');
@@ -204,9 +222,10 @@ export function createSnrView({ bbtn }) {
   const MODES = { off: 'Off', passive: 'Passive', active: 'Active' };
   const modeB = bbtn('Passive', () => { row = row === 'mode' ? null : 'mode'; side(); });
   const offB = bbtn('Off', () => setMode('off')), pasB = bbtn('Passive', () => setMode('passive')), actB = bbtn('Active', () => setMode('active'));
-  const setMode = (m) => { const was = sonarMode(); sim.setSonarMode(m); row = null; if (m !== was) tell('sensors', m === 'active' ? (sim.s.beam == null ? 'Going active, Captain. We will hear a long way, and everyone out there will hear us.' : `Directed ping down ${pad3(sim.s.beam)}, Captain. Only that sector hears us.`) : m === 'passive' ? 'Passive, Captain. Listening only.' : 'Sonar off, Captain.'); side(); };
-  const beamB = bbtn('Beam: all', () => { if (sim.s.beam == null) { const sel = selected(); const b = sim.setBeam(sel ? sel.bearing : sim.s.heading); if (sonarMode() === 'passive') tell('sensors', `Focusing the array on ${pad3(b)}, Captain. Inside the beam we hear about half again as far. Outside it we hear only a little over half as far, so faint contacts off the beam will fade. Tap a contact or the water to aim it.`); else if (sonarMode() === 'active') tell('sensors', `Pings go down ${pad3(b)} now, Captain: three times the reach in that sector, and only ships inside it hear us.`); } else sim.setBeam(null); side(); });
-  const listenB = bbtn('Listen', () => { if (sim.s.listen) { sim.s.listen = null; sim.touch(); } else sim.startListen(); side(); });
+  const setMode = (m) => { const E = ear(), was = sonarMode(E), who = source().id === 'ship' ? '' : source().name + ': '; sim.setSonarMode(m, E); row = null;
+    if (m !== was) tell('sensors', who + (m === 'active' ? (E.beam == null ? 'going active. We will hear a long way, and everyone out there will hear us.' : `directed ping down ${pad3(E.beam)}. Only that sector hears us.`) : m === 'passive' ? 'passive, listening only.' : 'sonar off.').replace(/^./, (x) => x.toUpperCase())); side(); };
+  const beamB = bbtn('Beam: all', () => { const E = ear(); if (E.beam == null) { const sel = selected(); sim.setBeam(sel ? sel.bearing : source().heading, E); } else sim.setBeam(null, E); side(); });   // no speech (owner, 2026-12-03): the wedge on the scope says it
+  const listenB = bbtn('Listen', () => { const E = ear(); if (E.listen) { E.listen = null; sim.touch(); } else sim.startListen(E); side(); });
   const mapB = bbtn('Map', () => { row = row === 'map' ? null : 'map'; side(); });
   const mapOnB = bbtn('Mapping on', () => { sim.setMapping(sim.s.mapping === false); side(); });
   const sweepB = bbtn('Active map sweep', () => { if (sweeping()) stopSweep(); else if (!startSweep()) return; side(); });
@@ -232,14 +251,14 @@ export function createSnrView({ bbtn }) {
   const c = el('div', { class: 'bc' }, r1, rMode, rMap, srcList);
   let row = null, srcSig = '';
   function side() {
-    const st = snr(), sel = selected(), srcs = sources(), s = sim.s, m = sonarMode(), focused = s.sonar && s.beam != null;
+    const st = snr(), sel = selected(), srcs = sources(), s = sim.s, E = ear(), m = sonarMode(E), focused = E.sonar && E.beam != null, ship = source().id === 'ship';
     set(rangeTxt, view.range + ' NM');
     modeB.textContent = MODES[m] || 'Off'; modeB.classList.toggle('on', row === 'mode'); modeB.classList.toggle('warn', m === 'active');
     for (const [b, k] of [[offB, 'off'], [pasB, 'passive'], [actB, 'active']]) b.classList.toggle('on', m === k);
-    beamB.disabled = !s.sonar; beamB.textContent = s.beam == null ? '360°' : `${pad3(s.beam)}°`; beamB.classList.toggle('on', focused);
-    listenB.disabled = !s.sonar || s.sonarActive; listenB.classList.toggle('on', !!s.listen); listenB.textContent = s.listen ? 'Sweeping' : 'Off';
+    beamB.disabled = !E.sonar; beamB.textContent = E.beam == null ? '360°' : `${pad3(E.beam)}°`; beamB.classList.toggle('on', focused);
+    listenB.disabled = !E.sonar || E.sonarActive; listenB.classList.toggle('on', !!E.listen); listenB.textContent = E.listen ? 'Sweeping' : 'Off';
     mapB.classList.toggle('on', row === 'map' || !!st.sweep); mapB.textContent = st.sweep ? 'Sweeping' : s.mapping === false || !s.sonar ? 'Off' : 'On';
-    mapOnB.textContent = s.mapping === false ? 'Mapping off' : 'Mapping on'; mapOnB.classList.toggle('on', s.mapping !== false && s.sonar); mapOnB.disabled = !s.sonar;
+    mapOnB.textContent = s.mapping === false ? 'Mapping off' : 'Mapping on'; mapOnB.classList.toggle('on', s.mapping !== false && s.sonar); mapOnB.disabled = !s.sonar || !ship;   // the mapping sonar is the ship's
     sweepB.classList.toggle('on', !!st.sweep); sweepB.textContent = st.sweep ? 'Stop sweep' : 'Active map sweep'; sweepB.disabled = (!source().ok || (source().id === 'ship' && !s.sonar)) && !st.sweep;
     srcB.classList.toggle('on', row === 'src'); srcB.textContent = st.src && st.src !== 'ship' ? ((srcs.find((x) => x.id === st.src) || {}).name || 'Ship') : 'Ship';
     r1.hidden = !!row; rMode.hidden = row !== 'mode'; rMap.hidden = row !== 'map'; srcList.hidden = row !== 'src';
