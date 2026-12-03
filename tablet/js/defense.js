@@ -148,7 +148,8 @@ function step() {
     for (let i = 0; i < n && r.state === 'run'; i++) {
       const truth = v && !traffic.disabled.has(v.id) ? posAt(v, now - dt + (i + 1) * h) : null;
       if (truth && !r.lock && nmBetween(r, truth) <= SEEKER_NM) { r.lock = true; r.errLock = r.aim ? r.aim.err : 0.5; }
-      const goal = r.lock && truth ? truth : r.aim;
+      let goal = r.lock && truth ? truth : r.aim;
+      if (v && v.kind === 'round' && truth && !r.lock) goal = leadPoint(r, ROUND_KT, truth, truth.hdg, v.kt);   /* a round under way is met where it will be, not where it is */
       if (goal && (r.lock || nmBetween(r, goal) > 0.08)) r.hdg = (Math.atan2((goal.lon - r.lon) * k, goal.lat - r.lat) * 180 / Math.PI + 360) % 360;   // reached its estimate without a lock: keeps its heading
       const nm = ((r.air ? AIR_KT : ROUND_KT) * h) / 3600, a = (r.hdg * Math.PI) / 180;
       r.lat += (Math.cos(a) * nm) / NM; r.lon += (Math.sin(a) * nm) / (NM * k);
@@ -184,6 +185,12 @@ function standing(v) {
     else if (g === 'hostile_navy') applyOutcome('disabled_navy', {}, `${v.name || v.label} put out of action`);
     else applyOutcome('disabled_innocent', {}, `${v.name || v.label} put out of action`);
   } catch (e) { /* standing not loaded yet (tests): nothing to move */ }
+}
+/** Where to steer to meet something that is moving: the place it will be when we get there (three passes of the guess). from: our place, kt: our speed; at: its place, hdg and tkt: its course and speed. */
+export function leadPoint(from, kt, at, hdg, tkt) {
+  const k = Math.cos((at.lat * Math.PI) / 180), h = ((hdg || 0) * Math.PI) / 180; let p = { lat: at.lat, lon: at.lon };
+  for (let i = 0; i < 3; i++) { const t = nmBetween(from, p) / kt; const dn = tkt * t; p = { lat: at.lat + (Math.cos(h) * dn) / NM, lon: at.lon + (Math.sin(h) * dn) / (NM * k) }; }
+  return p;
 }
 export const hooks = { kill: null };   // arms.js: what happens when a round meets another round
 function resolve(r, v) {

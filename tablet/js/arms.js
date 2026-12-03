@@ -9,7 +9,7 @@ import { sim } from './sim.js';
 import { traffic, posAt, allVessels } from './traffic.js';
 import { say } from './notify.js';
 import { gameState } from './persist.js';
-import { def, decoysOut, rng, enemyFixError, hooks, disable, healthOf, sizeOf, DAMAGE, ROUND_KT, AIR_KT, LRC_RUN_S, SPLASH_NM, AIR_PK_LOSS, SEEKER_NM, HIT_NM, MARK_HOLD_S, DECOY_S, DECOY_NOISE_NM, SURFACE_M } from './defense.js';
+import { def, decoysOut, leadPoint, rng, enemyFixError, hooks, disable, healthOf, sizeOf, DAMAGE, ROUND_KT, AIR_KT, LRC_RUN_S, SPLASH_NM, AIR_PK_LOSS, SEEKER_NM, HIT_NM, MARK_HOLD_S, DECOY_S, DECOY_NOISE_NM, SURFACE_M } from './defense.js';
 import { applyOutcome, groupOf } from './reputation.js';
 import { SYSTEMS, eng } from './engineering.js';
 
@@ -130,6 +130,7 @@ function step() {
     for (let i = 0; i < n && o.state === 'run'; i++) {
       const tp = pos(o.target), tv = o.target === 'ship' ? null : allVessels().find((y) => y.id === o.target);
       if (o.target !== 'ship' && (!tv || !live(tv))) { end(o, 'lost'); break; }
+      if (tv && tv.kind === 'round' && tp) o.aim = leadPoint(o.dyn, o.kt, tp, tp.hdg, tv.kt);   /* its target is a round under way: it steers to where that round will be (its sonar hears it) */
       /* the loudest thing near it: a decoy of its target's, else the target */
       let near = null, bd = SEEKER_NM;
       const dcs = o.target === 'ship' ? decoysOut().map((x) => ({ id: x.id, lat: x.lat, lon: x.lon })) : ordnanceNow().filter((x) => x.kind === 'decoy' && x.by === o.target).map((x) => ({ id: x.id, lat: x.dyn.lat, lon: x.dyn.lon }));
