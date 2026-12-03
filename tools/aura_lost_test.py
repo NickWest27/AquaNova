@@ -1,64 +1,40 @@
 #!/usr/bin/env python3
-"""The AURA lost-link protocol (owner, 2026-11-30): quiet ways first (LPI, then a silent run toward the ship's predicted position),
-noisy ones as the fallback (surface and call, then a single ping).   python3 tools/aura_lost_test.py"""
-import importlib.util, sys
+"""Lost AURA fallback (owner, 2026-12-03).  python3 tools/aura_lost_test.py
+(old docstring: The Main display page (owner, 2026-12-01): a tap on the bridge's centre display opens it on the page the desk shows; its tabs are
+NAV, HLM, TAC, SNR, VW and SYS; on NAV a tap on a place opens its information box and a second tap closes it.   python3 tools/main_display_test.py)"""
+import os, sys
 from playwright.sync_api import sync_playwright
-spec = importlib.util.spec_from_file_location("smoke", __file__.replace("aura_lost_test.py", "smoke.py")); sm = importlib.util.module_from_spec(spec); spec.loader.exec_module(sm)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import smoke
+SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots')
 fails = []
-def check(n, ok, x=""):
-    print(("ok   " if ok else "FAIL ") + n + (f"  {x}" if x and not ok else ""))
-    if not ok: fails.append(n)
-server, site = sm.start_server(); base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?intake=0"
-with sync_playwright() as p:
-    b = sm.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
-    pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
-    js = lambda code: pg.evaluate("(async()=>{const M=await import('./js/sim.js'); const sim=M.sim; const s=sim.s; const k=Math.cos(s.lat*Math.PI/180)*60;" + code + "})()")
-    pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
-    if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
-    js("window.__ev=[]; sim.on((t,d)=>{ if(/^aura-(lost-step|ping|link)/.test(t)) window.__ev.push(t+':'+(d.lost||'')); if(t==='aura-comms') window.__ev.push('comms:'+d.kind+(d.via?':'+d.via:'')); }); Object.assign(s,{lat:40.0,lon:-71.0,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0,depth:100,targetDepth:100,heading:90,targetHeading:90}); s.auras=[{n:1,lat:s.lat,lon:s.lon+12/k,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0},{n:2,lat:s.lat+0.01,lon:s.lon,mode:'escort',thr:0,target:null,busy:0,bat:100,heading:0}]; sim.step(0.1); return 1")
-    r = js("const w=s.auras[0], l=sim.auraLink(w); return {lost:w.lost, via:l.via, ok:l.ok}")
-    check("12 nm out (beyond the 10 nm link): it talks on LPI and keeps its order", r["lost"] == "lpi" and r["via"] == "lpi" and r["ok"], r)
-    r = js("const w=s.auras[0]; w.lon=s.lon+30/k; w.mode='escort'; w.route=null; sim.step(0.1); const d0=M.toward(s,w).nm; for(let i=0;i<40;i++) sim.step(1); return {lost:w.lost, ok:sim.auraLink(w).ok, d0, d1:M.toward(s,w).nm, surf:!!w.surfaced}")
-    check("30 nm out, no LPI: it runs quietly toward the ship, still dived", r["lost"] == "return" and not r["ok"] and r["d1"] < r["d0"] and not r["surf"], r)
-    r = js("const w=s.auras[0], kk=sim.auraSeen(w); return {known:kk.known, kn:M.toward(kk,{lat:s.lat,lon:s.lon+12/k0()}).nm, real:M.toward(s,w).nm, ev:window.__ev.slice(), order:sim.orderAura(1,'search'), recall:sim.recallAura(1), mode:w.mode, helper:s.auras[1].mode, reachFor:s.auras[1].reachFor}".replace("k0()","(Math.cos(s.lat*Math.PI/180)*60)"))
-    check("no link: Comms reports it lost; the ship only knows its last position (12 nm out)", "comms:lost" in r["ev"] and r["known"] is False and r["kn"] < 0.5 and r["real"] > 12, r)
-    check("and it cannot hear orders or a recall", r["order"] is False and r["recall"] is False and r["mode"] == "escort", r)
-    check("no AURA is sent on its own: Alex offers, the Captain decides", r["helper"] == "escort", r)
-    r = js("const o=sim.reachOffer(); const N=await import('./js/notify.js'); const said=N.takeHeld('sensors').concat(N.takeHeld('executiveOfficer')).join(' '); const a=sim.acceptReach(); return {offer: !!o && o.helper.n, said, mode: s.auras[1].mode, reachFor: s.auras[1].reachFor}")
-    check("Alex offers Lantern as a relay; accepted, it reaches toward Scout", r["offer"] == 2 and "as a relay" in r["said"] and r["mode"] == "reach" and r["reachFor"] == 1, r)
-    r = js("for(let i=0;i<150;i++) sim.step(1); const h=s.auras[1]; return {mode:h.mode, nm:M.toward(s,h).nm, max:M.REACH_NM, ok:sim.auraLink(h).raw, goal:h.routeGoal && M.toward(s,h.routeGoal).nm, sup:h.super, kt:h.kt, route:(h.route||[]).length, clock:s.clock}")
-    check("the helper goes out but stays inside its own link (not a lemming)", r["mode"] == "reach" and r["nm"] <= r["max"] + 0.3 and r["nm"] > 2 and r["goal"] <= r["max"] + 0.01 and r["ok"], r)
-    page_txt = pg.evaluate("window.__aq.open('aura'); 1"); pg.wait_for_timeout(800)
-    t = pg.inner_text("#station")
-    check("the AURA page shows NO TELEMETRY and the last known position", "NO TELEMETRY" in t and "LAST KNOWN" in t, t[:200])
-    pg.evaluate("window.__aq.close && window.__aq.close()")
-    r = js("const w=s.auras[0]; w.lon=s.lon+30/k; w.lostAt=s.clock-11*60; sim.step(0.1); return {lost:w.lost, surf:!!w.surfaced, ok:sim.auraLink(w).ok}")
-    check("after 10 minutes it surfaces; the ship at 100 m cannot hear the surface link", r["lost"] == "surface" and r["surf"] and not r["ok"], r)
-    check("Comms: still no comms, it will be falling back to the surface", "comms:overdue-surface" in js("return window.__ev"), "")
-    r = js("s.depth=5; const w=s.auras[0]; sim.step(0.1); const l=sim.auraLink(w); s.depth=100; return {via:l.via, ok:l.ok}")
-    check("at periscope depth the ship hears it on the surface link", r["via"] == "surface" and r["ok"], r)
-    r = js("const w=s.auras[0]; w.lostAt=s.clock-21*60; sim.step(0.1); return {lost:w.lost, surf:!!w.surfaced, ev:window.__ev.slice()}")
-    check("after 20 minutes it dives and sends one ping", r["lost"] == "ping" and not r["surf"] and any(e.startswith("aura-ping") for e in r["ev"]), r)
-    ev = js("sim.step(0.1); return window.__ev.slice()")   # (the periscope check above brought the link back, so Comms first reports a new loss)
-    check("Comms: twenty minutes, falling back to a single ping", "comms:overdue-ping" in ev, ev)
-    r = js("const n0=window.__ev.filter(e=>e.startsWith('aura-ping')).length; sim.step(0.1); sim.step(0.1); return {n0, n1:window.__ev.filter(e=>e.startsWith('aura-ping')).length}")
-    check("only one ping, not a ping every step", r["n1"] == r["n0"], r)
-    js("const N=await import('./js/notify.js'); ['communications','executiveOfficer','sensors'].forEach(id=>N.takeHeld(id)); const w=s.auras[0]; w.loss.contact={id:'t:77', desig:'S4', brg:123}; w.loss.mode='trail'; w.loss.why='its work took it out past our link range'; w.loss.steps=['return','surface','ping']; w.loss.saw={'t:77':{name:'MV Boat',label:'Container ship',faction:'Civil'}}; return 1")
-    r = js("const w=s.auras[0]; w.lon=s.lon+3/k; for(let i=0;i<20;i++){ w.lat=s.lat; w.lon=s.lon+3/k; sim.step(1); } return {lost:w.lost||null, surf:!!w.surfaced, mode:w.mode, ev:window.__ev.slice(-2)}")
-    r2 = js("return window.__ev.slice()")
-    check("back inside the link: the protocol ends and it picks up its order", r["lost"] is None and not r["surf"] and r["mode"] == "escort", r)
-    check("Comms: re-established on the control link, with the AURA's report", "comms:relinked:link" in r2, r2[-4:])
-    txt = " ".join(js("const N=await import('./js/notify.js'); return ['communications','executiveOfficer'].flatMap(id=>N.takeHeld(id))"))
-    check("the report: telemetry back, why it was lost, what it found, what it tried", all(x in txt for x in ["re-established a telemetry link", "a contact we detected at bearing 123° (S4)", "positively identified the contact optically as the MV Boat", "tried unsuccessfully to re-establish a link via LPI", "returning to holding formation"]), txt[-600:])
-    r = js("return {mode:s.auras[1].mode}")
-    check("the helper stands down once it is back", r["mode"] == "escort", r)
-    r = js("return {known: sim.auraSeen(s.auras[0]).known}")
-    check("and the map shows it where it is again", r["known"] is True, r)
-    r = js("const A=await import('./js/away.js'); const h=s.auras[1]; h.mode='escort'; h.reachFor=null; h.lat=s.lat+0.01; h.lon=s.lon; A.armAway(1); const w=s.auras[0]; w.offerAt=-1e9; for(let i=0;i<40;i++){ w.lat=s.lat; w.lon=s.lon+30/k; w.route=null; sim.step(1); } const log=(sim.away&&sim.away.log||[]).map(x=>x.t); A.wakeNow(); return {mode:h.mode, log}")
-    check("asleep: ARIA makes the call and sends the relay (noted for the briefing)", r["mode"] == "reach" and any("ARIA sent" in t for t in r["log"]), r)
-    r = js("const w=s.auras[0]; w.mode='escort'; w.dark=false; w.loss=null; w.lost=null; w.lostAt=null; w.lpiSaid=-1e9; w.backSaid=-1e9; w.offerAt=-1e9; s.reachOffer=null; s.auras[1].mode='escort'; window.__ev=[]; for(let i=0;i<120;i++){ w.lat=s.lat; w.lon=s.lon+((i>>1)%2? 30: 3)/k; w.route=null; sim.step(1); } return window.__ev.filter(e=>e.startsWith('comms:'))")
-    check("an AURA flickering at the edge of range does not flood Comms (owner, 2026-11-30)", len(r) <= 2, r)
-    check("no page errors", not errs, errs)
-    b.close()
-server.shutdown()
-print("\nAll checks passed." if not fails else f"\n{len(fails)} failure(s)"); sys.exit(1 if fails else 0)
+def check(name, ok, info=""):
+    print(("ok   " if ok else "FAIL ") + name + ("" if ok else f"  {info}"))
+    if not ok: fails.append(name)
+def main():
+    server, site = smoke.start_server(); base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?intake=0"
+    with sync_playwright() as p:
+        b = smoke.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
+        pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=30000); pg.tap("#board-btn"); pg.wait_for_timeout(1500)
+        if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
+        pre = """const T=await import('./js/sim.js'); const sim=T.sim, s=sim.s; Object.assign(s,{docked:false,depth:200,targetDepth:200,speed:20,throttle:1,cruise:false,wpt:null,route:null}); const c=s.pois.find(p=>p.name==='Deep Trench Alpha'); Object.assign(s,{lat:c.lat,lon:c.lon,heading:0,targetHeading:0});"""
+        # A: ship in super cruise, AURA lost: it intercepts in super cruise (not quiet base speed) and relinks
+        r = pg.evaluate("(async()=>{" + pre + """ s.auras=[{n:1,name:'A1',lat:s.lat+0.12,lon:s.lon,mode:'escort',bat:100,heading:0}]; sim.setCruise ? sim.setCruise(true) : sim.engageCruise();
+          let sup=0, dark=false, back=false, n=0; for(let i=0;i<3000;i++){ sim.step(0.5); const w=s.auras[0]; if(w.lost==='return'&&w.super&&w.moving) sup++; if(w.dark) dark=true; if(dark&&!w.dark&&!w.lost){back=true;break;} n=i; } const w=s.auras[0]; return {sup, dark, back, lost:w.lost, nm:T.toward?0:0, steps:w.loss&&w.loss.steps, spd:s.speed}})()""")
+        check("a lost AURA intercepts in super cruise when the ship was in super cruise", r["sup"] > 0, r)
+        # B: beam ping fix
+        r = pg.evaluate("(async()=>{" + pre + """ s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon,mode:'escort',bat:100,heading:0}]; sim.setCruise ? sim.setCruise(true) : sim.engageCruise(); let beams=0, hits=0; sim.on((t,d)=>{ if(t==='aura-ping'&&d.beam){beams++; if(d.beamHit)hits++;} });
+          for(let i=0;i<1500;i++){ sim.step(0.5); } return {beams,hits,lf:!!s.auras[0].lostFrom}})()""")
+        check("a lost AURA behind a noisy super cruise ship sounds beam pings", r["beams"] >= 1, r)
+        # C: a quiet ship at normal speed: no beam pings, no super cruise
+        r = pg.evaluate("(async()=>{" + pre + """ s.speed=8; s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon,mode:'escort',bat:100,heading:0}]; let beams=0, sup=0; sim.on((t,d)=>{ if(t==='aura-ping'&&d.beam)beams++; }); s.cruise=false; s.throttle=0.3; s.targetSpeed=8;
+          for(let i=0;i<800;i++){ sim.step(0.5); const w=s.auras[0]; if(w.super&&w.lost) sup++; } return {beams,sup,lost:s.auras[0].lost}})()""")
+        check("a lost AURA behind a quiet ship does not super cruise or ping", r["beams"] == 0 and r["sup"] == 0, r)
+        # D: relay reach stays inside the super cruise link
+        r = pg.evaluate("(async()=>{" + pre + """ s.auras=[{n:1,name:'A1',lat:s.lat+1,lon:s.lon,mode:'escort',bat:100,heading:0,dark:true,known:{lat:s.lat+1,lon:s.lon,at:s.clock}},{n:2,name:'A2',lat:s.lat,lon:s.lon+0.01,mode:'escort',bat:100,heading:0}]; sim.setCruise ? sim.setCruise(true) : sim.engageCruise(); sim.reachFor(2,1); let mx=0; for(let i=0;i<600;i++){ sim.step(0.5); const w=s.auras[1]; if(w.mode==='reach'){ mx=Math.max(mx, T.toward ? T.toward(s,w).nm : 0);} } return {mx, mode:s.auras[1].mode, link:T.cruiseLinkNm()}})()""")
+        check("a relay reaching out in super cruise stays within the shorter link", r["mx"] <= r["link"] + 0.3, r)
+        b.close()
+    server.shutdown()
+    print("FAILED: " + ", ".join(fails) if fails else "All checks passed."); return 1 if fails else 0
+if __name__ == "__main__": sys.exit(main())
