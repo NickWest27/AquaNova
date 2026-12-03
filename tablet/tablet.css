@@ -1330,7 +1330,7 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .bd-tac .tac-side { flex: 1 1 50%; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .tac-head { font: 700 1.3rem var(--mono); letter-spacing: 0.12em; color: #FFE066; border-bottom: 2px solid #1E5B91; padding-bottom: 2px; }
 .tac-stat { font: 700 0.8rem var(--mono); letter-spacing: 0.1em; color: #829BB3; }
-.tac-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; } .tac-list[hidden], .tac-card[hidden] { display: none; }
+.tac-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; border: 2px solid #1E5B91; background: #071324; padding: 6px; }   /* boxed like the torpedo page's table (owner, 2026-12-03) */ .tac-list[hidden], .tac-card[hidden] { display: none; }
 .tac-card { flex: 1; min-height: 0; overflow-y: auto; border: 2px solid #1E5B91; background: #0C213D; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
 .tc-name { font-size: 1.3rem; } .tc-type { color: #829BB3; font-size: 0.85rem; letter-spacing: 0.06em; }
 .tc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 8px; } .tc-r small { display: block; color: #829BB3; font-size: 0.65rem; letter-spacing: 0.1em; } .tc-r b { font-size: 1rem; white-space: nowrap; }
