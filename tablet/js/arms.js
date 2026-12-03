@@ -1,0 +1,174 @@
+// What other ships carry and fire (owner, 2026-12-03). Navy ships have counter-rounds, long range rounds and decoys; pirates have low quality rounds, long range rounds and decoys;
+//   poachers have low quality rounds and decoys; everyone else only low quality decoys (data/world/traffic.json `loadouts`). Subs follow the same rule as surface ships.
+// Who sends a round at whom (`fire`): pirates at any ship (and at the Aqua Nova), poachers only at the Aqua Nova, navy ships at pirates and poachers. A ship has a limited rack, and reloads for a while after each send.
+// A round (or a decoy) from another ship is a noisy "vessel" of its own (kind 'round' or 'decoy', listed in traffic.ordnance), so the sonar hears it, the track gets a fix quickly, and our own counter-round can be sent at it.
+//   The plot draws a round as a letter T and a decoy as a letter D: red when it comes at us, yellow when it is ours, orange when we do not know whose it is (a round between other ships).
+// A round steers at where its target seems to be (the nearest decoy of the target's, else the target with a position error), locks onto the nearest noise source inside SEEKER_NM,
+//   is spent on a decoy, and otherwise meets its target with a chance (quality x the target's speed). A target that sees a round close drops a decoy if it has one.
+import { sim } from './sim.js';
+import { traffic, posAt, allVessels } from './traffic.js';
+import { say } from './notify.js';
+import { gameState } from './persist.js';
+import { def, decoysOut, rng, enemyFixError, hooks, disable, healthOf, sizeOf, DAMAGE, ROUND_KT, AIR_KT, SEEKER_NM, HIT_NM, MARK_HOLD_S, DECOY_S, DECOY_NOISE_NM, SURFACE_M } from './defense.js';
+
+const NM = 60;
+export const IN_PK = 0.7, IN_DAMAGE = 15, IN_FIX_NM = 0.3, RUN_S_NPC = 480, AIR_RUN_S = 120;
+export const ROUND_COL = { hostile: '#FF004D', ours: '#FFEC27', unknown: '#FFA300' };   // palette: red, yellow, orange
+
+const cfg = () => traffic.cfg || { loadouts: {}, fire: {} };
+const K = (lat) => Math.cos((lat * Math.PI) / 180);
+const nmBetween = (a, b) => Math.hypot((b.lat - a.lat) * NM, (b.lon - a.lon) * NM * K(a.lat));
+const bearing = (a, b) => ((Math.atan2((b.lon - a.lon) * K(a.lat), b.lat - a.lat) * 180) / Math.PI + 360) % 360;
+const live = (x) => !traffic.disabled.has(x.id) && !traffic.sunk.has(x.id);
+const isOrd = (x) => x.kind === 'round' || x.kind === 'decoy';
+
+/** What a ship carries: { ctr?: {n,q}, lrc?, decoy? } by its faction. */
+export const loadoutOf = (v) => { const L = cfg().loadouts || {}; return L[v.faction] || L.default || {}; };
+/** Its rack now (made the first time it is asked for). */
+export function rackOf(v) {
+  const d = def(); if (!d.arms) d.arms = {};
+  if (!d.arms[v.id]) { const L = loadoutOf(v), r = { next: 0 }; for (const k of ['ctr', 'lrc', 'decoy']) r[k] = L[k] ? L[k].n : 0; d.arms[v.id] = r; }
+  return d.arms[v.id];
+}
+const qualityOf = (v, kind) => { const L = loadoutOf(v); return L[kind] ? L[kind].q : 1; };
+
+const syncList = () => { const d = def(); traffic.ordnance = (d.npc || []).filter((x) => x.state === 'run'); };
+const pos = (t) => (t === 'ship' ? sim.s : (() => { const v = allVessels().find((x) => x.id === t); return v ? posAt(v, sim.s.clock) : null; })());
+const depthOf = (t) => (t === 'ship' ? sim.s.depth : ((allVessels().find((x) => x.id === t) || {}).depth || 0));
+
+/** Rounds from other ships that are coming at the Aqua Nova now (for the strip and the alarm). */
+export const incomingNow = () => (sim.s.def && sim.s.def.npc ? sim.s.def.npc.filter((x) => x.state === 'run' && x.kind === 'round' && x.target === 'ship') : []);
+/** Everything of another ship's still flying (rounds and decoys). */
+export const ordnanceNow = () => (sim.s.def && sim.s.def.npc ? sim.s.def.npc.filter((x) => x.state === 'run') : []);
+export const ordnanceMarks = () => (sim.s.def && sim.s.def.npc ? sim.s.def.npc.filter((x) => x.state === 'dead' && x.kind === 'round') : []);
+
+function newId(d) { d.nOrd = Math.max(d.nOrd || 0, 0) + 1; return `${'r'}:${d.nOrd}`; }
+function makeOrdnance(d, from, kind, p, extra) {
+  const base = { id: newId(d), kind, label: kind === 'round' ? 'Round' : 'Decoy', name: kind === 'round' ? 'Round' : 'Decoy', size: 0, ident: true, ais: false, stance: 'round', faction: from.faction, factionName: from.factionName, bias: 0, phase: 0, boldness: 0, L: 1, hitAt: -1e9,
+    A: { lat: p.lat, lon: p.lon }, B: { lat: p.lat, lon: p.lon }, dyn: { lat: p.lat, lon: p.lon, hdg: p.hdg || 0 }, from: from.id, fromName: from.label || from.name, state: 'run', at: sim.s.clock, depth: 0, ordnance: true, scanFixUntil: 1e12 };   /* loud: the sonar gets a fix at once (easy to track) */
+  const o = Object.assign(base, extra); d.npc.push(o); syncList(); return o;
+}
+
+/** A ship sends a round (a counter-round, or a long range round that flies in the air) at its target. */
+function sendRound(d, x, kind, tgt, tp, rk) {
+  const p = posAt(x, sim.s.clock), q = qualityOf(x, kind), air = kind === 'lrc';
+  const lure = tgt === 'ship' ? nearestDecoy(p) : nearestNpcDecoy(p, tgt), g = lure || tp;
+  const fe = tgt === 'ship' ? enemyFixError(IN_FIX_NM) : IN_FIX_NM, ang = rng.f() * 6.2832, rad = Math.sqrt(rng.f()) * fe;
+  const aim = { lat: g.lat + (Math.cos(ang) * rad) / NM, lon: g.lon + (Math.sin(ang) * rad) / (NM * K(g.lat)) };
+  rk[kind]--; rk.next = sim.s.clock + (cfg().fire.reload_s || 240);
+  const hostileToUs = tgt === 'ship' && x.stance === 'hostile';
+  const o = makeOrdnance(d, x, 'round', p, { kt: air ? AIR_KT : ROUND_KT, quiet: 3, rkind: kind, air, q, target: tgt, aim, lock: null, left: air ? AIR_RUN_S : RUN_S_NPC, rcol: hostileToUs ? 'hostile' : 'unknown', depth: air ? 0 : depthOf(tgt) });
+  o.dyn.hdg = bearing(p, aim);
+  if (tgt === 'ship') {
+    const nm = nmBetween(sim.s, p);
+    say('sensors', `Round in the ${air ? 'air' : 'water'}, bearing ${String(Math.round(bearing(sim.s, p))).padStart(3, '0')}, Captain! Sent by ${o.fromName}, ${Math.round(nm * 10) / 10} miles off. About ${Math.round((nm / (air ? AIR_KT : ROUND_KT)) * 3600)} seconds. A decoy or a change of speed may help.${air ? '' : ' A counter-round can meet it: pick it on the TAC page.'}`, 'mission', { notice: 'ROUND INCOMING' });
+    sim.emit('round-incoming', { id: o.id, from: x.id, bearing: Math.round(bearing(sim.s, p)) });
+  } else sim.emit('round-away', { id: o.id, from: x.id, target: tgt });
+  sim.touch(); return o;
+}
+const nearestDecoy = (p) => { let best = null, bd = DECOY_NOISE_NM; for (const x of decoysOut()) { const dd = nmBetween(p, x); if (dd <= bd) { best = x; bd = dd; } } return best; };
+const nearestNpcDecoy = (p, by) => { let best = null, bd = DECOY_NOISE_NM; for (const x of ordnanceNow()) { if (x.kind !== 'decoy' || x.by !== by) continue; const dd = nmBetween(p, x.dyn); if (dd <= bd) { best = x.dyn; bd = dd; } } return best; };
+
+/** Whom a ship may send a round at: [{ t, p, nm }] in reach. */
+function targetsOf(x, p) {
+  const f = cfg().fire || {}, out = [], s = sim.s;
+  const wantsShip = x.stance === 'hostile' && (f.attack_ship || []).includes(x.faction) && !s.docked && (x.drawn || x.alerted || nmBetween(s, p) < 3);
+  if (wantsShip) out.push({ t: 'ship', p: s, nm: nmBetween(s, p) });
+  const all = (f.attack_all || []).includes(x.faction), hostileOnly = (f.attack_hostile || []).includes(x.faction);
+  if (all || hostileOnly) for (const y of allVessels()) {
+    if (y === x || isOrd(y) || !live(y)) continue;
+    if (hostileOnly && !(y.stance === 'hostile')) continue;
+    if (y.faction === x.faction) continue;
+    const yp = posAt(y, sim.s.clock); out.push({ t: y.id, p: yp, nm: nmBetween(p, yp), y });
+  }
+  return out.sort((a, b) => a.nm - b.nm);
+}
+
+let last = null;
+function step() {
+  const s = sim.s, d = s.def; if (!d) return;
+  const now = s.clock, dt = last == null ? 0 : Math.min(4000, now - last); last = now;
+  if (!d.npc) d.npc = []; if (!d.arms) d.arms = {};
+  d.npc = d.npc.filter((r) => r.state === 'run' || now - r.at < MARK_HOLD_S);
+  const f = cfg().fire || {}, reach = f.reach_nm || 6, lreach = f.lrc_reach_nm || 20;
+  // 1. sends
+  if (dt > 0 && traffic.cfg) for (const x of allVessels()) {
+    if (isOrd(x) || !live(x)) continue;
+    const rk = rackOf(x); if (now < rk.next || (!rk.ctr && !rk.lrc)) continue;
+    const p = posAt(x, now); if (nmBetween(s, p) > 45) continue;   // far from us: nobody there to hear it, and nothing to track
+    const tg = targetsOf(x, p); if (!tg.length) continue;
+    const surfaced = !x.sub || (x.depth || 0) <= SURFACE_M;
+    const near = tg.find((t) => t.nm <= reach && rk.ctr > 0);
+    if (near) { sendRound(d, x, 'ctr', near.t, near.p, rk); continue; }
+    const far = tg.find((t) => t.nm <= lreach && rk.lrc > 0 && surfaced && (t.t === 'ship' ? s.depth <= SURFACE_M : (t.y.depth || 0) <= SURFACE_M));
+    if (far) sendRound(d, x, 'lrc', far.t, far.p, rk);
+  }
+  syncList();
+  // 2. targets drop decoys when a round closes
+  if (dt > 0) for (const r of d.npc.filter((o) => o.state === 'run' && o.kind === 'round' && o.target !== 'ship')) {
+    const tv = allVessels().find((y) => y.id === r.target); if (!tv || !live(tv)) continue;
+    const rk = rackOf(tv), tp = posAt(tv, now);
+    if (rk.decoy > 0 && nmBetween(r.dyn, tp) <= (f.decoy_trigger_nm || 2.5) && !ordnanceNow().some((o) => o.kind === 'decoy' && o.by === tv.id)) {
+      rk.decoy--; const q = qualityOf(tv, 'decoy');
+      makeOrdnance(d, tv, 'decoy', tp, { kt: 0, quiet: 6, by: tv.id, left: DECOY_S * q, q, rcol: 'unknown' });
+    }
+  }
+  // 3. flight
+  if (dt <= 0) return;
+  for (const o of d.npc.filter((x) => x.state === 'run')) {
+    if (o.kind === 'decoy') { o.left -= dt; if (o.left <= 0) { o.state = 'dead'; o.at = now; o.why = 'expired'; } continue; }
+    const n = Math.max(1, Math.ceil(dt / (o.air ? 0.25 : 1))), h = dt / n;
+    for (let i = 0; i < n && o.state === 'run'; i++) {
+      const tp = pos(o.target), tv = o.target === 'ship' ? null : allVessels().find((y) => y.id === o.target);
+      if (o.target !== 'ship' && (!tv || !live(tv))) { end(o, 'lost'); break; }
+      /* the loudest thing near it: a decoy of its target's, else the target */
+      let near = null, bd = SEEKER_NM;
+      const dcs = o.target === 'ship' ? decoysOut().map((x) => ({ id: x.id, lat: x.lat, lon: x.lon })) : ordnanceNow().filter((x) => x.kind === 'decoy' && x.by === o.target).map((x) => ({ id: x.id, lat: x.dyn.lat, lon: x.dyn.lon }));
+      for (const x of dcs) { const dd = nmBetween(o.dyn, x); if (dd <= bd) { near = x; bd = dd; } }
+      if (!near && tp && nmBetween(o.dyn, tp) <= SEEKER_NM) near = { id: 'target' };
+      if (near && !o.lock) o.lock = near.id;
+      const goal = o.lock ? (o.lock === 'target' ? tp : dcs.find((x) => x.id === o.lock) || null) : o.aim;
+      if (o.lock && !goal) o.lock = null;
+      if (goal && (o.lock || nmBetween(o.dyn, goal) > 0.08)) o.dyn.hdg = bearing(o.dyn, goal);
+      const nm = (o.kt * h) / 3600, a = (o.dyn.hdg * Math.PI) / 180;
+      o.dyn = { lat: o.dyn.lat + (Math.cos(a) * nm) / NM, lon: o.dyn.lon + (Math.sin(a) * nm) / (NM * K(o.dyn.lat)), hdg: o.dyn.hdg };
+      o.left -= h; if (!o.air) o.depth = depthOf(o.target);
+      if (dcs.some((x) => nmBetween(o.dyn, x) <= HIT_NM * 2)) { end(o, 'decoy'); break; }
+      if (tp && nmBetween(o.dyn, tp) <= HIT_NM * 2) { meet(o, tv); break; }
+      if (o.left <= 0) { end(o, 'battery'); break; }
+    }
+  }
+  syncList(); sim.touch();
+}
+
+function end(o, why) {
+  o.state = 'dead'; o.at = sim.s.clock; o.why = why; syncList();
+  if (o.target === 'ship') say('sensors', why === 'decoy' ? 'The round went for the decoy, Captain. It is spent.' : why === 'shot' ? 'The round is destroyed, Captain.' : 'The round has run out of battery, Captain. It is disabled and sinking.', '', { notice: why === 'decoy' ? 'ROUND DECOYED' : 'ROUND SPENT' });
+  sim.emit('round-incoming-end', { id: o.id, why });
+}
+/** A round meets its target: the roll uses the round's quality and the target's speed. */
+function meet(o, tv) {
+  const s = sim.s, kt = tv ? (tv.dyn ? tv.kt * 1.2 : tv.kt) : s.speed, p = IN_PK * o.q * (1 - Math.min(0.4, kt / 50));
+  if (rng.f() >= p) { end(o, 'miss'); return; }
+  o.state = 'dead'; o.at = s.clock; o.why = 'hit'; syncList();
+  if (!tv) {
+    s.damage = Math.min(100, s.damage + IN_DAMAGE);
+    say('sensors', `We are hit, Captain! The hull has taken ${IN_DAMAGE} percent damage.`, 'mission', { notice: 'HIT' });
+    sim.emit('ship-hit', { id: o.id, damage: IN_DAMAGE }); sim.touch(); return;
+  }
+  const h = Math.max(0, healthOf(tv) - DAMAGE[sizeOf(tv)]); traffic.health.set(tv.id, h); gameState.updateProperty('world.health', Object.fromEntries(traffic.health));
+  const near = nmBetween(s, posAt(tv, s.clock)) <= 30;
+  if (h <= 0) disable(tv, o, near ? o.fromName : null); else if (near) say('sensors', `${tv.name || tv.label} has been hit by a round from ${o.fromName}, Captain. It is damaged: ${Math.round(h)} percent.`);
+  sim.emit('round-hit-other', { id: tv.id, by: o.from, health: h });
+}
+/** One of our counter-rounds meets another ship's round (defense.js hook). */
+hooks.kill = (v) => {
+  const d = def(), o = (d.npc || []).find((x) => x.id === v.id); if (!o) return;
+  o.state = 'dead'; o.at = sim.s.clock; o.why = 'shot'; syncList();
+  say('sensors', `We have met the round from ${o.fromName}, Captain. It is destroyed${o.target === 'ship' ? '' : ' and its target is safe'}.`, 'mission', { notice: 'ROUND INTERCEPTED' });
+  sim.emit('round-shot', { id: o.id, target: o.target });
+};
+
+sim.afterStep.push(step);
+/** After a load: the flying things come back into the traffic list. */
+export const resumeOrdnance = () => { last = null; syncList(); };

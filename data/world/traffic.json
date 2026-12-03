@@ -762,5 +762,69 @@
   "poacher": 0.3
  },
  "ferry_max_nm": 400,
- "ferry_routes_per_site": 2
+ "ferry_routes_per_site": 2,
+ "loadouts": {
+  "_note": "Ordnance each faction's ships carry (owner, 2026-12-03). n = rounds in the rack, q = quality 0..1 (scales the chance of meeting; for decoys, how long and how far they work). Ships of a faction not listed use 'default'.",
+  "foreign": {
+   "ctr": {
+    "n": 4,
+    "q": 1.0
+   },
+   "lrc": {
+    "n": 2,
+    "q": 1.0
+   },
+   "decoy": {
+    "n": 3,
+    "q": 1.0
+   }
+  },
+  "pirates": {
+   "ctr": {
+    "n": 3,
+    "q": 0.6
+   },
+   "lrc": {
+    "n": 1,
+    "q": 0.6
+   },
+   "decoy": {
+    "n": 2,
+    "q": 1.0
+   }
+  },
+  "poachers": {
+   "ctr": {
+    "n": 2,
+    "q": 0.6
+   },
+   "decoy": {
+    "n": 2,
+    "q": 1.0
+   }
+  },
+  "default": {
+   "decoy": {
+    "n": 2,
+    "q": 0.5
+   }
+  }
+ },
+ "fire": {
+  "_note": "Who sends rounds at whom.",
+  "reach_nm": 6,
+  "lrc_reach_nm": 20,
+  "reload_s": 240,
+  "decoy_trigger_nm": 0.8,
+  "attack_all": [
+   "pirates"
+  ],
+  "attack_hostile": [
+   "foreign"
+  ],
+  "attack_ship": [
+   "pirates",
+   "poachers"
+  ]
+ }
 }

@@ -13,7 +13,7 @@ import { say } from './notify.js';
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { lure: null, mask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { lure: null, mask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -73,7 +73,7 @@ function buildFerries() {
   return out;
 }
 /** Every vessel that can be a contact: the cells' vessels, the ferries, mission vessels and escorts. */
-export const allVessels = () => traffic.cand.concat(traffic.ferries || [], traffic.scripted || [], traffic.escorts || []);
+export const allVessels = () => traffic.cand.concat(traffic.ferries || [], traffic.scripted || [], traffic.escorts || [], traffic.ordnance || []);
 function buildCell(cx, cy) {
   const c = traffic.cfg, rng = mulberry(mix(seedOf(), cx, cy)), cellDegLat = c.cell_nm / NM, cellDegLon = toLon(c.cell_nm);
   const lat0 = cy * cellDegLat, lon0 = cx * cellDegLon, out = [], mid = { lat: lat0 + cellDegLat / 2, lon: lon0 + cellDegLon / 2 };
@@ -224,7 +224,7 @@ export function step() {
     if (traffic.sunk.has(v.id)) continue;
     let p = posAt(v, now), d = dist(s, p);
     const dead = traffic.disabled.has(v.id);
-    if (v.dyn && !dead) {   // a reacting vessel is moved a step at a time; far away it goes back to its leg
+    if (v.dyn && !dead && !v.ordnance) {   // (rounds and decoys move themselves: arms.js) a reacting vessel is moved a step at a time; far away it goes back to its leg
       if (d > (v.drawn ? 45 : v.spooked ? 30 : 14)) { v.dyn = null; v.drawn = v.spooked = false; p = posAt(v, now); d = dist(s, p); }
       else if (dt > 0 && dt < 120) {   // a poacher that heard our ping runs; a hostile that heard it comes for us; otherwise boldness decides
         const tg = (traffic.lure && traffic.lure(p)) || s, toS = Math.atan2((tg.lon - p.lon) * SK, tg.lat - p.lat), a0 = v.spooked ? toS + Math.PI : v.drawn ? toS : v.boldness >= 0.5 ? toS : toS + Math.PI, nm = (v.kt * (v.spooked || v.drawn ? 1.5 : 1.2) * dt) / 3600;
