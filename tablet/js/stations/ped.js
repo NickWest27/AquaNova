@@ -7,6 +7,7 @@ import { getQuality, setQuality, getFit, setFit } from '../art.js';
 import { devOpen, setDevOpen } from '../unlocks.js';
 import { sim, clockText, TIMESCALE, TIME_SCALES, setTimeScale } from '../sim.js';
 import { gameState, saveManager } from '../persist.js';
+import { DIFFICULTY, getDifficulty, setDifficulty } from '../arms.js';
 import { syncNow, requestSync, syncState, onSyncChange } from '../sync.js';
 import { getConfig, connect as connectSync, clearConfig, makeJournalEntry, newTask, isJournal } from '../../../utils/ledgerSync.js';
 import { getSound, setSound, chirp, ping, mailZoom, testSound, audioState, audioOut, initAudio, sfx } from '../audio.js';
@@ -169,6 +170,13 @@ export function mount(body, ctx) {
         el('div', { class: 'row' }, ...TIME_SCALES.map((n) => el('button', { class: 'btn' + (n === ts ? ' primary' : ''), text: tsLabel(n), onclick: () => { setTimeScale(n); gameState.updateProperty('settings.timeScale', n); render(); } }))),
         el('p', { text: 'Ship turns, speed changes and travel times all follow it. Sleep still jumps ahead.' }));
 
+      // difficulty: how good the rounds are that other ships send at us (owner, 2026-12-03). Choose it at the start; it can change any time.
+      const dif = getDifficulty();
+      const diff = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Difficulty: enemy weapons' }),
+        el('p', { text: DIFFICULTY[dif].note }),
+        el('div', { class: 'row' }, ...Object.entries(DIFFICULTY).map(([k, d]) => el('button', { class: 'btn' + (k === dif ? ' primary' : ''), text: d.label + (k === 'normal' ? ' (default)' : ''), onclick: () => { setDifficulty(k); render(); } }))),
+        el('p', { text: 'It sets the quality of rounds that other ships send at the Aqua Nova. Decoys, damage and your own rounds do not change.' }));
+
       // sound mixer: Master scales everything. A slider plays its sound when you let go.
       const snd = getSound();
       const slider = (label, key, preview) => {
@@ -244,7 +252,7 @@ export function mount(body, ctx) {
         el('p', { text: 'For testing only. It changes nothing in the save: turn it off and the story locks are as they were.' }));
 
       // sections (owner, 2026-12-02: "settings need child pages: a developer section, one for audio")
-      const SECTIONS = [['general', 'General', [time, sync, version]], ['display', 'Display', [pics, screenFit]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
+      const SECTIONS = [['general', 'General', [diff, time, sync, version]], ['display', 'Display', [pics, screenFit]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
       if (!SECTIONS.some(([k]) => k === setTab)) setTab = 'general';
       const nav = el('div', { class: 'row set-tabs' }, ...SECTIONS.map(([k, t]) => el('button', { class: `btn chip ${k === setTab ? 'on' : ''}`, text: t, onclick: () => { setTab = k; render(); } })));
       return [nav, ...SECTIONS.find(([k]) => k === setTab)[2]];

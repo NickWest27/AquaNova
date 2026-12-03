@@ -32,6 +32,10 @@ export function rackOf(v) {
   if (!d.arms[v.id]) { const L = loadoutOf(v), r = { next: 0 }; for (const k of ['ctr', 'lrc', 'decoy']) r[k] = L[k] ? L[k].n : 0; d.arms[v.id] = r; }
   return d.arms[v.id];
 }
+/** Difficulty (owner, 2026-12-03): how good the rounds are that other ships send at the Aqua Nova. Normal is the old behaviour. Kept in the save as settings.difficulty. */
+export const DIFFICULTY = { rookie: { label: 'Rookie', q: 0.4, note: 'Enemy rounds are poor. Most of them miss.' }, beginner: { label: 'Beginner', q: 0.7, note: 'Enemy rounds are weaker than usual.' }, normal: { label: 'Normal', q: 1, note: 'The standard fight.' }, expert: { label: 'Expert', q: 1.3, note: 'Enemy rounds are better than usual. Keep your decoys ready.' } };
+export const getDifficulty = () => { const k = gameState.getProperty('settings.difficulty'); return DIFFICULTY[k] ? k : 'normal'; };
+export const setDifficulty = (k) => { if (DIFFICULTY[k]) gameState.updateProperty('settings.difficulty', k); };
 const qualityOf = (v, kind) => { const L = loadoutOf(v); return L[kind] ? L[kind].q : 1; };
 
 const syncList = () => { const d = def(); traffic.ordnance = (d.npc || []).filter((x) => x.state === 'run'); };
@@ -53,7 +57,7 @@ function makeOrdnance(d, from, kind, p, extra) {
 
 /** A ship sends a round (a counter-round, or a long range round that flies in the air) at its target. */
 function sendRound(d, x, kind, tgt, tp, rk) {
-  const p = posAt(x, sim.s.clock), q = qualityOf(x, kind), air = kind === 'lrc';
+  const p = posAt(x, sim.s.clock), q = qualityOf(x, kind) * (tgt === 'ship' ? DIFFICULTY[getDifficulty()].q : 1), air = kind === 'lrc';
   const lure = tgt === 'ship' ? nearestDecoy(p) : nearestNpcDecoy(p, tgt), g = lure || tp;
   const fe = tgt === 'ship' ? enemyFixError(IN_FIX_NM) : IN_FIX_NM, ang = rng.f() * 6.2832, rad = Math.sqrt(rng.f()) * fe;
   const aim = { lat: g.lat + (Math.cos(ang) * rad) / NM, lon: g.lon + (Math.sin(ang) * rad) / (NM * K(g.lat)) };
@@ -168,7 +172,7 @@ function meet(o, tv) {
     if (rng.f() >= Math.max(0.05, 0.85 * o.q)) { end(o, 'miss'); return; }
     o.state = 'dead'; o.at = s.clock; o.why = 'hit'; shoot(tv, o.fromName); syncList(); return;
   }
-  const kt = tv ? (tv.dyn ? tv.kt * 1.2 : tv.kt) : s.speed, p = Math.max(0.02, IN_PK * o.q * (1 - Math.min(0.4, kt / 50)) - (o.air ? AIR_PK_LOSS : 0));
+  const kt = tv ? (tv.dyn ? tv.kt * 1.2 : tv.kt) : s.speed, p = Math.min(0.95, Math.max(0.02, IN_PK * o.q * (1 - Math.min(0.4, kt / 50)) - (o.air ? AIR_PK_LOSS : 0)));
   if (rng.f() >= p) { end(o, 'miss'); return; }
   o.state = 'dead'; o.at = s.clock; o.why = 'hit'; syncList();
   if (!tv) {

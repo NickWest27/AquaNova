@@ -869,6 +869,8 @@ The ocean is big and the ship is slow on her jets. Game time runs faster than re
 ### Time
 The game runs in **real time** by default. **PED → Settings → General → Time compression:** 5x to 120x. Handling (turns, dives) stays in real seconds at any setting. **A mission offer brings time back to normal**, and ARIA tells you why.
 
+**Difficulty:** **PED → Settings → General → Difficulty: enemy weapons** sets how good the rounds are that other ships send at the Aqua Nova. *Rookie* (poor, most miss), *Beginner* (weaker), *Normal* (the standard fight, the default) and *Expert* (better than usual). Choose it at the start of the game; you can change it any time. Decoys, damage and your own rounds do not change.
+
 **Mail that will not wait:** a time warp stops for any mission offer, and you wake to it. With the crew keeping the con in real time, a **distress call wakes you**. While you sleep, an offer's answer-by time does not run out: you have at least half an hour after you wake.
 
 ### Sleep (your quarters)
@@ -905,7 +907,7 @@ Your personal tablet (the PED button in the top corner, next to the communicator
 - **Contacts:** the crew you have met, with their bios.
 - **Findings:** survey and science results.
 - **Journal:** your notes, and arrival notes.
-- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, display pictures (smooth or retro), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version; under **Developer**, the switch that opens everything and the bug notes.
+- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, **difficulty (enemy weapon quality)**, display pictures (smooth or retro), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version; under **Developer**, the switch that opens everything and the bug notes.
 
 ---
 
