@@ -1,0 +1,98 @@
+// The launch bay computer's port diagram (owner, 2026-12-03, from a reference screen of the show's docking computer):
+// the hull as a ring, seen from above, bow up; six docking ports round it, each a ladder-like track from the hub out to the hull.
+// Ports 1, 3, 4 and 6 are the AURAs' launch bays, port 2 is the Tern's, port 5 is Remora's (2 and 5 share the main airlock: one at a time).
+// A craft sits on its track: at the inner end in its cradle, moving out as it launches and in as it is recovered. The outer doors are two
+// short lines at the hull: blue shut, red open. The picked port's track is red, its craft yellow. Colours from data/palette.json only.
+import { sim, AURA_CODES } from './sim.js';
+import { bay, shuttle, opStep, tubeStatus } from './bayops.js';
+
+/** Port -> craft. */
+export const PORTS = { 1: { aura: 1 }, 2: { craft: 'shuttle' }, 3: { aura: 2 }, 4: { aura: 3 }, 5: { craft: 'rov' }, 6: { aura: 4 } };
+export const portOfAura = (n) => +Object.keys(PORTS).find((p) => PORTS[p].aura === n);
+const ANG = { 1: 305, 2: 270, 3: 235, 4: 55, 5: 90, 6: 125 };   // degrees clockwise from the bow
+const C = { bg: '#0B0F1A', hull: '#2673AD', hullHi: '#3DA8E3', track: '#5CD1D4', dim: '#354F6B', red: '#E04358', open: '#FF004D', yel: '#FFB838', white: '#D8E6F2', craft: '#5CD1D4', violet: '#A1B1C4' };
+
+/** What a port is doing now: { t (position on the track, 0 hub .. 1 hull, >1 outside; null when the craft is away), open, lock, step, kind, out, label }. */
+export function portState(p) {
+  const s = sim.s, b = bay(), P = PORTS[p];
+  if (P.aura) {
+    const n = P.aura, w = s.auras.find((q) => q.n === n), tb = b.tubes[n], ts = tubeStatus(n);
+    if (tb) { const f = Math.min(1, tb.t / (tb.dur || 1)), launch = tb.kind === 'launch', open = launch ? f >= 0.5 : f < 0.5;
+      return { t: launch ? 0.25 + 0.95 * f : 1.2 - 0.95 * f, open, lock: launch ? (f < 0.25 ? 'DRY' : 'FLOODED') : (f < 0.5 ? 'FLOODED' : f < 0.75 ? 'PUMPING' : 'DRY'), step: ts && ts.step, kind: tb.kind, label: launch ? 'LAUNCHING' : 'RECOVERING' }; }
+    if (w) return { t: w.arrived ? 1.15 : null, open: false, lock: 'DRY', out: true, label: w.arrived ? 'ALONGSIDE' : 'OUT' };
+    return { t: 0.25, open: false, lock: 'DRY', label: 'IN CRADLE' };
+  }
+  const op = b.op && b.op.craft === P.craft ? b.op : null;
+  if (op) {
+    const f = Math.min(1, op.t / ((op.dur + (op.air || 0)) || 1)), step = opStep(op) || '', launch = op.kind === 'launch';
+    const open = /Opening the outer|Away|Guiding/.test(step), lock = /Flooding/.test(step) ? 'FLOODING' : /Pumping/.test(step) ? 'PUMPING' : open ? 'FLOODED' : /Opening the inner|Hoisting onto|Securing|Detaching|Powering down|hatch|disembark/i.test(step) && !launch ? 'DRY' : launch ? 'DRY' : 'FLOODED';
+    return { t: launch ? 0.25 + 0.95 * f : 1.2 - 0.95 * f, open, lock, step, kind: op.kind, label: launch ? 'LAUNCHING' : 'RECOVERING' };
+  }
+  if (P.craft === 'rov') { const r = s.rov; if (r) return { t: null, open: !r.lost, lock: r.lost ? 'DRY' : 'FLOODED', out: true, tether: !r.lost, label: r.lost ? 'LOST' : 'OUT · TETHER' };
+    return { t: 0.25, open: false, lock: 'DRY', label: 'IN CRADLE' }; }
+  const sh = shuttle(); if (sh.state !== 'bay') return { t: null, open: false, lock: 'DRY', out: true, label: 'OUT' };
+  return { t: 0.25, open: false, lock: 'DRY', label: 'IN CRADLE' };
+}
+
+/** Draw the diagram on a canvas. Returns the port hit areas for taps. */
+export function drawBay(canvas, sel) {
+  const ctx = canvas.getContext('2d'), w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return [];
+  const dpr = Math.min(window.devicePixelRatio || 1, 2); if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 34, r0 = R * 0.3, u = R / 200, P = (a, r) => { const t = (a * Math.PI) / 180; return [cx + Math.sin(t) * r, cy - Math.cos(t) * r]; };
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // the hull: a double ring, notched at the bow and the stern, and a scatter of radial ticks outside
+  ctx.strokeStyle = C.dim; ctx.lineWidth = 1.2 * u;
+  for (let a = 0; a < 360; a += 15) { if ([0, 180].includes(a)) continue; const [x1, y1] = P(a, R + 6 * u), [x2, y2] = P(a, R + (a % 45 ? 14 : 26) * u); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+  for (const [rr, col, lw] of [[R, C.hull, 7 * u], [R - 9 * u, C.hullHi, 2 * u]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(cx, cy, rr, ((-90 + 16) * Math.PI) / 180, ((90 - 16) * Math.PI) / 180); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, rr, ((90 + 16) * Math.PI) / 180, ((270 - 16) * Math.PI) / 180); ctx.stroke(); }
+  for (const a of [0, 180]) {   // bow and stern notches with a T mark
+    const [x1, y1] = P(a - 16, R), [x2, y2] = P(a - 7, R - 34 * u), [x3, y3] = P(a + 7, R - 34 * u), [x4, y4] = P(a + 16, R);
+    ctx.strokeStyle = C.hull; ctx.lineWidth = 5 * u; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.lineTo(x4, y4); ctx.stroke();
+    const [tx, ty] = P(a, R + 8 * u), [bx, by] = P(a, R + 34 * u), [l1x, l1y] = P(a - 7, R + 34 * u), [l2x, l2y] = P(a + 7, R + 34 * u);
+    ctx.strokeStyle = C.white; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx, by); ctx.moveTo(l1x, l1y); ctx.lineTo(l2x, l2y); ctx.stroke();
+  }
+  // the hub and its spine (the keel tube bow to stern)
+  ctx.strokeStyle = C.hullHi; ctx.lineWidth = 2 * u;
+  for (const sx of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(cx + sx * 9 * u, cy - R + 36 * u); ctx.lineTo(cx + sx * 9 * u, cy - r0 * 0.75); ctx.moveTo(cx + sx * 9 * u, cy + r0 * 0.75); ctx.lineTo(cx + sx * 9 * u, cy + R - 36 * u); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(cx, cy - r0 * 0.75, 5 * u, 0, 6.2832); ctx.arc(cx, cy + r0 * 0.75, 5 * u, 0, 6.2832); ctx.stroke();
+  ctx.fillStyle = C.white; ctx.font = `700 ${12 * u}px ui-monospace, Menlo, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⌖', cx, cy);
+  const hits = [];
+  for (const p of [1, 2, 3, 4, 5, 6]) {
+    const a = ANG[p], st = portState(p), picked = +sel === p, inner = r0, outer = R - 6 * u, half = (PORTS[p].aura ? 9 : 13) * u;
+    const ux = Math.sin((a * Math.PI) / 180), uy = -Math.cos((a * Math.PI) / 180), nx = -uy, ny = ux, at = (t) => [cx + ux * (inner + (outer - inner) * t), cy + uy * (inner + (outer - inner) * t)];
+    // the track: two rails and rungs
+    ctx.strokeStyle = picked ? C.red : C.track; ctx.lineWidth = (picked ? 2.4 : 1.6) * u; ctx.globalAlpha = picked || !st.out ? 1 : 0.6;
+    const [ax, ay] = at(0), [bx, by] = at(1);
+    for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.moveTo(ax + nx * half * sgn, ay + ny * half * sgn); ctx.lineTo(bx + nx * half * sgn, by + ny * half * sgn); ctx.stroke(); }
+    for (let k = 1; k < 8; k++) { const [x, y] = at(k / 8); ctx.beginPath(); ctx.moveTo(x - nx * half, y - ny * half); ctx.lineTo(x + nx * half, y + ny * half); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    // the outer doors: two leaves at the hull; shut they close the mouth (blue), open they swing out (red)
+    const [mx, my] = at(1.02);
+    ctx.strokeStyle = st.open ? C.open : C.hullHi; ctx.lineWidth = 3.2 * u;
+    for (const sgn of [-1, 1]) {
+      ctx.beginPath();
+      if (st.open) { ctx.moveTo(mx + nx * (half + 2 * u) * sgn, my + ny * (half + 2 * u) * sgn); ctx.lineTo(mx + nx * (half + 8 * u) * sgn + ux * 22 * u, my + ny * (half + 8 * u) * sgn + uy * 22 * u); }
+      else { ctx.moveTo(mx + nx * (half + 3 * u) * sgn, my + ny * (half + 3 * u) * sgn); ctx.lineTo(mx, my); }
+      ctx.stroke();
+    }
+    if (st.tether) { const [ex, ey] = at(1.45); ctx.strokeStyle = C.yel; ctx.setLineDash([4 * u, 4 * u]); ctx.lineWidth = 1.5 * u; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]); }
+    // the craft on its track
+    if (st.t != null) {
+      const [x, y] = at(st.t), moving = !!st.kind, col = picked || moving ? C.yel : C.craft;
+      ctx.save(); ctx.translate(x, y); ctx.rotate((a * Math.PI) / 180); ctx.strokeStyle = col; ctx.fillStyle = C.bg; ctx.lineWidth = 2 * u;
+      if (PORTS[p].aura) { const k = 8 * u; ctx.beginPath(); ctx.moveTo(0, -k); ctx.lineTo(k, 0); ctx.lineTo(0, k); ctx.lineTo(-k, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      else if (PORTS[p].craft === 'shuttle') { const L = 24 * u, W = 9 * u; ctx.beginPath(); ctx.moveTo(0, -L); ctx.lineTo(W, -L * 0.4); ctx.lineTo(W, L * 0.7); ctx.lineTo(-W, L * 0.7); ctx.lineTo(-W, -L * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-W, 0); ctx.lineTo(W, 0); ctx.moveTo(-W, L * 0.35); ctx.lineTo(W, L * 0.35); ctx.stroke(); }
+      else { const W = 10 * u; ctx.beginPath(); ctx.rect(-W, -W, 2 * W, 2 * W); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 4 * u, 0, 6.2832); ctx.stroke(); }
+      ctx.restore();
+      if (PORTS[p].aura) { ctx.fillStyle = col; ctx.font = `700 ${8.5 * u}px ui-monospace, Menlo, monospace`; ctx.fillText(AURA_CODES[PORTS[p].aura - 1], x, y + 0.5); }
+    }
+    // the port number outside the hull
+    const [lx, ly] = P(a + (a < 180 ? -14 : 14), R + 22 * u);
+    ctx.fillStyle = picked ? C.yel : C.white; ctx.font = `700 ${20 * u}px ui-monospace, Menlo, monospace`; ctx.fillText(String(p), lx, ly);
+    if (picked) { ctx.strokeStyle = C.yel; ctx.lineWidth = 1.5 * u; ctx.strokeRect(lx - 12 * u, ly - 13 * u, 24 * u, 26 * u); }
+    const [hx, hy] = at(0.6); hits.push({ p, x: hx, y: hy, r: (outer - inner) * 0.6 });
+    const [nx2, ny2] = [lx, ly]; hits.push({ p, x: nx2, y: ny2, r: 22 * u });
+  }
+  return hits;
+}

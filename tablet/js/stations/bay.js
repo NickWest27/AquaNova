@@ -1,6 +1,8 @@
 // Launch Bay control (owner, 2026-11-25: instruments, not instructions).
 // The MAIN bay (outer door and airlock) is shared by Remora and the Tern, one craft at a time. Each AURA has its own launch bay.
 // Rules and numbers: bayops.js. AURAs are flown from Sensors, Remora from the Science Lab; the Tern is sent from here.
+// The port diagram (owner, 2026-12-03): the hull seen from above with six docking ports on ladder tracks (bayDiagram.js). Tap a port
+// (on the diagram or its number button) to see it on the left: its status, its airlock, the step in progress, and its craft's controls.
 import { tell } from '../notify.js';
 import { supplies, money, SUPPLY_PRICE } from '../economy.js';
 import { launchTern } from '../tern.js';
@@ -9,6 +11,7 @@ import { ROV_NAME, rovRange, tetherLen, tetherOut, REMORA_STORE } from '../rov.j
 import { TOOLS } from '../science.js';
 import { el, modal } from '../util.js';
 import { readout } from '../readout.js';
+import { drawBay, portState, PORTS, portOfAura } from '../bayDiagram.js';
 import { gauge, field, lamp, airlock, pctLvl, sampleSlots, mins, linkLamp } from '../instruments.js';
 import { TERN_SAFE_M, launchRemora, recoverRemora, remoraRearm, rearmStep, o2HoursLeft, O2_CHARGE_H, setManning, SHUTTLE_SEATS, SHUTTLE_COCKPIT, bay, busy, tubeBusy, rackBat, shuttle, launchAura, launchText, tooFastToLaunch, opStep, receiveAuraNow, fetchAura, launchShuttle, recoverShuttle, sendShuttle, recallShuttle, fetchRemora, dockList, shuttleRangeNm, shuttleSpeed, SHUTTLE_NAME, BAY_SAFE_KT, DOOR_DAMAGE_KT, SHUTTLE_CHARGE_H, MIN_LAUNCH_PCT, LOW_PCT } from '../bayops.js';
 
@@ -20,13 +23,20 @@ export function mount(body) {
   body.style.flexDirection = 'column';
   const view = el('div', { class: 'bay-v' });
   body.append(view);
-  let sig = '';
+  let sig = '', pick = null, hits = [];
+  // the diagram canvas lives across rebuilds; it is redrawn on every update (about 5 a second) so the craft move smoothly
+  const cv = el('canvas', { class: 'bay-cv' }), cvBox = el('div', { class: 'bay-cvb' }, cv);
+  const portAt = (ev) => { const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = null, bd = 1e9; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < h.r && d < bd) { bd = d; best = h.p; } } return best; };
+  cv.addEventListener('pointerdown', (ev) => { const p = portAt(ev); if (p) { pick = p; sig = ''; update(); } });
+  const autoPort = () => { const b = bay(), op = b.op, s = sim.s; if (op) return op.craft === 'rov' ? 5 : 2; const t = Object.values(b.tubes)[0]; if (t) return portOfAura(t.n); if (s.rov && !s.rov.lost) return 5; return 2; };
   const ternRo = readout('ro-tern');
   function update() {
     const s = sim.s, w = s.auras, r = s.rov, b = bay(), sh = shuttle(), op = b.op, rr = remoraRearm();
     const o2 = sh.o2 == null ? 100 : sh.o2, pilots = sh.pilots == null ? 2 : sh.pilots, pax = sh.pax || 0;
     const tw = sh.state === 'out' ? toward(s, sh) : null;
-    const next = JSON.stringify([Math.round(supplies()), !!r, r && r.lost, b.tetherBroken, b.tetherFix && Math.round(b.tetherFix.t / 30), !!sh.carry, r && !r.lost && Math.round(tetherOut(r) / 5), r && (r.cargo || []).map((c) => c.kind).join(), r && r.job && Math.ceil((r.job.end - s.clock) / 60), rr && (rr.cargo || []).length, w.map((q) => [q.n, q.mode, !!q.arrived, Math.round(q.bat || 0)]), s.docked, Math.round(s.speed * 2), op && [op.kind, op.craft, Math.round(op.t)],
+    const port = pick || autoPort();
+    hits = drawBay(cv, port);
+    const next = JSON.stringify([port, Math.round(supplies()), !!r, r && r.lost, b.tetherBroken, b.tetherFix && Math.round(b.tetherFix.t / 30), !!sh.carry, r && !r.lost && Math.round(tetherOut(r) / 5), r && (r.cargo || []).map((c) => c.kind).join(), r && r.job && Math.ceil((r.job.end - s.clock) / 60), rr && (rr.cargo || []).length, w.map((q) => [q.n, q.mode, !!q.arrived, Math.round(q.bat || 0)]), s.docked, Math.round(s.speed * 2), op && [op.kind, op.craft, Math.round(op.t)],
       Object.values(b.tubes).map((t) => [t.n, t.kind, Math.round(t.t)]), Math.round(b.doorDmg), sh.state, sh.mode, sh.dead, Math.round(sh.bat), Math.round(o2), rr && Math.round(rr.t / 10), pilots, pax, sh.ashore,
       [1, 2, 3, 4].map((n) => Math.round(rackBat(n))), tw && [Math.round(tw.brg), Math.round(tw.nm * 100), Math.round(sh.depth || 0)]]);
     if (next === sig) return; sig = next;
@@ -108,8 +118,22 @@ export function mount(body) {
         el('div', { class: 'row craft-btns' }, btn));
     };
 
-    view.replaceChildren(main, el('div', { class: 'bay-craft' }, rem, tern),
-      el('div', { class: 'bay-lbl', text: 'AURA LAUNCH BAYS' }), el('div', { class: 'bay-w' }, ...[1, 2, 3, 4].map(auraBay)));
+    // ---- the picked docking port ----
+    const P = PORTS[port], ps = portState(port), card = P.aura ? auraBay(P.aura) : P.craft === 'rov' ? rem : tern;
+    const lockLvl = { DRY: 'ok', FLOODING: 'warn', FLOODED: 'warn', PUMPING: 'warn' }[ps.lock] || '';
+    const info = el('div', { class: 'card bay-port' },
+      el('div', { class: 'bay-pn' }, el('span', { text: 'DOCKING PORT' }), el('b', { text: String(port) })),
+      el('div', { class: 'bay-kv' }, el('span', { class: 'gz-k', text: 'CRAFT' }), el('span', { text: P.aura ? `AURA ${P.aura} · ${auraName({ n: P.aura }).toUpperCase()}` : CRAFT[P.craft] }),
+        el('span', { class: 'gz-k', text: 'STATUS' }), el('span', { text: ps.label }),
+        el('span', { class: 'gz-k', text: 'DOORS' }), lamp(ps.open ? 'OPEN' : 'SHUT', ps.open ? 'warn' : 'ok'),
+        el('span', { class: 'gz-k', text: 'AIRLOCK' }), lamp(ps.lock, lockLvl)),
+      ps.step ? el('div', { class: 'bay-step', text: ps.step.toUpperCase() }) : null,
+      P.aura ? null : el('div', { class: 'bay-note', text: 'PORTS 2 AND 5 SHARE THE MAIN AIRLOCK: ONE CRAFT AT A TIME' }));
+    const portBtns = el('div', { class: 'bay-pb' }, ...[1, 2, 3, 4, 5, 6].map((p) => el('button', { class: 'btn chip' + (p === port ? ' on' : ''), text: String(p), 'data-port': p, onclick: () => { pick = p; sig = ''; update(); } })));
+    view.replaceChildren(
+      el('div', { class: 'bay-top' }, el('div', { class: 'bay-left' }, info, card), el('div', { class: 'bay-right' }, cvBox, portBtns)),
+      main);
+    hits = drawBay(cv, port);
   }
   update();
   return { update, destroy() {} };

@@ -19,6 +19,7 @@ def main():
         js("const s=sim.s; Object.assign(s,{docked:false, at:null, lat:40.6, lon:-70.4, depth:50, targetDepth:50, speed:12, throttle:12/14, auras:[]}); s.bay={op:null,doorDmg:0,tubes:{}}; sim.touch(); return 1")
         pg.evaluate("(async()=>{(await import('./js/notify.js')).hush.fn = () => false;})()")   # the communicator is aboard (a fresh game has nobody calling in until it is picked up)
         pg.evaluate("window.__aq.open('bay')"); pg.wait_for_timeout(700)
+        pg.locator("#station .bay-pb button", has_text="1").click(); pg.wait_for_timeout(300)   # port 1: AURA 1
         btn = pg.locator("#station .wbay button.dim", has_text="Launch")
         check("too fast: the AURA Launch buttons are greyed out", btn.count() >= 1, btn.count())
         btn.first.click(); pg.wait_for_timeout(500)

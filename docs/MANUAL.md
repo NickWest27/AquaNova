@@ -590,8 +590,20 @@ Everything that leaves the ship leaves through the **launch bay**: a chamber tha
 
 [Picture: The launch bay console and the bay doors.]
 
+### The bay computer
+The Launch Bay Control screen shows the hull from above, bow at the top, with its **six docking ports**. Each port is a ladder-like track from the middle of the ship out to the hull:
+- **Ports 1, 3, 4 and 6:** the four AURAs (AURA 1, 2, 3 and 4). Each has its own launch bay.
+- **Port 2:** the Tern.
+- **Port 5:** Remora.
+
+A craft sits at the inner end of its track while it is aboard. It moves out along the track as it launches and in as it comes home, and it leaves the picture while it is away. The **outer doors** are the two short lines where a track meets the hull: blue when shut, **red** when open. A dashed line out of port 5 is Remora's tether.
+
+Tap a port (on the picture or on the numbers under it) to see it on the left: **DOCKING PORT**, its craft, its status, its doors and its airlock (DRY, FLOODING, FLOODED, PUMPING). While a launch or a recovery runs, the step in progress shows in a red box (for example FLOODING THE AIRLOCK). Under that are the craft's own gauges and buttons. The page opens on the port that is busy, else Remora's while she is out, else the Tern's. The main bay's outer door, the ship's speed and the stores are along the bottom.
+
+[Diagram: The bay computer: hull ring, six numbered ports, the Tern on track 2 with the doors open.]
+
 ### The main bay
-Shared by **Remora** and the **Tern**, one craft at a time. (AURAs have their own tubes.)
+Ports 2 and 5 share one airlock, the main bay: **Remora** and the **Tern**, one craft at a time. (The AURAs' ports have their own launch bays.)
 - A launch or recovery takes **one minute**. The bay floods (launch) or is pumped out (recovery); the hatches are quick, the water takes most of the time. In the launch bay, the small black display right of the inner airlock door shows it: its segments fill **amber** from the bottom as the bay floods, and empty as it drains; one cyan segment means dry.
 - **Speed:** keep under **8 kt** with the outer doors open. Above 8 kt the hull takes damage; above 10 kt the **doors** are damaged for good (slower launches; at 100% they will not open). Marcus holds you at 8 kt and says so; you can override.
 - Not while docked.

@@ -902,10 +902,19 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .bay-hd, .craft-hd { display: flex; align-items: center; gap: 0.9rem; } .bay-hd b, .craft-hd b { letter-spacing: 0.1em; color: var(--cyan); } .craft-hd .ilamp { margin-left: auto; }
 .bay-op { margin-left: auto; font: 700 0.82rem var(--mono); color: var(--amber); letter-spacing: 0.06em; }
 .bay-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
-.bay-craft { display: grid; grid-template-columns: 1fr 1.6fr; gap: 0.6rem; }
-.bay-lbl { font: 700 0.8rem var(--mono); letter-spacing: 0.12em; color: var(--dim); margin: 0.1rem 0 -0.3rem; }
-.bay-w { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
-.bay-w .gz { grid-template-columns: 3.2rem minmax(0, 1fr) auto; } .bay-w .gz-v { min-width: 0; }
+/* the port diagram (owner, 2026-12-03): the picked port on the left, the hull diagram on the right, the main bay below */
+.bay-top { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0.6rem; }
+.bay-left { min-height: 0; display: flex; flex-direction: column; gap: 0.6rem; overflow-y: auto; }
+.bay-right { min-height: 0; display: flex; flex-direction: column; gap: 0.4rem; border: 1px solid var(--line); background: #0B0F1A; padding: 0.4rem; }
+.bay-cvb { flex: 1; min-height: 12rem; position: relative; } .bay-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.bay-pb { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.3rem; } .bay-pb .btn.chip { min-height: 2.6rem; font: 700 1rem var(--mono); padding: 0; }
+.bay-pn { display: flex; align-items: center; gap: 0.7rem; font: 700 1rem var(--mono); letter-spacing: 0.14em; color: var(--text); }
+.bay-pn b { border: 2px solid var(--amber); color: var(--amber); padding: 0 0.5rem; font-size: 1.3rem; }
+.bay-kv { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.8rem; align-items: center; font: 700 0.85rem var(--mono); letter-spacing: 0.06em; }
+.bay-kv .ilamp { justify-self: start; }
+.bay-step { border: 2px solid #FF004D; color: #FF004D; font: 700 0.95rem var(--mono); letter-spacing: 0.1em; text-align: center; padding: 0.45rem 0.4rem; }
+.bay-note { font: 700 0.7rem var(--mono); letter-spacing: 0.08em; color: var(--dim); }
+.bay-left .wbay .gz { grid-template-columns: 3.2rem minmax(0, 1fr) auto; } .bay-left .wbay .gz-v { min-width: 0; }
 .craft-btns { margin-top: auto; gap: 0.4rem; flex-wrap: wrap; } .craft-btns .btn.chip { min-height: 2.6rem; padding: 0 0.8rem; font-size: 0.82rem; }
 .tern-body { display: flex; gap: 0.8rem; align-items: flex-start; } .tern-g { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 
