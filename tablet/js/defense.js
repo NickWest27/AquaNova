@@ -15,20 +15,23 @@ export const KINDS = { ctr: { label: 'COUNTER', short: 'CTR', reload: 45 }, lrc:
 export const CELLS = [{ id: 'C1', kind: 'ctr', n: 1 }, { id: 'C2', kind: 'ctr', n: 2 }, { id: 'L1', kind: 'lrc', n: 1 }, { id: 'L2', kind: 'lrc', n: 2 }, { id: 'D1', kind: 'decoy', n: 1 }, { id: 'D2', kind: 'decoy', n: 2 }];
 export const STOCK_MAX = { ctr: 6, lrc: 4, decoy: 6 };
 export const ROUND_PRICE = { ctr: 40000, lrc: 90000, decoy: 8000 };   // $ per round, at a friendly pier
-export const BUILT = { ctr: true };   // the kinds whose rounds do something yet
+export const BUILT = { ctr: true, lrc: true };   // the kinds whose rounds do something yet
 export const cellLabel = (t) => `${KINDS[t.kind].short} ${t.n}`;
 
 // ---- the counter-round ----
 export const ROUND_KT = 100, RUN_NM = 20, RUN_S = (RUN_NM / ROUND_KT) * 3600;   // 720 s of battery
 export const SEEKER_NM = 0.4, HIT_NM = 0.05, CLIMB_MPS = 30, NOISE_NM = 30, MARK_HOLD_S = 1800;
 const SIZE_F = [0.55, 0.7, 0.85, 0.95], DAMAGE = [100, 55, 34, 25];   // by vessel size 0 (smallest) .. 3: the chance factor, and the health a meeting takes
+// ---- the long range round (owner, 2026-12-03): leaves the vertical launch cell, only while the ship is at the surface; flies in the air at 300 kt for at most 60 s (5 nm).
+//   A contact below the surface: the round enters the water SPLASH_NM short of it and becomes a normal round (full battery). A contact on the surface: it stays in the air all the way. Air flight is 5% less likely to meet (AIR_PK_LOSS).
+export const AIR_KT = 300, AIR_S = 60, AIR_NM = (AIR_KT * AIR_S) / 3600, SPLASH_NM = 5, AIR_PK_LOSS = 0.05, SURFACE_M = 1;
 export const rng = { f: Math.random };   // tests replace it
 const NM = 60;
 const sizeOf = (v) => Math.max(0, Math.min(3, v.size == null ? 1 : v.size));
 /** The chance that a round meets its contact: size, the contact's speed, and how well its place is known (err: the estimate's error in nm). */
-export function hitChance(v, err = 0) {
+export function hitChance(v, err = 0, air = false) {
   const kt = v.dyn ? v.kt * 1.2 : v.kt, speedF = Math.max(0.4, Math.min(1, 1 - kt / 60)), accF = Math.max(0.3, 1 / (1 + (err / 0.5) ** 2));
-  return Math.max(0.05, Math.min(0.95, 0.95 * SIZE_F[sizeOf(v)] * speedF * accF));
+  return Math.max(0.05, Math.min(0.95, 0.95 * SIZE_F[sizeOf(v)] * speedF * accF - (air ? AIR_PK_LOSS : 0)));
 }
 export const healthOf = (v) => (traffic.health.has(v.id) ? +traffic.health.get(v.id) : 100);
 
@@ -49,42 +52,44 @@ export function pickCell(id) { const d = def(); d.cell = d.cell === id ? null : 
 export function whyNot(id) {
   const t = cellState(id); if (!t) return 'NO SUCH CELL';
   if (!BUILT[CELLS.find((x) => x.id === id).kind]) return 'NOT YET';
+  if (CELLS.find((x) => x.id === id).kind === 'lrc' && sim.s.depth > SURFACE_M) return 'SURFACE ONLY';
   if (t.state === 'cycling') return `RELOADING ${cycleLeft(id)} S`;
   if (t.state === 'empty') return 'EMPTY';
   return '';
 }
 /** Why a contact (a sonar contact from sonar.js) cannot be the track of a counter-round, or ''. */
-export function whyTrack(c) {
+export function whyTrack(c, kind = 'ctr') {
   if (!c) return 'PICK A CONTACT';
   if (c.kind !== 'ship' || !c.ref) return 'NOT A SHIP';
   if (traffic.disabled.has(c.ref.id)) return 'ALREADY OUT OF ACTION';
   if (!c.pos || c.range == null) return 'NO FIX';
-  if (c.range > RUN_NM * 0.95) return 'OUT OF RANGE';
+  const reach = kind === 'lrc' ? (tdep(c.ref) > SURFACE_M ? AIR_NM + SPLASH_NM : AIR_NM) : RUN_NM;   // a long range round: 5 nm in the air to a ship on the surface, 10 nm to one below it
+  if (c.range > reach * 0.95) return 'OUT OF RANGE';
   return '';
 }
+const tdep = (v) => Math.max(SURFACE_M, v.depth || 0);   // the depth a round runs at: the contact's depth, never above 1 m
 const findV = (id) => traffic.cand.concat(traffic.scripted || [], traffic.escorts || []).find((v) => v.id === id) || null;
-const depthOf = (c) => { const m = /(\d+)/.exec(String(c.depth || '')); return c.depth === 'Surface' || !m ? 0 : +m[1]; };
 const nmBetween = (a, b) => { const k = Math.cos((a.lat * Math.PI) / 180); return Math.hypot((b.lat - a.lat) * NM, (b.lon - a.lon) * NM * k); };
 
 /** Send a cell's round at a contact (a counter-round needs one). Uses the loaded round, starts the reload, and a counter-round leaves the ship. */
 export function send(id, c = null) {
   const d = def(), t = d.cells[id], spec = CELLS.find((x) => x.id === id); let why = whyNot(id);
-  if (!why && spec.kind === 'ctr') why = whyTrack(c); if (why) return { ok: false, why };
+  if (!why && spec.kind !== 'decoy') why = whyTrack(c, spec.kind); if (why) return { ok: false, why };
   const k = KINDS[spec.kind]; t.sentAt = sim.s.clock;
   if (d.stock[spec.kind] > 0) { d.stock[spec.kind]--; t.state = 'cycling'; t.until = sim.s.clock + k.reload; } else { t.state = 'empty'; return { ok: false, why: 'EMPTY' }; }
-  if (spec.kind === 'ctr') launchRound(id, c);
+  if (spec.kind !== 'decoy') launchRound(id, c, spec.kind);
   sim.emit('rack-send', { cell: id, kind: spec.kind, track: c ? c.id : null }); sim.touch();
   return { ok: true };
 }
-function launchRound(cell, c) {
+function launchRound(cell, c, kind) {
   const d = def(), s = sim.s, v = c.ref, des = c.desig || 'the contact';
-  const r = { id: ++d.n, cell, vid: v.id, name: `${des}`, lat: s.lat, lon: s.lon, depth: s.depth, tdepth: depthOf(c), hdg: c.bearing, left: RUN_S, aim: { lat: c.pos.lat, lon: c.pos.lon, err: c.pos.err || 0 }, lock: false, state: 'run', at: s.clock, errLock: null };
+  const r = { id: ++d.n, cell, vid: v.id, name: `${des}`, lat: s.lat, lon: s.lon, depth: kind === 'lrc' ? 0 : s.depth, tdepth: tdep(v), air: kind === 'lrc', airLeft: AIR_S, hdg: c.bearing, left: RUN_S, aim: { lat: c.pos.lat, lon: c.pos.lon, err: c.pos.err || 0 }, lock: false, state: 'run', at: s.clock, errLock: null };
   d.rounds.push(r);
   for (const x of traffic.cand.concat(traffic.scripted || [], traffic.escorts || [])) {   // very noisy: every hostile ship in earshot turns to look
     if (x.stance !== 'hostile' || traffic.disabled.has(x.id) || nmBetween(s, posAt(x, s.clock)) > NOISE_NM) continue;
     if (!x.dyn) { const p = posAt(x, s.clock); x.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg }; } x.drawn = true;
   }
-  say('sensors', `Round away at ${des}, bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, ${c.range.toFixed(1)} miles. Hit chance ${Math.round(hitChance(v, r.aim.err) * 100)} percent. It is very loud: everyone out there will hear it.`);
+  say('sensors', `${kind === 'lrc' ? 'Long range round' : 'Round'} away at ${des}, bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, ${c.range.toFixed(1)} miles. Hit chance ${Math.round(hitChance(v, r.aim.err, r.air) * 100)} percent. It is very loud: everyone out there will hear it.`);
   sim.emit('round-away', { id: r.id, cell });
 }
 
@@ -103,16 +108,22 @@ function step() {
     const v = findV(r.vid);
     if (v && !r.lock) {   // the sonar's latest estimate of its contact: it keeps improving after the round has left
       cons = cons || contactsNow(); const c = cons.find((q) => q.ref && q.ref.id === r.vid && !q.lost && q.pos);
-      if (c) { r.aim = { lat: c.pos.lat, lon: c.pos.lon, err: c.pos.err || 0 }; r.tdepth = depthOf(c); }
+      if (c) { r.aim = { lat: c.pos.lat, lon: c.pos.lon, err: c.pos.err || 0 }; r.tdepth = tdep(v); }
     }
-    const n = Math.max(1, Math.ceil(dt)), h = dt / n, k = Math.cos((sim.s.lat * Math.PI) / 180);
+    const n = Math.max(1, Math.ceil(dt / (r.air ? 0.25 : 1))), h = dt / n, k = Math.cos((sim.s.lat * Math.PI) / 180);
     for (let i = 0; i < n && r.state === 'run'; i++) {
       const truth = v && !traffic.disabled.has(v.id) ? posAt(v, now - dt + (i + 1) * h) : null;
       if (truth && !r.lock && nmBetween(r, truth) <= SEEKER_NM) { r.lock = true; r.errLock = r.aim ? r.aim.err : 0.5; }
       const goal = r.lock && truth ? truth : r.aim;
       if (goal && (r.lock || nmBetween(r, goal) > 0.08)) r.hdg = (Math.atan2((goal.lon - r.lon) * k, goal.lat - r.lat) * 180 / Math.PI + 360) % 360;   // reached its estimate without a lock: keeps its heading
-      const nm = (ROUND_KT * h) / 3600, a = (r.hdg * Math.PI) / 180;
+      const nm = ((r.air ? AIR_KT : ROUND_KT) * h) / 3600, a = (r.hdg * Math.PI) / 180;
       r.lat += (Math.cos(a) * nm) / NM; r.lon += (Math.sin(a) * nm) / (NM * k);
+      if (r.air) {
+        r.airLeft -= h;
+        if (truth && nmBetween(r, truth) <= HIT_NM) { resolve(r, v); break; }
+        if (v && (truth ? nmBetween(r, truth) <= SPLASH_NM && (v.depth || 0) > SURFACE_M : false) || r.airLeft <= 0) splash(r, v);   /* a contact below the surface: in the water 5 nm short; out of air: down into the sea */
+        continue;
+      }
       r.depth += Math.max(-CLIMB_MPS * h, Math.min(CLIMB_MPS * h, r.tdepth - r.depth)); r.left -= h;
       if (truth && nmBetween(r, truth) <= HIT_NM) { resolve(r, v); break; }
       if (r.left <= 0) { spend(r, 'battery'); break; }
@@ -121,13 +132,17 @@ function step() {
   sim.touch();
 }
 const contactsNow = () => contactsFor('ship');
+function splash(r, v) {
+  r.air = false; r.depth = SURFACE_M; r.left = RUN_S; r.tdepth = v ? tdep(v) : SURFACE_M;
+  say('sensors', `Long range round in the water at ${r.name}, Captain. It is running as a normal round.`); sim.emit('round-splash', { id: r.id });
+}
 function spend(r, why) {
   r.state = 'dead'; r.at = sim.s.clock; r.why = why;
   say('sensors', why === 'battery' ? `The round at ${r.name} has run out of battery, Captain. It is disabled and sinking.` : `The round missed ${r.name}, Captain. It is spent and sinking.`);
   sim.emit('round-spent', { id: r.id, why });
 }
 function resolve(r, v) {
-  const p = hitChance(v, r.errLock == null ? 0.5 : r.errLock);
+  const p = hitChance(v, r.errLock == null ? 0.5 : r.errLock, r.air);
   if (rng.f() >= p) { spend(r, 'miss'); return; }
   const h = Math.max(0, healthOf(v) - DAMAGE[sizeOf(v)]); traffic.health.set(v.id, h); gameState.updateProperty('world.health', Object.fromEntries(traffic.health));
   d_remove(r);
@@ -148,7 +163,7 @@ export const roundsAway = () => (sim.s.def ? sim.s.def.rounds.filter((r) => r.st
 export const spentMarks = () => (sim.s.def ? sim.s.def.rounds.filter((r) => r.state === 'dead') : []);
 export const disabledMarks = () => [...traffic.disabled.entries()].map(([id, m]) => ({ id, ...m }));
 /** What a round away knows: seconds of battery left and the chance of meeting its contact now. */
-export function roundInfo(r) { const v = findV(r.vid); return { left: Math.max(0, Math.ceil(r.left)), pk: v ? hitChance(v, r.lock ? r.errLock || 0 : r.aim ? r.aim.err : 0.5) : 0 }; }
+export function roundInfo(r) { const v = findV(r.vid); return { left: Math.max(0, Math.ceil(r.air ? r.airLeft : r.left)), pk: v ? hitChance(v, r.lock ? r.errLock || 0 : r.aim ? r.aim.err : 0.5, r.air) : 0 }; }
 
 sim.afterStep.push(step);
 /** The cost of filling the racks: { rounds, cost }. */

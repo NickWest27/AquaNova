@@ -474,7 +474,8 @@ The tactical display shows what the ship's own sonar has found, laid out for qui
 - **Hit chance (PK):** a meeting is never certain. It is better against a big, slow ship and a well-known position, and worse against a small, fast or manoeuvring one, or when the sonar's fix is poor. The round steers at the sonar's latest estimate, and the estimate keeps improving after launch. Inside about 0.4 miles it locks onto the contact itself.
 - **A hit** costs the contact health (a small craft is destroyed by one hit; a large ship takes four). At **0%** the contact is **out of action**: dead in the water and silent, a **red circle with a bold red X** on the plot, and **OUT OF ACTION** in the list. Its crew are still aboard. (Rescuing them, and what it does to the factions' opinion of you, comes later.)
 - **A miss, or a flat battery:** the round is spent and sinks. A **grey X** marks where, for a while.
-- The long-range (**LRC**) and decoy (**DCY**) cells say **NOT YET**: they come in later updates.
+- **Long range rounds (LRC):** fired from the vertical launch cells, and **only while the ship is at the surface** (below it, the cell says SURFACE ONLY). The round flies **in the air at 300 knots for at most one minute**, which is 5 miles. At a contact **below the surface**, it enters the water **5 miles short** and carries on as a normal round with a full battery, so it reaches up to 10 miles. At a contact **on the surface**, it stays in the air all the way, so it reaches 5 miles. Its hit chance is **5% lower** because of the closing speed. On the plot, a round in the air is a white arrow.
+- The decoy (**DCY**) cells say **NOT YET**: they come in a later update.
 
 ## 7. AURAs
 

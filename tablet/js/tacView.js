@@ -25,7 +25,7 @@ export function sendNow() {
   const spec = CELLS.find((t) => t.id === d.cell), r = send(d.cell, spec.kind === 'decoy' ? null : c);
   if (!r.ok) tell('sensors', `${cellLabel(spec)}: ${r.why.toLowerCase()}.`, 'error'); return r.ok;
 }
-const canSend = () => { const d = def(); if (!d.cell) return false; const spec = CELLS.find((t) => t.id === d.cell); return !whyNot(d.cell) && (spec.kind === 'decoy' || !whyTrack(current())); };
+const canSend = () => { const d = def(); if (!d.cell) return false; const spec = CELLS.find((t) => t.id === d.cell); return !whyNot(d.cell) && (spec.kind === 'decoy' || !whyTrack(current(), spec.kind)); };
 
 export function createTacView({ bbtn }) {
   function make(compact) {
@@ -82,7 +82,7 @@ export function createTacView({ bbtn }) {
       const xs = (k, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(-k, -k); ctx.lineTo(k, k); ctx.moveTo(k, -k); ctx.lineTo(-k, k); ctx.stroke(); };
       for (const m of disabledMarks()) mark(m.lat, m.lon, () => { ctx.fillStyle = '#0B0F1A'; ctx.beginPath(); ctx.arc(0, 0, 13 * u, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#FF004D'; ctx.lineWidth = 2.4; ctx.stroke(); xs(7 * u, '#FF004D', 4 * u); });   // out of action: a red circle and a bold red X
       for (const r of spentMarks()) mark(r.lat, r.lon, () => xs(6 * u, '#829BB3', 2.6 * u));   // a spent round: a grey X where it sank
-      for (const r of roundsAway()) mark(r.lat, r.lon, () => { ctx.rotate(((r.hdg - sim.s.heading) * Math.PI) / 180); ctx.fillStyle = '#FFE066'; ctx.beginPath(); ctx.moveTo(0, -8 * u); ctx.lineTo(5 * u, 6 * u); ctx.lineTo(0, 3 * u); ctx.lineTo(-5 * u, 6 * u); ctx.closePath(); ctx.fill(); });
+      for (const r of roundsAway()) mark(r.lat, r.lon, () => { ctx.rotate(((r.hdg - sim.s.heading) * Math.PI) / 180); ctx.fillStyle = r.air ? '#FFFDF5' : '#FFE066'; ctx.beginPath(); ctx.moveTo(0, -8 * u); ctx.lineTo(5 * u, 6 * u); ctx.lineTo(0, 3 * u); ctx.lineTo(-5 * u, 6 * u); ctx.closePath(); ctx.fill(); });
       ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#5CD1D4'; ctx.beginPath(); ctx.moveTo(0, -10 * u); ctx.lineTo(7 * u, 8 * u); ctx.lineTo(0, 4 * u); ctx.lineTo(-7 * u, 8 * u); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.fillStyle = '#829BB3'; ctx.textAlign = 'left'; ctx.font = `${12 * u}px system-ui`; ctx.fillText('HEADING UP', 0.16 * lw, 0.14 * lh); ctx.fillText(`RANGE ${range} NM`, 0.16 * lw, 0.14 * lh + 14 * u);
     }
