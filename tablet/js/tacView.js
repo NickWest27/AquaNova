@@ -49,18 +49,24 @@ export function createTacView({ bbtn }) {
     const cTubes = el('div', { class: 'rk-box' }, el('div', { class: 'rk-h', text: 'ROUNDS' })), sendB = { disabled: true };   /* the rounds box: a row per cell with status, rounds left and a guarded send switch */
     const closeB = el('button', { class: 'tc-close', text: 'BACK TO LIST', onclick: () => { view.sel = null; sim.touch(); update(); } });
     card.append(cName, cType, cGrid, cTma, cTubes, el('div', { class: 'tc-act' }, closeB));
-    const MAXR = { ctr: 6, lrc: 4, decoy: 6 }, rk = new Map();   /* full racks, as in defense.js */
-    for (const t of CELLS) {
-      const r = { armed: false, tm: 0, lab: el('b', { class: 'rk-l', text: cellLabel(t) }), st: el('span', { class: 'rk-st' }), pips: el('span', { class: 'rk-pips' }), cover: el('span', { class: 'rk-cover' }), key: el('span', { class: 'rk-key', text: 'SEND' }) };
+    /* Rounds box (owner, 2026-12-03): tap a row to pick a cell; ONE guarded send switch under it: first tap lifts the cover, second sends. */
+    const MAXR = { ctr: 6, lrc: 4, decoy: 6 }, rk = new Map(), ROWS = CELLS.filter((t) => t.kind !== 'decoy');
+    const sw = { armed: false, key: '', tm: 0, cover: el('span', { class: 'rk-cover' }), txt: el('span', { class: 'rk-key', text: 'SEND' }) };
+    const disarm = () => { sw.armed = false; clearTimeout(sw.tm); };
+    for (const t of ROWS) {
+      const r = { lab: el('b', { class: 'rk-l', text: cellLabel(t) }), st: el('span', { class: 'rk-st' }), pips: el('span', { class: 'rk-pips' }) };
       for (let i = 0; i < MAXR[t.kind]; i++) r.pips.append(el('i', { class: 'rk-pip ' + t.kind }));
-      const guard = (on) => { r.armed = on; clearTimeout(r.tm); if (on) r.tm = setTimeout(() => { r.armed = false; update(); }, 6000); };
-      r.sw = el('button', { class: 'rk-sw', 'data-cell': t.id, 'aria-label': 'Guarded send switch ' + cellLabel(t), onclick: () => {
-        if (r.sw.disabled) return;
-        if (!r.armed) { guard(true); update(); return; }   /* first tap: the guard cover lifts */
-        guard(false); pickCell(t.id); if (def().cell !== t.id) pickCell(t.id); sendNow(); update();   /* second tap: send, and the cover drops back */
-      } }, r.cover, r.key);
-      r.row = el('div', { class: 'rk-row' }, r.lab, r.st, r.pips, r.sw); rk.set(t.id, r); cTubes.append(r.row);
+      r.row = el('button', { class: 'rk-row', 'data-cell': t.id, onclick: () => { pickCell(t.id); disarm(); update(); } }, r.lab, r.st, r.pips); rk.set(t.id, r); cTubes.append(r.row);
     }
+    sw.btn = el('button', { class: 'rk-sw', 'aria-label': 'Guarded send switch', onclick: () => {
+      if (sw.btn.disabled) return;
+      if (!sw.armed) { sw.armed = true; sw.key = def().cell + '|' + view.sel; clearTimeout(sw.tm); sw.tm = setTimeout(() => { disarm(); update(); }, 6000); update(); return; }   /* first tap: the guard cover lifts */
+      disarm(); sendNow(); update();   /* second tap: send, and the cover drops back */
+    } }, sw.cover, sw.txt);
+    cTubes.append(sw.btn);
+    /* Decoys live under the card and the list, always in reach (owner, 2026-12-03) */
+    const dcy = CELLS.filter((t) => t.kind === 'decoy').map((t) => { const b = el('button', { class: 'dcy-key', 'data-cell': t.id, onclick: () => { const r = send(t.id, null); if (!r.ok) tell('sensors', `${cellLabel(t)}: ${r.why.toLowerCase()}.`, 'error'); update(); } }); return { t, b }; });
+    listFrame.firstChild.append(el('div', { class: 'dcy-bar' }, ...dcy.map((x) => x.b)));
     // ---- the cell table ----
     cellBox.append(el('div', { class: 'tt-h' }, el('span', { text: 'CELL' }), el('span', { text: 'STATUS' }), el('span', { text: 'ROUNDS' })));
     for (const t of CELLS) { const r = { cell: el('span', { text: cellLabel(t) }), st: el('span'), rd: el('span') }; r.row = el('button', { class: 'tt-r', onclick: () => { pickCell(t.id); update(); } }, r.cell, r.st, r.rd); cellRows.set(t.id, r); cellBox.append(r.row); }
@@ -145,13 +151,16 @@ export function createTacView({ bbtn }) {
         const want = cons.map((c) => rows.get(c.id).b); if (want.some((b, i) => listBox.children[i] !== b)) listBox.replaceChildren(...want);
         if (!cons.length) { if (!listBox._empty) listBox._empty = el('div', { class: 'snr-empty', text: 'NO CONTACTS' }); if (listBox.firstChild !== listBox._empty) listBox.replaceChildren(listBox._empty); }
       }
-      if (sel) for (const t of CELLS) {
-        const r = rk.get(t.id), why = whyNot(t.id) || (t.kind === 'decoy' ? '' : whyTrack(sel, t.kind)), n = stockOf(t.kind);
-        set(r.st, why ? (why.startsWith('RELOADING') ? 'RELOAD ' + cycleLeft(t.id) + ' S' : why) : 'READY'); r.st.className = 'rk-st ' + (why ? 'red' : 'green');
-        [...r.pips.children].forEach((p, i) => p.classList.toggle('full', i < n));
-        r.sw.disabled = !!why; if (why && r.armed) { r.armed = false; clearTimeout(r.tm); }
-        r.sw.classList.toggle('open', r.armed); set(r.key, r.armed ? 'SEND NOW' : 'SEND');
+      if (sel) {
+        for (const t of ROWS) {
+          const r = rk.get(t.id), why = whyNot(t.id) || whyTrack(sel, t.kind), n = stockOf(t.kind);
+          set(r.st, why ? (why.startsWith('RELOADING') ? 'RELOAD ' + cycleLeft(t.id) + ' S' : why) : 'READY'); r.st.className = 'rk-st ' + (why ? 'red' : 'green');
+          [...r.pips.children].forEach((p, i) => p.classList.toggle('full', i < n)); r.row.classList.toggle('on', d.cell === t.id);
+        }
+        const ok = canSend(); if (sw.armed && (!ok || sw.key !== d.cell + '|' + view.sel)) disarm();
+        sw.btn.disabled = !ok; sw.btn.classList.toggle('open', sw.armed); set(sw.txt, !d.cell ? 'PICK A ROUND' : sw.armed ? 'SEND NOW' : 'SEND');
       }
+      for (const x of dcy) { const w = whyNot(x.t.id); set(x.b, `${cellLabel(x.t)} · ${stockOf('decoy')}${w ? ' · ' + w : ''}`); x.b.disabled = !!w; }
       if (sel) { const e = sel.pos && sel.pos.err != null ? sel.pos.err : null; set(cTma, e == null ? 'TMA SOLUTION  NONE' : `TMA SOLUTION  ±${e.toFixed(1)} nm · ${e < 0.3 ? 'GOOD' : e < 1 ? 'FAIR' : 'POOR'}`); }
       for (const t of CELLS) { const r = cellRows.get(t.id), st = cellState(t.id); set(r.st, st.state === 'cycling' ? `RELOAD ${cycleLeft(t.id)} S` : st.state.toUpperCase()); r.st.className = 'tt-' + st.state; set(r.rd, String(stockOf(t.kind))); r.row.classList.toggle('on', d.cell === t.id); }
       { const ok = sim.s.docked && sim.s.at && !enemyDock(sim.s.at) && quoteItems('ship').some((i) => !i.locked); restockB.hidden = !ok; }
@@ -160,10 +169,10 @@ export function createTacView({ bbtn }) {
   }
   const rangeTxt = el('span', { class: 'rng' });
   const rng = [bbtn('−', () => zoom(1), 'sym'), el('div', { class: 'rngbox' }, el('small', { text: 'RANGE' }), rangeTxt), bbtn('+', () => zoom(-1), 'sym')];
-  const sendK = bbtn('SEND', () => sendNow(), 'warn'), backK = bbtn('Deselect', () => { view.sel = null; sim.touch(); });
+  const backK = bbtn('Deselect', () => { view.sel = null; sim.touch(); });
   const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, ...rng));
-  function side() { set(rangeTxt, view.range + ' NM'); sendK.disabled = !canSend(); backK.disabled = !view.sel; }
-  return { make, c, v: [sendK, backK], rng, expand: null, side, zoom };
+  function side() { set(rangeTxt, view.range + ' NM'); backK.disabled = !view.sel; }
+  return { make, c, v: [backK], rng, expand: null, side, zoom };
 }
 
 /** The Main display's TAC page: the display with its range and send keys under it. */

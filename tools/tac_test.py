@@ -32,9 +32,10 @@ with sync_playwright() as p:
     check("the card gives the depth class, not a depth, for a ship known to be on the surface", "SURFACE" in pg.inner_text(".bd-tac:visible .tc-type"), pg.inner_text(".bd-tac:visible .tc-type"))
     r = js("const cs=S.contactsFor('ship'); return cs.map(c=>[c.dclass,c.derr,c.depth,c.ident])")
     check("every sonar contact carries a depth class and error", len(r) >= 2 and all(x[0] in ('surface','sub','seabed','unknown') for x in r), str(r))
-    sw = '.bd-tac:visible .rk-sw[data-cell="C1"]'
-    check("the rounds box lists CTR 1, CTR 2, LRC 1, LRC 2 with a status box and round icons", pg.locator(".bd-tac:visible .rk-row").count() >= 4 and pg.locator(".bd-tac:visible .rk-st.green").count() >= 1 and pg.locator(".bd-tac:visible .rk-pip.full").count() >= 6 and "TMA" in pg.inner_text(".bd-tac:visible .tc-tma"), pg.inner_text(".bd-tac:visible .rk-box"))
-    check("the guard is closed at first", pg.locator(sw + ".open").count() == 0)
+    sw = '.bd-tac:visible .rk-sw'
+    check("the rounds box lists CTR 1, CTR 2, LRC 1, LRC 2 with a status box and round icons", pg.locator(".bd-tac:visible .rk-row").count() == 4 and pg.locator(".bd-tac:visible .dcy-key").count() == 2 and pg.locator(".bd-tac:visible .rk-st.green").count() >= 1 and pg.locator(".bd-tac:visible .rk-pip.full").count() >= 6 and "TMA" in pg.inner_text(".bd-tac:visible .tc-tma"), pg.inner_text(".bd-tac:visible .rk-box"))
+    check("the guard is closed and the switch is greyed until a cell is picked", pg.locator(sw + ".open").count() == 0 and pg.locator(sw).first.is_disabled())
+    pg.locator('.bd-tac:visible .rk-row[data-cell="C1"]').first.dispatch_event("click"); pg.wait_for_timeout(300)
     pg.locator(sw).first.dispatch_event("click"); pg.wait_for_timeout(300)
     check("first tap lifts the guard and sends nothing", pg.locator(sw + ".open").count() == 1 and js("return D.def().cells.C1.state") == "ready")
     if SHOTS: pg.screenshot(path=SHOTS + "/tac_card.png")
