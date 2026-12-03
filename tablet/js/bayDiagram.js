@@ -1,6 +1,6 @@
 // The launch bay computer's port diagram (owner, 2026-12-03, from a reference screen of the show's docking computer):
 // the hull as a ring, seen from above, bow up; six docking ports round it, each a ladder-like track from the hub out to the hull.
-// Ports 1, 3, 4 and 6 are the AURAs', port 2 is the Tern's, port 5 is Remora's. Each port is an airlock: an inner door and outer doors (owner, 2026-12-03).
+// Ports 1, 3, 4 and 6 are the AURAs', port 2 is the Tern's, port 5 is Remora's. Each port is a launch bay with an inner door and outer doors (owner, 2026-12-03).
 // The craft are drawn with the navigation map's icons (nd.js): AURA a yellow diamond with its code, Remora a violet rounded box 'Rm', the Tern a pink arrowhead 'Tn'.
 // A craft sits on its track: at the inner end in its cradle, moving out as it launches and in as it is recovered. The outer doors are two
 // short lines at the hull: blue shut, red open. The picked port's track is red, its craft yellow. Colours from data/palette.json only.
@@ -14,11 +14,11 @@ const ANG = { 1: 305, 2: 270, 3: 235, 4: 55, 5: 90, 6: 125 };   // degrees clock
 const C = { bg: '#0B0F1A', hull: '#2673AD', hullHi: '#3DA8E3', track: '#5CD1D4', dim: '#354F6B', red: '#E04358', open: '#FF004D', yel: '#FFB838', white: '#D8E6F2', craft: '#5CD1D4', violet: '#A1B1C4' };
 
 /** What a port is doing now: { t (position on the track, 0 inner door .. 1 outer doors, >1 outside; null when the craft is away), open (outer doors),
- *  inner (the inner airlock door), lock, step, kind, out, label }. */
+ *  inner (the inner door), lock, step, kind, out, label }. */
 const REST = 0.3, at0 = (launch, f) => (launch ? REST + 0.95 * f : 1.25 - 0.95 * f);
 export function portState(p) {
   const s = sim.s, b = bay(), P = PORTS[p];
-  if (P.aura) {   // an AURA's airlock has no inner door step: it stays shut
+  if (P.aura) {   // an AURA's launch bay has no inner door step: it stays shut
     const n = P.aura, w = s.auras.find((q) => q.n === n), tb = b.tubes[n], ts = tubeStatus(n);
     if (tb) { const f = Math.min(1, tb.t / (tb.dur || 1)), launch = tb.kind === 'launch', open = launch ? f >= 0.5 : f < 0.5;
       return { t: at0(launch, f), open, inner: false, lock: launch ? (f < 0.25 ? 'DRY' : 'FLOODED') : (f < 0.5 ? 'FLOODED' : f < 0.75 ? 'PUMPING' : 'DRY'), step: ts && ts.step, kind: tb.kind, label: launch ? 'LAUNCHING' : 'RECOVERING' }; }
@@ -64,7 +64,7 @@ export function drawBay(canvas, sel) {
   ctx.fillStyle = C.white; ctx.font = `700 ${12 * u}px ui-monospace, Menlo, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⌖', cx, cy);
   const hits = [];
   for (const p of [1, 2, 3, 4, 5, 6]) {
-    // a short wide track (four rungs) from the inner airlock door out to the hull, leaving room inside for the door to swing
+    // a short wide track (four rungs) from the inner door out to the hull, leaving room inside for the door to swing
     const a = ANG[p], st = portState(p), picked = +sel === p, inner = R * 0.5, outer = R - 6 * u, half = (PORTS[p].aura ? 21 : 23) * u;
     const ux = Math.sin((a * Math.PI) / 180), uy = -Math.cos((a * Math.PI) / 180), nx = -uy, ny = ux, at = (t) => [cx + ux * (inner + (outer - inner) * t), cy + uy * (inner + (outer - inner) * t)];
     ctx.strokeStyle = picked ? C.red : C.track; ctx.lineWidth = (picked ? 3 : 2) * u; ctx.globalAlpha = picked || !st.out ? 1 : 0.6;
@@ -73,7 +73,7 @@ export function drawBay(canvas, sel) {
     for (let k = 1; k <= 4; k++) { const [x, y] = at(k / 5); ctx.beginPath(); ctx.moveTo(x - nx * half, y - ny * half); ctx.lineTo(x + nx * half, y + ny * half); ctx.stroke(); }
     ctx.globalAlpha = 1;
     const DOOR = 6 * u;
-    // the inner airlock door: one leaf across the inner end; open, it swings in towards the middle of the ship (red)
+    // the inner door: one leaf across the inner end; open, it swings in towards the middle of the ship (red)
     ctx.strokeStyle = st.inner ? C.open : C.white; ctx.lineWidth = DOOR;
     ctx.beginPath();
     if (st.inner) { const hx = ax - nx * half, hy = ay - ny * half, L = 2 * half * 0.9, c = Math.cos(1.05), sn = Math.sin(1.05); ctx.moveTo(hx, hy); ctx.lineTo(hx + (nx * c - ux * sn) * L, hy + (ny * c - uy * sn) * L); }

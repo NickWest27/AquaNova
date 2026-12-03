@@ -587,11 +587,11 @@ Or ask Nicole: **Orders → Radio → Hail the nearest contact.** She calls the 
 ## 9. The launch bay, Remora and the Tern
 
 ### Overview
-Everything that leaves the ship leaves through one of the **six airlocks** in the launch bay. Each airlock has an **inner door** to the ship and **outer doors** to the sea: it floods to the pressure outside, opens its outer doors, and drains again once a craft is home. Launches take time because the water has to come in and go out, and the outer doors cannot stay open at speed: the sea tears at them.
+Everything that leaves the ship leaves through one of its **six launch bays**. Each launch bay has an **inner door** to the ship and **outer doors** to the sea: it floods to the pressure outside, opens its outer doors, and drains again once a craft is home. Launches take time because the water has to come in and go out, and the outer doors cannot stay open at speed: the sea tears at them.
 
 **Remora** is a small science ROV on a tether. She goes where the ship cannot: down to the floor, into a wreck, close to a vent, and brings samples home. The **Tern** is the ship's shuttle: an away team, supplies, a rescue.
 
-[Picture: The launch bay console and the airlock doors.]
+[Picture: The launch bay console and the doors.]
 
 ### The bay computer
 The Launch Bay Control screen shows the hull from above, bow at the top, with its **six docking ports**. Each port is a ladder-like track from the middle of the ship out to the hull:
@@ -599,20 +599,20 @@ The Launch Bay Control screen shows the hull from above, bow at the top, with it
 - **Port 2:** the Tern.
 - **Port 5:** Remora.
 
-A craft sits at the inner end of its track while it is aboard. It moves out along the track as it launches and in as it comes home, and it leaves the picture while it is away. The craft use the same icons as the navigation map: AURAs are yellow diamonds with their two letters, the Tern a pink arrowhead **Tn**, Remora a violet box **Rm**. Each track has four rungs. The **outer doors** are the two thick lines where a track meets the hull, and the **inner airlock door** is the single thick line across its inner end. Doors are white when shut and **red** when open; an open inner door swings in towards the middle of the ship (Remora goes in and out through it while she is aboard; it opens again once a recovered craft's airlock is dry). A dashed line out of port 5 is Remora's tether.
+A craft sits at the inner end of its track while it is aboard. It moves out along the track as it launches and in as it comes home, and it leaves the picture while it is away. The craft use the same icons as the navigation map: AURAs are yellow diamonds with their two letters, the Tern a pink arrowhead **Tn**, Remora a violet box **Rm**. Each track has four rungs. The **outer doors** are the two thick lines where a track meets the hull, and the **inner door** is the single thick line across its inner end. Doors are white when shut and **red** when open; an open inner door swings in towards the middle of the ship (Remora goes in and out through it while she is aboard; it opens again once a recovered craft's launch bay is dry). A dashed line out of port 5 is Remora's tether.
 
-Along the bottom is **one card per airlock**, left to right 1 Scout, 2 Tern, 3 Lantern, 4 Drifter, 5 Remora, 6 Sprat. Each shows the craft's status (READY, CHARGING, LAUNCHING, RECOVERING, or **EMPTY** while the craft is away, with where it is), its battery and time to full charge (the Tern also her air; Remora her tether or re-equip time and samples), and a **status light**:
+Along the bottom is **one card per launch bay**, left to right 1 Scout, 2 Tern, 3 Lantern, 4 Drifter, 5 Remora, 6 Sprat. Each shows the craft's status (READY, CHARGING, LAUNCHING, RECOVERING, or **EMPTY** while the craft is away, with where it is), its battery and time to full charge (the Tern also her air; Remora her tether or re-equip time and samples), and a **status light**:
 - **Green:** all good.
 - **Yellow:** marginal: a battery or air below the 20% needed to launch, the outer doors of ports 2 and 5 damaged, Remora near the end of her tether.
 - **Red:** unacceptable: the ship too fast for the doors (over 8 kt), doors jammed, a craft lost or without power.
 
-Tap a port (on the picture or its card) to see it on the left: **DOCKING PORT**, its craft, its status, its outer doors, inner door, airlock (DRY, FLOODING, FLOODED, PUMPING) and the ship's speed. While a launch or a recovery runs, the step in progress shows in a red box (for example OPENING THE OUTER DOORS). Under that are the craft's own gauges and buttons (the stores and the Tern's supply run are on her card). The page opens on the port that is busy, else Remora's while she is out, else the Tern's.
+Tap a port (on the picture or its card) to see it on the left: **DOCKING PORT**, its craft, its status, its outer doors, inner door, the launch bay's water (DRY, FLOODING, FLOODED, PUMPING) and the ship's speed. While a launch or a recovery runs, the step in progress shows in a red box (for example OPENING THE OUTER DOORS). Under that are the craft's own gauges and buttons (the stores and the Tern's supply run are on her card). The page opens on the port that is busy, else Remora's while she is out, else the Tern's.
 
 [Diagram: The bay computer: hull ring, six numbered ports, the Tern on track 2 with the doors open.]
 
-### The airlocks
-Six airlocks, one per port. **Ports 2 and 5** (the Tern and Remora) cycle **one at a time**, and Remora's tether keeps the Tern in while she is out. The AURA airlocks work on their own.
-- A launch or recovery takes **one minute**. The airlock floods (launch) or is pumped out (recovery); the doors are quick, the water takes most of the time. In the launch bay, the small black display right of the inner door shows it: its segments fill **amber** from the bottom as the airlock floods, and empty as it drains; one cyan segment means dry.
+### The launch bays
+Six launch bays, one per port. **Ports 2 and 5** (the Tern and Remora) cycle **one at a time**, and Remora's tether keeps the Tern in while she is out. The AURA launch bays work on their own.
+- A launch or recovery takes **one minute**. The launch bay floods (launch) or is pumped out (recovery); the doors are quick, the water takes most of the time. In the launch bay, the small black display right of the inner door shows it: its segments fill **amber** from the bottom as the launch bay floods, and empty as it drains; one cyan segment means dry.
 - **Speed:** keep under **8 kt** with the outer doors open. Above 8 kt the hull takes damage; above 10 kt the **doors** are damaged for good (slower launches; at 100% they will not open). Marcus holds you at 8 kt and says so; you can override.
 - Not while docked.
 
@@ -624,7 +624,7 @@ A small unmanned sample collector on a **tether**.
 - **Tools:** sample collector (water anywhere; biological and sediment within 3 m of the floor, arm's reach; 5 min), core drill (rock cores near the floor; 15 min), magnetometer (readings at wrecks; 3 min, sent up the tether at once).
 - **Storage:** 3 samples.
 - **Driving:** set speed, heading and depth with taps, or **Go to** a site; she does 2 kt and dives at 2 m/s. **Auto return** brings her alongside.
-- **Launch and recovery show each step** on the Remora page and the Launch Bay page: attaching the tether, hoisting into position, booting up, calibrating, closing the inner doors, flooding the airlock, opening the outer doors (and back again on recovery, when her screens go blank). In the launch bay you **hear each step** as the screen shows it: the inner doors shut, the airlock floods (the long part), the outer doors open. The airlock takes as long for Remora as for the Tern.
+- **Launch and recovery show each step** on the Remora page and the Launch Bay page: attaching the tether, hoisting into position, booting up, calibrating, closing the inner doors, flooding the launch bay, opening the outer doors (and back again on recovery, when her screens go blank). In the launch bay you **hear each step** as the screen shows it: the inner doors shut, the launch bay floods (the long part), the outer doors open. The cycle takes as long for Remora as for the Tern.
 - **Recover** only **close alongside** (within about 50 m and level with the ship; **Auto return** brings her there), the ship at 8 kt or less. Then the team **unload and re-equip** her: 5 minutes, plus 2 more for each sample. **Unloading takes the first half** (each sample reaches the lab as it comes out; the bay shows *UNLOADING*), **re-equipping the rest** (*RE-EQUIP*). With no samples it is all re-equipping.
 - While she is out her tether **holds her outer doors open**, and the Tern cannot launch.
 
@@ -639,7 +639,7 @@ A shuttle for crew, supplies, away teams and rescues.
 | Air | 7 h with all 8 aboard (9 h with research); longer with fewer. Refills in 1 h |
 | Safe depth | 800 m (crush 1,000 m) |
 
-- **Launch** (tell Lt. Washington): a supply run, search and rescue, or go to a place. Not below 800 m. The Launch Bay page shows each step: safety checks, crew buckling in, sealing the hatch, powering up, aligning the INS, flooding the airlock, opening the outer doors. Recovery: guiding her in, closing the outer doors, pumping the airlock dry, opening the inner doors, securing her on the cradle, opening her hatch, crew disembarking. One bay cycle each way, the airlock included.
+- **Launch** (tell Lt. Washington): a supply run, search and rescue, or go to a place. Not below 800 m. The Launch Bay page shows each step: safety checks, crew buckling in, sealing the hatch, powering up, aligning the INS, flooding the launch bay, opening the outer doors. Recovery: guiding her in, closing the outer doors, pumping the launch bay dry, opening the inner doors, securing her on the cradle, opening her hatch, crew disembarking. One bay cycle each way, the flooding and pumping included.
 - **Once she is out**, Nicole gives her orders by radio: hold, surface, relay, go to, make depth, heading or speed, search pattern, fetch an AURA, call back.
 - **She keeps to the water.** She steers round land and through the shoals. If there is no way through, she holds position and Nicole tells you. Give her another destination.
 - **Fetching an AURA:** on the Launch Bay computer tap **Fetch AURA…** and pick one, or tell Lt. Washington (**Launch the Tern to → Fetch an AURA**) or Nicole (**Tell the Tern to → Fetch an AURA**). Any AURA that is out can be fetched: stuck in the shallows, low on battery, or already flat. Send her early: the AURA stops and waits for her, which saves its battery. She takes it into her cradle and brings it home, and it goes back on the rack with the charge it had. Search and rescue with a flat AURA out does the same. Her cradle holds one craft (an AURA or Remora) at a time.

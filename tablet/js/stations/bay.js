@@ -1,8 +1,8 @@
 // Launch Bay control (owner, 2026-11-25: instruments, not instructions).
-// The MAIN bay (outer door and airlock) is shared by Remora and the Tern, one craft at a time. Each AURA has its own launch bay.
+// Six launch bays (ports 1-6), each with an inner door and outer doors. Ports 2 (Tern) and 5 (Remora) still cycle one at a time (one b.op).
 // Rules and numbers: bayops.js. AURAs are flown from Sensors, Remora from the Science Lab; the Tern is sent from here.
 // The port diagram (owner, 2026-12-03): the hull seen from above with six docking ports on ladder tracks (bayDiagram.js). Tap a port
-// (on the diagram or its number button) to see it on the left: its status, its airlock, the step in progress, and its craft's controls.
+// (on the diagram or its number button) to see it on the left: its status, its doors, the step in progress, and its craft's controls.
 import { tell } from '../notify.js';
 import { supplies, money, SUPPLY_PRICE } from '../economy.js';
 import { launchTern } from '../tern.js';
@@ -42,7 +42,7 @@ export function mount(body) {
     if (next === sig) return; sig = next;
     const act = (label, fn, off, cls = '') => el('button', { class: 'btn chip ' + cls, text: label, disabled: !!off, onclick: () => { fn(); sig = ''; update(); } });
 
-    // ---- the six airlocks (owner, 2026-12-03: no main bay; each port is an airlock, an inner door and outer doors) ----
+    // ---- the six launch bays (owner, 2026-12-03: no main bay; each port is a launch bay with an inner door and outer doors) ----
     const lost = !!(r && r.lost), fix = b.tetherFix, fast = s.speed > BAY_SAFE_KT && !s.docked;
     // stores (owner, 2026-11-30: the launch bay computer handles the supplies): on the Tern's card, with her supply run
     const stores = (() => { const sp = Math.round(supplies()), need = Math.max(0, 100 - sp);
@@ -61,7 +61,7 @@ export function mount(body) {
       b.tetherBroken ? gauge('TETHER', 0, sh.carry || sh.mode === 'fetch' ? 'PARTED · TERN FETCHING' : 'PARTED', 'bad') : fix ? gauge('NEW TETHER', fix.t / fix.dur, mins((fix.dur - fix.t) / 60), 'warn') : null,
       lost ? null : r ? gauge('TETHER', tnm / tetherLen(), `${Math.round(tnm)} / ${tetherLen()} m`, tnm / tetherLen() > 0.9 ? 'warn' : '') : rr ? gauge(rearmStep(rr) === 'Unloading samples' ? 'UNLOAD' : 'RE-EQUIP', rr.t / rr.dur, `${mins((rr.dur - rr.t) / 60)}${rr.load ? ` · ${rr.load} smp` : ''}`, 'warn') : gauge('READY', 1, 'NO CHARGE NEEDED'),
       collectors(r ? (r.cargo || []) : sh.carry ? (sh.carry.cargo || []) : rr ? (rr.cargo || []) : [], lost), r && r.job ? working(r.job) : null,
-      rovOp ? airlock(op) : null,
+      rovOp ? airlock(op, 'BAY') : null,
       el('div', { class: 'row craft-btns' }, lost ? null : r ? act('Recover', recoverRov, busy()) : act('Launch', launchRov, s.docked || busy() || !!rr || !!fix)));
 
     // ---- the Tern ----
@@ -97,20 +97,20 @@ export function mount(body) {
           el('div', { class: 'gz' }, el('span', { class: 'gz-k', text: 'RANGE' }), el('span', { class: 'gz-v wide', text: `${shuttleRangeNm().toFixed(0)} nm` })),
           !inBay ? el('div', { class: 'gz' }, el('span', { class: 'gz-k', text: 'ABOARD' }), el('span', { class: 'gz-v wide', text: `${pilots} pilot${pilots === 1 ? '' : 's'} · ${pax} pax${sh.ashore ? ` · ${sh.ashore} ashore` : ''}` })) : null),
         tw ? ternRo.box : null),
-      shOp ? airlock(op) : null, stores,
+      shOp ? airlock(op, 'BAY') : null, stores,
       el('div', { class: 'row craft-btns' }, ...ternBtns));
 
     // ---- the AURA launch bays ----
     const auraBay = (n) => {
       const q = w.find((x) => x.n === n), t = b.tubes[n], bat = q ? (q.bat == null ? 100 : q.bat) : rackBat(n);
       const st = t ? lamp(t.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING', 'warn') : q ? (q.arrived ? lamp('ALONGSIDE', 'warn') : lamp('OUT', 'warn')) : lamp('RACKED', 'ok');
-      const btn = t ? null : q ? (q.arrived ? act('Take aboard', () => { const x = receiveAuraNow(n); tell('sensors', x.ok ? 'Taking it aboard' : 'Its airlock is cycling', x.ok ? '' : 'error'); }, tubeBusy(n))
+      const btn = t ? null : q ? (q.arrived ? act('Take aboard', () => { const x = receiveAuraNow(n); tell('sensors', x.ok ? 'Taking it aboard' : 'Its launch bay is cycling', x.ok ? '' : 'error'); }, tubeBusy(n))
         : act('Recall', () => { sim.recallAura(n); tell('sensors', `${auraName(q)} recalled`); }))
         : (() => { const fast = tooFastToLaunch(), lb = act('Launch', () => tell('sensors', launchText(fast ? { ok: false, why: 'fast' } : launchAura(n)), fast ? 'error' : 'mission'), s.docked || bat < MIN_LAUNCH_PCT); lb.classList.toggle('dim', fast); return lb; })()   // too fast: greyed, and a tap says why (owner, 2026-12-01);
       return el('div', { class: 'card craft wbay' },
         el('div', { class: 'craft-hd' }, el('b', { text: auraName({ n }).toUpperCase() }), el('span', { class: 'gz-k', text: '#' + n }), st),
         gauge('BATT', bat / 100, !q && bat < 99.5 ? `${Math.round(bat)}% · ${mins(toFull(bat, AURA_CHARGE_H))}` : `${Math.round(bat)}%`, pctLvl(bat)),
-        airlock(t),
+        airlock(t, 'BAY'),
         el('div', { class: 'row craft-btns' }, btn));
     };
 
@@ -123,13 +123,13 @@ export function mount(body) {
         el('span', { class: 'gz-k', text: 'STATUS' }), el('span', { text: ps.label }),
         el('span', { class: 'gz-k', text: 'OUTER DOORS' }), lamp(ps.open ? 'OPEN' : 'SHUT', ps.open ? (fast ? 'bad' : 'warn') : 'ok'),
         el('span', { class: 'gz-k', text: 'INNER DOOR' }), lamp(ps.inner ? 'OPEN' : 'SHUT', ps.inner ? 'warn' : 'ok'),
-        el('span', { class: 'gz-k', text: 'AIRLOCK' }), lamp(ps.lock, lockLvl),
+        el('span', { class: 'gz-k', text: 'LAUNCH BAY' }), lamp(ps.lock, lockLvl),
         el('span', { class: 'gz-k', text: 'SHIP SPEED' }), fast ? lamp(`TOO FAST · MAX ${BAY_SAFE_KT} KT`, 'bad') : lamp('OK', 'ok')),
       ps.step ? el('div', { class: 'bay-step', text: ps.step.toUpperCase() }) : null);
 
-    // ---- one card per airlock, left to right 1-6 (owner, 2026-12-03): the craft's state, battery and charge time, and a status light:
+    // ---- one card per launch bay, left to right 1-6 (owner, 2026-12-03): the craft's state, battery and charge time, and a status light:
     // green all good, yellow marginal, red unacceptable (doors damaged, too fast, the craft lost or without power). Tap a card to pick its port.
-    const jam = b.doorDmg >= 100, dented = b.doorDmg > 0;   // the doors that take speed damage: ports 2 and 5 (the AURA airlocks have small doors)
+    const jam = b.doorDmg >= 100, dented = b.doorDmg > 0;   // the doors that take speed damage: ports 2 and 5 (the AURA launch bays have small doors)
     const bar = (k, f, lvl, txt) => el('div', { class: 'pc-g' }, el('span', { class: 'gz-k', text: k }), el('span', { class: 'pc-bar ' + (lvl || '') }, el('i', { style: `width:${Math.round(Math.max(0, Math.min(1, f)) * 100)}%` })), el('span', { class: 'pc-v', text: txt }));
     const line = (k, v) => el('div', { class: 'pc-l' }, el('span', { class: 'gz-k', text: k }), el('span', { text: v }));
     const portCard = (p) => {

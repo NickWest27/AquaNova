@@ -99,13 +99,13 @@ const FLOOD = 4, PUMP = 4;
 const BAY_STEPS = {
   rov: {
     launch: [['Attaching the tether', 1], ['Hoisting into position', 1], ['Booting up', 1, ['powerUp']], ['Calibrating', 1], ['Closing the inner doors', 0.5, ['hatchClose']],
-      ['Flooding the airlock', FLOOD, ['airlockFlood', 'loop:bayFlood']], ['Opening the outer doors', 0.6, ['stop', 'hatchOpen']], ['Away', 0.4]],
-    recover: [['Guiding her into the airlock', 1], ['Closing the outer doors', 0.6, ['hatchClose']], ['Pumping the airlock dry', PUMP, ['airlockDrain', 'loop:bayPump']],
+      ['Flooding the launch bay', FLOOD, ['airlockFlood', 'loop:bayFlood']], ['Opening the outer doors', 0.6, ['stop', 'hatchOpen']], ['Away', 0.4]],
+    recover: [['Guiding her into the launch bay', 1], ['Closing the outer doors', 0.6, ['hatchClose']], ['Pumping the launch bay dry', PUMP, ['airlockDrain', 'loop:bayPump']],
       ['Opening the inner doors', 0.5, ['stop', 'hatchOpen']], ['Hoisting onto the cradle', 1], ['Detaching the tether', 0.8], ['Powering down', 0.6, ['powerDown']]] },
   shuttle: {
     launch: [['Safety checks', 1], ['Crew buckling in', 0.8], ['Sealing the hatch', 0.5, ['hatchClose']], ['Powering up', 0.7, ['powerUp']], ['Aligning the INS', 0.6],
-      ['Flooding the airlock', FLOOD, ['airlockFlood', 'loop:bayFlood']], ['Opening the outer doors', 0.6, ['stop', 'hatchOpen']], ['Away', 0.4]],
-    recover: [['Guiding her into the airlock', 1], ['Closing the outer doors', 0.6, ['hatchClose']], ['Pumping the airlock dry', PUMP, ['airlockDrain', 'loop:bayPump']],
+      ['Flooding the launch bay', FLOOD, ['airlockFlood', 'loop:bayFlood']], ['Opening the outer doors', 0.6, ['stop', 'hatchOpen']], ['Away', 0.4]],
+    recover: [['Guiding her into the launch bay', 1], ['Closing the outer doors', 0.6, ['hatchClose']], ['Pumping the launch bay dry', PUMP, ['airlockDrain', 'loop:bayPump']],
       ['Opening the inner doors', 0.5, ['stop', 'hatchOpen']], ['Securing her on the cradle', 1], ['Opening her hatch', 0.5, ['hatchOpen']], ['Crew disembarking', 1.2]] } };
 const stepsOf = (op) => op && BAY_STEPS[op.craft] && BAY_STEPS[op.craft][op.kind];
 /** [[fraction of the cycle, sound], ...] for app.js. */
@@ -115,8 +115,8 @@ export function opPlan(op) { const L = stepsOf(op); if (!L) return null; const t
 export const stepNames = (op) => (stepsOf(op) || []).map((x) => x[0]);
 export function opStep(op) { const L = stepsOf(op); if (!L) return null; const tot = L.reduce((a, x) => a + x[1], 0), f = Math.min(0.999, op.t / ((op.dur + (op.air || 0)) || 1)) * tot; let at = 0; for (const [name, w] of L) { at += w; if (f < at) return name; } return L[L.length - 1][0]; }
 // An AURA's own bay (owner, 2026-12-02: the AURA status should show launching and recovering)
-const AURA_STEPS = { launch: ['Running up its systems', 'Flooding the airlock', 'Opening the outer doors', 'Launching'],   // owner, 2026-12-03: inner and outer doors, airlocks (no hatches, no main bay)
-  recover: ['Guiding it into the airlock', 'Closing the outer doors', 'Pumping the airlock dry', 'On the charger'] };
+const AURA_STEPS = { launch: ['Running up its systems', 'Flooding the launch bay', 'Opening the outer doors', 'Launching'],   // owner, 2026-12-03: six launch bays, each with an inner door and outer doors (no hatches, no main bay)
+  recover: ['Guiding it into the launch bay', 'Closing the outer doors', 'Pumping the launch bay dry', 'On the charger'] };
 /** What an AURA's bay is doing: { kind: 'launch' | 'recover', step, left (s) } or null. */
 export function tubeStatus(n) { const op = bay().tubes[n]; if (!op) return null; const L = AURA_STEPS[op.kind] || AURA_STEPS.launch, f = Math.min(0.999, op.t / (op.dur || 1)); return { kind: op.kind, step: L[Math.floor(f * L.length)], left: Math.max(0, Math.ceil(op.dur - op.t)) }; }
 export const remoraRearm = () => bay().rearm;
@@ -385,5 +385,5 @@ sim.hooks.push((dt) => {
 });
 
 /** What to tell the Captain about the result of launchAura(). */
-export const launchText = (r) => r.ok ? `${auraName({ n: r.n })} is cycling out of its airlock. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: `We are at ${Math.round(sim.s.speed)} knots, Captain: too fast to open a launch bay. ${BAY_SAFE_KT} knots or less. Ask Marcus to slow us if you want it out`, full: 'All four AURAs are out', busy: 'Its launch bay is still cycling', doors: 'The bay doors are too damaged to open: dry dock needed', tether: "Remora's tether is holding the bay doors open. Recover it first", charge: `${auraName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
+export const launchText = (r) => r.ok ? `${auraName({ n: r.n })} is cycling out of its launch bay. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: `We are at ${Math.round(sim.s.speed)} knots, Captain: too fast to open a launch bay. ${BAY_SAFE_KT} knots or less. Ask Marcus to slow us if you want it out`, full: 'All four AURAs are out', busy: 'Its launch bay is still cycling', doors: 'The bay doors are too damaged to open: dry dock needed', tether: "Remora's tether is holding the bay doors open. Recover it first", charge: `${auraName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
 

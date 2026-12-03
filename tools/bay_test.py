@@ -139,7 +139,7 @@ def main():
             # UI
             js("window.__aq.open('bay'); return 1"); page.wait_for_timeout(700)
             t = page.inner_text("#station").lower()
-            check("bay page shows the port diagram, doors, airlock and the Tern (port 2 by default)", "outer door" in t and "airlock" in t and "docking port" in t and "tern" in t and "batt" in t and "o2" in t and "pilots" in t and "pax" in t, t[:300])
+            check("bay page shows the port diagram, doors, launch bay and the Tern (port 2 by default)", "outer door" in t and "launch bay" in t and "docking port" in t and "tern" in t and "batt" in t and "o2" in t and "pilots" in t and "pax" in t, t[:300])
             check("the diagram canvas and six port cards, 1-6 left to right", page.locator("#station canvas.bay-cv").count() == 1 and [page.locator("#station .pc").nth(i).get_attribute("data-port") for i in range(6)] == ["1","2","3","4","5","6"])
             names = page.inner_text("#station .bay-cards").lower()
             check("the cards name the craft: scout, tern, lantern, drifter, remora, sprat", all(n in names for n in ["scout", "tern", "lantern", "drifter", "remora", "sprat"]), names[:200])
@@ -155,7 +155,7 @@ def main():
             check("too fast: every card's light is red", page.locator("#station .pc .ilamp.bad").count() == 6, page.inner_text("#station .bay-cards")[:200])
             js("sim.s.speed=0; return 1")
             r = js("const B=await import('./js/bayops.js'); return [...Object.values({})] && (await import('./js/bayops.js')).launchText({ok:true,n:1,secs:60})")
-            check("naming: an AURA cycles out of its airlock", "airlock" in r and "bay" not in r, r)
+            check("naming: an AURA cycles out of its launch bay", "launch bay" in r and "airlock" not in r, r)
             check("no page errors", not errors, str(errors[:2]))
             browser.close()
     server.shutdown()
