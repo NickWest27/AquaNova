@@ -1427,3 +1427,5 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .rk-wrap .rk-sw.open .rk-cover { transform: translateY(-92%); }
 .rk-wrap .rk-sw:not(:disabled) { box-shadow: 0 0 0 3px #0B0F1A, 0 0 0 5px #544F63; }
 .bd-tac.compact .rk-wrap .rk-sw { width: 58px; height: 58px; font-size: 0.5rem; } .bd-tac.compact .rk-wrap { gap: 4px; }
+
+.tac-plot .tac-zoom { top: calc(9% + 8px); right: 8px; }

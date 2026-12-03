@@ -6,6 +6,7 @@
 import { sim, toward } from './sim.js';
 import { traffic } from './traffic.js';
 import { el } from './util.js';
+import { mapZoom } from './mapZoom.js';
 import { contactsFor, desigOf, depthText } from './sonar.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
 import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, restockQuote, send, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, SEEKER_NM } from './defense.js';
@@ -181,7 +182,8 @@ export function mountTac(body) {
   const bbtn = (text, onclick, cls = '') => el('button', { class: `bbtn ${cls}`, text, onclick });
   const v = createTacView({ bbtn }), page = v.make(false);
   const screen = el('div', { style: 'position:relative;flex:1;min-height:330px' }, page.m);
-  const keys = el('div', { class: 'rowN', style: 'flex:none;height:64px' }, ...v.rng, ...v.v);
+  const z = mapZoom((d) => v.zoom(d)); page.m.querySelector('.tac-plot').append(z.box); z.box.classList.add('tac-zoom');   // the map's + and - in its corner, as on the SNR and AURA pages (owner, 2026-12-03)
+  const keys = el('div', { class: 'rowN', style: 'flex:none;height:64px' }, ...v.v);
   body.append(screen, el('div', { class: 'msc', style: 'flex:none;display:flex;flex-direction:column;gap:6px' }, keys));
-  return { update() { page.update(); v.side(); }, el: [screen, keys] };
+  return { update() { page.update(); v.side(); set(z.label, `${view.range} nm`); }, el: [screen, keys] };
 }
