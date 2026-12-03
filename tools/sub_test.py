@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
     if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
     pg.wait_for_function("(async()=>{const sf=(await import('./js/seafloor.js')).seafloor; return sf.ready})()", timeout=30000)
-    r = js("""const kinds=Object.entries(T.traffic.cfg.kinds).filter(([k,v])=>v.depth); const seen={}, bad=[];
+    r = js("""g.updateProperty('world.seed', 4242); T.traffic.cells.clear(); T.traffic.ferries=null; T.traffic.cfg.density.open=3; const kinds=Object.entries(T.traffic.cfg.kinds).filter(([k,v])=>v.depth); const seen={}, bad=[];
       for (let k=0;k<500;k++){ sim.s.lat=39.8+(k%25)*0.4; sim.s.lon=-58.0-Math.floor(k/25)*0.7; T.traffic.candKey=''; T.step();
         for (const v of T.traffic.cand) if (v.depth>0) { seen[v.kind]=(seen[v.kind]||0)+1;
           for (const q of (v.route?[.2,.5,.8]:[0,.5,1])) { const d=sf.depthAt(v.A.lat+(v.B.lat-v.A.lat)*q, v.A.lon+(v.B.lon-v.A.lon)*q); const top=v.route?v.cruise:v.hi; if (d==null||d<top+25||top>v.cap||v.cap>T.traffic.cfg.kinds[v.kind].max_depth) bad.push([v.id,top,d]); }
@@ -42,6 +42,10 @@ with sync_playwright() as p:
     r = js("""const k=T.traffic.cfg.kinds; return {harbour:k.harbour.max_depth, freight:k.freight.max_depth, dsv:k.dsv.max_depth, crush:11000, slowT:T.maneuver({kt:2,turn:5}), fastT:T.maneuver({kt:18,turn:5}), kinds:Object.keys(k).filter(x=>k[x].depth).map(x=>[x,k[x].max_depth,k[x].dive_mps,k[x].turn,k[x].quiet])}""")
     check("harbour subs stay shallow, cargo subs are not deep, DSVs are deep but far above the Aqua Nova", r["harbour"] <= 150 and r["freight"] <= 500 and r["dsv"] >= 2000 and r["dsv"] < 6000, str(r))
     check("manoeuvrability falls with speed", r["slowT"] > r["fastT"], str(r))
+    r = js("""const mk=(ident,sub,depth)=>({ref:{sub,depth,kind:'trawler',id:'x'},kind:'ship',ident,dclass:ident?(sub?'sub':'surface'):'unknown'});
+      return {surf:S.depthText(mk(true,false,0)), sub:S.depthText(mk(true,true,342)), unk:S.depthText(mk(false,true,342)), unkSurf:S.depthText(mk(false,false,0)), errs:S.DEPTH_ERR}""")
+    check("depth text: surface, sub to 10 m, and the same 'unknown' for an unclassified sub and ship", r["surf"] == "SURFACE" and r["sub"] == "~340 M" and r["unk"] == "UNKNOWN" and r["unk"] == r["unkSurf"], str(r))
+    check("depth error: 0 known, 30 sub, 300 unknown", r["errs"] == {"surface": 0, "seabed": 0, "sub": 30, "unknown": 300}, str(r))
     check("no page errors", not errs, str(errs))
     b.close()
 server.shutdown()

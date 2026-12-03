@@ -6,7 +6,7 @@
 import { sim, toward } from './sim.js';
 import { traffic } from './traffic.js';
 import { el } from './util.js';
-import { contactsFor, desigOf } from './sonar.js';
+import { contactsFor, desigOf, depthText } from './sonar.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
 import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, send, roundsAway, spentMarks, disabledMarks, roundInfo } from './defense.js';
 import { tell } from './notify.js';
@@ -105,7 +105,7 @@ export function createTacView({ bbtn }) {
       listBox.hidden = !!sel; card.hidden = !sel;
       if (sel) {
         set(cName, nameOf(sel)); cName.style.color = sel.hostile ? '#FF004D' : '';
-        set(cType, [sel.type, sel.side === 'Unknown' ? '' : String(sel.side).split(' · ')[0], sel.ident && sel.ref.depth > 1 ? `DEPTH ${Math.round(sel.ref.depth)} M` : ''].filter(Boolean).join(' · '));
+        set(cType, [sel.type, sel.side === 'Unknown' ? '' : String(sel.side).split(' · ')[0], depthText(sel)].filter(Boolean).join(' · '));
         set(cVals.brg, pad3(sel.bearing) + '°'); set(cVals.rng, sel.range == null ? 'NO FIX' : sel.range.toFixed(1) + ' nm'); set(cVals.spd, traffic.disabled.has(sel.ref.id) ? 'OUT OF ACTION' : sel.speed); set(cVals.crs, sel.course == null ? '—' : pad3(sel.course) + '°');
       } else {
         const keep = new Set();

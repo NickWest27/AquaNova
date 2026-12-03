@@ -115,13 +115,19 @@ function tmaFix(id, brg, trueNm, trueHdg, trueKt) {
 export const tmaFor = (id) => { const st = tmaS.get(id); return st ? { q: st.q, nm: st.nm } : null; };
 
 // ---- the contacts ----
+/** What the ship knows about a contact's depth (owner, 2026-12-03). Not the true depth: a class and how well it is known.
+ *  surface: a ship known to be one (identified, or AIS); sub: an identified submarine, its depth to about 30 m; seabed: a structure on the floor; unknown: a contact that has not been classified (surface ship, submarine or structure: 300 m). */
+export const DEPTH_ERR = { surface: 0, seabed: 0, sub: 30, unknown: 300 };
+export function depthText(c) {
+  const k = c.dclass; if (k === 'surface') return 'SURFACE'; if (k === 'seabed') return 'SEABED'; if (k === 'sub') return `~${Math.round(c.ref.depth / 10) * 10} M`; return 'UNKNOWN';
+}
 function shipContact(a, src, line) {
   const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = v.dyn ? v.kt * 1.2 : v.kt;
   const pos = a.pos || (src.id === 'ship' && !a.ais ? tmaFix('ship:' + v.id, line.brg, a.nm, a.hdg, kt) : null), range = pos ? toward(src, pos).nm : null;   // no fix: the ship's TMA estimate, once it has one
   return {
     id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: iconOf(ident ? affiliation(v) : 'unknown', ident && v.depth > 1 ? 'sub' : 'surface'), bearing: line.brg, range, pos, ident,
-    name: ident ? v.name : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), type: ident ? v.label : `Surface vessel (${SIZE_CLASS[v.size]})`, side: ident ? (v.stance === 'hostile' ? 'Hostile' : v.stance === 'wary' ? 'Unfriendly' : v.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + v.factionName : 'Unknown',
-    depth: 'Surface', speed: ident ? `${kt.toFixed(1)} kt` : `~${Math.round(kt / 2) * 2} kt`, course: pos && pos.hdg != null ? Math.round(pos.hdg) : null,
+    name: ident ? v.name : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), type: ident ? v.label : `Unclassified contact (${SIZE_CLASS[v.size]})`, side: ident ? (v.stance === 'hostile' ? 'Hostile' : v.stance === 'wary' ? 'Unfriendly' : v.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + v.factionName : 'Unknown',
+    depth: ident ? (v.sub ? `~${Math.round(v.depth / 10) * 10} m` : 'Surface') : 'Unknown', dclass: ident ? (v.sub ? 'sub' : 'surface') : 'unknown', derr: DEPTH_ERR[ident ? (v.sub ? 'sub' : 'surface') : 'unknown'], speed: ident ? `${kt.toFixed(1)} kt` : `~${Math.round(kt / 2) * 2} kt`, course: pos && pos.hdg != null ? Math.round(pos.hdg) : null,
     notes: [ident ? KIND_NOISE[v.kind] : SIZE_NOISE[v.size], ...(onFile(v) && !ident ? ['Signature on file: a sweep reaches 12 nm'] : [])], hostile: ident && v.stance === 'hostile', scanned: v.scanFixUntil > s.clock, size: v.size,
   };
 }
@@ -130,7 +136,7 @@ function instContact(e, src, line) {
   return {
     id: 'inst:' + p.id, kind: 'inst', ref: p, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: iconOf(named ? placeAffiliation(p) : 'unknown', 'installation'), bearing: line.brg, range: e.pos ? toward(src, e.pos).nm : null, pos: e.pos, ident: named,
     name: named ? p.name : 'Unidentified machinery', type: named ? k.label : 'Fixed noise source', side: named ? (p.stance ? p.stance[0].toUpperCase() + p.stance.slice(1) : 'Neutral') : 'Unknown',
-    depth: depth == null ? '—' : `${Math.round(depth)} m`, speed: '0 kt', course: null, notes: [k.noise], hostile: false, scanned: st.scanFixUntil > sim.s.clock, size: 3,
+    depth: !named ? 'Unknown' : p.kind === 'platform' ? 'Surface' : depth == null ? 'Seabed' : `${Math.round(depth)} m · seabed`, dclass: !named ? 'unknown' : p.kind === 'platform' ? 'surface' : 'seabed', derr: !named ? DEPTH_ERR.unknown : 0, speed: '0 kt', course: null, notes: [k.noise], hostile: false, scanned: st.scanFixUntil > sim.s.clock, size: 3,
   };
 }
 

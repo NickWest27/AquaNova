@@ -475,6 +475,14 @@ Each kind has its own **speed, hull depth limit, noise, diving rate and manoeuvr
 
 **Manoeuvrability** falls as the sub goes faster. A sub that has seen a round turns away at its own turn rate, and a nimble one is a little harder to hit. A submarine has **no AIS** and **no VHF mast above the water**, so it cannot be hailed. It is **quieter** than a surface ship of the same size, so you hear it later. Below 15 m nobody sees it by eye. Once identified, it shows as a **sub symbol** (a bowl with a dot above it), and its **depth** is on its card. Rounds run at its depth, and follow it as it changes depth. A long range round fired at one flies in the air until 5 miles short, then enters the water: its reach is about 75 miles, against about 100 for a surface ship.
 
+### Depth: what the ship knows
+Sonar bearings and TMA give a position on the surface of the sea, not a depth. The ship therefore keeps a **depth class** for every contact, and the sonar and TAC cards show it:
+- **SURFACE:** a ship known to be on the surface (AIS, or identified as a trawler, tanker, yacht, patrol cutter and so on). Its depth is not in doubt.
+- **SEABED:** a structure on the floor (a mining colony or an undersea base) at its known position.
+- **~340 M:** an identified submarine. Its depth is known to about 30 m (the card rounds it to 10 m).
+- **UNKNOWN:** a contact that has not been classified. It could be a surface ship, a submarine or a structure, and its depth is uncertain by about 300 m. An unidentified contact shows no more than that: not even a surface ship gives itself away.
+A contact becomes classified in the usual ways: AIS, a hail, a scan or sweep, an AURA close to it, or coming close enough to be identified. (Later updates will let the depth class change how well a round does against a contact.)
+
 ### The TAC page
 The tactical display shows what the ship's own sonar has found, laid out for quick decisions.
 - **Left, the plot:** a box with bold blue chamfered edges. The Aqua Nova is in the middle, heading up, with lines fore, aft, port and starboard and four range rings round her. A contact with a fix sits at its place; one heard by bearing only is a line out to the outer ring with a **?** at its end. Tap a symbol or a line to pick it. Range − and + change the scale (1 to 32 nm).
