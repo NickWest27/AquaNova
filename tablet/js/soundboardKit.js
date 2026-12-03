@@ -9,7 +9,7 @@ export const GROUPS = [
   ['Alarms', ['generalAlarm', 'fireAlarm', 'collisionAlarm', 'depthAlarm']],
   ['Sonar', ['sonarPing', 'sonarContact', 'sonarLost']],
   ['Hull and impacts', ['impact', 'crash', 'hullCreak', 'distantExplosion']],
-  ['Machinery', ['doorOpen', 'doorClose', 'hatchOpen', 'hatchClose', 'airlockFlood', 'airlockDrain', 'ballastBlow', 'powerUp', 'powerDown', 'cruiseEngage', 'torpedoLaunch', 'decoyLaunch']],
+  ['Machinery', ['doorOpen', 'doorClose', 'hatchOpen', 'hatchClose', 'airlockFlood', 'airlockDrain', 'ballastBlow', 'powerUp', 'powerDown', 'cruiseEngage', 'torpedoLaunch', 'decoyLaunch', 'chaChing']],
   ['Docking', ['dockBump', 'dockClamps', 'clampRelease', 'shorePower']],
   ['Radio and consoles', ['radioSquelch', 'radioBeep', 'buttonPress', 'buttonError', 'teletype']],
   ['Interface', ['commChirp', 'mailOpen', 'mailClose', 'actionTick', 'noticePing', 'dataUp', 'dataDown', 'dataDone', 'dataFail']],

@@ -63,7 +63,7 @@ def main():
         page.screenshot(path=f"{SHOTS}/d-3docked-helm.png")
         # owner, 2026-12-01: ARIA says we are docked, then asks before buying supplies
         r = js("const A=await import('./js/aria.js'); return A.pendingDecisions().map(d=>d.id)")
-        check("after docking ARIA asks about a resupply (or we are full)", any(i.startswith("resupply_") for i in r) or js("return (await import('./js/economy.js')).supplies()") >= 99.5, r)
+        check("after docking ARIA asks about a resupply (or we are full)", js("return (await import('./js/quote.js')).quoteOpen()") or js("return (await import('./js/economy.js')).supplies()") >= 99.5, r)
         # Marcus's Dock order at depth and speed: he surfaces, slows and docks
         page.evaluate(dockJs); page.wait_for_timeout(6500)
         js("sim.s.depth=60; sim.s.targetDepth=60; sim.setThrottle(0.4); sim.s.speed=6; return 1")

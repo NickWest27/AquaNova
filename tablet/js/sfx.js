@@ -19,6 +19,7 @@ export const SFX_LIST = {
   crash: 'Crash: a heavy double hit and a grinding scrape of metal on rock',
   hullCreak: 'Hull groan under pressure: a slow bending moan, creaks, a pop',
   torpedoLaunch: 'Torpedo or launch tube: air burst, whoosh, bubbles',
+  chaChing: 'Cha-ching: a cash drawer thunk, a bright double bell and a coin shimmer (port quote accepted)',
   decoyLaunch: 'Decoy: a launch thump, then a very loud pulsing shriek that sweeps up and down',
   doorOpen: 'Power-assisted door opening: hiss, servo whine up, clunk',
   doorClose: 'Power-assisted door closing: servo whine down, thunk, seal hiss',
@@ -166,6 +167,13 @@ const SHOTS = {
     let tt = t + 0.3; for (let i = 0; i < 14; i++) { tt += 0.05 + 0.1 * Math.abs(Math.sin(i * 0.7)); hiss(k, tt, 0.018, 0.22, 'bandpass', 1400 + Math.random() * 900, 6, 0.5, 0.001); }
     thud(k, t + 2.5, 95, 45, 0.35, 0.5);
     return 3.2;
+  },
+  chaChing(k, t) {   // a port quote accepted (owner, 2026-12-03): the till opens (thunk), a bright double bell, then coins
+    thud(k, t, 220, 80, 0.12, 0.35);
+    hiss(k, t, 0.05, 0.3, 'highpass', 4000, 0.7, 0.2, 0.001);
+    for (const [f, d] of [[1568, 0.12], [2093, 0.16]]) { tone(k, 'sine', f, t + 0.14 + d, 0.9, 0.2, 0.35, 0.002, 0.8); tone(k, 'sine', f * 2.76, t + 0.14 + d, 0.5, 0.06, 0.35, 0.002, 0.4); }
+    for (let i = 0; i < 7; i++) hiss(k, t + 0.5 + i * 0.045 + Math.random() * 0.02, 0.03, 0.14, 'bandpass', 5200 + Math.random() * 2200, 9, 0.4, 0.001);
+    return 1.5;
   },
   decoyLaunch(k, t) {   // a decoy noise maker (owner, 2026-12-03): the launch, then a loud rasping siren that pulses
     thud(k, t, 120, 45, 0.4, 0.5);

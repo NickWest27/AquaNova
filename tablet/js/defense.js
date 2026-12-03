@@ -206,6 +206,8 @@ export function restockQuote(budget = Infinity) {
   }
   return { items, rounds, cost, short };
 }
+/** Rounds come aboard (a port quote has been paid): n of this kind, up to the rack's limit. */
+export function addRounds(kind, n) { const d = def(); d.stock[kind] = Math.min(STOCK_MAX[kind], d.stock[kind] + n); for (const t of CELLS) if (d.cells[t.id].state === 'empty' && d.stock[t.kind] > 0) d.cells[t.id].state = 'ready'; sim.touch(); }
 /** Take on the rounds the quote names (alongside a friendly pier): returns the quote. The caller takes the money. */
 export function restock(budget = Infinity) { const q = restockQuote(budget), d = def(); for (const it of q.items) d.stock[it.kind] += it.n; for (const t of CELLS) if (d.cells[t.id].state === 'empty' && d.stock[t.kind] > 0) d.cells[t.id].state = 'ready'; sim.touch(); return q; }
 /** Save and load (persist.js keeps this under navigation.def). */

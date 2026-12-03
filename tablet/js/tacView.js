@@ -10,7 +10,7 @@ import { contactsFor, desigOf, depthText } from './sonar.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
 import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, restockQuote, send, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo } from './defense.js';
 import { tell, say } from './notify.js';
-import { ordnanceNow, money, funds } from './economy.js';
+import { openQuote, quoteItems } from './quote.js';
 import { enemyDock } from './reputation.js';
 
 const RANGES = [1, 2, 4, 8, 16, 32];
@@ -36,7 +36,7 @@ export function createTacView({ bbtn }) {
     const side = el('div', { class: 'tac-side' }), head = el('div', { class: 'tac-head', text: 'TACTICAL' }), stat = el('div', { class: 'tac-stat' });
     const rows = new Map(), listBox = el('div', { class: 'tac-list' }), card = el('div', { class: 'tac-card' });
     const cellBox = el('div', { class: 'tac-cells' }), away = el('div', { class: 'tac-away' });
-    const restockB = el('button', { class: 'tt-restock', onclick: () => { say('aria', ordnanceNow(), '', { hold: false }); update(); } });   // alongside a friendly pier: fill the racks
+    const restockB = el('button', { class: 'tt-restock', text: 'PORT QUOTE', onclick: () => { openQuote({ kind: 'ship' }); } });   // alongside a friendly pier: the quote opens again (quote.js)
     side.append(head, stat, away, listBox, card, cellBox, restockB); m.append(frame, side);
     const ctx = canvas.getContext('2d'); const hits = []; let W = 0, H = 0;
     const cellRows = new Map();
@@ -124,7 +124,7 @@ export function createTacView({ bbtn }) {
       }
       CELLS.forEach((t, i) => { const b = cellBtns[i], why = whyNot(t.id); set(b, `${cellLabel(t)}${why ? ' · ' + why : ''}`); b.classList.toggle('on', d.cell === t.id); b.disabled = !!why; });
       for (const t of CELLS) { const r = cellRows.get(t.id), st = cellState(t.id); set(r.st, st.state === 'cycling' ? `RELOAD ${cycleLeft(t.id)} S` : st.state.toUpperCase()); r.st.className = 'tt-' + st.state; set(r.rd, String(stockOf(t.kind))); r.row.classList.toggle('on', d.cell === t.id); }
-      { const q = restockQuote(), ok = sim.s.docked && sim.s.at && !enemyDock(sim.s.at) && q.rounds > 0; restockB.hidden = !ok; if (ok) set(restockB, `RESTOCK · ${money(restockQuote(funds()).cost)} of ${money(q.cost)}`); }
+      { const ok = sim.s.docked && sim.s.at && !enemyDock(sim.s.at) && quoteItems('ship').some((i) => !i.locked); restockB.hidden = !ok; }
       sendB.disabled = !canSend();
     }
     return { m, update };

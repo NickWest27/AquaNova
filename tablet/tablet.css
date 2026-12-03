@@ -1348,3 +1348,28 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .tac-away[hidden] { display: none; }
 .tt-restock { margin-top: 6px; font: 700 13px/1.2 system-ui; color: #0B0F1A; background: #5CD1D4; border: 2px solid #1E5B91; padding: 8px 10px; min-height: 40px; }
 .tt-restock[hidden] { display: none; }
+
+/* the port quote (quote.js, owner 2026-12-03): a paper quote over the screen */
+.qt-back { z-index: 90; }
+.qt-card { width: min(560px, 96%); max-height: 96%; overflow: auto; background: #FFFDF5; color: #0B0F1A; border: 3px solid #544F63; padding: 12px 14px; font: 14px/1.3 system-ui; display: flex; flex-direction: column; gap: 6px; }
+.qt-head small { color: #544F63; letter-spacing: 0.12em; font-weight: 700; }
+.qt-head h3 { margin: 0; font-size: 22px; border-bottom: 2px solid #0B0F1A; padding-bottom: 4px; }
+.qt-tip { color: #544F63; font-size: 12px; }
+.qt-list { display: flex; flex-direction: column; gap: 4px; }
+.qt-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px; background: #FFFDF5; color: #0B0F1A; border: 2px solid #BAC8D9; text-align: left; font: inherit; }
+.qt-row .qt-box { width: 20px; height: 20px; flex: none; border: 2px solid #0B0F1A; background: #008751; }
+.qt-row .qt-name { flex: 1; display: flex; flex-direction: column; }
+.qt-row .qt-name small { color: #544F63; font-size: 12px; }
+.qt-row .qt-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.qt-row.off { color: #544F63; background: #BAC8D9; }
+.qt-row.off .qt-box { background: #FFFDF5; }
+.qt-row.off .qt-name, .qt-row.off .qt-amt { text-decoration: line-through; }
+.qt-row.locked { border-style: dashed; cursor: default; }
+.qt-row.locked .qt-box { background: #544F63; }
+.qt-sum { display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; border-top: 2px solid #0B0F1A; padding-top: 4px; }
+.qt-sum.qt-f { border-top: 0; font-size: 13px; font-weight: 400; padding-top: 0; }
+.qt-total.bad, .qt-funds.bad { color: #FF004D; }
+.qt-hint { color: #FF004D; font-size: 13px; min-height: 1em; }
+.qt-act { display: flex; gap: 8px; }
+.qt-act button { flex: 1; min-height: 48px; font-weight: 700; }
+.qt-act .qt-accept:disabled { opacity: 0.5; }

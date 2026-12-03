@@ -3,6 +3,7 @@ import * as traffic from './traffic.js';
 import { desigOf } from './sonar.js'   // passive sonar: contacts, sweep and scan run every step
 import { loadReputation } from './reputation.js';
 import { installs as econInstalls, resupply as econResupply, money as econMoney, supplies as econSupplies } from './economy.js';
+import { openQuote, takeCargo } from './quote.js';   // the port quote pop-up (owner, 2026-12-03)
 import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
 import { sim, clockText, toward, auraName, AURA_LOST_MIN, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
@@ -674,6 +675,8 @@ async function boot() {
       else if (type === 'sonar-contact' && sim.s.clock - (sfxAt.contact ?? -1e9) > 4) { sfxAt.contact = sim.s.clock; play('sonarContact', 0.7); contactNote(data && data.desig ? (data.regained ? `${data.desig} REGAINED` : `NEW CONTACT ${data.desig}`) : 'NEW CONTACT', data); }   // at most one blip (and note) every 4 game seconds
       else if (type === 'tma-solution' && viewProbe.bridge && viewProbe.bridge()) document.dispatchEvent(new CustomEvent('notice', { detail: { text: `${data.desig || 'CONTACT'} SOLUTION`, sub: `RANGE ABOUT ${Math.round(data.nm)} NM` } }));   // TMA has a range (owner, 2026-11-29)
       else if (type === 'sonar-lost' && sim.s.clock - (sfxAt.lost ?? -1e9) > 4) { sfxAt.lost = sim.s.clock; play('sonarLost', 0.6); contactNote(data && data.desig ? `${data.desig} FADED` : 'CONTACT FADED', data); }
+      else if (type === 'quote-accepted') play('chaChing', 0.9);
+      else if (type === 'docked-resupply') { if (!sim.away) setTimeout(() => openQuote({ where: data.where, kind: 'ship' }), 1500); }   // the quote waits for the lines to be made fast
       else if (type === 'decoy-away') play('decoyLaunch', 0.9);   // the decoy is meant to be heard from anywhere in the ship
       else if (type === 'bay-launched') play(data && data.craft === 'aura' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // an AURA leaves its tube; the Tern or Remora clears the bay
     });
@@ -784,7 +787,7 @@ async function boot() {
       else if (type === 'install-stalled') say('engineering', `I have stopped work on ${data.name}, Captain. We are out of the supplies it needs. It picks up again after a resupply.`, 'mission');
       else if (type === 'supplies-low') say('aria', data.mark === 0 ? 'We are out of supplies, {captain}. No repairs or installs at sea until we resupply: a friendly port, or a Tern supply run.' : `Supplies are down to ${Math.round(data.pct)}%, {captain}. Each day at sea uses about 5%. A friendly port or a Tern supply run will top us up, at a price.`, data.mark <= 10 ? 'mission' : '', { notice: `SUPPLIES ${Math.round(data.pct)}%` });
       else if (type === 'undocked' && econInstalls().some((j) => j.where === 'dock')) say('aria', `Yard work stops while we are away, {captain}: ${econInstalls().filter((j) => j.where === 'dock').map((j) => `${j.name} (${Math.ceil(j.left / 3600)} h left)`).join(', ')}. It carries on when we are back alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.`, 'mission');
-      else if (type === 'supplies-delivered') { const rs = econResupply(data.dest ? data.dest.name : 'port'); if (rs.pct) say('aria', `The supply run cost ${econMoney(rs.cost)}. Supplies are at ${Math.round(econSupplies())}%.`, '', { hold: false }); checkpoint(); say('security', `The away team is back with ${SHUTTLE_NAME}, Captain, with supplies: food, science equipment, mail and fresh CO2 scrubbers. The scrubbers are changed.`, 'mission'); }   // resupply by the Tern: an autosave too (owner, 2026-11-29)
+      else if (type === 'supplies-delivered') { const got = takeCargo(); if (got) say('aria', `The Tern's order is aboard, {captain}: ${got.join(', ')}. Supplies are at ${Math.round(econSupplies())}%.`, '', { hold: false }); else if (sim.away) { const rs = econResupply(data.dest ? data.dest.name : 'port'); if (rs.pct) say('aria', `The supply run cost ${econMoney(rs.cost)}. Supplies are at ${Math.round(econSupplies())}%.`, '', { hold: false }); } checkpoint(); say('security', `The away team is back with ${SHUTTLE_NAME}, Captain, with supplies: food, science equipment, mail and fresh CO2 scrubbers. The scrubbers are changed.`, 'mission'); }   // resupply by the Tern: an autosave too (owner, 2026-11-29)
       else if (type === 'shuttle-clear') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. You are above 800 metres. We are closing and ready to dock.`, 'mission');
       else if (type === 'avoid-on') say('helm', `Captain, the sea floor is rising ahead. I am holding ${data.hold} metres, ${data.margin || 10} metres under the keel, and climbing early for the rise. Your order stands: I go back down to ${data.ordered} when it falls away.`, 'mission', { notice: 'TERRAIN: HOLDING 10 M UNDER THE KEEL', hold: false });   // routine terrain following, not an emergency (owner, 2026-12-02: no collision alarm for it)
       else if (type === 'avoid-off') say('helm', `The floor has dropped away, Captain. Continuing to ${data.ordered} metres.`, '', { hold: false });
@@ -812,7 +815,7 @@ async function boot() {
       else if (type === 'remora-aboard') say('science', `Remora is aboard. The team are unloading ${data.load} sample${data.load === 1 ? '' : 's'} and re-equipping her: about ${Math.ceil(data.dur / 60)} minutes.`, '', { action: true });
       else if (type === 'remora-ready') say('science', 'Remora is unloaded and re-equipped, Captain. She is ready to launch.', '', { action: true });
       else if (type === 'bay-wait') say('sensors', `${auraName(data)} is alongside, Captain. Slow below ${BAY_SAFE_KT} knots and we will take it aboard.`);
-      else if (type === 'shuttle-arrived') say('helm', `${SHUTTLE_NAME} is alongside ${(data.dest || {}).name || 'the pier'}. Cycling the airlock, ten seconds.`);
+      else if (type === 'shuttle-arrived') { if (data.supply && !sim.away) openQuote({ where: (data.dest || {}).name, kind: 'tern' }); say('helm', `${SHUTTLE_NAME} is alongside ${(data.dest || {}).name || 'the pier'}. Cycling the airlock, ten seconds.`); }
       else if (type === 'shuttle-landed') say('helm', `The away team is ashore at ${(data.dest || {}).name || 'the pier'}, ${SHUTTLE_NAME} is moored and charging. Recall her when they are ready.`);
       else if (type === 'shuttle-nolink') say('helm', `${SHUTTLE_NAME} has lost her radio link with one pilot aboard, Captain. She is turning back.`, 'mission');
       else if (type === 'shuttle-exchanged') say('helm', `Crew and supplies are across. ${SHUTTLE_NAME} is coming home.`);

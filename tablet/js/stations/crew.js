@@ -19,7 +19,8 @@ import { openSearchDialog } from '../searchDialog.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
 import { TERN_SAFE_M, BAY_SAFE_KT, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, bay as bayState } from '../bayops.js';
 import { toggleDock } from '../dock.js';
-import { supplies, resupplyNow, pendingGrants } from '../economy.js';
+import { supplies, pendingGrants } from '../economy.js';
+import { openQuote } from '../quote.js';
 import { alarmOn, soundAlarm, secureAlarm } from '../engineering.js';
 import * as E from '../engineering.js';
 import { say as crewSay, takeHeld, heldChoices, unreadFor, unreadCount, transcript, logLine, setOpenCrew } from '../notify.js';
@@ -141,7 +142,7 @@ const ORDERS = {
     const s = sim.s; if (s.cruise) sim.setCruise(false); if (s.hug) sim.setHug(false); sim.cancelCourse(); sim.setDepth(0); sim.setThrottle(0); s.dockWhenReady = true; sim.touch();
     return `Aye, Captain. Surfacing and slowing${s.depth > 5 ? `, up from ${Math.round(s.depth)} metres` : ''}. I will take her in once we are up and under 1.5 knots.`;
   },
-  'Resupply the ship': () => resupplyNow(),
+  'Resupply the ship': () => (openQuote({ kind: 'ship' }) ? 'Aye, Captain. The port quote is on the screen.' : 'The port has nothing to quote us, Captain.'),
   'Status Report': (ctx, id) => reportFor(ctx, id || 'executiveOfficer'),
   'Status report': (ctx, id) => reportFor(ctx, id),
   'Engineering status report': (ctx) => reportFor(ctx, 'engineering'),
@@ -267,7 +268,7 @@ const SAY = {
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
   'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all AURAs': 'Launch the AURAs.', 'Recall all AURAs': 'Bring the AURAs home.',
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
-  'Resupply the ship': 'Buy supplies at this pier.', 'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
+  'Resupply the ship': 'Open the port quote.', 'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
