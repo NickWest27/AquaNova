@@ -9,10 +9,12 @@ import { sim } from './sim.js';
 import { traffic, posAt, allVessels } from './traffic.js';
 import { say } from './notify.js';
 import { gameState } from './persist.js';
-import { def, decoysOut, rng, enemyFixError, hooks, disable, healthOf, sizeOf, DAMAGE, ROUND_KT, AIR_KT, SEEKER_NM, HIT_NM, MARK_HOLD_S, DECOY_S, DECOY_NOISE_NM, SURFACE_M } from './defense.js';
+import { def, decoysOut, rng, enemyFixError, hooks, disable, healthOf, sizeOf, DAMAGE, ROUND_KT, AIR_KT, LRC_RUN_S, SPLASH_NM, AIR_PK_LOSS, SEEKER_NM, HIT_NM, MARK_HOLD_S, DECOY_S, DECOY_NOISE_NM, SURFACE_M } from './defense.js';
+import { applyOutcome, groupOf } from './reputation.js';
+import { SYSTEMS, eng } from './engineering.js';
 
 const NM = 60;
-export const IN_PK = 0.7, IN_DAMAGE = 15, IN_FIX_NM = 0.3, RUN_S_NPC = 480, AIR_RUN_S = 120;
+export const IN_PK = 0.7, IN_DAMAGE = 15, IN_FIX_NM = 0.3, RUN_S_NPC = 480, SYS_HIT = [25, 50];   // a hit also takes SYS_HIT[0]..[1] health off one system
 export const ROUND_COL = { hostile: '#FF004D', ours: '#FFEC27', unknown: '#FFA300' };   // palette: red, yellow, orange
 
 const cfg = () => traffic.cfg || { loadouts: {}, fire: {} };
@@ -57,7 +59,7 @@ function sendRound(d, x, kind, tgt, tp, rk) {
   const aim = { lat: g.lat + (Math.cos(ang) * rad) / NM, lon: g.lon + (Math.sin(ang) * rad) / (NM * K(g.lat)) };
   rk[kind]--; rk.next = sim.s.clock + (cfg().fire.reload_s || 240);
   const hostileToUs = tgt === 'ship' && x.stance === 'hostile';
-  const o = makeOrdnance(d, x, 'round', p, { kt: air ? AIR_KT : ROUND_KT, quiet: 3, rkind: kind, air, q, target: tgt, aim, lock: null, left: air ? AIR_RUN_S : RUN_S_NPC, rcol: hostileToUs ? 'hostile' : 'unknown', depth: air ? 0 : depthOf(tgt) });
+  const o = makeOrdnance(d, x, 'round', p, { kt: air ? AIR_KT : ROUND_KT, quiet: 3, rkind: kind, air, q, target: tgt, aim, lock: null, left: air ? LRC_RUN_S : RUN_S_NPC, rcol: hostileToUs ? 'hostile' : 'unknown', depth: air ? 0 : depthOf(tgt) });
   o.dyn.hdg = bearing(p, aim);
   if (tgt === 'ship') {
     const nm = nmBetween(sim.s, p);
@@ -74,6 +76,13 @@ function targetsOf(x, p) {
   const f = cfg().fire || {}, out = [], s = sim.s;
   const wantsShip = x.stance === 'hostile' && (f.attack_ship || []).includes(x.faction) && !s.docked && (x.drawn || x.alerted || nmBetween(s, p) < 3);
   if (wantsShip) out.push({ t: 'ship', p: s, nm: nmBetween(s, p) });
+  if ((f.defend || []).includes(x.faction)) for (const y of ordnanceNow()) {   /* a navy ship shoots at a round that is coming for the Aqua Nova or for a ship that is not a pirate's or poacher's */
+    if (y.kind !== 'round' || y.air || y.from === x.id) continue;
+    const tv = y.target === 'ship' ? null : allVessels().find((q) => q.id === y.target);
+    if (tv && (tv.stance === 'hostile' || tv.faction === x.faction)) continue;
+    if (y.target !== 'ship' && !tv) continue;
+    out.push({ t: y.id, p: y.dyn, nm: nmBetween(p, y.dyn), y, defence: true });
+  }
   const all = (f.attack_all || []).includes(x.faction), hostileOnly = (f.attack_hostile || []).includes(x.faction);
   if (all || hostileOnly) for (const y of allVessels()) {
     if (y === x || isOrd(y) || !live(y)) continue;
@@ -81,7 +90,7 @@ function targetsOf(x, p) {
     if (y.faction === x.faction) continue;
     const yp = posAt(y, sim.s.clock); out.push({ t: y.id, p: yp, nm: nmBetween(p, yp), y });
   }
-  return out.sort((a, b) => a.nm - b.nm);
+  return out.sort((a, b) => (b.defence ? 1 : 0) - (a.defence ? 1 : 0) || a.nm - b.nm);
 }
 
 let last = null;
@@ -100,13 +109,13 @@ function step() {
     const surfaced = !x.sub || (x.depth || 0) <= SURFACE_M;
     const near = tg.find((t) => t.nm <= reach && rk.ctr > 0);
     if (near) { sendRound(d, x, 'ctr', near.t, near.p, rk); continue; }
-    const far = tg.find((t) => t.nm <= lreach && rk.lrc > 0 && surfaced && (t.t === 'ship' ? s.depth <= SURFACE_M : (t.y.depth || 0) <= SURFACE_M));
+    const far = tg.find((t) => !t.defence && t.nm <= lreach && rk.lrc > 0 && surfaced);   /* a target below the surface: the round splashes down 5 nm short of it */
     if (far) sendRound(d, x, 'lrc', far.t, far.p, rk);
   }
   syncList();
   // 2. targets drop decoys when a round closes
   if (dt > 0) for (const r of d.npc.filter((o) => o.state === 'run' && o.kind === 'round' && o.target !== 'ship')) {
-    const tv = allVessels().find((y) => y.id === r.target); if (!tv || !live(tv)) continue;
+    const tv = allVessels().find((y) => y.id === r.target); if (!tv || !live(tv) || isOrd(tv)) continue;
     const rk = rackOf(tv), tp = posAt(tv, now);
     if (rk.decoy > 0 && nmBetween(r.dyn, tp) <= (f.decoy_trigger_nm || 2.5) && !ordnanceNow().some((o) => o.kind === 'decoy' && o.by === tv.id)) {
       rk.decoy--; const q = qualityOf(tv, 'decoy');
@@ -133,6 +142,11 @@ function step() {
       const nm = (o.kt * h) / 3600, a = (o.dyn.hdg * Math.PI) / 180;
       o.dyn = { lat: o.dyn.lat + (Math.cos(a) * nm) / NM, lon: o.dyn.lon + (Math.sin(a) * nm) / (NM * K(o.dyn.lat)), hdg: o.dyn.hdg };
       o.left -= h; if (!o.air) o.depth = depthOf(o.target);
+      if (o.air && tp && depthOf(o.target) > SURFACE_M && nmBetween(o.dyn, tp) <= SPLASH_NM) {   /* the target is below the surface: it enters the water short of it and runs as a normal round */
+        o.air = false; o.kt = ROUND_KT; o.depth = SURFACE_M;
+        if (o.target === 'ship') say('sensors', `The long range round from ${o.fromName} is in the water, Captain, ${SPLASH_NM} miles short of us. It has ${Math.floor(o.left / 60)}:${String(Math.round(o.left % 60)).padStart(2, '0')} of battery left and runs as a normal round.`);
+        sim.emit('round-splash-npc', { id: o.id });
+      }
       if (dcs.some((x) => nmBetween(o.dyn, x) <= HIT_NM * 2)) { end(o, 'decoy'); break; }
       if (tp && nmBetween(o.dyn, tp) <= HIT_NM * 2) { meet(o, tv); break; }
       if (o.left <= 0) { end(o, 'battery'); break; }
@@ -148,26 +162,39 @@ function end(o, why) {
 }
 /** A round meets its target: the roll uses the round's quality and the target's speed. */
 function meet(o, tv) {
-  const s = sim.s, kt = tv ? (tv.dyn ? tv.kt * 1.2 : tv.kt) : s.speed, p = IN_PK * o.q * (1 - Math.min(0.4, kt / 50));
+  const s = sim.s;
+  if (tv && tv.kind === 'round') {   /* a counter-round meets another ship's round */
+    if (rng.f() >= Math.max(0.05, 0.85 * o.q)) { end(o, 'miss'); return; }
+    o.state = 'dead'; o.at = s.clock; o.why = 'hit'; shoot(tv, o.fromName); syncList(); return;
+  }
+  const kt = tv ? (tv.dyn ? tv.kt * 1.2 : tv.kt) : s.speed, p = Math.max(0.02, IN_PK * o.q * (1 - Math.min(0.4, kt / 50)) - (o.air ? AIR_PK_LOSS : 0));
   if (rng.f() >= p) { end(o, 'miss'); return; }
   o.state = 'dead'; o.at = s.clock; o.why = 'hit'; syncList();
   if (!tv) {
     s.damage = Math.min(100, s.damage + IN_DAMAGE);
-    say('sensors', `We are hit, Captain! The hull has taken ${IN_DAMAGE} percent damage.`, 'mission', { notice: 'HIT' });
-    sim.emit('ship-hit', { id: o.id, damage: IN_DAMAGE }); sim.touch(); return;
+    const sys = SYSTEMS[Math.min(SYSTEMS.length - 1, Math.floor(rng.f() * SYSTEMS.length))], e = eng(), cut = SYS_HIT[0] + Math.floor(rng.f() * (SYS_HIT[1] - SYS_HIT[0] + 1));
+    e.health[sys.id] = Math.max(0, e.health[sys.id] - cut);
+    say('sensors', `We are hit, Captain! The hull has taken ${IN_DAMAGE} percent damage, and ${sys.name} is down to ${Math.round(e.health[sys.id])} percent. Damage control can take it from the Engineering computer.`, 'mission', { notice: 'HIT' });
+    sim.emit('ship-hit', { id: o.id, damage: IN_DAMAGE, system: sys.id }); sim.touch(); return;
   }
   const h = Math.max(0, healthOf(tv) - DAMAGE[sizeOf(tv)]); traffic.health.set(tv.id, h); gameState.updateProperty('world.health', Object.fromEntries(traffic.health));
   const near = nmBetween(s, posAt(tv, s.clock)) <= 30;
   if (h <= 0) disable(tv, o, near ? o.fromName : null); else if (near) say('sensors', `${tv.name || tv.label} has been hit by a round from ${o.fromName}, Captain. It is damaged: ${Math.round(h)} percent.`);
   sim.emit('round-hit-other', { id: tv.id, by: o.from, health: h });
 }
-/** One of our counter-rounds meets another ship's round (defense.js hook). */
-hooks.kill = (v) => {
-  const d = def(), o = (d.npc || []).find((x) => x.id === v.id); if (!o) return;
+/** A round of another ship is destroyed by a counter-round: ours (defense.js hook) or a navy ship's. */
+function shoot(v, byName) {
+  const d = def(), o = (d.npc || []).find((x) => x.id === v.id); if (!o || o.state !== 'run') return;
   o.state = 'dead'; o.at = sim.s.clock; o.why = 'shot'; syncList();
-  say('sensors', `We have met the round from ${o.fromName}, Captain. It is destroyed${o.target === 'ship' ? '' : ' and its target is safe'}.`, 'mission', { notice: 'ROUND INTERCEPTED' });
+  const mine = !byName;
+  say('sensors', mine ? `We have met the round from ${o.fromName}, Captain. It is destroyed${o.target === 'ship' ? '' : ' and its target is safe'}.` : o.target === 'ship' ? `A counter-round from ${byName} has met the round coming for us, Captain. It is destroyed.` : `${byName} has shot down the round from ${o.fromName}.`, 'mission', { notice: 'ROUND INTERCEPTED' });
+  if (mine && o.target !== 'ship') {   /* we saved another ship: its side is grateful, and the sender's is not */
+    const tv = allVessels().find((y) => y.id === o.target), fv = allVessels().find((y) => y.id === o.from), fg = fv ? groupOf(fv.faction) : null;
+    try { applyOutcome('defended_other', fg && (fg === 'pirates' || fg === 'poachers') ? { [fg]: -1 } : {}, `shot down a round at ${(tv && (tv.name || tv.label)) || 'a ship'}`); } catch (e) { /* standing not loaded: nothing to move */ }
+  }
   sim.emit('round-shot', { id: o.id, target: o.target });
-};
+}
+hooks.kill = (v) => shoot(v, null);
 
 sim.afterStep.push(step);
 /** After a load: the flying things come back into the traffic list. */

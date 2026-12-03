@@ -811,7 +811,7 @@
   }
  },
  "fire": {
-  "_note": "Who sends rounds at whom.",
+  "_note": "Who sends rounds at whom. defend: these ships shoot at rounds coming for the Aqua Nova or for a ship that is not a pirate's or poacher's.",
   "reach_nm": 6,
   "lrc_reach_nm": 20,
   "reload_s": 240,
@@ -825,6 +825,9 @@
   "attack_ship": [
    "pirates",
    "poachers"
+  ],
+  "defend": [
+   "foreign"
   ]
  }
 }

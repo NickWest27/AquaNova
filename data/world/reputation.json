@@ -144,6 +144,10 @@
    "civil": -4,
    "oera": -1
   },
+  "disabled_hostile": { "oera": 2, "civil": 2, "science": 0 },
+  "disabled_innocent": { "civil": -12, "oera": -6, "science": -3 },
+  "disabled_navy": { "hostile_navy": -8, "oera": -2 },
+  "defended_other": { "civil": 3, "oera": 2 },
   "sunk_ship": {
    "civil": -10,
    "oera": -4,

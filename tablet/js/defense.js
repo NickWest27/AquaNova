@@ -10,6 +10,7 @@ import { traffic, posAt, maneuver, allVessels } from './traffic.js';
 import { gameState } from './persist.js';
 import { say } from './notify.js';
 import { contactsFor } from './sonar.js';
+import { applyOutcome, groupOf } from './reputation.js';
 
 export const KINDS = { ctr: { label: 'COUNTER', short: 'CTR', reload: 45 }, lrc: { label: 'LONG RANGE', short: 'LRC', reload: 90 }, decoy: { label: 'DECOY', short: 'DCY', reload: 30 } };
 export const CELLS = [{ id: 'C1', kind: 'ctr', n: 1 }, { id: 'C2', kind: 'ctr', n: 2 }, { id: 'L1', kind: 'lrc', n: 1 }, { id: 'L2', kind: 'lrc', n: 2 }, { id: 'D1', kind: 'decoy', n: 1 }, { id: 'D2', kind: 'decoy', n: 2 }];
@@ -175,6 +176,15 @@ function spend(r, why) {
   say('sensors', why === 'battery' ? `The round at ${r.name} has run out of battery, Captain. It is disabled and sinking.` : `The round missed ${r.name}, Captain. It is spent and sinking.`);
   sim.emit('round-spent', { id: r.id, why });
 }
+/** Standing (owner, 2026-12-03): putting a pirate or poacher out of action is welcome; a navy ship costs us with its navy; anyone else's ship is a crime. */
+function standing(v) {
+  const g = groupOf(v.faction);
+  try {
+    if (g === 'pirates' || g === 'poachers') applyOutcome('disabled_hostile', { [g]: -3 }, `${v.name || v.label} put out of action`);
+    else if (g === 'hostile_navy') applyOutcome('disabled_navy', {}, `${v.name || v.label} put out of action`);
+    else applyOutcome('disabled_innocent', {}, `${v.name || v.label} put out of action`);
+  } catch (e) { /* standing not loaded yet (tests): nothing to move */ }
+}
 export const hooks = { kill: null };   // arms.js: what happens when a round meets another round
 function resolve(r, v) {
   if (v.kind === 'round') { const p0 = hitChance(v, r.errLock == null ? 0.5 : r.errLock); if (rng.f() >= p0) { spend(r, 'miss'); return; } d_remove(r); if (hooks.kill) hooks.kill(v, r); sim.touch(); return; }
@@ -187,12 +197,13 @@ function resolve(r, v) {
   sim.touch();
 }
 const d_remove = (r) => { const d = def(); d.rounds = d.rounds.filter((x) => x !== r); };
-export function disable(v, r, by = null) {
+export function disable(v, r, by = null, byUs = by == null) {
   const p = posAt(v, sim.s.clock);
   traffic.disabled.set(v.id, { lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), hdg: Math.round(p.hdg || 0), name: v.name, label: v.label, faction: v.factionName, size: v.size, stance: v.stance, at: sim.s.clock, crew: Math.max(2, (sizeOf(v) + 1) * 4) });
   gameState.updateProperty('world.disabled', Object.fromEntries(traffic.disabled)); v.dyn = null;
   say('sensors', by ? `${v.name || v.label} is out of action, Captain: hit by a round from ${by}. Dead in the water and silent. There will be crew aboard.` : `${r.name} is out of action, Captain: dead in the water and silent. There will be crew aboard.`, 'mission', { notice: 'CONTACT OUT OF ACTION' });
   sim.emit('contact-disabled', { id: v.id, name: v.name });
+  if (byUs) standing(v);   // we did it: how the factions take it
 }
 /** For the plot: rounds away, the grey marks of spent ones, and the ships out of action (with their place). */
 export const roundsAway = () => (sim.s.def ? sim.s.def.rounds.filter((r) => r.state === 'run') : []);
