@@ -599,7 +599,7 @@ The Launch Bay Control screen shows the hull from above, bow at the top, with it
 - **Port 2:** the Tern.
 - **Port 5:** Remora.
 
-A craft sits at the inner end of its track while it is aboard. It moves out along the track as it launches and in as it comes home, and it leaves the picture while it is away. The **outer doors** are the two short lines where a track meets the hull: blue when shut, **red** when open. A dashed line out of port 5 is Remora's tether.
+A craft sits at the inner end of its track while it is aboard. It moves out along the track as it launches and in as it comes home, and it leaves the picture while it is away. Each track has four rungs. The **outer doors** are the two thick lines where a track meets the hull, and the **inner airlock door** is the single thick line across its inner end. Doors are white when shut and **red** when open; an open inner door swings in towards the middle of the ship (Remora goes in and out through it while she is aboard; it opens again once a recovered craft's airlock is dry). A dashed line out of port 5 is Remora's tether.
 
 Tap a port (on the picture or on the numbers under it) to see it on the left: **DOCKING PORT**, its craft, its status, its doors and its airlock (DRY, FLOODING, FLOODED, PUMPING). While a launch or a recovery runs, the step in progress shows in a red box (for example FLOODING THE AIRLOCK). Under that are the craft's own gauges and buttons. The page opens on the port that is busy, else Remora's while she is out, else the Tern's. The main bay's outer door, the ship's speed and the stores are along the bottom.
 

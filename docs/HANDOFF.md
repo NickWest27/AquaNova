@@ -8,6 +8,7 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - `sonar_test` "the ship's display shows what an AURA hears" and `comms_test` "30 m" still fail as before this change.
 
 ## Launch bay port diagram (owner, 2026-12-03, a picture of the show's bay computer): DONE (owner to retest)
+- Tuned (owner, 2026-12-03): shorter, wider tracks with 4 rungs from R×0.5 to the hull; an inner airlock door per port (`portState().inner`, from the op's steps via `bayops.stepNames`; AURA bays keep it shut); bigger craft icons; port numbers on each track's line; thick doors, white shut / red open. The main bay card's OUTER DOOR now follows the diagram.
 - `tablet/js/bayDiagram.js` (new): the hull ring, six ports on ladder tracks (1, 3, 4, 6 AURAs 1-4; 2 Tern; 5 Remora), craft icons moving on the tracks from the op/tube progress, outer doors red when open, Remora's tether dashed. `portState(p)` gives the state; `drawBay(canvas, sel)` draws and returns tap areas.
 - `stations/bay.js`: left: DOCKING PORT n (craft, status, doors, airlock, red step box) and the craft's card; right: the canvas (redrawn every update) and port buttons 1-6; bottom: the main bay card. Default port: the busy one, else 5 with Remora out, else 2.
 - Tests: `bay_test.py` (diagram, port buttons, portState), `launch_fast_test.py` taps port 1 first. Manual chapter 9 "The bay computer".

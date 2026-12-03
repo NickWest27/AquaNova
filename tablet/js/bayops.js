@@ -111,6 +111,8 @@ const stepsOf = (op) => op && BAY_STEPS[op.craft] && BAY_STEPS[op.craft][op.kind
 /** [[fraction of the cycle, sound], ...] for app.js. */
 export function opPlan(op) { const L = stepsOf(op); if (!L) return null; const tot = L.reduce((a, x) => a + x[1], 0); let at = 0; const out = []; for (const [, w, cues] of L) { for (const c of cues || []) out.push([at / tot, c]); at += w; } return out; }
 /** The step a main bay launch or recovery is at, from how far along it is. */
+/** The step names of a main-bay op, in order. */
+export const stepNames = (op) => (stepsOf(op) || []).map((x) => x[0]);
 export function opStep(op) { const L = stepsOf(op); if (!L) return null; const tot = L.reduce((a, x) => a + x[1], 0), f = Math.min(0.999, op.t / ((op.dur + (op.air || 0)) || 1)) * tot; let at = 0; for (const [name, w] of L) { at += w; if (f < at) return name; } return L[L.length - 1][0]; }
 // An AURA's own bay (owner, 2026-12-02: the AURA status should show launching and recovering)
 const AURA_STEPS = { launch: ['Running up its systems', 'Flooding the launch bay', 'Opening the outer hatch', 'Launching'],

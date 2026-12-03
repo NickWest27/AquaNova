@@ -43,7 +43,7 @@ export function mount(body) {
     const act = (label, fn, off, cls = '') => el('button', { class: 'btn chip ' + cls, text: label, disabled: !!off, onclick: () => { fn(); sig = ''; update(); } });
 
     // ---- the main bay: outer door, ship speed, airlock ----
-    const lost = !!(r && r.lost), fix = b.tetherFix, open = !!(op || (r && !lost)), fast = s.speed > BAY_SAFE_KT, vfast = s.speed > DOOR_DAMAGE_KT;   // the door damage itself shows only as JAMMED (the doors will not open)
+    const lost = !!(r && r.lost), fix = b.tetherFix, open = op ? portState(op.craft === 'rov' ? 5 : 2).open : !!(r && !lost),   /* the outer door as the diagram shows it */ fast = s.speed > BAY_SAFE_KT, vfast = s.speed > DOOR_DAMAGE_KT;   // the door damage itself shows only as JAMMED (the doors will not open)
     const doorLamp = s.docked ? lamp('ALONGSIDE', '') : open ? lamp(op ? 'OPEN' : 'OPEN · TETHER', vfast ? 'bad' : 'warn') : b.doorDmg >= 100 ? lamp('JAMMED', 'bad') : lamp('CLOSED', 'ok');
     const main = el('div', { class: 'card bay-main' },
       el('div', { class: 'bay-hd' }, el('b', { text: 'MAIN BAY' }), el('span', { class: 'gz-k', text: 'OUTER DOOR' }), doorLamp,
