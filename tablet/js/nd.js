@@ -1,4 +1,5 @@
 // Navigation display: one canvas, north-up, ship-centred. Redraws only when asked.
+import { drawAquaNova, drawTern } from './craftIcons.js';
 import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
 import { frameThrottle } from './util.js';
 const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (not imported: survey.js imports the sim before the charts are wanted)
@@ -172,8 +173,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     if (contours) { if (rotOn) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(-hd); ctx.translate(-cx, -cy); } drawSeafloor(w, h, R); if (rotOn) ctx.restore(); if (!rings && chrome) drawScale(w, h, R); }
     const shipPt = (() => { const t = turn(toward(c, s)), sc = R / nd.range; return { x: cx + t.dx * sc, y: cy - t.dy * sc }; })();   // where Aqua Nova is on this chart
     if (bare) {   // the ship's mark and nothing else
-      ctx.save(); ctx.translate(shipPt.x, shipPt.y); ctx.rotate(((s.heading - upDeg()) * Math.PI) / 180); ctx.fillStyle = '#3ddc84'; ctx.strokeStyle = '#04101f'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(11, 14); ctx.lineTo(0, 8); ctx.lineTo(-11, 14); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      drawAquaNova(ctx, shipPt.x, shipPt.y, 19, s.heading - upDeg());   // owner, 2026-12-03: A over N in a triangle
       return;
     }
     if (rings) {
@@ -282,15 +282,14 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       ctx.beginPath(); ctx.roundRect(x - k, y - k * 0.75, k * 2, k * 1.5, 5); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#e9d8ff'; ctx.font = `800 ${bigAura ? 14 : 12}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(lost ? 'Rm?' : 'Rm', x, y + 4.5); ctx.restore();
     }
-    // Tern (the shuttle): a pink arrowhead marked Tn, pointing along her heading, while she is out of the bay
+    // Tern (the shuttle): a T in a square on skids, marked Tn, while she is out of the bay
     { const sh = shuttle();
       if (sh && sh.state === 'out' && sh.lat != null && !craft) {
         const scale = R / nd.range, tt = turn(toward(c, sh)), x = w / 2 + tt.dx * scale, y = h / 2 - tt.dy * scale;
         if (x > -20 && x < w + 20 && y > -20 && y < h + 20) {
-          const k = bigAura ? 15 : 12, a = (((sh.heading || 0) - upDeg()) * Math.PI) / 180;
-          ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = sh.dead ? '#5a2a3a' : '#4a1d38'; ctx.strokeStyle = sh.dead ? '#ff6b6b' : '#ff7eb6'; ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(0, -k * 1.2); ctx.lineTo(k, k); ctx.lineTo(0, k * 0.5); ctx.lineTo(-k, k); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-          ctx.fillStyle = '#ffd0e6'; ctx.font = `800 ${bigAura ? 14 : 12}px system-ui`; ctx.textAlign = 'left'; ctx.fillText('Tn', x + k + 3, y + 4);
+          const k = bigAura ? 14 : 12;
+          drawTern(ctx, x, y, k, { dead: sh.dead });   // owner, 2026-12-03: a T in a square on skids
+          ctx.fillStyle = '#E04358'; ctx.font = `800 ${bigAura ? 14 : 12}px system-ui`; ctx.textAlign = 'left'; ctx.fillText('Tn', x + k * 1.4 + 3, y + 4);
         } } }
     // Mission areas (owner, 2026-11-27): a box on the chart for each area a mission assigns (the Trials AO, a patrol area). Amber; a patrol
     // area is dashed until its window opens. The player makes a waypoint and sails into it: an area is not a destination.
@@ -369,13 +368,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       ctx.restore();   // the fade
     }
     // ship (centre), or in craft mode the craft at the centre and the ship where it is
-    const mark = (x, y, hd, col, big) => {
-      ctx.save(); ctx.translate(x, y); ctx.rotate((hd * Math.PI) / 180);
-      ctx.fillStyle = col; ctx.strokeStyle = '#04101f'; ctx.lineWidth = 2;
-      const k = big ? 1 : 0.7;
-      ctx.beginPath(); ctx.moveTo(0, -16 * k); ctx.lineTo(11 * k, 14 * k); ctx.lineTo(0, 8 * k); ctx.lineTo(-11 * k, 14 * k); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    };
+    const mark = (x, y, hd, col, big) => drawAquaNova(ctx, x, y, big ? 21 : 15, hd);   // owner, 2026-12-03: A over N in a triangle, pointing along her heading
     if (craft) {
       const t = toward(c, s), scale = R / nd.range; mark(w / 2 + t.dx * scale, h / 2 - t.dy * scale, s.heading, '#3ddc84', false);
       drawCross({ x: cx, y: cy }, w, h, c.heading);   // the craft's own diamond sits in the middle; its fore, aft, port and starboard lines round it (owner, 2026-12-03: no ship arrow on top of the AURA)

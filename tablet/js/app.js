@@ -690,21 +690,21 @@ async function boot() {
     // (game time, so they follow time compression). Launch: inner hatch open, close, flood, outer hatch open, the craft goes, outer hatch closes.
     // Recovery: outer hatch open, the craft comes in, outer hatch closes, pump out, inner hatch open, close. Heard only in the launch bay.
     // The cues come from the bay computer's own steps (bayops.js opPlan), so what you hear matches what the screen says (owner, 2026-12-02).
-    let bayCue = null;
+    // One cue track per launch bay (owner, 2026-12-03: the Tern's and Remora's bays cycle on their own, at the same time if need be).
+    const bayCues = {};
     const bayVol = () => (heardHere('bayFlood') ? 1 : 0);   // only in the launch bay (the loop keeps running, so walking in you hear it)
-    sim.on((type) => {
-      if (type !== 'tick') return;
-      const op = bay().op;
+    const cueBay = (key, op) => {
+      let bayCue = bayCues[key];
       if (bayCue && bayCue.op !== op) {   // the op ended (or a new one began)
         if (bayCue.loop) bayCue.loop.stop();
-        if (!op && bayCue.op.kind === 'launch' && bayCue.op.t >= bayCue.op.dur) setTimeout(() => play('hatchClose'), 2500);   // the craft is away: outer hatch shuts
-        bayCue = null;
+        if (!op && bayCue.op.kind === 'launch' && bayCue.op.t >= bayCue.op.dur) setTimeout(() => play('hatchClose'), 2500);   // the craft is away: outer doors shut
+        bayCue = bayCues[key] = null;
       }
       const PLAN = opPlan(op); if (!PLAN) return;
       const f = op.t / (op.dur + (op.air || 0));
       if (!bayCue) {   // joined mid-cycle (a reload): skip what is past, but pick up a flood or pump that is still running
         const plan = PLAN, past = plan.filter(([at]) => at < f - 0.02), stopAt = (plan.find(([, w]) => w === 'stop') || [1])[0];
-        bayCue = { op, done: new Set(past.map(([at, w]) => at + w)), loop: null };
+        bayCue = bayCues[key] = { op, done: new Set(past.map(([at, w]) => at + w)), loop: null };
         const lp = past.find(([, w]) => w.startsWith('loop:')); if (lp && f < stopAt) bayCue.loop = sfxLoop(lp[1].slice(5), bayVol());
       }
       for (const [at, what] of PLAN) {
@@ -715,6 +715,10 @@ async function boot() {
         else play(what, 1, 'launchbay');
       }
       if (bayCue.loop && bayCue.loop.setVol) bayCue.loop.setVol(bayVol() * (getSound().fx ?? 0.8));   // walking into or out of the bay
+    };
+    sim.on((type) => {
+      if (type !== 'tick') return;
+      const ops = bay().ops; for (const k of ['rov', 'shuttle']) cueBay(k, ops[k] || null);
     });
     sim.on((type, data) => {
       if (type === 'tick') {
@@ -804,7 +808,6 @@ async function boot() {
       else if (type === 'speed-override') say('helm', 'Limit overridden, Captain. Speed is yours until the doors close. Watch the bay.');
       else if (type === 'bay-warn') say('engineering', `Captain, the outer doors are open and she is taking a beating at ${Math.round(data.kt)} knots. Come below ${BAY_SAFE_KT}, if ya please.`, 'mission');
       else if (type === 'bay-door-damage') say('engineering', `Captain, ya killing the outer doors at this speed! I recommend we slow down. They are ${Math.round(data.pct)} percent gone, and only a dry dock fixes that.`, 'mission');
-      else if (type === 'bay-tether') say('sensors', `${auraName(data)} is alongside, Captain, but Remora's tether is holding her outer doors open. Get her aboard first.`);
       else if (type === 'remora-aboard') say('science', `Remora is aboard. The team are unloading ${data.load} sample${data.load === 1 ? '' : 's'} and re-equipping her: about ${Math.ceil(data.dur / 60)} minutes.`, '', { action: true });
       else if (type === 'remora-ready') say('science', 'Remora is unloaded and re-equipped, Captain. She is ready to launch.', '', { action: true });
       else if (type === 'bay-wait') say('sensors', `${auraName(data)} is alongside, Captain. Slow below ${BAY_SAFE_KT} knots and we will take it aboard.`);

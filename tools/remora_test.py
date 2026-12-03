@@ -49,8 +49,8 @@ def main():
         t = page.inner_text("#station")
         check("no sentences of instructions on the Remora page (instruments: SITE, FLOOR, SAMPLES, ORDER)", "Set her speed" not in t and "storage" not in t.lower() and all(k in t for k in ("SITE", "FLOOR", "SAMPLES", "ORDER")), t[:300])
         page.evaluate("window.__aq.open('bay')"); page.wait_for_timeout(600)
-        r = page.evaluate("(()=>{const g=[...document.querySelectorAll('#station .gz')].find(x=>x.innerText.includes('TETHER')); return g ? {txt:g.innerText, w:g.querySelector('.gz-bar i').style.width} : null})()")
-        check("the Launch Bay page shows it on Remora's card (a TETHER line, half full)", r and "250 / 500 m" in r["txt"] and r["w"] == "50%", r)
+        c5 = page.locator('#station .bpc[data-port="5"]')
+        check("the Launch Bay page shows Remora's port 5 EMPTY while she is out (owner, 2026-12-03)", "empty" in (c5.get_attribute("class") or "") and "EMPTY" in c5.inner_text(), c5.inner_text())
         # tools that can take nothing at this spot are not shown; at Mystic Reef the spectrometer is
         js(setup + "s.rov.lat=s.lat; s.rov.lon=s.lon; s.rov.depth=5; return 1")
         page.evaluate("window.__aq.open('remora')"); page.wait_for_timeout(500)

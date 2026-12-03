@@ -206,7 +206,7 @@ export function createScene(stage, { onOpen }) {
   // launch bay (TempLaunchbay art, 1920x1080, a temporary frame): the control console is on the left, the door to the walkway beyond it,
   // the inner airlock straight ahead, Remora and a second craft on their racks to the right. The ceiling map will show door and tether status.
   const bay = el('div', { class: 'scene bay', hidden: true });
-  // the owner's picture (1024x765; art px x 1.875 across, x 1.88 down, 2026-11-27): a live screen on the console, the AIRLOCK sign on the black
+  // the owner's picture (1024x765; art px x 1.875 across, x 1.88 down, 2026-11-27): a live screen on the console, the bay's sign (now LAUNCH BAY 2) on the black
   // panel above the inner airlock, and the light tube right of the airlock door shows the pressure difference (fills while the lock floods).
   const lbScr = el('div', { class: 'escr main lbscr' });
   // the airlock gauge (owner, 2026-12-01): on the black display right of the inner door, fitted to its corners (it leans with the wall) and
@@ -223,11 +223,11 @@ export function createScene(stage, { onOpen }) {
   const lockBar = slanted('lock-box', lockCv, 10, 20, [[1125, 625], [1161, 629], [1161, 700], [1125, 702]]);
   bay.append(artImg('launchbay'),
     slanted('', lbScr, 300, 150, [[105, 696], [338, 686], [390, 808], [150, 846]]),        // the console's main screen
-    el('div', { class: 'an-sign one', style: 'left:784px;top:408px;width:347px;height:71px' }, el('div', { text: 'AIRLOCK' })),
+    el('div', { class: 'an-sign one', style: 'left:784px;top:408px;width:347px;height:71px;font-size:30px;letter-spacing:.06em' }, el('div', { text: 'LAUNCH BAY 2' })),   // owner, 2026-12-03: the sign over the inner door
     lockBar,
     hs('BAY CONTROL', 0, 690, 525, 630, () => onOpen('bay'), 'mid'),                       // the console: doors, craft, charging
     hs('◂ WALKWAY', 425, 460, 145, 320, () => onOpen('walkway2'), 'mid'),                  // the door right of the fire extinguisher
-    hs('INNER AIRLOCK', 730, 490, 470, 350, () => onOpen('bay-airlock'), 'mid', 'locked'), // not built yet
+    hs('INNER DOOR', 730, 490, 470, 350, () => onOpen('bay-airlock'), 'mid', 'locked'), // not built yet
     hs('REMORA', 1275, 640, 645, 375, () => onOpen('remora'), 'mid'));                     // the craft on the racks
   // Crew in their rooms (owner, 2026-11-29: so Engineering and the launch bay are not deserted). Sprites from tools/sprite_art.py: [w, h, feet x]
   // per pose (the whole 5 x 2 sheet), all at one scale. A crew member is placed only when nobody can see it happen: on entering the room, and while
@@ -447,13 +447,14 @@ export function createScene(stage, { onOpen }) {
     put('remora', `<h4>ROV STATION</h4>${row('Remora', rovTxt)}${r ? row('Tether', tether + '%') : ''}${row('Storage', `${held} of 3`)}`);
   }
   function updateBay() {
-    const b = bayState(), op = b.op, s = sim.s, sh = shuttle();
+    const b = bayState(), op = (b.ops && b.ops.shuttle) || null, rop = (b.ops && b.ops.rov) || null, s = sim.s, sh = shuttle();
     const f = op ? Math.min(1, op.t / (op.dur + (op.air || 0))) : 0, level = op ? (op.kind === 'launch' ? f : 1 - f) : 0;   // 0 = at ship pressure, 1 = flooded to sea pressure
-    const key = [Math.round(level * 20), op && op.kind, !!s.rov, sh.state, (s.auras || []).length, s.speed > 8].join();
+    const key = [Math.round(level * 20), op && op.kind, rop && rop.kind, !!s.rov, sh.state, (s.auras || []).length, s.speed > 8].join();
     if (cache.get('bay') === key) return; cache.set('bay', key);
     drawLock(level, !!op);
+    const bayW = (o) => (o ? (o.kind === 'launch' ? 'FLOODING' : 'DRAINING') : 'DRY');
     const row = (k, v, cls = '') => `<div class="${cls}"><span>${k}</span><b>${v}</b></div>`;
-    lbScr.innerHTML = `<h5>LAUNCH BAY</h5>${row('AIRLOCK', op ? (op.kind === 'launch' ? 'FLOODING' : 'DRAINING') : 'DRY', op ? 'bad' : 'ok')}${row('REMORA', s.rov ? 'OUT' : 'ABOARD')}${row('TERN', sh.state === 'bay' ? 'ABOARD' : 'OUT')}${row('AURAS', `${4 - (s.auras || []).length}/4 ABOARD`)}${row('SHIP SPD', s.speed > 8 ? 'TOO FAST' : 'OK', s.speed > 8 ? 'bad' : 'ok')}`;
+    lbScr.innerHTML = `<h5>LAUNCH BAY</h5>${row('PORT 2', bayW(op), op ? 'bad' : 'ok')}${row('PORT 5', bayW(rop), rop ? 'bad' : 'ok')}${row('REMORA', s.rov ? 'OUT' : 'ABOARD')}${row('TERN', sh.state === 'bay' ? 'ABOARD' : 'OUT')}${row('AURAS', `${4 - (s.auras || []).length}/4 ABOARD`)}${row('SHIP SPD', s.speed > 8 ? 'TOO FAST' : 'OK', s.speed > 8 ? 'bad' : 'ok')}`;
   }
   function updateEng() {
     const e = E.eng(), s = sim.s, st = E.fusionOk() ? 'on' : e.on.fusion ? 'fault' : 'standby', flood = e.leak.fwd || e.leak.aft || e.flood.fwd > 0 || e.flood.aft > 0, alarm = !!e.fire || flood;

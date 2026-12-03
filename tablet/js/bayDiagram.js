@@ -1,11 +1,13 @@
 // The launch bay computer's port diagram (owner, 2026-12-03, from a reference screen of the show's docking computer):
 // the hull as a ring, seen from above, bow up; six docking ports round it, each a ladder-like track from the hub out to the hull.
-// Ports 1, 3, 4 and 6 are the AURAs', port 2 is the Tern's, port 5 is Remora's. Each port is a launch bay with an inner door and outer doors (owner, 2026-12-03).
-// The craft are drawn with the navigation map's icons (nd.js): AURA a yellow diamond with its code, Remora a violet rounded box 'Rm', the Tern a pink arrowhead 'Tn'.
+// Ports 1, 3, 4 and 6 are the AURAs', port 2 is the Tern's, port 5 is Remora's. Each docking port has an inner door and outer doors (owner, 2026-12-03).
+// The craft are drawn like the navigation map's icons, in palette colours: AURA a yellow diamond with its code, Remora a violet-grey box 'Rm',
+// the Tern a T in a square on skids (craftIcons.js), and the Aqua Nova (A over N in a triangle) at the hub.
 // A craft sits on its track: at the inner end in its cradle, moving out as it launches and in as it is recovered. The outer doors are two
-// short lines at the hull: blue shut, red open. The picked port's track is red, its craft yellow. Colours from data/palette.json only.
+// thick lines at the hull: white shut, red open. The picked port's track is red, its craft yellow. Colours from data/palette.json only.
 import { sim, AURA_CODES } from './sim.js';
 import { bay, shuttle, opStep, tubeStatus, stepNames } from './bayops.js';
+import { drawAquaNova, drawTern } from './craftIcons.js';
 
 /** Port -> craft. */
 export const PORTS = { 1: { aura: 1 }, 2: { craft: 'shuttle' }, 3: { aura: 2 }, 4: { aura: 3 }, 5: { craft: 'rov' }, 6: { aura: 4 } };
@@ -18,14 +20,14 @@ const C = { bg: '#0B0F1A', hull: '#2673AD', hullHi: '#3DA8E3', track: '#5CD1D4',
 const REST = 0.3, at0 = (launch, f) => (launch ? REST + 0.95 * f : 1.25 - 0.95 * f);
 export function portState(p) {
   const s = sim.s, b = bay(), P = PORTS[p];
-  if (P.aura) {   // an AURA's launch bay has no inner door step: it stays shut
+  if (P.aura) {   // an AURA's docking port has no inner door step: it stays shut
     const n = P.aura, w = s.auras.find((q) => q.n === n), tb = b.tubes[n], ts = tubeStatus(n);
     if (tb) { const f = Math.min(1, tb.t / (tb.dur || 1)), launch = tb.kind === 'launch', open = launch ? f >= 0.5 : f < 0.5;
       return { t: at0(launch, f), open, inner: false, lock: launch ? (f < 0.25 ? 'DRY' : 'FLOODED') : (f < 0.5 ? 'FLOODED' : f < 0.75 ? 'PUMPING' : 'DRY'), step: ts && ts.step, kind: tb.kind, label: launch ? 'LAUNCHING' : 'RECOVERING' }; }
     if (w) return { t: w.arrived ? 1.2 : null, open: false, inner: false, lock: 'DRY', out: true, label: w.arrived ? 'ALONGSIDE' : 'OUT' };
     return { t: REST, open: false, inner: false, lock: 'DRY', label: 'IN CRADLE' };
   }
-  const op = b.op && b.op.craft === P.craft ? b.op : null;
+  const op = b.ops[P.craft] || null;
   if (op) {
     const f = Math.min(1, op.t / ((op.dur + (op.air || 0)) || 1)), step = opStep(op) || '', launch = op.kind === 'launch';
     const L = stepNames(op), i = L.indexOf(step), ci = L.indexOf('Closing the inner doors'), oi = L.indexOf('Opening the inner doors');
@@ -61,7 +63,7 @@ export function drawBay(canvas, sel) {
   ctx.strokeStyle = C.hullHi; ctx.lineWidth = 2 * u;
   for (const sx of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(cx + sx * 9 * u, cy - R + 36 * u); ctx.lineTo(cx + sx * 9 * u, cy - r0 * 0.75); ctx.moveTo(cx + sx * 9 * u, cy + r0 * 0.75); ctx.lineTo(cx + sx * 9 * u, cy + R - 36 * u); ctx.stroke(); }
   ctx.beginPath(); ctx.arc(cx, cy - r0 * 0.75, 5 * u, 0, 6.2832); ctx.arc(cx, cy + r0 * 0.75, 5 * u, 0, 6.2832); ctx.stroke();
-  ctx.fillStyle = C.white; ctx.font = `700 ${12 * u}px ui-monospace, Menlo, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⌖', cx, cy);
+  drawAquaNova(ctx, cx, cy, 26 * u, 0); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';   // the ship herself at the hub, bow up
   const hits = [];
   for (const p of [1, 2, 3, 4, 5, 6]) {
     // a short wide track (four rungs) from the inner door out to the hull, leaving room inside for the door to swing
@@ -94,18 +96,15 @@ export function drawBay(canvas, sel) {
       const [x, y] = at(st.t), z = Math.max(1, u * 1.15);
       ctx.save(); ctx.translate(x, y); ctx.lineWidth = 2.5 * z; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       if (PORTS[p].aura) {
-        const q = sim.s.auras.find((w) => w.n === PORTS[p].aura), k = 17 * z, col = q && q.dead ? '#ff6b6b' : '#ffd666';
-        ctx.fillStyle = '#1d4a2c'; ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(0, -k); ctx.lineTo(k, 0); ctx.lineTo(0, k); ctx.lineTo(-k, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#e6f1ff'; ctx.font = `800 ${14 * z}px system-ui`; ctx.fillText(AURA_CODES[PORTS[p].aura - 1], 0, 5 * z);
+        const q = sim.s.auras.find((w) => w.n === PORTS[p].aura), k = 17 * z, col = q && q.dead ? '#E04358' : '#FFE066';
+        ctx.fillStyle = '#145466'; ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(0, -k); ctx.lineTo(k, 0); ctx.lineTo(0, k); ctx.lineTo(-k, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFDF5'; ctx.font = `800 ${14 * z}px system-ui`; ctx.fillText(AURA_CODES[PORTS[p].aura - 1], 0, 5 * z);
       } else if (PORTS[p].craft === 'shuttle') {
-        const k = 15 * z, sh = shuttle();
-        ctx.save(); ctx.rotate((a * Math.PI) / 180); ctx.fillStyle = sh.dead ? '#5a2a3a' : '#4a1d38'; ctx.strokeStyle = sh.dead ? '#ff6b6b' : '#ff7eb6';
-        ctx.beginPath(); ctx.moveTo(0, -k * 1.2); ctx.lineTo(k, k); ctx.lineTo(0, k * 0.5); ctx.lineTo(-k, k); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-        ctx.fillStyle = '#ffd0e6'; ctx.font = `800 ${13 * z}px system-ui`; ctx.fillText('Tn', 0, 4.5 * z);
+        drawTern(ctx, 0, 0, 16 * z, { dead: shuttle().dead });
       } else {
-        const k = 15 * z; ctx.fillStyle = '#2b1a4d'; ctx.strokeStyle = '#c792ff';
+        const k = 15 * z; ctx.fillStyle = '#544F63'; ctx.strokeStyle = '#D4E0ED';
         ctx.beginPath(); ctx.roundRect(-k, -k * 0.75, k * 2, k * 1.5, 5 * z); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#e9d8ff'; ctx.font = `800 ${14 * z}px system-ui`; ctx.fillText('Rm', 0, 4.5 * z);
+        ctx.fillStyle = '#FFFDF5'; ctx.font = `800 ${14 * z}px system-ui`; ctx.fillText('Rm', 0, 4.5 * z);
       }
       ctx.restore(); ctx.textBaseline = 'middle';
     }

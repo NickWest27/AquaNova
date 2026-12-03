@@ -902,27 +902,50 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .bay-hd, .craft-hd { display: flex; align-items: center; gap: 0.9rem; } .bay-hd b, .craft-hd b { letter-spacing: 0.1em; color: var(--cyan); } .craft-hd .ilamp { margin-left: auto; }
 .bay-op { margin-left: auto; font: 700 0.82rem var(--mono); color: var(--amber); letter-spacing: 0.06em; }
 .bay-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+/* The launch bay computer in data/palette.json colours only (owner, 2026-12-03): the shared variables re-pointed inside the page, and the
+   shared buttons, lamps and bars given palette colours. #0B0F1A ink, #0C213D panel, #1E5B91/#174575 lines, #5CD1D4 cyan, #D8E6F2 text,
+   #829BB3 dim, #FFB838 amber, #E04358/#FF004D red, #008751 green, #FFFDF5 white. */
+.bay-pal { --bg: #0B0F1A; --panel: #0C213D; --panel-2: #113259; --line: #1E5B91; --line-soft: #174575; --cyan: #5CD1D4; --text: #D8E6F2; --dim: #829BB3; --amber: #FFB838; --red: #E04358; --green: #008751; background: #0B0F1A; color: #D8E6F2; }
+.bay-pal .btn { background: #113259; border-color: #1E5B91; color: #5CD1D4; } .bay-pal .btn:active { background: #174575; }
+.bay-pal .btn.warn { color: #FFB838; border-color: #B05023; } .bay-pal .btn.chip.on { background: #5CD1D4; color: #0B0F1A; border-color: #5CD1D4; }
+.bay-pal .ilamp i { background: #354F6B; box-shadow: none; } .bay-pal .ilamp.ok { color: #A6BCCF; } .bay-pal .ilamp.ok i { background: #008751; }
+.bay-pal .ilamp.warn i { background: #FFB838; } .bay-pal .ilamp.bad { color: #FF004D; } .bay-pal .ilamp.bad i { background: #FF004D; }
+.bay-pal .card { background: #0C213D; border-color: #174575; }
 /* the port diagram (owner, 2026-12-03): the picked port on the left, the hull diagram on the right, the main bay below */
 .bay-top { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0.6rem; }
 .bay-left { min-height: 0; display: flex; flex-direction: column; gap: 0.6rem; overflow-y: auto; }
-.bay-right { min-height: 0; display: flex; flex-direction: column; gap: 0.4rem; border: 1px solid var(--line); background: #0B0F1A; padding: 0.4rem; }
+.bay-right { min-height: 0; display: flex; flex-direction: column; gap: 0.4rem; border: 2px solid #1E5B91; background: #0B0F1A; padding: 0.4rem; }
 .bay-cvb { flex: 1; min-height: 12rem; position: relative; } .bay-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
-.bay-pn { display: flex; align-items: center; gap: 0.7rem; font: 700 1rem var(--mono); letter-spacing: 0.14em; color: var(--text); }
-.bay-pn b { border: 2px solid var(--amber); color: var(--amber); padding: 0 0.5rem; font-size: 1.3rem; }
-.bay-kv { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.8rem; align-items: center; font: 700 0.85rem var(--mono); letter-spacing: 0.06em; }
-.bay-kv .ilamp { justify-self: start; }
-.bay-step { border: 2px solid #FF004D; color: #FF004D; font: 700 0.95rem var(--mono); letter-spacing: 0.1em; text-align: center; padding: 0.45rem 0.4rem; }
+/* the docking port panel, laid out like the owner's reference screen (2026-12-03): DOCKING / PORT [n] stacked big with the number
+   in a filled blue box, plain label/value rows (no box), and an outlined red box with the step (green READY when done) */
+.bay-port { display: flex; flex-direction: column; gap: 1rem; border: 2px solid #1E5B91; background: #0B0F1A; padding: 1rem 1.1rem; }
+.bay-pn { display: flex; flex-direction: column; font: 700 2rem/1.05 var(--mono); letter-spacing: 0.04em; color: #D8E6F2; }
+.bay-pn > span { display: flex; align-items: center; gap: 0.6rem; }
+.bay-pn b { background: #1E5B91; color: #FFE066; padding: 0 0.45rem; border: 2px solid #2F8EC9; }
+.bay-info { display: flex; flex-direction: column; gap: 0.6rem; }
+.bay-kv { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; align-items: center; font: 700 1rem var(--mono); letter-spacing: 0.06em; color: #FFFDF5; }
+.bay-kv .gz-k { color: #D8E6F2; font-size: 1rem; }
+.bay-sv.ok { color: #5CD1D4; } .bay-sv.warn { color: #FFE066; } .bay-sv.bad { color: #FF004D; }
+.bay-cyc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; } .bay-cyc .bpc-bar { height: 0.8rem; }
+.bay-cd { font: 700 1.1rem var(--mono); color: #FFE066; letter-spacing: 0.06em; }
+.bay-step { align-self: flex-start; min-width: 60%; max-width: 100%; border: 3px solid #FF004D; background: #0B0F1A; color: #FF004D; font: 700 1.15rem/1.2 var(--mono); letter-spacing: 0.04em; text-align: left; padding: 0.6rem 0.8rem; }
+.bay-step.ok { border-color: #008751; background: #008751; color: #FFFDF5; text-align: center; }
 .bay-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
-.pc { border: 1px solid var(--line); background: var(--panel); padding: 0.45rem 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; cursor: pointer; font: 700 0.72rem var(--mono); letter-spacing: 0.04em; }
-.pc.on { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
-.pc-hd { display: flex; align-items: center; gap: 0.4rem; color: var(--cyan); font-size: 0.85rem; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; }
-.pc-hd b { border: 1.5px solid currentColor; padding: 0 0.3rem; } .pc.on .pc-hd b { color: var(--amber); }
-.pc .ilamp { font-size: 0.7rem; white-space: nowrap; overflow: hidden; }
-.pc-st { color: var(--text); min-height: 1.9em; line-height: 1.25; }
-.pc-g { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) 2.6rem; gap: 0.3rem; align-items: center; } .pc-v { text-align: right; }
-.pc-bar { height: 0.6rem; background: rgba(0,0,0,0.5); border: 1px solid var(--line-soft); } .pc-bar i { display: block; height: 100%; background: var(--cyan); }
-.pc-bar.warn i { background: var(--amber); } .pc-bar.bad i { background: var(--red); }
-.pc-l { display: flex; justify-content: space-between; gap: 0.3rem; } .pc .gz-k { font-size: 0.66rem; }
+.bpc { border: 1px solid var(--line); background: var(--panel); padding: 0.45rem 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; cursor: pointer; font: 700 0.72rem var(--mono); letter-spacing: 0.04em; }
+.bpc.on { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
+.bpc-hd { display: flex; align-items: center; gap: 0.4rem; color: var(--cyan); font-size: 0.85rem; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; }
+.bpc-hd b { border: 1.5px solid currentColor; padding: 0 0.3rem; } .bpc.on .bpc-hd b { color: var(--amber); }
+.bpc .ilamp { font-size: 0.7rem; white-space: nowrap; overflow: hidden; }
+.bpc-st { color: var(--text); min-height: 1.9em; line-height: 1.25; }
+.bpc-g { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) 2.6rem; gap: 0.3rem; align-items: center; } .bpc-v { text-align: right; }
+.bpc-bar { display: block; height: 0.6rem; background: #071324; border: 1px solid #174575; } .bpc-bar i { display: block; height: 100%; background: var(--cyan); }
+.bpc-bar.warn i { background: var(--amber); } .bpc-bar.bad i { background: var(--red); }
+.bpc.empty { position: relative; }
+.bpc-x { flex: 1; min-height: 4.5rem; display: flex; align-items: center; justify-content: center; }
+.bpc.empty > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .bpc.empty path { stroke: #544F63; stroke-width: 3; vector-effect: non-scaling-stroke; fill: none; }
+.bpc.empty .bpc-hd { position: relative; align-self: flex-start; background: var(--panel); padding-right: 0.3rem; }
+.bpc-x b { position: relative; font: 700 1.25rem var(--mono); letter-spacing: 0.1em; color: #829BB3; background: var(--panel); padding: 0 0.3rem; }
+.bpc-l { display: flex; justify-content: space-between; gap: 0.3rem; } .bpc .gz-k { font-size: 0.66rem; }
 .bay-left .wbay .gz { grid-template-columns: 4.6rem minmax(0, 1fr) auto; } .bay-left .wbay .gz-v { min-width: 0; }
 .craft-btns { margin-top: auto; gap: 0.4rem; flex-wrap: wrap; } .craft-btns .btn.chip { min-height: 2.6rem; padding: 0 0.8rem; font-size: 0.82rem; }
 .tern-body { display: flex; gap: 0.8rem; align-items: flex-start; } .tern-g { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
@@ -1073,8 +1096,8 @@ body.general-alarm .stage .frame.alarm-bars { display: block; animation: gabars 
 .qs-view { display: flex; justify-content: center; background: #0a0a52; }
 .qs-view .synth-canvas { height: 100%; width: auto; aspect-ratio: 16 / 9; display: block; }
 
-/* Launch bay room: the console screen (uses .escr) and the airlock pressure bar beside the inner door */
-.lbscr { font-size: 20px; }
+/* Launch bay room: the console screen (uses .escr) and the bay 2 pressure bar beside the inner door */
+.lbscr { font-size: 18px; line-height: 1.12; }   /* six rows (bays 2 and 5 since 2026-12-03) */
 .lock-cv { display: block; width: 10px; height: 20px; image-rendering: pixelated; }   /* the airlock gauge: a few big pixels on the black display (owner, 2026-12-01) */
 .lock-box { pointer-events: none; }
 

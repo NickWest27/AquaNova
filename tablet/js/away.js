@@ -130,7 +130,7 @@ function rules(a, s) {
     a.did.trip = true;
     const sh = shuttle(), docks = dockList().filter((d) => !enemyDock(d)).map((d) => ({ d, nm: toward(s, d).nm })).sort((x, y) => x.nm - y.nm), near = docks[0];
     // only when supplies are getting low (owner, 2026-12-02: the Tern went, and money was spent, with the stores near full)
-    if (near && !s.docked && sh.state === 'bay' && !s.rov && !bay().op && supplies() < TRIP_BELOW_PCT && near.nm > 0.5 && near.nm <= TRIP_MAX_NM && shuttleRangeNm() >= near.nm * 2) {
+    if (near && !s.docked && sh.state === 'bay' && !bay().ops.shuttle && supplies() < TRIP_BELOW_PCT && near.nm > 0.5 && near.nm <= TRIP_MAX_NM && shuttleRangeNm() >= near.nm * 2) {
       const secs = (near.nm / SHUTTLE_KT) * 3600 * 2 + TRIP_LOAD_S + 2 * 60;
       if (a.endClock - s.clock >= secs) { a.trip = { dock: near.d.name, nm: +near.nm.toFixed(1), done: s.clock + secs }; note(`An away team left in ${SHUTTLE_NAME} for ${near.d.name}, ${Math.round(near.nm)} mile${Math.round(near.nm) === 1 ? '' : 's'} away, to fetch supplies: food, science equipment, mail and CO2 scrubbers.`); }
     }
@@ -140,7 +140,7 @@ function rules(a, s) {
     // the site we stopped at: the one we are at, or the nearest within half a mile (owner, 2026-12-02: an arrival at a waypoint by the reef did not count)
     const poi = (s.at && s.at.type !== 'dock' && s.at) || s.pois.filter((p) => p.type !== 'dock').map((p) => ({ p, nm: toward(s, p).nm })).filter((x) => x.nm <= 0.5).sort((a2, b2) => a2.nm - b2.nm).map((x) => x.p)[0], b = bay();
     if (poi && poi.type !== 'dock' && !s.docked && a.endClock - s.clock >= REMORA_S) {
-      const free = !s.rov && !b.op && !b.rearm && !b.tetherFix && !b.tetherBroken, tools = ['collector', 'drill'], got = [];
+      const free = !s.rov && !b.ops.rov && !b.rearm && !b.tetherFix && !b.tetherBroken, tools = ['collector', 'drill'], got = [];
       for (const tool of (free ? tools : ['spectrometer', 'laser', ...(poi.type === 'wreck' ? ['magnetometer'] : [])]).slice(0, free ? REMORA_STORE : 9)) { const k = pickKind(tool, poi); if (k && !got.includes(k)) { addSample(k, poi, tool); got.push(k); } }
       if (got.length) {
         const what = `${got.length === 1 ? 'a' : got.length} ${got.map((k) => SAMPLE_KINDS[k].label.toLowerCase()).join(' and ')} sample${got.length > 1 ? 's' : ''}`;
@@ -164,7 +164,7 @@ function tendRemora(a, s) {
   if (!a.rovHold) { a.rovHold = true; note('Remora was out on her tether. The XO held the ship and brought her home before getting under way.'); }
   s.cruise = false;
   if (!r.auto && !r.home && !r.job) sim.rovAuto();            // drive home (a tool job finishes first)
-  if (r.home && !busy()) recoverRemora();                   // alongside: take her aboard
+  if (r.home && !busy('rov')) recoverRemora();                   // alongside: take her aboard
 }
 sim.speedCaps.push(Object.assign(() => (sim.away && sim.away.rovHold ? 0 : null), { why: 'rov' }));
 /** Damage control while the crew have the con: close a flooding compartment, send a team to seal the leak, put out a fire by hand if the

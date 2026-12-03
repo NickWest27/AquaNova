@@ -34,9 +34,17 @@ const HULL_PER_KT_S = 0.015, DOOR_PER_KT_S = 0.02;   // % per knot over the limi
 
 export const TERN_SEARCH_KT = 10;
 export const passable = (lat, lon) => (seafloor.depthAt(lat, lon) ?? 0) >= 3;
-export const bay = () => { const b = sim.s.bay || (sim.s.bay = { op: null, doorDmg: 0, base: 0, rearm: null, relaunch: {}, launchAll: false }); if (!b.tubes) b.tubes = {}; return b; };
-// Two kinds of bay: the MAIN bay (outer door, airlock: Remora and the Tern share it, one craft at a time, b.op) and FOUR AURA launch bays,
-// one per AURA, each with its own small airlock cycle (b.tubes[n]). An AURA bay does not wait for the main bay or Remora's tether.
+// Six docking ports (owner, 2026-12-03; the room is the launch bay): ports 1, 3, 4, 6 for the AURAs (b.tubes[n]), port 2 for the Tern and port 5 for Remora (b.ops.shuttle,
+// b.ops.rov). All six cycle on their own: the Tern and Remora can launch or recover at the same time, and Remora's tether holds only her own doors.
+// b.op is kept as a read-only view for older code and saves: the Tern's op, else Remora's (setting it to null clears both).
+function withOps(b) {
+  if (!b.ops) { const old = Object.getOwnPropertyDescriptor(b, 'op'); b.ops = {}; if (old && old.value) b.ops[old.value.craft] = old.value; delete b.op; }
+  if (!Object.getOwnPropertyDescriptor(b, 'op')) Object.defineProperty(b, 'op', { configurable: true, enumerable: false, get() { return b.ops.shuttle || b.ops.rov || null; }, set(v) { if (!v) b.ops = {}; else b.ops[v.craft] = v; } });
+  return b;
+}
+export const bay = () => { const b = sim.s.bay || (sim.s.bay = { doorDmg: 0, base: 0, rearm: null, relaunch: {}, launchAll: false }); if (!b.tubes) b.tubes = {}; return withOps(b); };
+/** The op running in the Tern's or Remora's launch bay, or null. */
+export const opOf = (craft) => bay().ops[craft] || null;
 export const rack = () => sim.s.rack || (sim.s.rack = {});
 export const shuttle = () => sim.s.shuttle || (sim.s.shuttle = { state: 'bay', bat: 100, mode: 'follow' });
 const mannedDefaults = (sh) => { if (sh.depth == null) sh.depth = 0; if (sh.o2 == null) sh.o2 = 100; if (sh.pilots == null) sh.pilots = SHUTTLE_COCKPIT; if (sh.pax == null) sh.pax = 0; if (sh.ashore == null) sh.ashore = 0; return sh; };
@@ -47,22 +55,22 @@ export const shuttleLink = (sh) => toward(sim.s, sh).nm <= SHUTTLE_LINK_NM || do
 export const rackBat = (n) => (rack()[n] == null ? 100 : rack()[n]);
 /** Game seconds a launch or recovery takes now: a damaged door is slower. */
 export const opSeconds = () => LAUNCH_S * (1 + bay().doorDmg / 50);
-export const busy = () => !!bay().op;   // the main bay
-/** AURA n's own launch bay is cycling. */
+export const busy = (craft) => (craft ? !!bay().ops[craft] : !!(bay().ops.rov || bay().ops.shuttle));   // that craft's docking port is cycling (no craft: either)
+/** AURA n's own docking port is cycling. */
 export const tubeBusy = (n) => !!bay().tubes[n];
 const docks = () => sim.s.pois.filter((p) => p.type === 'dock');
 export const dockList = docks;
 /** Range of the shuttle on its present charge, in nm, keeping the 15% reserve. */
 export const shuttleRangeNm = () => { const sh = mannedDefaults(shuttle()); return SHUTTLE_KT * Math.min(shuttleHours() * Math.max(0, sh.bat - LOW_PCT) / 100, shuttleO2Hours() * (O2_CREW / Math.max(1, aboard(sh))) * Math.max(0, sh.o2 - LOW_PCT) / 100); };
 
-/** An AURA's own launch bay: the same safe-speed rule, no outer door (no door damage, no tether in the way). */
+/** An AURA's own docking port: the same safe-speed rule, no outer door (no door damage, no tether in the way). */
 function startTube(op) { const b = bay(); if (b.tubes[op.n]) return { ok: false, why: 'busy' }; if (sim.s.speed > BAY_SAFE_KT && !b.override) return { ok: false, why: 'fast' }; b.tubes[op.n] = { t: 0, dur: LAUNCH_S, air: 0, ...op }; sim.touch(); sim.emit('bay-op', b.tubes[op.n]); return { ok: true, secs: LAUNCH_S }; }
-function startOp(op) { const b = bay(); if (op.craft === 'aura') return startTube(op); if (b.op) return { ok: false, why: 'busy' }; if (sim.s.speed > BAY_SAFE_KT && !b.override) return { ok: false, why: 'fast' }; if (b.doorDmg >= 100) return { ok: false, why: 'doors' }; if (sim.s.rov && !sim.s.rov.lost && op.craft !== 'rov') return { ok: false, why: 'tether' }; b.op = { t: 0, dur: opSeconds(), air: 0, ...op }; sim.touch(); sim.emit('bay-op', b.op); return { ok: true, secs: b.op.dur + b.op.air }; }
+function startOp(op) { const b = bay(); if (op.craft === 'aura') return startTube(op); if (b.ops[op.craft]) return { ok: false, why: 'busy' }; if (sim.s.speed > BAY_SAFE_KT && !b.override) return { ok: false, why: 'fast' }; if (b.doorDmg >= 100) return { ok: false, why: 'doors' }; const o = b.ops[op.craft] = { t: 0, dur: opSeconds(), air: 0, ...op }; sim.touch(); sim.emit('bay-op', o); return { ok: true, secs: o.dur + o.air }; }
 
 /** Start a one-minute AURA launch. Picks the racked AURA with the most charge. */
 export function launchAura(want) {
   const s = sim.s; if (s.docked) return { ok: false, why: 'docked' };
-  const used = new Set(s.auras.map((w) => w.n)); const free = [1, 2, 3, 4].filter((n) => !used.has(n) && !tubeBusy(n));   // not out, and its launch bay not already cycling
+  const used = new Set(s.auras.map((w) => w.n)); const free = [1, 2, 3, 4].filter((n) => !used.has(n) && !tubeBusy(n));   // not out, and its docking port not already cycling
   if (!free.length) return { ok: false, why: s.auras.length >= 4 ? 'full' : 'busy' };
   const pick = want && free.includes(want) ? want : free.sort((a, b) => rackBat(b) - rackBat(a))[0];
   if (rackBat(pick) < MIN_LAUNCH_PCT) return { ok: false, why: 'charge', n: pick, bat: rackBat(pick) };
@@ -99,13 +107,13 @@ const FLOOD = 4, PUMP = 4;
 const BAY_STEPS = {
   rov: {
     launch: [['Attaching the tether', 1], ['Hoisting into position', 1], ['Booting up', 1, ['powerUp']], ['Calibrating', 1], ['Closing the inner doors', 0.5, ['hatchClose']],
-      ['Flooding the launch bay', FLOOD, ['airlockFlood', 'loop:bayFlood']], ['Opening the outer doors', 0.6, ['stop', 'hatchOpen']], ['Away', 0.4]],
-    recover: [['Guiding her into the launch bay', 1], ['Closing the outer doors', 0.6, ['hatchClose']], ['Pumping the launch bay dry', PUMP, ['airlockDrain', 'loop:bayPump']],
+      ['Flooding the docking port', FLOOD, ['airlockFlood', 'loop:bayFlood']], ['Opening the outer doors', 0.6, ['stop', 'hatchOpen']], ['Away', 0.4]],
+    recover: [['Guiding her into the docking port', 1], ['Closing the outer doors', 0.6, ['hatchClose']], ['Pumping the docking port dry', PUMP, ['airlockDrain', 'loop:bayPump']],
       ['Opening the inner doors', 0.5, ['stop', 'hatchOpen']], ['Hoisting onto the cradle', 1], ['Detaching the tether', 0.8], ['Powering down', 0.6, ['powerDown']]] },
   shuttle: {
     launch: [['Safety checks', 1], ['Crew buckling in', 0.8], ['Sealing the hatch', 0.5, ['hatchClose']], ['Powering up', 0.7, ['powerUp']], ['Aligning the INS', 0.6],
-      ['Flooding the launch bay', FLOOD, ['airlockFlood', 'loop:bayFlood']], ['Opening the outer doors', 0.6, ['stop', 'hatchOpen']], ['Away', 0.4]],
-    recover: [['Guiding her into the launch bay', 1], ['Closing the outer doors', 0.6, ['hatchClose']], ['Pumping the launch bay dry', PUMP, ['airlockDrain', 'loop:bayPump']],
+      ['Flooding the docking port', FLOOD, ['airlockFlood', 'loop:bayFlood']], ['Opening the outer doors', 0.6, ['stop', 'hatchOpen']], ['Away', 0.4]],
+    recover: [['Guiding her into the docking port', 1], ['Closing the outer doors', 0.6, ['hatchClose']], ['Pumping the docking port dry', PUMP, ['airlockDrain', 'loop:bayPump']],
       ['Opening the inner doors', 0.5, ['stop', 'hatchOpen']], ['Securing her on the cradle', 1], ['Opening her hatch', 0.5, ['hatchOpen']], ['Crew disembarking', 1.2]] } };
 const stepsOf = (op) => op && BAY_STEPS[op.craft] && BAY_STEPS[op.craft][op.kind];
 /** [[fraction of the cycle, sound], ...] for app.js. */
@@ -115,8 +123,8 @@ export function opPlan(op) { const L = stepsOf(op); if (!L) return null; const t
 export const stepNames = (op) => (stepsOf(op) || []).map((x) => x[0]);
 export function opStep(op) { const L = stepsOf(op); if (!L) return null; const tot = L.reduce((a, x) => a + x[1], 0), f = Math.min(0.999, op.t / ((op.dur + (op.air || 0)) || 1)) * tot; let at = 0; for (const [name, w] of L) { at += w; if (f < at) return name; } return L[L.length - 1][0]; }
 // An AURA's own bay (owner, 2026-12-02: the AURA status should show launching and recovering)
-const AURA_STEPS = { launch: ['Running up its systems', 'Flooding the launch bay', 'Opening the outer doors', 'Launching'],   // owner, 2026-12-03: six launch bays, each with an inner door and outer doors (no hatches, no main bay)
-  recover: ['Guiding it into the launch bay', 'Closing the outer doors', 'Pumping the launch bay dry', 'On the charger'] };
+const AURA_STEPS = { launch: ['Running up its systems', 'Flooding the docking port', 'Opening the outer doors', 'Launching'],   // owner, 2026-12-03: six launch bays, each with an inner door and outer doors (no hatches, no main bay)
+  recover: ['Guiding it into the docking port', 'Closing the outer doors', 'Pumping the docking port dry', 'On the charger'] };
 /** What an AURA's bay is doing: { kind: 'launch' | 'recover', step, left (s) } or null. */
 export function tubeStatus(n) { const op = bay().tubes[n]; if (!op) return null; const L = AURA_STEPS[op.kind] || AURA_STEPS.launch, f = Math.min(0.999, op.t / (op.dur || 1)); return { kind: op.kind, step: L[Math.floor(f * L.length)], left: Math.max(0, Math.ceil(op.dur - op.t)) }; }
 export const remoraRearm = () => bay().rearm;
@@ -176,8 +184,8 @@ export function recallShuttle() { const sh = mannedDefaults(shuttle()); if (sh.s
 export const repairDoors = () => { bay().doorDmg = 0; sim.touch(); };
 
 function finishOp(op) {
-  const s = sim.s, b = bay(); if (op.craft === 'aura') delete b.tubes[op.n]; else b.op = null; sim.touch();
-  retire(op.craft === 'aura' ? 'tube' + op.n : 'bay');   // "being readied, about 60 seconds" no longer applies
+  const s = sim.s, b = bay(); if (op.craft === 'aura') delete b.tubes[op.n]; else delete b.ops[op.craft]; sim.touch();
+  retire(op.craft === 'aura' ? 'tube' + op.n : op.craft === 'rov' ? 'bay' : 'bay-tern');   // "being readied, about 60 seconds" no longer applies
   if (op.craft === 'rov') {
     if (op.kind === 'launch') { const r = sim.launchRov(); b.base = samples().length; if (r.ok) sim.emit('bay-launched', { craft: 'rov' }); }
     else { const r = sim.recoverRov(false), cargo = (r.ok && r.cargo) || [], load = cargo.length; if (!r.ok) return; b.rearm = { t: 0, dur: REMORA_REARM_S + load * REMORA_UNLOAD_S, load, cargo }; sim.emit('remora-aboard', b.rearm); }
@@ -198,13 +206,13 @@ function finishOp(op) {
 }
 
 /** The Captain overrides (or restores) the speed limit while the outer doors are open. It lapses when the doors close. */
-export const bayDoorsOpen = () => !!(bay().op || (sim.s.rov && !sim.s.rov.lost));
+export const bayDoorsOpen = () => !!(bay().ops.rov || bay().ops.shuttle || (sim.s.rov && !sim.s.rov.lost));
 export function setBayOverride(on) { const b = bay(); if (!bayDoorsOpen()) return false; b.override = !!on; sim.touch(); if (on) sim.emit('speed-override', {}); return true; }
-sim.speedCaps.push((s) => (bay().op || (s.rov && !s.rov.lost) || Object.keys(bay().tubes).length) && !bay().override ? BAY_SAFE_KT : null);   // any bay cycling: hold bay speed
+sim.speedCaps.push((s) => (bay().ops.rov || bay().ops.shuttle || (s.rov && !s.rov.lost) || Object.keys(bay().tubes).length) && !bay().override ? BAY_SAFE_KT : null);   // any bay cycling: hold bay speed
 
 /** The doors are open for a launch or recovery, and the whole time Remora is out on its tether. */
 function stepOp(g) {
-  const b = bay(), op = b.op, s = sim.s, kt = s.speed;
+  const b = bay(), ops = Object.values(b.ops), s = sim.s, kt = s.speed;
   if (b.rearm) {
     b.rearm.t += g;
     while (b.rearm.cargo && b.rearm.cargo.length && b.rearm.t >= ((b.rearm.load - b.rearm.cargo.length + 1) / b.rearm.load) * rearmUnloadS(b.rearm)) {   // the samples reach the lab one by one through the first half
@@ -212,7 +220,7 @@ function stepOp(g) {
     }
     if (b.rearm.t >= b.rearm.dur) { b.rearm = null; sim.emit('remora-ready'); } }
   if (b.tetherFix) { b.tetherFix.t += g; if (b.tetherFix.t >= b.tetherFix.dur) { b.tetherFix = null; sim.emit('tether-repaired'); } }
-  if (!op && !(s.rov && !s.rov.lost)) { b.warned = b.doorSaid = false; if (!Object.keys(b.tubes).length) b.override = false; return; }
+  if (!ops.length && !(s.rov && !s.rov.lost)) { b.warned = b.doorSaid = false; if (!Object.keys(b.tubes).length) b.override = false; return; }
   if (kt <= BAY_SAFE_KT) b.warned = b.doorSaid = false;
   if (kt > BAY_SAFE_KT) {
     if (!b.warned) { b.warned = true; sim.emit('bay-warn', { kt }); }
@@ -222,16 +230,16 @@ function stepOp(g) {
     b.doorDmg = Math.min(100, b.doorDmg + (kt - DOOR_DAMAGE_KT) * DOOR_PER_KT_S * g);
     if (!b.doorSaid) { b.doorSaid = true; sim.emit('bay-door-damage', { kt, pct: b.doorDmg }); }
   }
-  if (op) { op.t += g; if (op.t >= op.dur + (op.air || 0)) finishOp(op); }
+  for (const op of ops) { op.t += g; if (op.t >= op.dur + (op.air || 0)) finishOp(op); }
 }
-/** The AURA launch bays cycle on their own. */
+/** The AURA docking ports cycle on their own. */
 function stepTubes(g) { for (const t of Object.values(bay().tubes)) { t.t += g; if (t.t >= t.dur) finishOp(t); } }
 
 /** AURAs that have come alongside are taken aboard once the bay is free and the ship is slow enough. */
 function receive() {
   const s = sim.s;
   for (const w of s.auras) {
-    if (!w.arrived || tubeBusy(w.n)) continue;   // each AURA comes in through its own launch bay
+    if (!w.arrived || tubeBusy(w.n)) continue;   // each AURA comes in through its own docking port
     if (s.speed <= BAY_SAFE_KT) { startOp({ kind: 'recover', craft: 'aura', n: w.n }); return; }
     if (sim.away) { crewSlows(); return; }   // the crew have the con: Marcus brings the ship down to bay speed
     if (!w.hinted) { w.hinted = true; sim.emit('bay-wait', w); }
@@ -304,7 +312,7 @@ function bringIn(sh) {
   const s = sim.s;
   if (!sh.bringIn) return;
   if (sh.state !== 'out' || sh.mode !== 'follow' || sh.dead) { sh.bringIn = false; return; }
-  if (s.speed > BAY_SAFE_KT || sh.standoff || bay().op) return;
+  if (s.speed > BAY_SAFE_KT || sh.standoff || bay().ops.shuttle) return;
   const r = recoverShuttle(); if (r.ok) { sh.bringIn = false; sim.emit('shuttle-bringing-in', sh); }
 }
 function stepShuttle(g) {
@@ -385,5 +393,5 @@ sim.hooks.push((dt) => {
 });
 
 /** What to tell the Captain about the result of launchAura(). */
-export const launchText = (r) => r.ok ? `${auraName({ n: r.n })} is cycling out of its launch bay. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: `We are at ${Math.round(sim.s.speed)} knots, Captain: too fast to open a launch bay. ${BAY_SAFE_KT} knots or less. Ask Marcus to slow us if you want it out`, full: 'All four AURAs are out', busy: 'Its launch bay is still cycling', doors: 'The bay doors are too damaged to open: dry dock needed', tether: "Remora's tether is holding the bay doors open. Recover it first", charge: `${auraName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
+export const launchText = (r) => r.ok ? `${auraName({ n: r.n })} is cycling out of its docking port. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: `We are at ${Math.round(sim.s.speed)} knots, Captain: too fast to open a launch bay. ${BAY_SAFE_KT} knots or less. Ask Marcus to slow us if you want it out`, full: 'All four AURAs are out', busy: 'Its launch bay is still cycling', doors: 'The outer doors are too damaged to open: dry dock needed', charge: `${auraName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
 

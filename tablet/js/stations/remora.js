@@ -50,7 +50,7 @@ export function mount(body) {
   body.append(viewBox, el('div', { class: 'rem-low' }, head, pilot));
 
   function update() {
-    const s = sim.s, r = s.rov, op = bay().op, rr = remoraRearm();
+    const s = sim.s, r = s.rov, op = bay().ops.rov || null, rr = remoraRearm();
     const lost = !!(r && r.lost), fix = bay().tetherFix, rovOp = op && op.craft === 'rov';   // tether parted: no control, no telemetry
     const st = rovOp ? lamp(op.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING', 'warn') : r ? linkLamp(r) : rr ? lamp(rearmStep(rr) === 'Unloading samples' ? 'UNLOADING' : 'RE-EQUIP', 'warn') : lamp('ABOARD', 'ok');
     const tn = r && !lost ? tetherOut(r) : 0;   // metres, slant (owner, 2026-12-01)

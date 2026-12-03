@@ -7,11 +7,26 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - The owner confirmed the lowest-free number reuse is deliberate (no number spam from contacts at the edge of range).
 - `sonar_test` "the ship's display shows what an AURA hears" and `comms_test` "30 m" still fail as before this change.
 
+## Docking port naming, panel like the reference screen, empty cards (owner, 2026-12-03): DONE (owner to retest)
+- Naming (owner): the six chambers are **docking ports**; the room is the **launch bay**. Steps now "Flooding the docking port", "Pumping the docking port dry", "Guiding ... into the docking port"; busy texts "docking port is cycling" (bayops, bay.js, tern.js, aura.js); room console rows PORT 2 / PORT 5. Room sign stays LAUNCH BAY 2 (owner's earlier ask).
+- Port panel restyled from the owner's photo of the show's screen: DOCKING / PORT [n] stacked big, number in a filled blue box; plain CRAFT / STATUS rows (status coloured: cyan ready, yellow cycling, red fault); bar + countdown; step in a red-outlined box with red text; READY = green filled box.
+- Empty port card (craft away): only number + craft name, grey X across the card, EMPTY large (`.bpc.empty`). Remora's tether now shows only on the Remora page while she is out.
+- Tests: bay_test (new empty-card check), remora_test (port 5 EMPTY while out).
+
+## Launch bay round 3: palette, simple port panel, independent ports, icons (owner, 2026-12-03): DONE (owner to retest)
+- Bay computer in palette colours: `.bay-pal` class on the station body re-points the CSS variables (tablet.css). Cards renamed `.bpc*` (`.pc` was taken).
+- Port panel: DOCKING PORT n; info box CRAFT / STATUS, bar + m:ss countdown while cycling; red step box (`.bay-step.bad`) or green READY (`.bay-step.ok`); buttons. Gauges moved off the panel (they are on the cards).
+- **Ports 2 and 5 independent:** `bay().ops = {shuttle, rov}` per craft (`bayops.js` `withOps`, `opOf`, `busy(craft)`); a non-enumerable `b.op` getter/setter stays for old code. Tether no longer blocks the Tern. Updated: app.js (sound cue per bay), persist.js (saves `ops` array, reads old `op`), aria, away, remora, tern, bayDiagram.
+- Icons (`tablet/js/craftIcons.js`, new): Aqua Nova green triangle with A over N; Tern red square with a T on skids. Used in nd.js (charts) and bayDiagram.js.
+- Launch Bay room sign: AIRLOCK -> LAUNCH BAY 2 (`scene.js`); the room's gauge follows bay 2 only; console screen rows PORT 2 / PORT 5 (font 18px to fit six rows); hotspot INNER AIRLOCK -> INNER DOOR.
+- Tests: bay_test (both launching at once, panel, READY), launch_fast_test, remora_test (`.bpc-g` tether row), aura_bay_test, bay_sound_test, tern_test pass.
+- Still open: nav map AURA / Remora icons and the app title bar are not in palette yet; 320x240 retro frame for the bay page.
+
 ## Launch bay: six airlocks, port cards, nav icons, door naming (owner, 2026-12-03): DONE (owner to retest)
 - Naming: six **launch bays** (owner: keep that name, not airlock), each with an inner door and outer doors; no hatches (except the Tern's own hatch), no main bay. Steps: "Flooding the launch bay", "Pumping the launch bay dry", "Guiding ... into the launch bay". `bayops.js` AURA_STEPS and BAY_STEPS ("Guiding ... into the airlock"), launchText, crew lines in `app.js`.
 - `stations/bay.js`: the MAIN BAY card is gone. Six port cards along the bottom (1 Scout, 2 Tern, 3 Lantern, 4 Drifter, 5 Remora, 6 Sprat): status (EMPTY while away), battery, time to full, light green / yellow (low battery or air, doors dented, tether near its end) / red (too fast, doors jammed, lost, no power). Cards replace the 1-6 buttons as tap targets. Detail panel: OUTER DOORS, INNER DOOR, AIRLOCK, SHIP SPEED. Stores + Supply run moved to the Tern's card.
 - `bayDiagram.js`: craft drawn with the nav map's icons (nd.js bigAura sizes): yellow diamond + code, Tn pink arrowhead, Rm violet box. Tracks widened to fit.
-- **Open question for the owner:** the mechanics still run ports 2 and 5 one at a time (one `b.op`) and Remora's tether blocks a Tern launch. If the six airlocks should be fully independent, `b.op` becomes per craft (touches bayops, app.js sounds, scene.js, aria, away, remora, systems, persist, tests).
+- Ports 2 and 5 made independent in the next round (see above).
 
 ## Launch bay port diagram (owner, 2026-12-03, a picture of the show's bay computer): DONE (owner to retest)
 - Tuned (owner, 2026-12-03): shorter, wider tracks with 4 rungs from R×0.5 to the hull; an inner airlock door per port (`portState().inner`, from the op's steps via `bayops.stepNames`; AURA bays keep it shut); bigger craft icons; port numbers on each track's line; thick doors, white shut / red open. The main bay card's OUTER DOOR now follows the diagram.

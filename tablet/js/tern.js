@@ -131,7 +131,7 @@ export function launchTern(spec) {
   if (tripNm(s, dest) > shuttleRangeNm()) return { ok: false, text: `${dest.name} is too far for the Tern and back, Captain. Her range is ${shuttleRangeNm().toFixed(0)} miles.` };
   setManning(2, spec.kind === 'supply' ? 2 : 1);
   const r = launchShuttle();
-  if (!r.ok) return { ok: false, why: r.why, text: { busy: 'The bay is busy', doors: 'The bay doors are too damaged to open', charge: 'She needs more charge', o2: 'She needs more air', tether: "Remora's tether is holding the doors open", out: 'She is already out' }[r.why] || 'Cannot launch now' };
+  if (!r.ok) return { ok: false, why: r.why, text: { busy: 'Her docking port is still cycling', doors: 'The outer doors are too damaged to open', charge: 'She needs more charge', o2: 'She needs more air', tether: "Remora's tether is holding the doors open", out: 'She is already out' }[r.why] || 'Cannot launch now' };
   sh.pending = { kind: mission, dest, label, n: spec.n };
   if (mission === 'fetch') { const w = s.auras.find((q) => q.n === spec.n); if (w && !w.dead) { w.mode = 'recall'; w.route = null; w.thr = 0; w.fetch = true; } }   // it holds and waits for her
   return { ok: true, text: `Aye, Captain. The ${spec.kind === 'supply' ? 'away team is' : 'team is'} mustering for ${label}. About ${Math.round(r.secs)} seconds to launch.` };

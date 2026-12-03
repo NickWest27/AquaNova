@@ -10,7 +10,7 @@ import { sim } from './sim.js';
 // A hint waits while the Captain is already doing what it would ask (owner, 2026-12-02: "you know the drill" came after the sample was taken;
 // the analysis reminder came while the analysis ran). Mission JSON: "waitWhile": "remora" | "lab".
 const BUSY = {
-  remora: () => { const s = sim.s, r = s.rov, b = s.bay || {}; return !!((r && (r.job || (r.cargo || []).length || r.auto)) || (b.op && b.op.craft === 'rov') || b.rearm); },
+  remora: () => { const s = sim.s, r = s.rov, b = s.bay || {}; return !!((r && (r.job || (r.cargo || []).length || r.auto)) || ((b.ops && b.ops.rov) || (b.op && b.op.craft === 'rov')) || b.rearm); },
   lab: () => ((gameState.getProperty('mission.science') || {}).jobs || []).length > 0,
 };
 
