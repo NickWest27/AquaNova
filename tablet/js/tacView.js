@@ -105,7 +105,7 @@ export function createTacView({ bbtn }) {
       listBox.hidden = !!sel; card.hidden = !sel;
       if (sel) {
         set(cName, nameOf(sel)); cName.style.color = sel.hostile ? '#FF004D' : '';
-        set(cType, [sel.type, sel.side === 'Unknown' ? '' : String(sel.side).split(' · ')[0]].filter(Boolean).join(' · '));
+        set(cType, [sel.type, sel.side === 'Unknown' ? '' : String(sel.side).split(' · ')[0], sel.ident && sel.ref.depth > 1 ? `DEPTH ${Math.round(sel.ref.depth)} M` : ''].filter(Boolean).join(' · '));
         set(cVals.brg, pad3(sel.bearing) + '°'); set(cVals.rng, sel.range == null ? 'NO FIX' : sel.range.toFixed(1) + ' nm'); set(cVals.spd, traffic.disabled.has(sel.ref.id) ? 'OUT OF ACTION' : sel.speed); set(cVals.crs, sel.course == null ? '—' : pad3(sel.course) + '°');
       } else {
         const keep = new Set();

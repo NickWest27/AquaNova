@@ -355,8 +355,8 @@
    ],
    "size": 1,
    "depth": [
-    120,
-    350
+    200,
+    1500
    ],
    "quiet": 0.6,
    "names": [
@@ -368,7 +368,10 @@
    ],
    "pre": "DSV",
    "ais": false,
-   "site": true
+   "site": true,
+   "max_depth": 3000,
+   "dive_mps": 1.5,
+   "turn": 6
   },
   "minesub": {
    "faction": "miners",
@@ -384,7 +387,7 @@
    "size": 2,
    "depth": [
     100,
-    500
+    900
    ],
    "quiet": 0.8,
    "names": [
@@ -396,7 +399,10 @@
    ],
    "pre": "",
    "ais": false,
-   "site": true
+   "site": true,
+   "max_depth": 1500,
+   "dive_mps": 1.0,
+   "turn": 4
   },
   "survey": {
    "faction": "oera",
@@ -412,7 +418,7 @@
    "size": 1,
    "depth": [
     100,
-    600
+    1200
    ],
    "quiet": 0.5,
    "names": [
@@ -422,7 +428,10 @@
     "Abyss Walker"
    ],
    "pre": "RSV",
-   "ais": false
+   "ais": false,
+   "max_depth": 2000,
+   "dive_mps": 1.2,
+   "turn": 5
   },
   "harbour": {
    "faction": "civil",
@@ -437,8 +446,8 @@
    ],
    "size": 1,
    "depth": [
-    40,
-    120
+    20,
+    100
    ],
    "quiet": 0.6,
    "names": [
@@ -447,7 +456,10 @@
     "Beacon"
    ],
    "pre": "CGS",
-   "ais": false
+   "ais": false,
+   "max_depth": 120,
+   "dive_mps": 0.8,
+   "turn": 8
   },
   "freight": {
    "faction": "cargo",
@@ -462,7 +474,7 @@
    ],
    "size": 3,
    "depth": [
-    150,
+    100,
     300
    ],
    "quiet": 0.5,
@@ -472,7 +484,10 @@
     "Under Trader"
    ],
    "pre": "MS",
-   "ais": false
+   "ais": false,
+   "max_depth": 400,
+   "dive_mps": 0.6,
+   "turn": 1.5
   },
   "navysub": {
    "faction": "foreign",
@@ -488,7 +503,7 @@
    "size": 3,
    "depth": [
     100,
-    300
+    600
    ],
    "quiet": 0.25,
    "names": [
@@ -497,7 +512,10 @@
     "Ymir"
    ],
    "pre": "CNS",
-   "ais": false
+   "ais": false,
+   "max_depth": 1000,
+   "dive_mps": 2.0,
+   "turn": 3
   },
   "smuggler": {
    "faction": "pirates",
@@ -513,7 +531,7 @@
    "size": 1,
    "depth": [
     60,
-    200
+    400
    ],
    "quiet": 0.4,
    "names": [
@@ -523,7 +541,10 @@
    ],
    "pre": "",
    "ais": false,
-   "unreg": true
+   "unreg": true,
+   "max_depth": 500,
+   "dive_mps": 1.5,
+   "turn": 5
   },
   "dredger": {
    "faction": "poachers",
@@ -539,7 +560,7 @@
    "size": 1,
    "depth": [
     80,
-    200
+    250
    ],
    "quiet": 0.5,
    "names": [
@@ -549,7 +570,43 @@
    ],
    "pre": "",
    "ais": false,
-   "unreg": true
+   "unreg": true,
+   "max_depth": 300,
+   "dive_mps": 0.8,
+   "turn": 6
+  },
+  "ferry": {
+   "faction": "meridian",
+   "label": "Colony ferry sub",
+   "kt": [
+    6,
+    9
+   ],
+   "leg": [
+    10,
+    40
+   ],
+   "size": 2,
+   "depth": [
+    150,
+    900
+   ],
+   "max_depth": 1500,
+   "dive_mps": 1.5,
+   "turn": 3,
+   "quiet": 0.6,
+   "names": [
+    "Shuttle 1",
+    "Shuttle 2",
+    "Shuttle 3",
+    "Tidehopper",
+    "Bell Run",
+    "Long Haul"
+   ],
+   "pre": "",
+   "ais": false,
+   "site": true,
+   "route": true
   }
  },
  "zone_weights": {
@@ -703,5 +760,7 @@
  "sub_share": {
   "raider": 0.25,
   "poacher": 0.3
- }
+ },
+ "ferry_max_nm": 400,
+ "ferry_routes_per_site": 2
 }

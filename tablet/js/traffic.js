@@ -35,7 +35,7 @@ export async function load() {
   const kn = gameState.getProperty('world.known');
   traffic.known = new Map(Array.isArray(kn) ? kn.map((id) => [id, { t: -1e12, lat: 0, lon: 0, i: 0 }]) : Object.entries(kn || {}));
   for (const w of gameState.getProperty('world.wrecks') || []) if (!sim.s.pois.some((p) => p.name === w.name)) sim.s.pois.push({ id: sim.s.pois.length, type: 'wreck', text: w.text, name: w.name, lat: w.lat, lon: w.lon, sunkId: w.id });
-  traffic.cells.clear(); traffic.candKey = ''; traffic.ready = true;
+  traffic.cells.clear(); traffic.ferries = null; traffic.candKey = ''; traffic.ready = true;
 }
 
 // ---- one cell's vessels ----
@@ -51,6 +51,29 @@ function zoneOf(c, lat, lon) {
   let port = 0; for (const p of sim.s.pois) if (p.type === 'dock' && (p.kind === 'port' || p.kind === 'base')) port = Math.max(port, 1 - flat(here, p) / c.density.port_radius_nm);
   return { shelf: d != null && d < 200, lane: Math.max(0, lane), port: Math.max(0, port) };
 }
+const dockDepth = (p) => (p.kind === 'port' || p.kind === 'base' ? 0 : Math.max(0, Math.min(200, (seafloor.depthAt(p.lat, p.lon) || 0) - 25)));   // a port: at the surface; an undersea dock: a little above the floor
+/** The colony ferries (owner, 2026-12-03): one submarine on each route from a colony or mine to one of its nearest docks (a port, a base or another colony). Fixed by the seed and the places, so they are made once and not per cell. */
+function buildFerries() {
+  const c = traffic.cfg, k = c.kinds.ferry, out = []; if (!k || !seafloor.ready) return out;
+  const rng = mulberry(mix(seedOf(), 77, 7)), docks = sim.s.pois.filter((p) => p.type === 'dock');
+  for (const site of docks.filter((p) => p.kind === 'colony' || p.kind === 'mine')) {
+    const near = docks.filter((q) => q !== site).map((q) => ({ q, d: flat(site, q) })).filter((o) => o.d >= 4 && o.d <= c.ferry_max_nm).sort((a, b) => a.d - b.d).slice(0, c.ferry_routes_per_site || 2);
+    for (const { q, d } of near) {
+      const id = `ferry:${site.name}>${q.name}`; if (out.some((f) => f.id === `ferry:${q.name}>${site.name}`)) continue;
+      const A = { lat: site.lat, lon: site.lon }, B = { lat: q.lat, lon: q.lon }, lo = k.depth[0], cap = Math.min(k.depth[1], k.max_depth);
+      let ok = true, floorMin = 1e9;
+      for (let n = 0; n <= 24 && ok; n++) { const dd = seafloor.depthAt(A.lat + ((B.lat - A.lat) * n) / 24, A.lon + ((B.lon - A.lon) * n) / 24); if (dd == null || dd < 6) ok = false; else if (n >= 2 && n <= 22) { floorMin = Math.min(floorMin, dd); if (dd < lo + 25) ok = false; } }   // water all the way, deep enough along the middle
+      if (!ok) continue;
+      const fac = (sim.world.factions || {})[site.faction] || (sim.world.factions || {})[k.faction] || {}, hi = Math.max(lo, Math.min(cap, floorMin - 25)), kt = between(rng, k.kt);
+      const v = { id, kind: 'ferry', depth: 0, quiet: k.quiet, sub: true, lo, hi, cap, dive: k.dive_mps, turn: k.turn, route: true, cruise: Math.round(lo + (hi - lo) * (0.6 + 0.4 * rng())), dA: dockDepth(site), dB: dockDepth(q), faction: site.faction || k.faction, factionName: fac.name || k.faction, stance: fac.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, d), phase: rng() * 2, boldness: 0,
+        ais: false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: pick(rng, k.names), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
+      v.depth = Math.round(subDepth(v, 0)); out.push(v);
+    }
+  }
+  return out;
+}
+/** Every vessel that can be a contact: the cells' vessels, the ferries, mission vessels and escorts. */
+export const allVessels = () => traffic.cand.concat(traffic.ferries || [], traffic.scripted || [], traffic.escorts || []);
 function buildCell(cx, cy) {
   const c = traffic.cfg, rng = mulberry(mix(seedOf(), cx, cy)), cellDegLat = c.cell_nm / NM, cellDegLon = toLon(c.cell_nm);
   const lat0 = cy * cellDegLat, lon0 = cx * cellDegLon, out = [], mid = { lat: lat0 + cellDegLat / 2, lon: lon0 + cellDegLon / 2 };
@@ -65,17 +88,19 @@ function buildCell(cx, cy) {
     const fish = kind === 'trawler' && z.shelf && rng() < 0.5;
     const kt = fish ? between(rng, [2, 3.5]) : between(rng, k.kt), leg0 = fish ? between(rng, [2, 6]) : between(rng, k.leg);
     // the whole leg must be over water deep enough for the ship: try other spots and headings (same seed, same answer), then shorter legs
-    const depth = k.depth ? Math.round(between(rng, k.depth)) : 0, minD = k.depth ? depth + 25 : Math.max(6, c.draft_m[k.size] * 1.5 + 3);   // a submarine: its depth, and 25 m of water under it   // harbours are shallow on the chart: small craft need 6 m, big ships more
-    let org, hdg, leg = leg0, A, B, ok = false;
+    const sub = !!k.depth, lo = sub ? k.depth[0] : 0, cap = sub ? Math.min(k.depth[1], k.max_depth || 1e9) : 0, minD = sub ? lo + 25 : Math.max(6, c.draft_m[k.size] * 1.5 + 3);   // a submarine: its depth, and 25 m of water under it   // harbours are shallow on the chart: small craft need 6 m, big ships more
+    let org, hdg, leg = leg0, A, B, ok = false, floorMin = 1e9;
     for (let tries = 0; tries < 40 && !ok; tries++) {
       org = o.at && tries < 8 ? o.at : { lat: lat0 + rng() * cellDegLat, lon: lon0 + rng() * cellDegLon }; hdg = rng() * Math.PI * 2; leg = tries < 8 ? leg0 : Math.max(0.6, leg0 * (tries < 24 ? 0.5 : 0.25));
       const half = leg / 2; A = { lat: org.lat - toLat(Math.cos(hdg) * half), lon: org.lon - toLon(Math.sin(hdg) * half) }; B = { lat: org.lat + toLat(Math.cos(hdg) * half), lon: org.lon + toLon(Math.sin(hdg) * half) };
-      ok = true; for (let q = 0; q <= 12 && ok; q++) { const dd = seafloor.depthAt(A.lat + ((B.lat - A.lat) * q) / 12, A.lon + ((B.lon - A.lon) * q) / 12); ok = dd != null && dd >= minD; }
+      ok = true; floorMin = 1e9; for (let q = 0; q <= 12 && ok; q++) { const dd = seafloor.depthAt(A.lat + ((B.lat - A.lat) * q) / 12, A.lon + ((B.lon - A.lon) * q) / 12); ok = dd != null && dd >= minD; if (dd != null) floorMin = Math.min(floorMin, dd); }
     }
     if (!ok) return null;   // no water for this ship here
+    const hi = sub ? Math.max(lo, Math.min(cap, floorMin - 25)) : 0;
     const hostile = f2.stance === 'hostile', unreg = kind === 'raider' || kind === 'poacher' || !!k.unreg;
-    return { id: `${cx}:${cy}:${i}`, kind, depth, quiet: k.quiet || 1, faction: group, factionName: f2.name || group, stance: f2.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, leg), phase: rng() * 2, boldness: hostile && f2.boldness ? between(rng, f2.boldness) : 0,
+    const vs = { id: `${cx}:${cy}:${i}`, kind, depth: 0, quiet: k.quiet || 1, sub, lo, hi, cap, dive: k.dive_mps || 1, turn: k.turn || 0, route: false, cruise: 0, dA: 0, dB: 0, faction: group, factionName: f2.name || group, stance: f2.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, leg), phase: rng() * 2, boldness: hostile && f2.boldness ? between(rng, f2.boldness) : 0,
       ais: k.ais !== false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: unreg ? (kind === 'poacher' ? 'Unmarked trawler' : pick(rng, k.names)) : (k.pre + ' ' + pick(rng, k.names)).trim(), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
+    vs.depth = Math.round(subDepth(vs, 0)); return vs;
   };
   for (let i = 0; i < n; i++) {
     const w = {};
@@ -90,7 +115,8 @@ function buildCell(cx, cy) {
     if (kind === 'raider' && rng() < (c.sub_share || {}).raider) kind = 'smuggler';
     if ((c.kinds[kind].site || kind === 'tender' || kind === 'rig') && !site) kind = 'trawler';
     const sp = site ? { lat: site.lat + toLat((rng() - 0.5) * 12), lon: site.lon + toLon((rng() - 0.5) * 12) } : null;
-    const vsl = make(i, kind, c.kinds[kind].site || kind === 'tender' || kind === 'rig' ? { at: sp, site } : {}); if (vsl) out.push(vsl);
+    const vsl = make(i, kind, c.kinds[kind].site || kind === 'tender' || kind === 'rig' ? { at: sp, site } : {});
+    if (vsl) out.push(vsl);
   }
   // poachers work inside the protected zones: made in the cell that holds the zone's centre
   for (const p of sim.s.pois) if (p.type === 'sanctuary' && p.lat >= lat0 && p.lat < lat0 + cellDegLat && p.lon >= lon0 && p.lon < lon0 + cellDegLon) {
@@ -107,6 +133,17 @@ function cellVessels(cx, cy) {
   return v;
 }
 
+/** A submarine's depth at game time t (m): a ferry dives from its dock down to its cruise depth and comes up to the next one; any other submarine slowly rises and sinks within its band. Limited by its dive rate. */
+export function subDepth(v, t) {
+  if (!v.sub) return v.depth || 0;
+  let d;
+  if (v.route) { const u = (((t / 3600) * v.kt) / v.L + v.phase) % 2, s = u <= 1 ? u : 2 - u, r = (v.dive * 3600) / v.kt; d = Math.min(v.cruise, v.dA + r * s * v.L, v.dB + r * (1 - s) * v.L); }
+  else { const a = (v.hi - v.lo) / 2, per = Math.max(180, (a * 6.2832) / v.dive); d = v.lo + a + a * Math.sin((6.2832 * t) / per + v.phase * 3); }
+  return Math.max(0, d);
+}
+/** How well a vessel turns (0 to 1): its turn rate falls as it goes faster. Used for a reacting submarine's turns and its hit chance. */
+export const turnRate = (v) => (v.turn || 2) * Math.max(0.25, 1 - v.kt / 20);
+export const maneuver = (v) => Math.min(1, turnRate(v) / 8);
 /** Where a vessel is at game time t. */
 export function posAt(v, t) {
   const dd = traffic.disabled.get(v.id); if (dd) return { lat: dd.lat, lon: dd.lon, hdg: dd.hdg };
@@ -182,19 +219,22 @@ export function step() {
     traffic.candKey = key; traffic.stats.cells = (2 * reach + 1) ** 2;
   }
   const near = [];
-  for (const v of traffic.scripted.length || traffic.escorts.length ? traffic.cand.concat(traffic.scripted, traffic.escorts) : traffic.cand) {   // scripted: vessels a generated mission placed; escorts: the trials escort (trials.js)
+  if (!traffic.ferries && seafloor.ready && sim.s.pois.length) traffic.ferries = buildFerries();
+  for (const v of allVessels()) {   // scripted: vessels a generated mission placed; escorts: the trials escort (trials.js)
     if (traffic.sunk.has(v.id)) continue;
     let p = posAt(v, now), d = dist(s, p);
     const dead = traffic.disabled.has(v.id);
     if (v.dyn && !dead) {   // a reacting vessel is moved a step at a time; far away it goes back to its leg
       if (d > (v.drawn ? 45 : v.spooked ? 30 : 14)) { v.dyn = null; v.drawn = v.spooked = false; p = posAt(v, now); d = dist(s, p); }
       else if (dt > 0 && dt < 120) {   // a poacher that heard our ping runs; a hostile that heard it comes for us; otherwise boldness decides
-        const toS = Math.atan2((s.lon - p.lon) * SK, s.lat - p.lat), a = v.spooked ? toS + Math.PI : v.drawn ? toS : v.boldness >= 0.5 ? toS : toS + Math.PI, nm = (v.kt * (v.spooked || v.drawn ? 1.5 : 1.2) * dt) / 3600;
+        const toS = Math.atan2((s.lon - p.lon) * SK, s.lat - p.lat), a0 = v.spooked ? toS + Math.PI : v.drawn ? toS : v.boldness >= 0.5 ? toS : toS + Math.PI, nm = (v.kt * (v.spooked || v.drawn ? 1.5 : 1.2) * dt) / 3600;
+        let a = a0; if (v.turn) { const want = (((a0 * 180) / Math.PI) % 360 + 360) % 360, cur = p.hdg == null ? want : p.hdg, dl = ((want - cur + 540) % 360) - 180, mx = turnRate(v) * dt, h2 = cur + Math.max(-mx, Math.min(mx, dl)); a = (h2 * Math.PI) / 180; }   // a submarine turns at its own rate
         const np = { lat: p.lat + toLat(Math.cos(a) * nm), lon: p.lon + toLonS(Math.sin(a) * nm) }, wd = seafloor.depthAt(np.lat, np.lon);
         if (wd != null && wd >= 6) v.dyn = { ...np, hdg: ((a * 180) / Math.PI + 360) % 360 }; else v.dyn = { lat: p.lat, lon: p.lon, hdg: ((a * 180) / Math.PI + 360) % 360 };   // a ship does not sail onto land
         p = v.dyn; d = dist(s, p);
       }
     }
+    if (v.sub) { let dp = v.dyn ? v.depth : subDepth(v, now); const fl = seafloor.depthAt(p.lat, p.lon); if (fl != null) dp = Math.min(dp, Math.max(0, fl - 20)); v.depth = Math.round(dp); }   // never nearer the floor than 20 m
     if (d > c.bubble_nm) continue;
     if (!seafloor.inside(p.lat, p.lon)) continue;   // beyond the chart edge nothing is there
     near.push({ v, p, d });
@@ -329,7 +369,7 @@ sim.on((type, data) => {
   const aura = type === 'aura-ping' || (cruise && data.aura != null);   // from an AURA: where the AURA is, and no report of it
   const beam = type === 'sonar-ping' && data && data.beam != null ? data.beam : null, far = cruise ? data.far : aura ? 0.5 : beam != null ? 1.25 : 1;
   const s = cruise || aura || (data && data.lat != null) ? { lat: data.lat, lon: data.lon } : sim.s, now = sim.s.clock;   // an AURA's active ping comes from the AURA
-  for (const v of traffic.cand.concat(traffic.scripted || [], traffic.escorts || [])) {
+  for (const v of allVessels()) {
     if (v.stance !== 'hostile' || traffic.sunk.has(v.id) || traffic.disabled.has(v.id)) continue;
     const p = v.dyn || posAt(v, now), d = dist(s, p), poacher = v.kind === 'poacher';
     if (beam != null && Math.abs(((((Math.atan2((p.lon - s.lon) * SK, p.lat - s.lat) * 180) / Math.PI + 360) % 360) - beam + 540) % 360 - 180) > 20) continue;   // outside the directed beam: did not hear it

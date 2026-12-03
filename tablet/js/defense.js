@@ -6,7 +6,7 @@
 //   Meeting is not certain: the chance (hitChance) depends on the contact's size and speed and on how well its place is known. A meeting costs the contact health;
 //   at 0% it is out of action: it stops, goes silent and stays on the plot as a red circle with a bold red X. Out of battery, the round is disabled and sinks: a grey X.
 import { sim } from './sim.js';
-import { traffic, posAt } from './traffic.js';
+import { traffic, posAt, maneuver, allVessels } from './traffic.js';
 import { gameState } from './persist.js';
 import { say } from './notify.js';
 import { contactsFor } from './sonar.js';
@@ -36,7 +36,8 @@ const sizeOf = (v) => Math.max(0, Math.min(3, v.size == null ? 1 : v.size));
 /** The chance that a round meets its contact: size, the contact's speed, and how well its place is known (err: the estimate's error in nm). */
 export function hitChance(v, err = 0, air = false) {
   const kt = v.dyn ? v.kt * 1.2 : v.kt, speedF = Math.max(0.4, Math.min(1, 1 - kt / 60)), accF = Math.max(0.3, 1 / (1 + (err / 0.5) ** 2));
-  return Math.max(0.05, Math.min(0.95, 0.95 * SIZE_F[sizeOf(v)] * speedF * accF - (air ? AIR_PK_LOSS : 0)));
+  const evade = v.dyn ? 1 - 0.25 * maneuver(v) : 1;   // a contact that has seen the round turns away: a nimble one is harder
+  return Math.max(0.05, Math.min(0.95, 0.95 * SIZE_F[sizeOf(v)] * speedF * accF * evade - (air ? AIR_PK_LOSS : 0)));
 }
 export const healthOf = (v) => (traffic.health.has(v.id) ? +traffic.health.get(v.id) : 100);
 
@@ -73,7 +74,7 @@ export function whyTrack(c, kind = 'ctr') {
   return '';
 }
 const tdep = (v) => Math.max(SURFACE_M, v.depth || 0);   // the depth a round runs at: the contact's depth, never above 1 m
-const findV = (id) => traffic.cand.concat(traffic.scripted || [], traffic.escorts || []).find((v) => v.id === id) || null;
+const findV = (id) => allVessels().find((v) => v.id === id) || null;
 const nmBetween = (a, b) => { const k = Math.cos((a.lat * Math.PI) / 180); return Math.hypot((b.lat - a.lat) * NM, (b.lon - a.lon) * NM * k); };
 
 /** Send a cell's round at a contact (a counter-round needs one). Uses the loaded round, starts the reload, and a counter-round leaves the ship. */
@@ -90,7 +91,7 @@ function launchRound(cell, c, kind) {
   const d = def(), s = sim.s, v = c.ref, des = c.desig || 'the contact';
   const r = { id: ++d.n, cell, vid: v.id, name: `${des}`, lat: s.lat, lon: s.lon, depth: kind === 'lrc' ? 0 : s.depth, tdepth: tdep(v), air: kind === 'lrc', hdg: c.bearing, left: kind === 'lrc' ? LRC_RUN_S : RUN_S, aim: { lat: c.pos.lat, lon: c.pos.lon, err: c.pos.err || 0 }, lock: false, state: 'run', at: s.clock, errLock: null };
   d.rounds.push(r);
-  for (const x of traffic.cand.concat(traffic.scripted || [], traffic.escorts || [])) {   // very noisy: every hostile ship in earshot turns to look
+  for (const x of allVessels()) {   // very noisy: every hostile ship in earshot turns to look
     if (x.stance !== 'hostile' || traffic.disabled.has(x.id) || nmBetween(s, posAt(x, s.clock)) > NOISE_NM) continue;
     if (!x.dyn) { const p = posAt(x, s.clock); x.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg }; } x.drawn = true;
   }
@@ -111,6 +112,7 @@ function step() {
   let cons = null;
   for (const r of live) {
     const v = findV(r.vid);
+    if (v) r.tdepth = tdep(v);   // a submarine changes depth: the round follows it
     if (v && !r.lock) {   // the sonar's latest estimate of its contact: it keeps improving after the round has left
       cons = cons || contactsNow(); const c = cons.find((q) => q.ref && q.ref.id === r.vid && !q.lost && q.pos);
       if (c) { r.aim = { lat: c.pos.lat, lon: c.pos.lon, err: c.pos.err || 0 }; r.tdepth = tdep(v); }

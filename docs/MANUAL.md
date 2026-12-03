@@ -466,11 +466,14 @@ A contact you only hear has a bearing but no range. **TMA** works the range out 
 ---
 
 ### Submarines
-Not every contact is on the surface. Eight kinds of **submarine** work these waters, and all of them are **unarmed**:
-- **Deep submergence vessels** of the Meridian Free Colony, near colonies. **Mining submersibles** of the three mining groups, near their mines.
+Not every contact is on the surface. Nine kinds of **submarine** work these waters, and all of them are **unarmed**:
+- **Deep submergence vessels** of the Meridian Free Colony, near colonies. **Mining submersibles** of the three mining groups, near their mines. **Colony ferry subs** run between a colony and a nearby dock (a port, a base or another colony), on a fixed route there and back.
 - **Research submersibles** of the U.O.A. **Harbour inspection subs** of the Civil Harbour Authority, near ports. **Cargo submarines** of Atlantic Freight Lines, on the lanes.
 - **Naval submarines** of Concord Naval Command. **Unmarked submarines** of the Black Tide Syndicate, and **dredge subs** of the Grey Net Fleet, both hostile.
-A submarine has a **depth** (it keeps it, with at least 25 m of water under it). It has **no AIS** and **no VHF mast above the water**, so it cannot be hailed. It is **quieter** than a surface ship of the same size (a naval submarine most of all), so you hear it later. Below 15 m nobody sees it by eye. Once identified, it shows as a **sub symbol** (a bowl with a dot above it). Rounds run at its depth. A long range round fired at one flies in the air until 5 miles short, then enters the water: its reach is about 75 miles, against about 100 for a surface ship.
+
+Each kind has its own **speed, hull depth limit, noise, diving rate and manoeuvrability**. A harbour sub stays shallow (about 20 to 100 m, hull limit 120 m). A cargo sub is not deep (to 300 m). A DSV goes deep (to 1,500 m on a dive, hull limit 3,000 m), but far less than the Aqua Nova. A naval sub is the quietest and dives fastest; a mining sub is loud. A submarine's **depth changes**: it rises and sinks within its band at its diving rate. A ferry dives from its dock (a port is at the surface, an undersea dock is a little above the floor) down to its cruise depth, and comes up at the other end. No submarine goes nearer the floor than 20 m.
+
+**Manoeuvrability** falls as the sub goes faster. A sub that has seen a round turns away at its own turn rate, and a nimble one is a little harder to hit. A submarine has **no AIS** and **no VHF mast above the water**, so it cannot be hailed. It is **quieter** than a surface ship of the same size, so you hear it later. Below 15 m nobody sees it by eye. Once identified, it shows as a **sub symbol** (a bowl with a dot above it), and its **depth** is on its card. Rounds run at its depth, and follow it as it changes depth. A long range round fired at one flies in the air until 5 miles short, then enters the water: its reach is about 75 miles, against about 100 for a surface ship.
 
 ### The TAC page
 The tactical display shows what the ship's own sonar has found, laid out for quick decisions.
