@@ -127,6 +127,8 @@ with sync_playwright() as p:
     d3 = js("return S.desigOf('ship:t:9')")
     check("seen only by the camera: O, same number", bool(d3) and d3 == "O" + d1[1:], f"{d1} -> {d3}")
     js("sim.setSonarMode('passive'); sim.setSonarMode('passive', sim.ear(sim.s.auras[0].n)); return 1")
+    r = js("const v={}, L=(o)=>{const k=S.sensorsOf({lines:[],opt:null,v,...o}); return k.length>=2?'M':k[0]}; const a=L({ais:true}), r0=L({radar:true}); S.esmFound([v]); const e=L({}), m=L({ais:true}); v.esmUntil=0; return [a,e,r0,m]")
+    check("letters: A for AIS only, E for ESM only, R for radar only, M for AIS plus ESM", r == ["A", "E", "R", "M"], str(r))
     check("no page errors", not errs, str(errs))
     b.close()
 server.shutdown()

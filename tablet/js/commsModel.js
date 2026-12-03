@@ -6,6 +6,7 @@ import { toast } from './util.js';
 import { sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
 import { hailContacts, gates } from './traffic.js';
+import { esmFound } from './sonar.js';
 
 const RE = 6371, rad = Math.PI / 180;
 export const HOME = { name: 'NAVSTA WOODS HOLE', lat: 41.5223, lon: -70.6709 };
@@ -186,6 +187,7 @@ export function scan() {
   if (!bandOpen(cm.band)) { cm.found = []; return { ok: false, msg: bandWhy(cm.band) }; }
   cm.found = [...(cm.contacts || []), ...hailContacts()].filter((c) => isActive(c) && c.band === cm.band && distNm(s, c) <= rangeOf(c))
     .map((c) => ({ id: c.id, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress }));
+  esmFound(cm.found.map((f) => hailContacts().find((c) => c.id === f.id)).filter((c) => c && c.vessel).map((c) => c.vessel));   // ESM: a ship whose carrier is found becomes a track (letter E), or adds E to one
   return { ok: true, msg: cm.found.length ? `${cm.found.length} carrier${cm.found.length === 1 ? '' : 's'} found on ${cm.band}.` : `No carriers on ${cm.band}.` };
 }
 export function hail() {

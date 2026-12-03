@@ -53,11 +53,19 @@ const TRACK_LOG = 40;
 const tracks = () => { let t = gameState.getProperty('progress.tracks'); if (!t || !t.log) { t = { n: 0, cur: {}, log: {} }; gameState.updateProperty('progress.tracks', t); } return t; };
 const lastLetter = new Map();   // contact id -> its letter when last held
 /** S, O or M for a contact now (its last letter when nobody holds it). */
+// The letter (owner, 2026-12-03): S sonar, O optical (camera or eyes), A AIS, E ESM (a radio carrier found by a comms scan: `v.esmUntil`), R radar
+// (not built yet: `a.radar`), M two or more of them. The number stays the same when the letter changes.
+const ESM_HOLD_S = 600;   // a found carrier counts as ESM held for 10 game minutes
+export const esmHeld = (v) => (v.esmUntil || 0) > sim.s.clock;
+export function sensorsOf(a) { const k = []; if (a.lines.length) k.push('S'); if (a.opt != null) k.push('O'); if (a.ais) k.push('A'); if (esmHeld(a.v)) k.push('E'); if (a.radar) k.push('R'); return k; }
 export function sensorLetter(id) {
   const a = String(id).startsWith('ship:') && traffic.active.find((x) => 'ship:' + x.v.id === id);
-  if (a && (a.lines.length || a.opt != null)) { const kinds = (a.lines.length ? 1 : 0) + (a.opt != null ? 1 : 0) + (a.ais ? 1 : 0), L = kinds >= 2 ? 'M' : a.lines.length ? 'S' : 'O'; lastLetter.set(id, L); return L; }
+  const k = a ? sensorsOf(a) : [];
+  if (k.length) { const L = k.length >= 2 ? 'M' : k[0]; lastLetter.set(id, L); return L; }
   return lastLetter.get(id) || 'S';   // an installation is heard only: S
 }
+/** A comms scan found these ships' carriers (ESM): each counts as held for ESM_HOLD_S, with the bearing of the carrier. */
+export function esmFound(vessels) { for (const v of vessels) v.esmUntil = sim.s.clock + ESM_HOLD_S; }
 const shown = (id, d) => (d ? sensorLetter(id) + d.slice(1) : null);
 export const desigOf = (id) => shown(id, tracks().cur[id]);
 export const trackLog = () => Object.entries(tracks().log).map(([d, r]) => ({ d: tracks().cur[r.id] === d ? shown(r.id, d) : (r.L || 'S') + d.slice(1), ...r })).sort((a, b) => b.last - a.last);
@@ -215,7 +223,7 @@ function step() {
     if (!mem[L.id]) mem[L.id] = new Map();
     const m = mem[L.id];
     if (L.ok) {
-      for (const a of traffic.active) { const line = a.lines.find((l) => l.src === L.id) || (String(a.opt) === String(L.id) ? { src: L.id, from: { lat: L.lat, lon: L.lon }, brg: toward(L, a).brg } : null); if (line) {   /* heard, or seen by this listener's camera or eyes */ m.set('ship:' + a.v.id, { ...shipContact(a, L, line), last: now }); heard.add('ship:' + a.v.id); } }
+      for (const a of traffic.active) { const line = a.lines.find((l) => l.src === L.id) || (String(a.opt) === String(L.id) || (L.id === 'ship' && (a.ais || esmHeld(a.v) || a.radar)) ? { src: L.id, from: { lat: L.lat, lon: L.lon }, brg: toward(L, a).brg } : null); if (line) {   /* heard, or seen by this listener's camera or eyes, or held by the ship's AIS, ESM or radar */ m.set('ship:' + a.v.id, { ...shipContact(a, L, line), last: now }); heard.add('ship:' + a.v.id); } }
       for (const e of insts) { const line = e.ears.find((l) => l.src === L.id); if (line) { m.set('inst:' + e.p.id, { ...instContact(e, L, line), last: now }); heard.add('inst:' + e.p.id); } }
     }
     for (const [id, c] of m) if (now - c.last > LOST_S) m.delete(id);

@@ -441,9 +441,12 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 Every new contact gets a **track number** in **one track file that the Aqua Nova and every AURA share**: whoever hears or sees a contact, it is the same track with the same number. The letter in front says how you hold it **now**:
 - **S** (sonar): heard only, by the ship or an AURA.
 - **O** (optical): seen only, by an AURA's camera (about 2 nm) or by your own eyes near the surface.
-- **M** (multi-sensor): held by more than one kind of sensor (heard and seen, or either with AIS).
+- **A** (AIS): known only from the ship's own AIS broadcast (VHF, so only with the mast up).
+- **E** (ESM): only a radio carrier, found by a **Scan** on the Communications console. A carrier counts for 10 minutes after the scan.
+- **R** (radar): not fitted yet.
+- **M** (multi-sensor): held by more than one of these (for example heard and seen, or heard with AIS).
 
-The number stays when the letter changes: S4 becomes **M4** when Lantern's camera picks her up, and **O4** if the sonars then lose her and only the camera still has her. Charted places (sites, harbours) have no track letter: they show by name. When a contact is dropped from the screen its number comes free, and the next new contact takes the lowest free number. That keeps the numbers short. The status console says **NEW CONTACT S7** with its bearing below, and **S7 FADED** when it drops below hearing. If a contact comes back while you still know (or can match) who she is, she keeps her number (**S7 REGAINED**); a stranger gets a new one. Alex uses the numbers in his reports.
+The number stays when the letter changes: S4 becomes **M4** when Lantern's camera picks her up, and **O4** if the sonars then lose her and only the camera still has her. Charted places (sites, harbours) have no track letter: they show by name. When a contact is dropped from the screen its number comes free, and the next new contact takes the lowest free number. That keeps the numbers short: a ship that drifts in and out of range does not use up a new number each time. The status console says **NEW CONTACT S7** with its bearing below, and **S7 FADED** when it drops below hearing. If a contact comes back while you still know (or can match) who she is, she keeps her number (**S7 REGAINED**); a stranger gets a new one. Alex uses the numbers in his reports.
 
 **TRACK LOG** (the button beside the contact count on the sonar page) lists the last 40 tracks, newest first: number, name, when first and last heard, the last bearing, whether you have a range (fixed, or *TMA* with its quality) or only a bearing, and its recent bearings. Watching how a bearing changes tells you which way a contact is moving.
 
