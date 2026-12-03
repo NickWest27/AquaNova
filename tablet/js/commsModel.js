@@ -14,7 +14,7 @@ export const CUTLER = { name: 'NAA CUTLER ME', lat: 44.645, lon: -67.281 };
 // ---- antennas: ext = metres of antenna above the hull, set = where it is being sent ----
 export const ANTS = {
   mast: { label: 'Mast', note: 'HF, VHF, AM, laser head', max: 12, rate: 2.5, kt: 8 },   // ext: metres above the keel line (depth is measured at the keel): at periscope depth, 10 m, the raised mast clears the surface (owner, 2026-11-29)
-  buoy: { label: 'Comm buoy', note: 'UHF satellite, on a 300 m tether', max: 300, rate: 4, kt: 8, tether: true },   // a towed float on a tether (owner, 2026-12-01): see the buoy section below
+  buoy: { label: 'Comm buoy', note: 'UHF satellite, on a 1,100 m tether', max: 1100, rate: 4, kt: 10, tether: true },   // a towed float on a tether (owner, 2026-12-01): see the buoy section below
   wire: { label: 'VLF wire', note: 'VLF, ELF', max: 100, rate: 5, kt: 6 },
 };
 sim.s.ants = sim.s.ants || { mast: { set: 0, ext: 0 }, buoy: { set: 0, ext: 0 }, wire: { set: 0, ext: 0 } };
@@ -31,11 +31,12 @@ export const bandWhy = (id) => { const b = BANDS.find((x) => x.id === id); if (!
   if (b.ant === 'buoy') { const st = buoyState(); return st === 'fixing' || st === 'broken' ? `${id} needs the comm buoy, and it is lost: the spare is being fitted.` : st === 'stowed' || st === 'reeling' ? `${id} needs the comm buoy at the surface: float it (Comms, Controls).` : `${id} needs the comm buoy at the surface, and 300 m of tether is not enough here: it is at ${Math.round(buoyDepth())} m. Slow down or come shallower.`; }
   const D = ANTS[b.ant], room = Math.max(0, sim.s.depth - D.max); return `${id} needs the ${D.label.toLowerCase()} at ${b.max} m or shallower. It is at ${Math.round(antDepth(b.ant))} m${room > b.max ? `: come up to ${b.max + D.max} m or shallower and raise it` : sim.s.speed > D.kt ? `: slow below ${D.kt} knots and raise it` : ': raise it'}.`; };
 export const antDepth = (k, s = sim.s) => (k === 'hull' ? 0 : s === sim.s && sim.relayUp && sim.relayUp() ? 0 : k === 'buoy' ? buoyDepth(s) : Math.max(0, s.depth - ant(k).ext));   // a relay AURA at the surface stands in for the antenna
-// ---- the comm buoy (owner, 2026-12-01): a float on a 300 m tether, like Remora's. Deploy it and the winch sends it to the surface and
+// ---- the comm buoy (owner, 2026-12-01; 1,100 m and 10 kt on 2026-12-03: it must reach the surface from 300 m at 10 kt, and at 10 kt the
+// tether lies 73 degrees back, so 300 m of height takes about 1,045 m of tether): a float on a long tether, like Remora's. Deploy it and the winch sends it to the surface and
 // keeps it there, paying out or taking in as the ship changes depth. The tether streams back with speed (at 3 kt it lies at 45 degrees,
-// at 8 kt at about 70), so speed takes more tether; when 300 m is not enough the buoy is pulled under. Over 8 kt the tether parts and the
+// at 8 kt at about 70), so speed takes more tether; when the tether is not long enough the buoy is pulled under. Over 10 kt the tether parts and the
 // buoy is lost; Engineering fit the spare in BUOY_FIX_S. Its UHF link works while the buoy is near the surface (BANDS).
-export const BUOY_KT = 8, BUOY_FIX_S = 3600;
+export const BUOY_KT = 10, BUOY_FIX_S = 3600;
 const lean = (kt) => Math.atan(Math.max(0, kt) / 3);                       // the tether's angle from straight up
 export const buoyNeed = (s = sim.s) => s.depth / Math.cos(lean(s.speed)) + 3;   // tether to reach the surface, with a little slack
 export function buoyDepth(s = sim.s) { const a = ant('buoy'); if (!a.ext) return s.depth; return Math.max(0, s.depth - a.ext * Math.cos(lean(s.speed))); }
@@ -53,7 +54,7 @@ sim.hooks.push((dt) => {
   const moving = Object.keys(ANTS).some((k) => Math.abs(ant(k).set - ant(k).ext) > 0.05);
   if (moving && !motor) motor = sfxLoop('mastMotor', 0.5);
   else if (!moving && motor) { motor.stop(); motor = null; sfx('mastStop', 0.6); }
-  { // the buoy's winch: out to the surface (up to 300 m), or in; over 8 kt the tether parts
+  { // the buoy's winch: out to the surface (up to 1,100 m), or in; over 10 kt the tether parts
     const a = ant('buoy'), D = ANTS.buoy, s = sim.s;
     if (a.fix) { a.fix.t += dt * TIMESCALE; if (a.fix.t >= a.fix.dur) { a.fix = null; a.broken = false; say('engineering', 'The spare comm buoy is fitted, Captain. Nicole can float it when you want it.', ''); } }
     if (s.docked && (a.on || a.ext > 0 || a.pending)) { a.on = false; a.ext = 0; a.pending = false; }

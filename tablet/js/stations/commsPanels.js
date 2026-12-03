@@ -23,7 +23,7 @@ export function mountControls(host, api) {
         : el('div', { class: 'cp-btns' }, small('− Lower', () => setAnt(k, ant(k).set - step)), small('+ Raise', () => setAnt(k, ant(k).set + step)), small('Stow', () => setAnt(k, 0)), small('Max', () => setAnt(k, D.max)))) };
   });
   const antPanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Antennas' }), ...antRows.map((r) => r.node),
-    el('p', { class: 'cl-k', style: 'margin-top:0.5rem', text: 'The mast and the wire take time to move and are pulled in if the ship goes too fast. The buoy rides a 300 m tether: speed streams it back, and over 8 kt it parts.' }));
+    el('p', { class: 'cl-k', style: 'margin-top:0.5rem', text: 'The mast and the wire take time to move and are pulled in if the ship goes too fast. The buoy rides a 1,100 m tether: speed streams it back (it reaches the surface from 300 m at 10 kt), and over 10 kt it parts.' }));
 
   // source and aim
   const srcBtns = SOURCES.map((x) => { const st = el('span', { class: 'cl-k' }); const b = el('button', { class: 'btn cp-src', onclick: () => { cm.source = x.id; } }, el('b', { text: x.label }), st); return { x, b, st }; });
@@ -54,7 +54,7 @@ export function mountControls(host, api) {
         const st = buoyState(), fix = a.fix;
         r.txt.textContent = st === 'fixing' ? 'LOST' : `${a.ext.toFixed(0)} of ${D.max} m${Math.abs(a.set - a.ext) > 0.5 ? (a.set > a.ext ? ' ▲' : ' ▼') : ''}`;
         r.dep.textContent = st === 'fixing' ? `Tether parted. Engineering fitting the spare: ${Math.ceil((fix.dur - fix.t) / 60)} min` : st === 'stowed' ? 'Stowed' : st === 'reeling' ? 'Reeling in' : st === 'surface' ? `On the surface${s.speed > BUOY_KT - 1 ? ` · streaming hard: parts over ${BUOY_KT} kt` : ''}`
-          : a.ext >= D.max - 1 && buoyNeed(s) > D.max ? `Pulled under: ${Math.round(buoyDepth(s))} m (300 m is not enough here: slow down or come up)` : `Rising: ${Math.round(buoyDepth(s))} m`;
+          : a.ext >= D.max - 1 && buoyNeed(s) > D.max ? `Pulled under: ${Math.round(buoyDepth(s))} m (the tether is not long enough here: slow down or come up)` : `Rising: ${Math.round(buoyDepth(s))} m`;
         continue;
       }
       r.txt.textContent = `${a.ext.toFixed(0)} / ${D.max} m${Math.abs(a.set - a.ext) > 0.3 ? (a.set > a.ext ? ' ▲' : ' ▼') : ''}`; r.dep.textContent = `Antenna depth ${antDepth(r.k, s).toFixed(0)} m${s.speed > D.kt ? ` · too fast to raise (over ${D.kt} kt)` : ''}`;

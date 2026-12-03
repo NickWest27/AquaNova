@@ -371,7 +371,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     };
     if (craft) {
       const t = toward(c, s), scale = R / nd.range; mark(w / 2 + t.dx * scale, h / 2 - t.dy * scale, s.heading, '#3ddc84', false);
-      mark(cx, cy, c.heading, '#ffb020', true);
+      drawCross({ x: cx, y: cy }, w, h, c.heading);   // the craft's own diamond sits in the middle; its fore, aft, port and starboard lines round it (owner, 2026-12-03: no ship arrow on top of the AURA)
     } else mark(shipPt.x, shipPt.y, s.heading - upDeg(), '#3ddc84', true);
     // where we will be in an hour at the present speed: a light dashed vector from the ship
     if (!craft && s.speed > 0.2) {
@@ -390,8 +390,8 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     ctx.moveTo(i + c, i); ctx.lineTo(w - i - c, i); ctx.lineTo(w - i, i + c); ctx.lineTo(w - i, h - i - c); ctx.lineTo(w - i - c, h - i); ctx.lineTo(i + c, h - i); ctx.lineTo(i, h - i - c); ctx.lineTo(i, i + c); ctx.closePath();
   }
   function drawFrame(w, h) { ctx.save(); ctx.strokeStyle = FRAME_COL; ctx.lineWidth = FRAME_W; ctx.lineJoin = 'miter'; chamfer(w, h, FRAME_W / 2); ctx.stroke(); ctx.restore(); }
-  function drawCross(p, w, h) {   // fore, aft, port and starboard from the ship out to the frame, with a gap round her mark
-    const a = ((sim.s.heading - upDeg()) * Math.PI) / 180, L = Math.hypot(w, h), g = 22;
+  function drawCross(p, w, h, hdg = sim.s.heading) {   // fore, aft, port and starboard from the ship (or a craft) out to the frame, with a gap round its mark
+    const a = ((hdg - upDeg()) * Math.PI) / 180, L = Math.hypot(w, h), g = 22;
     ctx.save(); ctx.strokeStyle = FRAME_COL; ctx.lineWidth = 2; ctx.beginPath();
     for (let k = 0; k < 4; k++) { const b = a + (k * Math.PI) / 2, sx = Math.sin(b), cy = -Math.cos(b); ctx.moveTo(p.x + sx * g, p.y + cy * g); ctx.lineTo(p.x + sx * L, p.y + cy * L); }
     ctx.stroke(); ctx.restore();

@@ -13,7 +13,7 @@ import { mapZoom } from './mapZoom.js';
 import { contactList, targetOf } from './contacts.js';
 import { fmtNm } from './readout.js';
 
-const RANGES = [0.25, 0.5, 1, 2, 4];
+const RANGES = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64];   // out to 64 nm (owner, 2026-12-03: 4 nm was not far enough)
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360) % 360).padStart(3, '0');
 
 // a known contact (or Aqua Nova) as a view target: { name, lat, lon, kt, depth, hdg }

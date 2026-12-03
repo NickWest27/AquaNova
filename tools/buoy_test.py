@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The comm buoy on its 300 m tether (owner, 2026-12-01): floats to the surface and stays there, takes more tether at speed, is pulled under
-when 300 m is not enough, parts over 8 kt, and Engineering fit the spare.   python3 tools/buoy_test.py"""
+"""The comm buoy on its 1,100 m tether (owner, 2026-12-01): floats to the surface and stays there, takes more tether at speed, is pulled under
+when the tether is not long enough, parts over 10 kt, and Engineering fit the spare.   python3 tools/buoy_test.py"""
 import os, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -22,10 +22,11 @@ def main():
         check("floated at 100 m and 3 kt: about 144 m of tether, the buoy on the surface, UHF open", 135 < r["ext"] < 155 and r["d"] <= 0.5 and r["st"] == "surface" and r["uhf"] is None, r)
         r = js(run + "sim.s.depth = 60; steps(100); return {ext: C.ant('buoy').ext, st: C.buoyState()}")
         check("coming shallower, the winch takes tether in and the buoy stays up", r["ext"] < 100 and r["st"] == "surface", r)
-        r = js(run + "Object.assign(sim.s,{depth:150, speed:8}); steps(200); return {ext: C.ant('buoy').ext, d: C.buoyDepth(), st: C.buoyState(), uhf: C.bandWhy('UHF')}")
-        check("150 m at 8 kt needs more than 300 m: all of it out and the buoy pulled under", r["ext"] >= 299 and r["d"] > 20 and r["st"] == "under" and r["uhf"] is not None, r)
-        r = js(run + "sim.s.speed = 9; steps(2); return {st: C.buoyState(), broken: !!C.ant('buoy').broken, ok: C.deployBuoy()}")
-        check("over 8 kt it parts, and cannot be floated until the spare is fitted", r["st"] == "fixing" and r["broken"] and r["ok"] is False, r)
+        r = js(run + "Object.assign(sim.s,{depth:300, speed:10}); steps(600); const at300={ext: C.ant('buoy').ext, st: C.buoyState()}; Object.assign(sim.s,{depth:450}); steps(200); return {at300, ext: C.ant('buoy').ext, d: C.buoyDepth(), st: C.buoyState(), uhf: C.bandWhy('UHF')}")
+        check("300 m down at 10 kt the buoy still reaches the surface", r["at300"]["st"] == "surface" and r["at300"]["ext"] < 1100, r)
+        check("450 m at 10 kt needs more than 1,100 m: all of it out and the buoy pulled under", r["ext"] >= 1099 and r["d"] > 20 and r["st"] == "under" and r["uhf"] is not None, r)
+        r = js(run + "sim.s.speed = 11; steps(2); return {st: C.buoyState(), broken: !!C.ant('buoy').broken, ok: C.deployBuoy()}")
+        check("over 10 kt it parts, and cannot be floated until the spare is fitted", r["st"] == "fixing" and r["broken"] and r["ok"] is False, r)
         r = js(run + "sim.s.speed = 0; steps(7300); return {st: C.buoyState()}")
         check("an hour later the spare is fitted", r["st"] == "stowed", r)
         # too fast: Nicole says slow down, and floats it herself once we are slow enough (owner, 2026-12-02)

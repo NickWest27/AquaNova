@@ -463,9 +463,9 @@ The Aqua Nova's own noise and speed limit what she can hear. An **AURA** (Autono
 [Picture: The AURA page: the cards, the orders and the formation.]
 
 ### The AURA page
-- **Nothing selected, left: the chart.** A thick frame with cut corners. The **Aqua Nova** stays in the middle, heading up, with lines **fore, aft, port and starboard** out to the frame. The **north pointer** in the top-left corner turns as she turns; its amber arrow points to true north. **−** and **+** set the range.
+- **Nothing selected, left: the chart.** A thick frame with cut corners. The **Aqua Nova** stays in the middle, heading up, with lines **fore, aft, port and starboard** out to the frame. The **north pointer** in the top-left corner turns as she turns; its amber arrow points to true north. **−** and **+** set the range (1 to 64 nm). When the page opens, and each time an AURA goes out or comes home, the chart picks the smallest range that shows every AURA.
 - **Nothing selected, right:** a card for each AURA. Tap a card (or its diamond on the chart) to select it. While its bay cycles, the card says **LAUNCHING** or **RECOVERING** in amber, with the step (flooding the bay, opening the hatch...) and the seconds left.
-- **One selected:** the AURA's own view fills a framed screen across the whole top of the page, in place of both the chart and the cards. **VIEW** (top left) says what it shows; tap it to change between **SYNTHETIC VISION** and **NAV MAP** (a chart round the AURA, heading up, with its own − and +). Both have the speed, depth and heading tapes and the yellow target box. The cut-out top right shows the AURA's diamond and name, its **order**, its **link** and its **battery**. **Tap the cut-out** (✕) to go back to the chart and all four cards.
+- **One selected:** the AURA's own view fills a framed screen across the whole top of the page, in place of both the chart and the cards. **VIEW** (top left) says what it shows; tap it to change between **SYNTHETIC VISION** and **NAV MAP** (a chart round the AURA, heading up, with lines fore, aft, port and starboard from the AURA, and its own − and + from 0.25 to 64 nm). Both have the speed, depth and heading tapes and the yellow target box. The cut-out top right shows the AURA's diamond and name, its **order**, its **link** and its **battery**. **Tap the cut-out** to go back to the chart and all four cards.
 
 [Diagram: The selected-AURA screen: VIEW label, the cut-out with name, order, link and battery, the tapes and the target box.]
 
@@ -483,7 +483,9 @@ Four small autonomous sensor craft: **Scout** (charts a little further), **Lante
 Each AURA launches from its own tube in **one minute**, below **8 kt** ("Scout away, good telemetry!"; each AURA goes by its name: Scout, Lantern, Drifter and Sprat unless you rename them). A recovered AURA goes to Chief Doyle for a look over. A recalled AURA comes home, waits alongside, and is taken aboard when the ship is slow enough. **Too fast?** The Launch button is greyed out; tap it and Alex tells you why. Tell Marcus to slow to 8 kt (or less) if you still want it out.
 
 ### Orders (AURA page, or tell Alex)
-With **ALL AURAS** shown: **Deploy all** (every AURA in the rack goes out, one a minute), **Recall all, Rejoin formation, Search…, Set up a relay, Auto-intercept**, screen **Wide/Narrow**, depth **Auto/Shallow/Deep**. Tap one AURA to give orders to it alone: in the rack it offers **Launch** (that one only); out, it offers Rejoin formation, Manual control, Search…, Relay, Investigate (the selected contact), Recall. While an AURA works a contact or a site, its status line says **Investigating** and the name.
+With **ALL AURAS** shown: **Deploy all** (every AURA in the rack goes out, one a minute), **Recall all, Rejoin formation, Search…, Set up a relay, Auto-intercept**, screen **Wide/Narrow**, depth **Auto/Shallow/Deep**. Tap one AURA to give orders to it alone: in the rack it offers **Launch** (that one only); out, it offers Rejoin formation, Manual control, Search…, Relay, Investigate (the selected contact), Recall. While an AURA works a contact or a site, its status line says **Investigating** and the name. In formation, the line says **Holding formation** when the AURA is on its station and **Returning to formation** while it is on its way back to it (after launch, a task or a turn).
+
+**Ride.** An AURA rides smoothly in most water, and so does its synthetic vision. It moves more near the surface (more in a rough sea), through the thermocline at about 80 m, at high speed and most in super cruise.
 
 ### The screen
 AURAs ride round the ship as a listening screen. With auto-intercept on, a free AURA closes on an unidentified ship within 6 nm to identify her, then comes back.
@@ -545,10 +547,10 @@ Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** lin
 ### Antennas
 Raise them on **Comms → Controls**. The **mast** comes in above 8 kt and the **VLF wire** above 6 kt. Over those speeds Nicole refuses to send one out and tells you why; the antenna row says *too fast to raise*. Depth is measured at the keel. The mast stands 12 m above the keel, so at **periscope depth (10 m)** it clears the surface, and HF and VHF work down to about 17 m.
 
-**The comm buoy** (satellite, UHF) rides a **300 m tether**, like Remora's. Tap **Float to surface** (or tell Nicole **Float the comm buoy**) and the winch sends it up and **keeps it on the surface**, paying out or taking in as the ship changes depth. **Reel in** brings it home.
-- **Speed streams the tether back:** at 3 kt it lies at about 45°, at 8 kt at about 70°, so it takes more tether to reach the surface. Stopped, 300 m reaches from 300 m down; at 3 kt from about 210 m; at 8 kt from about 100 m. Deeper than that the buoy is **pulled under** and the satellite link drops; the row says how deep it is.
-- **Over 8 kt the tether parts.** Nicole warns you at 7 kt. The buoy is lost and Chief Doyle fits the spare: **about an hour**.
-- **Too fast to float it?** Ask anyway: Nicole tells you to slow to 8 kt, and **floats it herself** as soon as you do.
+**The comm buoy** (satellite, UHF) rides a **1,100 m tether**, long enough to reach the surface from **300 m down at 10 kt**. Tap **Float to surface** (or tell Nicole **Float the comm buoy**) and the winch sends it up and **keeps it on the surface**, paying out or taking in as the ship changes depth. **Reel in** brings it home.
+- **Speed streams the tether back:** at 3 kt it lies at about 45°, at 8 kt about 70°, at 10 kt about 73°, so it takes more tether to reach the surface. All 1,100 m reaches from about 780 m down at 3 kt, 385 m at 8 kt and 315 m at 10 kt. Deeper than that the buoy is **pulled under** and the satellite link drops; the row says how deep it is.
+- **Over 10 kt the tether parts.** Nicole warns you at 9 kt. The buoy is lost and Chief Doyle fits the spare: **about an hour**.
+- **Too fast to float it?** Ask anyway: Nicole tells you to slow to 10 kt, and **floats it herself** as soon as you do.
 
 ### Staying in touch when deep
 - **Float the comm buoy**, **put an AURA up as a relay**, or **put the Tern up as a relay** (both within 10 nm).

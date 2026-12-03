@@ -729,9 +729,8 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .cv-row.fill .synth-canvas { width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; }
 .wk-vlbl { position: absolute; top: 10px; left: calc(var(--c) + 6px); z-index: 4; background: #071324; border: 0; padding: 0.35rem 0.5rem; color: #FFFDF5; font: 800 0.95rem var(--mono); letter-spacing: 0.06em; text-align: left; max-width: calc(100% - var(--nw) - var(--c) - 20px); line-height: 1.15; }
 .wk-id { position: absolute; top: 0; right: 0; left: calc(100% - var(--nw) + var(--n) * 0.7); height: calc(var(--n) - 6px); cursor: pointer; display: flex; gap: 0.5rem; align-items: center; background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0 0.2rem; }
-.wk-idt { display: flex; flex-direction: column; min-width: 0; font-size: 0.8rem; line-height: 1.25; } .wk-idt .wk-h { color: #5CD1D4; letter-spacing: 0.08em; font-size: 1rem; } .wk-idt span { color: #A6BCCF; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.wk-idt { display: flex; flex-direction: column; gap: 0.05rem; min-width: 0; font-size: 0.88rem; } .wk-idt .wk-h { color: var(--cyan); letter-spacing: 0.06em; } .wk-idt span { color: #A6BCCF; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .wk-idt span.warn { color: #FFB838; } .wk-idt span.bad { color: #E04358; }
-.wk-x { position: absolute; top: 2px; right: 4px; font-style: normal; color: #829BB3; font-size: 0.9rem; }
 .wk-bay { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; color: #829BB3; text-align: center; }
 .wk-dia { position: relative; width: 50px; height: 50px; flex: 0 0 50px; } .wk-dia i { position: absolute; inset: 8px; transform: rotate(45deg); background: #1d4a2c; border: 3px solid #ffd666; border-radius: 3px; }
 .wk-dia b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: #e6f1ff; } .wk-dia.dead i { border-color: #ff6b6b; }

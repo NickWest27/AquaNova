@@ -29,7 +29,9 @@ const lat = (v) => `${Math.abs(v).toFixed(3)}°${v >= 0 ? 'N' : 'S'}`, lon = (v)
 const trailName = (w) => { const t = w.trail; if (!t) return 'a contact'; const id = `${t.kind}:${t.id}`, v = t.kind === 'ship' && sim.traffic ? sim.traffic.cand.concat(sim.traffic.scripted || [], sim.traffic.escorts || []).find((x) => String(x.id) === t.id) : null;
   if (v && v.ident) return v.name; if (t.kind === 'inst') { const p = sim.s.pois.find((q) => String(q.id) === t.id); if (p) return p.name; } const d = desigOf(id); return d ? `${d}, unidentified` : 'an unidentified contact'; };
 const SAY = { escort: 'Holding formation', manual: 'Manual control', search: 'Search pattern', relay: 'Relay', recall: 'Returning to the bay', task: 'Investigating a contact', trail: 'Investigating a sonar contact' };
-const RANGES = [1, 2, 4, 8, 16];
+const RANGES = [1, 2, 4, 8, 16, 32, 64];
+// the smallest range that shows every AURA out (owner, 2026-12-03: the chart opens with all of them in view)
+const fitRange = () => { const far = Math.max(0, ...sim.s.auras.filter((w) => !w.dead).map((w) => toward(sim.s, w).nm)) * 1.15; return RANGES.find((r) => r >= far) || RANGES[RANGES.length - 1]; };
 const VIEW_LBL = { synth: 'VIEW: SYNTHETIC VISION', map: 'VIEW: NAV MAP' };
 let viewMode = 'synth';   // the selected AURA's view, kept while the page is open and between AURAs
 
@@ -43,7 +45,7 @@ function taskContact(w) {
 }
 export function mountAuraPanel(body) {
   body.style.flexDirection = 'column';
-  let sel = null, sig = '', drawKey = '', drawAt = 0, range = 4;
+  let sel = null, sig = '', drawKey = '', drawAt = 0, range = fitRange(), fitKey = sim.s.auras.map((w) => w.n).join();
   const out = (n) => sim.s.auras.find((q) => q.n === n);
   const cur = () => (sel ? out(sel) : null);
   const mapBox = el('div', { class: 'wk-map' }), side = el('div', { class: 'wk-side' }), cmds = el('div', { class: 'wk-cmds' });
@@ -71,7 +73,7 @@ export function mountAuraPanel(body) {
   const expect = (w) => { const m = w.lostAt != null ? (sim.s.clock - w.lostAt) / 60 : 0; return m >= 2 * AURA_LOST_MIN ? `should be pinging every ${AURA_LOST_MIN} min as it heads for us` : m >= AURA_LOST_MIN ? 'should be surfacing to call us' : 'should be returning quietly to intercept our course'; };
   const lostText = (w, l) => (l.via === 'lpi' ? `LPI link only (${l.nm.toFixed(1)} nm): orders, no manual control` : l.via === 'surface' ? `Surfaced: surface link (${l.nm.toFixed(1)} nm out)` : `NO TELEMETRY for ${darkMin(w)} min. By protocol it ${expect(w)}`);
   const linkText = (w) => { const l = sim.auraLink(w); return l.raw ? `Link up (${l.nm.toFixed(1)} of ${l.max} nm)` : lostText(w, l); };
-  const orderText = (w) => { const poi = w.target != null ? sim.s.pois.find((p) => p.id === w.target) : null; return w.dead ? 'ADRIFT: no power' : w.arrived ? 'Alongside, waiting to be taken aboard' : w.mode === 'task' ? `Investigating ${poi ? poi.name : 'a site'}` : w.mode === 'trail' ? `Investigating ${trailName(w)}` : w.mode === 'reach' ? `Relay: reaching toward ${auraName(sim.s.auras.find((q) => q.n === w.reachFor) || { n: w.reachFor })} (stays in our link)` : SAY[w.mode] || w.mode; };
+  const orderText = (w) => { const poi = w.target != null ? sim.s.pois.find((p) => p.id === w.target) : null; return w.dead ? 'ADRIFT: no power' : w.arrived ? 'Alongside, waiting to be taken aboard' : w.mode === 'task' ? `Investigating ${poi ? poi.name : 'a site'}` : w.mode === 'trail' ? `Investigating ${trailName(w)}` : w.mode === 'reach' ? `Relay: reaching toward ${auraName(sim.s.auras.find((q) => q.n === w.reachFor) || { n: w.reachFor })} (stays in our link)` : w.mode === 'escort' && w.rejoin ? 'Returning to formation' : SAY[w.mode] || w.mode; };   // owner, 2026-12-03
   const tubeLine = (n) => { const t = tubeStatus(n); return t ? `${t.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING'}: ${t.step} · ${t.left} s` : null; };   // owner, 2026-12-02
   const bayText = (n) => { const b = rackBat(n); return b >= 99.5 ? 'In the bay, fully charged' : `In the bay, charging ${Math.round(b)}%, full in ${hm(((100 - b) / 100) * AURA_CHARGE_H * 60)}`; };
 
@@ -97,7 +99,7 @@ export function mountAuraPanel(body) {
   // nav map). The cut-out top right: the AURA's diamond and name, its order, link and battery (tap to go back to all four).
   const big = () => {
     const n = sel, q = out(n);
-    const id = el('button', { class: 'wk-id', 'aria-label': 'Back to all AURAs', onclick: () => toggle(n) }, dia(n, q && q.dead), el('div', { class: 'wk-idt' }, el('b', { class: 'wk-h', text: auraName(q || { n }).toUpperCase() }), el('span', { class: 'wk-o' }), el('span', { class: 'wk-lk' }), el('span', { class: 'wk-bt' })), el('i', { class: 'wk-x', text: '✕' }));
+    const id = el('button', { class: 'wk-id', 'aria-label': 'Back to all AURAs', onclick: () => toggle(n) }, dia(n, q && q.dead), el('div', { class: 'wk-idt' }, el('b', { class: 'wk-h', text: auraName(q || { n }).toUpperCase() }), el('span', { class: 'wk-o' }), el('span', { class: 'wk-lk' }), el('span', { class: 'wk-bt' })));
     const vlbl = el('button', { class: 'wk-vlbl', onclick: () => { viewMode = viewMode === 'map' ? 'synth' : 'map'; cv.setMode(viewMode); vlbl.textContent = VIEW_LBL[viewMode]; } , text: VIEW_LBL[viewMode] });
     const inner = el('div', { class: 'wk-in' }, q ? viewBox : el('div', { class: 'wk-bay', text: bayText(n) }), q ? vlbl : '');
     return el('div', { class: 'wk-big' }, el('div', { class: 'wk-frame' }, inner), id);
@@ -167,6 +169,7 @@ export function mountAuraPanel(body) {
     }
     if (sel) { const t = side.querySelector('.wk-big'); if (t) fillBig(t); } else for (const t of side.querySelectorAll('.wk-tile')) fillTile(t, +t.dataset.n);
     if (sel && cur()) cv.update();
+    const fk = s.auras.map((q) => q.n).join(); if (fk !== fitKey) { fitKey = fk; range = fitRange(); nd.setRange(range); }   // an AURA went out or came home: show them all again
     const w = cur(), key = [sel, w ? w.lat.toFixed(4) + w.lon.toFixed(4) : '', s.lat.toFixed(4), s.lon.toFixed(4), Math.round(s.heading), range, s.auras.map((q) => q.lat.toFixed(3) + q.lon.toFixed(3)).join()].join('|'), now = Date.now();
     nd.selAura = sel; rangeLbl.textContent = `${range} nm`;
     const live = s.auras.some((q) => q.mode === 'relay' || q.mode === 'reach');   // data pulses along a relay's links: keep it moving

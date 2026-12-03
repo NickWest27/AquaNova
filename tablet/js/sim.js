@@ -521,7 +521,7 @@ function stepAuras(dt) {
       }
       return true;
     }
-    if (w.mode === 'escort') { const i = esc.indexOf(w), sl = screenSlot(i, esc.length, s.auraForm, s.speed > 1), buzz = sl.buzz ? SCREEN_BUZZ_DEG * (s.auraForm === 'tight' ? 0.5 : 1) * Math.sin((s.clock / 300) * 2 * Math.PI + w.n * 1.7) : 0, a = ((s.heading + sl.rel + buzz) * Math.PI) / 180, rr = ring * sl.ring; goal = { lat: s.lat + (Math.cos(a) * rr) / NM_PER_DEG_LAT, lon: s.lon + (Math.sin(a) * rr) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)) }; }
+    if (w.mode === 'escort') { const i = esc.indexOf(w), sl = screenSlot(i, esc.length, s.auraForm, s.speed > 1), buzz = sl.buzz ? SCREEN_BUZZ_DEG * (s.auraForm === 'tight' ? 0.5 : 1) * Math.sin((s.clock / 300) * 2 * Math.PI + w.n * 1.7) : 0, a = ((s.heading + sl.rel + buzz) * Math.PI) / 180, rr = ring * sl.ring; goal = { lat: s.lat + (Math.cos(a) * rr) / NM_PER_DEG_LAT, lon: s.lon + (Math.sin(a) * rr) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)) }; w.slotNm = toward(w, goal).nm; w.rejoin = w.slotNm > 0.6 || (w.rejoin && w.slotNm > 0.25); }   // how far from its place in the formation (the AURA page: Returning to formation)
     else if (w.mode === 'search') { const pts = patternPoints(w.pat || (w.pat = { lat: w.lat, lon: w.lon, k: 1, t: 0 })); goal = pts[w.pat.k - 1]; if (!goal) { w.mode = 'escort'; w.pat = null; w.route = null; sim.emit('aura-search-done', w); return true; } }
     else if (w.mode === 'reach') {   // reaching for a lost AURA: done when it is back (or gone), or if the ship runs away from us
       const lost = s.auras.find((q) => q.n === w.reachFor);
