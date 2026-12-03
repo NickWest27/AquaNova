@@ -8,7 +8,7 @@ import { traffic } from './traffic.js';
 import { el } from './util.js';
 import { contactsFor, desigOf, depthText } from './sonar.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
-import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, restockQuote, send, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo } from './defense.js';
+import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, restockQuote, send, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, SEEKER_NM } from './defense.js';
 import { tell, say } from './notify.js';
 import { incomingNow, ordnanceMarks } from './arms.js';
 import { openQuote, quoteItems } from './quote.js';
@@ -45,10 +45,22 @@ export function createTacView({ bbtn }) {
     // ---- the card: the picked contact and the SEND key ----
     const cName = el('b', { class: 'tc-name' }), cType = el('div', { class: 'tc-type' }), cVals = {}, cGrid = el('div', { class: 'tc-grid' });
     for (const [k, l] of [['brg', 'BRG'], ['rng', 'RNG'], ['spd', 'SPEED'], ['crs', 'CRS']]) { cVals[k] = el('b'); cGrid.append(el('div', { class: 'tc-r' }, el('small', { text: l }), cVals[k])); }
-    const cTubes = el('div', { class: 'tc-pick' }), sendB = el('button', { class: 'tc-go', text: 'SEND', onclick: () => { sendNow(); update(); } });
+    const cTma = el('div', { class: 'tc-tma' });   /* TMA solution accuracy (owner, 2026-12-03) */
+    const cTubes = el('div', { class: 'rk-box' }, el('div', { class: 'rk-h', text: 'ROUNDS' })), sendB = { disabled: true };   /* the rounds box: a row per cell with status, rounds left and a guarded send switch */
     const closeB = el('button', { class: 'tc-close', text: 'BACK TO LIST', onclick: () => { view.sel = null; sim.touch(); update(); } });
-    card.append(cName, cType, cGrid, cTubes, el('div', { class: 'tc-act' }, closeB, sendB));
-    const cellBtns = CELLS.map((t) => { const b = el('button', { class: 'tc-cell', 'data-cell': t.id, onclick: () => { pickCell(t.id); update(); } }); cTubes.append(b); return b; });
+    card.append(cName, cType, cGrid, cTma, cTubes, el('div', { class: 'tc-act' }, closeB));
+    const MAXR = { ctr: 6, lrc: 4, decoy: 6 }, rk = new Map();   /* full racks, as in defense.js */
+    for (const t of CELLS) {
+      const r = { armed: false, tm: 0, lab: el('b', { class: 'rk-l', text: cellLabel(t) }), st: el('span', { class: 'rk-st' }), pips: el('span', { class: 'rk-pips' }), cover: el('span', { class: 'rk-cover' }), key: el('span', { class: 'rk-key', text: 'SEND' }) };
+      for (let i = 0; i < MAXR[t.kind]; i++) r.pips.append(el('i', { class: 'rk-pip ' + t.kind }));
+      const guard = (on) => { r.armed = on; clearTimeout(r.tm); if (on) r.tm = setTimeout(() => { r.armed = false; update(); }, 6000); };
+      r.sw = el('button', { class: 'rk-sw', 'data-cell': t.id, 'aria-label': 'Guarded send switch ' + cellLabel(t), onclick: () => {
+        if (r.sw.disabled) return;
+        if (!r.armed) { guard(true); update(); return; }   /* first tap: the guard cover lifts */
+        guard(false); pickCell(t.id); if (def().cell !== t.id) pickCell(t.id); sendNow(); update();   /* second tap: send, and the cover drops back */
+      } }, r.cover, r.key);
+      r.row = el('div', { class: 'rk-row' }, r.lab, r.st, r.pips, r.sw); rk.set(t.id, r); cTubes.append(r.row);
+    }
     // ---- the cell table ----
     cellBox.append(el('div', { class: 'tt-h' }, el('span', { text: 'CELL' }), el('span', { text: 'STATUS' }), el('span', { text: 'ROUNDS' })));
     for (const t of CELLS) { const r = { cell: el('span', { text: cellLabel(t) }), st: el('span'), rd: el('span') }; r.row = el('button', { class: 'tt-r', onclick: () => { pickCell(t.id); update(); } }, r.cell, r.st, r.rd); cellRows.set(t.id, r); cellBox.append(r.row); }
@@ -90,7 +102,14 @@ export function createTacView({ bbtn }) {
       for (const x of decoysOut()) mark(x.lat, x.lon, () => { ctx.strokeStyle = '#FFEC27'; ctx.lineWidth = 1.4 * u; ctx.setLineDash([3 * u, 3 * u]); ctx.beginPath(); ctx.arc(0, 0, (11 + 6 * ((sim.s.clock * 2) % 1)) * u, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.translate(10 * u, -10 * u); letter('D', '#FFEC27'); });   /* beside the ship's own mark, which sits on the decoy */
       for (const r of spentMarks()) mark(r.lat, r.lon, () => xs(6 * u, '#829BB3', 2.6 * u));   // a spent round: a grey X where it sank
       for (const r of ordnanceMarks()) mark(r.dyn.lat, r.dyn.lon, () => xs(6 * u, r.rcol === 'hostile' ? '#FF004D' : '#FFA300', 2.2 * u));   // a spent round of another ship: an X where it ended
-      for (const r of roundsAway()) mark(r.lat, r.lon, () => letter('T', '#FFEC27'));   // our rounds: a yellow T
+      for (const r of roundsAway()) {   // our rounds: a yellow T in a circle, a line back to where it started, and a little beam ahead showing where it is looking (owner, 2026-12-03)
+        if (r.from) { const t0 = toward(sim.s, r.from), p0 = at(t0.brg, t0.nm), t1 = toward(sim.s, r), p1 = at(t1.brg, t1.nm); ctx.save(); ctx.strokeStyle = 'rgba(255,236,39,.55)'; ctx.lineWidth = 1.2 * u; ctx.setLineDash([4 * u, 3 * u]); ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke(); ctx.restore(); }
+        mark(r.lat, r.lon, () => {
+          const a = (r.hdg * Math.PI) / 180 - hd, L = Math.max(26 * u, (SEEKER_NM / range) * R), w = 0.35;   // the beam: the seeker's cone, at least a readable size
+          ctx.fillStyle = 'rgba(255,236,39,.28)'; ctx.strokeStyle = '#FFEC27'; ctx.lineWidth = 1 * u; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 11 * u + L, a - Math.PI / 2 - w, a - Math.PI / 2 + w); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0B0F1A'; ctx.beginPath(); ctx.arc(0, 0, 11 * u, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#FFEC27'; ctx.lineWidth = 1.8 * u; ctx.stroke(); letter('T', '#FFEC27');
+        });
+      }
       ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#5CD1D4'; ctx.beginPath(); ctx.moveTo(0, -10 * u); ctx.lineTo(7 * u, 8 * u); ctx.lineTo(0, 4 * u); ctx.lineTo(-7 * u, 8 * u); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.fillStyle = '#829BB3'; ctx.textAlign = 'left'; ctx.font = `${12 * u}px system-ui`; ctx.fillText('HEADING UP', 0.16 * lw, 0.14 * lh); ctx.fillText(`RANGE ${range} NM`, 0.16 * lw, 0.14 * lh + 14 * u);
     }
@@ -126,10 +145,16 @@ export function createTacView({ bbtn }) {
         const want = cons.map((c) => rows.get(c.id).b); if (want.some((b, i) => listBox.children[i] !== b)) listBox.replaceChildren(...want);
         if (!cons.length) { if (!listBox._empty) listBox._empty = el('div', { class: 'snr-empty', text: 'NO CONTACTS' }); if (listBox.firstChild !== listBox._empty) listBox.replaceChildren(listBox._empty); }
       }
-      CELLS.forEach((t, i) => { const b = cellBtns[i], why = whyNot(t.id); set(b, `${cellLabel(t)}${why ? ' · ' + why : ''}`); b.classList.toggle('on', d.cell === t.id); b.disabled = !!why; });
+      if (sel) for (const t of CELLS) {
+        const r = rk.get(t.id), why = whyNot(t.id) || (t.kind === 'decoy' ? '' : whyTrack(sel, t.kind)), n = stockOf(t.kind);
+        set(r.st, why ? (why.startsWith('RELOADING') ? 'RELOAD ' + cycleLeft(t.id) + ' S' : why) : 'READY'); r.st.className = 'rk-st ' + (why ? 'red' : 'green');
+        [...r.pips.children].forEach((p, i) => p.classList.toggle('full', i < n));
+        r.sw.disabled = !!why; if (why && r.armed) { r.armed = false; clearTimeout(r.tm); }
+        r.sw.classList.toggle('open', r.armed); set(r.key, r.armed ? 'SEND NOW' : 'SEND');
+      }
+      if (sel) { const e = sel.pos && sel.pos.err != null ? sel.pos.err : null; set(cTma, e == null ? 'TMA SOLUTION  NONE' : `TMA SOLUTION  ±${e.toFixed(1)} nm · ${e < 0.3 ? 'GOOD' : e < 1 ? 'FAIR' : 'POOR'}`); }
       for (const t of CELLS) { const r = cellRows.get(t.id), st = cellState(t.id); set(r.st, st.state === 'cycling' ? `RELOAD ${cycleLeft(t.id)} S` : st.state.toUpperCase()); r.st.className = 'tt-' + st.state; set(r.rd, String(stockOf(t.kind))); r.row.classList.toggle('on', d.cell === t.id); }
       { const ok = sim.s.docked && sim.s.at && !enemyDock(sim.s.at) && quoteItems('ship').some((i) => !i.locked); restockB.hidden = !ok; }
-      sendB.disabled = !canSend();
     }
     return { m, update };
   }

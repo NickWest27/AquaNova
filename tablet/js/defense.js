@@ -114,7 +114,7 @@ export function maskAt(o) { let m = 1; for (const x of decoysOut()) { const d = 
 export const enemyFixError = (base) => base * (decoysOut().length ? DECOY_FIX_FACTOR : 1);
 function launchRound(cell, c, kind) {
   const d = def(), s = sim.s, v = c.ref, des = c.desig || 'the contact';
-  const r = { id: ++d.n, cell, vid: v.id, name: `${des}`, lat: s.lat, lon: s.lon, depth: kind === 'lrc' ? 0 : s.depth, tdepth: tdep(v), air: kind === 'lrc', hdg: c.bearing, left: kind === 'lrc' ? LRC_RUN_S : RUN_S, aim: { lat: c.pos.lat, lon: c.pos.lon, err: c.pos.err || 0 }, lock: false, state: 'run', at: s.clock, errLock: null };
+  const r = { id: ++d.n, cell, vid: v.id, name: `${des}`, lat: s.lat, lon: s.lon, depth: kind === 'lrc' ? 0 : s.depth, tdepth: tdep(v), air: kind === 'lrc', hdg: c.bearing, left: kind === 'lrc' ? LRC_RUN_S : RUN_S, aim: { lat: c.pos.lat, lon: c.pos.lon, err: c.pos.err || 0 }, lock: false, state: 'run', at: s.clock, errLock: null, from: { lat: s.lat, lon: s.lon } };
   d.rounds.push(r);
   for (const x of allVessels()) {   // very noisy: every hostile ship in earshot turns to look
     if (x.stance !== 'hostile' || traffic.disabled.has(x.id) || nmBetween(s, posAt(x, s.clock)) > NOISE_NM) continue;
