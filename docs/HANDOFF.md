@@ -8,6 +8,7 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - The ARIA resupply/ordnance offers and `ordnanceNow`/`resupplyNow` are gone from `economy.js`. `resupply(where)` stays for sleeping away trips.
 - Hull repair is a paid item: `s.yardHull` (saved in `navigation.yardHull`, cleared on undock) gates the dry-dock repair in `sim.js` and the hull line in `yardWork()`.
 - Tests: `tools/quote_test.py` (new); `economy_test`, `round_test`, `dock_sleep_test` updated. CSS `.qt-*` at the end of `tablet.css`.
+- **Redesign (owner, 2026-12-03, later):** the pop-up is a paper quotation pad (`quote.js` `openQuote`, `.qt-*` CSS): printed serif headings, blue hand-written lines (`Bradley Hand`/cursive stack: only iPad shows a true hand), struck-out lines drawn through, ACCEPT/DECLINE tick boxes (`.qt-tick[data-d]`) and a signature box (`.qt-sign`: a drawn stroke over 25 px, or a tap writes the name). The tick is chosen first; signing commits (650 ms later the pad goes). A tap on the dark backdrop declines (after `TAP_GUARD_MS`). Over-funds: the signature is refused with a hint.
 - NOT done: no per-item prices for science gear/mail (one Supplies line); quote not shown at sea after a Tern run when the ship is asleep (crew buys what money allows).
 
 ## Sub-surface contacts (owner, 2026-12-03): FIRST STEP DONE (owner to retest)

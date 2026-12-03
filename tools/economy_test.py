@@ -39,7 +39,7 @@ with sync_playwright() as p:
     check("related technology: AURA quiet super cruise bought, the ship's costs 40% less", r["before"] == 400000 and r["after"] == 240000, r)
     r = js("Object.assign(s,{docked:false,at:null}); const s0=E.supplies(); run(24); return s0-E.supplies()")
     check("a day at sea uses about 5% of supplies", 4 < r < 6.5, r)
-    r = js("const Q=await import('./js/quote.js'); s.docked=true; const f0=E.funds(), s0=E.supplies(); sim.emit('docked-resupply',{where:'Test Port'}); await new Promise(r=>setTimeout(r,2400)); const opened=Q.quoteOpen(); const mid=E.funds(); document.querySelector('.qt-accept').click(); await new Promise(r=>setTimeout(r,300)); return {opened, before:f0-mid, paid:f0-E.funds(), got:E.supplies()-s0, now:E.supplies(), closed:!Q.quoteOpen()}")
+    r = js("const Q=await import('./js/quote.js'); s.docked=true; const f0=E.funds(), s0=E.supplies(); sim.emit('docked-resupply',{where:'Test Port'}); await new Promise(r=>setTimeout(r,2400)); const opened=Q.quoteOpen(); const mid=E.funds(); document.querySelector('.qt-tick[data-d=accept]').click(); document.querySelector('.qt-sign').click(); await new Promise(r=>setTimeout(r,1000)); return {opened, before:f0-mid, paid:f0-E.funds(), got:E.supplies()-s0, now:E.supplies(), closed:!Q.quoteOpen()}")
     check("a dock shows a quote and buys nothing until the Captain accepts (owner, 2026-12-03)", r["opened"] and r["before"] == 0 and r["closed"], r)
     check("accepting sells supplies back to 100%, at $1,500 a percent", r["now"] >= 99.5 and abs(r["paid"] - round(r["got"]) * 1500) <= 1500, r)
     js("s.docked=false; return 1")

@@ -31,16 +31,29 @@ with sync_playwright() as p:
     check("tapping it again brings it back", qs("return Q.quoteState().total") == r, "")
     # too dear: accept disabled
     qs("E.earn(1000-E.funds(),'test'); return 1"); pg.tap(".qt-row[data-item=rk-decoy]"); pg.tap(".qt-row[data-item=rk-decoy]"); pg.wait_for_timeout(200)
-    check("over the funds: ACCEPT is disabled and the hint says so", pg.locator(".qt-accept").is_disabled() and "funds" in pg.inner_text(".qt-hint"), pg.inner_text(".qt-hint"))
+    pg.tap(".qt-tick[data-d=accept]"); pg.tap(".qt-sign"); pg.wait_for_timeout(900)
+    check("over the funds: signing does not accept, and the hint says so", qs("return Q.quoteOpen()") and "funds" in pg.inner_text(".qt-hint"), pg.inner_text(".qt-hint"))
+    pg.tap(".qt-tick[data-d=decline]"); f0 = qs("return E.funds()"); pg.tap(".qt-sign")
     # decline buys nothing
-    f0 = qs("return E.funds()"); pg.tap(".qt-decline"); pg.wait_for_timeout(300)
+    pg.wait_for_timeout(1000)
     r = qs("return {open:Q.quoteOpen(), funds:E.funds()}")
-    check("decline closes the quote and buys nothing", not r["open"] and r["funds"] == f0, r)
+    check("tick DECLINE and sign: closes the quote and buys nothing", not r["open"] and r["funds"] == f0, r)
     # accept
     r = qs("const D=await import('./js/defense.js'); E.earn(300000-E.funds(),'test'); D.def().stock.decoy=0; s.supplies=undefined; const g=await import('./js/persist.js'); window.__q=0; sim.on((t)=>{ if(t==='quote-accepted') window.__q++; }); Q.openQuote({where:'Test Pier',kind:'ship'}); return {f:E.funds(), sup:E.supplies()}")
-    pg.wait_for_timeout(800); pg.tap(".qt-accept"); pg.wait_for_timeout(400)
+    pg.wait_for_timeout(800); pg.tap(".qt-sign"); pg.wait_for_timeout(300)
+    check("signing before ticking does nothing", qs("return Q.quoteOpen()"), "")
+    pg.tap(".qt-row[data-item=sup]") if pg.locator(".qt-row[data-item=sup]").count() else None; pg.tap(".qt-tick[data-d=accept]"); pg.screenshot(path="tools/shots/quote_ticked.png"); pg.tap(".qt-sign"); pg.wait_for_timeout(1100)
     r2 = qs("const D=await import('./js/defense.js'); return {open:Q.quoteOpen(), funds:E.funds(), sup:E.supplies(), decoy:D.def().stock.decoy, q:window.__q}")
     check("accept pays, closes, and the supplies and decoys come aboard", not r2["open"] and r2["q"] == 1 and r2["funds"] < r["f"] and r2["sup"] >= 99.5 and r2["decoy"] == 6, [r, r2])
+    # a tap outside the pad declines at once
+    qs("const D=await import('./js/defense.js'); D.def().stock.decoy=1; return 1")
+    f0 = qs("return E.funds()"); qs("Q.openQuote({where:'Test Pier',kind:'ship'}); return 1"); pg.wait_for_timeout(900); pg.mouse.click(5, 5); pg.wait_for_timeout(200)
+    r = qs("return {open:Q.quoteOpen(), funds:E.funds()}")
+    check("tapping outside the pad declines instantly", not r["open"] and r["funds"] == f0, r)
+    # a drawn signature counts
+    qs("Q.openQuote({where:'Test Pier',kind:'ship'}); return 1"); pg.wait_for_timeout(900); pg.tap(".qt-tick[data-d=decline]")
+    bb = pg.locator(".qt-sign").bounding_box(); pg.mouse.move(bb["x"] + 20, bb["y"] + 30); pg.mouse.down(); pg.mouse.move(bb["x"] + 80, bb["y"] + 10, steps=6); pg.mouse.move(bb["x"] + 140, bb["y"] + 40, steps=6); pg.mouse.up(); pg.wait_for_timeout(1000)
+    check("a drawn signature signs it", not qs("return Q.quoteOpen()"), "")
     # hull repair: dry dock only, starts the yard timer
     r = qs("s.damage=10; s.hull=90; const h=sim.dockPoi(); Object.assign(s,{docked:true,at:h,lat:h.lat,lon:h.lon,yardHull:false}); E.earn(300000-E.funds(),'test'); const a=Q.quoteItems('ship').find(i=>i.id==='hull'); const t=Q.quoteItems('tern').find(i=>i.id==='hull'); const d0=s.damage; for(let i=0;i<60;i++) sim.step(60); const still=s.damage; return {a:a&&a.amount, t:!!t, d0, still}")
     check("the dry dock quotes the hull at $1,000 a percent (not for the Tern), and nothing mends it unpaid", r["a"] and r["a"] % 1000 == 0 and not r["t"] and r["still"] == r["d0"], r)

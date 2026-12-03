@@ -3,7 +3,8 @@
 //   ACCEPT pays the total, a cha-ching plays, the supplies and rounds come aboard and the repair timers start. DECLINE buys nothing.
 // What can be on it: supplies (food, science equipment, mail, engineering stock), rounds and decoys, and, alongside the dry dock at the UOA base, the hull repair by contract workers.
 //   Work the yard already holds (funded upgrades) is listed but is not for sale again.
-import { sim, HULL_YARD_PH } from './sim.js';
+import { sim, HULL_YARD_PH, clockText } from './sim.js';
+import { getPlayer } from './player.js';
 import { el, TAP_GUARD_MS } from './util.js';
 import { say } from './notify.js';
 import { funds, supplies, earn, money, addSupplies, atDryDock, installs, SUPPLY_PRICE } from './economy.js';
@@ -56,9 +57,10 @@ export function takeCargo() {
   sim.touch(); return lines;
 }
 
-// ---- the pop-up ----
+// ---- the pop-up: an old paper quote pad (owner, 2026-12-03): printed headings, hand-written items and totals, a tick box and a signature ----
 let open = null;
 export const quoteOpen = () => !!open;
+const SIGN_MIN_PX = 25;   // a stroke at least this long is a drawn signature; a plain tap writes the Captain's name
 /** Show the quote for this port. Does nothing if one is open, the port is an enemy's, or there is nothing to sell. */
 export function openQuote({ where, kind = 'ship' } = {}) {
   if (open) return false;
@@ -66,39 +68,70 @@ export function openQuote({ where, kind = 'ship' } = {}) {
   if (kind === 'ship' && s.at && enemyDock(s.at)) return false;
   const items = quoteItems(kind); if (!items.some((i) => !i.locked)) return false;
   const off = new Set(), root = document.getElementById('modal-root'), opened = Date.now();
+  let choice = null, signed = false;
   const rows = new Map(), list = el('div', { class: 'qt-list' }), tot = el('b', { class: 'qt-total' }), fundsEl = el('span', { class: 'qt-funds' }), hint = el('div', { class: 'qt-hint' });
-  const accept = el('button', { class: 'btn primary qt-accept', onclick: () => go() }), decline = el('button', { class: 'btn qt-decline', text: 'DECLINE', onclick: () => finish(false) });
+  const pl = getPlayer(), who = pl ? `Capt. ${pl.surname}` : 'The Captain';
+  let no = 100; for (const c of port) no = (no * 31 + c.charCodeAt(0)) % 9000;
   for (const it of items) {
-    const row = el('button', { class: 'qt-row' + (it.locked ? ' locked' : ''), 'data-item': it.id, onclick: () => { if (it.locked) return; if (off.has(it.id)) off.delete(it.id); else off.add(it.id); sync(); } },
-      el('span', { class: 'qt-box' }), el('span', { class: 'qt-name' }, el('b', { text: it.label }), el('small', { text: it.detail })), el('span', { class: 'qt-amt', text: it.locked ? 'PAID' : money(it.amount) }));
+    const row = el('button', { class: 'qt-row' + (it.locked ? ' locked' : ''), 'data-item': it.id, onclick: () => { if (it.locked || signed) return; if (off.has(it.id)) off.delete(it.id); else off.add(it.id); sync(); } },
+      el('span', { class: 'qt-name' }, el('b', { text: it.label }), el('small', { text: it.detail })), el('span', { class: 'qt-amt', text: it.locked ? 'PAID' : money(it.amount) }));
     rows.set(it.id, row); list.append(row);
   }
-  const card = el('div', { class: 'qt-card', role: 'dialog' },
-    el('div', { class: 'qt-head' }, el('small', { text: kind === 'tern' ? 'SUPPLY RUN · QUOTE' : 'PORT QUOTE' }), el('h3', { text: port })),
-    el('div', { class: 'qt-tip', text: 'Tap an item to cross it out. Tap it again to bring it back.' }), list,
-    el('div', { class: 'qt-sum' }, el('span', { text: 'TOTAL' }), tot), el('div', { class: 'qt-sum qt-f' }, el('span', { text: 'FUNDS' }), fundsEl), hint,
-    el('div', { class: 'qt-act' }, decline, accept));
+  const tickA = el('button', { class: 'qt-tick', 'data-d': 'accept', onclick: () => pick('accept') }, el('span', { class: 'qt-sq' }), el('span', { class: 'qt-lab', text: 'ACCEPT' }));
+  const tickD = el('button', { class: 'qt-tick', 'data-d': 'decline', onclick: () => pick('decline') }, el('span', { class: 'qt-sq' }), el('span', { class: 'qt-lab', text: 'DECLINE' }));
+  const canvas = el('canvas', { class: 'qt-pen', width: 480, height: 90 }), signName = el('span', { class: 'qt-signed' }), signTip = el('span', { class: 'qt-signtip', text: 'sign here' });
+  const signBox = el('button', { class: 'qt-sign', 'aria-label': 'Sign here' }, signTip, canvas, signName);
+  const card = el('div', { class: 'qt-card qt-pad', role: 'dialog' },
+    el('div', { class: 'qt-bind' }, ...Array.from({ length: 9 }, () => el('i'))),
+    el('div', { class: 'qt-print' },
+      el('div', { class: 'qt-co', text: kind === 'tern' ? 'PORT SUPPLY & CHANDLERY · TERN RUN' : 'PORT SUPPLY & CHANDLERY' }), el('div', { class: 'qt-title', text: 'QUOTATION' }),
+      el('div', { class: 'qt-no' }, el('span', { text: 'No. ' }), el('b', { text: String(no).padStart(4, '0') }))),
+    el('div', { class: 'qt-meta' }, el('span', { class: 'qt-pr', text: 'PORT' }), el('span', { class: 'qt-hw qt-port', text: port }), el('span', { class: 'qt-pr', text: 'DATE' }), el('span', { class: 'qt-hw', text: clockText() }),
+      el('span', { class: 'qt-pr', text: 'VESSEL' }), el('span', { class: 'qt-hw', text: kind === 'tern' ? 'for the Aqua Nova (by Tern)' : 'Aqua Nova' })),
+    el('div', { class: 'qt-cols' }, el('span', { text: 'DESCRIPTION' }), el('span', { text: 'AMOUNT' })), list,
+    el('div', { class: 'qt-sum' }, el('span', { class: 'qt-pr', text: 'TOTAL' }), tot), el('div', { class: 'qt-sum qt-f' }, el('span', { class: 'qt-pr', text: 'FUNDS ON ACCOUNT' }), fundsEl), hint,
+    el('div', { class: 'qt-tip', text: 'Tap a line to strike it out. Tap again to put it back.' }),
+    el('div', { class: 'qt-ticks' }, tickA, tickD),
+    el('div', { class: 'qt-signrow' }, el('span', { class: 'qt-pr', text: 'SIGNED' }), signBox, el('span', { class: 'qt-pr qt-who', text: who.toUpperCase() })));
   const back = el('div', { class: 'modal-back qt-back' }, card);
+  back.addEventListener('click', (e) => { if (e.target === back && Date.now() - opened >= TAP_GUARD_MS) finish(false); });   // a tap outside the pad declines at once (not the tap that opened it)
   function sync() {
     for (const [id, row] of rows) row.classList.toggle('off', off.has(id));
     const t = totalOf(items, off), f = funds(), short = t > f, none = items.every((i) => i.locked || off.has(i.id));
     tot.textContent = money(t); fundsEl.textContent = money(f); fundsEl.classList.toggle('bad', short); tot.classList.toggle('bad', short);
-    accept.textContent = none ? 'NOTHING SELECTED' : `ACCEPT ${money(t)}`; accept.disabled = short || none;
-    hint.textContent = short ? `More than our funds by ${money(t - f)}. Cross something out.` : '';
+    tickA.classList.toggle('on', choice === 'accept'); tickD.classList.toggle('on', choice === 'decline');
+    hint.textContent = short ? `Over our funds by ${money(t - f)}. Strike something out.` : none ? 'Everything is struck out. Nothing to accept.' : '';
   }
+  function pick(c) { if (signed) return; choice = c; sync(); }
   function finish(ok, r) {
     back.remove(); open = null;
     if (ok) say('aria', `Quote accepted at ${port}, {captain}: ${r.lines.join(', ')}, ${money(r.total)}. ${r.lines.some((l) => l.startsWith('hull')) ? 'The yard crews are starting on the hull; we stay alongside until they finish. ' : ''}${kind === 'tern' ? 'It comes aboard with the Tern.' : 'Everything is coming aboard.'} Funds ${money(funds())}.`, '', { hold: false });
     else say('aria', `Quote declined, {captain}. Nothing bought at ${port}. The PORT QUOTE key on the TAC page opens it again while we are alongside.`, '', { hold: false });
   }
-  function go() { if (Date.now() - opened < TAP_GUARD_MS) return; const r = acceptQuote(items, off, { where: port, kind }); if (r.ok) finish(true, r); else sync(); }
-  decline.onclick = () => { if (Date.now() - opened < TAP_GUARD_MS) return; finish(false); };   // a tap meant for what was underneath does not decide it
-  root.append(back); open = { items, off, close: () => { back.remove(); open = null; } }; sync();
+  /** The signature is made: do what the ticked box says. */
+  function sign() {
+    if (signed) return;
+    if (!choice) { hint.textContent = 'Tick ACCEPT or DECLINE first.'; return false; }
+    if (Date.now() - opened < TAP_GUARD_MS) return false;
+    if (choice === 'accept') { const r = acceptQuote(items, off, { where: port, kind }); if (!r.ok) { sync(); return false; } signed = r; } else signed = true;
+    signBox.classList.add('done'); card.classList.add('stamped'); const res = signed;
+    setTimeout(() => { if (open) finish(choice === 'accept', res); }, 650);   // a moment to see the signature, then the pad goes
+    return true;
+  }
+  // the pen: a drawn stroke is the signature; a plain tap writes the name in the same hand
+  const g = canvas.getContext('2d'); let pen = null, len = 0;
+  g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#1E5B91';
+  const at = (e) => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * canvas.width / b.width, (e.clientY - b.top) * canvas.height / b.height]; };
+  canvas.addEventListener('pointerdown', (e) => { if (signed) return; if (!choice) { hint.textContent = 'Tick ACCEPT or DECLINE first.'; return; } pen = at(e); len = 0; try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* no capture: fine */ } });
+  canvas.addEventListener('pointermove', (e) => { if (!pen) return; const p = at(e); g.beginPath(); g.moveTo(pen[0], pen[1]); g.lineTo(p[0], p[1]); g.stroke(); len += Math.hypot(p[0] - pen[0], p[1] - pen[1]); pen = p; signTip.hidden = true; });
+  canvas.addEventListener('pointerup', () => { if (pen && len >= SIGN_MIN_PX) { pen = null; sign(); } else if (pen) { pen = null; len = 0; g.clearRect(0, 0, canvas.width, canvas.height); } });
+  signBox.addEventListener('click', () => { if (signed || len >= SIGN_MIN_PX) return; if (!choice) { hint.textContent = 'Tick ACCEPT or DECLINE first.'; return; } if (Date.now() - opened < TAP_GUARD_MS) return; signName.textContent = pl ? `${pl.first[0]}. ${pl.surname}` : 'Captain'; signTip.hidden = true; sign(); });
+  root.append(back); open = { items, off, close: () => { back.remove(); open = null; }, decline: () => finish(false) }; sync();
   return true;
 }
 /** Close the quote without deciding (leaving the pier). */
 export function closeQuote() { if (open) open.close(); }
-/** For tests: tap an item, and the live state. */
+/** For tests: the live state. */
 export const quoteState = () => (open ? { items: open.items, off: [...open.off], total: totalOf(open.items, open.off) } : null);
 
 sim.on((type) => { if (type === 'undocked') { sim.s.yardHull = false; closeQuote(); } });   // the hull repair stops when we leave the dry dock; a quote left open goes

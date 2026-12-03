@@ -844,13 +844,15 @@ The Aqua Nova runs on UOA money. The **Accounts** tab on the Captain's computer 
 
 ### The port quote
 
-When the Aqua Nova docks at a friendly port, or the Tern reaches a port on a supply run, a **quote** appears on the screen like a paper estimate. It shows the **port's name** and a list of what the ship needs, each with its price:
+When the Aqua Nova docks at a friendly port, or the Tern reaches a port on a supply run, a **quotation** appears on the screen: an old paper pad, with a punched binding at the top and a red margin line. The **printed** words (the chandler's name, QUOTATION, the column heads) are black capitals. What the port clerk **wrote by hand** (the port, the date, each line and its price, the total) is in blue ink. The lines are:
 
 - **Supplies:** food, science equipment, mail and engineering stock, to 100%, at $1,500 for each percent.
 - **Rounds and decoys:** whatever the racks lack, with the price of each kind.
-- **At the UOA dry dock:** the **hull repair** by contract workers, $1,000 for each percent. Work that is already paid for (an upgrade the yard is fitting) is listed as **PAID**.
+- **At the UOA dry dock:** the **hull repair** by contract workers, $1,000 for each percent. Work that is already paid for (an upgrade the yard is fitting) is stamped **PAID**.
 
-**Tap an item to cross it out.** Tap it again to bring it back. The **total** follows. **ACCEPT** pays the total, a **cha-ching** sounds, the quote goes away, the supplies and rounds come aboard and the yard's repair clock starts. **DECLINE** buys nothing; the **PORT QUOTE** key on the TAC page opens it again while you are alongside. If the total is more than the funds, ACCEPT stays grey until you cross something out. Leaving the pier closes the quote, and the dry dock stops work on the hull (it keeps what it has mended). A **Tern** order is paid at the pier and comes aboard when she is back with the ship. Nothing is quoted at an enemy port, or while you sleep (the crew then buys what the money allows).
+**Tap a line to strike it out** with a pen stroke. Tap it again to put it back. The **total** follows. To decide, **tick a box**, ACCEPT or DECLINE, then **sign** on the line at the bottom: draw your signature with a finger, or just tap the line and your name is written. Signing with ACCEPT ticked pays the total, a **cha-ching** sounds, the supplies and rounds come aboard and the yard's repair clock starts. Signing with DECLINE buys nothing. **Tap anywhere outside the pad to decline at once.** The **PORT QUOTE** key on the TAC page brings the pad back while you are alongside. If the total is more than the funds, the pad will not take your signature until you strike something out. Leaving the pier takes the pad away, and the dry dock stops work on the hull (it keeps what it has mended). A **Tern** order is paid at the pier and comes aboard when she is back with the ship. Nothing is quoted at an enemy port, or while you sleep (the crew then buys what the money allows).
+
+[Picture: the quotation pad with two lines struck out, ACCEPT ticked and the signature drawn.]
 
 [Diagram: money in (grants, contracts) and out (upgrades, supplies); supplies used by days at sea, repairs, the Remora and at-sea upgrades.]
 

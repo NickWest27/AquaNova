@@ -1349,27 +1349,45 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .tt-restock { margin-top: 6px; font: 700 13px/1.2 system-ui; color: #0B0F1A; background: #5CD1D4; border: 2px solid #1E5B91; padding: 8px 10px; min-height: 40px; }
 .tt-restock[hidden] { display: none; }
 
-/* the port quote (quote.js, owner 2026-12-03): a paper quote over the screen */
+/* the port quote (quote.js): an old paper quotation pad. Printed words are black serif capitals; what the port clerk writes (lines, amounts, total) is blue ink in a hand; the Captain ticks and signs. Palette colours only. */
 .qt-back { z-index: 90; }
-.qt-card { width: min(560px, 96%); max-height: 96%; overflow: auto; background: #FFFDF5; color: #0B0F1A; border: 3px solid #544F63; padding: 12px 14px; font: 14px/1.3 system-ui; display: flex; flex-direction: column; gap: 6px; }
-.qt-head small { color: #544F63; letter-spacing: 0.12em; font-weight: 700; }
-.qt-head h3 { margin: 0; font-size: 22px; border-bottom: 2px solid #0B0F1A; padding-bottom: 4px; }
-.qt-tip { color: #544F63; font-size: 12px; }
-.qt-list { display: flex; flex-direction: column; gap: 4px; }
-.qt-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px; background: #FFFDF5; color: #0B0F1A; border: 2px solid #BAC8D9; text-align: left; font: inherit; }
-.qt-row .qt-box { width: 20px; height: 20px; flex: none; border: 2px solid #0B0F1A; background: #008751; }
-.qt-row .qt-name { flex: 1; display: flex; flex-direction: column; }
-.qt-row .qt-name small { color: #544F63; font-size: 12px; }
-.qt-row .qt-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
-.qt-row.off { color: #544F63; background: #BAC8D9; }
-.qt-row.off .qt-box { background: #FFFDF5; }
-.qt-row.off .qt-name, .qt-row.off .qt-amt { text-decoration: line-through; }
-.qt-row.locked { border-style: dashed; cursor: default; }
-.qt-row.locked .qt-box { background: #544F63; }
-.qt-sum { display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; border-top: 2px solid #0B0F1A; padding-top: 4px; }
-.qt-sum.qt-f { border-top: 0; font-size: 13px; font-weight: 400; padding-top: 0; }
+.qt-card { position: relative; width: min(520px, 94%); max-height: 96%; overflow: auto; background: #FFFDF5; color: #0B0F1A; border: 1px solid #544F63; border-top: 0; padding: 26px 16px 14px 36px; transform: rotate(-0.5deg); box-shadow: 4px 6px 0 rgba(2,8,16,0.55), inset 22px 0 0 -20px #FF004D; background-image: repeating-linear-gradient(to bottom, transparent 0 27px, #BAC8D9 27px 28px); background-position: 0 0; display: flex; flex-direction: column; gap: 4px; font-family: Georgia, 'Times New Roman', serif; }
+.qt-card::before { content: ''; position: absolute; left: 24px; top: 0; bottom: 0; width: 2px; background: #FF004D; opacity: 0.8; }
+.qt-card.stamped { animation: qt-out 0.65s ease-in forwards; }
+@keyframes qt-out { 0%, 70% { transform: rotate(-0.5deg); } 100% { transform: rotate(-0.5deg) translateY(6px); opacity: 0.9; } }
+.qt-bind { position: absolute; left: 0; right: 0; top: 0; height: 18px; background: #544F63; display: flex; justify-content: space-around; align-items: center; padding: 0 12px; }
+.qt-bind i { width: 9px; height: 9px; border-radius: 50%; background: #04101f; border: 1px solid #BAC8D9; }
+.qt-print { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 10px; border-bottom: 3px double #0B0F1A; padding-bottom: 4px; background: #FFFDF5; }
+.qt-co { grid-column: 1 / -1; font-size: 11px; letter-spacing: 0.18em; font-weight: 700; }
+.qt-title { font-size: 26px; letter-spacing: 0.14em; font-weight: 700; }
+.qt-no { font-size: 13px; letter-spacing: 0.06em; } .qt-no b { color: #FF004D; font-size: 17px; }
+.qt-pr { font-size: 11px; letter-spacing: 0.14em; font-weight: 700; }
+.qt-hw, .qt-name, .qt-amt, .qt-total, .qt-funds, .qt-hint, .qt-signed { font-family: 'Bradley Hand', 'Segoe Script', 'Noteworthy', 'Marker Felt', 'Comic Sans MS', cursive; color: #1E5B91; }
+.qt-meta { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: baseline; background: #FFFDF5; padding: 3px 0; }
+.qt-hw { font-size: 18px; } .qt-port { font-size: 22px; font-weight: 700; }
+.qt-cols { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: 0.16em; font-weight: 700; border-bottom: 1px solid #0B0F1A; background: #FFFDF5; }
+.qt-list { display: flex; flex-direction: column; }
+.qt-row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 2px 4px; background: transparent; border: 0; border-bottom: 1px dotted #544F63; text-align: left; font: inherit; color: inherit; position: relative; }
+.qt-row .qt-name { flex: 1; display: flex; flex-direction: column; font-size: 20px; line-height: 1.05; }
+.qt-row .qt-name small { font-size: 14px; opacity: 0.85; }
+.qt-row .qt-amt { font-size: 22px; font-variant-numeric: tabular-nums; }
+.qt-row.off .qt-name b, .qt-row.off .qt-name small, .qt-row.off .qt-amt { text-decoration: line-through; text-decoration-thickness: 3px; opacity: 0.55; }
+.qt-row.off::after { content: ''; position: absolute; left: 2%; right: 2%; top: 50%; height: 3px; background: #1E5B91; transform: rotate(-1.2deg); opacity: 0.8; }
+.qt-row.locked .qt-name b { opacity: 0.7; } .qt-row.locked .qt-amt { color: #008751; transform: rotate(-6deg); border: 2px solid #008751; padding: 0 5px; font-size: 16px; }
+.qt-sum { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px; background: #FFFDF5; }
+.qt-sum:not(.qt-f) { border-top: 2px solid #0B0F1A; margin-top: 4px; } .qt-total { font-size: 30px; font-weight: 700; text-decoration: underline double; }
+.qt-sum.qt-f .qt-funds { font-size: 16px; }
 .qt-total.bad, .qt-funds.bad { color: #FF004D; }
-.qt-hint { color: #FF004D; font-size: 13px; min-height: 1em; }
-.qt-act { display: flex; gap: 8px; }
-.qt-act button { flex: 1; min-height: 48px; font-weight: 700; }
-.qt-act .qt-accept:disabled { opacity: 0.5; }
+.qt-hint { color: #FF004D; font-size: 16px; min-height: 1.2em; }
+.qt-tip { font-size: 11px; font-style: italic; color: #544F63; background: #FFFDF5; }
+.qt-ticks { display: flex; gap: 10px; margin-top: 4px; }
+.qt-tick { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 8px; background: #FFFDF5; border: 1px solid #0B0F1A; font: 700 14px/1 Georgia, serif; letter-spacing: 0.14em; color: #0B0F1A; }
+.qt-tick .qt-sq { width: 26px; height: 26px; border: 2px solid #0B0F1A; background: #FFFDF5; position: relative; flex: none; }
+.qt-tick.on .qt-sq::after { content: '\2713'; position: absolute; left: 2px; top: -9px; font: 700 34px/1 'Bradley Hand', 'Segoe Script', 'Marker Felt', cursive; color: #1E5B91; }
+.qt-signrow { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: end; margin-top: 4px; background: #FFFDF5; }
+.qt-who { grid-column: 2; font-size: 9px; text-align: right; }
+.qt-sign { position: relative; height: 56px; padding: 0; background: transparent; border: 0; border-bottom: 2px solid #0B0F1A; touch-action: none; }
+.qt-sign .qt-signtip { position: absolute; left: 24px; bottom: 4px; font: italic 13px Georgia, serif; color: #544F63; }
+.qt-sign::before { content: '\2715'; position: absolute; left: 4px; bottom: 10px; font-size: 14px; color: #0B0F1A; }
+.qt-sign .qt-pen { position: absolute; inset: 0; width: 100%; height: 100%; }
+.qt-sign .qt-signed { position: absolute; left: 24px; bottom: 2px; font-size: 34px; transform: rotate(-4deg); pointer-events: none; }
