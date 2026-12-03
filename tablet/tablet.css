@@ -1420,3 +1420,10 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .bd-tac.compact .dcy-key { min-height: 28px; font-size: 0.58rem; } .bd-tac.compact .rk-row { grid-template-columns: 2.6rem 4.4rem 1fr; }
 
 .tac-card .tc-act { grid-template-columns: 1fr; }
+
+.rk-wrap { display: flex; align-items: center; gap: 8px; } .rk-wrap .rk-box { flex: 1; min-width: 0; }
+.rk-wrap .rk-sw { flex: none; width: 92px; height: 92px; min-height: 0; margin: 0; border-radius: 50%; border-width: 4px; font-size: 0.8rem; line-height: 1.1; }
+.rk-wrap .rk-cover { border-radius: 50%; border-bottom-width: 0; background: rgba(255, 0, 77, 0.45); }
+.rk-wrap .rk-sw.open .rk-cover { transform: translateY(-92%); }
+.rk-wrap .rk-sw:not(:disabled) { box-shadow: 0 0 0 3px #0B0F1A, 0 0 0 5px #544F63; }
+.bd-tac.compact .rk-wrap .rk-sw { width: 58px; height: 58px; font-size: 0.5rem; } .bd-tac.compact .rk-wrap { gap: 4px; }

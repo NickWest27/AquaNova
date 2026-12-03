@@ -48,7 +48,7 @@ export function createTacView({ bbtn }) {
     const cTma = el('div', { class: 'tc-tma' });   /* TMA solution accuracy (owner, 2026-12-03) */
     const cTubes = el('div', { class: 'rk-box' }, el('div', { class: 'rk-h', text: 'ROUNDS' })), sendB = { disabled: true };   /* the rounds box: a row per cell with status, rounds left and a guarded send switch */
     const closeB = el('button', { class: 'tc-close', text: 'BACK TO LIST', onclick: () => { view.sel = null; sim.touch(); update(); } });
-    card.append(cName, cType, cGrid, cTma, cTubes, el('div', { class: 'tc-act' }, closeB));
+    card.append(cName, cType, cGrid, cTma, cTubes);
     /* Rounds box (owner, 2026-12-03): tap a row to pick a cell; ONE guarded send switch under it: first tap lifts the cover, second sends. */
     const MAXR = { ctr: 6, lrc: 4, decoy: 6 }, rk = new Map(), ROWS = CELLS.filter((t) => t.kind !== 'decoy');
     const sw = { armed: false, key: '', tm: 0, cover: el('span', { class: 'rk-cover' }), txt: el('span', { class: 'rk-key', text: 'SEND' }) };
@@ -63,7 +63,8 @@ export function createTacView({ bbtn }) {
       if (!sw.armed) { sw.armed = true; sw.key = def().cell + '|' + view.sel; clearTimeout(sw.tm); sw.tm = setTimeout(() => { disarm(); update(); }, 6000); update(); return; }   /* first tap: the guard cover lifts */
       disarm(); sendNow(); update();   /* second tap: send, and the cover drops back */
     } }, sw.cover, sw.txt);
-    cTubes.append(sw.btn);
+    const wrap = el('div', { class: 'rk-wrap' }); cTubes.replaceWith(wrap); wrap.append(cTubes, sw.btn);   /* the big round send switch sits right of the cell box */
+    card.addEventListener('click', (e) => { if (e.target.closest('.rk-wrap')) return; disarm(); view.sel = null; sim.touch(); update(); });   /* a tap outside the cell box drops the contact and goes back to the list (owner, 2026-12-03) */
     /* Decoys live under the card and the list, always in reach (owner, 2026-12-03) */
     const dcy = CELLS.filter((t) => t.kind === 'decoy').map((t) => { const b = el('button', { class: 'dcy-key', 'data-cell': t.id, onclick: () => { const r = send(t.id, null); if (!r.ok) tell('sensors', `${cellLabel(t)}: ${r.why.toLowerCase()}.`, 'error'); update(); } }); return { t, b }; });
     listFrame.firstChild.append(el('div', { class: 'dcy-bar' }, ...dcy.map((x) => x.b)));
