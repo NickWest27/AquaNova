@@ -38,7 +38,7 @@ export function createTacView({ bbtn }) {
     const rows = new Map(), listBox = el('div', { class: 'tac-list' }), card = el('div', { class: 'tac-card' }), listFrame = el('div', { class: 'tac-lframe' }, listBox);
     const cellBox = el('div', { class: 'tac-cells' }), away = el('div', { class: 'tac-away' });
     const restockB = el('button', { class: 'tt-restock', text: 'PORT QUOTE', onclick: () => { openQuote({ kind: 'ship' }); } });   // alongside a friendly pier: the quote opens again (quote.js)
-    side.append(head, stat, away, listFrame, card, cellBox, restockB); m.append(frame, side);
+    side.append(head, stat, away, listFrame, card, restockB);   /* the cell table is gone (owner, 2026-12-03): the cells are picked on the contact card */ m.append(frame, side);
     const ctx = canvas.getContext('2d'); const hits = []; let W = 0, H = 0;
     const cellRows = new Map();
     // ---- the card: the picked contact and the SEND key ----
