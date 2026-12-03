@@ -50,6 +50,14 @@ with sync_playwright() as p:
     check("a contact below the surface: the round splashes down and runs as a normal round", r["w"]["ok"] and r["air"] is False and r["depth"] >= 1 and 500 < r["left"] < 600, str(r))
     r = js("const t=S.contactsFor('ship').find(x=>x.ref.id==='t:2'); t.ref.depth=0; sim.s.clock+=60; sim.step(1); D.def().cells.L1.state='ready'; const x=sim.s.depth; sim.s.depth=0; t.range=120; const w=D.whyTrack(t,'lrc'); return w")
     check("a long range round has 100 nm reach limit to a surface ship", r == "OUT OF RANGE", str(r))
+    r = js("""const t=S.contactsFor('ship').find(x=>x.ref.id==='t:2'); t.ref.stance='hostile'; t.ref.dyn=null; t.ref.drawn=false; T.traffic.disabled.delete('t:2'); T.traffic.health.delete('t:2'); T.traffic.scripted=[t.ref]; sim.s.clock+=100; sim.step(1); D.def().cells.D1.state='ready'; const n0=D.def().stock.decoy;
+      const w=D.send('D1',null); const dc=D.decoysOut(); return {w, n:dc.length, left:dc[0]&&dc[0].left, stock:n0-D.def().stock.decoy, drawn:t.ref.drawn, fix:D.enemyFixError(1)}""")
+    check("a decoy goes out for 60 s, uses a round, draws a hostile in earshot, and makes an enemy fix 5 times worse", r["w"]["ok"] and r["n"] == 1 and r["left"] == 60 and r["stock"] == 1 and r["drawn"] and r["fix"] == 5, str(r))
+    r = js("""const t=S.contactsFor('ship').find(x=>x.ref.id==='t:2'); const k=Math.cos(sim.s.lat*Math.PI/180)*60; const dist=(a,b)=>Math.hypot((a.lat-b.lat)*60,(a.lon-b.lon)*k); const dc=D.decoysOut()[0]; sim.s.lat+=0.1; const P=()=>T.posAt(t.ref, sim.s.clock);
+      const a0=dist(P(),dc), b0=dist(P(),sim.s); for(let i=0;i<30;i++){sim.s.clock+=1; sim.step(1);} const a1=dist(P(),dc), b1=dist(P(),sim.s); return {a0,a1,b0,b1}""")
+    check("the hostile goes for the decoy, not the ship", r["a1"] < r["a0"] - 0.03 and r["b1"] > r["b0"] - 0.03, str(r))
+    r = js("""sim.s.clock+=70; sim.step(1); sim.s.clock+=1; sim.step(1); return {n:D.decoysOut().length, fix:D.enemyFixError(1)}""")
+    check("after 60 s the decoy is gone and the fix is back to normal", r["n"] == 0 and r["fix"] == 1, str(r))
     pg.evaluate("window.__aq.scene('main-tac')"); pg.wait_for_timeout(500)
     pg.screenshot(path=(SHOTS or "/tmp") + "/round_tac.png")
     r = js("const s=D.saveDef(); D.loadDef(s); return D.def().rounds.length === s.rounds.length")

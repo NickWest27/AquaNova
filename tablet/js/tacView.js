@@ -8,7 +8,7 @@ import { traffic } from './traffic.js';
 import { el } from './util.js';
 import { contactsFor, desigOf, depthText } from './sonar.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
-import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, send, roundsAway, spentMarks, disabledMarks, roundInfo } from './defense.js';
+import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, send, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo } from './defense.js';
 import { tell } from './notify.js';
 
 const RANGES = [1, 2, 4, 8, 16, 32];
@@ -81,6 +81,7 @@ export function createTacView({ bbtn }) {
       const mark = (lat, lon, fn) => { const t = toward(sim.s, { lat, lon }); if (t.nm > range) return; const p = at(t.brg, t.nm); ctx.save(); ctx.translate(p.x, p.y); fn(); ctx.restore(); };
       const xs = (k, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(-k, -k); ctx.lineTo(k, k); ctx.moveTo(k, -k); ctx.lineTo(-k, k); ctx.stroke(); };
       for (const m of disabledMarks()) mark(m.lat, m.lon, () => { ctx.fillStyle = '#0B0F1A'; ctx.beginPath(); ctx.arc(0, 0, 13 * u, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#FF004D'; ctx.lineWidth = 2.4; ctx.stroke(); xs(7 * u, '#FF004D', 4 * u); });   // out of action: a red circle and a bold red X
+      for (const x of decoysOut()) mark(x.lat, x.lon, () => { ctx.strokeStyle = '#5CD1D4'; ctx.lineWidth = 1.6 * u; ctx.setLineDash([3 * u, 3 * u]); ctx.beginPath(); ctx.arc(0, 0, (7 + 6 * ((sim.s.clock * 2) % 1)) * u, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#5CD1D4'; ctx.fillRect(-2 * u, -2 * u, 4 * u, 4 * u); });   // a decoy: a pulsing dashed ring
       for (const r of spentMarks()) mark(r.lat, r.lon, () => xs(6 * u, '#829BB3', 2.6 * u));   // a spent round: a grey X where it sank
       for (const r of roundsAway()) mark(r.lat, r.lon, () => { ctx.rotate(((r.hdg - sim.s.heading) * Math.PI) / 180); ctx.fillStyle = r.air ? '#FFFDF5' : '#FFE066'; ctx.beginPath(); ctx.moveTo(0, -8 * u); ctx.lineTo(5 * u, 6 * u); ctx.lineTo(0, 3 * u); ctx.lineTo(-5 * u, 6 * u); ctx.closePath(); ctx.fill(); });
       ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#5CD1D4'; ctx.beginPath(); ctx.moveTo(0, -10 * u); ctx.lineTo(7 * u, 8 * u); ctx.lineTo(0, 4 * u); ctx.lineTo(-7 * u, 8 * u); ctx.closePath(); ctx.fill(); ctx.restore();
@@ -100,8 +101,8 @@ export function createTacView({ bbtn }) {
       const cons = list(), sel = current(), d = def(); if (view.sel && !sel) view.sel = null;
       draw(cons);
       set(stat, `${cons.length} CONTACT${cons.length === 1 ? '' : 'S'}`);
-      const ra = roundsAway(); away.hidden = !ra.length;
-      set(away, ra.length ? 'ROUNDS AWAY  ' + ra.map((r) => { const i = roundInfo(r); return `${r.cell} ${Math.floor(i.left / 60)}:${String(i.left % 60).padStart(2, '0')} · ${Math.round(i.pk * 100)}%`; }).join('   ') : '');
+      const ra = roundsAway(), dx = decoysOut(); away.hidden = !ra.length && !dx.length;
+      set(away, (ra.length ? 'ROUNDS AWAY  ' + ra.map((r) => { const i = roundInfo(r); return `${r.cell} ${Math.floor(i.left / 60)}:${String(i.left % 60).padStart(2, '0')} · ${Math.round(i.pk * 100)}%`; }).join('   ') : '') + (dx.length ? `${ra.length ? '   ' : ''}DECOY ${dx.map((x) => Math.ceil(x.left) + ' S').join(' ')}` : ''));
       listBox.hidden = !!sel; card.hidden = !sel;
       if (sel) {
         set(cName, nameOf(sel)); cName.style.color = sel.hostile ? '#FF004D' : '';

@@ -14,6 +14,12 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - NOT done: the DSV Meridian is still only a comms contact (`commsContacts.json`), not a moving contact; subs that surface to be hailed or dock; faction behaviours; stealth/active-ping reactions; sub sound; ferry docking pauses (they turn round at once).
 - Tests: `tools/sub_test.py` (new). `traffic_test.py` now picks surface ships (`!(x.depth>15)`) and its ramming test jumps the clock past the hull-damage cooldown.
 
+## Defence, step 4: decoys (owner, 2026-12-03): DONE (owner to retest)
+- `defense.js`: DCY cells built (`BUILT.decoy`). `launchDecoy` drops a stationary decoy at the ship (`def().decoys`, `DECOY_S` 60 s, aged in `step`, saved in `saveDef`/`loadDef`). Hostiles within `DECOY_NOISE_NM` 40 are drawn (`dyn`, `drawn`). `traffic.lure(p)` (registered in `step()` because defense.js loads before traffic.js finishes; do not touch `traffic` at module level there) gives the nearest decoy; `traffic.js` steers a reacting hostile at `lure(p) || ship`. `enemyFixError(base)` = base x `DECOY_FIX_FACTOR` 5 while a decoy is out: the hook for hostile aim when hostiles fire (they do not yet).
+- `tacView.js`: a pulsing dashed cyan ring per decoy, `DECOY n S` in the strip.
+- NOT done: our own sonar is not degraded by the decoy's noise; no sound; decoys do not drift or move.
+- Tests: `round_test.py` (decoy launch, stock, hostile goes for the decoy, expiry, fix factor).
+
 ## Defence, step 3: long range rounds (owner, 2026-12-03): DONE (owner to retest)
 - `defense.js`: LRC cells built (`BUILT.lrc`). Only at the surface (`sim.s.depth <= SURFACE_M` 1 m, else 'SURFACE ONLY'). Air at `AIR_KT` 600; ONE battery `LRC_RUN_S` 600 s covers air + water (owner, later 2026-12-03). Contact deeper than 1 m (`v.depth`, none exist yet): `splash()` at `SPLASH_NM` 5 short, becomes a normal 100 kt round with the battery left. Surface contact: stays in the air. Battery out: `spend(r,'battery')`, grey X. PK 5% less in the air (`AIR_PK_LOSS`). Reach: `LRC_REACH_SURFACE_NM` 100, `LRC_REACH_DEEP_NM` 75. Substeps 0.25 s in the air. Round minimum depth 1 m (`tdep`).
 - `tacView.js`: white arrow for a round in the air. Tests: `round_test.py` (LRC air hit, splash, refusal below the surface, reach).

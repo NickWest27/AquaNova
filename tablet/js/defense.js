@@ -1,5 +1,5 @@
 // The ship's defence kit (owner, 2026-12-03): six cells.
-//   Two counter-round cells (C1, C2), two vertical launch cells (L1, L2: long range, fly, splash down, dive; not built yet) and two decoy cells (D1, D2; not built yet).
+//   Two counter-round cells (C1, C2), two vertical launch cells (L1, L2: long range, fly, splash down, dive; not built yet) and two decoy cells (D1, D2).
 //   Spare rounds are limited; they are restocked alongside a friendly pier (restock below).
 // A counter-round (owner, 2026-12-03): leaves the ship at 100 kt, very noisy, matches the depth of its contact and runs for it. Its battery is a 20 nm run at 100 kt (12 minutes).
 //   It steers at the contact's latest estimated place (the sonar's estimate keeps updating after it has left); inside SEEKER_NM it locks onto the contact itself.
@@ -15,7 +15,7 @@ export const KINDS = { ctr: { label: 'COUNTER', short: 'CTR', reload: 45 }, lrc:
 export const CELLS = [{ id: 'C1', kind: 'ctr', n: 1 }, { id: 'C2', kind: 'ctr', n: 2 }, { id: 'L1', kind: 'lrc', n: 1 }, { id: 'L2', kind: 'lrc', n: 2 }, { id: 'D1', kind: 'decoy', n: 1 }, { id: 'D2', kind: 'decoy', n: 2 }];
 export const STOCK_MAX = { ctr: 6, lrc: 4, decoy: 6 };
 export const ROUND_PRICE = { ctr: 40000, lrc: 90000, decoy: 8000 };   // $ per round, at a friendly pier
-export const BUILT = { ctr: true, lrc: true };   // the kinds whose rounds do something yet
+export const BUILT = { ctr: true, lrc: true, decoy: true };   // the kinds whose rounds do something yet
 export const cellLabel = (t) => `${KINDS[t.kind].short} ${t.n}`;
 
 // ---- the counter-round ----
@@ -30,6 +30,9 @@ export const AIR_KT = 600, LRC_RUN_S = 600, SPLASH_NM = 5, AIR_PK_LOSS = 0.05, S
 /** How far a long range round can reach: a surface contact, all in the air; a contact below the surface, in the air until 5 nm short and 5 nm at 100 kt in the water. */
 export const LRC_REACH_SURFACE_NM = (AIR_KT * LRC_RUN_S) / 3600;
 export const LRC_REACH_DEEP_NM = SPLASH_NM + ((LRC_RUN_S - (SPLASH_NM / ROUND_KT) * 3600) * AIR_KT) / 3600;
+// ---- the decoy (owner, 2026-12-03): a very loud noise maker from a DCY cell. It lasts 60 s where it was dropped and masks the ship's sound:
+//   an enemy takes the decoy for the ship (hostiles in earshot go for it, not for us), and any fix an enemy has on the ship becomes much worse while one is out (enemyFixError).
+export const DECOY_S = 60, DECOY_NOISE_NM = 40, DECOY_FIX_FACTOR = 5;
 export const rng = { f: Math.random };   // tests replace it
 const NM = 60;
 const sizeOf = (v) => Math.max(0, Math.min(3, v.size == null ? 1 : v.size));
@@ -83,10 +86,25 @@ export function send(id, c = null) {
   if (!why && spec.kind !== 'decoy') why = whyTrack(c, spec.kind); if (why) return { ok: false, why };
   const k = KINDS[spec.kind]; t.sentAt = sim.s.clock;
   if (d.stock[spec.kind] > 0) { d.stock[spec.kind]--; t.state = 'cycling'; t.until = sim.s.clock + k.reload; } else { t.state = 'empty'; return { ok: false, why: 'EMPTY' }; }
-  if (spec.kind !== 'decoy') launchRound(id, c, spec.kind);
+  if (spec.kind === 'decoy') launchDecoy(id); else launchRound(id, c, spec.kind);
   sim.emit('rack-send', { cell: id, kind: spec.kind, track: c ? c.id : null }); sim.touch();
   return { ok: true };
 }
+function launchDecoy(cell) {
+  const d = def(), s = sim.s; if (!d.decoys) d.decoys = [];
+  d.decoys.push({ id: ++d.n, cell, lat: s.lat, lon: s.lon, left: DECOY_S });
+  for (const x of allVessels()) {   // very loud: every hostile ship in earshot turns toward it
+    if (x.stance !== 'hostile' || traffic.disabled.has(x.id) || nmBetween(s, posAt(x, s.clock)) > DECOY_NOISE_NM) continue;
+    if (!x.dyn) { const p = posAt(x, s.clock); x.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg }; } x.drawn = true;
+  }
+  say('sensors', `Decoy away, Captain. It is very loud and will cover us for ${DECOY_S} seconds.`); sim.emit('decoy-away', { cell });
+}
+/** The decoys now out (each { lat, lon, left }). */
+export const decoysOut = () => (sim.s.def && sim.s.def.decoys ? sim.s.def.decoys.filter((x) => x.left > 0) : []);
+/** Where an enemy at p takes the ship to be: the nearest decoy within earshot, else null (the ship itself). traffic.js asks this when a hostile ship steers. */
+const lure = (p) => { let best = null, bd = DECOY_NOISE_NM; for (const x of decoysOut()) { const d = nmBetween(p, x); if (d <= bd) { best = x; bd = d; } } return best; };   // registered in step(): this module loads before traffic.js has finished
+/** How much worse an enemy's fix on the ship is: 1 normally, DECOY_FIX_FACTOR times worse while a decoy is out. For any enemy that aims at us (hostiles do not fire yet). */
+export const enemyFixError = (base) => base * (decoysOut().length ? DECOY_FIX_FACTOR : 1);
 function launchRound(cell, c, kind) {
   const d = def(), s = sim.s, v = c.ref, des = c.desig || 'the contact';
   const r = { id: ++d.n, cell, vid: v.id, name: `${des}`, lat: s.lat, lon: s.lon, depth: kind === 'lrc' ? 0 : s.depth, tdepth: tdep(v), air: kind === 'lrc', hdg: c.bearing, left: kind === 'lrc' ? LRC_RUN_S : RUN_S, aim: { lat: c.pos.lat, lon: c.pos.lon, err: c.pos.err || 0 }, lock: false, state: 'run', at: s.clock, errLock: null };
@@ -102,10 +120,12 @@ function launchRound(cell, c, kind) {
 // ---- flight ----
 let last = null;
 function step() {
+  if (!traffic.lure) traffic.lure = lure;
   const d = sim.s.def; if (!d) return;
   const now = sim.s.clock;
   for (const t of CELLS) { const x = d.cells[t.id]; if (x.state === 'cycling' && now >= x.until) { x.state = 'ready'; sim.touch(); } }
   const dt = last == null ? 0 : Math.min(4000, now - last); last = now;
+  if (d.decoys && d.decoys.length) { for (const x of d.decoys) x.left -= dt; d.decoys = d.decoys.filter((x) => x.left > 0); sim.touch(); }
   if (!d.rounds || !d.rounds.length) return;
   d.rounds = d.rounds.filter((r) => r.state === 'run' || now - r.at < MARK_HOLD_S);   // a grey mark stays a while
   const live = d.rounds.filter((r) => r.state === 'run'); if (!live.length || dt <= 0) return;
@@ -179,10 +199,11 @@ export function restockQuote() { const d = def(); let rounds = 0, cost = 0; for 
 /** Fill the racks (alongside a pier): returns the quote it paid. The caller takes the money. */
 export function restock() { const q = restockQuote(), d = def(); for (const k of Object.keys(STOCK_MAX)) d.stock[k] = STOCK_MAX[k]; for (const t of CELLS) if (d.cells[t.id].state === 'empty') d.cells[t.id].state = 'ready'; sim.touch(); return q; }
 /** Save and load (persist.js keeps this under navigation.def). */
-export const saveDef = () => { const d = sim.s.def; return d ? { stock: { ...d.stock }, n: d.n, cells: Object.fromEntries(CELLS.map((t) => [t.id, { state: d.cells[t.id].state, until: d.cells[t.id].until }])), rounds: d.rounds.map((r) => ({ ...r })) } : null; };
+export const saveDef = () => { const d = sim.s.def; return d ? { stock: { ...d.stock }, n: d.n, cells: Object.fromEntries(CELLS.map((t) => [t.id, { state: d.cells[t.id].state, until: d.cells[t.id].until }])), rounds: d.rounds.map((r) => ({ ...r })), decoys: (d.decoys || []).map((x) => ({ ...x })) } : null; };
 export function loadDef(o) {
   if (!o || !o.stock) { sim.s.def = null; return; }
   sim.s.def = null; const d = def(); Object.assign(d.stock, o.stock); d.n = o.n || 0; last = null;
   for (const t of CELLS) if (o.cells && o.cells[t.id]) Object.assign(d.cells[t.id], o.cells[t.id]);
   d.rounds = Array.isArray(o.rounds) ? o.rounds.map((r) => ({ ...r })) : [];
+  d.decoys = Array.isArray(o.decoys) ? o.decoys.map((x) => ({ ...x })) : [];
 }
