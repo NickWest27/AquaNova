@@ -66,9 +66,6 @@ export function createTacView({ bbtn }) {
     } }, sw.cover, sw.txt);
     const wrap = el('div', { class: 'rk-wrap' }); cTubes.replaceWith(wrap); wrap.append(cTubes, sw.btn);   /* the big round send switch sits right of the cell box */
     card.addEventListener('click', (e) => { if (e.target.closest('.rk-wrap')) return; disarm(); view.sel = null; sim.touch(); update(); });   /* a tap outside the cell box drops the contact and goes back to the list (owner, 2026-12-03) */
-    /* Decoys live under the card and the list, always in reach (owner, 2026-12-03) */
-    const dcy = CELLS.filter((t) => t.kind === 'decoy').map((t) => { const b = el('button', { class: 'dcy-key', 'data-cell': t.id, onclick: () => { const r = send(t.id, null); if (!r.ok) tell('sensors', `${cellLabel(t)}: ${r.why.toLowerCase()}.`, 'error'); update(); } }); return { t, b }; });
-    listFrame.firstChild.append(el('div', { class: 'dcy-bar' }, ...dcy.map((x) => x.b)));
     // ---- the cell table ----
     cellBox.append(el('div', { class: 'tt-h' }, el('span', { text: 'CELL' }), el('span', { text: 'STATUS' }), el('span', { text: 'ROUNDS' })));
     for (const t of CELLS) { const r = { cell: el('span', { text: cellLabel(t) }), st: el('span'), rd: el('span') }; r.row = el('button', { class: 'tt-r', onclick: () => { pickCell(t.id); update(); } }, r.cell, r.st, r.rd); cellRows.set(t.id, r); cellBox.append(r.row); }
@@ -162,7 +159,6 @@ export function createTacView({ bbtn }) {
         const ok = canSend(); if (sw.armed && (!ok || sw.key !== d.cell + '|' + view.sel)) disarm();
         sw.btn.disabled = !ok; sw.btn.classList.toggle('open', sw.armed); set(sw.txt, !d.cell ? 'PICK A ROUND' : sw.armed ? 'SEND NOW' : 'SEND');
       }
-      for (const x of dcy) { const w = whyNot(x.t.id); set(x.b, `${cellLabel(x.t)} · ${stockOf('decoy')}${w ? ' · ' + w : ''}`); x.b.disabled = !!w; }
       if (sel) { const e = sel.pos && sel.pos.err != null ? sel.pos.err : null; set(cTma, e == null ? 'TMA SOLUTION  NONE' : `TMA SOLUTION  ±${e.toFixed(1)} nm · ${e < 0.3 ? 'GOOD' : e < 1 ? 'FAIR' : 'POOR'}`); }
       for (const t of CELLS) { const r = cellRows.get(t.id), st = cellState(t.id); set(r.st, st.state === 'cycling' ? `RELOAD ${cycleLeft(t.id)} S` : st.state.toUpperCase()); r.st.className = 'tt-' + st.state; set(r.rd, String(stockOf(t.kind))); r.row.classList.toggle('on', d.cell === t.id); }
       { const ok = sim.s.docked && sim.s.at && !enemyDock(sim.s.at) && quoteItems('ship').some((i) => !i.locked); restockB.hidden = !ok; }
@@ -171,10 +167,12 @@ export function createTacView({ bbtn }) {
   }
   const rangeTxt = el('span', { class: 'rng' });
   const rng = [bbtn('−', () => zoom(1), 'sym'), el('div', { class: 'rngbox' }, el('small', { text: 'RANGE' }), rangeTxt), bbtn('+', () => zoom(-1), 'sym')];
+  /* Decoys: two normal control keys under the frame, in reach on every Tactical screen (owner, 2026-12-03) */
+  const dcyK = CELLS.filter((t) => t.kind === 'decoy').map((t) => ({ t, b: bbtn(cellLabel(t), () => { const r = send(t.id, null); if (!r.ok) tell('sensors', `${cellLabel(t)}: ${r.why.toLowerCase()}.`, 'error'); sim.touch(); }, 'warn') }));
   const backK = bbtn('Deselect', () => { view.sel = null; sim.touch(); });
   const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, ...rng));
-  function side() { set(rangeTxt, view.range + ' NM'); backK.disabled = !view.sel; }
-  return { make, c, v: [backK], rng, expand: null, side, zoom };
+  function side() { set(rangeTxt, view.range + ' NM'); for (const x of dcyK) { const w = whyNot(x.t.id); set(x.b, `${cellLabel(x.t)} · ${stockOf('decoy')}${w ? ' · ' + w : ''}`); x.b.disabled = !!w; } backK.disabled = !view.sel; }
+  return { make, c, v: [...dcyK.map((x) => x.b), backK], rng, expand: null, side, zoom };
 }
 
 /** The Main display's TAC page: the display with its range and send keys under it. */
