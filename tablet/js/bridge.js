@@ -23,6 +23,7 @@ import { GATES_ON } from './unlocks.js';
 import { tell, ack } from './notify.js';
 import { sfx } from './audio.js';
 import { createSnrView, setSnrRange, onSnrRange } from './sonarView.js';
+import { createTacView } from './tacView.js';
 
 const KEY = 'aquaNova_bridgeDisplay';
 const set = (node, v) => { if (node._v !== v) { node._v = v; node.textContent = v; } };
@@ -290,7 +291,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
 
   // ---------- TAC: named on the left desk panel and not built yet (SNR is in sonarView.js) ----------
   const stub = (title) => ({ make: () => ({ m: el('div', { class: 'bd bd-stub' }, el('b', { text: title }), el('small', { text: 'NOT INSTALLED' })), update() {} }), c: el('div', { class: 'bc' }, el('div', { class: 'cap', text: 'NO CONTROLS' })), v: [], expand: null, side() {} });
-  views.tac = stub('TACTICAL');
+  views.tac = createTacView({ bbtn });   // the tactical display: tacView.js
   views.snr = createSnrView({ bbtn });   // passive sonar: sonarView.js
   onSnrRange((r) => { views.nav.nds.forEach((n) => n.setRange(r)); views.nav.side(); });   // and the SNR range buttons move NAV too
 

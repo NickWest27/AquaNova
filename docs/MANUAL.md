@@ -223,7 +223,7 @@ Shows the **nav chart** (or the page you put there with DSP), with the speed, de
 The **centre display** on the desk shows the page picked on the left pad (NAV, HLM, TAC, SNR, VW, SYS), the same as the main screen shows it. **The main screen is not a touch screen. The centre display opens one:** tap it and the **Main display** page opens on the same page, full size and touchable, with a tab for each page: **NAV, HLM, TAC, SNR, VW, SYS**.
 - **NAV:** the chart, with **−** and **+** to zoom. **Tap a place or a ship** and its information box opens: what it is, bearing and range, the floor depth (a place) or speed and AIS (a ship), and notes. **Tap it again** (or the box) to close it.
 - **HLM:** the ship-control panel; tap the compass card for a heading, LNAV and NOE to toggle them.
-- **TAC:** not installed yet.  **SNR:** the sonar page with its buttons.  **VW:** the synthetic forward view.  **SYS:** the systems page.
+- **TAC:** the tactical display (chapter 6, "The TAC page").  **SNR:** the sonar page with its buttons.  **VW:** the synthetic forward view.  **SYS:** the systems page.
 
 ### The HLM page
 The ship-control panel. Yellow numbers are what the ship is doing; orange is what you have ordered.
@@ -267,7 +267,7 @@ Three pads, **five buttons each**:
 |---|---|---|
 | **NAV** | Dest, Route, LNAV | PAN, SHW, CTR/AHD, N UP/HDG/TRK |
 | **HLM** | Port, Stbd, Stop, Slow, Fast | Up, Dn, Srfc, NOE, Cruise (LNAV and NOE are also on the panel: tap them) |
-| **TAC** | (not installed) | |
+| **TAC** | Range − and +, a SEND key and Deselect | The tactical display |
 | **SNR** | Mode, Beam, Passive sweep, Mapping, Source | ID scan, Send AURA, Deselect (aim the beam by tapping the scope) |
 | **VW** | Lights, camera or synthetic view | |
 | **SYS** | status, Lights, Sonar | |
@@ -464,6 +464,13 @@ A contact you only hear has a bearing but no range. **TMA** works the range out 
 [Picture: The SNR page with a focused beam and the track log open.]
 
 ---
+
+### The TAC page
+The tactical display shows what the ship's own sonar has found, laid out for quick decisions.
+- **Left, the plot:** a box with bold blue chamfered edges. The Aqua Nova is in the middle, heading up, with lines fore, aft, port and starboard and four range rings round her. A contact with a fix sits at its place; one heard by bearing only is a line out to the outer ring with a **?** at its end. Tap a symbol or a line to pick it. Range − and + change the scale (1 to 32 nm).
+- **Right, the list:** the contacts, nearest first. Tap one for its **card**: name, kind and side, bearing, range, speed and course, then a button for each of the ship's six **cells** and the **SEND** key. **BACK TO LIST** closes the card.
+- **The six cells:** two counter-round cells (**CTR 1, CTR 2**), two long-range cells (**LRC 1, LRC 2**) and two decoy cells (**DCY 1, DCY 2**). The cell table under the card shows each cell's status (READY, RELOAD with seconds left, or EMPTY) and the spare rounds left for its kind (6 counter-rounds, 4 long-range, 6 decoys when full). Pick a cell, then press **SEND**. A cell that has just sent reloads; when the spare rounds are used up it stays empty until a friendly pier restocks it.
+- What a round does once it is away comes with the next update.
 
 ## 7. AURAs
 

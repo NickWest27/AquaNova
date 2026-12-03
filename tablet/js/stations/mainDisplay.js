@@ -1,7 +1,7 @@
 // The Main display page (owner, 2026-12-01): tap the bridge desk's centre display and this opens, as Marcus's monitors open the Helm.
 // The bridge's main screen (the big window) is not a touch screen; this page is. Its tabs are the desk's pages: NAV, HLM, TAC, SNR, VW, SYS.
 //   NAV: the chart, the same as the main screen's, with + and -. Tap a place or a ship for its information box; tap it again to close it.
-//   HLM: the ship-control panel (tap the compass card for a heading, LNAV and NOE to toggle).   TAC: not installed.
+//   HLM: the ship-control panel (tap the compass card for a heading, LNAV and NOE to toggle).   TAC: the tactical display.
 //   SNR: the passive sonar page.   VW: the synthetic forward view.   SYS: the systems page.
 import { sim, toward } from '../sim.js';
 import { el } from '../util.js';
@@ -9,6 +9,7 @@ import { createND } from '../nd.js';
 import { mapZoom } from '../mapZoom.js';
 import { createHelmDisplay, shipView } from '../helmDisplay.js';
 import { mountSnr } from '../sonarView.js';
+import { mountTac } from '../tacView.js';
 import { mountCraftView } from '../craftview.js';
 import { shownName } from '../traffic.js';
 import { seafloor } from '../seafloor.js';
@@ -31,6 +32,7 @@ export function mount(body, ctx = {}) {
     if (t === 'nav') return navPage(view);
     if (t === 'hlm') { const p = createHelmDisplay({ onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } }); view.append(el('div', { class: 'helm-panel main-fill' }, p.m)); return p; }
     if (t === 'snr') return mountSnr(view);
+    if (t === 'tac') return mountTac(view);
     if (t === 'vw') return mountCraftView(view, { only: 'synth', title: 'AQUA NOVA', getCraft: () => shipView() });
     if (t === 'sys') { const box = el('div', { class: 'main-fill main-sys' }); view.append(box); let api = null; import('./systems.js').then((m) => { if (tab === 'sys') api = m.mount(box, ctx); }); return { update() { api && api.update && api.update(); }, destroy() { api && api.destroy && api.destroy(); } }; }
     view.append(el('div', { class: 'card main-stub' }, el('b', { text: 'TAC' }), el('p', { text: 'The tactical display is not installed.' })));

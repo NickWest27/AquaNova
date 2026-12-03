@@ -1320,3 +1320,27 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .rs-btn { flex: 0 0 26px; padding: 0; border: 0; border-bottom: 2px solid #5CD1D4; background: #145466; color: #D8E6F2; font: 700 12px var(--mono); line-height: 1; } .rs-btn:last-child { border-bottom: 0; border-top: 2px solid #5CD1D4; } .rs-btn:active { background: #258E9E; }
 .rs-track { position: relative; flex: 1; background: repeating-linear-gradient(0deg, #0C213D 0 2px, #071324 2px 4px); touch-action: none; }
 .rs-thumb { position: absolute; left: 2px; right: 2px; background: #36B0BA; border: 2px solid #87DCFF; border-bottom-color: #1C7082; border-right-color: #1C7082; box-sizing: border-box; touch-action: none; }
+
+/* ---- TAC: the tactical display (owner, 2026-12-03). Palette colours only. Left: a chamfered box with bold blue edges; right: contacts, the picked contact's card, the tube table ---- */
+.bd-tac { display: flex; gap: 10px; padding: 10px; background: #0B0F1A; color: #D8E6F2; font-family: var(--mono); }
+.bd-tac .tac-frame { flex: 1 1 50%; min-width: 0; position: relative; background: #1E5B91; clip-path: polygon(14% 0, 86% 0, 100% 9%, 100% 91%, 86% 100%, 14% 100%, 0 91%, 0 9%); }
+.bd-tac .tac-plot { position: absolute; inset: 6px; background: #0B0F1A; clip-path: polygon(14% 0, 86% 0, 100% 9%, 100% 91%, 86% 100%, 14% 100%, 0 91%, 0 9%); }
+.bd-tac .tac-plot canvas { display: block; }
+.bd-tac .tac-side { flex: 1 1 50%; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tac-head { font: 700 1.3rem var(--mono); letter-spacing: 0.12em; color: #FFE066; border-bottom: 2px solid #1E5B91; padding-bottom: 2px; }
+.tac-stat { font: 700 0.8rem var(--mono); letter-spacing: 0.1em; color: #829BB3; }
+.tac-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; } .tac-list[hidden], .tac-card[hidden] { display: none; }
+.tac-card { flex: 1; min-height: 0; overflow-y: auto; border: 2px solid #1E5B91; background: #0C213D; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+.tc-name { font-size: 1.3rem; } .tc-type { color: #829BB3; font-size: 0.85rem; letter-spacing: 0.06em; }
+.tc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 8px; } .tc-r small { display: block; color: #829BB3; font-size: 0.65rem; letter-spacing: 0.1em; } .tc-r b { font-size: 1rem; white-space: nowrap; }
+.tc-pick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.tc-cell, .tc-close, .tc-go { font: 700 0.8rem var(--mono); letter-spacing: 0.06em; color: #D8E6F2; background: #113259; border: 2px solid #1E5B91; padding: 8px 6px; min-height: 44px; }
+.tc-cell.on { border-color: #FFE066; color: #FFE066; } .tc-cell:disabled, .tc-go:disabled { opacity: 0.45; }
+.tc-act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
+.tc-go { background: #5C1622; border-color: #FF004D; color: #FFFDF5; font-size: 1rem; }
+.tac-cells { border: 1px solid #174575; background: #071324; padding: 4px 8px; font: 700 0.75rem var(--mono); letter-spacing: 0.06em; }
+.tt-h, .tt-r { display: grid; grid-template-columns: 1fr 1.6fr 0.7fr; gap: 6px; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 1px 0; width: 100%; }
+.tt-h { color: #829BB3; } .tt-r.on { color: #FFE066; }
+.tt-ready { color: #5CD1D4; } .tt-cycling { color: #FFB838; } .tt-empty { color: #FF004D; }
+.bd-tac.compact { padding: 6px; gap: 6px; } .bd-tac.compact .tac-head { font-size: 1rem; } .bd-tac.compact .tac-cells { font-size: 0.62rem; padding: 2px 6px; }
+.bd-tac.compact .tc-name { font-size: 1rem; } .bd-tac.compact .tc-grid { gap: 2px 6px; } .bd-tac.compact .tc-cell, .bd-tac.compact .tc-close, .bd-tac.compact .tc-go { min-height: 30px; padding: 3px; font-size: 0.62rem; }

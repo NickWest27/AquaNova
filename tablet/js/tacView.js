@@ -1,0 +1,135 @@
+// The TAC page (owner, 2026-12-03): the tactical display.
+//   Left: a chamfered box with bold blue edges. The Aqua Nova sits in the middle with lines fore, aft, port and starboard and range rings round her (heading up).
+//   Right: the contacts, nearest first. A tap on one (list or plot) opens its card: what it is, bearing, range, and the cells. Pick a cell, then SEND.
+//   Under the card the cell table: CELL, STATUS, ROUNDS (as the concept art's torpedo page).
+//   Contacts are the ship's own sonar contacts (sonar.js contactsFor).
+import { sim } from './sim.js';
+import { el } from './util.js';
+import { contactsFor, desigOf } from './sonar.js';
+import { drawContact, contactSvg, frameColour } from './contactIcons.js';
+import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, send } from './defense.js';
+import { tell } from './notify.js';
+
+const RANGES = [1, 2, 4, 8, 16, 32];
+const view = { range: 8, sel: null };
+const set = (node, v) => { if (node._v !== v) { node._v = v; node.textContent = v; } };
+const pad3 = (v) => String(Math.round(((v % 360) + 360) % 360)).padStart(3, '0');
+const zoom = (d) => { const i = Math.max(0, Math.min(RANGES.length - 1, RANGES.indexOf(view.range) + d)); view.range = RANGES[i]; sim.touch(); };
+const nameOf = (c) => `${c.desig ? c.desig + ' · ' : ''}${c.pos ? c.name : 'Unknown contact'}`;
+const list = () => contactsFor('ship').filter((c) => !c.lost);
+const current = () => (view.sel ? list().find((c) => c.id === view.sel) || null : null);
+/** Fire the picked cell at the picked contact (the card's SEND key and the desk's). */
+export function sendNow() {
+  const d = def(), c = current(); if (!d.cell) { tell('sensors', 'Pick a cell first, Captain.', 'error'); return false; }
+  const spec = CELLS.find((t) => t.id === d.cell), r = send(d.cell, spec.kind === 'decoy' ? null : c ? c.id : null);
+  if (!r.ok) tell('sensors', `${cellLabel(spec)}: ${r.why.toLowerCase()}.`, 'error'); return r.ok;
+}
+const canSend = () => { const d = def(); if (!d.cell) return false; const spec = CELLS.find((t) => t.id === d.cell); return !whyNot(d.cell) && (spec.kind === 'decoy' || !!current()); };
+
+export function createTacView({ bbtn }) {
+  function make(compact) {
+    const m = el('div', { class: 'bd bd-tac' + (compact ? ' compact' : '') });
+    const frame = el('div', { class: 'tac-frame' }), plot = el('div', { class: 'tac-plot' }), canvas = el('canvas'); plot.append(canvas); frame.append(plot);
+    const side = el('div', { class: 'tac-side' }), head = el('div', { class: 'tac-head', text: 'TACTICAL' }), stat = el('div', { class: 'tac-stat' });
+    const rows = new Map(), listBox = el('div', { class: 'tac-list' }), card = el('div', { class: 'tac-card' });
+    const cellBox = el('div', { class: 'tac-cells' });
+    side.append(head, stat, listBox, card, cellBox); m.append(frame, side);
+    const ctx = canvas.getContext('2d'); const hits = []; let W = 0, H = 0;
+    const cellRows = new Map();
+    // ---- the card: the picked contact and the SEND key ----
+    const cName = el('b', { class: 'tc-name' }), cType = el('div', { class: 'tc-type' }), cVals = {}, cGrid = el('div', { class: 'tc-grid' });
+    for (const [k, l] of [['brg', 'BRG'], ['rng', 'RNG'], ['spd', 'SPEED'], ['crs', 'CRS']]) { cVals[k] = el('b'); cGrid.append(el('div', { class: 'tc-r' }, el('small', { text: l }), cVals[k])); }
+    const cTubes = el('div', { class: 'tc-pick' }), sendB = el('button', { class: 'tc-go', text: 'SEND', onclick: () => { sendNow(); update(); } });
+    const closeB = el('button', { class: 'tc-close', text: 'BACK TO LIST', onclick: () => { view.sel = null; sim.touch(); update(); } });
+    card.append(cName, cType, cGrid, cTubes, el('div', { class: 'tc-act' }, closeB, sendB));
+    const cellBtns = CELLS.map((t) => { const b = el('button', { class: 'tc-cell', 'data-cell': t.id, onclick: () => { pickCell(t.id); update(); } }); cTubes.append(b); return b; });
+    // ---- the cell table ----
+    cellBox.append(el('div', { class: 'tt-h' }, el('span', { text: 'CELL' }), el('span', { text: 'STATUS' }), el('span', { text: 'ROUNDS' })));
+    for (const t of CELLS) { const r = { cell: el('span', { text: cellLabel(t) }), st: el('span'), rd: el('span') }; r.row = el('button', { class: 'tt-r', onclick: () => { pickCell(t.id); update(); } }, r.cell, r.st, r.rd); cellRows.set(t.id, r); cellBox.append(r.row); }
+
+    function draw(cons) {
+      const r = canvas.parentNode.getBoundingClientRect(), lw = plot.offsetWidth, lh = plot.offsetHeight; if (!lw || !lh) return;
+      const sc = r.width / lw, dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.round(lw * sc * dpr), ch = Math.round(lh * sc * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; canvas.style.width = lw + 'px'; canvas.style.height = lh + 'px'; }
+      ctx.setTransform(canvas.width / lw, 0, 0, canvas.height / lh, 0, 0); W = lw; H = lh;
+      const u = Math.max(0.8, Math.min(lw, lh) / 440), cx = lw / 2, cy = lh / 2, R = Math.min(lw, lh) / 2 - 18 * u, hd = (sim.s.heading * Math.PI) / 180, range = view.range;
+      const at = (brg, nm) => { const a = (brg * Math.PI) / 180 - hd, k = (nm / range) * R; return { x: cx + Math.sin(a) * k, y: cy - Math.cos(a) * k }; };
+      ctx.clearRect(0, 0, lw, lh); ctx.fillStyle = '#0B0F1A'; ctx.fillRect(0, 0, lw, lh);
+      ctx.strokeStyle = '#1E5B91'; ctx.lineWidth = 1; ctx.font = `${12 * u}px system-ui`; ctx.fillStyle = '#829BB3'; ctx.textAlign = 'left';
+      for (let i = 1; i <= 4; i++) { ctx.beginPath(); ctx.arc(cx, cy, (R * i) / 4, 0, 6.2832); ctx.stroke(); ctx.fillText(`${+((range * i) / 4).toFixed(2)}`, cx + 4 * u, cy - (R * i) / 4 - 3 * u); }
+      ctx.strokeStyle = '#2F8EC9'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.stroke();   // fore, aft, port, starboard
+      ctx.fillStyle = '#D8E6F2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 ${12 * u}px system-ui`;
+      ctx.fillText('FWD', cx, cy - R - 9 * u); ctx.fillText('AFT', cx, cy + R + 9 * u); ctx.fillText('P', cx - R - 9 * u, cy); ctx.fillText('S', cx + R + 9 * u, cy); ctx.textBaseline = 'alphabetic';
+      hits.length = 0;
+      for (const c of cons) {
+        if (!c.pos || c.range == null) {   // heard by bearing only: a line out to the outer ring, with an unknown mark at its end
+          const e = at(c.bearing, range), picked = view.sel === c.id;
+          ctx.strokeStyle = picked ? '#FFE066' : 'rgba(216,230,242,.45)'; ctx.lineWidth = picked ? 2.4 : 1.2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(e.x, e.y); ctx.stroke();
+          ctx.save(); ctx.translate(e.x, e.y); drawContact(ctx, 'unknown', 'unknown', 10 * u); ctx.restore();
+          ctx.font = `${12 * u}px system-ui`; ctx.fillStyle = '#FFFDF5'; ctx.textAlign = 'center'; ctx.fillText(`${c.desig || ''}`, e.x, e.y + (e.y < cy ? 22 * u : -14 * u));
+          hits.push({ id: c.id, x: e.x, y: e.y, r: 20 * u, x1: cx, y1: cy, x2: e.x, y2: e.y }); continue;
+        }
+        const inside = c.range <= range, p = inside ? at(c.bearing, c.range) : at(c.bearing, range), picked = view.sel === c.id, rad = 11 * u;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.globalAlpha = inside ? 1 : 0.6;
+        if (picked) { ctx.strokeStyle = '#FFE066'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, rad + 7 * u, 0, 6.2832); ctx.stroke(); }
+        drawContact(ctx, c.icon.type, c.icon.aff, rad); ctx.restore();
+        ctx.font = `${12 * u}px system-ui`; ctx.fillStyle = '#FFFDF5'; ctx.textBaseline = 'middle'; const left = p.x > cx + R * 0.45; ctx.textAlign = left ? 'right' : 'left';
+        ctx.fillText(`${c.desig || ''} ${c.range.toFixed(1)}`, p.x + (left ? -rad - 5 * u : rad + 5 * u), p.y); ctx.textBaseline = 'alphabetic';
+        hits.push({ id: c.id, x: p.x, y: p.y, r: rad + 10 * u });
+      }
+      ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#5CD1D4'; ctx.beginPath(); ctx.moveTo(0, -10 * u); ctx.lineTo(7 * u, 8 * u); ctx.lineTo(0, 4 * u); ctx.lineTo(-7 * u, 8 * u); ctx.closePath(); ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#829BB3'; ctx.textAlign = 'left'; ctx.font = `${12 * u}px system-ui`; ctx.fillText('HEADING UP', 0.16 * lw, 0.14 * lh); ctx.fillText(`RANGE ${range} NM`, 0.16 * lw, 0.14 * lh + 14 * u);
+    }
+    canvas.addEventListener('click', (ev) => {
+      const r = canvas.getBoundingClientRect(), x = ((ev.clientX - r.left) * W) / r.width, y = ((ev.clientY - r.top) * H) / r.height; let best = null, bd = 1e9;
+      for (const h of hits) {
+        const d = Math.hypot(x - h.x, y - h.y); if (d <= h.r && d < bd) { best = h; bd = d; }
+        if (h.x2 != null) { const dx = h.x2 - h.x1, dy = h.y2 - h.y1, L = Math.hypot(dx, dy) || 1, t = ((x - h.x1) * dx + (y - h.y1) * dy) / (L * L), dl = Math.hypot(x - (h.x1 + dx * t), y - (h.y1 + dy * t)); if (t > 0 && t <= 1.02 && dl < 16 && dl + 8 < bd) { best = h; bd = dl + 8; } }
+      }
+      view.sel = best ? (view.sel === best.id ? null : best.id) : view.sel; sim.touch(); update();
+    });
+    const rowFor = (c) => { let r = rows.get(c.id); if (!r) { const ic = el('span', { class: 'sr-ic' }), nm = el('b'), sub = el('small'), rg = el('span', { class: 'sr-rg' }); r = { b: el('button', { class: 'snr-row', onclick: () => { view.sel = c.id; sim.touch(); update(); } }, ic, el('span', { class: 'sr-t' }, nm, sub), rg), ic, nm, sub, rg, key: '' }; rows.set(c.id, r); } return r; };
+
+    function update() {
+      const cons = list(), sel = current(), d = def(); if (view.sel && !sel) view.sel = null;
+      draw(cons);
+      set(stat, `${cons.length} CONTACT${cons.length === 1 ? '' : 'S'}`);
+      listBox.hidden = !!sel; card.hidden = !sel;
+      if (sel) {
+        set(cName, nameOf(sel)); cName.style.color = sel.hostile ? '#FF004D' : '';
+        set(cType, [sel.type, sel.side === 'Unknown' ? '' : String(sel.side).split(' · ')[0]].filter(Boolean).join(' · '));
+        set(cVals.brg, pad3(sel.bearing) + '°'); set(cVals.rng, sel.range == null ? 'NO FIX' : sel.range.toFixed(1) + ' nm'); set(cVals.spd, sel.speed); set(cVals.crs, sel.course == null ? '—' : pad3(sel.course) + '°');
+      } else {
+        const keep = new Set();
+        for (const c of cons) {
+          const r = rowFor(c); keep.add(c.id); const key = c.icon.type + c.icon.aff + (c.pos ? 'f' : 'u');
+          if (r.key !== key) { r.key = key; r.ic.innerHTML = contactSvg(c.pos ? c.icon.type : 'unknown', c.pos ? c.icon.aff : 'unknown', 34); }
+          set(r.nm, nameOf(c)); set(r.sub, `BRG ${pad3(c.bearing)}°`); set(r.rg, c.range != null ? c.range.toFixed(1) + ' nm' : '—'); r.b.style.setProperty('--col', frameColour(c.icon.aff));
+        }
+        for (const [id, r] of rows) if (!keep.has(id)) { r.b.remove(); rows.delete(id); }
+        const want = cons.map((c) => rows.get(c.id).b); if (want.some((b, i) => listBox.children[i] !== b)) listBox.replaceChildren(...want);
+        if (!cons.length) { if (!listBox._empty) listBox._empty = el('div', { class: 'snr-empty', text: 'NO CONTACTS' }); if (listBox.firstChild !== listBox._empty) listBox.replaceChildren(listBox._empty); }
+      }
+      CELLS.forEach((t, i) => { const b = cellBtns[i], why = whyNot(t.id); set(b, `${cellLabel(t)}${why ? ' · ' + why : ''}`); b.classList.toggle('on', d.cell === t.id); b.disabled = !!why; });
+      for (const t of CELLS) { const r = cellRows.get(t.id), st = cellState(t.id); set(r.st, st.state === 'cycling' ? `RELOAD ${cycleLeft(t.id)} S` : st.state.toUpperCase()); r.st.className = 'tt-' + st.state; set(r.rd, String(stockOf(t.kind))); r.row.classList.toggle('on', d.cell === t.id); }
+      sendB.disabled = !canSend();
+    }
+    return { m, update };
+  }
+  const rangeTxt = el('span', { class: 'rng' });
+  const rng = [bbtn('−', () => zoom(1), 'sym'), el('div', { class: 'rngbox' }, el('small', { text: 'RANGE' }), rangeTxt), bbtn('+', () => zoom(-1), 'sym')];
+  const sendK = bbtn('SEND', () => sendNow(), 'warn'), backK = bbtn('Deselect', () => { view.sel = null; sim.touch(); });
+  const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, ...rng));
+  function side() { set(rangeTxt, view.range + ' NM'); sendK.disabled = !canSend(); backK.disabled = !view.sel; }
+  return { make, c, v: [sendK, backK], rng, expand: null, side, zoom };
+}
+
+/** The Main display's TAC page: the display with its range and send keys under it. */
+export function mountTac(body) {
+  const bbtn = (text, onclick, cls = '') => el('button', { class: `bbtn ${cls}`, text, onclick });
+  const v = createTacView({ bbtn }), page = v.make(false);
+  const screen = el('div', { style: 'position:relative;flex:1;min-height:330px' }, page.m);
+  const keys = el('div', { class: 'rowN', style: 'flex:none;height:64px' }, ...v.rng, ...v.v);
+  body.append(screen, el('div', { class: 'msc', style: 'flex:none;display:flex;flex-direction:column;gap:6px' }, keys));
+  return { update() { page.update(); v.side(); }, el: [screen, keys] };
+}
