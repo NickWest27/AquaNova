@@ -62,12 +62,12 @@ def tone(fr, cid):
     _, rr, ra = ep.load(os.path.join(ROOT, 'tablet', 'retro', 'assets', ROOM[cid])); room = ep.to_lab(rr)[ra > 8][:, 1:].mean(0)
     a = np.array(fr).astype(float); lab = ep.to_lab(a[..., :3]); orig = lab.copy()
     lab[..., 0] += 6 * (1 - lab[..., 0] / 100); lab[..., 1:] *= 0.8; lab[..., 1:] += (room - lab[..., 1:]) * 0.25
-    if cid == 'science':   # owner, 2026-12-01: her skin came out pinkish grey ("she's Indian"): skin keeps its own warm brown and its shading
+    if True:   # skin keeps its own colour for everyone (owner, 2026-12-03: Doyle's and Washington's skin looked washed out too). Dr. Patel, 2026-12-01: her skin came out pinkish grey ("she's Indian"): skin keeps its own warm brown and its shading
         w = skin_w(a); lab = lab * (1 - w[..., None]) + orig * w[..., None]
     return Image.fromarray(np.dstack([ep.to_rgb(lab).clip(0, 255), a[..., 3]]).astype('uint8'), 'RGBA')
 
 SKIN_RAMP = [(94, 42, 25), (110, 71, 48), (156, 103, 71), (201, 142, 104), (232, 184, 148)]   # the 64-colour palette's skin tones (data/palette.json)
-def retro_skin(p, before):
+def retro_skin(p, before, span=3.4):
     """The retro copy: skin pixels go to the palette's skin ramp by brightness (owner, 2026-12-01: the nearest palette colour for her warm
     brown was the bright amber and orange of the screens, not a skin tone)."""
     import numpy as np
@@ -77,7 +77,7 @@ def retro_skin(p, before):
     rl = L(ramp.astype(float)); lb = L(b[sk])
     # her skin is darker than Doyle's: spread her own brightness range over the ramp's lower four steps
     lo, hi = np.percentile(lb, 5), np.percentile(lb, 97); t = np.clip((lb - lo) / max(1, hi - lo), 0, 1)
-    idx = np.clip(np.round(t * 3.4), 0, 4).astype(int); q[sk] = ramp[idx]
+    idx = np.clip(np.round(t * span), 0, 4).astype(int); q[sk] = ramp[idx]
     out = Image.fromarray(q.astype('uint8')); out.putalpha(p.getchannel('A')); return out
 
 def skin_w(a):
@@ -144,7 +144,7 @@ def main():
             bl = blocky(fr, d); bl.save(os.path.join(OUT, f'{cid}_{n}.webp'), lossless=True)
             small = fr.resize((max(1, round(fr.width / 6)), max(1, round(fr.height / 6))), Image.LANCZOS)
             rgb = snap(small.convert('RGB')); rgb.putalpha(small.getchannel('A').point(lambda v: 0 if v < 128 else 255))
-            if cid == 'science': rgb = retro_skin(rgb, small)
+            rgb = retro_skin(rgb, small, 3.4 if cid == 'science' else 4.4)   # skin on the palette's skin ramp for everyone (owner, 2026-12-03); the others are lighter, so they use the whole ramp
             rgb.save(os.path.join(OUT, f'{cid}_{n}.png'))
             out.append([bl.width, bl.height, round(fx * bl.width / fr.width)])
         info[cid] = out

@@ -260,10 +260,8 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   views.vw = (() => {
     const make = (compact) => {
       const snow = el('canvas', { class: 'snow' }); createSnow(snow);   // marine snow, lit by daylight and the lamps (snow.js)
-      const place = el('div', { class: 'hud-place' }); const bSpd = el('b'), bDep = el('b'), bHdg = el('b');
-      const hud = el('div', { class: 'hud-row' }, el('div', {}, bSpd, el('small', { text: 'KNOTS' })), el('div', {}, bDep, el('small', { text: 'DEPTH M' })), el('div', {}, bHdg, el('small', { text: 'HEADING' })));
       const syn = el('div', { class: 'bd-synth' }), sy = createSynth(syn);
-      const m = el('div', { class: 'bd view' + (compact ? ' compact' : '') }, snow, place, hud, syn);
+      const m = el('div', { class: 'bd view' + (compact ? ' compact' : '') }, snow, syn);
       let last = 0;
       return { m, update() {
         const s = sim.s, on = vopt.mode === 'synth' && synthOk();
@@ -274,8 +272,6 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
           sy.draw(shipView());   // a window (it tilts with the ship's pitch and roll, as the HLM horizon does): fixed field of view and distance, with horizon and speed, heading and depth tapes
           return;
         }
-        set(place, s.at ? s.at.name : s.wpt ? 'En route: ' + s.wpt.name : 'Open water');
-        set(bSpd, s.speed.toFixed(1)); set(bDep, String(Math.round(s.depth))); set(bHdg, pad(s.heading) + '°');
       } };
     };
     const lightsB = bbtn('', () => { sim.s.lights = !sim.s.lights; paint(); }); const paint = () => { lightsB.classList.toggle('on', !!sim.s.lights); }; lightsB.textContent = 'Lights'; paint();

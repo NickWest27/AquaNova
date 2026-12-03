@@ -80,14 +80,16 @@ export function mountAuraPanel(body) {
   // ---- the right side: tiles, or the selected AURA's framed view ----
   const tile = (n) => {
     const q = out(n), t = el('button', { class: 'wk-tile' + (n === sel ? ' sel' : ''), 'data-n': n, onclick: () => toggle(n) });
-    t.append(dia(n, q && q.dead), el('div', { class: 'wk-tx' }, el('b', { class: 'wk-h' }), el('span', { class: 'wk-l1' }), el('span', { class: 'wk-l2' }), el('span', { class: 'wk-l3' })));
+    t.append(dia(n, q && q.dead), el('div', { class: 'wk-tx' }, el('b', { class: 'wk-h' }), el('span', { class: 'wk-l1' }), el('span', { class: 'wk-l2' }), el('span', { class: 'wk-l3' })), el('div', { class: 'wk-st' }, el('span', { class: 'wk-sp' }), el('span', { class: 'wk-de' }), el('span', { class: 'wk-hd' })));   /* speed, depth and heading stack on the right (owner, 2026-12-03) */
     return t;
   };
   const fillTile = (t, n) => {
     const q = out(n), set = (c, v, cls = '') => { const e = t.querySelector('.' + c); e.textContent = v; e.className = c + ' ' + cls; };
     set('wk-h', auraName(q || { n }).toUpperCase());
     const tl = tubeLine(n);
-    if (!q) { set('wk-l1', tl || bayText(n), tl ? 'warn' : ''); set('wk-l2', AURA_PERKS[n].text); set('wk-l3', ''); return; }
+    const st = (sp, de, hd) => { t.querySelector('.wk-sp').textContent = sp; t.querySelector('.wk-de').textContent = de; t.querySelector('.wk-hd').textContent = hd; };
+    if (!q) { set('wk-l1', tl || bayText(n), tl ? 'warn' : ''); set('wk-l2', AURA_PERKS[n].text); set('wk-l3', ''); st('', '', ''); return; }
+    { const c = auraCraft(q); st(q.dark ? 'SPD --' : `SPD ${(c.kt || 0).toFixed(1)} kt`, q.dark ? 'DEP --' : `DEP ${Math.round(c.depth || 0)} m`, q.dark ? 'HDG --' : `HDG ${String(Math.round(((c.heading % 360) + 360) % 360)).padStart(3, '0')}°`); }
     const m = auraMinutes(q), bat = Math.round(q.bat == null ? 100 : q.bat);
     const lk = sim.auraLink(q);   // three lines so four tiles fit the column: position; order; battery and link
     const dg = t.querySelector('.wk-dia'); dg.classList.toggle('lost', !!q.dark); dg.querySelector('b').textContent = q.dark ? '?' : CODES[n - 1] || 'W' + n;

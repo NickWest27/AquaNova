@@ -431,7 +431,11 @@ function nearestWater(lat, lon) {
  *  (at most two hours ahead: after that she has surely changed something). A stopped ship: her position. */
 function shipIntercept(w) {
   const f = w.lostFrom; if (!f) return sim.s;
-  const at = (t) => { const nm = (f.kt * Math.min(7200, t - f.at)) / 3600, a = (f.heading * Math.PI) / 180;
+  const fkt = f.cruise ? SUPER_KT : f.kt;   // in super cruise (or just engaged): she is assumed to run at super cruise speed (owner, 2026-12-03)
+  const poly = f.route && f.route.length ? [{ lat: f.lat, lon: f.lon }, ...f.route] : null;   // ...along the plotted route, if there is one
+  const at = (t) => {
+    if (poly) { let d = (fkt * Math.min(7200, t - f.at)) / 3600; for (let i = 1; i < poly.length; i++) { const L = toward(poly[i - 1], poly[i]).nm; if (d <= L || i === poly.length - 1) { const k = L > 0 ? Math.min(1, d / L) : 1; return { lat: poly[i - 1].lat + (poly[i].lat - poly[i - 1].lat) * k, lon: poly[i - 1].lon + (poly[i].lon - poly[i - 1].lon) * k }; } d -= L; } }
+    const nm = (fkt * Math.min(7200, t - f.at)) / 3600, a = (f.heading * Math.PI) / 180;
     return { lat: f.lat + (Math.cos(a) * nm) / NM_PER_DEG_LAT, lon: f.lon + (Math.sin(a) * nm) / (NM_PER_DEG_LAT * Math.cos((f.lat * Math.PI) / 180)) }; };
   const now = sim.s.clock, kt = auraQuietCruise() && toward(w, at(now)).nm > AURA_FAR_NM ? AURA_SUPER_KT : auraBaseKt(w);   // quietly: base speed, or quiet super cruise
   let p = at(f.at + 7200);
@@ -481,7 +485,7 @@ function stepAuras(dt) {
       const lk = sim.auraLink(w), wasLpi = w.lost === 'lpi';
       if (lk.raw) { w.lostAt = null; w.lostFrom = null; if (w.lost || w.surfaced) { w.lost = null; w.surfaced = false; w.route = null; if (!w.dark && s.clock - (w.backSaid || -1e9) > 300) { w.backSaid = s.clock; sim.emit('aura-link-back', w); } } }
       else {
-        if (w.lostAt == null) { w.lostAt = s.clock; w.lostFrom = { lat: s.lat, lon: s.lon, heading: s.heading, kt: s.speed, at: s.clock }; sim.emit('aura-link-lost', w); }
+        if (w.lostAt == null) { w.lostAt = s.clock; w.lostFrom = { lat: s.lat, lon: s.lon, heading: s.heading, kt: s.speed, at: s.clock, cruise: !!s.cruise, route: s.cruise && s.route && s.route.length ? s.route.map((q) => ({ lat: q.lat, lon: q.lon })) : null }; sim.emit('aura-link-lost', w); }
         const mins = (s.clock - w.lostAt) / 60, was = w.lost;
         if (lk.lpi) { w.lost = 'lpi'; w.surfaced = false; }
         else if (lk.via === 'surface') w.lost = 'surface';
@@ -698,7 +702,7 @@ const stepOnce = (dt) => {
   // super cruise spools up first (like a turbo: SPOOL_S seconds at full jets before the drive bites), then speed eases in and out:
   // fast while far from the target, gentle as it closes (owner, 2026-11-27)
   // the helm holds the drive at the jets (at most CRUISE_HOLD_S) while the AURA screen closes up inside the super-cruise link (owner, 2026-11-30)
-  const screenOut = s.cruise && (s.spool || 0) < 1 && s.clock - (s.cruiseAt || 0) < CRUISE_HOLD_S && s.auras.some((w) => w.mode === 'escort' && !w.dead && !w.dark && !w.arrived && toward(s, w).nm > cruiseLinkNm() * 0.9);
+  const screenOut = false;   // owner, 2026-12-03: no waiting for the AURAs. Super cruise engages at once; AURAs that are out of range lose the link and plot an intercept of the route at super cruise speed (shipIntercept)
   if (screenOut && !s.holdSaid) { s.holdSaid = true; sim.emit('cruise-hold', {}); }
   if (s.cruise) { const was = s.spool || 0; s.spool = screenOut ? Math.min(was, 0.95) + Math.min(0.95 - Math.min(was, 0.95), (dt * pace()) / SPOOL_S) : Math.min(1, was + (dt * pace()) / SPOOL_S); if (was < 1 && s.spool >= 1) sim.emit('cruise-spooled', {}); if (s.spool < 1) wantKt = Math.min(wantKt, MAX_KT); }
   else s.spool = 0;

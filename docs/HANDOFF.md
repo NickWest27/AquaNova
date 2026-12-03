@@ -7,6 +7,19 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - `arms.js` `DIFFICULTY` multiplies the quality `q` of rounds sent AT THE SHIP (0.4 / 0.7 / 1 / 1.3); hit chance is capped at 0.95. Decoys, damage, rounds between other ships and our own rounds are unchanged.
 - Not done: a prompt at the very start of a new game (the setting is in PED Settings only); the iPhone PED companion has no difficulty control. Test: `python3 tools/difficulty_test.py`.
 
+## Playtest batch of 2026-12-03 (12 items): DONE (owner to retest)
+- 1 Main display: `controlsFor()` in `stations/mainDisplay.js` puts a key bar under NAV (CTR/AHD, N UP/HDG/TRK, LNAV), HLM (the helm keys), VW (Lights), SYS (Lights, Sonar); SNR and TAC had theirs.
+- 2-3 Camera view: HUD place and the big readouts removed (`bridge.js` views.vw); `snow.js` water is the middle tint only.
+- 4 `nd.js` craft mode: the Aqua Nova icon uses `px(s)` and `s.heading - upDeg()`, the same transform as the bearing lines (it ignored track-up before).
+- 5 Dr. Patel 20% bigger: `scene.js` ROOMS_FLOOR.science.refH 420 -> 504 (her sprite density is now a little coarser than the room's; regenerate with REF_H science 504 in `tools/sprite_art.py` if it shows, then update SPRITES and WALK).
+- 6 Skin: `tools/sprite_art.py` `tone()` keeps skin as drawn for everyone; `retro_skin()` for everyone (full ramp for Doyle and Washington). Re-run `python3 tools/sprite_art.py`.
+- 7 and 9: `persist.js` saves and restores speed, throttle, ordered depth (`navigation.targetDepth`), course and super cruise. Cause of "Marcus stopped at 86 m": a reload set the ordered depth to the current depth. The ~75 kt is probably `autopilotCap` (distance to the waypoint x 6.3 kt/nm: 12 nm out = 75 kt), the ease-in before the end of the route.
+- 8 Super cruise has no hold (`screenOut = false` in `sim.js`). An escort out of link loses it and `shipIntercept` runs the ship forward at super cruise speed along the route snapshot (`lostFrom.cruise`, `lostFrom.route`).
+- 10 `bayDiagram.js`: doors ease open and shut (0.9 s real time) with their own animation frames.
+- 11 AURAs stay off the floor: `auraDepthFor` is at most floor minus 3 m (2 m minimum depth in the shallows). It is a function of the floor under it, so depth follows the floor instantly (no climb rate).
+- 12 AURA cards: speed, depth and heading stack on the right (`.wk-st`).
+- Tests: `tools/playtest_1203_test.py` (new); `aura_speed_test` check about holding for escorts replaced. Already failing before this batch: cruise_test, bridge_test, console_test, crew_sprite_test (sonar.js:232 `a.lines`), aura_chase_test, restart_test, the "noise" check in aura_speed_test.
+
 ## Timid civil ships, counter-fire, decoy masking, standing (owner, 2026-12-03): DONE (owner to retest)
 - `traffic.json`: `loadouts.default` has a ctr (n1, q0.4); `fire.self_defence` (ships that are not hostile shoot rounds aimed at them), `fire.flee_nm` 8, `fire.decoy_mask_nm` 3.
 - `arms.js`: step 0 sets `v.fleeFrom` on a non-hostile ship within `flee_nm` of an armed hostile ship (cleared with `v.dyn = null` when it is safe); `traffic.js` moves it away from that point (only while it is within 30 nm of us, like other reacting ships). Rounds now re-lead any moving target (before, only rounds): a fleeing ship does not outrun a stale aim point.

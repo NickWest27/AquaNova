@@ -41,11 +41,20 @@ export function portState(p) {
   return { t: REST, open: false, inner: false, lock: 'DRY', label: 'IN CRADLE' };
 }
 
+// door positions 0 (shut) .. 1 (open), eased in real time; drawBay asks for another frame while any door is still moving
+const DOOR_S = 0.9, doorPos = {}; let doorT = 0, frameDt = 0, moving = false;
+function ease(key, target) {
+  const dt = frameDt, v = doorPos[key] == null ? target : doorPos[key];
+  const nv = v < target ? Math.min(target, v + dt / DOOR_S) : Math.max(target, v - dt / DOOR_S);
+  doorPos[key] = nv; if (nv !== target) moving = true;
+  return nv * nv * (3 - 2 * nv);   // smooth start and stop
+}
 /** Draw the diagram on a canvas. Returns the port hit areas for taps. */
 export function drawBay(canvas, sel) {
   const ctx = canvas.getContext('2d'), w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return [];
   const dpr = Math.min(window.devicePixelRatio || 1, 2); if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
   ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+  { const now = Date.now(); frameDt = doorT && now - doorT < 1000 ? (now - doorT) / 1000 : 0.016; doorT = now; moving = false; }
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
   const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 44, r0 = R * 0.3, u = R / 200, P = (a, r) => { const t = (a * Math.PI) / 180; return [cx + Math.sin(t) * r, cy - Math.cos(t) * r]; };
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -75,20 +84,18 @@ export function drawBay(canvas, sel) {
     for (let k = 1; k <= 4; k++) { const [x, y] = at(k / 5); ctx.beginPath(); ctx.moveTo(x - nx * half, y - ny * half); ctx.lineTo(x + nx * half, y + ny * half); ctx.stroke(); }
     ctx.globalAlpha = 1;
     const DOOR = 6 * u;
+    // the doors swing (owner, 2026-12-03: they snapped shut after a launch): each door eases towards open (1) or shut (0) over DOOR_S real seconds
+    const io = ease(p + 'i', st.inner ? 1 : 0), oo = ease(p + 'o', st.open ? 1 : 0);
     // the inner door: one leaf across the inner end; open, it swings in towards the middle of the ship (red)
-    ctx.strokeStyle = st.inner ? C.open : C.white; ctx.lineWidth = DOOR;
-    ctx.beginPath();
-    if (st.inner) { const hx = ax - nx * half, hy = ay - ny * half, L = 2 * half * 0.9, c = Math.cos(1.05), sn = Math.sin(1.05); ctx.moveTo(hx, hy); ctx.lineTo(hx + (nx * c - ux * sn) * L, hy + (ny * c - uy * sn) * L); }
-    else { ctx.moveTo(ax - nx * half, ay - ny * half); ctx.lineTo(ax + nx * half, ay + ny * half); }
-    ctx.stroke();
+    ctx.strokeStyle = io > 0.02 ? C.open : C.white; ctx.lineWidth = DOOR;
+    { const hx = ax - nx * half, hy = ay - ny * half, L = 2 * half * (1 - 0.1 * io), th = 1.05 * io, c = Math.cos(th), sn = Math.sin(th);
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + (nx * c - ux * sn) * L, hy + (ny * c - uy * sn) * L); ctx.stroke(); }
     // the outer doors: two leaves at the hull; shut they close the mouth (blue), open they swing out (red)
     const [mx, my] = at(1.02);
-    ctx.strokeStyle = st.open ? C.open : C.white; ctx.lineWidth = DOOR;
+    ctx.strokeStyle = oo > 0.02 ? C.open : C.white; ctx.lineWidth = DOOR;
     for (const sgn of [-1, 1]) {
-      ctx.beginPath();
-      if (st.open) { ctx.moveTo(mx + nx * half * sgn, my + ny * half * sgn); ctx.lineTo(mx + nx * (half + 8 * u) * sgn + ux * 22 * u, my + ny * (half + 8 * u) * sgn + uy * 22 * u); }
-      else { ctx.moveTo(mx + nx * half * sgn, my + ny * half * sgn); ctx.lineTo(mx, my); }
-      ctx.stroke();
+      const sx = mx + nx * half * sgn, sy = my + ny * half * sgn, cx1 = mx, cy1 = my, ox1 = mx + nx * (half + 8 * u) * sgn + ux * 22 * u, oy1 = my + ny * (half + 8 * u) * sgn + uy * 22 * u;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(cx1 + (ox1 - cx1) * oo, cy1 + (oy1 - cy1) * oo); ctx.stroke();
     }
     if (st.tether) { const [ex, ey] = at(1.3), ox = nx * (half + 14 * u), oy = ny * (half + 14 * u); ctx.strokeStyle = C.yel; ctx.setLineDash([4 * u, 4 * u]); ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(mx, my); ctx.quadraticCurveTo(ex, ey, ex + ox, ey + oy); ctx.stroke(); ctx.setLineDash([]); }
     // the craft on its track
@@ -115,5 +122,6 @@ export function drawBay(canvas, sel) {
     const [hx, hy] = at(0.5); hits.push({ p, x: hx, y: hy, r: Math.max(half * 1.4, (outer - inner) * 0.7) });
     hits.push({ p, x: lx, y: ly, r: 22 * u });
   }
+  if (moving && !canvas.__doorRaf) { canvas.__doorRaf = true; requestAnimationFrame(() => { canvas.__doorRaf = false; if (canvas.isConnected) drawBay(canvas, sel); }); }   // a door is still swinging: draw the next frame
   return hits;
 }

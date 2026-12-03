@@ -31,6 +31,8 @@ export function snapshotSim() {
     gameState.updateProperty('navigation.heading', Math.round(s.heading));
     gameState.updateProperty('navigation.course', Math.round(s.targetHeading));
     gameState.updateProperty('navigation.speed', +s.speed.toFixed(1));
+    gameState.updateProperty('navigation.targetDepth', Math.round(s.targetDepth || 0)); gameState.updateProperty('navigation.cruise', !!s.cruise);   // the order stands after a reload: the helm goes back to the ordered depth, not the depth it had at the save (owner, 2026-12-03)
+    gameState.updateProperty('navigation.throttle', +(s.throttle || 0).toFixed(3));   // the ship resumes at the speed it had (owner, 2026-12-03)
     gameState.updateProperty('navigation.charted', seafloor.chartToString());
     gameState.updateProperty('navigation.destination', s.wpt ? s.wpt.name : null);
     gameState.updateProperty('navigation.fixes', s.fixes.map((f) => (f.type === 'waypoint' ? { name: f.name, id: f.id, lat: +f.lat.toFixed(5), lon: +f.lon.toFixed(5), depth: f.depth } : { poi: f.name })));
@@ -67,7 +69,7 @@ export function liveNav() {
   gameState.batch(() => { gameState.updateProperty('navigation.depth', depth); gameState.updateProperty('navigation.speed', speed); gameState.updateProperty('navigation.docked', docked); });
 }
 
-/** Copy GameState into the sim. The ship holds still after a load (safer than resuming at speed). */
+/** Copy GameState into the sim. The ship resumes at the speed it was saved at (a docked ship stays still). */
 export function restoreSim() {
   { const ts = gameState.getProperty('settings.timeScale'); setTimeScale(typeof ts === "number" ? ts : 1); }
   const nav = gameState.getProperty('navigation');
@@ -75,9 +77,11 @@ export function restoreSim() {
   const s = sim.s;
   const [lon, lat] = nav.location.geometry.coordinates;
   s.lon = lon; s.lat = lat;
-  s.heading = nav.heading || 0; s.targetHeading = s.heading;
-  s.depth = nav.depth || 0; s.targetDepth = s.depth;
+  s.heading = nav.heading || 0; s.targetHeading = typeof nav.course === 'number' && !nav.docked ? nav.course : s.heading;
+  s.depth = nav.depth || 0; s.targetDepth = typeof nav.targetDepth === 'number' && !nav.docked ? nav.targetDepth : s.depth;
   s.throttle = 0; s.speed = 0;
+  if (!nav.docked && typeof nav.speed === 'number' && nav.speed > 0) { s.speed = nav.speed; s.throttle = typeof nav.throttle === 'number' ? nav.throttle : Math.min(1, nav.speed / Math.max(1, sim.maxKt ? sim.maxKt() : 20)); }   /* resumes under way, at the speed it was saved at */
+  if (nav.cruise && !nav.docked && s.speed > 0) { s.cruise = true; s.spool = 1; s.cruiseAt = s.clock || 0; s.throttle = 1; }   /* and in super cruise if she was in it */
   const v = gameState.getProperty('shipSystems.vitals');
   s.battery = v && v.battery != null ? v.battery : 100;
   s.oxygen = v && v.oxygen != null ? v.oxygen : 100;

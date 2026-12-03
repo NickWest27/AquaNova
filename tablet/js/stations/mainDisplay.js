@@ -13,6 +13,8 @@ import { mountTac } from '../tacView.js';
 import { mountCraftView } from '../craftview.js';
 import { shownName } from '../traffic.js';
 import { seafloor } from '../seafloor.js';
+import { createHelmKeys } from '../helmKeys.js';
+import { tell } from '../notify.js';
 
 export const MAIN_TABS = [['nav', 'NAV'], ['hlm', 'HLM'], ['tac', 'TAC'], ['snr', 'SNR'], ['vw', 'VW'], ['sys', 'SYS']];
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
@@ -20,12 +22,13 @@ const TYPES = { reef: 'Reef', wreck: 'Wreck', vent: 'Hydrothermal vent', dock: '
 
 export function mount(body, ctx = {}) {
   body.classList.add('main-st');
+  let ctl = null;
   let tab = MAIN_TABS.some(([id]) => id === ctx.mainTab) ? ctx.mainTab : 'nav', page = null;
   const tabs = el('div', { class: 'tabs' }), view = el('div', { class: 'main-view' });
   body.append(tabs, view);
   function go(t) {
     if (page && page.destroy) page.destroy();
-    tab = t; view.replaceChildren(); page = build(t);
+    tab = t; view.replaceChildren(); page = build(t); ctl = controlsFor(t, page); if (ctl) view.append(ctl.el);
     tabs.replaceChildren(...MAIN_TABS.map(([id, l]) => el('button', { class: 'btn chip' + (id === tab ? ' on' : ''), text: l, onclick: () => go(id) })));
   }
   function build(t) {
@@ -39,7 +42,34 @@ export function mount(body, ctx = {}) {
     return null;
   }
   go(tab);
-  return { update() { if (page && page.update) page.update(); }, destroy() { if (page && page.destroy) page.destroy(); } };
+  return { update() { if (page && page.update) page.update(); if (ctl) ctl.paint(); }, destroy() { if (page && page.destroy) page.destroy(); } };
+}
+
+// ---- the controls under a page (owner, 2026-12-03: "my main display doesn't have controls at the bottom for most of its child pages") ----
+// SNR and TAC bring their own. NAV, HLM, VW and SYS get the desk's keys here: the same buttons the bridge desk shows for that page.
+const bbtn = (text, onclick, cls = '') => el('button', { class: `bbtn ${cls}`, text, onclick });
+const bar = (...kids) => el('div', { class: 'rowN', style: 'flex:none;height:64px' }, ...kids);
+function controlsFor(t, page) {
+  if (t === 'hlm') { const k = createHelmKeys(bbtn); return { el: el('div', { class: 'msc', style: 'flex:none;display:flex;flex-direction:column;gap:6px' }, bar(...k.c), bar(...k.v)), paint: () => k.paint() }; }
+  if (t === 'nav' && page && page.nd) {
+    const nd = page.nd, UPS = { north: 'N UP', hdg: 'HDG', trk: 'TRK' }; let pref = {}; try { pref = JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; } catch (e) { /* optional */ }
+    let up = UPS[pref.up] ? pref.up : 'north', ahead = !!pref.ahead;
+    const save = () => { try { localStorage.setItem('aquaNova_navView', JSON.stringify({ up, ahead })); } catch (e) { /* lasts until reload */ } };
+    const ctrB = bbtn('CTR', () => { ahead = !ahead; nd.setAhead && nd.setAhead(ahead); save(); paint(); }), upB = bbtn('N UP', () => { up = { north: 'hdg', hdg: 'trk', trk: 'north' }[up]; nd.setUp && nd.setUp(up); save(); paint(); });
+    const lnav = bbtn('LNAV', () => {
+      const s = sim.s; if (s.docked) return tell('helm', 'We are docked, Captain. Undock first, then plot.');
+      if (s.wpt) { sim.cancelCourse && sim.cancelCourse(); return; }
+      const r = sim.engageNav(); if (!r.ok) tell('helm', r.why === 'empty' ? 'The route is empty, Captain. Set a destination on the NAV console first.' : 'No safe way there, Captain: land or shallows block every way round.');
+    }, 'go');
+    function paint() { ctrB.textContent = ahead ? 'AHD' : 'CTR'; upB.textContent = UPS[up]; ctrB.classList.toggle('on', ahead); lnav.classList.toggle('on', !!sim.s.wpt); }
+    paint(); return { el: bar(ctrB, upB, lnav), paint };
+  }
+  if (t === 'vw' || t === 'sys') {
+    const lights = bbtn('Lights', () => { sim.s.lights = !sim.s.lights; paint(); }), sonar = bbtn('Sonar', () => { sim.s.sonar = !sim.s.sonar; paint(); });
+    function paint() { lights.classList.toggle('on', !!sim.s.lights); sonar.classList.toggle('on', !!sim.s.sonar); }
+    paint(); return { el: bar(...(t === 'sys' ? [lights, sonar] : [lights])), paint };
+  }
+  return null;
 }
 
 // ---- NAV: the chart with an information box for a tapped place or ship ----
@@ -73,5 +103,5 @@ function navPage(view) {
         el('div', { class: 'in-rows' }, row('BRG', pad3(t.brg) + '°'), row('RNG', t.nm.toFixed(1) + ' nm'), row('SPEED', v.ident && v.kt != null ? v.kt.toFixed(0) + ' kt' : '—'), row('AIS', a.ais ? 'ON' : 'OFF')));
     }
   }
-  return { update() { nd.redraw(); if (picked) fill(); }, destroy() { nd.destroy && nd.destroy(); } };
+  return { nd, update() { nd.redraw(); if (picked) fill(); }, destroy() { nd.destroy && nd.destroy(); } };
 }

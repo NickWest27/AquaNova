@@ -370,7 +370,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     // ship (centre), or in craft mode the craft at the centre and the ship where it is
     const mark = (x, y, hd, col, big) => drawAquaNova(ctx, x, y, big ? 21 : 15, hd);   // owner, 2026-12-03: A over N in a triangle, pointing along her heading
     if (craft) {
-      const t = toward(c, s), scale = R / nd.range; mark(w / 2 + t.dx * scale, h / 2 - t.dy * scale, s.heading, '#3ddc84', false);
+      const sp = px(s); mark(sp.x, sp.y, s.heading - upDeg(), '#3ddc84', false);   /* the same transform as the bearing lines (owner, 2026-12-03: they did not line up with the icon on a track-up chart) */
       drawCross({ x: cx, y: cy }, w, h, c.heading);   // the craft's own diamond sits in the middle; its fore, aft, port and starboard lines round it (owner, 2026-12-03: no ship arrow on top of the AURA)
     } else mark(shipPt.x, shipPt.y, s.heading - upDeg(), '#3ddc84', true);
     // where we will be in an hour at the present speed: a light dashed vector from the ship

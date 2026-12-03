@@ -45,7 +45,7 @@ export function createSnow(canvas) {
     // water: brighter towards the surface above, darker below; the lamps light a pool in the middle
     const idx = Math.min(WATER.length - 1, Math.round(Math.pow(A, 0.45) * (WATER.length - 1)));
     const bands = [Math.min(WATER.length - 1, idx + (A > 0.02 ? 1 : 0)), idx, Math.max(0, idx - 1)];
-    for (let b = 0; b < 3; b++) { g.fillStyle = WATER[bands[b]]; g.fillRect(0, Math.floor(b * H / 3), W, Math.ceil(H / 3) + 1); }
+    g.fillStyle = WATER[bands[1]]; g.fillRect(0, 0, W, H);   /* one tint, the middle one (owner, 2026-12-03: three bands looked like three panels) */
     if (lamp > 0.05 && idx < 4) {
       for (let k = 0; k < LAMP.length; k++) {
         if (lamp < (k + 1) / (LAMP.length + 1)) break;

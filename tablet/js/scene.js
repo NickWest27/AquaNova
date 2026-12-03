@@ -252,7 +252,7 @@ export function createScene(stage, { onOpen }) {
     // Pose 7 (at a console) has two places: in front of the ROV console, and at the left end of the sample table, her hands on its top.
     // owner, 2026-12-01 (second look): bigger in the foreground (horizon 250); at the ROV console facing left, her left hand on its left
     // joystick; at the sample table her shoe almost at its side; by the main computer close to its desk, not out in the aisle.
-    science: { horizon: 250, refY: 1026, refH: 420, maxK: 3, spots: [[825, 1204], [694, 1364], [947, 1364], [1655, 1300]], poses: [0, 1, 3, 4, 6, 7, 8], at: { 7: [{ spot: [737, 1092], flip: true }, { spot: [872, 1150], flip: false }] } },
+    science: { horizon: 250, refY: 1026, refH: 504, maxK: 3, spots: [[825, 1204], [694, 1364], [947, 1364], [1655, 1300]], poses: [0, 1, 3, 4, 6, 7, 8], at: { 7: [{ spot: [737, 1092], flip: true }, { spot: [872, 1150], flip: false }] } },
   };
   // Washington wears his vest (AQUA NOVA on the tape) when there is security work about (owner, 2026-11-30): general quarters, a poaching
   // or patrol mission, a rescue (his team stands ready to board), an identified hostile within 12 nm, or alongside an unfriendly port.
