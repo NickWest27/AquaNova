@@ -53,7 +53,7 @@ The Aqua Nova was to sail under **Captain Elena Voss**, a Navy veteran who shape
 You are a retired naval captain with a systems background, brought in to help bring the ship's systems online. You were an outsider. This morning Admiral Okafor gave you command. You believe the sea is worth understanding before it is worth using. The deep will test that.
 
 ### Your crew
-- **ARIA**, Executive Officer. The ship's artificial intelligence, built from decades of deep-sea mission records to be a crew member, not a tool. Calm, candid, allowed to disagree with you on the record. She will never lie to you; she may decline to answer.
+- **ARIA** (Advanced Research and Interface Assistant), Executive Officer. The ship's artificial intelligence, built from decades of deep-sea mission records to be a crew member, not a tool. Calm, candid, allowed to disagree with you on the record. She will never lie to you; she may decline to answer.
 - **Marcus Chen**, Helm. Nine years a Navy coxswain on small boats in bad water. Precise, dry, hates being rushed in harbour, and he notices when you push the boat too hard.
 - **Nicole Brooks**, Communications. A signals officer who spent four years at a polar station with one satellite window a day. She knows what a late message costs, and she hears the old frequencies first.
 - **Alex Torres**, Sensors. Six years in a Navy sonar shack. He reports only when he is sure, and he will tell you when he is not.
