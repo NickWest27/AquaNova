@@ -53,5 +53,5 @@ bar(60, 800, 305, 50)
 tx, ty = 8, 868
 d.rectangle(P(tx, ty, 1144, 858 + 70 - 6), outline=LINE, width=S, fill=BG)
 d.text(((tx + 10) * S, (ty + 4) * S), "AQUA NOVA  ·  DEEP SEA RESEARCH SUBMARINE  ·  DIMENSIONS IN METRES", font=F, fill=TXT)
-d.text(((tx + 10) * S, (ty + 24) * S), "Length 307 m is the sister ship's (SeaQuest DSV 4600). Every other figure is scaled from this drawing.", font=Fs, fill=LINE)
+d.text(((tx + 10) * S, (ty + 24) * S), "Length overall 307 m. Every other figure is scaled from this drawing.", font=Fs, fill=LINE)
 out = os.path.join(R, "art_src/ship/aqua_nova_blueprint_dims.png"); im.save(out); print(out, im.size)
