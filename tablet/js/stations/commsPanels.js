@@ -4,7 +4,8 @@
 import { sim, clockText, timeBase } from '../sim.js';
 import { el, toast } from '../util.js';
 import { sfx, sfxLoop } from '../audio.js';
-import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth, buoyNeed, BUOY_KT, SOURCES, cm, LINKS, linkState, activeLink, canTransmit, bestSource, DIAL, loadContacts, isActive, hailed, tune, scan, hail, emf, authCode } from '../commsModel.js';
+import { GUARD, guardOn, toggleGuard, watchList, addWatch, removeWatch, watching, guardWhy, fixOf } from '../guard.js';
+import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth, buoyNeed, BUOY_KT, SOURCES, cm, LINKS, linkState, activeLink, canTransmit, bestSource, DIAL, loadContacts, isActive, hailed, tune, scan, hail, emf, authCode, bandOpen } from '../commsModel.js';
 
 const chip = (text, on, fn) => el('button', { class: 'btn chip' + (on ? ' on' : ''), text, onclick: fn });
 const small = (text, fn) => el('button', { class: 'btn cp-step', text, onclick: fn });
@@ -90,13 +91,35 @@ export function mountContacts(host) {
   const tunePanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Tune' }), bandBar, freq,
     el('div', { class: 'cp-btns' }, small('◀◀', () => bump(-D().coarse)), small('◀', () => bump(-D().fine)), small('▶', () => bump(D().fine)), small('▶▶', () => bump(D().coarse))),
     tuneNote, el('div', { class: 'cp-btns', style: 'margin-top:0.6rem' },
-      el('button', { class: 'btn', text: 'Scan band', onclick: () => { msg = scan().msg; } }), el('button', { class: 'btn primary', text: 'Hail', onclick: () => { const r = hail(); msg = r.msg; if (r.ok) { sfx('radioSquelch', 0.7); toast(r.msg); } else if (!r.closed) { sfx('radioSquelch', 0.5); const st = sfxLoop('radioStatic', 0.8); setTimeout(() => st.stop(), 1800); } } }), secBtn),
+      el('button', { class: 'btn', text: 'Scan band', onclick: () => { msg = scan().msg; } }), el('button', { class: 'btn primary', text: 'Hail', onclick: () => { const r = hail(); msg = r.msg; if (r.ok) { sfx('radioSquelch', 0.7); toast(r.msg); } else if (!r.closed) { sfx('radioSquelch', 0.5); const st = sfxLoop('radioStatic', 0.8); setTimeout(() => st.stop(), 1800); } } })),
+    el('div', { class: 'cp-btns', style: 'margin-top:0.4rem' }, secBtn, el('button', { class: 'btn chip', text: 'Monitor', onclick: () => { msg = addWatch(cm.band, cm.mhz) ? 'On the monitor list.' : 'Already watched.'; sig = ''; update(); } })),
     msgLine, el('div', { class: 'lbl', text: 'Carriers found' }), found);
   const callBox = el('div'), logBox = el('div');
   const callPanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Call' }), callBox, logBox);
-  host.append(dirPanel, tunePanel, callPanel);
+  // guard watch (guard.js): the emergency channels and a monitor list, and what has been heard on them
+  const guardBox = el('div', { class: 'cp-list' }), heardBox = el('div', { class: 'cp-list' });
+  const guardPanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Guard watch' }), guardBox, el('div', { class: 'lbl', style: 'margin-top:0.6rem', text: 'Heard' }), heardBox);
+  host.append(dirPanel, tunePanel, el('div', { class: 'cp-col' }, callPanel, guardPanel));
   loadContacts().then(() => { sig = ''; update(); });
 
+  const fq = (b, m) => (b === 'LPI' ? m.toFixed(1) + ' kHz' : m.toFixed(3) + ' MHz');
+  function renderGuard() {
+    const line = { style: 'display:flex;gap:0.4rem;align-items:center' };
+    const rows = GUARD.map((g) => el('div', line,
+      chip(guardOn(g.id) ? 'ON' : 'OFF', guardOn(g.id), () => { toggleGuard(g.id); update.hs = ''; update(); }),
+      el('button', { class: 'btn cp-step', style: 'flex:1;text-align:left;min-width:0', onclick: () => { tune(g.band, g.mhz); msg = `Tuned to ${g.name}.`; } }, `${g.name}`),
+      el('span', { class: 'cl-k', text: bandOpen(g.band) ? 'listening' : 'antenna down' })));
+    const lst = watchList().map((w) => el('div', line,
+      chip('✕', false, () => { removeWatch(w.band, w.mhz); update.hs = ''; update(); }), el('span', { class: 'cl-k', text: `${w.band} ${fq(w.band, w.mhz)}${bandOpen(w.band) ? '' : '  antenna down'}` })));
+    guardBox.replaceChildren(...rows, ...lst);
+    const hrow = cm.heard.slice(0, 8).map((h) => {
+      const fx = h.emergency ? fixOf(h.id) : null;
+      return el('div', { class: 'cp-contact' + (h.emergency ? ' sos' : '') },
+        el('b', { text: `${clockText(h.at)}  ${h.name}  ${h.band} ${fq(h.band, h.mhz)}` }), el('span', { class: 'cl-k', text: `bearing ${String(h.brg).padStart(3, '0')}°  ·  ${h.text}` }),
+        fx ? el('button', { class: 'btn chip', text: `Course to fix (±${fx.err} nm)`, onclick: () => { sim.setWpt(sim.newFix({ lat: fx.lat, lon: fx.lon, name: 'FIX' })); msg = 'Course plotted to the fix.'; } }) : null);
+    });
+    heardBox.replaceChildren(...(hrow.length ? hrow : [el('div', { class: 'cl-k', text: 'Nothing heard. Raise the mast (VHF) or float the buoy (UHF) to listen.' })]));
+  }
   const row = (k, v) => el('div', { class: 'cl-row' }, el('span', { class: 'cl-k', text: k }), el('span', { class: 'cl-v', text: v }));
   function update() {
     const list = (cm.contacts || []).filter((c) => c.kind === kind && isActive(c));
@@ -106,6 +129,8 @@ export function mountContacts(host) {
     const here = (cm.contacts || []).find((c) => isActive(c) && c.band === cm.band && Math.abs(c.mhz - cm.mhz) < D().fine * 0.6);
     tuneNote.textContent = here && hailed().includes(here.id) ? `On ${here.name}.` : 'Match a contact\'s frequency, then hail.';
     msgLine.textContent = msg;
+    const hs = JSON.stringify([cm.heard.map((x) => x.at + x.mhz), GUARD.map((g) => [guardOn(g.id), bandOpen(g.band)]), watchList(), cm.found.length]);
+    if (hs !== update.hs) { update.hs = hs; renderGuard(); }
     if (next === sig) return;
     sig = next;
     kindBar.replaceChildren(...KINDS.map(([id, label]) => chip(label, kind === id, () => { kind = id; sig = ''; update(); })));   // only rebuilt when something changed: a button replaced between touch down and up never gets its tap

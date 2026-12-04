@@ -89,7 +89,7 @@ export const BANDS = [
   { id: 'VLF', fr: '3-30 kHz', max: 40, mode: 'RX', ant: 'wire' },
   { id: 'AM', fr: '530-1700 kHz', max: 5, mode: 'RX', ant: 'mast' },
   { id: 'HF', fr: '3-30 MHz', max: 5, mode: 'TX/RX', ant: 'mast' },
-  { id: 'VHF', fr: '156-162 MHz', max: 5, mode: 'TX/RX', ant: 'mast' },
+  { id: 'VHF', fr: '118-162 MHz', max: 5, mode: 'TX/RX', ant: 'mast' },
   { id: 'UHF', fr: '243-318 MHz', max: 15, mode: 'TX/RX', ant: 'buoy' },
   { id: 'LPI', fr: '8-40 kHz', max: 99999, mode: 'TX/RX', ant: 'hull' },   // the quiet acoustic link (below): any depth, no antenna
   { id: 'LASER', fr: '470-540 nm', max: 15, mode: 'TX/RX', ant: 'mast' },
@@ -97,7 +97,7 @@ export const BANDS = [
 
 // ---- user settings of the console ----
 export const SOURCES = [{ id: 'sat', label: 'Satellite', link: 1 }, { id: 'laser', label: 'Laser', link: 2 }, { id: 'radio', label: 'Radio (HF)', link: 3 }];
-export const cm = { source: 'sat', auto: true, aim: { 1: 0, 2: 0 }, band: 'HF', mhz: 8.145, secure: false, log: [], found: [], emf: true, contacts: null };
+export const cm = { source: 'sat', auto: true, aim: { 1: 0, 2: 0 }, band: 'HF', mhz: 8.145, secure: false, log: [], found: [], emf: true, contacts: null, heard: [] };
 export const activeLink = () => LINKS[SOURCES.find((x) => x.id === cm.source).link - 1];
 
 // ---- geometry ----
@@ -146,7 +146,7 @@ export const bestSource = () => {
 // ---- contacts and tuning ----
 export const DIAL = {   // per band: tuning range, coarse and fine steps (MHz)
   HF: { min: 3, max: 30, coarse: 0.5, fine: 0.005 },
-  VHF: { min: 156, max: 162, coarse: 0.5, fine: 0.025 },
+  VHF: { min: 118, max: 162, coarse: 0.5, fine: 0.025 },   // the air band (118-137, 121.5 is its guard) and the marine band (156-162, channel 16 is 156.800)
   UHF: { min: 243, max: 318, coarse: 5, fine: 0.1 },
   LPI: { min: 8, max: 40, coarse: 1, fine: 0.1, unit: 'kHz' },
 };
@@ -156,7 +156,7 @@ export const DIAL = {   // per band: tuning range, coarse and fine steps (MHz)
 export const LPI_NM = 25, LPI_SOFAR_NM = 120, SOFAR_M = [600, 1200];
 export const lpiRange = (s = sim.s) => Math.round((s.depth >= SOFAR_M[0] && s.depth <= SOFAR_M[1] ? LPI_SOFAR_NM : LPI_NM) * (s === sim.s && sim.lpiFactor ? sim.lpiFactor(null) : 1));   // super cruise drowns it (sim.lpiFactor)
 const UNDERSEA = new Set(['colony', 'mine']);   // places that live on the sea floor answer on LPI as well as VHF
-const rangeOf = (c) => (c.band === 'LPI' ? lpiRange() : c.range);
+export const rangeOf = (c) => (c.band === 'LPI' ? lpiRange() : c.range);
 export async function loadContacts() {
   if (cm.contacts) return cm.contacts;
   try {
@@ -179,13 +179,13 @@ export const hailed = () => gameState.getProperty('mission.comms.hailed') || [];
 export const isActive = (c) => !c.hidden || activated().includes(c.id);
 export const authCode = (id) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 9000; return `${String(h + 1000).slice(0, 2)}-${String(h + 1000).slice(2)}`; };
 export const tune = (band, mhz) => { const d = DIAL[band]; cm.band = band; cm.mhz = +Math.max(d.min, Math.min(d.max, mhz)).toFixed(3); };
-const bandOpen = (id) => { const b = BANDS.find((x) => x.id === id); return antDepth(b.ant) <= b.max; };
+export const bandOpen = (id) => { const b = BANDS.find((x) => x.id === id); return antDepth(b.ant) <= b.max; };
 gates.ais = () => bandOpen('VHF');   // AIS is heard on the VHF mast
 const sig = (c, s = sim.s) => Math.max(1, Math.round(44 - 16 * Math.log10(1 + distNm(s, c) / 5)));
 
 /** Every contact, with the ones that follow a moving vessel (follow: its id) moved to where it is now (the DSV Meridian). */
 const syncFollow = () => { for (const c of cm.contacts || []) if (c.follow) { const v = allVessels().find((x) => x.id === c.follow); if (v) { const p = posAt(v, sim.s.clock); c.lat = p.lat; c.lon = p.lon; } } };
-const allContacts = () => { syncFollow(); return [...(cm.contacts || []), ...hailContacts()]; };
+export const allContacts = () => { syncFollow(); return [...(cm.contacts || []), ...hailContacts()]; };
 export function scan() {
   const s = sim.s;
   if (!bandOpen(cm.band)) { cm.found = []; return { ok: false, msg: bandWhy(cm.band) }; }
@@ -199,7 +199,7 @@ export function hail() {
   if (!bandOpen(cm.band)) return { ok: false, closed: true, msg: bandWhy(cm.band) };   // closed: the antenna is under water, nothing to hear
   const step = DIAL[cm.band].fine;
   const c = allContacts().find((x) => isActive(x) && x.band === cm.band && Math.abs(x.mhz - cm.mhz) < step * 0.6);
-  if (!c) return { ok: false, msg: 'Only static. Nobody answers on this frequency.' };
+  if (!c) { const x = cm.hailHook && cm.hailHook(cm.band, cm.mhz); return x || { ok: false, msg: 'Only static. Nobody answers on this frequency.' }; }
   if (distNm(s, c) > rangeOf(c)) return { ok: false, msg: c.band === 'LPI' ? `Too far for LPI (${Math.round(distNm(s, c))} nm, range ${lpiRange()} nm). In the deep sound channel, ${SOFAR_M[0]} to ${SOFAR_M[1]} m, it carries ${LPI_SOFAR_NM} nm.` : `A faint carrier, but too far to answer (${Math.round(distNm(s, c))} nm).` };
   const entry = { at: s.clock, id: c.id, name: c.name, text: c.reply, secure: cm.secure, band: c.band, mhz: c.mhz, route: c.band === 'UHF' ? 'NORPAC CH 26-H' : c.band === 'LPI' ? 'LPI ACOUSTIC (QUIET)' : `${c.band} DIRECT`, dist: Math.round(distNm(s, c)), distress: !!c.distress };
   cm.log = [entry, ...cm.log].slice(0, 6);

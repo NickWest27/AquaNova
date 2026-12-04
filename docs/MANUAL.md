@@ -616,6 +616,22 @@ A spread-spectrum signal **below the ocean's own noise**. It works at any depth,
 
 Or ask Nicole: **Orders → Radio → Hail the nearest contact.** She calls the nearest station that can hear you on any band (LPI included), and if nobody can, says who is nearest and why not.
 
+### Guard watch and monitoring
+Three channels are for emergencies only. A ship in trouble calls on them, and every ship that can hear is supposed to listen:
+- **MARINE CH 16**, VHF 156.800 MHz: ships. The crew of a civil ship put out of action calls here.
+- **AIR GUARD**, VHF 121.500 MHz: aircraft.
+- **MIL GUARD**, UHF 243.000 MHz: naval ships and aircraft. The crew of a naval ship calls here.
+The VHF dial now runs from 118 to 162 MHz, so it holds both the air band and the marine band.
+
+The **Guard watch** panel on the Comms Contacts page keeps all three on while the right antenna is up: the mast for VHF, the comm buoy at the surface for UHF. Each channel has an ON/OFF key. Tap its name to tune to it. To listen on any other channel, tune it and tap **Monitor**; it joins the list (tap the cross to drop it). A call on a channel that nobody watches is missed, and with the antenna down nothing is heard at all. Calls and traffic that are heard appear in the **Heard** list with their bearing. Nicole tells you of a distress call at once.
+
+**Direction finding.** Every call comes with a bearing, good to about three degrees. One bearing gives a line. A second bearing, taken from a place at least a mile from the first and at a different angle, crosses the first in a **fix**: Nicole reports it, and **Course to fix** in the Heard list plots a course to it. Move the ship across the line to get your second bearing.
+
+**ELT beacons.** An aircraft down in the water has an emergency locator transmitter (ELT). It sends a rising and falling tone on 121.5 and on 243.0, with no voice, so there is no one to talk to: only bearings find it. A ditched aircraft carries two to five people, and the clock is the same as for a surface crew (6 hours). The Tern does the rescue as for any crew (see the Tern).
+
+**Nobody listening.** If no one hears a crew's call, UOA Operations relays it after 15 minutes. The crew lose that time. Keep the guard watch on.
+[Picture: the Guard watch panel with an ELT bearing in the Heard list.]
+
 ### Mail and reports
 - **Mail** (Comms → Mail): orders, offers and replies from UOA. Nicole tells you when a message comes in; if you read it first, she has nothing to add.
 - **Transmit report** (or tell Nicole): uploads on the best link. A progress bar shows on the Comms console. If the link drops it holds; after 40 seconds without a link the report fails and you can send it again. Uploads take about 7 s (laser), 18 s (satellite), 45 s (HF).

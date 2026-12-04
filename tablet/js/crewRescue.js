@@ -15,6 +15,7 @@ import { say } from './notify.js';
 import { applyOutcome, groupOf, enemyDock, isEnemy } from './reputation.js';
 import { shuttle, aboard, dockList, SHUTTLE_SEATS, SHUTTLE_KT, TERN_SAFE_M } from './bayops.js';
 
+export const RELAY_S = 900;
 export const WINDOW_H = { surface: 6, dock: 3 }, ON_SCENE_NM = { surface: 0.2, dock: 0.12 }, LOAD_S = { surface: 60, dock: 90 };
 const save = () => gameState.updateProperty('world.disabled', Object.fromEntries(traffic.disabled));
 const hash = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 100003; return h; };
@@ -47,7 +48,14 @@ export function crewStatus(id) {
 
 // ---- the crew's voices ----
 const nm = (e) => e.name || e.label || 'the ship';
+const where = (e) => { const t = toward(sim.s, e); return `bearing ${String(Math.round(t.brg)).padStart(3, '0')}, about ${Math.max(1, Math.round(t.nm))} miles`; };
 const L = {
+  /** The call as Nicole gives it: heard on guard, or relayed because nobody was listening. */
+  call: (e, rs, heard) => {
+    const head = heard ? '' : 'UOA Operations has relayed this, Captain: we were not listening on guard. ';
+    if (e.kind === 'aircraft') return `${head}Captain, an emergency beacon on one two one decimal five and two four three: a ${e.name} down in the water, ${plural(rs.n, 'person')} aboard, ${where(e)}. ${heard ? 'Two bearings from different places will fix her.' : 'Their position is good to a few miles.'} The clock is running.`;
+    return `${head}${L.distress(e, rs)} ${heard ? 'I have them' : 'They are'} ${where(e)}.`;
+  },
   distress: (e, rs) => {
     const n = nm(e), id = n;
     if (rs.mode === 'dock') return rs.hostile
@@ -114,9 +122,10 @@ function tick() {
     const rs = rsOf(id, e); if (rs.done) { if (rs.silent) save(); continue; }
     const t = now - (e.at || now), left = rs.until - now;
     // the crew call, the Tern is offered, sick bay is made ready
-    if (rs.stage < 1 && t >= 12) { rs.stage = 1; say('comms', L.distress(e, rs), 'mission', { notice: 'CREW CALLING FOR HELP' }); sim.emit('crew-distress', { id, name: nm(e), n: rs.n, deep: rs.deep }); save(); }
-    if (rs.stage < 2 && t >= 40) { rs.stage = 2; say('security', L.tern(e, rs, sh.state === 'bay', sim.s.depth > TERN_SAFE_M), 'mission'); save(); }
-    if (rs.stage < 3 && t >= 70 && !rs.deep) { rs.stage = 3; say('science', L.patel(e, rs), 'mission'); save(); }
+    // heard on a guard channel (guard.js sets e.heard), or relayed by UOA Operations if nobody was listening for 15 minutes
+    if (rs.stage < 1 && t >= 12 && (e.heard || t >= RELAY_S)) { rs.stage = 1; rs.calledAt = now; say('comms', L.call(e, rs, !!e.heard), 'mission', { notice: 'CREW CALLING FOR HELP' }); sim.emit('crew-distress', { id, name: nm(e), n: rs.n, deep: rs.deep }); save(); }
+    if (rs.stage >= 1 && rs.stage < 2 && now - (rs.calledAt ?? -1e9) >= 28) { rs.stage = 2; say('security', L.tern(e, rs, sh.state === 'bay', sim.s.depth > TERN_SAFE_M), 'mission'); save(); }
+    if (rs.stage >= 2 && rs.stage < 3 && now - (rs.calledAt ?? -1e9) >= 58 && !rs.deep) { rs.stage = 3; say('science', L.patel(e, rs), 'mission'); save(); }
     // the clock
     if (!rs.deep && rs.waiting > 0) {
       if (rs.warn < 1 && left <= (rs.until - (e.at || now)) * 0.5) { rs.warn = 1; say('sensors', L.warn(e, rs, left, false), 'mission'); save(); }

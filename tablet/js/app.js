@@ -35,6 +35,7 @@ sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned
 import { initMissionLog } from './missionLog.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim } from './persist.js';
+import './guard.js';   // the guard watch on 156.8, 121.5 and 243.0 (comms)
 import { makeJournalEntry } from '../../utils/ledgerSync.js';
 
 const STATIONS = {
