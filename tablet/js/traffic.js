@@ -72,6 +72,23 @@ function buildFerries() {
   }
   return out;
 }
+/** The DSV Meridian (owner, 2026-12-04): the colony's own deep submergence vessel, a named contact on a fixed survey line near her comms station
+ *  (commsContacts.json, follow: 'dsv:meridian'). She runs the line back and forth at survey speed, deep, so the LPI contact moves with her. */
+export const MERIDIAN_ID = 'dsv:meridian';   // her line is centred near Meridian Habitat (the colony on the chart; the old comms position was off the chart)
+function buildMeridian() {
+  const c = traffic.cfg, k = c.kinds.dsv; if (!k || !seafloor.ready) return [];
+  const fac = (sim.world.factions || {})[k.faction] || {}, lo = k.depth[0], minD = lo + 25, home = sim.s.pois.find((q) => q.name === 'Meridian Habitat') || sim.s.pois.find((q) => q.faction === 'meridian'); if (!home) return [];
+  for (let r = 0; r <= 16; r += 1.5) for (let a = 0; a < (r ? 360 : 1); a += 45) {   // the line's centre: home first, then rings out until it is over deep water all along
+    const org = { lat: home.lat + toLat(Math.cos((a * Math.PI) / 180) * r), lon: home.lon + toLon(Math.sin((a * Math.PI) / 180) * r) }, half = 4;
+    const A = { lat: org.lat, lon: org.lon - toLon(half) }, B = { lat: org.lat, lon: org.lon + toLon(half) };
+    let ok = true, floorMin = 1e9; for (let q = 0; q <= 16 && ok; q++) { const dd = seafloor.depthAt(A.lat, A.lon + ((B.lon - A.lon) * q) / 16); ok = dd != null && dd >= minD; if (dd != null) floorMin = Math.min(floorMin, dd); }
+    if (!ok) continue;
+    const hi = Math.max(lo, Math.min(k.depth[1], k.max_depth || 1e9, floorMin - 25)), v = { id: MERIDIAN_ID, kind: 'dsv', depth: 0, quiet: k.quiet || 1, sub: true, lo, hi, cap: hi, dive: k.dive_mps || 1, turn: k.turn || 0, route: false, cruise: 0, dA: 0, dB: 0, faction: k.faction, factionName: fac.name || k.faction, stance: fac.stance || 'friendly', label: k.label, size: k.size,
+      kt: 3.5, A, B, L: 2 * half, phase: 0, boldness: 0, ais: false, bias: 0.4, name: 'DSV Meridian', mhz: 12.5, reply: 0, ident: false, alerted: false, dyn: null, hitAt: -1e9 };
+    v.depth = Math.round(subDepth(v, 0)); return [v];
+  }
+  return [];
+}
 /** Every vessel that can be a contact: the cells' vessels, the ferries, mission vessels and escorts. */
 export const allVessels = () => traffic.cand.concat(traffic.ferries || [], traffic.scripted || [], traffic.escorts || [], traffic.ordnance || []);
 function buildCell(cx, cy) {
@@ -219,7 +236,7 @@ export function step() {
     traffic.candKey = key; traffic.stats.cells = (2 * reach + 1) ** 2;
   }
   const near = [];
-  if (!traffic.ferries && seafloor.ready && sim.s.pois.length) traffic.ferries = buildFerries();
+  if (!traffic.ferries && seafloor.ready && sim.s.pois.length) traffic.ferries = buildFerries().concat(buildMeridian());
   for (const v of allVessels()) {   // scripted: vessels a generated mission placed; escorts: the trials escort (trials.js)
     if (traffic.sunk.has(v.id)) continue;
     let p = posAt(v, now), d = dist(s, p);

@@ -5,7 +5,7 @@ import { sim, TIMESCALE } from './sim.js';
 import { toast } from './util.js';
 import { sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
-import { hailContacts, gates } from './traffic.js';
+import { hailContacts, gates, allVessels, posAt } from './traffic.js';
 import { esmFound } from './sonar.js';
 
 const RE = 6371, rad = Math.PI / 180;
@@ -170,6 +170,7 @@ export async function loadContacts() {
       if (UNDERSEA.has(p.kind)) cm.contacts.push({ id: 'lpi-' + p.id, kind: 'org', name: p.name, band: 'LPI', mhz: +(10 + Math.round((p.mhz - 156) * 40) / 10).toFixed(1), lat: p.lat, lon: p.lon, range: LPI_NM, faction: p.faction,
         reply: (p.reply || `${p.name}. ${f.name ? f.name + ' here. ' : ''}We read you, Aqua Nova.`) + ' Good to hear a quiet voice down here.' });
     }
+    if (!cm.followHook && sim.afterStep) { cm.followHook = true; let at = -1e9; sim.afterStep.push(() => { if (sim.s.clock - at >= 5) { at = sim.s.clock; syncFollow(); } }); }   // the directory and the chat see the moving contact where she is
   } catch (e) { console.warn('comms contacts not loaded', e); cm.contacts = []; }
   return cm.contacts;
 }
@@ -182,10 +183,13 @@ const bandOpen = (id) => { const b = BANDS.find((x) => x.id === id); return antD
 gates.ais = () => bandOpen('VHF');   // AIS is heard on the VHF mast
 const sig = (c, s = sim.s) => Math.max(1, Math.round(44 - 16 * Math.log10(1 + distNm(s, c) / 5)));
 
+/** Every contact, with the ones that follow a moving vessel (follow: its id) moved to where it is now (the DSV Meridian). */
+const syncFollow = () => { for (const c of cm.contacts || []) if (c.follow) { const v = allVessels().find((x) => x.id === c.follow); if (v) { const p = posAt(v, sim.s.clock); c.lat = p.lat; c.lon = p.lon; } } };
+const allContacts = () => { syncFollow(); return [...(cm.contacts || []), ...hailContacts()]; };
 export function scan() {
   const s = sim.s;
   if (!bandOpen(cm.band)) { cm.found = []; return { ok: false, msg: bandWhy(cm.band) }; }
-  cm.found = [...(cm.contacts || []), ...hailContacts()].filter((c) => isActive(c) && c.band === cm.band && distNm(s, c) <= rangeOf(c))
+  cm.found = allContacts().filter((c) => isActive(c) && c.band === cm.band && distNm(s, c) <= rangeOf(c))
     .map((c) => ({ id: c.id, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress }));
   esmFound(cm.found.map((f) => hailContacts().find((c) => c.id === f.id)).filter((c) => c && c.vessel).map((c) => c.vessel));   // ESM: a ship whose carrier is found becomes a track (letter E), or adds E to one
   return { ok: true, msg: cm.found.length ? `${cm.found.length} carrier${cm.found.length === 1 ? '' : 's'} found on ${cm.band}.` : `No carriers on ${cm.band}.` };
@@ -194,7 +198,7 @@ export function hail() {
   const s = sim.s;
   if (!bandOpen(cm.band)) return { ok: false, closed: true, msg: bandWhy(cm.band) };   // closed: the antenna is under water, nothing to hear
   const step = DIAL[cm.band].fine;
-  const c = [...(cm.contacts || []), ...hailContacts()].find((x) => isActive(x) && x.band === cm.band && Math.abs(x.mhz - cm.mhz) < step * 0.6);
+  const c = allContacts().find((x) => isActive(x) && x.band === cm.band && Math.abs(x.mhz - cm.mhz) < step * 0.6);
   if (!c) return { ok: false, msg: 'Only static. Nobody answers on this frequency.' };
   if (distNm(s, c) > rangeOf(c)) return { ok: false, msg: c.band === 'LPI' ? `Too far for LPI (${Math.round(distNm(s, c))} nm, range ${lpiRange()} nm). In the deep sound channel, ${SOFAR_M[0]} to ${SOFAR_M[1]} m, it carries ${LPI_SOFAR_NM} nm.` : `A faint carrier, but too far to answer (${Math.round(distNm(s, c))} nm).` };
   const entry = { at: s.clock, id: c.id, name: c.name, text: c.reply, secure: cm.secure, band: c.band, mhz: c.mhz, route: c.band === 'UHF' ? 'NORPAC CH 26-H' : c.band === 'LPI' ? 'LPI ACOUSTIC (QUIET)' : `${c.band} DIRECT`, dist: Math.round(distNm(s, c)), distress: !!c.distress };
@@ -222,7 +226,7 @@ export function emf(s = sim.s) {
 
 /** Nicole hails the nearest station that can hear us now, on whichever band reaches it (owner, 2026-11-29). */
 export function hailNearest() {
-  const s = sim.s, all = [...(cm.contacts || []), ...hailContacts()].filter((c) => isActive(c) && c.band in DIAL).sort((a, b) => distNm(s, a) - distNm(s, b));
+  const s = sim.s, all = allContacts().filter((c) => isActive(c) && c.band in DIAL).sort((a, b) => distNm(s, a) - distNm(s, b));
   const ok = all.find((c) => bandOpen(c.band) && distNm(s, c) <= rangeOf(c));
   if (!ok) {
     const near = all[0];

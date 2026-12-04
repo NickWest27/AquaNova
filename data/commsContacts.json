@@ -9,7 +9,7 @@
     "reply": "Gannet here. We are recovering a CTD cast. Nice to hear from the deep boat, Aqua Nova." },
   { "id": "fv-marguerite", "kind": "ship", "name": "FV Marguerite", "band": "VHF", "mhz": 156.425, "lat": 40.95, "lon": -70.2, "range": 30,
     "reply": "Marguerite. Nets are out, Captain. Please keep clear below us." },
-  { "id": "dsv-meridian", "kind": "sub", "name": "DSV Meridian", "band": "LPI", "mhz": 12.5, "lat": 40.6, "lon": -69.8, "range": 25,
+  { "id": "dsv-meridian", "kind": "sub", "name": "DSV Meridian", "band": "LPI", "mhz": 12.5, "lat": 40.6, "lon": -69.8, "range": 25, "follow": "dsv:meridian",
     "reply": "Meridian. We are on a survey line at depth. Good to hear a friendly voice, Aqua Nova." },
   { "id": "oera-ops", "kind": "org", "name": "UOA Operations", "band": "UHF", "mhz": 262.4, "lat": 41.5223, "lon": -70.6709, "range": 99999,
     "reply": "UOA Operations. Captain, your traffic is logged. Check the inbox for orders." },
