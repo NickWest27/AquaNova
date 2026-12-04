@@ -214,10 +214,10 @@ export function createScene(stage, { onOpen }) {
   // lock floods to sea pressure and empty as it drains; at rest a dim cyan frame and one lit segment: dry.
   const lockCv = el('canvas', { class: 'lock-cv', width: 10, height: 20 }), lockG = lockCv.getContext('2d');
   const drawLock = (level, cyc) => {
-    lockG.fillStyle = '#04070d'; lockG.fillRect(0, 0, 10, 20);
-    lockG.fillStyle = cyc ? '#6a4a12' : '#1d4a55'; lockG.fillRect(1, 1, 8, 1); lockG.fillRect(1, 18, 8, 1); lockG.fillRect(1, 1, 1, 18); lockG.fillRect(8, 1, 1, 18);   // frame
+    lockG.fillStyle = '#0B0F1A'; lockG.fillRect(0, 0, 10, 20);
+    lockG.fillStyle = cyc ? '#6E4730' : '#263B59'; lockG.fillRect(1, 1, 8, 1); lockG.fillRect(1, 18, 8, 1); lockG.fillRect(1, 1, 1, 18); lockG.fillRect(8, 1, 1, 18);   // frame
     const n = cyc ? Math.max(1, Math.round(level * 8)) : 1;
-    for (let i = 0; i < 8; i++) { lockG.fillStyle = i < n ? (cyc ? (i === n - 1 ? '#ffe08a' : '#ffa53a') : '#3fd8e8') : '#0e1a24'; lockG.fillRect(3, 16 - i * 2, 4, 1); }
+    for (let i = 0; i < 8; i++) { lockG.fillStyle = i < n ? (cyc ? (i === n - 1 ? '#FFE066' : '#FFB838') : '#5CD1D4') : '#12161F'; lockG.fillRect(3, 16 - i * 2, 4, 1); }
   };
   drawLock(0, false);
   const lockBar = slanted('lock-box', lockCv, 10, 20, [[1125, 625], [1161, 629], [1161, 700], [1125, 702]]);

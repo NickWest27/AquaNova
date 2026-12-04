@@ -4,7 +4,7 @@
 // Types in use: surface (frame with a dot), sub (a bowl with a dot above it), installation (square with a grid), unknown ("?" in brackets).
 // Drawn on a canvas with drawContact, or as an inline svg string for lists with contactSvg. Both use the same shape data (-1..1 box).
 const ORD = { hostile: '#FF004D', ours: '#FFEC27', unknown: '#FFA300' };   // a round (T) or a decoy (D): red comes at us, yellow is ours, orange is not known (owner, 2026-12-03)
-const COL = { friendly: '#5cb8ff', neutral: '#6fd36f', unfriendly: '#ff8a2a', hostile: '#ff4d4d', unknown: '#f5e27a' };
+const COL = { friendly: '#59C3F7', neutral: '#6fd36f', unfriendly: '#F28E2B', hostile: '#E04358', unknown: '#FFE066' };
 export const frameColour = (aff) => COL[aff] || ORD[aff];
 /** The side a ship is shown as. An unidentified contact is always unknown. Faction stance: friendly, neutral, wary (unfriendly), hostile. */
 export const affiliation = (v) => (!v.ident ? 'unknown' : v.stance === 'hostile' ? 'hostile' : v.stance === 'wary' ? 'unfriendly' : v.stance === 'friendly' ? 'friendly' : 'neutral');
@@ -40,15 +40,15 @@ const p2d = (d) => cache[d] || (cache[d] = new Path2D(d));
 export function drawContact(ctx, type, aff, r, { faint = false } = {}) {
   const sh = shape(type, aff), ord = type === 'round' || type === 'decoy', col = ord ? ORD[aff] || ORD.unknown : COL[aff];
   ctx.save(); ctx.scale(r, r); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 2.2 / r;
-  if (sh.fill) { ctx.globalAlpha = faint ? 0.45 : 1; ctx.fillStyle = col; ctx.fill(p2d(sh.fill)); ctx.strokeStyle = '#04101f'; ctx.stroke(p2d(sh.fill)); ctx.globalAlpha = 1; }
-  if (sh.line) { ctx.strokeStyle = sh.fill ? '#04101f' : col; ctx.lineWidth = (sh.fill ? 1.2 : 3) / r; ctx.stroke(p2d(sh.line)); }
-  if (sh.dot) { ctx.fillStyle = sh.fill ? '#04101f' : col; ctx.fill(p2d(sh.dot)); }
+  if (sh.fill) { ctx.globalAlpha = faint ? 0.45 : 1; ctx.fillStyle = col; ctx.fill(p2d(sh.fill)); ctx.strokeStyle = '#071324'; ctx.stroke(p2d(sh.fill)); ctx.globalAlpha = 1; }
+  if (sh.line) { ctx.strokeStyle = sh.fill ? '#071324' : col; ctx.lineWidth = (sh.fill ? 1.2 : 3) / r; ctx.stroke(p2d(sh.line)); }
+  if (sh.dot) { ctx.fillStyle = sh.fill ? '#071324' : col; ctx.fill(p2d(sh.dot)); }
   if (sh.text) { ctx.fillStyle = col; ctx.font = `700 ${ord ? 2.1 : 1.3}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sh.text, 0, 0.05); }
   ctx.restore();
 }
 /** The same symbol as an inline svg string for lists. */
 export function contactSvg(type, aff, px = 18) {
-  const sh = shape(type, aff), col = (type === 'round' || type === 'decoy' ? ORD[aff] || ORD.unknown : COL[aff]), dark = '#04101f';
+  const sh = shape(type, aff), col = (type === 'round' || type === 'decoy' ? ORD[aff] || ORD.unknown : COL[aff]), dark = '#071324';
   const parts = [];
   if (sh.fill) parts.push(`<path d="${sh.fill}" fill="${col}" stroke="${dark}" stroke-width="0.12"/>`);
   if (sh.line) parts.push(`<path d="${sh.line}" fill="none" stroke="${sh.fill ? dark : col}" stroke-width="${sh.fill ? 0.1 : 0.22}" stroke-linecap="round" stroke-linejoin="round"/>`);

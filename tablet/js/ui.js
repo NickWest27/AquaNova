@@ -41,15 +41,15 @@ export function createDial({ onInput }) {
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (t, a = {}) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); return n; };
   const svg = mk('svg', { viewBox: '-120 -120 240 240' });
-  svg.append(mk('circle', { r: 112, fill: '#061523', stroke: 'rgba(100,255,218,0.4)', 'stroke-width': 3 }));
+  svg.append(mk('circle', { r: 112, fill: '#071324', stroke: 'rgba(100,255,218,0.4)', 'stroke-width': 3 }));
   for (let d = 0; d < 360; d += 10) {
     const big = d % 30 === 0, a = (d * Math.PI) / 180;
-    svg.append(mk('line', { x1: Math.sin(a) * (big ? 92 : 100), y1: -Math.cos(a) * (big ? 92 : 100), x2: Math.sin(a) * 108, y2: -Math.cos(a) * 108, stroke: big ? '#64ffda' : '#4c6a85', 'stroke-width': big ? 3 : 2 }));
-    if (big) { const t = mk('text', { x: Math.sin(a) * 78, y: -Math.cos(a) * 78 + 6, 'text-anchor': 'middle', fill: '#8fa6bd', 'font-size': 17, 'font-weight': 700, 'font-family': 'ui-monospace, Menlo, monospace' }); t.textContent = d === 0 ? 'N' : d === 90 ? 'E' : d === 180 ? 'S' : d === 270 ? 'W' : String(d / 10); svg.append(t); }
+    svg.append(mk('line', { x1: Math.sin(a) * (big ? 92 : 100), y1: -Math.cos(a) * (big ? 92 : 100), x2: Math.sin(a) * 108, y2: -Math.cos(a) * 108, stroke: big ? '#64ffda' : '#4A6582', 'stroke-width': big ? 3 : 2 }));
+    if (big) { const t = mk('text', { x: Math.sin(a) * 78, y: -Math.cos(a) * 78 + 6, 'text-anchor': 'middle', fill: '#8A9BB0', 'font-size': 17, 'font-weight': 700, 'font-family': 'ui-monospace, Menlo, monospace' }); t.textContent = d === 0 ? 'N' : d === 90 ? 'E' : d === 180 ? 'S' : d === 270 ? 'W' : String(d / 10); svg.append(t); }
   }
-  const tgt = mk('polygon', { points: '0,-112 -9,-92 9,-92', fill: '#ffb020' });
-  const ship = mk('polygon', { points: '0,-58 22,40 0,24 -22,40', fill: '#3ddc84', stroke: '#04101f', 'stroke-width': 3 });
-  const read = mk('text', { x: 0, y: 8, 'text-anchor': 'middle', fill: '#fff', 'font-size': 30, 'font-weight': 800, 'font-family': 'ui-monospace, Menlo, monospace' });
+  const tgt = mk('polygon', { points: '0,-112 -9,-92 9,-92', fill: '#FFB838' });
+  const ship = mk('polygon', { points: '0,-58 22,40 0,24 -22,40', fill: '#3ddc84', stroke: '#071324', 'stroke-width': 3 });
+  const read = mk('text', { x: 0, y: 8, 'text-anchor': 'middle', fill: '#FFFDF5', 'font-size': 30, 'font-weight': 800, 'font-family': 'ui-monospace, Menlo, monospace' });
   svg.append(tgt, ship, read);
   const root = el('div', { class: 'dial' }, svg);
   const fromPointer = (e) => {

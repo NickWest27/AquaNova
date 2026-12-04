@@ -175,27 +175,27 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
       update({ cur, set, rate, ground = null, span, step, major, fmt = (v) => String(Math.round(v)), unit = '', eps = 0.5 }) {   // rate: change per second. eps: how far apart set and actual must be to show the ordered value
         const k = TAPE_H / span, Y = (v) => MID + (up ? -1 : 1) * (v - cur) * k, kids = [];
         const band = [X(70), X(128)].sort((a, b) => a - b);
-        kids.push(sv('rect', { x: band[0], y: 0, width: band[1] - band[0], height: TAPE_H, fill: 'rgba(6,21,35,0.85)', stroke: '#2b4a63', 'stroke-width': 2 }));
+        kids.push(sv('rect', { x: band[0], y: 0, width: band[1] - band[0], height: TAPE_H, fill: 'rgba(7, 19, 36,0.85)', stroke: '#354F6B', 'stroke-width': 2 }));
         const lo = cur - span / 2, hi = cur + span / 2;
         for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
           if (v < 0 && up) continue;
           const y = Y(v), big = Math.round(v / step) % (major / step) === 0;
-          kids.push(sv('line', { x1: X(128), y1: y, x2: X(big ? 112 : 119), y2: y, stroke: big ? '#64ffda' : '#4c6a85', 'stroke-width': 2 }));
-          if (big) kids.push(sv('text', { x: X(106), y: y + 6, 'text-anchor': anchor('end'), fill: '#8fa6bd', 'font-size': 17, ...mono }, fmt(v)));
+          kids.push(sv('line', { x1: X(128), y1: y, x2: X(big ? 112 : 119), y2: y, stroke: big ? '#64ffda' : '#4A6582', 'stroke-width': 2 }));
+          if (big) kids.push(sv('text', { x: X(106), y: y + 6, 'text-anchor': anchor('end'), fill: '#8A9BB0', 'font-size': 17, ...mono }, fmt(v)));
         }
-        if (ground != null) { const y = Y(ground); if (y < TAPE_H) { kids.push(sv('rect', { x: band[0], y: Math.max(0, y), width: band[1] - band[0], height: TAPE_H - Math.max(0, y), fill: 'rgba(255,77,77,0.28)' })); if (y > 0) kids.push(sv('line', { x1: band[0], y1: y, x2: band[1], y2: y, stroke: '#ff4d4d', 'stroke-width': 4 })); } }
+        if (ground != null) { const y = Y(ground); if (y < TAPE_H) { kids.push(sv('rect', { x: band[0], y: Math.max(0, y), width: band[1] - band[0], height: TAPE_H - Math.max(0, y), fill: 'rgba(224, 67, 88,0.28)' })); if (y > 0) kids.push(sv('line', { x1: band[0], y1: y, x2: band[1], y2: y, stroke: '#E04358', 'stroke-width': 4 })); } }
         const sy = Math.max(8, Math.min(TAPE_H - 8, Y(set)));   // the set marker stays on the tape even when its value is off the scale
-        kids.push(sv('polygon', { points: `${X(62)},${sy - 9} ${X(62)},${sy + 9} ${X(74)},${sy}`, fill: '#ffb020' }), sv('text', { x: X(54), y: sy + 6, 'text-anchor': anchor('end'), fill: '#ffb020', 'font-size': 15, ...mono }, fmt(set)));
+        kids.push(sv('polygon', { points: `${X(62)},${sy - 9} ${X(62)},${sy + 9} ${X(74)},${sy}`, fill: '#FFB838' }), sv('text', { x: X(54), y: sy + 6, 'text-anchor': anchor('end'), fill: '#FFB838', 'font-size': 15, ...mono }, fmt(set)));
         let ahead = rate * TREND_S; if ((set - cur) * ahead > 0 && Math.abs(ahead) > Math.abs(set - cur)) ahead = set - cur;   // where the value will be in a moment, never past the set value
         const dv = Math.max(-110, Math.min(110, (up ? -1 : 1) * ahead * k));
         if (Math.abs(dv) > 2) kids.push(sv('line', { x1: X(14), y1: MID, x2: X(14), y2: MID + dv, stroke: '#3ddc84', 'stroke-width': 5 }), sv('polygon', { points: `${X(14) - 7},${MID + dv - Math.sign(dv) * 1} ${X(14) + 7},${MID + dv - Math.sign(dv) * 1} ${X(14)},${MID + dv + Math.sign(dv) * 12}`, fill: '#3ddc84' }));
-        kids.push(sv('line', { x1: X(6), y1: MID, x2: X(22), y2: MID, stroke: '#4c6a85', 'stroke-width': 2 }));
-        kids.push(sv('rect', { x: band[0] - 4, y: MID - 19, width: band[1] - band[0] + 8, height: 38, fill: '#031018', stroke: '#64ffda', 'stroke-width': 3 }), sv('text', { x: (band[0] + band[1]) / 2, y: MID + 9, 'text-anchor': 'middle', fill: '#fff', 'font-size': 28, ...mono }, fmt(cur)));
+        kids.push(sv('line', { x1: X(6), y1: MID, x2: X(22), y2: MID, stroke: '#4A6582', 'stroke-width': 2 }));
+        kids.push(sv('rect', { x: band[0] - 4, y: MID - 19, width: band[1] - band[0] + 8, height: 38, fill: '#0B0F1A', stroke: '#64ffda', 'stroke-width': 3 }), sv('text', { x: (band[0] + band[1]) / 2, y: MID + 9, 'text-anchor': 'middle', fill: '#FFFDF5', 'font-size': 28, ...mono }, fmt(cur)));
         // the ordered value (owner, 2026-11-29): a dashed line across the tape at it, and its number in a box above the tape, while it differs from the actual
         const apart = Math.abs(set - cur) > eps;
-        if (apart) { const y = Y(set); if (y > 0 && y < TAPE_H) kids.splice(1, 0, sv('line', { x1: band[0], y1: y, x2: band[1], y2: y, stroke: '#ffb020', 'stroke-width': 2, 'stroke-dasharray': '6 5' })); }
-        if (apart) kids.push(sv('rect', { x: band[0] - 4, y: 2, width: band[1] - band[0] + 8, height: 30, fill: '#031018', stroke: '#ffb020', 'stroke-width': 2 }), sv('text', { x: (band[0] + band[1]) / 2, y: 25, 'text-anchor': 'middle', fill: '#ffb020', 'font-size': 20, ...mono }, `${fmt(set)}${unit ? ' ' + unit : ''}`));
-        else if (unit) kids.push(sv('text', { x: (band[0] + band[1]) / 2, y: 14, 'text-anchor': 'middle', fill: '#8fa6bd', 'font-size': 13, ...mono }, unit));
+        if (apart) { const y = Y(set); if (y > 0 && y < TAPE_H) kids.splice(1, 0, sv('line', { x1: band[0], y1: y, x2: band[1], y2: y, stroke: '#FFB838', 'stroke-width': 2, 'stroke-dasharray': '6 5' })); }
+        if (apart) kids.push(sv('rect', { x: band[0] - 4, y: 2, width: band[1] - band[0] + 8, height: 30, fill: '#0B0F1A', stroke: '#FFB838', 'stroke-width': 2 }), sv('text', { x: (band[0] + band[1]) / 2, y: 25, 'text-anchor': 'middle', fill: '#FFB838', 'font-size': 20, ...mono }, `${fmt(set)}${unit ? ' ' + unit : ''}`));
+        else if (unit) kids.push(sv('text', { x: (band[0] + band[1]) / 2, y: 14, 'text-anchor': 'middle', fill: '#8A9BB0', 'font-size': 13, ...mono }, unit));
         g.replaceChildren(...kids);
       },
     };

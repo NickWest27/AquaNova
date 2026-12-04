@@ -1,5 +1,5 @@
 /* Aqua Nova PED for iPhone. Portrait, one thumb, big targets. */
-:root { --bg:#04101f; --panel:#0a1f33; --panel2:#0d2a44; --line:rgba(100,255,218,.28); --soft:rgba(100,255,218,.14); --cyan:#64ffda; --text:#e6f1ff; --dim:#8fa6bd; --amber:#ffb020; --red:#ff5c5c; --green:#3ddc84; --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,monospace; --nav:4.2rem; }
+:root { --bg:#071324; --panel:#0C213D; --panel2:#0C213D; --line:rgba(100,255,218,.28); --soft:rgba(100,255,218,.14); --cyan:#64ffda; --text:#D8E6F2; --dim:#8A9BB0; --amber:#FFB838; --red:#ff5c5c; --green:#3ddc84; --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,monospace; --nav:4.2rem; }
 * { box-sizing:border-box; margin:0; padding:0; }
 html { font-size:16px; background:var(--bg); }
 body { position:fixed; inset:0; display:flex; flex-direction:column; background:var(--bg); color:var(--text); font-family:var(--font); line-height:1.35; -webkit-text-size-adjust:100%; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; overscroll-behavior:none; }
@@ -10,7 +10,7 @@ input, textarea { font:inherit; font-size:16px; color:var(--text); -webkit-user-
 .pda { position:absolute; inset:0; container-type:size; }
 .pda-frame { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; -webkit-user-drag:none; z-index:5; }
 .pda-screen { position:absolute; left:14%; right:4.5%; top:calc(env(safe-area-inset-top) + 2.6%); bottom:calc(env(safe-area-inset-bottom) + 4.2%); display:flex; flex-direction:column; overflow:hidden; border-radius:14px; background:var(--bg); }
-.top { flex:none; display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.5rem .6rem .6rem 10cqw; border-bottom:2px solid var(--line); background:linear-gradient(#071a2c,#04101f); }
+.top { flex:none; display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.5rem .6rem .6rem 10cqw; border-bottom:2px solid var(--line); background:linear-gradient(#071324,#071324); }
 .who b { display:block; font-size:1.2rem; letter-spacing:.14em; }
 .who small { color:var(--dim); font-size:.8rem; }
 .chip { display:flex; align-items:center; gap:.45rem; min-height:2.75rem; padding:0 .9rem; border-radius:999px; border:2px solid var(--line); background:var(--panel); font-size:.8rem; font-weight:700; color:var(--dim); }
@@ -19,7 +19,7 @@ input, textarea { font:inherit; font-size:16px; color:var(--text); -webkit-user-
 @keyframes blink { 50% { opacity:.3; } }
 
 #view { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:.8rem .8rem 1rem; display:flex; flex-direction:column; gap:.7rem; }
-.nav { flex:none; display:flex; gap:.2rem; padding:.35rem 25cqw .35rem .3rem; border-top:2px solid var(--line); background:#071a2c; }
+.nav { flex:none; display:flex; gap:.2rem; padding:.35rem 25cqw .35rem .3rem; border-top:2px solid var(--line); background:#071324; }
 .nav button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem; min-height:3.4rem; border-radius:12px; color:var(--dim); font-size:.58rem; font-weight:800; letter-spacing:0; text-transform:uppercase; }
 .nav button { flex:1 1 0; min-width:0; }
 .nav button.on { color:var(--cyan); background:var(--panel2); flex:2.4 1 0; }
@@ -39,12 +39,12 @@ p { font-size:1rem; line-height:1.45; white-space:pre-wrap; }
 
 .btn { display:inline-flex; align-items:center; justify-content:center; min-height:3rem; padding:0 1.1rem; border:2px solid var(--line); border-radius:14px; background:var(--panel2); color:var(--cyan); font-weight:800; letter-spacing:.04em; text-transform:uppercase; font-size:.9rem; }
 .btn:active { transform:scale(.97); }
-.btn.primary { background:var(--cyan); color:#04101f; border-color:var(--cyan); }
+.btn.primary { background:var(--cyan); color:#071324; border-color:var(--cyan); }
 .btn.danger { color:var(--red); border-color:rgba(255,92,92,.5); }
 .btn.sm { min-height:2.6rem; padding:0 .8rem; font-size:.8rem; }
 .row { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
 .grow { flex:1; min-width:0; }
-.field { width:100%; padding:.8rem .9rem; min-height:3rem; border-radius:12px; border:2px solid var(--line); background:#061523; }
+.field { width:100%; padding:.8rem .9rem; min-height:3rem; border-radius:12px; border:2px solid var(--line); background:#071324; }
 textarea.field { min-height:6rem; resize:none; }
 
 .task { display:flex; align-items:center; gap:.8rem; }
@@ -54,7 +54,7 @@ textarea.field { min-height:6rem; resize:none; }
 .task .txt { flex:1; min-width:0; word-break:break-word; }
 .meta { color:var(--dim); font-size:.8rem; margin-bottom:.3rem; }
 .steps { margin-left:1.2rem; display:flex; flex-direction:column; gap:.4rem; font-size:.95rem; }
-.toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--nav) + env(safe-area-inset-bottom) + .8rem); max-width:92vw; padding:.7rem 1rem; border-radius:14px; background:#0b2a44; border:2px solid var(--line); font-size:.95rem; z-index:10; }
+.toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--nav) + env(safe-area-inset-bottom) + .8rem); max-width:92vw; padding:.7rem 1rem; border-radius:14px; background:#0C213D; border:2px solid var(--line); font-size:.95rem; z-index:10; }
 
 /* The PDA frame leaves little room: only the open tab shows its name. */
 .nav button { font-size:.48rem; padding:0; letter-spacing:-.02em; overflow:hidden; }
@@ -64,6 +64,6 @@ textarea.field { min-height:6rem; resize:none; }
 /* alerts on the Status page (2026-11-28) */
 .card.alerts { border-color: #ff5c5c; }
 .alert { margin: .25rem 0; padding: .35rem .6rem; border-radius: .4rem; font-weight: 700; }
-.alert.bad { background: rgba(255, 70, 70, .22); color: #ffb3b3; }
-.alert.warn { background: rgba(255, 176, 32, .18); color: #ffd98a; }
+.alert.bad { background: rgba(224, 67, 88, .22); color: #ffb3b3; }
+.alert.warn { background: rgba(255, 184, 56, .18); color: #ffd98a; }
 h3.msn { margin: .8rem 0 .3rem; font-size: 1rem; color: #64ffda; }

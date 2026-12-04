@@ -77,11 +77,11 @@ export function createSnrView({ bbtn }) {
       G = { cx, cy, hd, src: src.id };
       const at = (brg, nm) => { const a = (brg * Math.PI) / 180 - hd, k = (nm / range) * R; return { x: cx + Math.sin(a) * k, y: cy - Math.cos(a) * k }; };
       ctx.clearRect(0, 0, lw, lh);
-      ctx.fillStyle = '#021019'; ctx.fillRect(0, 0, lw, lh);
+      ctx.fillStyle = '#0B0F1A'; ctx.fillRect(0, 0, lw, lh);
       // range rings and the bearing scale
       ctx.lineWidth = 1; ctx.font = `${12 * u}px system-ui`; ctx.textAlign = 'left';
-      for (let i = 1; i <= 4; i++) { ctx.strokeStyle = i === 4 ? 'rgba(120,200,230,.7)' : 'rgba(120,200,230,.28)'; ctx.lineWidth = i === 4 ? 2 : 1; ctx.beginPath(); ctx.arc(cx, cy, (R * i) / 4, 0, 6.2832); ctx.stroke(); ctx.fillStyle = 'rgba(160,210,230,.75)'; ctx.fillText(`${+(range * i / 4).toFixed(2)}`, cx + 4, cy - (R * i) / 4 + 13 * u); }
-      ctx.strokeStyle = 'rgba(120,200,230,.7)'; ctx.fillStyle = '#9fd6e8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${12 * u}px system-ui`;
+      for (let i = 1; i <= 4; i++) { ctx.strokeStyle = i === 4 ? 'rgba(92, 209, 212,.7)' : 'rgba(92, 209, 212,.28)'; ctx.lineWidth = i === 4 ? 2 : 1; ctx.beginPath(); ctx.arc(cx, cy, (R * i) / 4, 0, 6.2832); ctx.stroke(); ctx.fillStyle = 'rgba(186, 200, 217,.75)'; ctx.fillText(`${+(range * i / 4).toFixed(2)}`, cx + 4, cy - (R * i) / 4 + 13 * u); }
+      ctx.strokeStyle = 'rgba(92, 209, 212,.7)'; ctx.fillStyle = '#87DCFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${12 * u}px system-ui`;
       for (let b = 0; b < 360; b += 10) {
         const a = (b * Math.PI) / 180 - hd, major = b % 30 === 0, r0 = R + (major ? -9 : -5) * u; ctx.lineWidth = major ? 1.6 : 1; ctx.beginPath();
         ctx.moveTo(cx + Math.sin(a) * r0, cy - Math.cos(a) * r0); ctx.lineTo(cx + Math.sin(a) * R, cy - Math.cos(a) * R); ctx.stroke();
@@ -90,13 +90,13 @@ export function createSnrView({ bbtn }) {
       ctx.textBaseline = 'alphabetic';
       // active sonar: the ping's ripple spreading out from the ship (owner, 2026-11-27: like a ripple in a pond)
       const E = ear(src.id), rip = sim.rippleNm(E);
-      if (rip != null && rip < range * 1.6) { const rr = (rip / range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (range * 1.6)); ctx.strokeStyle = '#9ff3ff'; ctx.lineWidth = 3 * u; ctx.beginPath(); (E.beam == null ? ctx.arc(cx, cy, rr, 0, 6.2832) : ctx.arc(cx, cy, rr, ((E.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, ((E.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2)); ctx.stroke(); ctx.globalAlpha *= 0.35; ctx.lineWidth = 10 * u; ctx.beginPath(); (E.beam == null ? ctx.arc(cx, cy, Math.max(0, rr - 8 * u), 0, 6.2832) : ctx.arc(cx, cy, Math.max(0, rr - 8 * u), ((E.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, ((E.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2)); ctx.stroke(); ctx.restore(); }
+      if (rip != null && rip < range * 1.6) { const rr = (rip / range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (range * 1.6)); ctx.strokeStyle = '#87DCFF'; ctx.lineWidth = 3 * u; ctx.beginPath(); (E.beam == null ? ctx.arc(cx, cy, rr, 0, 6.2832) : ctx.arc(cx, cy, rr, ((E.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, ((E.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2)); ctx.stroke(); ctx.globalAlpha *= 0.35; ctx.lineWidth = 10 * u; ctx.beginPath(); (E.beam == null ? ctx.arc(cx, cy, Math.max(0, rr - 8 * u), 0, 6.2832) : ctx.arc(cx, cy, Math.max(0, rr - 8 * u), ((E.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, ((E.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2)); ctx.stroke(); ctx.restore(); }
       // the beam (owner, 2026-11-29): a wedge down the focused or directed bearing; the passive listen sweep: a turning line
       if (E.sonar && E.beam != null) {
         const a0 = ((E.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, a1 = ((E.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2;
-        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fillStyle = E.sonarActive ? 'rgba(159,243,255,.16)' : 'rgba(100,255,218,.12)'; ctx.fill();
-        ctx.strokeStyle = E.sonarActive ? 'rgba(159,243,255,.7)' : 'rgba(100,255,218,.6)'; ctx.lineWidth = 1.5 * u; ctx.stroke();
-        ctx.fillStyle = '#9fd6e8'; ctx.font = `700 ${12 * u}px system-ui`; ctx.textAlign = 'center'; const am = (a0 + a1) / 2; ctx.fillText(`BEAM ${pad3(E.beam)}`, cx + Math.cos(am) * R * 0.55, cy + Math.sin(am) * R * 0.55); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fillStyle = E.sonarActive ? 'rgba(135, 220, 255,.16)' : 'rgba(100,255,218,.12)'; ctx.fill();
+        ctx.strokeStyle = E.sonarActive ? 'rgba(135, 220, 255,.7)' : 'rgba(100,255,218,.6)'; ctx.lineWidth = 1.5 * u; ctx.stroke();
+        ctx.fillStyle = '#87DCFF'; ctx.font = `700 ${12 * u}px system-ui`; ctx.textAlign = 'center'; const am = (a0 + a1) / 2; ctx.fillText(`BEAM ${pad3(E.beam)}`, cx + Math.cos(am) * R * 0.55, cy + Math.sin(am) * R * 0.55); ctx.restore();
       }
       if (E.listen) {
         const az = Math.min(360, (sim.s.clock - E.listen.t0) * LISTEN_DPS), a = (az * Math.PI) / 180 - hd - Math.PI / 2;
@@ -107,8 +107,8 @@ export function createSnrView({ bbtn }) {
       const sw = snr().sweep;
       if (sw && sw.src === src.id) {
         const rr = Math.min(R, ((Math.min(360, sw.az) / 360) * MAP_SWEEP_NM / range) * R);
-        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.2832); ctx.fillStyle = 'rgba(255,200,90,.06)'; ctx.fill();
-        ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2.5 * u; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.2832); ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.2832); ctx.fillStyle = 'rgba(255, 224, 102,.06)'; ctx.fill();
+        ctx.strokeStyle = '#FFE066'; ctx.lineWidth = 2.5 * u; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.2832); ctx.stroke(); ctx.restore();
       }
       // contacts
       hits.length = 0; const st = snr();
@@ -120,13 +120,13 @@ export function createSnrView({ bbtn }) {
         if (!c.pos && tt <= 0) continue;   // heard by a listener outside the map and pointing away: nothing to draw at this range
         const edge = c.pos || tt > 0 ? { x: o.x + dx * Math.max(tt, 0), y: o.y + dy * Math.max(tt, 0) } : o;
         ctx.save(); if (c.lost) ctx.setLineDash([4, 6]);
-        ctx.strokeStyle = picked ? '#ffd24a' : c.lost ? 'rgba(200,225,255,.22)' : 'rgba(210,235,255,.42)'; ctx.lineWidth = picked ? 2.4 : 1.2; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(edge.x, edge.y); ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = picked ? '#FFE066' : c.lost ? 'rgba(216, 230, 242,.22)' : 'rgba(216, 230, 242,.42)'; ctx.lineWidth = picked ? 2.4 : 1.2; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(edge.x, edge.y); ctx.stroke(); ctx.restore();
         const inside = c.pos && c.range <= range, p = c.pos ? (inside ? at(c.bearing, c.range) : at(c.bearing, range)) : edge, rad = 11 * u;
         ctx.save(); ctx.translate(p.x, p.y); ctx.globalAlpha = c.lost ? 0.4 : c.pos && !inside ? 0.7 : 1;
-        if (picked) { ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, rad + 7 * u, 0, 6.2832); ctx.stroke(); }
+        if (picked) { ctx.strokeStyle = '#FFE066'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, rad + 7 * u, 0, 6.2832); ctx.stroke(); }
         drawContact(ctx, c.pos ? c.icon.type : 'unknown', c.pos ? c.icon.aff : 'unknown', rad);
         ctx.restore();
-        ctx.font = `${12.5 * u}px system-ui`; ctx.textBaseline = 'middle'; ctx.fillStyle = c.pos ? '#e6f4ff' : '#f5e27a'; ctx.globalAlpha = c.lost ? 0.5 : 1;
+        ctx.font = `${12.5 * u}px system-ui`; ctx.textBaseline = 'middle'; ctx.fillStyle = c.pos ? '#D8E6F2' : '#FFE066'; ctx.globalAlpha = c.lost ? 0.5 : 1;
         const label = c.pos ? `${c.name}  ${c.range.toFixed(1)}` : `${pad3(c.bearing)}°`, left = p.x > cx + R * 0.45;
         ctx.textAlign = left ? 'right' : 'left'; ctx.fillText(label, p.x + (left ? -rad - 5 * u : rad + 5 * u), p.y); ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
         hits.push({ id: c.id, x: p.x, y: p.y, r: rad + 10 * u, x1: o.x, y1: o.y, x2: edge.x, y2: edge.y });
@@ -136,10 +136,10 @@ export function createSnrView({ bbtn }) {
       for (const w of sim.s.auras) {
         if (w.dead || String(w.n) === String(src.id)) continue;
         const seen = sim.auraSeen(w), t = toward(src, seen); if (t.nm > range) continue;
-        const p = at(t.brg, t.nm), k = 10 * u, lost = !seen.known, col = lost ? '#9aa7b8' : (w.mode === 'task' || w.mode === 'trail') ? '#ff9f43' : '#ffd666';
-        ctx.save(); if (lost) ctx.setLineDash([4, 3]); ctx.fillStyle = lost ? 'rgba(40,48,60,0.85)' : '#1d4a2c'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+        const p = at(t.brg, t.nm), k = 10 * u, lost = !seen.known, col = lost ? '#A1B1C4' : (w.mode === 'task' || w.mode === 'trail') ? '#FFB838' : '#FFE066';
+        ctx.save(); if (lost) ctx.setLineDash([4, 3]); ctx.fillStyle = lost ? 'rgba(40, 48, 64,0.85)' : '#283040'; ctx.strokeStyle = col; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(p.x, p.y - k); ctx.lineTo(p.x + k, p.y); ctx.lineTo(p.x, p.y + k); ctx.lineTo(p.x - k, p.y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-        ctx.fillStyle = '#e6f1ff'; ctx.font = `800 ${9 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lost ? '?' : AURA_CODES[w.n - 1] || 'A' + w.n, p.x, p.y + 0.5); ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#D8E6F2'; ctx.font = `800 ${9 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lost ? '?' : AURA_CODES[w.n - 1] || 'A' + w.n, p.x, p.y + 0.5); ctx.textBaseline = 'alphabetic';
         hits.push({ aura: w.n, x: p.x, y: p.y, r: k + 8 * u, x1: p.x, y1: p.y, x2: p.x, y2: p.y });
       }
       // the listener in the middle (owner, 2026-12-01: it follows the Source): the ship's arrow, or the AURA's diamond with its name.
@@ -147,13 +147,13 @@ export function createSnrView({ bbtn }) {
       const shipArrow = (x, y, a) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = '#64ffda'; ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(6 * u, 7 * u); ctx.lineTo(0, 3 * u); ctx.lineTo(-6 * u, 7 * u); ctx.closePath(); ctx.fill(); ctx.restore(); };
       if (src.id === 'ship') shipArrow(cx, cy, 0);
       else {
-        ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = '#ffcf5a'; ctx.fillStyle = 'rgba(255,207,90,.25)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(8 * u, 0); ctx.lineTo(0, 9 * u); ctx.lineTo(-8 * u, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffcf5a'; ctx.font = `bold ${11 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(String(src.name || '').toUpperCase(), 0, 12 * u); ctx.restore();
+        ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = '#FFE066'; ctx.fillStyle = 'rgba(255, 224, 102,.25)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(8 * u, 0); ctx.lineTo(0, 9 * u); ctx.lineTo(-8 * u, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFE066'; ctx.font = `bold ${11 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(String(src.name || '').toUpperCase(), 0, 12 * u); ctx.restore();
         const t = toward(src, sim.s);
         if (t.nm <= range) { const p = at(t.brg, t.nm); shipArrow(p.x, p.y, ((sim.s.heading - src.heading) * Math.PI) / 180); ctx.fillStyle = '#64ffda'; ctx.font = `${11 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('AQUA NOVA', p.x, p.y + 11 * u); }
         ctx.textBaseline = 'alphabetic';
       }
-      ctx.fillStyle = '#9fd6e8'; ctx.font = `${12 * u}px system-ui`; ctx.textAlign = 'left'; ctx.fillText('TRACK UP', 8, 16 * u); ctx.fillText(`RANGE ${range} NM`, 8, 30 * u);
+      ctx.fillStyle = '#87DCFF'; ctx.font = `${12 * u}px system-ui`; ctx.textAlign = 'left'; ctx.fillText('TRACK UP', 8, 16 * u); ctx.fillText(`RANGE ${range} NM`, 8, 30 * u);
     }
     // a tap: on a symbol, or near a bearing line
     canvas.addEventListener('click', (ev) => {

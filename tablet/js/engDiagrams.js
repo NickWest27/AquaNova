@@ -13,7 +13,7 @@ export const DIAGRAMS = {
     return {
       nodes: [
         { id: 'fusion', kind: 'unit', x: 80, y: 80, w: 120, inner: 'FUSION DRIVE', on: fusionOk(), state: fusionOk() ? 'ONLINE' : e.on.fusion ? 'FAULT' : 'STANDBY', tap: () => setOn('fusion', !e.on.fusion) },
-        { id: 'battery', kind: 'tank', x: 80, y: 215, w: 90, h: 50, level: s.battery / 100, color: '#ffd666', label: 'BATTERY' },
+        { id: 'battery', kind: 'tank', x: 80, y: 215, w: 90, h: 50, level: s.battery / 100, color: '#FFE066', label: 'BATTERY' },
         { id: 'bus', kind: 'src', x: 200, y: 290, label: 'MAIN BUS' },
         ...Object.keys(RELAYS).map((r) => ({ id: 'relay' + r, kind: 'breaker', x: 320, y: ys[r], on: e.relays[r], label: `RELAY ${r} · ${e.relays[r] ? 'CLOSED' : 'OPEN'}`, ly: 24, tap: () => setRelay(r, !e.relays[r]) })),
         ...Object.keys(RELAYS).map((r) => ({ id: 'load' + r, kind: 'unit', x: 500, y: ys[r], w: 160, h: 34, inner: RELAYS[r].toUpperCase(), on: bus && e.relays[r] })),
@@ -49,7 +49,7 @@ export const DIAGRAMS = {
       nodes: [
         { id: 'cab', kind: 'src', x: 30, y: 150, label: 'CABIN AIR', anchor: 'start' }, P('scrub.fan', 150, 150, 'FAN', 'fan'),
         P('scrub.a', 270, 80, 'BANK A', 'valve'), P('scrub.b', 270, 220, 'BANK B', 'valve'),
-        { id: 'ca', kind: 'tank', x: 400, y: 80, w: 70, h: 50, level: lv, color: '#9aa6b5', label: 'CANISTERS A' }, { id: 'cb', kind: 'tank', x: 400, y: 220, w: 70, h: 50, level: lv, color: '#9aa6b5', label: 'CANISTERS B' },
+        { id: 'ca', kind: 'tank', x: 400, y: 80, w: 70, h: 50, level: lv, color: '#A1B1C4', label: 'CANISTERS A' }, { id: 'cb', kind: 'tank', x: 400, y: 220, w: 70, h: 50, level: lv, color: '#A1B1C4', label: 'CANISTERS B' },
         { id: 'ret', kind: 'sink', x: 585, y: 150, label: 'TO CABIN', anchor: 'end' },
       ],
       links: [
@@ -120,7 +120,7 @@ export const DIAGRAMS = {
     };
   },
   bulkheads: () => {
-    const e = eng(), comp = (x, w, c, label) => ({ id: 'c' + c, kind: 'tank', x, y: 130, w, h: 120, level: c === 'mid' ? 0 : e.flood[c] / 100, color: '#2f8fd8', label: label + (e.leak[c] ? ' · LEAK' : '') });
+    const e = eng(), comp = (x, w, c, label) => ({ id: 'c' + c, kind: 'tank', x, y: 130, w, h: 120, level: c === 'mid' ? 0 : e.flood[c] / 100, color: '#2F8EC9', label: label + (e.leak[c] ? ' · LEAK' : '') });
     return {
       nodes: [
         comp(110, 160, 'fwd', 'FORWARD'), comp(300, 180, 'mid', 'MIDSHIPS'), comp(490, 160, 'aft', 'AFT'),
@@ -137,9 +137,9 @@ export const DIAGRAMS = {
     const e = eng(), s = sim.s, fill = Math.min(1, s.depth / 600), hp = working('ballast') && part('air.bank') && e.air > 0, blowing = !!e.blowing;
     return {
       nodes: [
-        { id: 'bank', kind: 'tank', x: 70, y: 80, w: 70, h: 60, level: e.air / 100, color: '#dfe9f5', label: 'AIR BANK' }, P('air.bank', 180, 80, 'BANK VALVE', 'valve'),
+        { id: 'bank', kind: 'tank', x: 70, y: 80, w: 70, h: 60, level: e.air / 100, color: '#D8E6F2', label: 'AIR BANK' }, P('air.bank', 180, 80, 'BANK VALVE', 'valve'),
         { id: 'bf', kind: 'valve', x: 230, y: 160, on: blowing, label: 'BLOW FWD' }, { id: 'ba', kind: 'valve', x: 430, y: 160, on: blowing, label: 'BLOW AFT' },
-        { id: 'tf', kind: 'tank', x: 230, y: 250, w: 110, h: 60, level: blowing ? fill * 0.3 : fill, color: '#2f8fd8', label: 'FORE TANK' }, { id: 'ta', kind: 'tank', x: 430, y: 250, w: 110, h: 60, level: blowing ? fill * 0.3 : fill, color: '#2f8fd8', label: 'AFT TANK' },
+        { id: 'tf', kind: 'tank', x: 230, y: 250, w: 110, h: 60, level: blowing ? fill * 0.3 : fill, color: '#2F8EC9', label: 'FORE TANK' }, { id: 'ta', kind: 'tank', x: 430, y: 250, w: 110, h: 60, level: blowing ? fill * 0.3 : fill, color: '#2F8EC9', label: 'AFT TANK' },
         { id: 'lev', kind: 'lever', x: 515, y: 60, w: 130, inner: blowing ? 'BLOWING' : 'EMERGENCY BLOW', alarm: blowing, label: `NEEDS ${BLOW_AIR}% AIR`, tap: e.air >= BLOW_AIR && s.depth >= 1 ? () => blow() : null },
       ],
       links: [L([[105, 80], [165, 80]], 'air', hp), L([[195, 80], [330, 80], [330, 130], [230, 130], [230, 145]], 'air', hp && blowing), L([[330, 130], [430, 130], [430, 145]], 'air', hp && blowing),
@@ -152,7 +152,7 @@ export const DIAGRAMS = {
       nodes: [
         { id: 'sn', kind: 'src', x: 30, y: 70, label: s.depth < 20 ? 'SNORKEL' : 'SNORKEL (BELOW 20 M)', anchor: 'start' }, P('air.intake', 170, 70, 'INTAKE', 'valve'),
         P('air.comp', 280, 70, 'COMPRESSOR'), { id: 'dry', kind: 'unit', x: 410, y: 70, w: 100, inner: 'DRYER', on: ch },
-        P('air.bank', 410, 170, 'BANK VALVE', 'valve'), { id: 'bank', kind: 'tank', x: 410, y: 250, w: 100, h: 56, level: e.air / 100, color: '#dfe9f5', label: `AIR BANK ${Math.round(e.air * 2.5)} BAR` },
+        P('air.bank', 410, 170, 'BANK VALVE', 'valve'), { id: 'bank', kind: 'tank', x: 410, y: 250, w: 100, h: 56, level: e.air / 100, color: '#D8E6F2', label: `AIR BANK ${Math.round(e.air * 2.5)} BAR` },
         { id: 'tb', kind: 'sink', x: 585, y: 250, label: 'TO BALLAST ▶', anchor: 'end' },
       ],
       links: [L([[110, 70], [155, 70]], 'air', intake), L([[185, 70], [263, 70]], 'air', intake), L([[297, 70], [360, 70]], 'air', ch), L([[410, 90], [410, 155]], 'air', ch && part('air.bank')),

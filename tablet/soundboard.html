@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#04101f">
+  <meta name="theme-color" content="#071324">
   <title>Aqua Nova Sound Board</title>
   <link rel="icon" href="../favicon.ico" type="image/x-icon">
   <style>
-    :root { --bg: #04101f; --panel: #0a1f33; --line: rgba(100,255,218,.3); --cyan: #64ffda; --text: #e6f1ff; --dim: #8fa6bd; --amber: #ffb020; --red: #ff5c5c; }
+    :root { --bg: #071324; --panel: #0C213D; --line: rgba(100,255,218,.3); --cyan: #64ffda; --text: #D8E6F2; --dim: #8A9BB0; --amber: #FFB838; --red: #ff5c5c; }
     * { box-sizing: border-box; }
     html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
     header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -24,12 +24,12 @@
     .pad.playing { border-color: var(--cyan); } .pad.loop.playing { border-color: var(--amber); }
     .label { font: 700 18px inherit; font-family: inherit; color: var(--cyan); padding-right: 40px; }
     .desc { font-size: 13px; color: var(--dim); padding-right: 40px; }
-    .id { font: 11px ui-monospace, Menlo, monospace; color: #4f6b85; }
-    .edit { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #072236; color: var(--dim); font-size: 18px; }
-    .pad input.rename { margin: 8px 10px 10px; min-height: 44px; border-radius: 10px; border: 2px solid var(--cyan); background: #031019; color: var(--text); font: 600 17px inherit; font-family: inherit; padding: 0 10px; -webkit-user-select: text; user-select: text; }
-    .tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font: 700 10px ui-monospace, monospace; letter-spacing: .1em; color: #04101f; background: var(--amber); vertical-align: middle; }
+    .id { font: 11px ui-monospace, Menlo, monospace; color: #4A6582; }
+    .edit { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #0C213D; color: var(--dim); font-size: 18px; }
+    .pad input.rename { margin: 8px 10px 10px; min-height: 44px; border-radius: 10px; border: 2px solid var(--cyan); background: #0B0F1A; color: var(--text); font: 600 17px inherit; font-family: inherit; padding: 0 10px; -webkit-user-select: text; user-select: text; }
+    .tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font: 700 10px ui-monospace, monospace; letter-spacing: .1em; color: #071324; background: var(--amber); vertical-align: middle; }
     .note { color: var(--dim); font-size: 14px; margin: 6px 0 0; }
-    #toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateX(-50%); background: #0a2036; border: 2px solid var(--cyan); color: var(--text); padding: 10px 16px; border-radius: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    #toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateX(-50%); background: #0C213D; border: 2px solid var(--cyan); color: var(--text); padding: 10px 16px; border-radius: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
     #toast.on { opacity: 1; }
   </style>
 </head>

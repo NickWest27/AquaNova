@@ -29,7 +29,7 @@ let landLayer = null;
 function land() {
   if (landLayer) return landLayer;
   landLayer = document.createElement('canvas'); landLayer.width = MW; landLayer.height = MH;
-  const c = landLayer.getContext('2d'); c.fillStyle = '#2f78c4';
+  const c = landLayer.getContext('2d'); c.fillStyle = '#2F8EC9';
   for (const poly of LAND) { c.beginPath(); poly.forEach(([lo, la], i) => (i ? c.lineTo(mx(lo), my(la)) : c.moveTo(mx(lo), my(la)))); c.closePath(); c.fill(); }
   return landLayer;
 }
@@ -62,26 +62,26 @@ export function mount(host) {
 
   function drawSpec(sts) {
     const c = spec.getContext('2d'), W = spec.width, H = spec.height, N = 28, bw = W / N, t = Date.now() / 420;
-    c.fillStyle = '#04101f'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#071324'; c.fillRect(0, 0, W, H);
     const live = sts[sel - 1], chan = Math.min(N - 3, 1 + (sel - 1) * 7);
     for (let i = 0; i < N; i++) {
       const lit = i >= chan && i < chan + 3, base = 0.12 + 0.18 * Math.abs(Math.sin(i * 1.7 + t * 0.9)) + 0.1 * Math.abs(Math.sin(i * 0.6 - t));
       const h = (lit ? (live.up ? 0.55 + 0.4 * Math.abs(Math.sin(t * 2 + i)) : 0.15 + 0.1 * Math.abs(Math.sin(t * 2 + i))) : base) * (H - 18);
-      c.fillStyle = lit ? (live.up ? '#e6e66a' : '#ff8a5c') : '#3d7fd0';
+      c.fillStyle = lit ? (live.up ? '#FFE066' : '#ff8a5c') : '#2F8EC9';
       c.fillRect(i * bw + 2, H - 14 - h, bw - 4, h);
     }
-    c.fillStyle = '#6fa8ff'; c.font = '11px monospace';
+    c.fillStyle = '#59C3F7'; c.font = '11px monospace';
     for (let i = 0; i < N; i += 2) c.fillText(String(i + 2), i * bw + 3, H - 3);
   }
   function drawMap(s, sts) {
-    const c = map.getContext('2d'); c.fillStyle = '#04101f'; c.fillRect(0, 0, MW, MH);
-    c.strokeStyle = 'rgba(111,168,255,0.18)'; c.lineWidth = 1;
+    const c = map.getContext('2d'); c.fillStyle = '#071324'; c.fillRect(0, 0, MW, MH);
+    c.strokeStyle = 'rgba(89, 195, 247,0.18)'; c.lineWidth = 1;
     for (let lo = -150; lo <= 150; lo += 30) { c.beginPath(); c.moveTo(mx(lo) + .5, 0); c.lineTo(mx(lo) + .5, MH); c.stroke(); }
     for (let la = -60; la <= 60; la += 30) { c.beginPath(); c.moveTo(0, my(la) + .5); c.lineTo(MW, my(la) + .5); c.stroke(); }
     c.drawImage(land(), 0, 0);
     const me = [mx(s.lon), my(s.lat)], cur = sts[sel - 1], t = cur.tgt;
-    for (const L of LINKS) { const p = L.relay || L.station, on = L.n === sel; c.fillStyle = on ? '#e6e66a' : '#b9b95a'; const x = mx(p.lon), y = my(p.lat); c.fillRect(x - 1.5, y - 1.5, 3, 3); if (on) c.strokeRect(x - 3.5 + .5, y - 3.5 + .5, 6, 6); }
-    c.strokeStyle = cur.up ? '#e6e66a' : '#ff8a5c'; c.setLineDash([2, 2]); c.beginPath(); c.moveTo(...me); c.lineTo(mx(t.lon), my(t.lat)); c.stroke(); c.setLineDash([]);
+    for (const L of LINKS) { const p = L.relay || L.station, on = L.n === sel; c.fillStyle = on ? '#FFE066' : '#b9b95a'; const x = mx(p.lon), y = my(p.lat); c.fillRect(x - 1.5, y - 1.5, 3, 3); if (on) c.strokeRect(x - 3.5 + .5, y - 3.5 + .5, 6, 6); }
+    c.strokeStyle = cur.up ? '#FFE066' : '#ff8a5c'; c.setLineDash([2, 2]); c.beginPath(); c.moveTo(...me); c.lineTo(mx(t.lon), my(t.lat)); c.stroke(); c.setLineDash([]);
     c.fillStyle = '#64ffda'; c.fillRect(me[0] - 2, me[1] - 2, 4, 4);
   }
 

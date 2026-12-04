@@ -32,10 +32,10 @@ export function createProfile(parent, { w: W = 360, h: H = 216 } = {}) {
     const bot = [1, 1.5, 2, 3, 5, 10].map((k) => k * mag).find((v) => v >= need);
     const L = 8, R = W - 52, T = 8, B = H - 24, px = (i) => L + ((R - L) * i) / N, py = (m) => T + ((B - T) * (m - top)) / (bot - top);
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-    ctx.fillStyle = '#03121c'; ctx.fillRect(0, 0, W, H);   // the nav screen's own background (nd.js)
+    ctx.fillStyle = '#0B0F1A'; ctx.fillRect(0, 0, W, H);   // the nav screen's own background (nd.js)
     // depth scale on the right
     const step = [10, 20, 50, 100, 200, 500, 1000, 2000].find((v) => (bot - top) / v <= 5) || 2000;
-    ctx.font = '600 14px ui-monospace, Menlo, monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.strokeStyle = 'rgba(100,255,218,.16)'; ctx.lineWidth = 1; ctx.fillStyle = '#8fa6bd';   // the nav screen's ring and label colours
+    ctx.font = '600 14px ui-monospace, Menlo, monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.strokeStyle = 'rgba(100,255,218,.16)'; ctx.lineWidth = 1; ctx.fillStyle = '#8A9BB0';   // the nav screen's ring and label colours
     for (let m = Math.ceil(top / step) * step; m < bot; m += step) { const y = py(m); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); ctx.fillText(String(m), R + 6, y); }
     // terrain
     let worst = 'ok';
@@ -50,33 +50,33 @@ export function createProfile(parent, { w: W = 360, h: H = 216 } = {}) {
       if (!started) { ctx.moveTo(px(i), B); ctx.lineTo(px(i), y); started = true; } else ctx.lineTo(px(i), y);
       if (i === N || pts[i + 1] == null) ctx.lineTo(px(i), B);
     }
-    { const gr = ctx.createLinearGradient(0, T, 0, B); gr.addColorStop(0, 'rgba(70,140,200,.55)'); gr.addColorStop(1, 'rgba(20,60,100,.55)'); ctx.fillStyle = gr; ctx.fill(); }   // the sea floor in the chart's contour blues
+    { const gr = ctx.createLinearGradient(0, T, 0, B); gr.addColorStop(0, 'rgba(47, 142, 201,.55)'); gr.addColorStop(1, 'rgba(17, 50, 89,.55)'); ctx.fillStyle = gr; ctx.fill(); }   // the sea floor in the chart's contour blues
     ctx.beginPath(); started = false;
     for (let i = 0; i <= N; i++) { const v = pts[i]; if (v == null) { started = false; continue; } const y = Math.min(B, py(Math.max(v, 0))); if (!started) { ctx.moveTo(px(i), y); started = true; } else ctx.lineTo(px(i), y); }
-    ctx.strokeStyle = 'rgba(130,200,255,.85)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(135, 220, 255,.85)'; ctx.lineWidth = 2; ctx.stroke();
     // hazard shading: the part of the terrain close to the ship's depth
     for (let i = 0; i <= N; i++) {
       const g = gap(pts[i], i); if (g == null) continue;
       const lvl = g < KEEL ? 'bad' : g < KEEL + WARN_M ? 'warn' : 'ok';
       if (lvl === 'ok') continue;
       if (lvl === 'bad') worst = 'bad'; else if (worst === 'ok') worst = 'warn';
-      ctx.fillStyle = lvl === 'bad' ? 'rgba(255,60,60,.75)' : 'rgba(255,190,60,.55)';
+      ctx.fillStyle = lvl === 'bad' ? 'rgba(255,60,60,.75)' : 'rgba(255, 184, 56,.55)';
       const y = Math.min(B, py(Math.max(pts[i], 0))); ctx.fillRect(px(i) - 2, y, 4, Math.min(10, B - y));
     }
     // ordered depth: a thin dashed line with its number, when it is not where we are
     if (Math.abs(s.targetDepth - s.depth) > 2) {
       const yo = py(s.targetDepth);
-      ctx.setLineDash([3, 4]); ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, yo); ctx.lineTo(R, yo); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#ffe14a'; ctx.font = '700 13px ui-monospace, Menlo, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = s.targetDepth < s.depth ? 'bottom' : 'top';
+      ctx.setLineDash([3, 4]); ctx.strokeStyle = '#FFE066'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, yo); ctx.lineTo(R, yo); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#FFE066'; ctx.font = '700 13px ui-monospace, Menlo, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = s.targetDepth < s.depth ? 'bottom' : 'top';
       ctx.fillText(`ORD ${Math.round(s.targetDepth)}`, R - 2, yo + (s.targetDepth < s.depth ? -2 : 2));
     }
     // ship path line and ship
     const ys = py(s.depth);
-    ctx.setLineDash([6, 5]); ctx.strokeStyle = worst === 'bad' ? '#ff5a5a' : worst === 'warn' ? '#ffbe3c' : '#64ffda'; ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = worst === 'bad' ? '#ff5a5a' : worst === 'warn' ? '#FFB838' : '#64ffda'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(L + 18, ys); for (let i = 1; i <= N; i++) { const x = px(i); if (x > L + 18) ctx.lineTo(x, py(pathAt(i))); } ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#e8fbff'; ctx.beginPath(); ctx.moveTo(L + 18, ys); ctx.lineTo(L, ys - 6); ctx.lineTo(L + 3, ys); ctx.lineTo(L, ys + 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFFDF5'; ctx.beginPath(); ctx.moveTo(L + 18, ys); ctx.lineTo(L, ys - 6); ctx.lineTo(L + 3, ys); ctx.lineTo(L, ys + 6); ctx.closePath(); ctx.fill();
     // distance ticks
-    ctx.textBaseline = 'top'; ctx.textAlign = 'center'; ctx.fillStyle = '#8fa6bd'; ctx.font = '600 13px ui-monospace, Menlo, monospace';
+    ctx.textBaseline = 'top'; ctx.textAlign = 'center'; ctx.fillStyle = '#8A9BB0'; ctx.font = '600 13px ui-monospace, Menlo, monospace';
     for (let k = 0; k <= 2; k++) { const x = L + ((R - L) * k) / 2; ctx.fillText(k === 0 ? 'NOW' : (rangeNm * k / 2).toFixed(rangeNm < 4 ? 1 : 0) + ' nm', Math.min(Math.max(x, 22), R - 12), B + 4); }
     api.warn = worst; api.n = (api.n || 0) + 1;   // n: how many times it has been drawn (the HLM panel copies it when it changes)
   } };

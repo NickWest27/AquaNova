@@ -2,7 +2,7 @@
 // drawScreen(canvas, labId, sample, p, t): sample is null for standby; p is 0..1 progress; t is seconds for animation.
 // Everything is seeded from the sample, so the same sample always gives the same trace, bars and sequence.
 const W = 960, H = 300;
-const LBL = '#4aa3bb', BG = '#021218', CY = '#52e5ff', DIM = '#0f4a5c', GRID = '#0a2f3b', AMB = '#ffc857', GRN = '#6ee7a1', RED = '#ff7a7a';
+const LBL = '#36B0BA', BG = '#0B0F1A', CY = '#59C3F7', DIM = '#145466', GRID = '#0C213D', AMB = '#FFE066', GRN = '#6ee7a1', RED = '#ff7a7a';
 const FONT = (n, w = '') => `${w} ${n}px "SF Mono", Menlo, Consolas, monospace`;
 const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const seedOf = (q) => { let h = q.id * 7919; for (const c of `${q.kind}${q.site}`) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
@@ -59,10 +59,10 @@ function material(g, q, p, t) {
   comp.forEach((e, i) => {
     const y = y0 + i * rowH, shown = Math.max(0, Math.min(1, p * 1.15 * comp.length - i)), fin = shown >= 1;
     g.fillStyle = fin ? CY : DIM; g.font = FONT(17, 'bold'); g.fillText(e.sym, x0, y + 16);
-    g.font = FONT(14); g.fillStyle = fin ? '#bfefff' : DIM; g.fillText(e.name, x0 + 44, y + 16);
+    g.font = FONT(14); g.fillStyle = fin ? '#D8E6F2' : DIM; g.fillText(e.name, x0 + 44, y + 16);
     g.fillStyle = GRID; g.fillRect(x0 + 160, y + 4, 150, 14);
     g.fillStyle = e.pct > 20 ? AMB : CY; g.fillRect(x0 + 160, y + 4, 150 * Math.min(1, e.pct / 40) * shown, 14);
-    g.textAlign = 'right'; g.fillStyle = fin ? '#fff' : DIM;
+    g.textAlign = 'right'; g.fillStyle = fin ? '#FFFDF5' : DIM;
     const val = fin ? e.pct : shown > 0 ? e.pct * shown * (0.9 + 0.2 * Math.abs(Math.sin(t * 7 + i))) : null;
     g.fillText(val == null ? '--' : val.toFixed(1), x0 + 372, y + 16); g.textAlign = 'left';
   });

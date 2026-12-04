@@ -62,12 +62,12 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
   // Land and shallows (owner, 2026-11-27): the coast (0 m) is a bold dark yellow; water 20 m deep or less is outlined in light yellow (from the fine
   // charts, so only where we have charted). Deeper contours stay blue.
   const LAND = '#d4a000', SHALLOW = 'rgba(255,240,165,0.8)';
-  const shade = (l) => (l === 0 ? LAND : l > -100 ? 'rgba(130,215,255,0.40)' : l > -500 ? 'rgba(90,170,255,0.45)' : 'rgba(110,130,255,0.55)');
+  const shade = (l) => (l === 0 ? LAND : l > -100 ? 'rgba(135, 220, 255,0.40)' : l > -500 ? 'rgba(89, 195, 247,0.45)' : 'rgba(110,130,255,0.55)');
   function strokeLevels(levels, p, w, h, fine, ox = 0, oy = 0, over = null) {   // over: { c, w } draws every line in one bright colour (the mapping glow)
     for (const lv of levels) {
       if (fine && (lv.l === 0 || !(lv.l > -200 || (lv.l > -1000 ? lv.l % 20 === 0 : lv.l > -3500 ? lv.l % 50 === 0 : lv.l % 100 === 0)))) continue;   // 10 m on the shelf, then every 20 m to 1000 m, 50 m to 3500 m and 100 m below: finer than before so the deep canyon keeps its detail
       const shallow = fine && lv.l >= -20;
-      ctx.strokeStyle = shallow ? SHALLOW : fine ? (lv.l % 100 === 0 ? 'rgba(130,200,255,0.55)' : 'rgba(110,190,230,0.26)') : shade(lv.l);
+      ctx.strokeStyle = shallow ? SHALLOW : fine ? (lv.l % 100 === 0 ? 'rgba(135, 220, 255,0.55)' : 'rgba(89, 195, 247,0.26)') : shade(lv.l);
       ctx.lineWidth = lv.l === 0 ? 3 : shallow ? 1.4 : fine ? 0.9 : 1.1;
       if (over) { ctx.strokeStyle = over.c; ctx.lineWidth = over.w; }
       ctx.beginPath();
@@ -100,8 +100,8 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       if (!o(i, j + 1) && j < ny - 1) { edge.moveTo(x, y + st); edge.lineTo(x + st, y + st); }
     }
     ctx.save(); ctx.clip(zone);
-    ctx.fillStyle = 'rgba(120,10,20,0.35)'; ctx.fillRect(x0, y0, w + 2 * ox, h + 2 * oy);
-    ctx.strokeStyle = 'rgba(255,70,80,0.38)'; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.fillStyle = 'rgba(92, 22, 34,0.35)'; ctx.fillRect(x0, y0, w + 2 * ox, h + 2 * oy);
+    ctx.strokeStyle = 'rgba(224, 67, 88,0.38)'; ctx.lineWidth = 2; ctx.beginPath();
     const span = (w + 2 * ox) + (h + 2 * oy);
     for (let d = 0; d < span; d += 18) { ctx.moveTo(x0 + d, y0); ctx.lineTo(x0 + d - (h + 2 * oy), y0 + h + 2 * oy); }
     ctx.stroke(); ctx.restore();
@@ -138,7 +138,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       const wedge = (b0, b1, r) => { const g = new Path2D(); g.moveTo(sx, sy); g.arc(sx, sy, r * scale, ((b0 - 90) * Math.PI) / 180, ((b1 - 90) * Math.PI) / 180); g.closePath(); return g; };
       if (sw && (sw.src === 'ship' || sw.src == null)) {   // the full map sweep: one pulse radiating out to MAP_SWEEP_NM, lighting the contours as it passes (owner, 2026-11-30)
         const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM;
-        glow(ring(r - 1.6, r - 0.4), 'rgba(255,200,90,0.45)', 1.2); glow(ring(r - 0.4, r), 'rgba(255,230,150,0.95)', 1.8);
+        glow(ring(r - 1.6, r - 0.4), 'rgba(255, 224, 102,0.45)', 1.2); glow(ring(r - 0.4, r), 'rgba(255,230,150,0.95)', 1.8);
       }
       let svR = null, svX = 0, svY = 0;
       if (sv) {   // survey: a pulse every 4 seconds out to 3 nm; the contours it has charted light as it passes
@@ -148,7 +148,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       }
       ctx.restore();
       if (svR != null) { ctx.save(); ctx.strokeStyle = '#5CD1D4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(svX, svY, svR * scale, 0, 6.2832); ctx.stroke(); ctx.restore(); }
-      if (sw && (sw.src === 'ship' || sw.src == null)) { const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM; ctx.save(); ctx.strokeStyle = 'rgba(255,210,120,0.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, r * scale, 0, 6.2832); ctx.stroke(); ctx.restore(); }   // the pulse front, on top of everything
+      if (sw && (sw.src === 'ship' || sw.src == null)) { const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM; ctx.save(); ctx.strokeStyle = 'rgba(255, 224, 102,0.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, r * scale, 0, 6.2832); ctx.stroke(); ctx.restore(); }   // the pulse front, on top of everything
     }
     ctx.strokeStyle = 'rgba(100,255,218,0.25)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.beginPath();
     for (const q of src) { const cx = p.x(q.lon), cy = p.y(q.lat); ctx.moveTo(cx + q.nm * scale, cy); ctx.arc(cx, cy, q.nm * scale, 0, 6.2832); }
@@ -157,8 +157,8 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
 
   function drawScale(w, h, R) {   // scale bar: the main screen has no range rings
     const scale = R / nd.range, nice = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20].filter((v) => v * scale < w * 0.25).pop() || 0.1, len = nice * scale, x0 = w - 60 - len, y0 = h - 34;
-    ctx.strokeStyle = '#9fd8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, y0 - 6); ctx.lineTo(x0, y0); ctx.lineTo(x0 + len, y0); ctx.lineTo(x0 + len, y0 - 6); ctx.stroke();
-    ctx.fillStyle = '#9fd8ff'; ctx.font = '600 15px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.fillText(nice + ' nm', x0 + len / 2, y0 - 10);
+    ctx.strokeStyle = '#87DCFF'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, y0 - 6); ctx.lineTo(x0, y0); ctx.lineTo(x0 + len, y0); ctx.lineTo(x0 + len, y0 - 6); ctx.stroke();
+    ctx.fillStyle = '#87DCFF'; ctx.font = '600 15px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.fillText(nice + ' nm', x0 + len / 2, y0 - 10);
   }
   nd.fineRadius = () => fineNm(sim.s);
 
@@ -168,7 +168,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     if (R < 20) return; // not laid out yet (hidden)
     ctx.clearRect(0, 0, w, h);
     if (frame) { ctx.save(); chamfer(w, h, FRAME_W / 2); ctx.clip(); }
-    ctx.fillStyle = '#03121c'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#0B0F1A'; ctx.fillRect(0, 0, w, h);
     const hd = (upDeg() * Math.PI) / 180, rotOn = up !== 'north';
     if (contours) { if (rotOn) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(-hd); ctx.translate(-cx, -cy); } drawSeafloor(w, h, R); if (rotOn) ctx.restore(); if (!rings && chrome) drawScale(w, h, R); }
     const shipPt = (() => { const t = turn(toward(c, s)), sc = R / nd.range; return { x: cx + t.dx * sc, y: cy - t.dy * sc }; })();   // where Aqua Nova is on this chart
@@ -183,7 +183,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(100,255,218,0.25)';
     for (let i = 1; i <= nR; i++) { ctx.beginPath(); ctx.arc(rx, ry, step * i, 0, 6.2832); ctx.stroke(); }
     ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(w, ry); ctx.moveTo(rx, 0); ctx.lineTo(rx, h); ctx.stroke();
-    ctx.fillStyle = '#8fa6bd'; ctx.font = '600 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left';
+    ctx.fillStyle = '#8A9BB0'; ctx.font = '600 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left';
     for (let i = 1; i <= nR; i++) { const x = rx + step * i * 0.7071 + 4, y = ry - step * i * 0.7071 - 4; if (x < w - 40 && y > 14) ctx.fillText(+(stepNm * i).toFixed(2) + ' nm', x, y); }   // labels on the north-east diagonal, clear of the cross
     ctx.textAlign = 'center'; ctx.fillStyle = '#64ffda'; ctx.font = '800 18px system-ui';
     if (up !== 'north') { const hh = (upDeg() * Math.PI) / 180; ctx.fillText('N', rx - (R + 12) * Math.sin(hh), ry - (R + 12) * Math.cos(hh) + 6); } else ctx.fillText('N', rx, Math.max(14, ry - R - 6));
@@ -192,20 +192,20 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       const sc = R / nd.range, beamLine = (brg, nm, col) => { const a = ((brg - upDeg()) * Math.PI) / 180, L = nm * sc;
         const g = ctx.createLinearGradient(shipPt.x, shipPt.y, shipPt.x + Math.sin(a) * L, shipPt.y - Math.cos(a) * L); g.addColorStop(0, col + '0.9)'); g.addColorStop(1, col + '0.15)');
         ctx.save(); ctx.strokeStyle = g; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(shipPt.x, shipPt.y); ctx.lineTo(shipPt.x + Math.sin(a) * L, shipPt.y - Math.cos(a) * L); ctx.stroke(); ctx.restore(); };
-      if (s.listen && s.sonar && !craft && !focus) beamLine(((s.clock - s.listen.t0) * LISTEN_DPS) % 360, Math.max(nd.range * 1.2, 8), 'rgba(120,240,255,');
+      if (s.listen && s.sonar && !craft && !focus) beamLine(((s.clock - s.listen.t0) * LISTEN_DPS) % 360, Math.max(nd.range * 1.2, 8), 'rgba(135, 220, 255,');
     }
     { const rip = sim.rippleNm(s); if (rip != null && rip < nd.range * 1.6) {   // active sonar: the ping's ripple spreading out from the ship
-      const rr = (rip / nd.range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (nd.range * 1.6)); ctx.strokeStyle = '#9ff3ff'; ctx.lineWidth = 2.5; ctx.beginPath(); if (s.beam == null) ctx.arc(shipPt.x, shipPt.y, rr, 0, 6.2832); else { const off = (upDeg() * Math.PI) / 180; ctx.arc(shipPt.x, shipPt.y, rr, ((s.beam - 20) * Math.PI) / 180 - Math.PI / 2 - off, ((s.beam + 20) * Math.PI) / 180 - Math.PI / 2 - off); } ctx.stroke(); ctx.restore(); } }   // a directed ping: an arc down its beam
-    { const lbl = [up === 'hdg' ? (craft || focus ? 'TRACK UP' : 'HDG UP') : up === 'trk' ? 'TRK UP' : '', nd.ahead && !nd.pan ? 'AHEAD' : ''].filter(Boolean).join(' · '); if (lbl && chrome) { ctx.fillStyle = '#8fa6bd'; ctx.font = '700 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; if (frame) ctx.fillText(lbl, cut(w, h) + 66, cut(w, h) + 35); else ctx.fillText(lbl, Math.max(10, w * 0.07), 22); } }
+      const rr = (rip / nd.range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (nd.range * 1.6)); ctx.strokeStyle = '#87DCFF'; ctx.lineWidth = 2.5; ctx.beginPath(); if (s.beam == null) ctx.arc(shipPt.x, shipPt.y, rr, 0, 6.2832); else { const off = (upDeg() * Math.PI) / 180; ctx.arc(shipPt.x, shipPt.y, rr, ((s.beam - 20) * Math.PI) / 180 - Math.PI / 2 - off, ((s.beam + 20) * Math.PI) / 180 - Math.PI / 2 - off); } ctx.stroke(); ctx.restore(); } }   // a directed ping: an arc down its beam
+    { const lbl = [up === 'hdg' ? (craft || focus ? 'TRACK UP' : 'HDG UP') : up === 'trk' ? 'TRK UP' : '', nd.ahead && !nd.pan ? 'AHEAD' : ''].filter(Boolean).join(' · '); if (lbl && chrome) { ctx.fillStyle = '#8A9BB0'; ctx.font = '700 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; if (frame) ctx.fillText(lbl, cut(w, h) + 66, cut(w, h) + 35); else ctx.fillText(lbl, Math.max(10, w * 0.07), 22); } }
     // The Route: a line through the fixes (amber once plotted, with the turn points the helm will steer through; a dim straight preview until then),
     // a cross and name for each waypoint, and a small square for each turn point.
     if (!craft && (s.fixes.length || s.wpt)) {
       const plotted = !!s.wpt || (!!s.plotted && s.route && s.route.length > 0), pts = plotted ? s.route : s.fixes;   // plotted: NAV engaged (s.wpt) or drawn only (s.plotted)
-      ctx.setLineDash(s.wpt ? [12, 6] : [8, 8]); ctx.strokeStyle = plotted ? '#ffb020' : 'rgba(255,176,32,0.45)'; ctx.lineWidth = s.wpt ? 3 : 2;
+      ctx.setLineDash(s.wpt ? [12, 6] : [8, 8]); ctx.strokeStyle = plotted ? '#FFB838' : 'rgba(255, 184, 56,0.45)'; ctx.lineWidth = s.wpt ? 3 : 2;
       ctx.beginPath(); ctx.moveTo(shipPt.x, shipPt.y); for (const q of pts) { const a = px(q); ctx.lineTo(a.x, a.y); }
       if (s.wpt && s.routeSnapped) { const e = px(s.wpt); ctx.lineTo(e.x, e.y); }
       ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = '700 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffb020';
+      ctx.font = '700 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#FFB838';
       let n = 0;
       if (plotted) for (const q of s.route) if (q.tp) { const a = px(q); ctx.strokeRect(a.x - 5, a.y - 5, 10, 10); ctx.fillText('TP' + ++n, a.x, a.y - 11); }
       for (const f of s.fixes) {
@@ -253,20 +253,20 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       const t = turn(toward(c, q)), scale = R / nd.range, x = w / 2 + t.dx * scale, y = h / 2 - t.dy * scale;
       if (lost && !(x < -20 || x > w + 20 || y < -20 || y > h + 20)) {
         const k = bigAura ? 17 : 8; if (bigAura && nd.selAura === q.n) { ctx.strokeStyle = '#64ffda'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, k + 9, 0, 6.2832); ctx.stroke(); }
-        ctx.save(); ctx.setLineDash([4, 3]); ctx.fillStyle = 'rgba(40,48,60,0.85)'; ctx.strokeStyle = '#9aa7b8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - k); ctx.lineTo(x + k, y); ctx.lineTo(x, y + k); ctx.lineTo(x - k, y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-        ctx.fillStyle = '#e6f1ff'; ctx.font = `800 ${bigAura ? 18 : 11}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('?', x, y + (bigAura ? 6 : 4));
-        ctx.fillStyle = '#9aa7b8'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'left'; ctx.fillText(`${AURA_CODES[q.n - 1] || 'A' + q.n}?`, x + k + 4, y + 5);
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.fillStyle = 'rgba(40, 48, 64,0.85)'; ctx.strokeStyle = '#A1B1C4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - k); ctx.lineTo(x + k, y); ctx.lineTo(x, y + k); ctx.lineTo(x - k, y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = '#D8E6F2'; ctx.font = `800 ${bigAura ? 18 : 11}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('?', x, y + (bigAura ? 6 : 4));
+        ctx.fillStyle = '#A1B1C4'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'left'; ctx.fillText(`${AURA_CODES[q.n - 1] || 'A' + q.n}?`, x + k + 4, y + 5);
         continue;
       }
       if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
       if (bigAura) {
-        const k = 17, col = q.dead ? '#ff6b6b' : (q.mode === 'task' || q.mode === 'trail') ? '#ff9f43' : '#ffd666';
+        const k = 17, col = q.dead ? '#ff6b6b' : (q.mode === 'task' || q.mode === 'trail') ? '#FFB838' : '#FFE066';
         if (nd.selAura === q.n) { ctx.strokeStyle = '#64ffda'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, k + 9, 0, 6.2832); ctx.stroke(); }
-        ctx.fillStyle = '#1d4a2c'; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y - k); ctx.lineTo(x + k, y); ctx.lineTo(x, y + k); ctx.lineTo(x - k, y); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#e6f1ff'; ctx.font = '800 14px system-ui'; ctx.textAlign = 'center'; ctx.fillText(AURA_CODES[q.n - 1] || 'A' + q.n, x, y + 5);
+        ctx.fillStyle = '#283040'; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y - k); ctx.lineTo(x + k, y); ctx.lineTo(x, y + k); ctx.lineTo(x - k, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#D8E6F2'; ctx.font = '800 14px system-ui'; ctx.textAlign = 'center'; ctx.fillText(AURA_CODES[q.n - 1] || 'A' + q.n, x, y + 5);
         continue;
       }
-      ctx.fillStyle = (q.mode === 'task' || q.mode === 'trail') ? '#ff9f43' : '#ffd666'; ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 7); ctx.lineTo(x - 6, y); ctx.fill();
+      ctx.fillStyle = (q.mode === 'task' || q.mode === 'trail') ? '#FFB838' : '#FFE066'; ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 7); ctx.lineTo(x - 6, y); ctx.fill();
       ctx.font = '700 14px system-ui'; ctx.textAlign = 'left'; ctx.fillText(AURA_CODES[q.n - 1] || 'A' + q.n, x + 9, y + 5);
     }
     // Remora (tethered science ROV): a violet rounded square marked Rm, on a solid, slightly slack tether to the ship (AURAs are yellow or orange diamonds)
@@ -278,9 +278,9 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
         ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx + ((y - sy) / (L || 1)) * bow, my - ((x - sx) / (L || 1)) * bow, x, y); ctx.stroke();
       }
       if (lost) ctx.globalAlpha = 0.6;
-      const k = bigAura ? 15 : 11; ctx.fillStyle = '#2b1a4d'; ctx.strokeStyle = lost ? '#ff6b6b' : '#c792ff'; ctx.lineWidth = 2.5;
+      const k = bigAura ? 15 : 11; ctx.fillStyle = '#1D2B53'; ctx.strokeStyle = lost ? '#ff6b6b' : '#c792ff'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(x - k, y - k * 0.75, k * 2, k * 1.5, 5); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e9d8ff'; ctx.font = `800 ${bigAura ? 14 : 12}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(lost ? 'Rm?' : 'Rm', x, y + 4.5); ctx.restore();
+      ctx.fillStyle = '#D8E6F2'; ctx.font = `800 ${bigAura ? 14 : 12}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(lost ? 'Rm?' : 'Rm', x, y + 4.5); ctx.restore();
     }
     // Tern (the shuttle): a T in a square on skids, marked Tn, while she is out of the bay
     { const sh = shuttle();
@@ -298,10 +298,10 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     for (const b of boxes) {
       const a = px({ lat: b.lat1, lon: b.lon0 }), c = px({ lat: b.lat0, lon: b.lon1 });
       if (c.x < -20 || a.x > w + 20 || c.y < -20 || a.y > h + 20) continue;
-      ctx.save(); ctx.strokeStyle = '#ffb020'; ctx.lineWidth = b.dashed ? 2 : 3; ctx.setLineDash(b.dashed ? [10, 8] : []); ctx.globalAlpha = 0.85;
+      ctx.save(); ctx.strokeStyle = '#FFB838'; ctx.lineWidth = b.dashed ? 2 : 3; ctx.setLineDash(b.dashed ? [10, 8] : []); ctx.globalAlpha = 0.85;
       if (up !== 'north') { const q = [px({ lat: b.lat1, lon: b.lon0 }), px({ lat: b.lat1, lon: b.lon1 }), px({ lat: b.lat0, lon: b.lon1 }), px({ lat: b.lat0, lon: b.lon0 })]; ctx.beginPath(); q.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.stroke(); }
       else ctx.strokeRect(a.x, a.y, Math.max(6, c.x - a.x), Math.max(6, c.y - a.y));
-      ctx.setLineDash([]); ctx.fillStyle = '#ffb020'; ctx.font = '700 15px system-ui'; ctx.textAlign = 'left'; ctx.fillText(b.name, Math.max(4, a.x + 4), Math.max(16, a.y - 8)); ctx.restore();
+      ctx.setLineDash([]); ctx.fillStyle = '#FFB838'; ctx.font = '700 15px system-ui'; ctx.textAlign = 'left'; ctx.fillText(b.name, Math.max(4, a.x + 4), Math.max(16, a.y - 8)); ctx.restore();
     }
     // POIs
     ctx.font = '700 17px system-ui';
@@ -310,14 +310,14 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       const p = px(poi);
       if (p.x < -40 || p.x > w + 40 || p.y < -40 || p.y > h + 40) continue;
       const isSel = nd.sel && nd.sel.id === poi.id, isW = s.wpt && s.wpt.id === poi.id;
-      if (poi.type === 'dock') { ctx.save(); ctx.translate(p.x, p.y); drawContact(ctx, 'installation', placeAffiliation(poi), 10); ctx.restore(); if (isW) { ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 3; ctx.strokeRect(p.x - 14, p.y - 14, 28, 28); } }
+      if (poi.type === 'dock') { ctx.save(); ctx.translate(p.x, p.y); drawContact(ctx, 'installation', placeAffiliation(poi), 10); ctx.restore(); if (isW) { ctx.strokeStyle = '#FFB838'; ctx.lineWidth = 3; ctx.strokeRect(p.x - 14, p.y - 14, 28, 28); } }
       else {
-        ctx.fillStyle = isW ? '#ffb020' : isSel ? '#ffffff' : poi.stance === 'hostile' ? '#ff6b6b' : poi.stance === 'wary' ? '#ffb86b' : '#64ffda';
+        ctx.fillStyle = isW ? '#FFB838' : isSel ? '#FFFDF5' : poi.stance === 'hostile' ? '#ff6b6b' : poi.stance === 'wary' ? '#ffb86b' : '#64ffda';
         ctx.beginPath(); ctx.moveTo(p.x, p.y - 10); ctx.lineTo(p.x + 9, p.y + 7); ctx.lineTo(p.x - 9, p.y + 7); ctx.closePath(); ctx.fill();
       }
-      if (isSel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 18, 0, 6.2832); ctx.stroke(); }
+      if (isSel) { ctx.strokeStyle = '#FFFDF5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 18, 0, 6.2832); ctx.stroke(); }
       if (nd.range > 32 && !isSel && !isW) continue;   // zoomed far out the sites sit on top of each other: names only for the selected one and the destination
-      ctx.fillStyle = '#e6f1ff'; ctx.fillText(poi.name.length > 22 ? poi.name.slice(0, 21) + '…' : poi.name, p.x, p.y + 28);
+      ctx.fillStyle = '#D8E6F2'; ctx.fillText(poi.name.length > 22 ? poi.name.slice(0, 21) + '…' : poi.name, p.x, p.y + 28);
     }
     // surface traffic, drawn like a naval tactical plot: a frame for what we know (yellow clover unknown, blue circle friendly, green square neutral, amber diamond suspect, red diamond hostile), a course vector, and a label.
     // A bearing-only sonar contact is a dashed bearing line from the listener with its bearing at the end; two bearings make a fix (dashed ring = error).
@@ -356,12 +356,12 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
         ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(q.x + Math.sin(th) * r, q.y - Math.cos(th) * r); ctx.lineTo(q.x + Math.sin(th) * L, q.y - Math.cos(th) * L); ctx.stroke(); ctx.restore();
       }
       ctx.save(); ctx.translate(q.x, q.y); drawContact(ctx, 'surface', aff, r, { faint: fixOnly }); ctx.restore();
-      if (isSel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, r + 7 * ik, 0, 6.2832); ctx.stroke(); }
+      if (isSel) { ctx.strokeStyle = '#FFFDF5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, r + 7 * ik, 0, 6.2832); ctx.stroke(); }
       if (nd.range <= 16 && nd.show.labels) {
         // three short lines: the name; where it is from us (BRG, range); and where it is going (CRS is its course, the same as its vector, then its speed)
         const lx = q.x + r + 6, tag = a.ais ? 'AIS ' : fixOnly ? 'FIX ' : '', t = toward(s, a.pos), pad = (n) => String(Math.round(n)).padStart(3, '0');
         ctx.fillStyle = col; ctx.font = `700 ${12 * kf}px system-ui`; ctx.textAlign = 'left'; ctx.fillText(v.ident ? v.name : 'UNKNOWN', lx, q.y - 1);
-        ctx.font = `${11 * kf}px ui-monospace, Menlo, monospace`; ctx.fillStyle = '#b8c9dc';
+        ctx.font = `${11 * kf}px ui-monospace, Menlo, monospace`; ctx.fillStyle = '#BAC8D9';
         ctx.fillText(`${tag}BRG ${pad(t.brg)}° ${t.nm.toFixed(1)}nm`, lx, q.y + 11 * kf + 1);
         if (a.pos.hdg != null) ctx.fillText(`CRS ${pad(a.pos.hdg)}° ${Math.round(v.kt)}kt`, lx, q.y + 22 * kf + 2);
       }
@@ -376,8 +376,8 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     // where we will be in an hour at the present speed: a light dashed vector from the ship
     if (!craft && s.speed > 0.2) {
       const nm = s.speed, a = ((s.heading - upDeg()) * Math.PI) / 180, scale = R / nd.range, ex = shipPt.x + Math.sin(a) * nm * scale, ey = shipPt.y - Math.cos(a) * nm * scale;
-      ctx.save(); ctx.strokeStyle = 'rgba(190,235,255,0.65)'; ctx.lineWidth = 1.5; ctx.setLineDash([7, 7]); ctx.beginPath(); ctx.moveTo(shipPt.x + Math.sin(a) * 18, shipPt.y - Math.cos(a) * 18); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
-      if (ex > 0 && ex < w && ey > 0 && ey < h) { ctx.beginPath(); ctx.arc(ex, ey, 4, 0, 6.2832); ctx.stroke(); ctx.fillStyle = 'rgba(190,235,255,0.85)'; ctx.font = '600 13px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; ctx.fillText(`1 h · ${nm.toFixed(1)} nm`, ex + 8, ey - 6); }
+      ctx.save(); ctx.strokeStyle = 'rgba(216, 230, 242,0.65)'; ctx.lineWidth = 1.5; ctx.setLineDash([7, 7]); ctx.beginPath(); ctx.moveTo(shipPt.x + Math.sin(a) * 18, shipPt.y - Math.cos(a) * 18); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+      if (ex > 0 && ex < w && ey > 0 && ey < h) { ctx.beginPath(); ctx.arc(ex, ey, 4, 0, 6.2832); ctx.stroke(); ctx.fillStyle = 'rgba(216, 230, 242,0.85)'; ctx.font = '600 13px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; ctx.fillText(`1 h · ${nm.toFixed(1)} nm`, ex + 8, ey - 6); }
       ctx.restore();
     }
     if (frame) { drawCross(shipPt, w, h); ctx.restore(); drawFrame(w, h); drawNorth(); }

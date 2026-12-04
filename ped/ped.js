@@ -107,7 +107,7 @@ function drawNav(cv, s) {
   const away = s.away ? projection(s.away, Date.now()) : null, ship = away ? away.pos : [s.lat, s.lon];
   const [clat, clon] = nav.c || ship, pxNm = h / ZOOMS[nav.z], kx = Math.cos(clat * Math.PI / 180);
   const X = (lon) => w / 2 + (lon - clon) * 60 * kx * pxNm, Y = (lat) => h / 2 - (lat - clat) * 60 * pxNm;
-  g.fillStyle = '#04101c'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#0B0F1A'; g.fillRect(0, 0, w, h);
   const lonL = clon - w / 2 / (60 * kx * pxNm), lonR = clon + w / 2 / (60 * kx * pxNm), latT = clat + h / 2 / (60 * pxNm), latB = clat - h / 2 / (60 * pxNm);
   LAYERS.forEach((L, li) => {
     if (li && ZOOMS[nav.z] > 60) return;   // zoomed far out the coarse chart is enough
@@ -124,11 +124,11 @@ function drawNav(cv, s) {
   // places
   for (const p of s.pois || []) {
     const x = X(p.lon), y = Y(p.lat); if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
-    g.fillStyle = p.t === 'dock' ? '#64b5ff' : '#ffe14a'; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 5, y + 4); g.lineTo(x - 5, y + 4); g.closePath(); g.fill();
-    if (nav.z <= 3) { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(p.n, x + 8, y); }
+    g.fillStyle = p.t === 'dock' ? '#59C3F7' : '#FFE066'; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 5, y + 4); g.lineTo(x - 5, y + 4); g.closePath(); g.fill();
+    if (nav.z <= 3) { g.fillStyle = 'rgba(255, 253, 245,.85)'; g.fillText(p.n, x + 8, y); }
   }
   // the crew's path while the iPad is asleep, then the destination
-  if (s.away && s.away.plan && s.away.plan.pts) { g.strokeStyle = 'rgba(255,225,74,.8)'; g.setLineDash([5, 4]); g.beginPath(); s.away.plan.pts.forEach((q, i) => (i ? g.lineTo(X(q[1]), Y(q[0])) : g.moveTo(X(q[1]), Y(q[0])))); g.stroke(); g.setLineDash([]); }
+  if (s.away && s.away.plan && s.away.plan.pts) { g.strokeStyle = 'rgba(255, 224, 102,.8)'; g.setLineDash([5, 4]); g.beginPath(); s.away.plan.pts.forEach((q, i) => (i ? g.lineTo(X(q[1]), Y(q[0])) : g.moveTo(X(q[1]), Y(q[0])))); g.stroke(); g.setLineDash([]); }
   if (s.wpt) {
     g.strokeStyle = 'rgba(100,255,218,.6)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(ship[1]), Y(ship[0])); g.lineTo(X(s.wpt.lon), Y(s.wpt.lat)); g.stroke(); g.setLineDash([]);
     g.strokeStyle = '#64ffda'; g.lineWidth = 2; g.beginPath(); g.arc(X(s.wpt.lon), Y(s.wpt.lat), 6, 0, 6.2832); g.stroke(); g.lineWidth = 1;
@@ -137,14 +137,14 @@ function drawNav(cv, s) {
   for (const c of s.craft || []) { const x = X(c.lon), y = Y(c.lat); g.fillStyle = '#ff9bd0'; g.beginPath(); g.arc(x, y, 4, 0, 6.2832); g.fill(); g.fillStyle = '#ffd0e8'; g.fillText(c.k, x + 7, y); }
   // the ship: a heading arrow, and a one-hour vector at the current speed
   const hd = (s.heading || 0) * Math.PI / 180, sx = X(ship[1]), sy = Y(ship[0]);
-  if (!away && s.speed > 0) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.sin(hd) * s.speed * pxNm, sy - Math.cos(hd) * s.speed * pxNm); g.stroke(); g.setLineDash([]); }
-  g.save(); g.translate(sx, sy); g.rotate(away && away.state ? 0 : hd); g.fillStyle = '#3ddc84'; g.strokeStyle = '#04101c'; g.lineWidth = 1.5;
+  if (!away && s.speed > 0) { g.strokeStyle = 'rgba(255, 253, 245,.55)'; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.sin(hd) * s.speed * pxNm, sy - Math.cos(hd) * s.speed * pxNm); g.stroke(); g.setLineDash([]); }
+  g.save(); g.translate(sx, sy); g.rotate(away && away.state ? 0 : hd); g.fillStyle = '#3ddc84'; g.strokeStyle = '#0B0F1A'; g.lineWidth = 1.5;
   g.beginPath(); g.moveTo(0, -11); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.closePath(); g.fill(); g.stroke(); g.restore();
   // north and scale
   g.fillStyle = 'rgba(160,255,230,.8)'; g.textAlign = 'right'; g.fillText('N ↑', w - 8, 12); g.textAlign = 'left';
   const bar = ZOOMS[nav.z] / 6, nice = bar >= 10 ? Math.round(bar / 5) * 5 : bar >= 2 ? Math.round(bar) : +bar.toFixed(1);
   g.fillText(`${nice} nm`, 14, h - 14); g.strokeStyle = 'rgba(160,255,230,.8)'; g.beginPath(); g.moveTo(8, h - 24); g.lineTo(8 + nice * pxNm, h - 24); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText(away ? 'estimated position' : 'last reported', 8, 12);
+  g.fillStyle = 'rgba(255, 253, 245,.6)'; g.fillText(away ? 'estimated position' : 'last reported', 8, 12);
 }
 
 // ---------- views ----------
@@ -152,7 +152,7 @@ const views = {
   nav() {
     const s = store.status;
     if (!s) return [el('div', { class: 'empty', text: getConfig() ? 'No ship data yet. Open the game on the iPad.' : 'Connect in Settings to see your ship.' })];
-    const cv = el('canvas', { class: 'navmap', style: 'width:100%;height:58vh;border-radius:.6rem;touch-action:none;background:#04101c' });
+    const cv = el('canvas', { class: 'navmap', style: 'width:100%;height:58vh;border-radius:.6rem;touch-action:none;background:#0B0F1A' });
     requestAnimationFrame(() => drawNav(cv, s));
     let drag = null;
     cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, c: nav.c || (s.away ? (projection(s.away, Date.now()) || { pos: [s.lat, s.lon] }).pos : [s.lat, s.lon]) }; cv.setPointerCapture(e.pointerId); });
@@ -176,7 +176,7 @@ const views = {
     const away = s.away ? projection(s.away, Date.now()) : null;
     const awayCard = s.away && el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Crew has the con' }),
       away ? [el('div', { class: 'num', style: 'font-size:1.15rem', text: away.state }),
-        el('div', { class: 'bar', style: 'height:.5rem;border-radius:.3rem;background:#16303f;margin:.6rem 0;overflow:hidden' }, el('div', { style: `height:100%;width:${Math.min(100, away.total ? (away.dist / away.total) * 100 : 0)}%;background:#64ffda` })),
+        el('div', { class: 'bar', style: 'height:.5rem;border-radius:.3rem;background:#0E3B4A;margin:.6rem 0;overflow:hidden' }, el('div', { style: `height:100%;width:${Math.min(100, away.total ? (away.dist / away.total) * 100 : 0)}%;background:#64ffda` })),
         el('p', { class: 'note', text: `Estimated position ${away.pos[0].toFixed(2)}°N ${Math.abs(away.pos[1]).toFixed(2)}°${away.pos[1] < 0 ? 'W' : 'E'} · ${away.kt} kt` }),
         el('p', { class: 'note', text: away.etaH != null ? `${Math.round(away.toGo)} nm to go, about ${hm(away.etaH)}${away.dest ? ' to ' + away.dest : ''}.` : away.held ? 'The ship is holding.' : `${Math.round(away.toGo)} nm to go.`}),
         el('p', { class: 'note', text: `The iPad has been closed ${hm(away.elapsedH)}. This is an estimate. When you open the iPad, the crew's real run is worked out and ARIA briefs you.` })] : el('p', { class: 'note', text: 'The crew have the con. No forecast was sent.' }));

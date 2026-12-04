@@ -16,7 +16,7 @@ const NS = 'http://www.w3.org/2000/svg', W = 1000, H = 420, KT_MPS = 0.5144;
 const sv = (t, a = {}, text) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); if (text != null) n.textContent = text; return n; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
-const C = { lbl: '#9fb8ff', val: '#ffe14a', ord: '#ffb020', line: '#5a7bd8', dim: '#4c5f8a', ok: '#64ffda', sky: '#2f5fcf', sea: '#123a6b', bad: '#ff5c5c', mark: '#ff7ad9' };
+const C = { lbl: '#9fb8ff', val: '#FFE066', ord: '#FFB838', line: '#5a7bd8', dim: '#4A6582', ok: '#64ffda', sky: '#2f5fcf', sea: '#174575', bad: '#ff5c5c', mark: '#ff7ad9' };
 const MONO = { 'font-family': 'VT323, ui-monospace, Menlo, monospace', 'font-weight': 700 };
 const MAX_DEFL = 30;   // degrees of control surface deflection shown at the ends of a scale
 
@@ -78,16 +78,16 @@ export function auraView(w, c) {
 }
 export function miniHorizon() {
   const m = helmModel(), W = 150, H = 96, cx = 75, cy = 48, R = 38, k = 2.2;
-  const lad = [-10, -5, 5, 10].map((p) => `<line x1="${cx - (p % 10 ? 8 : 14)}" y1="${cy - p * k}" x2="${cx + (p % 10 ? 8 : 14)}" y2="${cy - p * k}" stroke="#e6f1ff" stroke-width="1.2"${p < 0 ? ' stroke-dasharray="3 2"' : ''}/>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><defs><clipPath id="mhc"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs><rect width="${W}" height="${H}" fill="#120e1c"/>`
-    + `<g clip-path="url(#mhc)"><g transform="rotate(${(-m.roll).toFixed(1)} ${cx} ${cy}) translate(0 ${(m.pitch * k).toFixed(1)})"><rect x="0" y="-200" width="${W}" height="${200 + cy}" fill="#2f5fcf"/><rect x="0" y="${cy}" width="${W}" height="200" fill="#123a6b"/><line x1="0" y1="${cy}" x2="${W}" y2="${cy}" stroke="#e6f1ff" stroke-width="2"/>${lad}</g></g>`
-    + `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#9fb8ff" stroke-width="2"/><path d="M ${cx - 24} ${cy} H ${cx - 8} L ${cx} ${cy + 6} L ${cx + 8} ${cy} H ${cx + 24}" fill="none" stroke="#ffe14a" stroke-width="3"/></svg>`;
+  const lad = [-10, -5, 5, 10].map((p) => `<line x1="${cx - (p % 10 ? 8 : 14)}" y1="${cy - p * k}" x2="${cx + (p % 10 ? 8 : 14)}" y2="${cy - p * k}" stroke="#D8E6F2" stroke-width="1.2"${p < 0 ? ' stroke-dasharray="3 2"' : ''}/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><defs><clipPath id="mhc"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs><rect width="${W}" height="${H}" fill="#0B0F1A"/>`
+    + `<g clip-path="url(#mhc)"><g transform="rotate(${(-m.roll).toFixed(1)} ${cx} ${cy}) translate(0 ${(m.pitch * k).toFixed(1)})"><rect x="0" y="-200" width="${W}" height="${200 + cy}" fill="#2f5fcf"/><rect x="0" y="${cy}" width="${W}" height="200" fill="#174575"/><line x1="0" y1="${cy}" x2="${W}" y2="${cy}" stroke="#D8E6F2" stroke-width="2"/>${lad}</g></g>`
+    + `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#9fb8ff" stroke-width="2"/><path d="M ${cx - 24} ${cy} H ${cx - 8} L ${cx} ${cy + 6} L ${cx + 8} ${cy} H ${cx + 24}" fill="none" stroke="#FFE066" stroke-width="3"/></svg>`;
 }
 export function miniSteering() {
   const m = helmModel(), W = 150, H = 96, labels = ['1', '2', '3', '4'];
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><rect width="${W}" height="${H}" fill="#120e1c"/>` + m.aft.map((d, i) => {
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><rect width="${W}" height="${H}" fill="#0B0F1A"/>` + m.aft.map((d, i) => {
     const x = 12 + i * 34, y0 = 16, h = 70, mid = y0 + h / 2, y = mid + clamp(d / MAX_DEFL, -1, 1) * (h / 2 - 4);
-    return `<rect x="${x}" y="${y0}" width="24" height="${h}" fill="none" stroke="#5a7bd8" stroke-width="2" rx="3"/><line x1="${x + 2}" y1="${mid}" x2="${x + 22}" y2="${mid}" stroke="#4c5f8a" stroke-width="1.5"/>`
+    return `<rect x="${x}" y="${y0}" width="24" height="${h}" fill="none" stroke="#5a7bd8" stroke-width="2" rx="3"/><line x1="${x + 2}" y1="${mid}" x2="${x + 22}" y2="${mid}" stroke="#4A6582" stroke-width="1.5"/>`
       + `<line x1="${x + 3}" y1="${y.toFixed(1)}" x2="${x + 21}" y2="${y.toFixed(1)}" stroke="#ff7ad9" stroke-width="3"/><text x="${x + 12}" y="12" fill="#9fb8ff" font-size="11" font-family="VT323, ui-monospace, monospace" font-weight="700" text-anchor="middle">${labels[i]}</text>`;
   }).join('') + '</svg>';
 }
@@ -98,7 +98,7 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
   const box = (x, y, w, h) => sv('rect', { x, y, width: w, height: h, fill: 'none', stroke: C.line, 'stroke-width': 3, rx: 10 });
 
   // ---- static frame: titles and boxes ----
-  svg.append(sv('rect', { x: 0, y: 0, width: W, height: H, fill: '#1a1424' }),
+  svg.append(sv('rect', { x: 0, y: 0, width: W, height: H, fill: '#12161F' }),
     T(310, 30, 'BALLAST', C.lbl, 30), T(600, 30, 'AFT STEERING', C.lbl, 30), T(14, 160, 'BOW PLANES', C.lbl, 26), T(178, 252, 'THRUST', C.lbl, 26));
 
   // ---- top left: depth, heading, speed ----
@@ -127,15 +127,15 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
   const defs = sv('defs'), clip = sv('clipPath', { id: clipId }); clip.append(sv('circle', { cx: CX, cy: CY, r: R })); defs.append(clip);
   const ah = sv('g', { 'clip-path': `url(#${clipId})` }), ahMove = sv('g'); ah.append(ahMove);
   const card = sv('g'), cardFix = sv('g');
-  svg.append(defs, sv('circle', { cx: CX, cy: CY, r: RC + 8, fill: '#120e1c', stroke: C.line, 'stroke-width': 3 }), card, ah, sv('circle', { cx: CX, cy: CY, r: R, fill: 'none', stroke: C.lbl, 'stroke-width': 3 }), cardFix);
+  svg.append(defs, sv('circle', { cx: CX, cy: CY, r: RC + 8, fill: '#0B0F1A', stroke: C.line, 'stroke-width': 3 }), card, ah, sv('circle', { cx: CX, cy: CY, r: R, fill: 'none', stroke: C.lbl, 'stroke-width': 3 }), cardFix);
   // horizon world (drawn once; moved by pitch and turned by roll): sky above, sea below, the pitch ladder every 5 degrees
   const PX = 7;   // px per degree of pitch (a line every 2.5 degrees: owner, 2026-11-30)
   ahMove.append(sv('rect', { x: CX - 300, y: CY - 600, width: 600, height: 600, fill: C.sky }), sv('rect', { x: CX - 300, y: CY, width: 600, height: 600, fill: C.sea }),
-    sv('line', { x1: CX - 300, y1: CY, x2: CX + 300, y2: CY, stroke: '#e6f1ff', 'stroke-width': 3 }));
+    sv('line', { x1: CX - 300, y1: CY, x2: CX + 300, y2: CY, stroke: '#D8E6F2', 'stroke-width': 3 }));
   for (let p = -25; p <= 25; p += 2.5) {
     if (!p) continue; const y = CY - p * PX, w = p % 5 ? 14 : 34;
-    ahMove.append(sv('line', { x1: CX - w, y1: y, x2: CX + w, y2: y, stroke: '#e6f1ff', 'stroke-width': p % 5 ? 1.5 : 2, 'stroke-dasharray': p < 0 ? '6 4' : '' }));
-    if (!(p % 5)) ahMove.append(T(CX + w + 5, y + 6, String(Math.abs(p)), '#e6f1ff', 17), T(CX - w - 5, y + 6, String(Math.abs(p)), '#e6f1ff', 17, 'end'));
+    ahMove.append(sv('line', { x1: CX - w, y1: y, x2: CX + w, y2: y, stroke: '#D8E6F2', 'stroke-width': p % 5 ? 1.5 : 2, 'stroke-dasharray': p < 0 ? '6 4' : '' }));
+    if (!(p % 5)) ahMove.append(T(CX + w + 5, y + 6, String(Math.abs(p)), '#D8E6F2', 17), T(CX - w - 5, y + 6, String(Math.abs(p)), '#D8E6F2', 17, 'end'));
   }
   // the fixed ship symbol in the middle, and the roll pointer on top
   cardFix.append(sv('path', { d: `M ${CX - 58} ${CY} H ${CX - 18} L ${CX} ${CY + 14} L ${CX + 18} ${CY} H ${CX + 58}`, fill: 'none', stroke: C.val, 'stroke-width': 5 }), sv('circle', { cx: CX, cy: CY, r: 4, fill: C.val }));
@@ -144,14 +144,14 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
   // the NAV page's profile (owner, 2026-11-30: "make it like the nav map's"), drawn on its own canvas and shown here as a picture
   const PFX = 636, PFY = 276, PFW = 354, PFH = 134, prof = createProfile(document.createElement('div'), { w: PFW, h: PFH });
   const profImg = sv('image', { x: PFX, y: PFY, width: PFW, height: PFH, preserveAspectRatio: 'none' }); let profN = -1;
-  svg.append(box(PFX - 6, PFY - 6, PFW + 12, PFH + 12), sv('rect', { x: PFX, y: PFY, width: PFW, height: PFH, fill: '#03121c' }), profImg, T(PFX + 150, PFY + 16, 'PROFILE', C.lbl, 18, 'middle'));
+  svg.append(box(PFX - 6, PFY - 6, PFW + 12, PFH + 12), sv('rect', { x: PFX, y: PFY, width: PFW, height: PFH, fill: '#0B0F1A' }), profImg, T(PFX + 150, PFY + 16, 'PROFILE', C.lbl, 18, 'middle'));
   // ---- NAV and NOE annunciators (owner, 2026-11-30): lit while on; tap to toggle ----
   // LNAV: lateral navigation, steering the plotted route (owner, 2026-12-01)
   const ann = [['LNAV', 138, toggleNav], ['NOE', 186, toggleNoe]].map(([t, y, fn]) => {
-    const r = sv('rect', { x: 170, y, width: 128, height: 40, rx: 8, fill: '#0c0a14', stroke: C.dim, 'stroke-width': 3 }), tx = T(234, y + 30, t, C.dim, 28, 'middle');
+    const r = sv('rect', { x: 170, y, width: 128, height: 40, rx: 8, fill: '#0B0F1A', stroke: C.dim, 'stroke-width': 3 }), tx = T(234, y + 30, t, C.dim, 28, 'middle');
     const g = sv('g', { class: 'hlm-ann', style: 'cursor:pointer' }); g.append(r, tx); svg.append(g);
     g.addEventListener('click', (ev) => { ev.stopPropagation(); fn(); update(); });
-    return { r, tx, set(on) { r.setAttribute('fill', on ? C.ok : '#0c0a14'); r.setAttribute('stroke', on ? C.ok : C.dim); tx.setAttribute('fill', on ? '#04101f' : C.dim); } };
+    return { r, tx, set(on) { r.setAttribute('fill', on ? C.ok : '#0B0F1A'); r.setAttribute('stroke', on ? C.ok : C.dim); tx.setAttribute('fill', on ? '#071324' : C.dim); } };
   });
 
   // ---- tap the compass card: order that heading ----
@@ -185,8 +185,8 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
     const bal = s.docked ? 0 : clamp(dz / 8, -1, 1) * 20;   // all four flood to go down a little, blow to come up (owner, 2026-11-30: small changes are ballast)
     const lvl = [55 + bal + trim * 30, 55 + bal + trim * 30, 55 + bal - trim * 30, 55 + bal - trim * 30].map((x) => (blow ? 4 : s.depth < 3 && !s.targetDepth ? 8 : clamp(x, 5, 95)));
     tankG.replaceChildren(...lvl.flatMap((p, i) => { const x = 310 + i * 52, y = 42, h = 78; return [
-      sv('rect', { x, y, width: 40, height: h, rx: 14, fill: '#0c0a14', stroke: C.lbl, 'stroke-width': 3 }),
-      sv('rect', { x: x + 4, y: y + 4 + (h - 8) * (1 - p / 100), width: 32, height: (h - 8) * (p / 100), rx: 10, fill: blow ? C.bad : '#3a8fd8' }),
+      sv('rect', { x, y, width: 40, height: h, rx: 14, fill: '#0B0F1A', stroke: C.lbl, 'stroke-width': 3 }),
+      sv('rect', { x: x + 4, y: y + 4 + (h - 8) * (1 - p / 100), width: 32, height: (h - 8) * (p / 100), rx: 10, fill: blow ? C.bad : '#2F8EC9' }),
       T(x + 20, y + h + 26, String(i + 1), C.lbl, 26, 'middle')]; }), T(522, 86, blow ? 'BLOWING' : s.depth < 3 && !s.targetDepth ? 'SURFACED' : 'TRIMMED', blow ? C.bad : C.dim, 18));
     // thrust: port and starboard jets, or the fusion drive in super cruise
     const jets = [part('prop.port'), part('prop.stbd')], cmd = s.throttle, act = Math.min(1, s.speed / Math.max(1, sim.maxKt()));
@@ -212,7 +212,7 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
       if (Math.abs(dhd) > 0.5) kids.push(sv('polygon', { points: `${tx},${ty} ${tx + Math.sin(ta + 2.6) * 18},${ty - Math.cos(ta + 2.6) * 18} ${tx + Math.sin(ta - 2.6) * 18},${ty - Math.cos(ta - 2.6) * 18}`, fill: C.ord}));
       card.replaceChildren(...kids);
       hdgBox.replaceChildren(sv('polygon', { points: `${CX - 8},${CY - RC - 2} ${CX + 8},${CY - RC - 2} ${CX},${CY - RC + 12}`, fill: C.val }),
-        sv('rect', { x: CX - 40, y: CY - RC - 44, width: 80, height: 38, fill: '#0c0a14', stroke: C.val, 'stroke-width': 3, rx: 6 }), T(CX, CY - RC - 15, pad3(s.heading), C.val, 32, 'middle'));
+        sv('rect', { x: CX - 40, y: CY - RC - 44, width: 80, height: 38, fill: '#0B0F1A', stroke: C.val, 'stroke-width': 3, rx: 6 }), T(CX, CY - RC - 15, pad3(s.heading), C.val, 32, 'middle'));
     }
     // vertical profile along the heading, 4 nm ahead: redrawn by profile.js at most once a second, copied here when it changes
     prof.draw(s, 4); if (prof.n !== profN) { profN = prof.n; profImg.setAttribute('href', prof.canvas.toDataURL()); }
