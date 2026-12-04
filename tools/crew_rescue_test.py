@@ -43,7 +43,7 @@ with sync_playwright() as p:
     # a civil ship we disabled and left: the window closes, civil standing falls
     js("const v=T.traffic.cand.find(x=>x.id==='t:2'); v.stance='neutral'; v.faction='cargo'; const D2=await import('./js/defense.js'); D2.disable(v, null, 'us', true); return 1")
     before = J("return rep.rep('civil')")
-    r = J("sim.step(1); const e=T.traffic.disabled.get('t:2'); sim.s.clock=e.at+4*3600; let lost=null; sim.on((t,d)=>{ if(t==='crew-lost') lost=d; }); for(let i=0;i<4;i++) sim.step(1); return {lost, st:R.crewStatus('t:2')}")
+    r = J("sim.step(1); const e=T.traffic.disabled.get('t:2'); sim.s.clock=e.at+7*3600; let lost=null; sim.on((t,d)=>{ if(t==='crew-lost') lost=d; }); for(let i=0;i<4;i++) sim.step(1); return {lost, st:R.crewStatus('t:2')}")
     after = J("return rep.rep('civil')")
     check("left behind: the window closes with the crew lost", r["lost"] and r["lost"]["lost"] >= 2 and "LOST" in r["st"], r)
     check("a civil crew we disabled and left costs civil standing", after < before, (before, after))

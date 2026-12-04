@@ -1,7 +1,7 @@
 // Crews of ships put out of action (owner, 2026-12-04: "rescue is a big part of the game").
 //
 // When a ship is put out of action (defense.js disable(): by our round or by another ship's), its crew are adrift. They call for help, and the
-// clock runs: 3 hours for a surface ship (cold water, no power), 6 hours for a submarine on the floor (air). The Tern does the work, by the same
+// clock runs: 6 hours for a surface ship (survival suits and rafts), 3 hours for a submarine on the floor (the air). The Tern does the work, by the same
 // rules as a mission rescue (missionGen.js rescueTick): surfaced and within 0.2 nm, still, for 60 s (a submarine: at her depth, within 0.12 nm,
 // for 90 s), six seats less the two pilots. Survivors land in the bay, or at a friendly dock.
 // Standing (reputation.json): saved crews count for us, even the crew of a hostile ship (the group remembers it, and the harbour hears of it);
@@ -15,7 +15,7 @@ import { say } from './notify.js';
 import { applyOutcome, groupOf, enemyDock, isEnemy } from './reputation.js';
 import { shuttle, aboard, dockList, SHUTTLE_SEATS, SHUTTLE_KT, TERN_SAFE_M } from './bayops.js';
 
-export const WINDOW_H = { surface: 3, dock: 6 }, ON_SCENE_NM = { surface: 0.2, dock: 0.12 }, LOAD_S = { surface: 60, dock: 90 };
+export const WINDOW_H = { surface: 6, dock: 3 }, ON_SCENE_NM = { surface: 0.2, dock: 0.12 }, LOAD_S = { surface: 60, dock: 90 };
 const save = () => gameState.updateProperty('world.disabled', Object.fromEntries(traffic.disabled));
 const hash = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 100003; return h; };
 const pick = (arr, id) => arr[hash(id) % arr.length];
