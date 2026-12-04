@@ -3,21 +3,30 @@
 //  - Aqua Nova: her own top-view silhouette (from the blueprint), nose along her heading (owner, 2026-12-04; it was an A over N in a triangle).
 //  - Tern: a T in a square standing on two skids (upright; she is a shuttle, the skids are what she lands on).
 const BODY = [[0, -0.93], [0.1, -0.88], [0.17, -0.72], [0.19, -0.5], [0.17, -0.15], [0.08, 0.3], [-0.08, 0.3], [-0.17, -0.15], [-0.19, -0.5], [-0.17, -0.72], [-0.1, -0.88]];   // the pressure hull inside the outline
-const P = { greenHull: '#36B0BA', ink: '#0B0F1A', white: '#FFFDF5', green: '#008751', greenHi: '#5CD1D4', tern: '#5C1622', ternHi: '#E04358', dead: '#8A1F31', grey: '#829BB3' };
+const P = { okGreen: '#3DDC84', greenHull: '#36B0BA', ink: '#0B0F1A', white: '#FFFDF5', green: '#008751', greenHi: '#5CD1D4', tern: '#5C1622', ternHi: '#E04358', dead: '#8A1F31', grey: '#829BB3' };
 
 // The ship's own outline, traced from the top view of the blueprint (tools/ship_outline.py): nose up, length 2, centre 0,0.
 const HULL = [[0.318, -0.273], [0.318, -0.122], [0.312, -0.103], [0.135, 0.047], [0.091, 0.116], [0.040, 0.383], [0.030, 0.587], [0.032, 0.623], [0.051, 0.693], [0.130, 0.831], [0.132, 0.944], [0.127, 0.959], [0.116, 0.962], [0.042, 0.925], [0.042, 0.818], [0.036, 0.782], [0.027, 0.773], [0.019, 0.780], [0.017, 0.969], [0.013, 0.993], [-0.003, 1.000], [-0.013, 0.986], [-0.019, 0.948], [-0.021, 0.789], [-0.029, 0.781], [-0.040, 0.812], [-0.042, 0.918], [-0.120, 0.955], [-0.132, 0.933], [-0.130, 0.829], [-0.049, 0.693], [-0.030, 0.604], [-0.045, 0.364], [-0.093, 0.120], [-0.127, 0.056], [-0.288, -0.079], [-0.310, -0.101], [-0.318, -0.131], [-0.316, -0.283], [-0.189, -0.653], [-0.180, -0.731], [-0.157, -0.835], [-0.121, -0.925], [-0.069, -0.987], [-0.024, -1.000], [0.061, -0.996], [0.084, -0.985], [0.130, -0.931], [0.170, -0.825], [0.193, -0.657]];
-/** The Aqua Nova at (x, y): k is about half her length in px (the old triangle's size), hdgDeg her heading on the screen (0 = up). Her top-view silhouette (owner, 2026-12-04). */
+// At map sizes (about 24 px) the traced outline turns to a blob, so the small mark is a simplified top view: the pointed nose, the swept wings and the narrow tail.
+const DART = [[0, -1], [0.15, -0.6], [0.62, 0.1], [0.62, 0.26], [0.16, 0.16], [0.07, 0.62], [0.2, 0.98], [0, 0.84], [-0.2, 0.98], [-0.07, 0.62], [-0.14, 0.12], [-0.62, 0.26], [-0.62, 0.1], [-0.15, -0.6]];
+const path = (ctx, pts, u) => { ctx.beginPath(); pts.forEach(([px, py], n) => (n ? ctx.lineTo(px * u, py * u) : ctx.moveTo(px * u, py * u))); ctx.closePath(); };
+/** The Aqua Nova at (x, y): k is the old triangle's half-height in px (about 19 on a chart), hdgDeg her heading on the screen (0 = up).
+ *  Small (k < 30): the simplified top view. Large: the outline traced from the blueprint, with her pressure hull lighter (owner, 2026-12-04). */
 export function drawAquaNova(ctx, x, y, k = 18, hdgDeg = 0, { faint = false } = {}) {
-  const u = k * 1.5;
   ctx.save(); ctx.translate(x, y); if (faint) ctx.globalAlpha = 0.6;
-  ctx.rotate((hdgDeg * Math.PI) / 180);
-  ctx.fillStyle = P.green; ctx.strokeStyle = P.white; ctx.lineWidth = Math.max(1, k / 24); ctx.lineJoin = 'round';
-  ctx.beginPath(); HULL.forEach(([px, py], n) => (n ? ctx.lineTo(px * u, py * u) : ctx.moveTo(px * u, py * u))); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = P.greenHull;   // the pressure hull, lighter than the wings and the tail
-  ctx.beginPath(); BODY.forEach(([px, py], n) => (n ? ctx.lineTo(px * u, py * u) : ctx.moveTo(px * u, py * u))); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = P.greenHi; ctx.lineWidth = Math.max(1, k / 14); ctx.lineCap = 'round';   // the spine
-  ctx.beginPath(); ctx.moveTo(0, -0.86 * u); ctx.lineTo(0, 0.7 * u); ctx.stroke();
+  ctx.rotate((hdgDeg * Math.PI) / 180); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (k < 30) {
+    const u = k * 0.74;   // length 1.48 k: a ship contact icon is about 1.8 r
+    ctx.fillStyle = P.okGreen; ctx.strokeStyle = P.ink; ctx.lineWidth = Math.max(1, k / 18);
+    path(ctx, DART, u); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = P.white; ctx.lineWidth = Math.max(1, k / 22); ctx.beginPath(); ctx.moveTo(0, -0.62 * u); ctx.lineTo(0, 0.5 * u); ctx.stroke();   // the spine
+  } else {
+    const u = k * 0.62;
+    ctx.fillStyle = P.green; ctx.strokeStyle = P.white; ctx.lineWidth = Math.max(1, k / 24);
+    path(ctx, HULL, u); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = P.greenHull; path(ctx, BODY, u); ctx.fill();
+    ctx.strokeStyle = P.greenHi; ctx.lineWidth = Math.max(1, k / 14); ctx.beginPath(); ctx.moveTo(0, -0.86 * u); ctx.lineTo(0, 0.7 * u); ctx.stroke();
+  }
   ctx.restore();
 }
 
