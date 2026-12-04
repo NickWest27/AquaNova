@@ -67,7 +67,7 @@ export function mount(host) {
     for (let i = 0; i < N; i++) {
       const lit = i >= chan && i < chan + 3, base = 0.12 + 0.18 * Math.abs(Math.sin(i * 1.7 + t * 0.9)) + 0.1 * Math.abs(Math.sin(i * 0.6 - t));
       const h = (lit ? (live.up ? 0.55 + 0.4 * Math.abs(Math.sin(t * 2 + i)) : 0.15 + 0.1 * Math.abs(Math.sin(t * 2 + i))) : base) * (H - 18);
-      c.fillStyle = lit ? (live.up ? '#FFE066' : '#ff8a5c') : '#2F8EC9';
+      c.fillStyle = lit ? (live.up ? '#FFE066' : '#F28E2B') : '#2F8EC9';
       c.fillRect(i * bw + 2, H - 14 - h, bw - 4, h);
     }
     c.fillStyle = '#59C3F7'; c.font = '11px monospace';
@@ -80,9 +80,9 @@ export function mount(host) {
     for (let la = -60; la <= 60; la += 30) { c.beginPath(); c.moveTo(0, my(la) + .5); c.lineTo(MW, my(la) + .5); c.stroke(); }
     c.drawImage(land(), 0, 0);
     const me = [mx(s.lon), my(s.lat)], cur = sts[sel - 1], t = cur.tgt;
-    for (const L of LINKS) { const p = L.relay || L.station, on = L.n === sel; c.fillStyle = on ? '#FFE066' : '#b9b95a'; const x = mx(p.lon), y = my(p.lat); c.fillRect(x - 1.5, y - 1.5, 3, 3); if (on) c.strokeRect(x - 3.5 + .5, y - 3.5 + .5, 6, 6); }
-    c.strokeStyle = cur.up ? '#FFE066' : '#ff8a5c'; c.setLineDash([2, 2]); c.beginPath(); c.moveTo(...me); c.lineTo(mx(t.lon), my(t.lat)); c.stroke(); c.setLineDash([]);
-    c.fillStyle = '#64ffda'; c.fillRect(me[0] - 2, me[1] - 2, 4, 4);
+    for (const L of LINKS) { const p = L.relay || L.station, on = L.n === sel; c.fillStyle = on ? '#FFE066' : '#C98E68'; const x = mx(p.lon), y = my(p.lat); c.fillRect(x - 1.5, y - 1.5, 3, 3); if (on) c.strokeRect(x - 3.5 + .5, y - 3.5 + .5, 6, 6); }
+    c.strokeStyle = cur.up ? '#FFE066' : '#F28E2B'; c.setLineDash([2, 2]); c.beginPath(); c.moveTo(...me); c.lineTo(mx(t.lon), my(t.lat)); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#5CD1D4'; c.fillRect(me[0] - 2, me[1] - 2, 4, 4);
   }
 
   function update() {

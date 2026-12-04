@@ -61,8 +61,8 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
   const fineNm = (s) => sim.fineNm(s);
   // Land and shallows (owner, 2026-11-27): the coast (0 m) is a bold dark yellow; water 20 m deep or less is outlined in light yellow (from the fine
   // charts, so only where we have charted). Deeper contours stay blue.
-  const LAND = '#d4a000', SHALLOW = 'rgba(255,240,165,0.8)';
-  const shade = (l) => (l === 0 ? LAND : l > -100 ? 'rgba(135, 220, 255,0.40)' : l > -500 ? 'rgba(89, 195, 247,0.45)' : 'rgba(110,130,255,0.55)');
+  const LAND = '#FFA300', SHALLOW = 'rgba(232, 184, 148,0.8)';
+  const shade = (l) => (l === 0 ? LAND : l > -100 ? 'rgba(135, 220, 255,0.40)' : l > -500 ? 'rgba(89, 195, 247,0.45)' : 'rgba(61, 168, 227,0.55)');
   function strokeLevels(levels, p, w, h, fine, ox = 0, oy = 0, over = null) {   // over: { c, w } draws every line in one bright colour (the mapping glow)
     for (const lv of levels) {
       if (fine && (lv.l === 0 || !(lv.l > -200 || (lv.l > -1000 ? lv.l % 20 === 0 : lv.l > -3500 ? lv.l % 50 === 0 : lv.l % 100 === 0)))) continue;   // 10 m on the shelf, then every 20 m to 1000 m, 50 m to 3500 m and 100 m below: finer than before so the deep canyon keeps its detail
@@ -105,7 +105,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     const span = (w + 2 * ox) + (h + 2 * oy);
     for (let d = 0; d < span; d += 18) { ctx.moveTo(x0 + d, y0); ctx.lineTo(x0 + d - (h + 2 * oy), y0 + h + 2 * oy); }
     ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.strokeStyle = 'rgba(255,90,100,0.95)'; ctx.lineWidth = 2.5; ctx.setLineDash([10, 6]); ctx.stroke(edge); ctx.restore();
+    ctx.save(); ctx.strokeStyle = 'rgba(224, 67, 88,0.95)'; ctx.lineWidth = 2.5; ctx.setLineDash([10, 6]); ctx.stroke(edge); ctx.restore();
   }
   function drawSeafloor(w, h, R) {
     if (!seafloor.ready) return;
@@ -113,7 +113,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     const p = { x: (lon) => w / 2 + (lon - s.lon) * kx, y: (lat) => h / 2 - (lat - s.lat) * ky };
     const rotOn = up !== 'north', D = rotOn ? Math.hypot(w, h) : 0, ox = rotOn ? (D - w) / 2 : 0, oy = rotOn ? (D - h) / 2 : 0;   // track up turns the chart, so its corners reach further
     strokeLevels(seafloor.rough, p, w, h, false, ox, oy);
-    if (seafloor.c120) { ctx.save(); ctx.setLineDash([7, 5]); strokeLevels(seafloor.c120, p, w, h, false, ox, oy, { c: 'rgba(196,120,255,0.85)', w: 1.6 }); ctx.restore(); }   // 120 m: super cruise needs this much water (owner, 2026-12-01)
+    if (seafloor.c120) { ctx.save(); ctx.setLineDash([7, 5]); strokeLevels(seafloor.c120, p, w, h, false, ox, oy, { c: 'rgba(166, 188, 207,0.85)', w: 1.6 }); ctx.restore(); }   // 120 m: super cruise needs this much water (owner, 2026-12-01)
     drawLimit(w, h, p, s, kx, ky, ox, oy);
     const swNow = sh.snr && sh.snr.sweep && (sh.snr.sweep.src === 'ship' || sh.snr.sweep.src == null);
     // the dashed rings show what each sonar charts (owner, 2026-11-30): the ship's mapping ring, 8 nm while a full sweep runs, and each AURA's own range
@@ -138,7 +138,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       const wedge = (b0, b1, r) => { const g = new Path2D(); g.moveTo(sx, sy); g.arc(sx, sy, r * scale, ((b0 - 90) * Math.PI) / 180, ((b1 - 90) * Math.PI) / 180); g.closePath(); return g; };
       if (sw && (sw.src === 'ship' || sw.src == null)) {   // the full map sweep: one pulse radiating out to MAP_SWEEP_NM, lighting the contours as it passes (owner, 2026-11-30)
         const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM;
-        glow(ring(r - 1.6, r - 0.4), 'rgba(255, 224, 102,0.45)', 1.2); glow(ring(r - 0.4, r), 'rgba(255,230,150,0.95)', 1.8);
+        glow(ring(r - 1.6, r - 0.4), 'rgba(255, 224, 102,0.45)', 1.2); glow(ring(r - 0.4, r), 'rgba(255, 224, 102,0.95)', 1.8);
       }
       let svR = null, svX = 0, svY = 0;
       if (sv) {   // survey: a pulse every 4 seconds out to 3 nm; the contours it has charted light as it passes
@@ -150,7 +150,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       if (svR != null) { ctx.save(); ctx.strokeStyle = '#5CD1D4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(svX, svY, svR * scale, 0, 6.2832); ctx.stroke(); ctx.restore(); }
       if (sw && (sw.src === 'ship' || sw.src == null)) { const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM; ctx.save(); ctx.strokeStyle = 'rgba(255, 224, 102,0.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, r * scale, 0, 6.2832); ctx.stroke(); ctx.restore(); }   // the pulse front, on top of everything
     }
-    ctx.strokeStyle = 'rgba(100,255,218,0.25)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.beginPath();
+    ctx.strokeStyle = 'rgba(92, 209, 212,0.25)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.beginPath();
     for (const q of src) { const cx = p.x(q.lon), cy = p.y(q.lat); ctx.moveTo(cx + q.nm * scale, cy); ctx.arc(cx, cy, q.nm * scale, 0, 6.2832); }
     ctx.stroke(); ctx.setLineDash([]);
   }
@@ -180,12 +180,12 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     // range rings at a quarter, half or the whole range setting, at most six, carried out to the corners of the screen (contacts are drawn that far too)
     const rx = shipPt.x, ry = shipPt.y, far = Math.max(Math.hypot(rx, ry), Math.hypot(w - rx, ry), Math.hypot(rx, h - ry), Math.hypot(w - rx, h - ry)), farNm = (far / R) * nd.range;   // round the ship (it is off the middle in look-ahead)
     const stepNm = (nd.range / 4) * ([1, 2, 4, 8].find((m) => farNm / ((nd.range / 4) * m) <= 6) || 16), step = (stepNm / nd.range) * R, nR = Math.ceil(far / step);   // a ring always falls on the range setting
-    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(100,255,218,0.25)';
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(92, 209, 212,0.25)';
     for (let i = 1; i <= nR; i++) { ctx.beginPath(); ctx.arc(rx, ry, step * i, 0, 6.2832); ctx.stroke(); }
     ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(w, ry); ctx.moveTo(rx, 0); ctx.lineTo(rx, h); ctx.stroke();
     ctx.fillStyle = '#8A9BB0'; ctx.font = '600 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left';
     for (let i = 1; i <= nR; i++) { const x = rx + step * i * 0.7071 + 4, y = ry - step * i * 0.7071 - 4; if (x < w - 40 && y > 14) ctx.fillText(+(stepNm * i).toFixed(2) + ' nm', x, y); }   // labels on the north-east diagonal, clear of the cross
-    ctx.textAlign = 'center'; ctx.fillStyle = '#64ffda'; ctx.font = '800 18px system-ui';
+    ctx.textAlign = 'center'; ctx.fillStyle = '#5CD1D4'; ctx.font = '800 18px system-ui';
     if (up !== 'north') { const hh = (upDeg() * Math.PI) / 180; ctx.fillText('N', rx - (R + 12) * Math.sin(hh), ry - (R + 12) * Math.cos(hh) + 6); } else ctx.fillText('N', rx, Math.max(14, ry - R - 6));
     }
     { // the turning beam of a passive listen sweep, in cyan (owner, 2026-11-30)
@@ -252,7 +252,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       const seen = sim.auraSeen(q0), q = { ...q0, lat: seen.lat, lon: seen.lon }, lost = !seen.known;
       const t = turn(toward(c, q)), scale = R / nd.range, x = w / 2 + t.dx * scale, y = h / 2 - t.dy * scale;
       if (lost && !(x < -20 || x > w + 20 || y < -20 || y > h + 20)) {
-        const k = bigAura ? 17 : 8; if (bigAura && nd.selAura === q.n) { ctx.strokeStyle = '#64ffda'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, k + 9, 0, 6.2832); ctx.stroke(); }
+        const k = bigAura ? 17 : 8; if (bigAura && nd.selAura === q.n) { ctx.strokeStyle = '#5CD1D4'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, k + 9, 0, 6.2832); ctx.stroke(); }
         ctx.save(); ctx.setLineDash([4, 3]); ctx.fillStyle = 'rgba(40, 48, 64,0.85)'; ctx.strokeStyle = '#A1B1C4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - k); ctx.lineTo(x + k, y); ctx.lineTo(x, y + k); ctx.lineTo(x - k, y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
         ctx.fillStyle = '#D8E6F2'; ctx.font = `800 ${bigAura ? 18 : 11}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('?', x, y + (bigAura ? 6 : 4));
         ctx.fillStyle = '#A1B1C4'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'left'; ctx.fillText(`${AURA_CODES[q.n - 1] || 'A' + q.n}?`, x + k + 4, y + 5);
@@ -260,8 +260,8 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       }
       if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
       if (bigAura) {
-        const k = 17, col = q.dead ? '#ff6b6b' : (q.mode === 'task' || q.mode === 'trail') ? '#FFB838' : '#FFE066';
-        if (nd.selAura === q.n) { ctx.strokeStyle = '#64ffda'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, k + 9, 0, 6.2832); ctx.stroke(); }
+        const k = 17, col = q.dead ? '#E04358' : (q.mode === 'task' || q.mode === 'trail') ? '#FFB838' : '#FFE066';
+        if (nd.selAura === q.n) { ctx.strokeStyle = '#5CD1D4'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, k + 9, 0, 6.2832); ctx.stroke(); }
         ctx.fillStyle = '#283040'; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y - k); ctx.lineTo(x + k, y); ctx.lineTo(x, y + k); ctx.lineTo(x - k, y); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#D8E6F2'; ctx.font = '800 14px system-ui'; ctx.textAlign = 'center'; ctx.fillText(AURA_CODES[q.n - 1] || 'A' + q.n, x, y + 5);
         continue;
@@ -272,13 +272,13 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     // Remora (tethered science ROV): a violet rounded square marked Rm, on a solid, slightly slack tether to the ship (AURAs are yellow or orange diamonds)
     if (s.rov && !craft) {   // tether parted (lost): no tether line, greyed, marked at the last known position
       const lost = !!s.rov.lost, scale = R / nd.range, tr = turn(toward(c, s.rov)), ts = turn(toward(c, s)), x = w / 2 + tr.dx * scale, y = h / 2 - tr.dy * scale, sx = w / 2 + ts.dx * scale, sy = h / 2 - ts.dy * scale;
-      ctx.save(); ctx.strokeStyle = '#c792ff'; ctx.lineWidth = 2;
+      ctx.save(); ctx.strokeStyle = '#BAC8D9'; ctx.lineWidth = 2;
       if (!lost) {   // a solid tether with a little slack in it, bowed to one side (owner, 2026-12-02)
         const mx = (sx + x) / 2, my = (sy + y) / 2, L = Math.hypot(x - sx, y - sy), bow = Math.min(18, L * 0.15);
         ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx + ((y - sy) / (L || 1)) * bow, my - ((x - sx) / (L || 1)) * bow, x, y); ctx.stroke();
       }
       if (lost) ctx.globalAlpha = 0.6;
-      const k = bigAura ? 15 : 11; ctx.fillStyle = '#1D2B53'; ctx.strokeStyle = lost ? '#ff6b6b' : '#c792ff'; ctx.lineWidth = 2.5;
+      const k = bigAura ? 15 : 11; ctx.fillStyle = '#1D2B53'; ctx.strokeStyle = lost ? '#E04358' : '#BAC8D9'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(x - k, y - k * 0.75, k * 2, k * 1.5, 5); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#D8E6F2'; ctx.font = `800 ${bigAura ? 14 : 12}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(lost ? 'Rm?' : 'Rm', x, y + 4.5); ctx.restore();
     }
@@ -312,7 +312,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       const isSel = nd.sel && nd.sel.id === poi.id, isW = s.wpt && s.wpt.id === poi.id;
       if (poi.type === 'dock') { ctx.save(); ctx.translate(p.x, p.y); drawContact(ctx, 'installation', placeAffiliation(poi), 10); ctx.restore(); if (isW) { ctx.strokeStyle = '#FFB838'; ctx.lineWidth = 3; ctx.strokeRect(p.x - 14, p.y - 14, 28, 28); } }
       else {
-        ctx.fillStyle = isW ? '#FFB838' : isSel ? '#FFFDF5' : poi.stance === 'hostile' ? '#ff6b6b' : poi.stance === 'wary' ? '#ffb86b' : '#64ffda';
+        ctx.fillStyle = isW ? '#FFB838' : isSel ? '#FFFDF5' : poi.stance === 'hostile' ? '#E04358' : poi.stance === 'wary' ? '#FFE066' : '#5CD1D4';
         ctx.beginPath(); ctx.moveTo(p.x, p.y - 10); ctx.lineTo(p.x + 9, p.y + 7); ctx.lineTo(p.x - 9, p.y + 7); ctx.closePath(); ctx.fill();
       }
       if (isSel) { ctx.strokeStyle = '#FFFDF5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 18, 0, 6.2832); ctx.stroke(); }

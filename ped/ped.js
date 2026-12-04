@@ -118,7 +118,7 @@ function drawNav(cv, s) {
   });
   g.font = '11px system-ui'; g.textBaseline = 'middle';
   // range rings round the ship
-  g.strokeStyle = 'rgba(100,255,218,.25)'; g.fillStyle = 'rgba(160,255,230,.7)'; g.lineWidth = 1;
+  g.strokeStyle = 'rgba(92, 209, 212,.25)'; g.fillStyle = 'rgba(135, 220, 255,.7)'; g.lineWidth = 1;
   const rings = [ZOOMS[nav.z] / 8, ZOOMS[nav.z] / 4].map((v) => (v < 1 ? v : Math.round(v)));
   for (const r of rings) { g.beginPath(); g.arc(X(ship[1]), Y(ship[0]), r * pxNm, 0, 6.2832); g.stroke(); g.fillText(`${r} nm`, X(ship[1]) + 4, Y(ship[0]) - r * pxNm - 6); }
   // places
@@ -130,20 +130,20 @@ function drawNav(cv, s) {
   // the crew's path while the iPad is asleep, then the destination
   if (s.away && s.away.plan && s.away.plan.pts) { g.strokeStyle = 'rgba(255, 224, 102,.8)'; g.setLineDash([5, 4]); g.beginPath(); s.away.plan.pts.forEach((q, i) => (i ? g.lineTo(X(q[1]), Y(q[0])) : g.moveTo(X(q[1]), Y(q[0])))); g.stroke(); g.setLineDash([]); }
   if (s.wpt) {
-    g.strokeStyle = 'rgba(100,255,218,.6)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(ship[1]), Y(ship[0])); g.lineTo(X(s.wpt.lon), Y(s.wpt.lat)); g.stroke(); g.setLineDash([]);
-    g.strokeStyle = '#64ffda'; g.lineWidth = 2; g.beginPath(); g.arc(X(s.wpt.lon), Y(s.wpt.lat), 6, 0, 6.2832); g.stroke(); g.lineWidth = 1;
-    g.fillStyle = '#64ffda'; g.fillText(s.wpt.name, X(s.wpt.lon) + 9, Y(s.wpt.lat));
+    g.strokeStyle = 'rgba(92, 209, 212,.6)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(ship[1]), Y(ship[0])); g.lineTo(X(s.wpt.lon), Y(s.wpt.lat)); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#5CD1D4'; g.lineWidth = 2; g.beginPath(); g.arc(X(s.wpt.lon), Y(s.wpt.lat), 6, 0, 6.2832); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = '#5CD1D4'; g.fillText(s.wpt.name, X(s.wpt.lon) + 9, Y(s.wpt.lat));
   }
-  for (const c of s.craft || []) { const x = X(c.lon), y = Y(c.lat); g.fillStyle = '#ff9bd0'; g.beginPath(); g.arc(x, y, 4, 0, 6.2832); g.fill(); g.fillStyle = '#ffd0e8'; g.fillText(c.k, x + 7, y); }
+  for (const c of s.craft || []) { const x = X(c.lon), y = Y(c.lat); g.fillStyle = '#E8B894'; g.beginPath(); g.arc(x, y, 4, 0, 6.2832); g.fill(); g.fillStyle = '#D8E6F2'; g.fillText(c.k, x + 7, y); }
   // the ship: a heading arrow, and a one-hour vector at the current speed
   const hd = (s.heading || 0) * Math.PI / 180, sx = X(ship[1]), sy = Y(ship[0]);
   if (!away && s.speed > 0) { g.strokeStyle = 'rgba(255, 253, 245,.55)'; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.sin(hd) * s.speed * pxNm, sy - Math.cos(hd) * s.speed * pxNm); g.stroke(); g.setLineDash([]); }
   g.save(); g.translate(sx, sy); g.rotate(away && away.state ? 0 : hd); g.fillStyle = '#3ddc84'; g.strokeStyle = '#0B0F1A'; g.lineWidth = 1.5;
   g.beginPath(); g.moveTo(0, -11); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.closePath(); g.fill(); g.stroke(); g.restore();
   // north and scale
-  g.fillStyle = 'rgba(160,255,230,.8)'; g.textAlign = 'right'; g.fillText('N ↑', w - 8, 12); g.textAlign = 'left';
+  g.fillStyle = 'rgba(135, 220, 255,.8)'; g.textAlign = 'right'; g.fillText('N ↑', w - 8, 12); g.textAlign = 'left';
   const bar = ZOOMS[nav.z] / 6, nice = bar >= 10 ? Math.round(bar / 5) * 5 : bar >= 2 ? Math.round(bar) : +bar.toFixed(1);
-  g.fillText(`${nice} nm`, 14, h - 14); g.strokeStyle = 'rgba(160,255,230,.8)'; g.beginPath(); g.moveTo(8, h - 24); g.lineTo(8 + nice * pxNm, h - 24); g.stroke();
+  g.fillText(`${nice} nm`, 14, h - 14); g.strokeStyle = 'rgba(135, 220, 255,.8)'; g.beginPath(); g.moveTo(8, h - 24); g.lineTo(8 + nice * pxNm, h - 24); g.stroke();
   g.fillStyle = 'rgba(255, 253, 245,.6)'; g.fillText(away ? 'estimated position' : 'last reported', 8, 12);
 }
 
@@ -176,7 +176,7 @@ const views = {
     const away = s.away ? projection(s.away, Date.now()) : null;
     const awayCard = s.away && el('div', { class: 'card' }, el('div', { class: 'lbl', text: 'Crew has the con' }),
       away ? [el('div', { class: 'num', style: 'font-size:1.15rem', text: away.state }),
-        el('div', { class: 'bar', style: 'height:.5rem;border-radius:.3rem;background:#0E3B4A;margin:.6rem 0;overflow:hidden' }, el('div', { style: `height:100%;width:${Math.min(100, away.total ? (away.dist / away.total) * 100 : 0)}%;background:#64ffda` })),
+        el('div', { class: 'bar', style: 'height:.5rem;border-radius:.3rem;background:#0E3B4A;margin:.6rem 0;overflow:hidden' }, el('div', { style: `height:100%;width:${Math.min(100, away.total ? (away.dist / away.total) * 100 : 0)}%;background:#5CD1D4` })),
         el('p', { class: 'note', text: `Estimated position ${away.pos[0].toFixed(2)}°N ${Math.abs(away.pos[1]).toFixed(2)}°${away.pos[1] < 0 ? 'W' : 'E'} · ${away.kt} kt` }),
         el('p', { class: 'note', text: away.etaH != null ? `${Math.round(away.toGo)} nm to go, about ${hm(away.etaH)}${away.dest ? ' to ' + away.dest : ''}.` : away.held ? 'The ship is holding.' : `${Math.round(away.toGo)} nm to go.`}),
         el('p', { class: 'note', text: `The iPad has been closed ${hm(away.elapsedH)}. This is an estimate. When you open the iPad, the crew's real run is worked out and ARIA briefs you.` })] : el('p', { class: 'note', text: 'The crew have the con. No forecast was sent.' }));

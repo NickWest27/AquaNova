@@ -16,7 +16,7 @@ const NS = 'http://www.w3.org/2000/svg', W = 1000, H = 420, KT_MPS = 0.5144;
 const sv = (t, a = {}, text) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); if (text != null) n.textContent = text; return n; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
-const C = { lbl: '#9fb8ff', val: '#FFE066', ord: '#FFB838', line: '#5a7bd8', dim: '#4A6582', ok: '#64ffda', sky: '#2f5fcf', sea: '#174575', bad: '#ff5c5c', mark: '#ff7ad9' };
+const C = { lbl: '#87DCFF', val: '#FFE066', ord: '#FFB838', line: '#2F8EC9', dim: '#4A6582', ok: '#5CD1D4', sky: '#2673AD', sea: '#174575', bad: '#E04358', mark: '#E8B894' };
 const MONO = { 'font-family': 'VT323, ui-monospace, Menlo, monospace', 'font-weight': 700 };
 const MAX_DEFL = 30;   // degrees of control surface deflection shown at the ends of a scale
 
@@ -80,15 +80,15 @@ export function miniHorizon() {
   const m = helmModel(), W = 150, H = 96, cx = 75, cy = 48, R = 38, k = 2.2;
   const lad = [-10, -5, 5, 10].map((p) => `<line x1="${cx - (p % 10 ? 8 : 14)}" y1="${cy - p * k}" x2="${cx + (p % 10 ? 8 : 14)}" y2="${cy - p * k}" stroke="#D8E6F2" stroke-width="1.2"${p < 0 ? ' stroke-dasharray="3 2"' : ''}/>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><defs><clipPath id="mhc"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs><rect width="${W}" height="${H}" fill="#0B0F1A"/>`
-    + `<g clip-path="url(#mhc)"><g transform="rotate(${(-m.roll).toFixed(1)} ${cx} ${cy}) translate(0 ${(m.pitch * k).toFixed(1)})"><rect x="0" y="-200" width="${W}" height="${200 + cy}" fill="#2f5fcf"/><rect x="0" y="${cy}" width="${W}" height="200" fill="#174575"/><line x1="0" y1="${cy}" x2="${W}" y2="${cy}" stroke="#D8E6F2" stroke-width="2"/>${lad}</g></g>`
-    + `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#9fb8ff" stroke-width="2"/><path d="M ${cx - 24} ${cy} H ${cx - 8} L ${cx} ${cy + 6} L ${cx + 8} ${cy} H ${cx + 24}" fill="none" stroke="#FFE066" stroke-width="3"/></svg>`;
+    + `<g clip-path="url(#mhc)"><g transform="rotate(${(-m.roll).toFixed(1)} ${cx} ${cy}) translate(0 ${(m.pitch * k).toFixed(1)})"><rect x="0" y="-200" width="${W}" height="${200 + cy}" fill="#2673AD"/><rect x="0" y="${cy}" width="${W}" height="200" fill="#174575"/><line x1="0" y1="${cy}" x2="${W}" y2="${cy}" stroke="#D8E6F2" stroke-width="2"/>${lad}</g></g>`
+    + `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#87DCFF" stroke-width="2"/><path d="M ${cx - 24} ${cy} H ${cx - 8} L ${cx} ${cy + 6} L ${cx + 8} ${cy} H ${cx + 24}" fill="none" stroke="#FFE066" stroke-width="3"/></svg>`;
 }
 export function miniSteering() {
   const m = helmModel(), W = 150, H = 96, labels = ['1', '2', '3', '4'];
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><rect width="${W}" height="${H}" fill="#0B0F1A"/>` + m.aft.map((d, i) => {
     const x = 12 + i * 34, y0 = 16, h = 70, mid = y0 + h / 2, y = mid + clamp(d / MAX_DEFL, -1, 1) * (h / 2 - 4);
-    return `<rect x="${x}" y="${y0}" width="24" height="${h}" fill="none" stroke="#5a7bd8" stroke-width="2" rx="3"/><line x1="${x + 2}" y1="${mid}" x2="${x + 22}" y2="${mid}" stroke="#4A6582" stroke-width="1.5"/>`
-      + `<line x1="${x + 3}" y1="${y.toFixed(1)}" x2="${x + 21}" y2="${y.toFixed(1)}" stroke="#ff7ad9" stroke-width="3"/><text x="${x + 12}" y="12" fill="#9fb8ff" font-size="11" font-family="VT323, ui-monospace, monospace" font-weight="700" text-anchor="middle">${labels[i]}</text>`;
+    return `<rect x="${x}" y="${y0}" width="24" height="${h}" fill="none" stroke="#2F8EC9" stroke-width="2" rx="3"/><line x1="${x + 2}" y1="${mid}" x2="${x + 22}" y2="${mid}" stroke="#4A6582" stroke-width="1.5"/>`
+      + `<line x1="${x + 3}" y1="${y.toFixed(1)}" x2="${x + 21}" y2="${y.toFixed(1)}" stroke="#E8B894" stroke-width="3"/><text x="${x + 12}" y="12" fill="#87DCFF" font-size="11" font-family="VT323, ui-monospace, monospace" font-weight="700" text-anchor="middle">${labels[i]}</text>`;
   }).join('') + '</svg>';
 }
 

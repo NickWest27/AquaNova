@@ -2,7 +2,7 @@
 // drawScreen(canvas, labId, sample, p, t): sample is null for standby; p is 0..1 progress; t is seconds for animation.
 // Everything is seeded from the sample, so the same sample always gives the same trace, bars and sequence.
 const W = 960, H = 300;
-const LBL = '#36B0BA', BG = '#0B0F1A', CY = '#59C3F7', DIM = '#145466', GRID = '#0C213D', AMB = '#FFE066', GRN = '#6ee7a1', RED = '#ff7a7a';
+const LBL = '#36B0BA', BG = '#0B0F1A', CY = '#59C3F7', DIM = '#145466', GRID = '#0C213D', AMB = '#FFE066', GRN = '#3DDC84', RED = '#C98E68';
 const FONT = (n, w = '') => `${w} ${n}px "SF Mono", Menlo, Consolas, monospace`;
 const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const seedOf = (q) => { let h = q.id * 7919; for (const c of `${q.kind}${q.site}`) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };

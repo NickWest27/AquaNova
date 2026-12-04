@@ -26,7 +26,7 @@ Slot number = position in the list, starting at 00. Machine-readable copy: `data
 `#12161F #1D2330 #283040 #343E52 #424E63 #526075 #637387 #76879C #8A9BB0 #A1B1C4 #BAC8D9 #D4E0ED #2B2A33 #3E3B4A #544F63 #6D667D`
 
 **48-63 Warm lights (48-55), alert reds (56-59), skin and leather (60-63):**
-`#3B1C14 #5E2A19 #873B1E #B05023 #D66B27 #F28E2B #FFB838 #FFE066 #5C1622 #8A1F31 #B82B41 #E04358 #6E4730 #9C6747 #C98E68 #E8B894`
+`#3B1C14 #5E2A19 #873B1E #B05023 #D66B27 #F28E2B #FFB838 #FFE066 #5C1622 #8A1F31 #3DDC84 #E04358 #6E4730 #9C6747 #C98E68 #E8B894`
 
 Note: the slot numbers in the "reserved colors" rule use this numbering. Outlines are normally slot 00 (#0B0F1A) or 01, not pure black.
 

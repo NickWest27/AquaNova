@@ -7,7 +7,7 @@
   <title>Aqua Nova Sound Board</title>
   <link rel="icon" href="../favicon.ico" type="image/x-icon">
   <style>
-    :root { --bg: #071324; --panel: #0C213D; --line: rgba(100,255,218,.3); --cyan: #64ffda; --text: #D8E6F2; --dim: #8A9BB0; --amber: #FFB838; --red: #ff5c5c; }
+    :root { --bg: #071324; --panel: #0C213D; --line: rgba(92, 209, 212,.3); --cyan: #5CD1D4; --text: #D8E6F2; --dim: #8A9BB0; --amber: #FFB838; --red: #E04358; }
     * { box-sizing: border-box; }
     html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
     header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -20,7 +20,7 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
     .pad { position: relative; display: flex; flex-direction: column; border-radius: 14px; border: 2px solid var(--line); background: var(--panel); overflow: hidden; }
     .play { flex: 1; min-height: 88px; padding: 12px 14px 10px; border: 0; background: none; color: var(--text); text-align: left; font-family: inherit; display: flex; flex-direction: column; gap: 4px; }
-    .play:active, .pad.playing .play { background: rgba(100,255,218,.16); }
+    .play:active, .pad.playing .play { background: rgba(92, 209, 212,.16); }
     .pad.playing { border-color: var(--cyan); } .pad.loop.playing { border-color: var(--amber); }
     .label { font: 700 18px inherit; font-family: inherit; color: var(--cyan); padding-right: 40px; }
     .desc { font-size: 13px; color: var(--dim); padding-right: 40px; }

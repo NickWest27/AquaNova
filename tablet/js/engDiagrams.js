@@ -66,7 +66,7 @@ export const DIAGRAMS = {
         { id: 'fw', kind: 'src', x: 30, y: 90, label: 'FRESH WATER', anchor: 'start' }, P('o2.feed', 170, 90, 'FEED PUMP'),
         { ...P('o2.cell', 320, 90, 'ELECTROLYSER', 'unit'), w: 130, inner: mk ? 'MAKING O2' : 'IDLE' },
         { id: 'cab', kind: 'sink', x: 575, y: 40, label: `CABIN · O2 ${Math.round(s.oxygen)}%`, anchor: 'end' },
-        P('o2.tank', 430, 190, 'TANK VALVE', 'valve'), { id: 'tank', kind: 'tank', x: 540, y: 220, w: 60, h: 70, level: e.o2tank / 100, color: '#64ffda', label: 'O2 TANK' },
+        P('o2.tank', 430, 190, 'TANK VALVE', 'valve'), { id: 'tank', kind: 'tank', x: 540, y: 220, w: 60, h: 70, level: e.o2tank / 100, color: '#5CD1D4', label: 'O2 TANK' },
         { id: 'h2', kind: 'sink', x: 320, y: 230, label: 'H2 VENT OVERBOARD' },
       ],
       links: [
@@ -111,7 +111,7 @@ export const DIAGRAMS = {
     const e = eng(), main = working('fire') && part('fire.main'), ys = { fwd: 60, mid: 150, aft: 240 };
     return {
       nodes: [
-        { id: 'agent', kind: 'tank', x: 70, y: 150, w: 60, h: 90, level: e.agent / 100, color: '#ff6b6b', label: 'AGENT' },
+        { id: 'agent', kind: 'tank', x: 70, y: 150, w: 60, h: 90, level: e.agent / 100, color: '#E04358', label: 'AGENT' },
         P('fire.main', 190, 150, 'MASTER VALVE', 'valve'),
         { id: 'auto', kind: 'breaker', x: 190, y: 260, on: e.armed, label: 'AUTO', state: e.armed ? 'ARMED' : 'MANUAL', tap: () => setArmed(!e.armed) },
         ...Object.keys(ys).map((c) => ({ id: 'nz' + c, kind: 'nozzle', x: 420, y: ys[c], on: main, alarm: e.fire && e.fire.comp === c, label: `${COMPS[c].toUpperCase()}${e.fire && e.fire.comp === c ? ' · FIRE: TAP' : ''}`, lx: 26, ly: 5, anchor: 'start', tap: e.fire && e.fire.comp === c ? () => discharge() : null })),

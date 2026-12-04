@@ -4,7 +4,7 @@
 // Types in use: surface (frame with a dot), sub (a bowl with a dot above it), installation (square with a grid), unknown ("?" in brackets).
 // Drawn on a canvas with drawContact, or as an inline svg string for lists with contactSvg. Both use the same shape data (-1..1 box).
 const ORD = { hostile: '#FF004D', ours: '#FFEC27', unknown: '#FFA300' };   // a round (T) or a decoy (D): red comes at us, yellow is ours, orange is not known (owner, 2026-12-03)
-const COL = { friendly: '#59C3F7', neutral: '#6fd36f', unfriendly: '#F28E2B', hostile: '#E04358', unknown: '#FFE066' };
+const COL = { friendly: '#59C3F7', neutral: '#3DDC84', unfriendly: '#F28E2B', hostile: '#E04358', unknown: '#FFE066' };
 export const frameColour = (aff) => COL[aff] || ORD[aff];
 /** The side a ship is shown as. An unidentified contact is always unknown. Faction stance: friendly, neutral, wary (unfriendly), hostile. */
 export const affiliation = (v) => (!v.ident ? 'unknown' : v.stance === 'hostile' ? 'hostile' : v.stance === 'wary' ? 'unfriendly' : v.stance === 'friendly' ? 'friendly' : 'neutral');

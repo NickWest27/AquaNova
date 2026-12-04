@@ -13,7 +13,7 @@ def near(h): return min(pal, key=lambda p: dist(rgb(p), rgb(h)))
 SUBTLE = 36
 # big changes: where the nearest palette colour would lose the meaning (greens have no light palette green)
 GREENS = ["#3DDC84", "#7DFFB0", "#6EE7A1", "#6FD36F", "#3FBF7F", "#A6F2C9", "#2F8F6D", "#1D4A2C"]
-OVER = {g: "#008751" for g in GREENS}
+OVER = {g: "#3DDC84" for g in GREENS}   # slot 58 (owner, 2026-12-04)
 OVER.update({"#64FFDA": "#5CD1D4"})
 pat = re.compile(r"#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?=\s*[,)])")
 def norm(h):

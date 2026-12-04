@@ -94,14 +94,14 @@ export function createSnrView({ bbtn }) {
       // the beam (owner, 2026-11-29): a wedge down the focused or directed bearing; the passive listen sweep: a turning line
       if (E.sonar && E.beam != null) {
         const a0 = ((E.beam - BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2, a1 = ((E.beam + BEAM_HALF) * Math.PI) / 180 - hd - Math.PI / 2;
-        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fillStyle = E.sonarActive ? 'rgba(135, 220, 255,.16)' : 'rgba(100,255,218,.12)'; ctx.fill();
-        ctx.strokeStyle = E.sonarActive ? 'rgba(135, 220, 255,.7)' : 'rgba(100,255,218,.6)'; ctx.lineWidth = 1.5 * u; ctx.stroke();
+        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fillStyle = E.sonarActive ? 'rgba(135, 220, 255,.16)' : 'rgba(92, 209, 212,.12)'; ctx.fill();
+        ctx.strokeStyle = E.sonarActive ? 'rgba(135, 220, 255,.7)' : 'rgba(92, 209, 212,.6)'; ctx.lineWidth = 1.5 * u; ctx.stroke();
         ctx.fillStyle = '#87DCFF'; ctx.font = `700 ${12 * u}px system-ui`; ctx.textAlign = 'center'; const am = (a0 + a1) / 2; ctx.fillText(`BEAM ${pad3(E.beam)}`, cx + Math.cos(am) * R * 0.55, cy + Math.sin(am) * R * 0.55); ctx.restore();
       }
       if (E.listen) {
         const az = Math.min(360, (sim.s.clock - E.listen.t0) * LISTEN_DPS), a = (az * Math.PI) / 180 - hd - Math.PI / 2;
-        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -hd - Math.PI / 2, a); ctx.closePath(); ctx.fillStyle = 'rgba(100,255,218,.07)'; ctx.fill();
-        ctx.strokeStyle = '#64ffda'; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -hd - Math.PI / 2, a); ctx.closePath(); ctx.fillStyle = 'rgba(92, 209, 212,.07)'; ctx.fill();
+        ctx.strokeStyle = '#5CD1D4'; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke(); ctx.restore();
       }
       // the full map sweep: one pulse radiating out to MAP_SWEEP_NM (owner, 2026-11-30)
       const sw = snr().sweep;
@@ -144,13 +144,13 @@ export function createSnrView({ bbtn }) {
       }
       // the listener in the middle (owner, 2026-12-01: it follows the Source): the ship's arrow, or the AURA's diamond with its name.
       // Listening through an AURA, the ship is drawn where she is, if she is on the map.
-      const shipArrow = (x, y, a) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = '#64ffda'; ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(6 * u, 7 * u); ctx.lineTo(0, 3 * u); ctx.lineTo(-6 * u, 7 * u); ctx.closePath(); ctx.fill(); ctx.restore(); };
+      const shipArrow = (x, y, a) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = '#5CD1D4'; ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(6 * u, 7 * u); ctx.lineTo(0, 3 * u); ctx.lineTo(-6 * u, 7 * u); ctx.closePath(); ctx.fill(); ctx.restore(); };
       if (src.id === 'ship') shipArrow(cx, cy, 0);
       else {
         ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = '#FFE066'; ctx.fillStyle = 'rgba(255, 224, 102,.25)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(8 * u, 0); ctx.lineTo(0, 9 * u); ctx.lineTo(-8 * u, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#FFE066'; ctx.font = `bold ${11 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(String(src.name || '').toUpperCase(), 0, 12 * u); ctx.restore();
         const t = toward(src, sim.s);
-        if (t.nm <= range) { const p = at(t.brg, t.nm); shipArrow(p.x, p.y, ((sim.s.heading - src.heading) * Math.PI) / 180); ctx.fillStyle = '#64ffda'; ctx.font = `${11 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('AQUA NOVA', p.x, p.y + 11 * u); }
+        if (t.nm <= range) { const p = at(t.brg, t.nm); shipArrow(p.x, p.y, ((sim.s.heading - src.heading) * Math.PI) / 180); ctx.fillStyle = '#5CD1D4'; ctx.font = `${11 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('AQUA NOVA', p.x, p.y + 11 * u); }
         ctx.textBaseline = 'alphabetic';
       }
       ctx.fillStyle = '#87DCFF'; ctx.font = `${12 * u}px system-ui`; ctx.textAlign = 'left'; ctx.fillText('TRACK UP', 8, 16 * u); ctx.fillText(`RANGE ${range} NM`, 8, 30 * u);
@@ -193,7 +193,7 @@ export function createSnrView({ bbtn }) {
       list.hidden = !!sel; info.hidden = !sel;
       if (sel) {
         const tag = (sel.lost ? 'SIGNAL LOST' : sel.scanned ? 'SCANNED' : '');
-        set(iName, `${sel.desig ? sel.desig + ' · ' : ''}${sel.name}`); iName.style.color = sel.hostile ? '#ff7a7a' : '';
+        set(iName, `${sel.desig ? sel.desig + ' · ' : ''}${sel.name}`); iName.style.color = sel.hostile ? '#C98E68' : '';
         set(iType, [sel.type, sel.side === 'Unknown' ? '' : sel.side.split(' · ')[0], tag].filter(Boolean).join(' · '));
         set(iVals.brg, pad3(sel.bearing) + '°'); set(iVals.rng, sel.range == null ? 'NO FIX' : sel.pos && sel.pos.tma ? `~${sel.range.toFixed(1)} nm · TMA ${Math.round(sel.pos.tma * 100)}%` : sel.range.toFixed(1) + ' nm'); set(iVals.dep, sel.depth); set(iVals.spd, sel.speed);
         set(iVals.crs, sel.course == null ? '—' : pad3(sel.course) + '°'); set(iVals.age, ageText(sel.age));

@@ -35,7 +35,7 @@ export function createProfile(parent, { w: W = 360, h: H = 216 } = {}) {
     ctx.fillStyle = '#0B0F1A'; ctx.fillRect(0, 0, W, H);   // the nav screen's own background (nd.js)
     // depth scale on the right
     const step = [10, 20, 50, 100, 200, 500, 1000, 2000].find((v) => (bot - top) / v <= 5) || 2000;
-    ctx.font = '600 14px ui-monospace, Menlo, monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.strokeStyle = 'rgba(100,255,218,.16)'; ctx.lineWidth = 1; ctx.fillStyle = '#8A9BB0';   // the nav screen's ring and label colours
+    ctx.font = '600 14px ui-monospace, Menlo, monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.strokeStyle = 'rgba(92, 209, 212,.16)'; ctx.lineWidth = 1; ctx.fillStyle = '#8A9BB0';   // the nav screen's ring and label colours
     for (let m = Math.ceil(top / step) * step; m < bot; m += step) { const y = py(m); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); ctx.fillText(String(m), R + 6, y); }
     // terrain
     let worst = 'ok';
@@ -60,7 +60,7 @@ export function createProfile(parent, { w: W = 360, h: H = 216 } = {}) {
       const lvl = g < KEEL ? 'bad' : g < KEEL + WARN_M ? 'warn' : 'ok';
       if (lvl === 'ok') continue;
       if (lvl === 'bad') worst = 'bad'; else if (worst === 'ok') worst = 'warn';
-      ctx.fillStyle = lvl === 'bad' ? 'rgba(255,60,60,.75)' : 'rgba(255, 184, 56,.55)';
+      ctx.fillStyle = lvl === 'bad' ? 'rgba(224, 67, 88,.75)' : 'rgba(255, 184, 56,.55)';
       const y = Math.min(B, py(Math.max(pts[i], 0))); ctx.fillRect(px(i) - 2, y, 4, Math.min(10, B - y));
     }
     // ordered depth: a thin dashed line with its number, when it is not where we are
@@ -72,7 +72,7 @@ export function createProfile(parent, { w: W = 360, h: H = 216 } = {}) {
     }
     // ship path line and ship
     const ys = py(s.depth);
-    ctx.setLineDash([6, 5]); ctx.strokeStyle = worst === 'bad' ? '#ff5a5a' : worst === 'warn' ? '#FFB838' : '#64ffda'; ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = worst === 'bad' ? '#E04358' : worst === 'warn' ? '#FFB838' : '#5CD1D4'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(L + 18, ys); for (let i = 1; i <= N; i++) { const x = px(i); if (x > L + 18) ctx.lineTo(x, py(pathAt(i))); } ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = '#FFFDF5'; ctx.beginPath(); ctx.moveTo(L + 18, ys); ctx.lineTo(L, ys - 6); ctx.lineTo(L + 3, ys); ctx.lineTo(L, ys + 6); ctx.closePath(); ctx.fill();
     // distance ticks

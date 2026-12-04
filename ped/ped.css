@@ -1,5 +1,5 @@
 /* Aqua Nova PED for iPhone. Portrait, one thumb, big targets. */
-:root { --bg:#071324; --panel:#0C213D; --panel2:#0C213D; --line:rgba(100,255,218,.28); --soft:rgba(100,255,218,.14); --cyan:#64ffda; --text:#D8E6F2; --dim:#8A9BB0; --amber:#FFB838; --red:#ff5c5c; --green:#3ddc84; --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,monospace; --nav:4.2rem; }
+:root { --bg:#071324; --panel:#0C213D; --panel2:#0C213D; --line:rgba(92, 209, 212,.28); --soft:rgba(92, 209, 212,.14); --cyan:#5CD1D4; --text:#D8E6F2; --dim:#8A9BB0; --amber:#FFB838; --red:#E04358; --green:#3ddc84; --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,monospace; --nav:4.2rem; }
 * { box-sizing:border-box; margin:0; padding:0; }
 html { font-size:16px; background:var(--bg); }
 body { position:fixed; inset:0; display:flex; flex-direction:column; background:var(--bg); color:var(--text); font-family:var(--font); line-height:1.35; -webkit-text-size-adjust:100%; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; overscroll-behavior:none; }
@@ -40,7 +40,7 @@ p { font-size:1rem; line-height:1.45; white-space:pre-wrap; }
 .btn { display:inline-flex; align-items:center; justify-content:center; min-height:3rem; padding:0 1.1rem; border:2px solid var(--line); border-radius:14px; background:var(--panel2); color:var(--cyan); font-weight:800; letter-spacing:.04em; text-transform:uppercase; font-size:.9rem; }
 .btn:active { transform:scale(.97); }
 .btn.primary { background:var(--cyan); color:#071324; border-color:var(--cyan); }
-.btn.danger { color:var(--red); border-color:rgba(255,92,92,.5); }
+.btn.danger { color:var(--red); border-color:rgba(224, 67, 88,.5); }
 .btn.sm { min-height:2.6rem; padding:0 .8rem; font-size:.8rem; }
 .row { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
 .grow { flex:1; min-width:0; }
@@ -62,8 +62,8 @@ textarea.field { min-height:6rem; resize:none; }
 .nav button:not(.on) svg { margin:0; }
 
 /* alerts on the Status page (2026-11-28) */
-.card.alerts { border-color: #ff5c5c; }
+.card.alerts { border-color: #E04358; }
 .alert { margin: .25rem 0; padding: .35rem .6rem; border-radius: .4rem; font-weight: 700; }
-.alert.bad { background: rgba(224, 67, 88, .22); color: #ffb3b3; }
-.alert.warn { background: rgba(255, 184, 56, .18); color: #ffd98a; }
-h3.msn { margin: .8rem 0 .3rem; font-size: 1rem; color: #64ffda; }
+.alert.bad { background: rgba(224, 67, 88, .22); color: #E8B894; }
+.alert.warn { background: rgba(255, 184, 56, .18); color: #FFE066; }
+h3.msn { margin: .8rem 0 .3rem; font-size: 1rem; color: #5CD1D4; }

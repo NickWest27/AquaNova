@@ -4,7 +4,7 @@
 const NS = 'http://www.w3.org/2000/svg';
 const mk = (tag, attrs = {}, kids = []) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) n.setAttribute(k, v); for (const c of kids) if (c) n.append(c); return n; };
 const text = (x, y, s, cls = 'sch-lbl', anchor = 'middle') => { const t = mk('text', { x, y, class: cls, 'text-anchor': anchor }); t.textContent = s; return t; };
-export const MEDIUM = { power: '#FFE066', sea: '#2F8EC9', water: '#59C3F7', air: '#D8E6F2', o2: '#64ffda', co2: '#A1B1C4', coolant: '#F28E2B', agent: '#ff6b6b', gas: '#c792ff' };
+export const MEDIUM = { power: '#FFE066', sea: '#2F8EC9', water: '#59C3F7', air: '#D8E6F2', o2: '#5CD1D4', co2: '#A1B1C4', coolant: '#F28E2B', agent: '#E04358', gas: '#BAC8D9' };
 
 function body(n) {
   const on = !!n.on, st = on ? 'on' : 'off';

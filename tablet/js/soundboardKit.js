@@ -66,15 +66,15 @@ export function buildBoard(board, audio, toast = () => {}) {
 export const BOARD_CSS = `
 .sb-h { font: 700 14px ui-monospace, Menlo, monospace; letter-spacing: .16em; color: #8A9BB0; margin: 18px 0 8px; text-transform: uppercase; }
 .sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-.sb-pad { position: relative; display: flex; flex-direction: column; border-radius: 14px; border: 2px solid rgba(100,255,218,.3); background: #0C213D; overflow: hidden; }
+.sb-pad { position: relative; display: flex; flex-direction: column; border-radius: 14px; border: 2px solid rgba(92, 209, 212,.3); background: #0C213D; overflow: hidden; }
 .sb-play { flex: 1; min-height: 84px; padding: 12px 14px 10px; border: 0; background: none; color: #D8E6F2; text-align: left; font-family: inherit; display: flex; flex-direction: column; gap: 4px; }
-.sb-play:active, .sb-pad.playing .sb-play { background: rgba(100,255,218,.16); }
-.sb-pad.playing { border-color: #64ffda; } .sb-pad.loop.playing { border-color: #FFB838; }
-.sb-label { font: 700 17px inherit; font-family: inherit; color: #64ffda; padding-right: 40px; }
+.sb-play:active, .sb-pad.playing .sb-play { background: rgba(92, 209, 212,.16); }
+.sb-pad.playing { border-color: #5CD1D4; } .sb-pad.loop.playing { border-color: #FFB838; }
+.sb-label { font: 700 17px inherit; font-family: inherit; color: #5CD1D4; padding-right: 40px; }
 .sb-desc { font-size: 13px; color: #8A9BB0; padding-right: 40px; }
 .sb-id { font: 11px ui-monospace, Menlo, monospace; color: #4A6582; }
-.sb-edit { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(100,255,218,.3); background: #0C213D; color: #8A9BB0; font-size: 18px; }
-.sb-rename { margin: 8px 10px 10px; min-height: 44px; border-radius: 10px; border: 2px solid #64ffda; background: #0B0F1A; color: #D8E6F2; font: 600 17px inherit; font-family: inherit; padding: 0 10px; -webkit-user-select: text; user-select: text; }
+.sb-edit { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(92, 209, 212,.3); background: #0C213D; color: #8A9BB0; font-size: 18px; }
+.sb-rename { margin: 8px 10px 10px; min-height: 44px; border-radius: 10px; border: 2px solid #5CD1D4; background: #0B0F1A; color: #D8E6F2; font: 600 17px inherit; font-family: inherit; padding: 0 10px; -webkit-user-select: text; user-select: text; }
 .sb-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font: 700 10px ui-monospace, monospace; letter-spacing: .1em; color: #071324; background: #FFB838; vertical-align: middle; }
 `;
 
@@ -95,10 +95,10 @@ export function openSoundBoard(audio, toast = () => {}) {
 }
 const OVERLAY_CSS = `
 .sb-overlay { position: fixed; inset: 0; z-index: 9000; background: #071324; color: #D8E6F2; display: flex; flex-direction: column; font: 16px/1.35 -apple-system, system-ui, sans-serif; }
-.sb-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; border-bottom: 1px solid rgba(100,255,218,.3); }
-.sb-title { font: 800 20px ui-monospace, Menlo, monospace; letter-spacing: .12em; color: #64ffda; margin-right: auto; }
-.sb-tool { min-height: 48px; padding: 0 16px; border-radius: 12px; border: 2px solid rgba(100,255,218,.3); background: #0C213D; color: #D8E6F2; font: 600 16px inherit; font-family: inherit; }
-.sb-tool.stop { border-color: #ff5c5c; color: #ff5c5c; } .sb-tool.close { border-color: #64ffda; color: #64ffda; }
+.sb-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; border-bottom: 1px solid rgba(92, 209, 212,.3); }
+.sb-title { font: 800 20px ui-monospace, Menlo, monospace; letter-spacing: .12em; color: #5CD1D4; margin-right: auto; }
+.sb-tool { min-height: 48px; padding: 0 16px; border-radius: 12px; border: 2px solid rgba(92, 209, 212,.3); background: #0C213D; color: #D8E6F2; font: 600 16px inherit; font-family: inherit; }
+.sb-tool.stop { border-color: #E04358; color: #E04358; } .sb-tool.close { border-color: #5CD1D4; color: #5CD1D4; }
 .sb-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 16px calc(env(safe-area-inset-bottom) + 24px); }
 .sb-note { color: #8A9BB0; font-size: 14px; margin: 6px 0 0; }
 `;

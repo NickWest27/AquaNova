@@ -180,7 +180,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
         for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
           if (v < 0 && up) continue;
           const y = Y(v), big = Math.round(v / step) % (major / step) === 0;
-          kids.push(sv('line', { x1: X(128), y1: y, x2: X(big ? 112 : 119), y2: y, stroke: big ? '#64ffda' : '#4A6582', 'stroke-width': 2 }));
+          kids.push(sv('line', { x1: X(128), y1: y, x2: X(big ? 112 : 119), y2: y, stroke: big ? '#5CD1D4' : '#4A6582', 'stroke-width': 2 }));
           if (big) kids.push(sv('text', { x: X(106), y: y + 6, 'text-anchor': anchor('end'), fill: '#8A9BB0', 'font-size': 17, ...mono }, fmt(v)));
         }
         if (ground != null) { const y = Y(ground); if (y < TAPE_H) { kids.push(sv('rect', { x: band[0], y: Math.max(0, y), width: band[1] - band[0], height: TAPE_H - Math.max(0, y), fill: 'rgba(224, 67, 88,0.28)' })); if (y > 0) kids.push(sv('line', { x1: band[0], y1: y, x2: band[1], y2: y, stroke: '#E04358', 'stroke-width': 4 })); } }
@@ -190,7 +190,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
         const dv = Math.max(-110, Math.min(110, (up ? -1 : 1) * ahead * k));
         if (Math.abs(dv) > 2) kids.push(sv('line', { x1: X(14), y1: MID, x2: X(14), y2: MID + dv, stroke: '#3ddc84', 'stroke-width': 5 }), sv('polygon', { points: `${X(14) - 7},${MID + dv - Math.sign(dv) * 1} ${X(14) + 7},${MID + dv - Math.sign(dv) * 1} ${X(14)},${MID + dv + Math.sign(dv) * 12}`, fill: '#3ddc84' }));
         kids.push(sv('line', { x1: X(6), y1: MID, x2: X(22), y2: MID, stroke: '#4A6582', 'stroke-width': 2 }));
-        kids.push(sv('rect', { x: band[0] - 4, y: MID - 19, width: band[1] - band[0] + 8, height: 38, fill: '#0B0F1A', stroke: '#64ffda', 'stroke-width': 3 }), sv('text', { x: (band[0] + band[1]) / 2, y: MID + 9, 'text-anchor': 'middle', fill: '#FFFDF5', 'font-size': 28, ...mono }, fmt(cur)));
+        kids.push(sv('rect', { x: band[0] - 4, y: MID - 19, width: band[1] - band[0] + 8, height: 38, fill: '#0B0F1A', stroke: '#5CD1D4', 'stroke-width': 3 }), sv('text', { x: (band[0] + band[1]) / 2, y: MID + 9, 'text-anchor': 'middle', fill: '#FFFDF5', 'font-size': 28, ...mono }, fmt(cur)));
         // the ordered value (owner, 2026-11-29): a dashed line across the tape at it, and its number in a box above the tape, while it differs from the actual
         const apart = Math.abs(set - cur) > eps;
         if (apart) { const y = Y(set); if (y > 0 && y < TAPE_H) kids.splice(1, 0, sv('line', { x1: band[0], y1: y, x2: band[1], y2: y, stroke: '#FFB838', 'stroke-width': 2, 'stroke-dasharray': '6 5' })); }
