@@ -221,7 +221,7 @@ function closePed() {
 
 // ---------- Communicator: a voice channel, shown as a blurred overlay over the current screen ----------
 let comm = null;
-const pdaFrame = el('img', { class: 'pda-frame', src: 'assets/pda-frame.webp', alt: '', draggable: 'false', decoding: 'sync' }); try { pdaFrame.decode().catch(() => {}); } catch (e) { /* older browsers decode on show */ }
+const pdaFrame = el('img', { class: 'pda-frame', src: 'assets/pda-frame-43.webp', alt: '', draggable: 'false', decoding: 'sync' }); try { pdaFrame.decode().catch(() => {}); } catch (e) { /* older browsers decode on show */ }
 // a brief ship note on the bridge's overhead panel for a new or lost sonar contact (owner, 2026-11-29)
 const contactNote = (what, d) => viewProbe.bridge && viewProbe.bridge() && document.dispatchEvent(new CustomEvent('notice', { detail: { text: what, sub: d && d.brg != null ? `BEARING ${String(Math.round(((d.brg % 360) + 360) % 360)).padStart(3, '0')}°` : 'BEARING UNKNOWN' } }));   // two lines: what, then the bearing (owner, 2026-11-29)
 const BRIDGE_CREW = new Set(['executiveOfficer', 'helm', 'sensors', 'communications']);   // they sit (or stand, ARIA) on the bridge

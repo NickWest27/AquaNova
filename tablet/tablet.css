@@ -246,11 +246,11 @@ body.show-labels .hs, body.show-labels .door { border-color: rgba(92, 209, 212,0
 .comm-you { color: var(--dim); font-style: italic; font-size: 1.05rem; }
 .comm-reply { margin: 0.4rem 0 0.8rem; max-width: 36rem; } .comm-reply small { color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; } .comm-reply p { font-size: 1.5rem; line-height: 1.4; color: #FFFDF5; white-space: pre-line; }
 .ped-panel.pda { width: 100%; height: 100%; aspect-ratio: auto; }   /* fills the whole 4:3 stage (owner, 2026-12-04: the PED was small); the frame art stretches to match */
-.ped-panel .pda-frame { width: 100cqh; height: 100cqw; left: 50%; top: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%) rotate(90deg); }   /* the frame art is portrait: turned on its side */
-.ped-panel .pda-screen { left: 5.5%; right: 2.2%; top: 9.5%; bottom: 3.6%; padding: 4cqh 0 0 0; gap: 0; }
+.ped-panel .pda-frame { inset: 0; width: 100%; height: 100%; }   /* pda-frame-43.webp: the frame turned on its side and spliced at the middle of its left and right edges, so the PED is taller, not just bigger (owner, 2026-12-04) */
+.ped-panel .pda-screen { left: 5.5%; right: 2.2%; top: 7.1%; bottom: 2.7%; padding: 3cqh 0 0 0; gap: 0; }
 .ped-panel .pda-head { margin: 0; padding: 0.15rem 19cqw 0.25rem 21cqw; min-height: 0; }
 .ped-panel .pda-head b { font-size: 1.15rem; letter-spacing: 0.14em; }
-.ped-panel .st-body { flex: 1; min-height: 0; flex-direction: column; gap: 0.6rem; padding: 0.5rem 0.6rem 11cqh 0.6rem; overflow: hidden; }
+.ped-panel .st-body { flex: 1; min-height: 0; flex-direction: column; gap: 0.6rem; padding: 0.5rem 0.6rem 8cqh 0.6rem; overflow: hidden; }
 .ped-panel .tabs { flex-wrap: wrap; gap: 0.3rem; }
 .ped-panel .pda-head .btn { min-height: 2.6rem; }
 .ped-panel .btn.chip { min-height: 2.5rem; padding: 0 0.6rem; font-size: 0.8rem; letter-spacing: 0.02em; }
@@ -623,7 +623,7 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 
 /* ---------- Arrival sign-in and ID record, on a PED (intake.js) ---------- */
 .ped-back { padding: calc(env(safe-area-inset-top) + 0.6rem) 2.2rem 0.6rem; background: rgba(11, 15, 26,0.82); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
-.ped-panel.signin .pda-screen { padding: 4cqh 0 0 0; }
+.ped-panel.signin .pda-screen { padding: 3cqh 0 0 0; }
 .sign { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem 0.9rem 11cqh 0.9rem; font-family: var(--mono, monospace); overflow: hidden; }
 .sg-head { display: flex; align-items: baseline; gap: 0.7rem; border-bottom: 1px solid var(--line); padding: 0 19cqw 0.3rem 21cqw; }
 .sg-head b { font-size: 1.15rem; letter-spacing: 0.18em; color: var(--cyan); } .sg-head span { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); }

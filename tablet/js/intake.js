@@ -11,7 +11,7 @@ const FINGER = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" str
 function onPed(content) {
   const root = document.getElementById('modal-root');
   const back = el('div', { class: 'modal-back ped-back' }, el('div', { class: 'ped-panel pda signin', role: 'dialog' },
-    el('div', { class: 'pda-screen' }, content), el('img', { class: 'pda-frame', src: 'assets/pda-frame.webp', alt: '', draggable: 'false' })));
+    el('div', { class: 'pda-screen' }, content), el('img', { class: 'pda-frame', src: 'assets/pda-frame-43.webp', alt: '', draggable: 'false' })));
   root.append(back);
   return back;
 }
