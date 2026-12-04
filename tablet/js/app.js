@@ -445,7 +445,7 @@ function sleepDialog() {
   const real = (cap) => { close(); saveBeforeSleep(); armAway(cap); awayScreen(cap); syncUI(); };
   const status = `${clockText()}${s.docked ? ' · docked: shore power charges the ship' : s.wpt ? ` · ${s.wpt.name}${eta ? ` in ${fmt(eta)}` : ''}` : ' · no course set'}`;
   // A toggle, Time warp or Sleep, then one tap on a length starts it (owner, 2026-11-30: tidier; "Until 06:00" removed).
-  const NOTE = { warp: 'Time warp: the time passes at once. The XO runs the ship and briefs you.', sleep: 'Sleep: close the app. When you come back the game catches up the time that passed. The crew keep the con for up to the length you pick.' };
+  const NOTE = { warp: 'Time warp: the time passes at once. The XO runs the ship and briefs you.', sleep: 'Sleep runs in real time: one hour asleep is one hour of game time, so you can close the app and the time passes while you are away. When you come back the game catches up. The crew keep the con for up to the length you pick.' };
   const warpB = big('Time warp', () => pick('warp')), sleepB = big('Sleep', () => pick('sleep'));
   const note = el('p', { class: 'sl-note' }), lens = el('div', { class: 'sl-row' });
   const pick = (k) => {
@@ -458,7 +458,7 @@ function sleepDialog() {
     note,
     el('div', { class: 'sl-h', text: 'How long' }),
     lens);
-  pick('warp');
+  pick('sleep');   // Sleep is the default (owner, 2026-12-04)
   close = modal({ title: 'Sleep', body, actions: [{ label: 'Cancel' }] });
 }
 

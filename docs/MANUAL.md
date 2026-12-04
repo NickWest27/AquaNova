@@ -904,7 +904,7 @@ The game runs in **real time** by default. **PED → Settings → General → Ti
 
 ### Sleep (your quarters)
 Both kinds of sleep work the same way: **the XO has the con**, the crew run the ship under their standing orders, and you wake to the XO's **briefing** of the passage, in time order.
-At the top, pick **Time warp** or **Sleep**. Then tap a length under **How long**; that starts it.
+At the top, pick **Time warp** or **Sleep**. **Sleep is the default.** It runs in **real time**: an hour asleep is an hour of game time. Then tap a length under **How long**; that starts it.
 - **Time warp:** *Until arrival* (when a course is set), or 1, 2, 4, 8 or 12 hours. The time passes at once.
 - **Sleep:** tap how long the crew keep going (4, 8, 12 or 24 hours), then **close the app**. The screen says good night, then fades to black with Zs drifting across it. There is no wake button; to wake with the app still open, **press and hold** the screen. When you open the app again the game catches the ship up to now (and sends the iPhone PED the new position), then asks **Still asleep, Captain**: where you are, your ETA, and **Take the con** (the XO's briefing) or **Keep sleeping** (close the app again).
 
