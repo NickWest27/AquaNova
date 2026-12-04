@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draw dimensions on the Aqua Nova blueprint (owner's picture, 1152x864).  python3 tools/blueprint_dims.py
-Length 307 m is the sister ship SeaQuest DSV 4600's (docs/SHIP_AND_PROPULSION.md); every other number is measured off the drawing with that scale.
+Length 307 m is the scale (docs/SHIP_AND_PROPULSION.md); every other number is measured off the drawing with that scale.
 Pixel positions were measured from the picture (hull mask): top view hull x 62-1003, wing tips y 52-351, hull beam y 118-292 at x 860, tail span y 140-264;
 side view x 48-1026, tail height y 407-509, hull depth y 417-489 at x 700; front view span x 37-640, fin y 645-815."""
 import os
