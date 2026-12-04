@@ -67,12 +67,9 @@ def main():
               idx("Go passive") < idx("Orders") < idx("Something else") < min(idx("EMERGENCY"), idx("Say again")) and idx("Say again") < idx("Ask someone else") < idx("That is all") < 99 and not any("read up" in o for o in opts), opts)
         while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
         js("N.tell('sensors', 'The sonar is off, Captain. Turn it on first.'); return 1"); page.wait_for_timeout(400)
-        line = page.inner_text("#console-line") if page.is_visible("#console-line") else ""
-        check("a short reply shows at the foot of the screen with who said it and their portrait", "sonar is off" in line.lower() and "ALEX" in line.upper() and page.locator("#console-line .cl-face").count() == 1, line)
-        long = "Captain, " + "this is a long message that has to wrap onto more than one line at the foot of the screen so nothing is cut off. " * 2
-        page.evaluate(f"(async()=>{{const U=await import('./js/util.js'); U.toast({long!r});}})()"); page.wait_for_timeout(400)   # notes (a locked door, a station not ready) are the long ones down here
-        r = page.evaluate("(()=>{const b=document.getElementById('console-line'); return {h:b.offsetHeight, sw:b.scrollWidth, cw:b.clientWidth, text:b.textContent.length}})()")
-        check("a long line wraps instead of being cut off", r["h"] > 50 and r["sw"] <= r["cw"] + 2, r)
+        check("a short reply no longer shows at the foot of the screen", not page.is_visible("#console-line.on"))
+        page.evaluate("(async()=>{const U=await import('./js/util.js'); U.toast('A long note.');})()"); page.wait_for_timeout(400)
+        check("a toast outside the bridge is silent too", not page.is_visible("#console-line.on"))
         page.screenshot(path=os.path.join(ROOT, "tools", "shots", "callin_long_line.png"))
         check("no page errors", not errors, errors)
         browser.close()

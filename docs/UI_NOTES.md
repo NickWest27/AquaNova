@@ -3,7 +3,9 @@
 Last updated: 2026-11-22. Part of the document set listed in `DEVELOPMENT.md`.
 
 ## No floating popups (owner, 2026-11-18)
-Floating cards break realism, so feedback goes to **one docked readout**, the **console line** (`#console-line`, bottom edge, `consoleLine()` in `util.js`).
+**Update 2026-12-04 (owner):** the foot-of-screen console line was removed because it broke immersion. `toast()` and `say()` no longer call `consoleLine()`; the text below is history. Before the communicator pin, locked doors and unfinished stations are silent. Feedback now goes to the bridge upper display, the communicator log and the pin pulse.
+
+Floating cards break realism, so feedback went to **one docked readout**, the **console line** (`#console-line`, bottom edge, `consoleLine()` in `util.js`).
 - `toast(text, kind)` writes to the console line. On the **bridge** it still goes to the **upper display** only.
 - **Inside a station** the line is part of the layout (the station is shortened by 2.4 rem; `body.has-line`) and stays until replaced, dimming after 7 s. **In rooms** it appears over the bottom edge and fades after 7 s.
 - **Crew calls away from the bridge** (`say()` in `notify.js`): one communicator chirp (at most every 20 s) and the line. Held messages add "(tap the pin to answer)" and the pin pulses. The floating crew cards are gone.

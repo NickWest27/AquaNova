@@ -264,7 +264,7 @@ async function openStation(name) {
   if (name === 'crew') return toggleComm();
   if (current) closeStation();
   const def = STATIONS[name]; if (!def) return;
-  if (!isCommissioned(name)) { if (hush.fn()) toast(fill(excuse(name)).replace(/^That system/, 'This station')); else say('aria', excuse(name)); return; }   // before the pin ARIA cannot speak: a note instead   // ARIA explains: she sees what is and is not commissioned
+  if (!isCommissioned(name)) { if (hush.fn()) return; else say('aria', excuse(name)); return; }   // before the pin ARIA cannot speak: a note instead   // ARIA explains: she sees what is and is not commissioned
   const firstTime = gameState.getProperty('tutorial.opened_' + name) !== true;
   flag('opened_' + name);
   // the first time, whoever runs it shows the controls on a card (owner, 2026-12-02); the ? in the header shows it again
@@ -317,7 +317,7 @@ function openScene(name) {
   if (name === 'bridge' && !isOpen('bridge')) name = 'enter-bridge';   // the bridge's doors open it directly: before the pin they are locked (rooms.js)
   if (name.startsWith('enter-')) {   // a door into a room the story may not have opened yet
     const room = name.slice(6);
-    if (!isOpen(room)) { const o = ctx.objectives().find((x) => !x.done), t = o ? o.text.charAt(0).toLowerCase() + o.text.slice(1).replace(/\.?$/, '') : 'carry on with what we are doing'; const line = (LOCKED[room] || 'That door stays shut for now, {captain}. For now, {task}.').replace('{task}', t); if (hush.fn()) toast(fill(line)); else say('aria', line); return; }   // before the pin ARIA cannot speak: a note instead
+    if (!isOpen(room)) { const o = ctx.objectives().find((x) => !x.done), t = o ? o.text.charAt(0).toLowerCase() + o.text.slice(1).replace(/\.?$/, '') : 'carry on with what we are doing'; const line = (LOCKED[room] || 'That door stays shut for now, {captain}. For now, {task}.').replace('{task}', t); if (hush.fn()) return; say('aria', line); return; }   // before the pin the door just stays shut: ARIA has not been met (owner, 2026-12-04)
     name = room;
   }
   visit(name);   // the people who work here are now on the communicator

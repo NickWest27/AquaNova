@@ -81,7 +81,7 @@ def main():
         page.locator(".entry", has_text="Entry A").locator("text=Revert here").tap(); page.wait_for_timeout(300)
         page.tap(".modal .btn.primary"); page.wait_for_timeout(500)
         page.screenshot(path=f"{SHOTS}/f-6revert.png")
-        check("entry removed after revert", not page.is_visible("text=Test entry before reload"), page.inner_text("#console-line"))
+        check("entry removed after revert", not page.is_visible("text=Test entry before reload"), "")
         browser.close()
     server.shutdown(); shutil.rmtree(site, ignore_errors=True)
     check("no console errors", not errors, errors)

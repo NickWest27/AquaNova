@@ -52,7 +52,7 @@ def main():
         page.evaluate("window.__aq.open('helm')"); page.wait_for_timeout(500)
         c0 = page.evaluate("window.__aq.notify.chirps")
         js("N.say('helm', 'One'); N.say('helm', 'Two'); N.say('sensors', 'Three'); N.say('engineering', 'Four'); N.say('aria', 'Five')"); page.wait_for_timeout(400)
-        check("crew message shows on the docked console line", "ARIA" in page.inner_text("#console-line") or "Commander" in page.inner_text("#console-line"), page.inner_text("#console-line"))
+        check("crew message does not show at the foot of the screen", not page.is_visible("#console-line.on"))
         check("no floating crew cards", page.locator(".crew-card, .toast").count() == 0)
         check("one chirp for a burst of messages", page.evaluate("window.__aq.notify.chirps") - c0 <= 1, page.evaluate("window.__aq.notify.chirps") - c0)
         page.tap("#station .st-head .btn"); page.wait_for_timeout(300)

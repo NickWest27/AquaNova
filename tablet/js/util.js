@@ -53,8 +53,7 @@ export function consoleLine(text, kind = '', speaker = '', face = null) {
 }
 export function toast(text, kind = '') {
   document.dispatchEvent(new CustomEvent('notice', { detail: { text, kind } }));   // the bridge's upper display shows it
-  if (viewProbe.fn()) return;
-  consoleLine(text, kind);
+  if (kind === 'error') console.warn('notice:', text);   // no box at the foot of the screen (owner, 2026-12-04: it breaks immersion); real faults go to the log panel
 }
 
 /** A pop-up ignores taps for this long after it appears (owner, 2026-11-28: one jumped up as he tapped something else and was dismissed). */

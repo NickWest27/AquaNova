@@ -2,7 +2,7 @@
 // the relevant crew member calls in: a communicator chirp and a short message under the top edge.
 // Anti-spam: the chirp sounds at most once every 20 s; messages from the same person within 8 s replace each other.
 import { fill } from './player.js';
-import { viewProbe, consoleLine } from './util.js';
+import { viewProbe } from './util.js';
 import { portrait } from './art.js';
 import { gameState } from './persist.js';
 import { chirp, ping, actionTick } from './audio.js';
@@ -105,7 +105,6 @@ export function say(role, text, kind = '', opts = {}) {
       document.dispatchEvent(new CustomEvent('pin-pulse'));
       // owner, 2026-12-02: these lines break immersion, so only a direct reply to what the Captain just did shows at the foot of the screen
       // (with the speaker's portrait); routine reports go to the communicator log and the pulsing pin only
-      if (opts.feedback) consoleLine(text, kind, shortName(w.name), portrait(CREW_ID[role], 'cl-face'));
     }   // owner, 2026-12-02: a reply only in the log went unnoticed ("a silent pulsing"); it shows at the foot of the screen with who said it
   }
 

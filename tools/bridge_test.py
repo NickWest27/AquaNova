@@ -50,7 +50,7 @@ def main():
             check(f"{tag}: AN-1 walkway", page.is_visible(".walkway2"))
             page.locator('.door[aria-label="ENGINEERING"]').tap(force=True); page.wait_for_timeout(300)
             page.locator('.hs[aria-label="TO THE MAIN CORRIDOR ▼"]').tap(force=True); page.wait_for_timeout(300)
-            check(f"{tag}: engineering door says not built", "not built" in page.inner_text("#console-line"))
+            check(f"{tag}: engineering door stays shut, nothing at the foot of the screen", not page.is_visible("#console-line.on"))
             page.locator('.door[aria-label="QUARTERS"]').tap(force=True); page.wait_for_timeout(400)
             check(f"{tag}: quarters door", not page.is_visible(".walkway") and page.is_visible(".hs[aria-label='TO WALKWAY']"))
             tap_hs("TO WALKWAY"); page.wait_for_timeout(300)
