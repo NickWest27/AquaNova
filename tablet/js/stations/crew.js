@@ -10,6 +10,7 @@ import { GATES_ON } from '../unlocks.js';
 import { research, TOOLS } from '../science.js';
 import { el, toast } from '../util.js';
 import { gameState } from '../persist.js';
+import { editOn, rewrite, saveRewrite } from '../editText.js';
 import { crewIcon } from '../icons.js';
 import { portrait, scenePic, SCENE_BOX } from '../art.js';
 import { startReport } from '../transfer.js';
@@ -340,7 +341,8 @@ export function mount(body, ctx, opts = {}) {
   let readTo = 0;
   const markRead = () => { readTo = cur ? transcript(cur.id).length : 0; };
   const unread = () => (cur ? transcript(cur.id).map((l, i) => ({ ...l, i })).slice(readTo).filter((l) => l.from === 'crew') : []);
-  const nextLine = () => { const u = unread(); if (!u.length) return null; return line(`Continue${u.length > 1 ? ` (${u.length})` : ''}`, () => { reply = { said: null, text: u[0].text }; readTo = u[0].i + 1; page = 'reply'; render(); }); };
+  const advance = () => { const u = unread(); if (!u.length || (page !== 'reply' && page !== 'cat')) return false; reply = { said: null, text: u[0].text }; readTo = u[0].i + 1; page = 'reply'; render(); return true; };   // a tap outside the buttons goes on to the next queued line; only when none is left does it end the call (owner, 2026-12-04)
+  const nextLine = () => { const u = unread(); if (!u.length) return null; return line(`Continue${u.length > 1 ? ` (${u.length})` : ''}`, advance); };
   // The menu is a tree of folders. A folder is { folder: true, label, title, kids }, a leaf is { label, run, cls }.
   // the menu as ordered: a waiting order is replaced by its opposite (picking it cancels the order)
   const swapQueued = (l) => [...new Set(l.map((t) => (queued(t) && opposite(t) ? opposite(t) : t)))];
@@ -445,6 +447,17 @@ export function mount(body, ctx, opts = {}) {
     if (held.length) { greeted = true; reply = { said: null, text: held.map((h, i) => (i || /\bCaptain\b/.test(h) ? h : `Captain, ${h.charAt(0).toLowerCase()}${h.slice(1)}`)).join('\n\n'), held: true, called: !!opts.called, answers }; page = 'reply'; } else page = 'cat';
     markRead(); render();
   }
+  // developer: rewrite the line on screen (editText.js). The box has the keyboard; Save keeps it here and writes a bug note for Claude.
+  function editLine(original) {
+    const ta = el('textarea', { class: 'field', rows: 6 }); ta.value = rewrite(original);
+    const shield = el('div', { class: 'edit-shield' }, el('div', { class: 'edit-box' }, el('div', { class: 'lbl', text: `Rewrite ${first(cur)}'s line` }), ta,
+      el('div', { class: 'row' },
+        el('button', { class: 'btn primary', text: 'Save', onclick: () => { saveRewrite(original, ta.value, first(cur), ctx.place ? ctx.place() : ''); shield.remove(); render(); } }),
+        el('button', { class: 'btn', text: 'Original', onclick: () => { ta.value = original; } }),
+        el('button', { class: 'btn', text: 'Cancel', onclick: () => shield.remove() }))));
+    shield.addEventListener('click', (e) => e.stopPropagation());   // not a tap outside the dialogue
+    (body.closest('#comm-pop') || body).append(shield); ta.focus();
+  }
   function render() {
     setOpenCrew(!cur || page === 'crew' ? null : cur.id);   // while we are on the line with someone, what they say is read as it comes
     let kids;
@@ -480,7 +493,7 @@ export function mount(body, ctx, opts = {}) {
     } else {
       kids = [!reply.stub && logView(8, true),
         reply.said && el('div', { class: 'comm-you', text: `You: ${reply.said}` }),
-        withFace(el('div', { class: 'comm-reply' + (reply.stub ? ' stub' : '') }, el('small', { text: cur.name }), el('p', { text: reply.text }))),
+        withFace(el('div', { class: 'comm-reply' + (reply.stub ? ' stub' : '') }, el('small', { text: cur.name }), el('p', { text: rewrite(reply.text) }), editOn() && !reply.stub && el('button', { class: 'comm-pencil', text: '✎', 'aria-label': 'Rewrite this line', onclick: () => editLine(reply.text) }))),
         nextLine(),
         ...(reply.held && reply.called
           ? [...contextLeaves(reply.answers || []).map((k) => line(k.label, k.run, k.cls || '')), line('That is all.', () => ctx.closeComm(), 'back')]   // they called: only what answers them
@@ -501,5 +514,5 @@ export function mount(body, ctx, opts = {}) {
   }
   const want = opts.who && crew.find((c) => c.id === opts.who);
   if (want) pick(want); else render();   // opened on one person: a tap on them on the bridge, or they called in
-  return { who: () => (page === 'crew' || !cur ? null : cur.id), update() {}, destroy() { flushOrders(); setOpenCrew(null); document.removeEventListener('crew-line', onLine); document.removeEventListener('inbox-change', onDecision); } };
+  return { who: () => (page === 'crew' || !cur ? null : cur.id), update() {}, advance, destroy() { flushOrders(); setOpenCrew(null); document.removeEventListener('crew-line', onLine); document.removeEventListener('inbox-change', onDecision); } };
 }

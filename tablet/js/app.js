@@ -235,7 +235,7 @@ async function toggleComm(who = null, face = false, called = false) {   // calle
   root.replaceChildren(el('div', { class: 'comm-panel' },
     el('div', { class: 'comm-top' }, el('small', { class: 'comm-live', text: '● voice channel open' })),
     body));
-  root.onclick = (e) => { if (!e.target.closest('button, .comm-reply, .comm-head, .comm-you, .comm-who-label, .rd-box')) closeComm(); };   // a tap anywhere but a button or text closes it
+  root.onclick = (e) => { if (e.target.closest('button, .comm-reply, .comm-head, .comm-you, .comm-who-label, .rd-box')) return; if (comm && comm.api.advance && comm.api.advance()) return; closeComm(); };   // a tap anywhere but a button or text closes it, unless more lines are waiting: then it goes on to the next (owner, 2026-12-04)
   root.hidden = false;
   try {
     modules.crew ||= await import('./stations/crew.js');

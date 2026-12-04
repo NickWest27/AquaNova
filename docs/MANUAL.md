@@ -188,6 +188,8 @@ The crew work in their rooms: Chief Doyle in Engineering, Lt. Washington in the 
 - **Short replies** to a button you pressed do not open a conversation, and **nothing appears at the foot of the screen**. On the bridge the overhead display shows the notice; elsewhere the line goes into that crew member's history and the **pin pulses**. A reply that says something **could not be done** opens the conversation, so you see why.
 - **Before you have the communicator** the ship says nothing: a locked door stays shut and an unfinished station does not open. ARIA does not speak until you have met her.
 - Anything longer than a short line opens the conversation too.
+- **Tapping outside the buttons** ends the call, but only when no message is waiting. While **Continue** is showing, a tap outside goes on to the next message, so none is missed.
+- *Developer:* with **PED → Settings → Developer → rewrite dialogue** on, a **pencil** shows on a crew reply. Tap it, type the new wording, Save. The new wording shows at once on that iPad, and a REWRITE note goes into the bug notes with the old and the new text, so it can be put into the game itself.
 - **Waiting messages stay short:** a newer report on the same thing (an AURA's contact, say) replaces the older one, ordinary lines more than 10 minutes old are dropped once a newer one comes, and at most three wait.
 - **UOA Finance writes one letter** for payments that come together: the grants for every finding in a report, and any contract paid at the same time, each in its own section, with your balance at the end.
 - **Replies take time.** People at UOA read your report before they answer. A reply (or a payment letter) comes about **20 minutes** of game time later, and then it **downloads over the link** like anything else: the bar on the Communications console reads **INCOMING**. With no link (too deep, mast down), it waits until you have one.
@@ -935,7 +937,7 @@ Your personal tablet (the PED button in the top corner, next to the communicator
 - **Contacts:** the crew you have met, with their bios.
 - **Findings:** survey and science results.
 - **Journal:** your notes, and arrival notes.
-- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, **difficulty (enemy weapon quality)**, display pictures (smooth or retro), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version; under **Developer**, the switch that opens everything and the bug notes.
+- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, **difficulty (enemy weapon quality)**, display pictures (smooth or retro), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version; under **Developer**, the switch that opens everything, the **rewrite dialogue** switch and the bug notes.
 
 ---
 
