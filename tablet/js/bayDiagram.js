@@ -2,12 +2,12 @@
 // the hull as a ring, seen from above, bow up; six docking ports round it, each a ladder-like track from the hub out to the hull.
 // Ports 1, 3, 4 and 6 are the AURAs', port 2 is the Tern's, port 5 is Remora's. Each docking port has an inner door and outer doors (owner, 2026-12-03).
 // The craft are drawn like the navigation map's icons, in palette colours: AURA a yellow diamond with its code, Remora a violet-grey box 'Rm',
-// the Tern a T in a square on skids (craftIcons.js), and the Aqua Nova (her top-view silhouette) at the hub.
+// the Tern a T in a square on skids (craftIcons.js), and (no ship icon at the hub).
 // A craft sits on its track: at the inner end in its cradle, moving out as it launches and in as it is recovered. The outer doors are two
 // thick lines at the hull: white shut, red open. The picked port's track is red, its craft yellow. Colours from data/palette.json only.
 import { sim, AURA_CODES } from './sim.js';
 import { bay, shuttle, opStep, tubeStatus, stepNames } from './bayops.js';
-import { drawAquaNova, drawTern } from './craftIcons.js';
+import { drawTern } from './craftIcons.js';
 
 /** Port -> craft. */
 export const PORTS = { 1: { aura: 1 }, 2: { craft: 'shuttle' }, 3: { aura: 2 }, 4: { aura: 3 }, 5: { craft: 'rov' }, 6: { aura: 4 } };
@@ -72,7 +72,7 @@ export function drawBay(canvas, sel) {
   ctx.strokeStyle = C.hullHi; ctx.lineWidth = 2 * u;
   for (const sx of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(cx + sx * 9 * u, cy - R + 36 * u); ctx.lineTo(cx + sx * 9 * u, cy - r0 * 0.75); ctx.moveTo(cx + sx * 9 * u, cy + r0 * 0.75); ctx.lineTo(cx + sx * 9 * u, cy + R - 36 * u); ctx.stroke(); }
   ctx.beginPath(); ctx.arc(cx, cy - r0 * 0.75, 5 * u, 0, 6.2832); ctx.arc(cx, cy + r0 * 0.75, 5 * u, 0, 6.2832); ctx.stroke();
-  drawAquaNova(ctx, cx, cy, 26 * u, 0); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';   // the ship herself at the hub, bow up
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';   // no ship icon at the hub (owner, 2026-12-04)
   const hits = [];
   for (const p of [1, 2, 3, 4, 5, 6]) {
     // a short wide track (four rungs) from the inner door out to the hull, leaving room inside for the door to swing
