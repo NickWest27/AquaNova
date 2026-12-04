@@ -9,6 +9,9 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - Tap outside a dialogue goes to the next unread line (`advance()` in `stations/crew.js`, used by `app.js` comm-pop click); ends the call only when none are left.
 - PED > Settings > Developer > 'rewrite dialogue' shows a pencil on crew replies (`editText.js`). Save keeps an override on the device (matched on the original text) and adds a REWRITE bug note. Claude applies the notes to the source text, then the owner can clear the overrides (localStorage `aquaNova_textOverrides`; no clear button yet). Test: `python3 tools/edit_test.py`.
 
+## PED fills the stage (owner, 2026-12-04): DONE (owner to retest)
+- `#ped-pop` padding removed and `.ped-panel.pda` is 100% x 100% of the 4:3 stage (tablet.css); the frame art stretches vertically to fit. Page contents keep their size, so there is spare room at the foot; enlarging the contents is not done.
+
 ## Difficulty: enemy weapon quality (owner, 2026-12-03): DONE (owner to retest)
 - PED Settings > General > "Difficulty: enemy weapons": Rookie / Beginner / Normal (default) / Expert. Stored as `settings.difficulty` (gameState, saved with the game).
 - `arms.js` `DIFFICULTY` multiplies the quality `q` of rounds sent AT THE SHIP (0.4 / 0.7 / 1 / 1.3); hit chance is capped at 0.95. Decoys, damage, rounds between other ships and our own rounds are unchanged.
