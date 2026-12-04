@@ -2,7 +2,7 @@
 // the hull as a ring, seen from above, bow up; six docking ports round it, each a ladder-like track from the hub out to the hull.
 // Ports 1, 3, 4 and 6 are the AURAs', port 2 is the Tern's, port 5 is Remora's. Each docking port has an inner door and outer doors (owner, 2026-12-03).
 // The craft are drawn like the navigation map's icons, in palette colours: AURA a yellow diamond with its code, Remora a violet-grey box 'Rm',
-// the Tern a T in a square on skids (craftIcons.js), and the Aqua Nova (A over N in a triangle) at the hub.
+// the Tern a T in a square on skids (craftIcons.js), and the Aqua Nova (her top-view silhouette) at the hub.
 // A craft sits on its track: at the inner end in its cradle, moving out as it launches and in as it is recovered. The outer doors are two
 // thick lines at the hull: white shut, red open. The picked port's track is red, its craft yellow. Colours from data/palette.json only.
 import { sim, AURA_CODES } from './sim.js';

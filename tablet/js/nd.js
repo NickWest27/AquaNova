@@ -173,7 +173,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     if (contours) { if (rotOn) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(-hd); ctx.translate(-cx, -cy); } drawSeafloor(w, h, R); if (rotOn) ctx.restore(); if (!rings && chrome) drawScale(w, h, R); }
     const shipPt = (() => { const t = turn(toward(c, s)), sc = R / nd.range; return { x: cx + t.dx * sc, y: cy - t.dy * sc }; })();   // where Aqua Nova is on this chart
     if (bare) {   // the ship's mark and nothing else
-      drawAquaNova(ctx, shipPt.x, shipPt.y, 19, s.heading - upDeg());   // owner, 2026-12-03: A over N in a triangle
+      drawAquaNova(ctx, shipPt.x, shipPt.y, 19, s.heading - upDeg());   // owner, 2026-12-04: her top-view silhouette
       return;
     }
     if (rings) {
@@ -368,7 +368,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       ctx.restore();   // the fade
     }
     // ship (centre), or in craft mode the craft at the centre and the ship where it is
-    const mark = (x, y, hd, col, big) => drawAquaNova(ctx, x, y, big ? 21 : 15, hd);   // owner, 2026-12-03: A over N in a triangle, pointing along her heading
+    const mark = (x, y, hd, col, big) => drawAquaNova(ctx, x, y, big ? 21 : 15, hd);   // owner, 2026-12-04: her top-view silhouette, pointing along her heading
     if (craft) {
       const sp = px(s); mark(sp.x, sp.y, s.heading - upDeg(), '#3ddc84', false);   /* the same transform as the bearing lines (owner, 2026-12-03: they did not line up with the icon on a track-up chart) */
       drawCross({ x: cx, y: cy }, w, h, c.heading);   // the craft's own diamond sits in the middle; its fore, aft, port and starboard lines round it (owner, 2026-12-03: no ship arrow on top of the AURA)
