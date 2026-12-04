@@ -627,7 +627,7 @@ The **Guard watch** panel on the Comms Contacts page keeps all three on while th
 
 **Direction finding.** Every call comes with a bearing, good to about three degrees. One bearing gives a line. A second bearing, taken from a place at least a mile from the first and at a different angle, crosses the first in a **fix**: Nicole reports it, and **Course to fix** in the Heard list plots a course to it. Move the ship across the line to get your second bearing.
 
-**ELT beacons.** An aircraft down in the water has an emergency locator transmitter (ELT). It sends a rising and falling tone on 121.5 and on 243.0, with no voice, so there is no one to talk to: only bearings find it. A ditched aircraft carries two to five people, and the clock is the same as for a surface crew (6 hours). The Tern does the rescue as for any crew (see the Tern).
+**ELT beacons.** An aircraft down in the water has an emergency locator transmitter (ELT). It sends a rising and falling tone on 121.5 and on 243.0, with no voice, so there is no one to talk to: only bearings find it. A downed aircraft is very rare: one every ten to twenty days of game time. It carries two to five people, and the clock is the same as for a surface crew (6 hours). The Tern does the rescue as for any crew (see the Tern).
 
 **Nobody listening.** If no one hears a crew's call, UOA Operations relays it after 15 minutes. The crew lose that time. Keep the guard watch on.
 [Picture: the Guard watch panel with an ELT bearing in the Heard list.]

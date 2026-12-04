@@ -46,6 +46,8 @@ export const guardWhy = (band) => (bandOpen(band) ? null : bandWhy(band));
 
 // ---- ditched aircraft (ELT) ----
 const ELT_KEY = 'world.eltNext';
+export const ELT_FIRST_DAYS = [4, 8], ELT_EVERY_DAYS = [10, 20];   // a downed aircraft is very rare (owner, 2026-12-04): the first after 4-8 game days, then one every 10-20
+const days = ([a, b]) => (a + Math.random() * (b - a)) * 86400;
 const TYPES = [['Cessna', 2, 3], ['Beechcraft', 3, 5], ['Sikorsky helicopter', 2, 5], ['Piper', 2, 3], ['air ambulance', 3, 5]];
 /** A ditched aircraft with an ELT, 25 to 70 nm from the ship in charted water. Returns the id, or null if no spot was found. */
 export function spawnElt(rand = Math.random) {
@@ -66,11 +68,11 @@ export function spawnElt(rand = Math.random) {
 function eltTick() {
   let next = gameState.getProperty(ELT_KEY);
   const s = sim.s;
-  if (next == null) { next = s.clock + (6 + Math.random() * 8) * 3600; gameState.updateProperty(ELT_KEY, next); return; }
+  if (next == null) { next = s.clock + days(ELT_FIRST_DAYS); gameState.updateProperty(ELT_KEY, next); return; }
   if (s.clock < next || s.docked) return;
   const live = [...traffic.disabled.values()].some((e) => e.elt && !(e.rs && e.rs.done) && s.clock < e.at + WINDOW_H.surface * 3600);
   if (live) { gameState.updateProperty(ELT_KEY, s.clock + 3600); return; }
-  if (spawnElt()) gameState.updateProperty(ELT_KEY, s.clock + (10 + Math.random() * 14) * 3600);
+  if (spawnElt()) gameState.updateProperty(ELT_KEY, s.clock + days(ELT_EVERY_DAYS));
 }
 
 // ---- who is calling ----
