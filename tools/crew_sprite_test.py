@@ -62,7 +62,7 @@ def main():
         page.evaluate("window.__aq.scene('launchbay')"); page.wait_for_timeout(600)
         src = lambda: page.evaluate("window.__crewSprites.security.querySelector('img').getAttribute('src')")
         a0 = src()
-        page.evaluate("(async()=>{const T=(await import('./js/traffic.js')).traffic; window.__fake=setInterval(()=>{ if(!T.active.some(a=>a.nm===8)) T.active=[...T.active, {v:{stance:'hostile',ident:true}, nm:8}]; }, 100);})()"); page.wait_for_timeout(2600)
+        page.evaluate("(async()=>{const T=(await import('./js/traffic.js')).traffic; window.__fake=setInterval(()=>{ if(!T.active.some(a=>a.nm===8)) T.active=[...T.active, {lines:[],v:{stance:'hostile',ident:true}, nm:8}]; }, 100);})()"); page.wait_for_timeout(2600)
         a1 = src()
         page.evaluate("(async()=>{clearInterval(window.__fake); const T=(await import('./js/traffic.js')).traffic; T.active=T.active.filter(a=>a.nm!==8);})()"); page.wait_for_timeout(2600)
         a2 = src()

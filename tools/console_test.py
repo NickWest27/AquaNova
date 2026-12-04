@@ -11,7 +11,7 @@ def check(name, ok, extra=""):
     if not ok: fails.append(name)
 def main():
     server, site = smoke.start_server()
-    base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/"
+    base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?intake=0"
     with sync_playwright() as p:
         browser = smoke.launch(p)
         ctx = browser.new_context(viewport={"width": 1180, "height": 820}, has_touch=True)
