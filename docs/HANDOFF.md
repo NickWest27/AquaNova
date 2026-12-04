@@ -13,7 +13,7 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - Sleep is the default tab and its note says sleep is real time (`app.js`).
 
 ## PED fills the stage (owner, 2026-12-04): DONE (owner to retest)
-- New art `tablet/assets/pda-frame-43.webp`: the PED frame turned landscape and spliced at the middle of its left and right edges (a stretched strip), 1280x960, so the corners keep their shape. Used by the PED (`app.js`) and the sign-in PED (`intake.js`); the bed PED in `scene.js` keeps the old file. The panel fills the 4:3 stage (tablet.css `.ped-panel`). Page contents keep their size, so there is spare room at the foot. `tools/ped_test.py` ends with a TypeError (undefined .click) with or without this change.
+- New art `tablet/assets/pda-frame-43.webp`: the PED frame turned landscape and spliced at the middle of its left and right edges (a stretched strip), 1280x960, so the corners keep their shape. Used by the PED (`app.js`) and the sign-in PED (`intake.js`); the bed PED in `scene.js` keeps the old file. The panel fills the 4:3 stage (tablet.css `.ped-panel`). Tapping the frame (or outside) closes the PED, since the panel leaves no 'outside' (`app.js` togglePed; a regression fixed the same day: the PED could not be closed). Page contents keep their size, so there is spare room at the foot. `tools/ped_test.py` ends with a TypeError (undefined .click) with or without this change.
 
 ## Difficulty: enemy weapon quality (owner, 2026-12-03): DONE (owner to retest)
 - PED Settings > General > "Difficulty: enemy weapons": Rookie / Beginner / Normal (default) / Expert. Stored as `settings.difficulty` (gameState, saved with the game).
