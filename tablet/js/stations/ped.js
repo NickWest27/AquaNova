@@ -5,7 +5,7 @@ import { fill } from '../player.js';
 import { el, pad, toast } from '../util.js';
 import { getQuality, setQuality, getFit, setFit } from '../art.js';
 import { devOpen, setDevOpen } from '../unlocks.js';
-import { editOn, setEditOn } from '../editText.js';
+import { editOn, setEditOn, clearRewrites, rewriteCount } from '../editText.js';
 import { sim, clockText, TIMESCALE, TIME_SCALES, setTimeScale } from '../sim.js';
 import { gameState, saveManager } from '../persist.js';
 import { DIFFICULTY, getDifficulty, setDifficulty } from '../arms.js';
@@ -256,7 +256,8 @@ export function mount(body, ctx) {
       const editCard = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Developer: rewrite dialogue' }),
         el('p', { text: ed ? 'ON: a pencil shows on crew replies in the communicator.' : 'OFF: no pencil.' }),
         el('div', { class: 'row' }, ...[[false, 'Off (play)'], [true, 'On (writing)']].map(([k, t]) => el('button', { class: 'btn' + (k === ed ? ' primary' : ''), text: t, onclick: () => { setEditOn(k); render(); } }))),
-        el('p', { text: 'Tap the pencil, type the new wording, Save. It shows on this device at once, and a REWRITE note goes into the bug notes. Copy all and paste it into the chat: the change is then made in the game for everyone.' }));
+        el('div', { class: 'row' }, el('button', { class: 'btn', text: `Clear saved rewrites (${rewriteCount()})`, onclick: () => { clearRewrites(); render(); toast('Rewrites cleared'); } })),
+        el('p', { text: 'A rewrite applies to that speaker and that exact sentence. Keep names and numbers as they are. Tap the pencil, type the new wording, Save. It shows on this device at once, and a REWRITE note goes into the bug notes. Copy all and paste it into the chat: the change is then made in the game for everyone.' }));
 
       // sections (owner, 2026-12-02: "settings need child pages: a developer section, one for audio")
       const SECTIONS = [['general', 'General', [diff, time, sync, version]], ['display', 'Display', [pics, screenFit]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);

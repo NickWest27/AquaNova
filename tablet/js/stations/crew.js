@@ -449,7 +449,7 @@ export function mount(body, ctx, opts = {}) {
   }
   // developer: rewrite the line on screen (editText.js). The box has the keyboard; Save keeps it here and writes a bug note for Claude.
   function editLine(original) {
-    const ta = el('textarea', { class: 'field', rows: 6 }); ta.value = rewrite(original);
+    const ta = el('textarea', { class: 'field', rows: 6 }); ta.value = rewrite(original, first(cur));
     const shield = el('div', { class: 'edit-shield' }, el('div', { class: 'edit-box' }, el('div', { class: 'lbl', text: `Rewrite ${first(cur)}'s line` }), ta,
       el('div', { class: 'row' },
         el('button', { class: 'btn primary', text: 'Save', onclick: () => { saveRewrite(original, ta.value, first(cur), ctx.place ? ctx.place() : ''); shield.remove(); render(); } }),
@@ -493,7 +493,7 @@ export function mount(body, ctx, opts = {}) {
     } else {
       kids = [!reply.stub && logView(8, true),
         reply.said && el('div', { class: 'comm-you', text: `You: ${reply.said}` }),
-        withFace(el('div', { class: 'comm-reply' + (reply.stub ? ' stub' : '') }, el('small', { text: cur.name }), el('p', { text: rewrite(reply.text) }), editOn() && !reply.stub && el('button', { class: 'comm-pencil', text: '✎', 'aria-label': 'Rewrite this line', onclick: () => editLine(reply.text) }))),
+        withFace(el('div', { class: 'comm-reply' + (reply.stub ? ' stub' : '') }, el('small', { text: cur.name }), el('p', { text: rewrite(reply.text, first(cur)) }), editOn() && !reply.stub && el('button', { class: 'comm-pencil', text: '✎', 'aria-label': 'Rewrite this line', onclick: () => editLine(reply.text) }))),
         nextLine(),
         ...(reply.held && reply.called
           ? [...contextLeaves(reply.answers || []).map((k) => line(k.label, k.run, k.cls || '')), line('That is all.', () => ctx.closeComm(), 'back')]   // they called: only what answers them
