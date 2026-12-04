@@ -7,6 +7,7 @@ import { sim, toward } from './sim.js';
 import { traffic } from './traffic.js';
 import { el } from './util.js';
 import { mapZoom } from './mapZoom.js';
+import { crewStatus } from './crewRescue.js';
 import { contactsFor, desigOf, depthText } from './sonar.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
 import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, restockQuote, send, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, SEEKER_NM } from './defense.js';
@@ -153,13 +154,13 @@ export function createTacView({ bbtn }) {
       if (sel) {
         for (const t of ROWS) {
           const r = rk.get(t.id), why = whyNot(t.id) || whyTrack(sel, t.kind), n = stockOf(t.kind);
-          set(r.st, why ? (why.startsWith('RELOADING') ? 'RELOAD ' + cycleLeft(t.id) + ' S' : why) : 'READY'); r.st.className = 'rk-st ' + (why ? 'red' : 'green');
+          set(r.st, why ? (why.startsWith('RELOADING') ? 'RELOAD ' + cycleLeft(t.id) + ' S' : why.replace('ALREADY ', '').replace('COUNTER-ROUND ONLY', 'CTR ONLY').replace('OUT OF RANGE', 'RANGE')) : 'READY'); r.st.className = 'rk-st ' + (why ? 'red' : 'green');
           [...r.pips.children].forEach((p, i) => p.classList.toggle('full', i < n)); r.row.classList.toggle('on', d.cell === t.id);
         }
         const ok = canSend(); if (sw.armed && (!ok || sw.key !== d.cell + '|' + view.sel)) disarm();
         sw.btn.disabled = !ok; sw.btn.classList.toggle('open', sw.armed); set(sw.txt, !d.cell ? 'PICK A ROUND' : sw.armed ? 'SEND NOW' : 'SEND');
       }
-      if (sel) { const e = sel.pos && sel.pos.err != null ? sel.pos.err : null; set(cTma, e == null ? 'TMA SOLUTION  NONE' : `TMA SOLUTION  ±${e.toFixed(1)} nm · ${e < 0.3 ? 'GOOD' : e < 1 ? 'FAIR' : 'POOR'}`); }
+      if (sel) { const cs = crewStatus(sel.ref.id), e = sel.pos && sel.pos.err != null ? sel.pos.err : null; if (cs) set(cTma, cs); else set(cTma, e == null ? 'TMA SOLUTION  NONE' : `TMA SOLUTION  ±${e.toFixed(1)} nm · ${e < 0.3 ? 'GOOD' : e < 1 ? 'FAIR' : 'POOR'}`); }
       for (const t of CELLS) { const r = cellRows.get(t.id), st = cellState(t.id); set(r.st, st.state === 'cycling' ? `RELOAD ${cycleLeft(t.id)} S` : st.state.toUpperCase()); r.st.className = 'tt-' + st.state; set(r.rd, String(stockOf(t.kind))); r.row.classList.toggle('on', d.cell === t.id); }
       { const ok = sim.s.docked && sim.s.at && !enemyDock(sim.s.at) && quoteItems('ship').some((i) => !i.locked); restockB.hidden = !ok; }
     }

@@ -2,6 +2,7 @@
 //   Out of the bay: orders go through Nicole (COMMS) by radio. If the Tern cannot be reached the order waits until contact.
 //   In the bay: Security prepares an away team and launches her with a mission.
 // The Tern is manned: out of contact she keeps to her last mission, and once an hour she surfaces and tries to check in.
+import { crewTarget } from './crewRescue.js';
 import { sim, toward, SURFACE_M } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { unsearchedCollision, markSearched, collisionById } from './traffic.js';
@@ -117,8 +118,9 @@ export function launchTern(spec) {
     if (!near) return { ok: false, text: 'There is no dock on the charts, Captain.' };
     dest = asDest(near.d); label = `supply run to ${dest.name}`;
   } else if (spec.kind === 'sar') {
-    const dead = (s.auras || []).filter((w) => w.dead).sort((a, b) => toward(s, a).nm - toward(s, b).nm)[0], wreck = unsearchedCollision();
+    const dead = (s.auras || []).filter((w) => w.dead).sort((a, b) => toward(s, a).nm - toward(s, b).nm)[0], wreck = unsearchedCollision(), crew = crewTarget();
     if (wreck) dest = { id: 'sar', name: `where ${wreck.name} went down`, lat: wreck.lat, lon: wreck.lon, collision: wreck.id };   // people first (owner, 2026-12-02: no one looked for survivors)
+    else if (crew) dest = { id: 'sar', name: crew.e.name || crew.e.label || 'the ship', lat: crew.e.lat, lon: crew.e.lon, crew: crew.id };   // the crew of a ship put out of action (crewRescue.js)
     else if (dead) { dest = { id: 'sar', name: `AURA ${dead.n}`, lat: dead.lat, lon: dead.lon }; mission = 'fetch'; spec = { ...spec, n: dead.n }; }
     else if (s.wpt) dest = { id: 'sar', name: s.wpt.name || 'the search position', lat: s.wpt.lat, lon: s.wpt.lon };
     else return { ok: false, text: 'Search and rescue needs a position, Captain. Plot a course to the last known position first, or send me somewhere.' };
@@ -155,6 +157,7 @@ sim.on((type, data) => {
   }
   if (type === 'shuttle-aboard' && sh.survivors) { sim.emit('survivors-aboard', { n: sh.survivors }); sh.survivors = 0; }
   // asleep: the XO sends the Tern without waiting for the Captain
+  if (type === 'contact-disabled' && sim.away) setTimeout(() => { const r = launchTern({ kind: 'sar' }); sim.emit('xo-sar', { ok: r.ok, text: r.text }); }, 2500);   // asleep: the XO sends the Tern for the crew
   if (type === 'collision' && data.sunk && sim.away) setTimeout(() => { const r = launchTern({ kind: 'sar' }); sim.emit('xo-sar', { ok: r.ok, text: r.text }); }, 1500);
   if (type === 'shuttle-aboard') {
     if (sh.supply) { sh.supply = false; sim.s.scrubbers = 100; sim.emit('supplies-delivered', sh); }

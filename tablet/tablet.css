@@ -1426,3 +1426,4 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .bd-tac.compact .rk-wrap .rk-sw { width: 58px; height: 58px; font-size: 0.5rem; } .bd-tac.compact .rk-wrap { gap: 4px; }
 
 .tac-plot .tac-zoom { top: calc(9% + 8px); right: 8px; }
+.rk-st { text-overflow: ellipsis; }

@@ -115,6 +115,9 @@ const listener = (type, data) => {
   else if (type === 'xo-avoid-clear') note(`${data.name} passed clear. The XO brought us back to our depth.`);
   else if (type === 'collision') { note(`We struck ${data.name}${data.sunk ? '. She sank' : ''}.`); hold('collision'); if (a.stop) a.stop.name = data.name; }
   else if (type === 'xo-sar') note(data.ok ? `The XO sent ${SHUTTLE_NAME} to search for survivors.` : `The XO could not send ${SHUTTLE_NAME} to search for survivors: ${data.text}`);
+  else if (type === 'crew-distress') note(`The crew of ${data.name} called for help (${data.n} aboard).${data.deep ? ' She is too deep for the Tern.' : ''}`);
+  else if (type === 'crew-landed') note(`${data.k} survivor${data.k === 1 ? '' : 's'} from ${data.name} landed (${data.saved} of ${data.n}).`);
+  else if (type === 'crew-lost') note(`The survival window on ${data.name} closed with ${data.lost} still aboard.`);
   else if (type === 'sar-found') note(`${SHUTTLE_NAME} found ${data.found} survivor${data.found === 1 ? '' : 's'} where ${data.name} went down.`);
   else if (type === 'survivors-aboard') note(`${data.n} survivor${data.n === 1 ? ' is' : 's are'} aboard, in Dr. Patel's care.`);
 };

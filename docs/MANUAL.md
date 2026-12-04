@@ -691,6 +691,15 @@ A shuttle for crew, supplies, away teams and rescues.
 - If the ship goes below 800 m while she is out, she holds off at a safe depth until you come up.
 - **Coming home:** back alongside, Lt. Washington brings her aboard himself if the ship is at 8 kt or less. Faster, he asks you to slow down and brings her in as soon as you have.
 - **Rescues:** surfaced and within 0.2 nm of a casualty for a minute (or at a sunken sub's depth, within 0.12 nm, for 90 s). Four board at a time. Survivors land in the bay or at a friendly dock.
+
+### The crews of ships put out of action
+A ship put out of action (by your round, or by another ship's) is not just a mark on the plot: **its crew are adrift**, and the clock is running. A surface ship's crew have **3 hours** in the cold water; a submarine's crew on the floor have **6 hours** of air.
+- **The call.** Within a minute **Nicole** hears them: a Mayday on VHF, or a pinger and a voice on the LPI from a submarine. **Lt. Washington** offers the Tern (he will take a full team and keep them under guard if the ship was hostile). **Dr. Patel** makes sick bay ready. **Alex** tells you when half the time is gone and again at 20 minutes.
+- **The contact card** of a ship out of action shows **CREW n: how many are waiting, and the time left**, and which of them are aboard the Tern.
+- **Going for them.** Tell Lt. Washington *Launch the Tern to → Search and rescue*. The Tern goes to the nearest ship with people still waiting (a ship that has just sunk comes first, then crews, then a lost AURA). The rules are the same as for a mission rescue: **surfaced, within 0.2 nm and still for a minute** (a submarine on the floor: at her depth, within 0.12 nm, for 90 s). The Tern takes **four at a time**. Bring her home, or to a friendly dock, to land them, then send her back for the rest. Nicole relays the Tern's radio at each step.
+- **Too deep.** A submarine deeper than the Tern can go (about 750 m) cannot be reached. Washington says so, and you are not marked down for it. The position stays on the chart.
+- **Asleep.** If a ship is put out of action while you sleep, the XO sends the Tern.
+- **Standing.** A saved crew counts for you, **even the crew of a hostile ship**: their own group remembers it most, and the civil community, U.O.A. and the allied navies a little. A hostile crew is held under guard aboard, or handed to harbour security at a dock. A **civil crew you disabled and then left to the clock** costs you heavily with the civil community and U.O.A. Saving only some of them counts for something too.
 - She **cannot resupply at an enemy port**.
 
 ---
