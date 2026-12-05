@@ -325,7 +325,7 @@ function openScene(name) {
     gameState.updateProperty('progress.labIntro', true);
     const remora = (gameState.getProperty('mission.objectives') || []).some((o) => o.missionId === 'remoraCheckout' && o.status !== 'completed');
     setTimeout(() => say('science', `Welcome to my lab, Captain. ${remora
-      ? 'This is where the science happens. On the left, past the specimen tank, is the ROV station: that is Remora, our science ROV. She works on a 500 metre tether, collects and drills, and brings it all home to us. The big console at the back is the lab computer, where we analyse what she brings. Shall we start with Remora? Tap the ROV station, then Launch. Keep us at 8 knots or less while her doors are open.'
+      ? 'This is where the science happens. On the left, past the specimen tank, is the ROV station: that is Remora, our science ROV. She works on a 500 metre tether, collects and drills, and brings it all home to us. The big console at the back is the lab computer, where we analyse what she brings. Shall we start with Remora? She launches from the ROV station. Keep us at 8 knots or less while her doors are open.'
       : 'The ROV station on the left runs Remora, our science ROV. The big console at the back is the lab computer: samples, analysis and research. Come and see me whenever you like.'}`, 'mission'), 900);
   }
   roomSound(name);
@@ -522,7 +522,7 @@ document.addEventListener('comms-message', (e) => {
   const inbox = gameState.getProperty('mission.inbox') || [], m = inbox[inbox.length - 1], id = m && m.id;
   const unread = () => { const x = (gameState.getProperty('mission.inbox') || []).find((q) => q.id === id); return !!x && !x.read; };
   const mayday = /MAYDAY|distress/i.test(String(e.detail.subject || ''));   // a distress call may interrupt; ordinary mail waits its turn
-  if (boarded) say('comms', mayday ? 'Captain, sorry to interrupt: a MAYDAY has come in.' : 'Captain, we have an incoming message.', 'mission', { urgent: mayday, notice: mayday ? 'MAYDAY' : 'INCOMING MESSAGE', key: 'mail-' + id, valid: id ? unread : undefined, keep: mayday ? `A MAYDAY has come in from ${e.detail.from}. It is at the Comms station.` : `We have an incoming message from ${e.detail.from}. It is waiting at the Comms station.` });
+  if (boarded) say('comms', mayday ? 'Captain, sorry to interrupt: a MAYDAY has come in.' : 'Captain, we have an incoming message.', 'mission', { urgent: mayday, notice: mayday ? 'MAYDAY' : 'INCOMING MESSAGE', key: 'mail-' + id, valid: id ? unread : undefined, keep: mayday ? `A MAYDAY has come in from ${e.detail.from}. Nicole has it.` : `We have an incoming message from ${e.detail.from}. Nicole is holding it for you.` });
   syncUI();
 });
 // Sea Trials' optional "meet your crew" step: a line opened to anyone but ARIA
@@ -541,7 +541,7 @@ let lastReportAt = -1e9; document.addEventListener('report-sent', () => { lastRe
 document.addEventListener('grants-paid', (e) => {
   if (gameState.getProperty('progress.grantTalk')) return; gameState.updateProperty('progress.grantTalk', true);
   const { n, total } = e.detail || {};
-  setTimeout(() => say('science', `UOA has paid our first grants, Captain: ${n === 1 ? "one finding" : `${n} findings`}, ${econMoney(total)} in all. The team is thrilled. That money is ours to spend: I would put it into research, the upgrades on the lab's Upgrades tab that make us better at all of this. Lieutenant Washington will tell you to keep some for supplies, and he is right: food, spares, sample gear and scrubbers all come out of the stores, and a resupply costs money. One thing to know: UOA pays for what is new. A kind of sample from a place we have not analysed before earns the full $10,000; the same thing again earns $1,000. New places, Captain.`, 'mission'), 6000);
+  setTimeout(() => say('science', `UOA has paid our first grants, Captain: ${n === 1 ? "one finding" : `${n} findings`}, ${econMoney(total)} in all. The team is thrilled. That money is ours to spend: I would put it into research, the lab upgrades that make us better at all of this. Lieutenant Washington will tell you to keep some for supplies, and he is right: food, spares, sample gear and scrubbers all come out of the stores, and a resupply costs money. One thing to know: UOA pays for what is new. A kind of sample from a place we have not analysed before earns the full $10,000; the same thing again earns $1,000. New places, Captain.`, 'mission'), 6000);
 });
 // A new mission starts quietly (owner, 2026-11-27): it is in the PED under Missions and Tasks, and its orders come by mail.
 document.addEventListener('mission-notify', (e) => {
@@ -836,7 +836,7 @@ async function boot() {
       else if (type === 'undocked' && !gameState.getProperty('progress.sonarIntro')) setTimeout(() => {   // the sonar was off at the pier: Alex explains the modes once we are under way (owner, 2026-11-29)
         if (sim.s.sonar || sim.s.docked) return;
         gameState.updateProperty('progress.sonarIntro', true);
-        say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it. Passive: we only listen, hear ships a good way off and give nothing away. That is how I would run her. Active: we ping, hear much further and sharper, but everyone out there hears us, and poachers run. Off: we are deaf past a mile. Tell me on the communicator, or tap Sonar on the SNR page of the main display, at your desk.', 'mission', { valid: () => !sim.s.sonar, choices: ['Go passive', 'Go active'] });
+        say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it. Passive: we only listen, hear ships a good way off and give nothing away. That is how I would run her. Active: we ping, hear much further and sharper, but everyone out there hears us, and poachers run. Off: we are deaf past a mile. Tell me on the communicator, or set it yourself from the main display at your desk.', 'mission', { valid: () => !sim.s.sonar, choices: ['Go passive', 'Go active'] });
       }, 30000);   // after ARIA's 'clear of the berth' and the first orders have settled
       else if (type === 'aura-recovered') say('sensors', `${auraName(data)} is recovered, Captain. Chief Doyle is looking it over.`, '', { action: true, notice: `${auraName(data).toUpperCase()} RECOVERED` });   // owner, 2026-11-29
       else if (type === 'bump') {

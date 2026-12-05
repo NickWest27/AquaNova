@@ -145,7 +145,7 @@ const ORDERS = {
     const s = sim.s; if (s.cruise) sim.setCruise(false); if (s.hug) sim.setHug(false); sim.cancelCourse(); sim.setDepth(0); sim.setThrottle(0); s.dockWhenReady = true; sim.touch();
     return `Aye, Captain. Surfacing and slowing${s.depth > 5 ? `, up from ${Math.round(s.depth)} metres` : ''}. I will take her in once we are up and under 1.5 knots.`;
   },
-  'Resupply the ship': () => (openQuote({ kind: 'ship' }) ? 'Aye, Captain. The port quote is on the screen.' : 'The port has nothing to quote us, Captain.'),
+  'Resupply the ship': () => (openQuote({ kind: 'ship' }) ? 'Aye, Captain. The port quote is in front of you.' : 'The port has nothing to quote us, Captain.'),
   'Status Report': (ctx, id) => reportFor(ctx, id || 'executiveOfficer'),
   'Status report': (ctx, id) => reportFor(ctx, id),
   'Engineering status report': (ctx) => reportFor(ctx, 'engineering'),
@@ -192,12 +192,12 @@ const ORDERS = {
     if (GATES_ON && !research.has('aura-orders')) return no('We have not got the relay procedures yet, Captain. Science needs to finish the AURA orders research.');
     const r = sim.setupRelay();
     if (r.ok) return `${auraName(r.aura)} is going to the surface to follow us as a relay, Captain. Once it is up, comms and a GPS fix work at any depth.`;
-    return no((r.why === 'already' ? 'We already have a relay up, Captain.' : r.why === 'none' ? 'No AURAs are out. Launch one from the Sensors station first.' : 'Every AURA is busy, Captain. Recall one or let it finish.'));
+    return no((r.why === 'already' ? 'We already have a relay up, Captain.' : r.why === 'none' ? 'No AURAs are out. Launch one first.' : 'Every AURA is busy, Captain. Recall one or let it finish.'));
   },
   'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${auraName(r.aura)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
   'Transmit a report': () => {
     const r = startReport();
-    if (r.ok) return `Sending it on ${r.L.label}, Captain. About ${Math.ceil(r.eta)} seconds to upload. The progress bar is on the Comms screen.`;
+    if (r.ok) return `Sending it on ${r.L.label}, Captain. About ${Math.ceil(r.eta)} seconds to upload.`;
     if (r.why === 'busy') return no('A transmission is already under way, Captain.');
     return no(`No ${r.L.label} link, Captain: ${r.st.status.toLowerCase()}. The antenna must be near the surface. Raise it, or pick another source on the Comms controls.`);
   },
@@ -255,10 +255,10 @@ ORDERS['Call back the Tern'] = () => callBackTern();
 ORDERS['Hail the nearest contact'] = async () => { const C = await import('../commsModel.js'); await C.loadContacts(); return C.hailNearest(); };
 ORDERS['Report on the Tern'] = () => ternReport();
 // NAV (owner, 2026-11-30): Plot on the NAV page draws the course; Marcus steers it on this order (or the NAV key). Any other heading order ends it.
-ORDERS['Navigate the route'] = () => { const r = sim.engageNav(); return r.ok ? `LNAV on, aye: navigating the route. ${sim.s.fixes.length} fix${sim.s.fixes.length === 1 ? '' : 'es'} to ${sim.s.wpt.name}.${sim.s.throttle > 0.01 ? '' : ' We are stopped, Captain: give me a speed.'}` : r.why === 'empty' ? no('There is no route, Captain. Set one on the NAV page.') : r.why === 'docked' ? no('We are docked, Captain.') : no(`No safe way to ${r.fix.name}, Captain: land or shallows block every way round.`); };
+ORDERS['Navigate the route'] = () => { const r = sim.engageNav(); return r.ok ? `LNAV on, aye: navigating the route. ${sim.s.fixes.length} fix${sim.s.fixes.length === 1 ? '' : 'es'} to ${sim.s.wpt.name}.${sim.s.throttle > 0.01 ? '' : ' We are stopped, Captain: give me a speed.'}` : r.why === 'empty' ? no('There is no route, Captain. Plot a course first.') : r.why === 'docked' ? no('We are docked, Captain.') : no(`No safe way to ${r.fix.name}, Captain: land or shallows block every way round.`); };
 ORDERS['Steer by hand'] = () => { sim.cancelCourse(); return `LNAV off, aye. Holding ${hdgText(sim.s.targetHeading)}. The route stays plotted.`; };   // plain orders, not menus (they were in PARAM by mistake: Marcus turned but said nothing; owner, 2026-12-01)
 // Remora (owner, 2026-12-01): Dr. Patel runs her; orders for a sample, a core, or home now
-const rovNo = { none: 'Remora is aboard, Captain. Launch her from the Remora station first.', lost: 'Remora is out of contact, Captain: her tether parted.', busy: 'She is working a tool now, Captain. It will be done soon.', full: 'Her sample store is full, Captain: three samples. Bring her home to unload.', floor: 'She needs to be within 6 metres of the bottom for that, Captain.', nothing: 'There is nothing here for that tool, Captain.' };
+const rovNo = { none: 'Remora is aboard, Captain. Launch her first.', lost: 'Remora is out of contact, Captain: her tether parted.', busy: 'She is working a tool now, Captain. It will be done soon.', full: 'Her sample store is full, Captain: three samples. Bring her home to unload.', floor: 'She needs to be within 6 metres of the bottom for that, Captain.', nothing: 'There is nothing here for that tool, Captain.' };
 const rovDo = (tool, want, what) => () => { const r = sim.rovUse(tool, want); return r.ok ? `${what}, aye. About ${Math.round(TOOLS[tool].secs / 60)} minutes, and she holds still while she works.` : { ok: false, text: rovNo[r.why] || 'She cannot do that now, Captain.' }; };
 ORDERS['Remora: take a water sample'] = rovDo('collector', 'water', 'Taking a water sample');
 ORDERS['Remora: drill a core'] = rovDo('drill', null, 'Drilling a core');

@@ -106,7 +106,7 @@ export function openQuote({ where, kind = 'ship' } = {}) {
   function finish(ok, r) {
     back.remove(); open = null;
     if (ok) say('aria', `Quote accepted at ${port}, {captain}: ${r.lines.join(', ')}, ${money(r.total)}. ${r.lines.some((l) => l.startsWith('hull')) ? 'The yard crews are starting on the hull; we stay alongside until they finish. ' : ''}${kind === 'tern' ? 'It comes aboard with the Tern.' : 'Everything is coming aboard.'} Funds ${money(funds())}.`, '', { hold: false });
-    else say('aria', `Quote declined, {captain}. Nothing bought at ${port}. The PORT QUOTE key on the TAC page opens it again while we are alongside.`, '', { hold: false });
+    else say('aria', `Quote declined, {captain}. Nothing bought at ${port}. Ask me again while we are alongside and I will bring it back.`, '', { hold: false });
   }
   /** The signature is made: do what the ticked box says. */
   function sign() {
