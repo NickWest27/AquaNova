@@ -627,7 +627,19 @@ The VHF dial now runs from 118 to 162 MHz, so it holds both the air band and the
 
 The **Guard watch** panel on the Comms Contacts page keeps all three on while the right antenna is up: the mast for VHF, the comm buoy at the surface for UHF. Each channel has an ON/OFF key. Tap its name to tune to it. To listen on any other channel, tune it and tap **Monitor**; it joins the list (tap the cross to drop it). A call on a channel that nobody watches is missed, and with the antenna down nothing is heard at all. Calls and traffic that are heard appear in the **Heard** list with their bearing. Nicole tells you of a distress call at once.
 
-**ESM (Sensors → ESM).** One **Sweep** listens on every radio band the antennas can hear (HF, VHF, UHF) and lists whatever is transmitting: ships, shore stations, beacons, anything. Each line shows who it is (or *Unidentified emitter*), the frequency, a signal level in dB and a **bearing**; never a range. A distress signal is marked. **Tune the radio** sets the Comms dial to that carrier, so Nicole can hail it. A ship found this way becomes an **E** track on the sonar plot. With the mast down, HF and VHF are not heard; with the buoy down, UHF is not.
+**ESM (Sensors → ESM).** ESM is *electronic support*: Alex's gear that listens for anything transmitting on HF, VHF and UHF. It finds ships, shore stations, organisations, beacons and anything else that emits, and it gives each a **bearing** and a **signal level in dB**. It never gives a range.
+
+The page is laid out like the SONAR page. On the left is a **track-up scope**: a line runs from your ship along each emitter's bearing, and its dot sits nearer the centre the stronger the signal (a strong signal is usually a near one, but not always). Yellow dots are ships, blue are shore stations and organisations, red is a distress signal. Only named emitters are labelled, and the one you pick. On the right is the list of emitters, strongest first. Tap a dot, a line or a row to open its detail: type, band, frequency, bearing, signal and age.
+
+[Picture: The ESM page: scope, emitter list and controls.]
+
+- **ESM SWEEP: Now** listens on every band at once and fills the list. A ship it finds becomes an **E** track on the sonar plot.
+- **AUTO SWEEP: On** sweeps by itself every 30 game seconds.
+- **BAND:** All, HF, VHF or UHF, to show one band only.
+- **LISTENING** shows the bands the antennas can hear. With the mast down HF and VHF are not heard; with the buoy down UHF is not.
+- **Tune radio** (with an emitter picked) sets the Comms dial to that carrier, so Nicole can hail it from Comms. **Deselect** drops the pick.
+
+One bearing gives a line. Move the ship and sweep again: two bearings from different places cross in a **fix**.
 
 **Direction finding.** Every call comes with a bearing, good to about three degrees. One bearing gives a line. A second bearing, taken from a place at least a mile from the first and at a different angle, crosses the first in a **fix**: Alex reports it from his ESM bearings, and **Course to fix** in the Heard list plots a course to it. Move the ship across the line to get your second bearing.
 
