@@ -1,8 +1,6 @@
 # Aqua Nova: Captain's Manual
 
-*The player's guide to the Aqua Nova, and the reference for how her systems work.*
-Kept up to date as the game changes (see "Keeping this manual current" at the end). Numbers are the current tuning and may change.
-Last updated: 2026-11-29. Pictures and diagrams marked *to come* are placeholders for the screens and drawings still to be made.
+*DSV Aqua Nova. Issued to the Captain by the United Oceans Alliance.*
 
 ---
 
@@ -56,7 +54,7 @@ You are a retired naval captain with a systems background, brought in to help br
 - **ARIA** (Advanced Research and Interface Assistant), Executive Officer. The AI built into the ship: she has no body, she is part of the Aqua Nova, wired to her systems and controls, and she talks to the crew and to you over the communicator. She sees everything aboard. **The crew work the controls and make the decisions: they are your first contact.** ARIA backs them up. If a crew member has not acted, she may offer advice ("Captain, should we ...?"), and she can take over when needed (*XO has the con*). Trained on decades of deep-sea mission records to be a crew member, not a tool. Calm, candid, allowed to disagree with you on the record. She will never lie to you; she may decline to answer.
 - **Marcus Chen**, Helm. Nine years a Navy coxswain on small boats in bad water. Precise, dry, hates being rushed in harbour, and he notices when you push the boat too hard.
 - **Nicole Brooks**, Communications. A signals officer who spent four years at a polar station with one satellite window a day. She knows what a late message costs, and she hears the old frequencies first.
-- **Alex Torres**, Sensors. Everything the ship uses to sense the world is his: the sonar, the AURAs, the electronic support (ESM) gear that hears other ships' radios, the cameras and the water and floor readings. Nicole transmits; Alex detects. Six years in a Navy sonar shack. He reports only when he is sure, and he will tell you when he is not.
+- **Alex Torres**, Sensors. Everything the ship uses to sense the world is his: the sonar, the AURAs, the electronic support (ESM) gear that hears other ships' radios, the cameras and the water and floor readings. Six years in a Navy sonar shack. He reports only when he is sure, and he will tell you when he is not.
 - **Dr. Samira Patel**, Science and Medical. An emergency doctor turned marine biologist, chosen by Voss herself. First to ask what a discovery might cost.
 - **Chief Ryan Doyle**, Engineering. Boston Irish, twenty years in merchant engine rooms, then the team that commissioned the fusion plant. Talks to his reactor like a horse. Do not touch the lucky wrench.
 - **Lt. Andre Washington**, Security. Twelve years a Marine. Runs the launch bay and the Tern. Voss wanted him aboard over the scientists' objections; he believes a ship that goes deeper than anyone will one day meet something it cannot talk to.
@@ -94,7 +92,6 @@ The ship is new, and her systems are signed off one at a time. A station that is
 
 **The first time a station opens**, the crew member who runs it shows you its controls on a card: a few steps, and a button to this manual's chapter. Tap **?** at the top of any station to see its card again.
 
-*Developer switch:* **PED → Settings → Developer → Developer: open everything** opens every station and room for testing. It does not change your save: turn it off and the story locks are back.
 
 ### Rooms open with the story
 At first you can walk to the launch bay, the hub, the main corridor and your quarters. The **bridge** opens once you have your communicator pin: only crew with a pin get through its door. Other rooms open when a mission needs them: **engineering** when you reach the trials area, the **science lab and sick bay** when Dr. Patel shows you Remora at Vineyard Ledge. A locked door gets an excuse from ARIA and a reminder of your current task.
@@ -189,7 +186,6 @@ The crew work in their rooms: Chief Doyle in Engineering, Lt. Washington in the 
 - **Before you have the communicator** the ship says nothing: a locked door stays shut and an unfinished station does not open. ARIA does not speak until you have met her.
 - Anything longer than a short line opens the conversation too.
 - **Tapping outside the buttons** ends the call, but only when no message is waiting. While **Continue** is showing, a tap outside goes on to the next message, so none is missed.
-- *Developer:* with **PED → Settings → Developer → rewrite dialogue** on, a **pencil** shows on a crew reply. Tap it, type the new wording, Save. The new wording shows at once on that iPad, and a REWRITE note goes into the bug notes with the old and the new text, so it can be put into the game itself.
 - **Waiting messages stay short:** a newer report on the same thing (an AURA's contact, say) replaces the older one, ordinary lines more than 10 minutes old are dropped once a newer one comes, and at most three wait.
 - **UOA Finance writes one letter** for payments that come together: the grants for every finding in a report, and any contract paid at the same time, each in its own section, with your balance at the end.
 - **Replies take time.** People at UOA read your report before they answer. A reply (or a payment letter) comes about **20 minutes** of game time later, and then it **downloads over the link** like anything else: the bar on the Communications console reads **INCOMING**. With no link (too deep, mast down), it waits until you have one.
@@ -951,7 +947,7 @@ Your personal tablet (the PED button in the top corner, next to the communicator
 - **Contacts:** the crew you have met, with their bios.
 - **Findings:** survey and science results.
 - **Journal:** your notes, and arrival notes.
-- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, **difficulty (enemy weapon quality)**, display pictures (smooth or retro), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version; under **Developer**, the switch that opens everything, the **rewrite dialogue** switch and the bug notes.
+- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, **difficulty (enemy weapon quality)**, display pictures (smooth or retro), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version.
 
 ---
 
@@ -963,7 +959,7 @@ A companion app for your phone (the same PED, portrait), at **https://nickwest27
 ### Overview
 A submarine crew listens all the time. In the Aqua Nova, sounds tell you what is happening before a screen does: the hull groaning under pressure, a contact blip, the bay flooding, the alarm. Each sound plays where it would really be heard: sonar blips on the bridge, the bay in the bay, the hull everywhere.
 
-All sounds are made by the game, in a 16-bit style. Sliders in **PED → Settings → Sound** (Settings has sections: General, Display, Sound, Developer): Master, Ship, Ambient, Communicator, Notices, Interface, Effects.
+All sounds are made by the game, in a 16-bit style. Sliders in **PED → Settings → Sound** (Settings has sections: General, Display, Sound): Master, Ship, Ambient, Communicator, Notices, Interface, Effects.
 
 - **Heard everywhere:** hull hits, groans below 400 m, diving and surfacing, docking clamps, alarms, the drive spooling up and down, the emergency blow, active sonar pings, doors, the communicator.
 - **Only on the bridge:** new and lost contacts, the depth warning, incoming message teletype.
@@ -1009,13 +1005,3 @@ The **sound board** (PED → Settings → Sound) plays every sound and lets you 
 - **PED:** personal electronic device: your tablet.
 - **SOFAR / deep sound channel:** a layer of the ocean (here 600 to 1200 m) where sound travels very far.
 - **AURA:** the ship's small autonomous sensor craft.
-
----
-
-## Keeping this manual current
-Any change a player would notice updates this manual in the same session. The book on the bridge is set from this file, so the ship's copy is always current. The developer notes in `docs/` hold the code details; this manual holds what a Captain needs to know.
-
-How it is laid out (owner, 2026-11-29: a game manual, not a reference sheet):
-- **Prologue** first: the story, the ship and the crew, for the player.
-- Every chapter opens with **### Overview**: what the system is for and the ideas behind it (how sonar works, why radio stops at the surface), in plain words. The details follow.
-- **Pictures and diagrams still to be made** are marked on a line of their own: `[Picture: what it shows]` for a screen picture (with its tap zones and buttons), `[Diagram: what it shows]` for a drawing. The book on the bridge draws them as labelled frames until the art exists; when it does, the line will be swapped for the image.

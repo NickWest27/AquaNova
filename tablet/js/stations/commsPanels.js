@@ -93,7 +93,7 @@ export function mountContacts(host) {
     tuneNote, el('div', { class: 'cp-btns', style: 'margin-top:0.6rem' },
       el('button', { class: 'btn primary', text: 'Hail', onclick: () => { const r = hail(); msg = r.msg; if (r.ok) { sfx('radioSquelch', 0.7); toast(r.msg); } else if (!r.closed) { sfx('radioSquelch', 0.5); const st = sfxLoop('radioStatic', 0.8); setTimeout(() => st.stop(), 1800); } } })),
     el('div', { class: 'cp-btns', style: 'margin-top:0.4rem' }, secBtn, el('button', { class: 'btn chip', text: 'Monitor', onclick: () => { msg = addWatch(cm.band, cm.mhz) ? 'On the monitor list.' : 'Already watched.'; sig = ''; update(); } })),
-    msgLine, el('div', { class: 'cl-k', text: 'Looking for who is out there? Alex\'s ESM page, on the Sensors station, finds carriers on every band.' }));
+    msgLine);
   const callBox = el('div'), logBox = el('div');
   const callPanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Call' }), callBox, logBox);
   // guard watch (guard.js): the emergency channels and a monitor list, and what has been heard on them

@@ -53,7 +53,7 @@
             "id": "sensors",
             "name": "Specialist Alex Torres",
             "role": "Sensor Operations Officer",
-            "bio": "Spent six years in a Navy submarine's sonar shack, listening to things that were almost always nothing, and learning to recognise the one in a hundred that was not. Quiet, thorough, and fond of the word \"probably\". He prefers to be certain before he reports a contact, which is a habit the Captain may want to discuss. On the Aqua Nova he has every sensor the boat carries: the sonar, the AURA scouts, the electronic support gear that hears other ships' radios, the cameras, and the water and floor readings. Nicole transmits; Alex detects.",
+            "bio": "Spent six years in a Navy submarine's sonar shack, listening to things that were almost always nothing, and learning to recognise the one in a hundred that was not. Quiet, thorough, and fond of the word \"probably\". He prefers to be certain before he reports a contact, which is a habit the Captain may want to discuss. On the Aqua Nova every sensor the boat carries is his: the sonar, the AURA scouts, the gear that hears other ships' radios, the cameras, and the water and floor readings. The AURAs have him quietly delighted, which for Alex means he has stopped saying \"probably\" about them.",
             "image": "images/crew/alex_torres.png",
             "dialogueOptions": {
                 "commands": ["Full sensor sweep", "Go passive", "Go active", "Sonar off", "Launch all AURAs", "Recall all AURAs"],

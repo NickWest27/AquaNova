@@ -196,3 +196,14 @@ Now documented in `BRIDGE_CONSOLE.md` (pages NAV, HLM, TAC, SNR, VW, SYS; centre
 - The Area of Operations limit is the chart edge, so it cannot move yet.
 - **Sleep with the app closed has only been tested in headless Chrome by faking the elapsed time.** On a real iPad, iOS may kill the app without a hide event; then the plan falls back to the time the Captain went to sleep.
 - Retro: the other rooms still use the old art, and the info displays are not retro (by the owner's choice for now). The TAC, SNR, VW and SYS pages on the new bridge centre display are not re-checked; the centre chart's labels can overlap (existing behaviour).
+
+## Keeping the manual and the bible current (moved out of the manual 2026-12-05)
+Any change a player would notice updates this manual in the same session. The book on the bridge is set from this file, so the ship's copy is always current. The developer notes in `docs/` hold the code details; this manual holds what a Captain needs to know.
+
+How it is laid out (owner, 2026-11-29: a game manual, not a reference sheet):
+- **Prologue** first: the story, the ship and the crew, for the player.
+- Every chapter opens with **### Overview**: what the system is for and the ideas behind it (how sonar works, why radio stops at the surface), in plain words. The details follow.
+- **Pictures and diagrams still to be made** are marked on a line of their own: `[Picture: what it shows]` for a screen picture (with its tap zones and buttons), `[Diagram: what it shows]` for a drawing. The book on the bridge draws them as labelled frames until the art exists; when it does, the line will be swapped for the image.
+- **The manual reads like a detailed retro PC game manual** (owner, 2026-12-05): no developer switches, build notes, dates, "not done" or code names in it. Those live in `docs/`.
+- **`STORY_BIBLE.md` is kept current** whenever a crew member, the ship's history or a name changes, in the same session.
+

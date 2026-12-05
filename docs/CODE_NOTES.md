@@ -19,3 +19,9 @@ The owner is restarting the mission, so the game carries **no old-save compatibi
 ## Still untidy
 - `syncLessonFlags()` hard-codes Vineyard Ledge. A data-driven version (flags declared in the mission file as sim conditions) would be cleaner; do it when a second lesson needs it.
 - `PARAM` handling for "Make your speed" in `utils/communicatorOverlay.js` (desktop version) still tests for the old typo; leave it, the desktop build is the design reference.
+
+## Developer switches (not in the manual)
+- **PED > Settings > Developer > open everything:** every station and room open, for testing (`unlocks.js`). Saved on the device only; `?open=1` does the same for a page load.
+- **PED > Settings > Developer > rewrite dialogue:** a pencil on crew replies in the communicator (`editText.js`). Save keeps the new wording on that device (keyed on speaker + exact sentence) and adds a REWRITE bug note; Copy all in the bug notes sends them to Claude. 'Clear saved rewrites' undoes them.
+- **PED > Settings > Developer > bug notes:** short notes with game time, place and build; Copy all to paste into the chat.
+

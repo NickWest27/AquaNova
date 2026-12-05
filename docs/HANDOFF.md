@@ -19,6 +19,9 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 ## ARIA reframed, builder named (owner, 2026-12-05): DONE
 - ARIA is wired into the ship, has no body, backs up the crew and can take over; the crew are the primary contacts (intro in `crew.js`, bio in `data/contacts.json`, topics 'aria' and 'ship' in `topics.js`, manual crew entry). Builder: the United Oceans Alliance commissioned Woods Hole Oceanographic Institution to build the Aqua Nova (topic, manual). The Voss thread stays as story. Not done: contact name 'Commander ARIA' and picture file `AREA.png` untouched; no new ARIA orders; countermeasure-style nudges not checked (the owner says helper nudges exist).
 
+## Bible, manual and crew voice (owner, 2026-12-05): DONE (first pass)
+- `STORY_BIBLE.md` updated (ARIA, Alex, builder, Characters PDF vs game, writing rules). Manual: developer switches and the upkeep section moved out to `CODE_NOTES.md` and `DEVELOPMENT.md`; header now in the book's voice; Comms page hint removed; Alex's bio no longer reads like a spec. NOT done: a full voice pass over the manual's 1000 lines (many chapters are reference-style, with tables of tuning numbers and tap-by-tap steps) and over crew lines that name pages or buttons (e.g. 'Set one on the NAV page', `app.js` hints).
+
 ## Sleep dialog (owner, 2026-12-04): DONE
 - Sleep is the default tab and its note says sleep is real time (`app.js`).
 
