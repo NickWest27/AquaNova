@@ -31,6 +31,13 @@ def main():
         page.locator(".comm-line", has_text="Hold the speed").first.tap(); page.wait_for_timeout(600)
         js("(await import('./js/stations/crew.js')).flushOrders()"); page.wait_for_timeout(5500)
         check("hold: she picks the ordered speed back up", js("return sim.s.speed") > 6 and js("return sim.s.speedFree"), js("return sim.s.speed"))
+        js("const s=sim.s; s.lat=s.wpt.lat-0.12/60; s.lon=s.wpt.lon; return 0")
+        for _ in range(40):
+            if not js("return !!sim.s.wpt"): break
+            page.wait_for_timeout(1000)
+        arrived = not js("return !!sim.s.wpt")
+        page.wait_for_timeout(3000)
+        check("hold: she carries on through the waypoint at the ordered speed", arrived and js("return sim.s.speed") > 6 and js("return sim.s.throttle") > 0.5, js("return [sim.s.speed, sim.s.throttle, !!sim.s.wpt]"))
         check("no page errors", not errs, errs)
         b.close()
     server.shutdown()

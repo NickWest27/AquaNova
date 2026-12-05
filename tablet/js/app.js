@@ -744,7 +744,7 @@ async function boot() {
       else if (type === 'sleep-start') flag('slept');
       else if (type === 'rov-sample' && data && data.kind === 'rock') flag('cored');
       else if (type === 'remora-aboard') flag('rov_aboard');
-      else if (type === 'arrived') { flag('arrived'); say('helm', 'Destination reached, Captain.'); }
+      else if (type === 'arrived') { flag('arrived'); say('helm', data && data.held ? `We are at the waypoint, Captain. Holding course and ${Math.round(data.kt)} knots. Give me the word and I will stop her.` : 'Destination reached, Captain.'); }
       else if (type === 'sonar-sweep') flag('swept');
       else if (type === 'aura-found') { const fresh = fileScan(data.poi); say('sensors', fresh ? `${auraName(data.aura)} has finished investigating ${data.poi.name}. Scan filed, Captain.` : `${auraName(data.aura)} re-checked ${data.poi.name}. Nothing new.`, 'mission'); }
       else if (type === 'rov-sample') { say('science', `Remora has a ${SAMPLE_KINDS[data.kind].label.toLowerCase()} sample from ${data.site}, Captain. Storage ${data.stored} of ${data.store}.${data.full ? ' She is full. Bring her home so we can unload her.' : ' Bring her home when you have what you came for, and she will deliver it to the lab.'}`, '', { action: true }); }

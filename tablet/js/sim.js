@@ -721,7 +721,7 @@ const stepOnce = (dt) => {
     if (s._routeFor !== s.wpt) { if (s.fixes[s.fixes.length - 1] !== s.wpt) s.fixes = [s.wpt]; if (!sim.plotRoute().ok) s.wpt = null; }   // the destination is always the last fix; after a load the steering points are rebuilt from the Route
     while (s.route.length > 1 && toward(s, s.route[0]).nm < 0.25) { const q = s.route.shift(); if (q.fix) s.fixes = s.fixes.filter((f) => f.id !== q.fix); }   // a fix we have passed leaves the Route
     const end = s.route.length ? s.route[s.route.length - 1] : s.wpt, t = toward(s, end);
-    if (t.nm < POI_RADIUS_NM * 0.6) { s.wpt = null; s.route = []; s.fixes = []; s.plotted = false; s.throttle = 0; sim.emit('arrived'); }
+    if (t.nm < POI_RADIUS_NM * 0.6) { s.wpt = null; s.route = []; s.fixes = []; s.plotted = false; const held = !!s.speedFree; s.speedFree = false; if (!held) s.throttle = 0; sim.emit('arrived', { held, kt: s.speed }); }   // an ordered speed (Hold my speed) carries on through the waypoint on the same course; otherwise she stops
     else { const steer = toward(s, s.route[0] || s.wpt); s.targetHeading = steer.brg; capDist = s.route.length > 1 ? Infinity : t.nm; }
   }
   const turn = angDiff(s.targetHeading, s.heading);
