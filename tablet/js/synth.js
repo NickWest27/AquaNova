@@ -21,7 +21,7 @@ const PAL = { sky: ['#071324', '#0C213D', '#113259', '#174575'], major: ['#87DCF
 const ramp = (r, fade) => r[Math.max(0, Math.min(r.length - 1, Math.floor((1 - fade) * r.length * 1.2)))];   // fade 1 = near (brightest)
 export const FOV = 70, VIEW_NM = 4, HULL_NM = 0.25, EXAG = 5;   // a window: 70 degrees across, 4 nm of sight at most; only ground the craft can see is drawn (see seen() below). EXAG stretches height only, so gentle slopes read (1 = true scale, which looks flat).
 /** Height stretch at f metres ahead: true scale up close (so a mound looks as tall as it is, and agrees with the camera floor in snow.js), full EXAG far off. */
-export const exag = (f) => { const t = Math.max(0, Math.min(1, (f - 40) / 360)); return 1 + (EXAG - 1) * t * t * (3 - 2 * t); };
+export const exag = (f) => { const t = Math.max(0, Math.min(1, (f - 20) / 130)); return 1 + (EXAG - 1) * t * t * (3 - 2 * t); };
 // Is the fine (10 m) contour tile for this spot in memory? Then every 10 m line there is real data.
 const fineLoaded = (lat, lon) => { const { bounds: [Wd, , , Nd], tile } = seafloor.idx; return !!seafloor.tiles.get(`${Math.floor((lon - Wd) / tile)}_${Math.floor((Nd - lat) / tile)}`); };
 // Contour levels crossing a cell whose floor runs lo..hi metres: [level, known]. Spacing thins with depth so slopes stay readable.
