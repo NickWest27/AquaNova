@@ -194,6 +194,23 @@ export function scan() {
   esmFound(cm.found.map((f) => hailContacts().find((c) => c.id === f.id)).filter((c) => c && c.vessel).map((c) => c.vessel));   // ESM: a ship whose carrier is found becomes a track (letter E), or adds E to one
   return { ok: true, msg: cm.found.length ? `${cm.found.length} carrier${cm.found.length === 1 ? '' : 's'} found on ${cm.band}.` : `No carriers on ${cm.band}.` };
 }
+/** ESM sweep (Sensors station, ESM page): every radio band the antennas can hear, all at once. Finds vessels, bases, beacons and anything else
+ * that is transmitting. Gives a bearing and a signal level, not a range. A ship found becomes a track (letter E), as scan() did on the Comms page. */
+export const ESM_BANDS = ['HF', 'VHF', 'UHF'];
+export function esmSweep() {
+  const s = sim.s, list = [], closed = [];
+  for (const b of ESM_BANDS) {
+    if (!bandOpen(b)) { closed.push(b); continue; }
+    for (const c of allContacts()) {
+      if (!isActive(c) || c.band !== b || distNm(s, c) > rangeOf(c)) continue;
+      list.push({ id: c.id, band: b, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), kind: c.kind || (c.vessel ? 'ship' : 'other'), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress, vessel: c.vessel || null });
+    }
+  }
+  list.sort((a, b) => (b.distress - a.distress) || b.dB - a.dB);
+  cm.esm = { at: s.clock, list, closed };
+  esmFound(list.filter((f) => f.vessel).map((f) => f.vessel));
+  return cm.esm;
+}
 export function hail() {
   const s = sim.s;
   if (!bandOpen(cm.band)) return { ok: false, closed: true, msg: bandWhy(cm.band) };   // closed: the antenna is under water, nothing to hear

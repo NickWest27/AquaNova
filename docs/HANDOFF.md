@@ -12,6 +12,9 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 ## Alex owns every sensor (owner, 2026-12-05): DONE
 - Intro, contact bio, status report (`chat.js` `sensorsLine`: ESM carriers held, camera contacts), DF fix voice (`guard.js` now says it as Alex), new first background topic about the AURAs (`topics.js`), manual crew entries. Nicole keeps transmission (hail, buoy, reports, Tern) and the Guard watch panel. Not done: new Sensors orders; an ESM/camera panel on the Sensors station.
 
+## ESM moved to Alex's console (owner, 2026-12-05): DONE (owner to retest)
+- New page Sensors > ESM (`esmView.js`, `commsModel.esmSweep()`): sweeps HF, VHF and UHF at once, lists every emitter (vessels, shore stations, beacons) with bearing and dB, 'Tune the radio' sets the Comms dial. The Comms Contacts page lost 'Scan band' and 'Carriers found'. `scan()` is still exported (unused). Test: `python3 tools/esm_test.py`. Not done: Alex speaking a sweep summary; ESM on the bridge SNR page; a range estimate.
+
 ## Sleep dialog (owner, 2026-12-04): DONE
 - Sleep is the default tab and its note says sleep is real time (`app.js`).
 

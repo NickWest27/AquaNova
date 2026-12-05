@@ -444,7 +444,7 @@ Every new contact gets a **track number** in **one track file that the Aqua Nova
 - **S** (sonar): heard only, by the ship or an AURA.
 - **O** (optical): seen only, by an AURA's camera (about 2 nm) or by your own eyes near the surface.
 - **A** (AIS): known only from the ship's own AIS broadcast (VHF, so only with the mast up).
-- **E** (ESM): only a radio carrier, found by a **Scan** on the Communications console. The scan uses Alex's ESM gear, and he reports the bearings and fixes. A carrier counts for 10 minutes after the scan.
+- **E** (ESM): only a radio carrier, found by a **Sweep** on the **ESM page of the Sensors station**. Alex's ESM gear reports the bearings and fixes. A carrier counts for 10 minutes after the scan.
 - **R** (radar): not fitted yet.
 - **M** (multi-sensor): held by more than one of these (for example heard and seen, or heard with AIS).
 
@@ -612,7 +612,7 @@ A spread-spectrum signal **below the ocean's own noise**. It works at any depth,
 **Super cruise drowns it** (and the AURAs' control link, which is acoustic too). LPI is acoustic, and the roar of a ship in super cruise swamps it. While **either end** is in super cruise (the ship, or an AURA), LPI reaches only **a quarter** of its range: about **6 nm** instead of 25. **High-speed hearing** (an upgrade) on the noisy craft makes that **half**. Go fast, or stay in touch.
 
 ### Hailing
-**Comms → Contacts.** Pick a band (VHF, HF, UHF, LPI), tune to a contact (or **Scan band**), tap **Hail**. A station that answers comes in with a squelch click; if nobody answers (nothing on that frequency, or out of range) you hear **static**.
+**Comms → Contacts.** Pick a band (VHF, HF, UHF, LPI), tune to a contact, tap **Hail**. To find out who is transmitting, use **Sensors → ESM** (below). A station that answers comes in with a squelch click; if nobody answers (nothing on that frequency, or out of range) you hear **static**.
 
 **The Directory** is the ship's radio book: the published stations and frequencies (bases, harbour offices, the Coast Guard, research ships that list a channel). Being in the book does not mean they are near, or that you have detected them. Ships you meet at sea go on the **Carriers found** list when a scan hears them, by name once they have answered a hail or their AIS has given it. VHF needs the mast up. If a band cannot be used, Scan and Hail say which antenna is too deep and what to do. Meridian Habitat answers on VHF 156.825 MHz and LPI 13.3 kHz. The colony's deep submergence vessel, **DSV Meridian**, is a real moving contact: she runs a survey line near Meridian Habitat at about 3.5 knots, deep. Her LPI channel (12.5 kHz) moves with her, so hail her where she is now, under water and within LPI range. Sonar can also pick her up as a friendly submarine.
 
@@ -626,6 +626,8 @@ Three channels are for emergencies only. A ship in trouble calls on them, and ev
 The VHF dial now runs from 118 to 162 MHz, so it holds both the air band and the marine band.
 
 The **Guard watch** panel on the Comms Contacts page keeps all three on while the right antenna is up: the mast for VHF, the comm buoy at the surface for UHF. Each channel has an ON/OFF key. Tap its name to tune to it. To listen on any other channel, tune it and tap **Monitor**; it joins the list (tap the cross to drop it). A call on a channel that nobody watches is missed, and with the antenna down nothing is heard at all. Calls and traffic that are heard appear in the **Heard** list with their bearing. Nicole tells you of a distress call at once.
+
+**ESM (Sensors → ESM).** One **Sweep** listens on every radio band the antennas can hear (HF, VHF, UHF) and lists whatever is transmitting: ships, shore stations, beacons, anything. Each line shows who it is (or *Unidentified emitter*), the frequency, a signal level in dB and a **bearing**; never a range. A distress signal is marked. **Tune the radio** sets the Comms dial to that carrier, so Nicole can hail it. A ship found this way becomes an **E** track on the sonar plot. With the mast down, HF and VHF are not heard; with the buoy down, UHF is not.
 
 **Direction finding.** Every call comes with a bearing, good to about three degrees. One bearing gives a line. A second bearing, taken from a place at least a mile from the first and at a different angle, crosses the first in a **fix**: Alex reports it from his ESM bearings, and **Course to fix** in the Heard list plots a course to it. Move the ship across the line to get your second bearing.
 

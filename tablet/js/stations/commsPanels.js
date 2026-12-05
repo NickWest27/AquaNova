@@ -5,7 +5,7 @@ import { sim, clockText, timeBase } from '../sim.js';
 import { el, toast } from '../util.js';
 import { sfx, sfxLoop } from '../audio.js';
 import { GUARD, guardOn, toggleGuard, watchList, addWatch, removeWatch, watching, guardWhy, fixOf } from '../guard.js';
-import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth, buoyNeed, BUOY_KT, SOURCES, cm, LINKS, linkState, activeLink, canTransmit, bestSource, DIAL, loadContacts, isActive, hailed, tune, scan, hail, emf, authCode, bandOpen } from '../commsModel.js';
+import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth, buoyNeed, BUOY_KT, SOURCES, cm, LINKS, linkState, activeLink, canTransmit, bestSource, DIAL, loadContacts, isActive, hailed, tune, hail, emf, authCode, bandOpen } from '../commsModel.js';
 
 const chip = (text, on, fn) => el('button', { class: 'btn chip' + (on ? ' on' : ''), text, onclick: fn });
 const small = (text, fn) => el('button', { class: 'btn cp-step', text, onclick: fn });
@@ -85,15 +85,15 @@ export function mountContacts(host) {
   let kind = 'base', msg = '', sig = '';
   const kindBar = el('div', { class: 'tabs', style: 'flex-wrap:wrap' }), dir = el('div', { class: 'cp-list' });
   const dirPanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Directory' }), kindBar, dir);
-  const bandBar = el('div', { class: 'cp-btns' }), freq = el('div', { class: 'cp-freq' }), tuneNote = el('div', { class: 'cl-k' }), found = el('div', { class: 'cp-list' }), msgLine = el('p', { class: 'cp-msg' });
+  const bandBar = el('div', { class: 'cp-btns' }), freq = el('div', { class: 'cp-freq' }), tuneNote = el('div', { class: 'cl-k' }), msgLine = el('p', { class: 'cp-msg' });
   const D = () => DIAL[cm.band], bump = (d) => tune(cm.band, cm.mhz + d);
   const secBtn = el('button', { class: 'btn chip', onclick: () => { cm.secure = !cm.secure; } });
   const tunePanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Tune' }), bandBar, freq,
     el('div', { class: 'cp-btns' }, small('◀◀', () => bump(-D().coarse)), small('◀', () => bump(-D().fine)), small('▶', () => bump(D().fine)), small('▶▶', () => bump(D().coarse))),
     tuneNote, el('div', { class: 'cp-btns', style: 'margin-top:0.6rem' },
-      el('button', { class: 'btn', text: 'Scan band', onclick: () => { msg = scan().msg; } }), el('button', { class: 'btn primary', text: 'Hail', onclick: () => { const r = hail(); msg = r.msg; if (r.ok) { sfx('radioSquelch', 0.7); toast(r.msg); } else if (!r.closed) { sfx('radioSquelch', 0.5); const st = sfxLoop('radioStatic', 0.8); setTimeout(() => st.stop(), 1800); } } })),
+      el('button', { class: 'btn primary', text: 'Hail', onclick: () => { const r = hail(); msg = r.msg; if (r.ok) { sfx('radioSquelch', 0.7); toast(r.msg); } else if (!r.closed) { sfx('radioSquelch', 0.5); const st = sfxLoop('radioStatic', 0.8); setTimeout(() => st.stop(), 1800); } } })),
     el('div', { class: 'cp-btns', style: 'margin-top:0.4rem' }, secBtn, el('button', { class: 'btn chip', text: 'Monitor', onclick: () => { msg = addWatch(cm.band, cm.mhz) ? 'On the monitor list.' : 'Already watched.'; sig = ''; update(); } })),
-    msgLine, el('div', { class: 'lbl', text: 'Carriers found' }), found);
+    msgLine, el('div', { class: 'cl-k', text: 'Looking for who is out there? Alex\'s ESM page, on the Sensors station, finds carriers on every band.' }));
   const callBox = el('div'), logBox = el('div');
   const callPanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Call' }), callBox, logBox);
   // guard watch (guard.js): the emergency channels and a monitor list, and what has been heard on them
@@ -123,13 +123,13 @@ export function mountContacts(host) {
   const row = (k, v) => el('div', { class: 'cl-row' }, el('span', { class: 'cl-k', text: k }), el('span', { class: 'cl-v', text: v }));
   function update() {
     const list = (cm.contacts || []).filter((c) => c.kind === kind && isActive(c));
-    const next = JSON.stringify([kind, cm.band, list.map((c) => [c.id, hailed().includes(c.id)]), cm.found, cm.log.length]);
+    const next = JSON.stringify([kind, cm.band, list.map((c) => [c.id, hailed().includes(c.id)]), cm.log.length]);
     secBtn.textContent = cm.secure ? 'Secured' : 'Unsecured'; secBtn.classList.toggle('on', cm.secure);
     freq.textContent = cm.band === 'LPI' ? `${cm.mhz.toFixed(1)} kHz` : `${cm.mhz.toFixed(3)} MHz`;
     const here = (cm.contacts || []).find((c) => isActive(c) && c.band === cm.band && Math.abs(c.mhz - cm.mhz) < D().fine * 0.6);
     tuneNote.textContent = here && hailed().includes(here.id) ? `On ${here.name}.` : 'Match a contact\'s frequency, then hail.';
     msgLine.textContent = msg;
-    const hs = JSON.stringify([cm.heard.map((x) => x.at + x.mhz), GUARD.map((g) => [guardOn(g.id), bandOpen(g.band)]), watchList(), cm.found.length]);
+    const hs = JSON.stringify([cm.heard.map((x) => x.at + x.mhz), GUARD.map((g) => [guardOn(g.id), bandOpen(g.band)]), watchList()]);
     if (hs !== update.hs) { update.hs = hs; renderGuard(); }
     if (next === sig) return;
     sig = next;
@@ -137,8 +137,6 @@ export function mountContacts(host) {
     bandBar.replaceChildren(...Object.keys(DIAL).map((b) => chip(b, cm.band === b, () => { if (b !== cm.band) tune(b, { HF: 10, VHF: 158, UHF: 280, LPI: 20 }[b]); sig = ''; update(); })));
     dir.replaceChildren(...(list.length ? list.map((c) => el('button', { class: 'cp-contact', onclick: () => { tune(c.band, c.mhz); msg = `Tuned to ${c.name}.`; } },
       el('b', { text: c.name }), el('span', { class: 'cl-k', text: c.band === 'LPI' ? `LPI ${c.mhz.toFixed(1)} kHz  ·  acoustic, any depth` : `${c.band} ${c.mhz.toFixed(3)} MHz  ·  ${c.range > 9999 ? 'via satellite' : `range ${c.range} nm`}` }))) : [el('div', { class: 'empty', text: 'No contacts of this kind.' })]));
-    found.replaceChildren(...(cm.found.length ? cm.found.map((f) => el('button', { class: 'cp-contact' + (f.distress ? ' sos' : ''), onclick: () => { tune(cm.band, f.mhz); msg = `Tuned to ${f.mhz.toFixed(3)} MHz.`; } },
-      el('b', { text: `${cm.band === 'LPI' ? f.mhz.toFixed(1) + ' kHz' : f.mhz.toFixed(3) + ' MHz'}${f.name ? `  ${f.name}` : ''}` }), el('span', { class: 'cl-k', text: `${f.dB} dB · bearing ${String(f.brg).padStart(3, '0')}°${f.distress ? ' · DISTRESS SIGNAL' : ''}` }))) : [el('div', { class: 'cl-k', text: 'Run a scan to look for carriers.' })]));
     const e = cm.log[0];
     callBox.replaceChildren(...(e ? [row('CALL ORIGIN:', 'AQN-101-' + new Date(timeBase.epoch).getUTCFullYear()), row('TO STATION:', authCode(e.id) + '-' + e.band), row('AUTH CODE:', authCode('aqn' + e.id)), row('LINK:', e.secure ? 'SECURED' : 'UNSECURED'), row('CALL ROUTE:', e.route), row('RANGE:', `${e.dist} NM`),
       el('p', { class: 'cp-reply' + (e.distress ? ' sos' : ''), text: `${e.name}: ${e.text}` })] : [el('div', { class: 'cl-k', text: 'No call yet.' })]));
