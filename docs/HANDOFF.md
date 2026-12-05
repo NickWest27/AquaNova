@@ -531,6 +531,6 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - Done: TAC guard is yellow/black chevrons, SEND stays readable (verified in tac_test screenshots). Decoy D sits inside its ring. "Destruct round" key: first press arms (CONFIRM), second press destroys the round.
 - Done: AIS stays on for 10 game-minutes after the VHF mast goes under. Cause of the contact-list shrink was NOT reproduced in tests; this is a design hold, not a confirmed root-cause fix.
 - Not done: hold-to-send (3 s) on the guard. Chevrons only.
-- Not done: item 9, the NAV scale on the bridge desk vs the Main display (nd.js / mainDisplay.js / bridge.js `nds`).
+- Done: item 9. The Main display's +/- now moves the one master range (sonarView.js `setSnrRangeAll`), so the bridge centre screen, the desk and SNR follow it. Cause: the two screens are different physical sizes, so the same nm looks bigger on the Main display. Each one is drawn correctly for its own size; the sizes themselves were not changed.
 - Not done: MANUAL.md entries for the chevron guard, Destruct round, AIS hold, sea trials speed, surface limit, and accepting UOA orders. Owed before next park.
 - Known stale failures (pre-existing, not from this batch): trials_flow.py (9 vs 12 objectives), comms_test (2), sonar_test (1), aura_speed_test (1).

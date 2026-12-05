@@ -20,6 +20,8 @@ const view = { range: 8 };   // the master range: shared by the large and the me
 const hooks = [];
 /** Set the range from outside (NAV zoomed). */
 export const setSnrRange = (r) => { view.range = r; };
+/** Set the master range from a page that zooms (Main display NAV) and tell the other pages. */
+export const setSnrRangeAll = (r) => { view.range = r; hooks.forEach((f) => f(r)); };
 /** The SNR range now (nm). */
 export const snrRange = () => view.range;
 /** Call f(range) when the SNR range buttons change the range. */

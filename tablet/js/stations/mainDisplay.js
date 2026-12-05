@@ -8,7 +8,7 @@ import { el } from '../util.js';
 import { createND } from '../nd.js';
 import { mapZoom } from '../mapZoom.js';
 import { createHelmDisplay, shipView } from '../helmDisplay.js';
-import { mountSnr } from '../sonarView.js';
+import { mountSnr, onSnrRange, setSnrRangeAll, snrRange } from '../sonarView.js';
 import { mountTac } from '../tacView.js';
 import { mountCraftView } from '../craftview.js';
 import { shownName } from '../traffic.js';
@@ -19,6 +19,9 @@ import { tell } from '../notify.js';
 export const MAIN_TABS = [['nav', 'NAV'], ['hlm', 'HLM'], ['tac', 'TAC'], ['snr', 'SNR'], ['vw', 'VW'], ['sys', 'SYS']];
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
 const TYPES = { reef: 'Reef', wreck: 'Wreck', vent: 'Hydrothermal vent', dock: 'Port', base: 'Base', colony: 'Undersea colony', mine: 'Mine', platform: 'Platform', canyon: 'Canyon', seamount: 'Seamount' };
+
+let liveRange = null;   // the Main display on screen now: its range follows the master range
+onSnrRange((r) => { if (liveRange) liveRange(r); });   // once, at load, so reopening the page does not stack listeners
 
 export function mount(body, ctx = {}) {
   body.classList.add('main-st');
@@ -76,7 +79,7 @@ function controlsFor(t, page) {
 function navPage(view) {
   const wrap = el('div', { class: 'main-map main-fill' }), info = el('div', { class: 'main-info', hidden: true });
   view.append(wrap);
-  let picked = null;   // { kind: 'poi', p } | { kind: 'ship', a }
+let picked = null;   // { kind: 'poi', p } | { kind: 'ship', a }
   const keyOf = (x) => (!x ? '' : x.kind === 'ship' ? 'ship:' + x.a.v.id : 'poi:' + x.p.id);
   const nd = createND(wrap, { stage: false, units: 1, contours: true, rings: false, pickShips: true, onPick: (x) => {
     const got = x ? (x.kind === 'ship' ? x : { kind: 'poi', p: x }) : null;
@@ -84,8 +87,10 @@ function navPage(view) {
     nd.sel = picked && picked.kind === 'poi' ? picked.p : null; fill(); nd.draw();
   } });
   try { const pref = JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; if (nd.setUp && pref.up) nd.setUp(pref.up); if (nd.setAhead) nd.setAhead(!!pref.ahead); } catch (e) { /* the desk's view settings are optional */ }
-  nd.setRange(8);
-  const z = mapZoom((d) => { nd.zoom(d); z.label.textContent = `${nd.range} nm`; }); z.label.textContent = '8 nm';
+  // one master range with the bridge and SNR (owner, 2026-12-05): +/- here moves them, and theirs move this
+  nd.setRange(snrRange());
+  const z = mapZoom((d) => { nd.zoom(d); setSnrRangeAll(nd.range); }); z.label.textContent = `${nd.range} nm`;
+  liveRange = (r) => { nd.setRange(r); z.label.textContent = `${r} nm`; };
   wrap.append(z.box, info);
   info.addEventListener('click', () => { picked = null; nd.sel = null; fill(); nd.draw(); });
   const row = (k, v) => el('div', { class: 'in-r' }, el('small', { text: k }), el('b', { text: v }));
