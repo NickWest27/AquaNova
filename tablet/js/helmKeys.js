@@ -18,7 +18,7 @@ export function toggleNav() {
   if (sim.s.wpt) { sim.cancelCourse(); return ack('helm', `LNAV off, Captain. Holding ${String(Math.round(sim.s.targetHeading)).padStart(3, '0')}.`, 'LNAV OFF'); }
   const r = sim.engageNav();
   if (r.ok && sim.s.throttle > 0.01) return ack('helm', `LNAV on, Captain: navigating the route. Next ${r.route.length > 1 && r.route[0].tp ? 'a turn point, then ' : ''}${sim.s.wpt.name}.`, 'LNAV ENGAGED');   // the lamp shows it; only 'give me a speed' needs saying
-  tell('helm', r.ok ? `LNAV on, Captain: navigating the route. Next ${r.route.length > 1 && r.route[0].tp ? 'a turn point, then ' : ''}${sim.s.wpt.name}.${sim.s.throttle > 0.01 ? '' : ' Give me a speed.'}` : r.why === 'empty' ? 'There is no route to navigate, Captain. Plot a course first.' : r.why === 'docked' ? 'We are docked, Captain.' : `No safe way to ${r.fix.name}, Captain.`, r.ok ? '' : 'error');
+  tell('helm', r.ok ? `LNAV on, Captain: navigating the route. Next ${r.route.length > 1 && r.route[0].tp ? 'a turn point, then ' : ''}${sim.s.wpt.name}.${sim.s.throttle > 0.01 ? '' : ' Give me a speed.'}` : r.why === 'empty' ? 'There is no route to navigate, Captain. Give me a course and I will steer it.' : r.why === 'docked' ? 'We are docked, Captain.' : `No safe way to ${r.fix.name}, Captain.`, r.ok ? '' : 'error');
 }
 export function createHelmKeys(btn) {
   const noe = btn('NOE', toggleNoe);

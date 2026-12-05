@@ -836,7 +836,7 @@ async function boot() {
       else if (type === 'undocked' && !gameState.getProperty('progress.sonarIntro')) setTimeout(() => {   // the sonar was off at the pier: Alex explains the modes once we are under way (owner, 2026-11-29)
         if (sim.s.sonar || sim.s.docked) return;
         gameState.updateProperty('progress.sonarIntro', true);
-        say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it. Passive: we only listen, hear ships a good way off and give nothing away. That is how I would run her. Active: we ping, hear much further and sharper, but everyone out there hears us, and poachers run. Off: we are deaf past a mile. Tell me on the communicator, or work it yourself at my console.', 'mission', { valid: () => !sim.s.sonar, choices: ['Go passive', 'Go active'] });
+        say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it. Passive: we only listen, hear ships a good way off and give nothing away. That is how I would run her. Active: we ping, hear much further and sharper, but everyone out there hears us, and poachers run. Off: we are deaf past a mile. Say the word on the communicator, Captain, and I will set it. Or my console is yours, if you prefer.', 'mission', { valid: () => !sim.s.sonar, choices: ['Go passive', 'Go active'] });
       }, 30000);   // after ARIA's 'clear of the berth' and the first orders have settled
       else if (type === 'aura-recovered') say('sensors', `${auraName(data)} is recovered, Captain. Chief Doyle is looking it over.`, '', { action: true, notice: `${auraName(data).toUpperCase()} RECOVERED` });   // owner, 2026-11-29
       else if (type === 'bump') {
