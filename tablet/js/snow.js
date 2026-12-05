@@ -3,7 +3,7 @@
 //  - the ship's speed carries her through it (5 kt = 2.6 m/s, 15 kt = 7.7 m/s; fast, it streaks);
 //  - stopped, it sinks slowly past the lens;
 //  - daylight fades with depth and with the hour (it is night at night); the water colour follows the light;
-//  - the flakes hang in the water, so when the ship yaws, pitches or rolls they swing across the lens the other way (turn left and the snow moves right);
+//  - the flakes hang in the water, so when the ship yaws they swing across the lens the other way (turn left and the snow moves right). Pitch and roll do not move the snow (owner, 2026-12-05);
 //  - the sea floor is drawn as a lit, filled relief (owner, 2026-12-05) when the lamps (about 20 m) or the daylight at shallow depth light it, fogged beyond;
 //    it comes from the same height field and the same projection as the synthetic overlay (synth.js), so the contour lines lie on it;
 //  - the lamps light the near flakes; lamps off at depth, the picture goes black quickly.
@@ -112,7 +112,7 @@ export function createSnow(canvas) {
     }
     // the ship's turn since the last frame, in radians (clamped: after a gap, or in time warp, it would otherwise be a jump)
     const sv = shipView(), wrap = (d) => ((d + 540) % 360) - 180, cl = (x) => Math.max(-0.2, Math.min(0.2, x));
-    const dYaw = att ? cl((wrap(sv.heading - att.h) * Math.PI) / 180) : 0, dPit = att ? cl(((sv.pitch - att.p) * Math.PI) / 180) : 0, dRol = att ? cl(((sv.roll - att.r) * Math.PI) / 180) : 0;
+    const dYaw = att ? cl((wrap(sv.heading - att.h) * Math.PI) / 180) : 0, dPit = 0, dRol = 0;   // the snow follows yaw only (owner, 2026-12-05: pitch and roll made it look wrong)
     att = { h: sv.heading, p: sv.pitch, r: sv.roll };
     // flakes
     const f = W * 0.9, cx = W / 2, cy = H / 2, blur = 1 / 8;   // a long exposure, so speed shows as streaks
