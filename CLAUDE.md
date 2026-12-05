@@ -23,6 +23,7 @@ Read `ProjectNorms.txt` for code style and `DEVELOPMENT.md` for decisions and kn
 - **File names are case-sensitive.** Pages is case-sensitive. A Mac is not. Match the case exactly.
 - **Logging:** use `dlog()` from `utils/log.js` for routine messages. It is silent unless debug mode is on (`?debug=1`). Use `console.warn` or `console.error` only for real problems.
 - **Every page's entry script imports `utils/debugPanel.js` first.** It must run before other code to catch early errors.
+- **No popups.** The owner does not like popups or modal dialogs: they break immersion (2026-12-05). Anything a crew member asks or reports goes through the communicator: a held line with answer orders (`say(..., { choices: [...] })` in `notify.js`, orders in `stations/crew.js`). Use `modal()` only for real out-of-game things (settings, save, sleep).
 - **Touch first.** The owner plays on an iPad. Every action needs a tap path. Do not add keyboard-only or hover-only controls.
 - **Do not edit `temp_backup/`.** Old files, kept for reference.
 - Work on a branch. Do not push to `main` unless asked.

@@ -207,3 +207,4 @@ How it is laid out (owner, 2026-11-29: a game manual, not a reference sheet):
 - **The manual reads like a detailed retro PC game manual** (owner, 2026-12-05): no developer switches, build notes, dates, "not done" or code names in it. Those live in `docs/`.
 - **`STORY_BIBLE.md` is kept current** whenever a crew member, the ship's history or a name changes, in the same session.
 
+- 2026-12-05: **no popups** (owner): they break immersion. Crew questions go through the communicator as held lines with answer orders (the approach speed question: Keep slowing / Hold my speed). Buttons follow one convention (fixed label, bright = on, dim = off; see HANDOFF).
