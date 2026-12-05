@@ -14,10 +14,10 @@
         },
         "executiveOfficer": {
             "id": "executiveOfficer",
-            "name": "Commander ARIA",
+            "name": "XO ARIA",
             "role": "Executive Officer",
             "bio": "ARIA (Advanced Research and Interface Assistant) is the AI built into the Aqua Nova. She has no body: she is part of the ship, wired to its systems and controls, and she speaks to the crew over the communicator. She was trained on decades of deep-sea mission records and designed to be a member of the crew, not a tool. The crew work the controls and make the decisions; she backs them up, and can take over if needed. She is calm and candid, and allowed to disagree with the Captain, on the record. She does not claim to feel anything, and the engineers who built her stopped arguing the point. She has been aboard longer than anyone, and she was in the room when Captain Voss was relieved. She has not said what she saw.",
-            "image": "images/crew/AREA.png",
+            "image": "tablet/retro/assets/crew/executiveOfficer.png",
             "dialogueOptions": {
                 "commands": ["Status Report", "XO has the con", "Let's take her to sea", "Let's go home"],
                 "emergency": ["Sound General Alarm"],

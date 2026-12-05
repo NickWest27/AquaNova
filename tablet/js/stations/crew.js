@@ -22,6 +22,8 @@ import { TERN_SAFE_M, BAY_SAFE_KT, shuttle, bayDoorsOpen, setBayOverride, launch
 import { toggleDock } from '../dock.js';
 import { supplies, pendingGrants } from '../economy.js';
 import { openQuote } from '../quote.js';
+import { incomingNow } from '../arms.js';
+import { send as sendRound, readyDecoy, decoysOut } from '../defense.js';
 import { alarmOn, soundAlarm, secureAlarm } from '../engineering.js';
 import * as E from '../engineering.js';
 import { say as crewSay, takeHeld, heldChoices, unreadFor, unreadCount, transcript, logLine, setOpenCrew } from '../notify.js';
@@ -166,6 +168,7 @@ const ORDERS = {
   'XO has the con': (ctx) => { setTimeout(() => ctx.openScene('sleepAway'), 400); return 'Aye, Captain. I have the con. Choose how long I keep it.'; },
   'All stop': () => { sim.stop(); return 'All stop, aye.'; },
   'All ahead flank': () => { if (docked()) return no('We are docked, Captain.'); sim.setThrottle(1); return `All ahead flank, ${jetTop()} knots!`; },
+  'Deploy countermeasures': () => { const c = readyDecoy(); if (!c) return no('No countermeasures are ready, Captain.'); const r = sendRound(c); return r.ok ? 'Countermeasures away, Captain.' : no(`Countermeasures: ${String(r.why).toLowerCase()}, Captain.`); },
   'Sound General Alarm': () => (soundAlarm('captain').ok ? 'Sounding the general alarm. All hands to emergency stations! Damage control teams are closing up, Captain.' : no('The general alarm is already sounding, Captain.')),
   'Secure from General Alarm': () => { const r = secureAlarm(); return r.ok ? 'Securing from general alarm. Normal lighting is back and the crew are standing down, Captain.' : no((r.why === 'casualty' ? 'Not yet, Captain. We still have fire or flooding aboard.' : 'There is no alarm sounding, Captain.')); },
   'Emergency blow': () => { const r = E.blow(); return r.ok ? 'Emergency blow! Air into every tank. We are going up fast, Captain.' : no({ air: 'Not enough air in the bank for an emergency blow, Captain. It recharges near the surface.', offline: 'The ballast system is down, Captain. I cannot blow.', valve: 'The air bank valve is shut, Captain. Open it on the engineering computer.', surfaced: 'We are already on the surface, Captain.' }[r.why] || 'I cannot blow the tanks right now, Captain.'); },
@@ -328,7 +331,7 @@ const TREE = {
 
 // EMERGENCY: only orders that do something now, per crew member (owner, 2026-11-27). A crew member with none has no EMERGENCY folder.
 const EMERGENCY = {
-  executiveOfficer: () => [alarmOn() ? 'Secure from General Alarm' : 'Sound General Alarm'],
+  executiveOfficer: () => [...(!sim.s.docked && incomingNow().length && readyDecoy() && !decoysOut().length ? ['Deploy countermeasures'] : []), alarmOn() ? 'Secure from General Alarm' : 'Sound General Alarm'],
   helm: () => (underway() ? ['All stop', 'All ahead flank', 'Emergency dive'] : []),
   engineering: () => { const e = E.eng(); return [...(underway() && sim.s.depth > 1 ? ['Emergency blow'] : []), ...(e.fire ? ['Discharge fire suppression'] : []), ...(e.bulk.fwd || e.bulk.aft ? ['Close the bulkheads'] : [])]; },
 };

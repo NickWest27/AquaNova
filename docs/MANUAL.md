@@ -194,7 +194,7 @@ The crew work in their rooms: Chief Doyle in Engineering, Lt. Washington in the 
 - **Warnings on the panel:** red for damage and errors (it flashes), amber for cautions.
 
 ### Who tells you what
-- **ARIA:** hints (after a minute or so), locked doors, mission congratulations, the general alarm.
+- **ARIA:** hints (after a minute or so), locked doors, mission congratulations, the general alarm. When a round is close, no countermeasure is out and you have not acted, she asks "Captain, should we deploy countermeasures?" once per round. It never opens the communicator in a crisis: the overhead panel shows *Deploy countermeasures?* and the pin pulses. Open ARIA's orders and tap **Deploy countermeasures** to say yes; ignore it and nothing happens.
 - **Marcus:** the helm, docking, terrain warnings, the Tern's mission updates.
 - **Nicole:** mail, reports, the surface link lost and back, the Tern by radio.
 - **Alex:** contacts (hostiles too), AURAs, the sonar, ESM bearings and fixes, the cameras.

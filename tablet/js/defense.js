@@ -105,6 +105,8 @@ function launchDecoy(cell) {
   say('sensors', `Decoy away, Captain. It is very loud and will cover us for ${DECOY_S} seconds.`); sim.emit('decoy-away', { cell });
 }
 /** The decoys now out (each { lat, lon, left }). */
+/** A decoy cell that can fire now, or null. */
+export const readyDecoy = () => { const c = CELLS.find((x) => x.kind === 'decoy' && !whyNot(x.id)); return c ? c.id : null; };
 export const decoysOut = () => (sim.s.def && sim.s.def.decoys ? sim.s.def.decoys.filter((x) => x.left > 0) : []);
 /** Where an enemy at p takes the ship to be: the nearest decoy within earshot, else null (the ship itself). traffic.js asks this when a hostile ship steers. */
 const lure = (p) => { let best = null, bd = DECOY_NOISE_NM; for (const x of decoysOut()) { const d = nmBetween(p, x); if (d <= bd) { best = x; bd = d; } } return best; };   // registered in step(): this module loads before traffic.js has finished

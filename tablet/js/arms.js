@@ -9,7 +9,7 @@ import { sim } from './sim.js';
 import { traffic, posAt, allVessels } from './traffic.js';
 import { say } from './notify.js';
 import { gameState } from './persist.js';
-import { def, decoysOut, leadPoint, rng, enemyFixError, hooks, disable, healthOf, sizeOf, DAMAGE, ROUND_KT, AIR_KT, LRC_RUN_S, SPLASH_NM, AIR_PK_LOSS, SEEKER_NM, HIT_NM, MARK_HOLD_S, DECOY_S, DECOY_NOISE_NM, SURFACE_M } from './defense.js';
+import { def, decoysOut, readyDecoy, leadPoint, rng, enemyFixError, hooks, disable, healthOf, sizeOf, DAMAGE, ROUND_KT, AIR_KT, LRC_RUN_S, SPLASH_NM, AIR_PK_LOSS, SEEKER_NM, HIT_NM, MARK_HOLD_S, DECOY_S, DECOY_NOISE_NM, SURFACE_M } from './defense.js';
 import { applyOutcome, groupOf } from './reputation.js';
 import { SYSTEMS, eng } from './engineering.js';
 
@@ -108,8 +108,20 @@ function targetsOf(x, p) {
   return out.sort((a, b) => (b.defence ? 1 : 0) - (a.defence ? 1 : 0) || a.nm - b.nm);
 }
 
+/** ARIA's nudge: a round is close, no decoy is out, and the Captain has not acted. Said once per round, and quietly (no dialogue pops open in a crisis). */
+const NUDGE_NM = 4;
+function nudge() {
+  const s = sim.s; if (s.docked) return;
+  const inc = incomingNow().filter((r) => !r.nudged && nmBetween(s, r.dyn || r.A) <= NUDGE_NM);
+  if (!inc.length) return;
+  for (const r of inc) r.nudged = true;
+  if (decoysOut().length || !readyDecoy()) return;
+  say('executiveOfficer', 'Captain, should we deploy countermeasures?', '', { feedback: true, notice: 'Deploy countermeasures?' });   /* feedback: no communicator pop-up; the notice and the pulsing pin carry it */
+  sim.emit('aria-nudge');
+}
 let last = null;
 function step() {
+  nudge();
   const s = sim.s, d = s.def; if (!d) return;
   const now = s.clock, dt = last == null ? 0 : Math.min(4000, now - last); last = now;
   if (!d.npc) d.npc = []; if (!d.arms) d.arms = {};
