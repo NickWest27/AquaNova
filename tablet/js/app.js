@@ -350,7 +350,7 @@ function openScene(name) {
   else if (name.startsWith('main-')) { ctx.mainTab = name.slice(5); openStation('main'); }   // the centre display: the Main display page, on the page the desk shows   // the main computer offers all three
   else if (name === 'engineering') { closeStation(); scene.show('engineering'); }
   else if (name === 'eng-bench') say('engineering', 'The workbench is not set up yet, Captain. Use the console for the ship\'s systems.');
-  else if (name === 'pickup-ped') { gameState.updateProperty('progress.got_ped', true); }
+  else if (name === 'pickup-ped') { gameState.updateProperty('progress.got_ped', true); setTimeout(() => { const b = $('#ped-btn'); if (!b) return; b.classList.add('first-pulse'); setTimeout(() => b.classList.remove('first-pulse'), 4600); }, 300); }   // the PED icon appears and pulses a few times (owner, 2026-12-05)
   else if (name === 'pickup') document.dispatchEvent(new CustomEvent('item-pickup', { detail: { itemId: 'communicator' } }));
   else openStation(name);
   syncUI();

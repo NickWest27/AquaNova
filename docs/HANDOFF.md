@@ -9,6 +9,13 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - Tap outside a dialogue goes to the next unread line (`advance()` in `stations/crew.js`, used by `app.js` comm-pop click); ends the call only when none are left.
 - PED > Settings > Developer > 'rewrite dialogue' shows a pencil on crew replies (`editText.js`). Save keeps an override on the device (matched on the original text) and adds a REWRITE bug note. Claude applies the notes to the source text, then the owner can clear the overrides (localStorage `aquaNova_textOverrides`; PED > Settings > Developer has 'Clear saved rewrites'). Overrides are keyed on speaker + sentence. The pencil sits bottom right. Test: `python3 tools/edit_test.py`.
 
+## Playtest batch of 2026-12-05 (six notes): DONE (owner to retest)
+- Pencil: `.comm-pencil` is now in the flow, right-aligned under the line, so it cannot cover text.
+- PED: ARIA's tour and hint no longer mention the button; the PED icon pulses four times when the PED is first taken (`first-pulse`, app.js `pickup-ped`).
+- Alex "is on the sensors" in the bridge briefing; ARIA and the mission hints no longer say "someone else" or use colons in speech. All objective descriptions drop the colon (`data/missions/*.json`). Mission-level titles and Okafor's mails keep theirs.
+- "Let's take her to sea" is offered by ARIA and Marcus when docked or within 2 nm of the dock (`canSail`, crew.js), so it still works after Marcus has undocked.
+- Marine snow follows the ship's yaw, pitch and roll (`snow.js`, using `shipView()` attitude): turn left, the snow moves right.
+
 ## Synthetic vision over the camera; less marine snow (owner, 2026-12-05): DONE (owner to retest)
 - Bridge VW: `createSynth(syn, { overlay: true })` clears instead of painting its own water; `.bd-synth` has no background and the camera canvas (water tint, lamp pool, snow) shows beneath. The Remora and AURA pages and the quarters screen keep their own water.
 - Marine snow: `snow.js` `N` 240 to 90, flakes 1 px (2 px only when very close), streak width 1; the CSS drift in the quarters window (`.mb-snow`) is sparser, with smaller dots.

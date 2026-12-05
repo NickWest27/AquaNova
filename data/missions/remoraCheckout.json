@@ -35,7 +35,7 @@
   "objectives": [
     {
       "id": "launch",
-      "description": "Launch Remora: in the Science Lab tap the ROV station (or the Launch Bay computer), then Launch. The ship must be at 8 knots or less",
+      "description": "Launch Remora. In the Science Lab tap the ROV station (or the Launch Bay computer), then Launch. The ship must be at 8 knots or less",
       "required": true,
       "triggers": [
         {
@@ -47,7 +47,7 @@
     },
     {
       "id": "floor",
-      "description": "Take her down to the ledge: on the Remora station tap To floor. She holds 1.5 m off the bottom and follows it",
+      "description": "Take her down to the ledge. On the Remora station tap To floor. She holds 1.5 m off the bottom and follows it",
       "required": true,
       "triggers": [
         {
@@ -60,7 +60,7 @@
     },
     {
       "id": "core",
-      "description": "Drill a rock core: tap Core drill (15 minutes). Floor tools work within 3 m of the bottom",
+      "description": "Drill a rock core. Tap Core drill (15 minutes). Floor tools work within 3 m of the bottom",
       "required": true,
       "triggers": [
         {
@@ -73,7 +73,7 @@
     },
     {
       "id": "home",
-      "description": "Bring her home: tap Auto return. When she is close alongside, tap Recover",
+      "description": "Bring her home. Tap Auto return. When she is close alongside, tap Recover",
       "required": true,
       "triggers": [
         {
@@ -86,7 +86,7 @@
     },
     {
       "id": "unload",
-      "description": "Wait while the bay team unload her: the core goes to the lab (a few minutes)",
+      "description": "Wait while the bay team unload her. The core goes to the lab (a few minutes)",
       "required": true,
       "triggers": [
         {
@@ -105,7 +105,7 @@
         "objectiveId": "launch",
         "seconds": 90
       },
-      "message": "The ROV station is on the left of the science lab, {captain}, past the specimen tank. Tap it, then Launch. Slow us below 8 knots first: her bay doors open to the sea."
+      "message": "The ROV station is on the left of the science lab, {captain}, past the specimen tank. Tap it, then Launch. We should slow below 8 knots first, as her bay doors open to the sea."
     },
     {
       "condition": {

@@ -27,7 +27,7 @@
     },
     {
       "id": "ped",
-      "description": "Open your PED (top-right corner) and read your tasks",
+      "description": "Take your PED from the bed and read your tasks",
       "required": true,
       "triggers": [
         {
@@ -57,7 +57,7 @@
     },
     {
       "id": "bridge",
-      "description": "Walk to the bridge: the door at the end of the main corridor",
+      "description": "Walk to the bridge. The door at the end of the main corridor",
       "required": true,
       "triggers": [
         {
@@ -86,7 +86,7 @@
     {
       "type": "crew_say",
       "role": "aria",
-      "text": "These are your quarters, {captain}. The laptop on the desk is your logbook: your orders, and the log you keep. Your PED is on the bed; take it with you, it goes everywhere you do, and its button sits at the top of the screen. The bed is for sleeping: when you rest I keep the watch and wake you if you are needed. The screen on the wall repeats the bridge displays. When you are ready, the bridge is out into the main corridor and straight ahead, the door at the end."
+      "text": "These are your quarters, {captain}. The laptop on the desk is your logbook, with your orders and the log you keep. Your PED is on the bed, {captain}. I would take it with you, as it goes everywhere you do. The bed is for sleeping, and when you rest I keep the watch and wake you if you are needed. The screen on the wall repeats the bridge displays. When you are ready, the bridge is out into the main corridor and straight ahead, the door at the end."
     }
   ],
   "onComplete": [
@@ -101,7 +101,7 @@
     {
       "type": "crew_say",
       "role": "aria",
-      "text": "This is the bridge, {captain}. The centre desk is yours: the chart, the helm and the ship's systems, all at your fingertips. Marcus Chen has the helm; tell him where you want to go. Nicole Brooks, on your left, runs communications, and Alex Torres, on your right, reads the sonar. The others you will meet as we need them: Dr. Patel in the science lab and Chief Doyle in engineering. Lieutenant Washington keeps the launch bay, where you came aboard. The helm and systems are signed off. U.O.A.'s orders will come soon: Nicole will tell you when they arrive. Read them at the Comms station, on the left, and tap Accept mission."
+      "text": "This is the bridge, {captain}. The centre desk is yours, with the chart, the helm and the ship's systems all at your fingertips. Marcus Chen has the helm and will take us wherever you wish. Nicole Brooks, on your left, runs communications, and Alex Torres, on your right, is on the sensors. The others you will meet as we need them. Dr. Patel is in the science lab and Chief Doyle is in engineering. Lieutenant Washington keeps the launch bay, where you came aboard. The helm and systems are signed off. U.O.A.'s orders will come soon, and Nicole will tell you when they arrive. They will be waiting at her console, on the left."
     },
     {
       "type": "send_message",
@@ -130,7 +130,7 @@
         "objectiveId": "ped",
         "seconds": 45
       },
-      "message": "Your PED was on the bed. Once you have it, its button is at the top of the screen."
+      "message": "Your PED is on the bed in your quarters, {captain}."
     },
     {
       "condition": {
@@ -138,7 +138,7 @@
         "objectiveId": "bridge",
         "seconds": 60
       },
-      "message": "The bridge is the door at the end of the main corridor, {captain}: out of your quarters and straight ahead."
+      "message": "The bridge is the door at the end of the main corridor, {captain}. Out of your quarters and straight ahead."
     }
   ]
 }

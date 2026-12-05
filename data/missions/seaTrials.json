@@ -15,7 +15,7 @@
   "objectives": [
     {
       "id": "undock",
-      "description": "Undock from Woods Hole: open the communicator, call Marcus, then Orders, Docking, Undock",
+      "description": "Undock from Woods Hole. Open the communicator, call Marcus, then Orders, Docking, Undock",
       "required": true,
       "triggers": [
         {
@@ -27,7 +27,7 @@
     },
     {
       "id": "plot",
-      "description": "Plot the course: at your desk on the bridge, with the NAV page up, tap Dest on the desk keys, choose Lat / Long and enter a point inside the amber Trials AO box (39 54 N, 71 00 W), then tap LNAV",
+      "description": "Plot the course. At your desk on the bridge, with the NAV page up, tap Dest on the desk keys, choose Lat / Long and enter a point inside the amber Trials AO box (39 54 N, 71 00 W), then tap LNAV",
       "required": true,
       "triggers": [
         {
@@ -40,7 +40,7 @@
     },
     {
       "id": "underway",
-      "description": "Set a speed: the Fast key on the Helm (a tenth of full power a tap), or tell Marcus \"Make your speed\". No more than 15 knots on the way",
+      "description": "Set a speed. The Fast key on the Helm (a tenth of full power a tap), or tell Marcus \"Make your speed\". No more than 15 knots on the way",
       "required": true,
       "triggers": [
         {
@@ -53,7 +53,7 @@
     },
     {
       "id": "rest",
-      "description": "Recommended: the run south takes about 7 hours, so get some rest. In your quarters tap the bed and choose Until arrival, or tell ARIA \"XO has the con\", or speed up time in PED, Settings",
+      "description": "The run south takes about 7 hours, so some rest is recommended. In your quarters tap the bed and choose Until arrival, or tell ARIA \"XO has the con\", or speed up time in PED, Settings",
       "required": false,
       "triggers": [
         {
@@ -71,7 +71,7 @@
     },
     {
       "id": "crew",
-      "description": "While she runs south, meet your crew: tap someone on the bridge, or call them on the communicator, and ask them about themselves",
+      "description": "While she runs south, meet your crew. Tap someone on the bridge, or call them on the communicator, and ask them about themselves",
       "required": false,
       "triggers": [
         {
@@ -125,7 +125,7 @@
     },
     {
       "id": "eng",
-      "description": "Check the fusion drive: Engineering is now open (from the hub, the near door on the right). Tap the engineering console",
+      "description": "Check the fusion drive. Engineering is now open (from the hub, the near door on the right). Tap the engineering console",
       "required": true,
       "triggers": [
         {
@@ -138,7 +138,7 @@
     },
     {
       "id": "deep",
-      "description": "Dive to 300 m, the first depth certification step: the Dn key on the Helm (50 m a tap), or tell Marcus \"Make your depth\"",
+      "description": "Dive to 300 m, the first depth certification step. The Dn key on the Helm (50 m a tap), or tell Marcus \"Make your depth\"",
       "required": true,
       "triggers": [
         {
@@ -151,7 +151,7 @@
     },
     {
       "id": "speed",
-      "description": "Full speed: tap Fast on the Helm until she makes 13 knots or more. Marcus may ask to push her a knot further: it is your call, and each knot is riskier",
+      "description": "Full speed. Tap Fast on the Helm until she makes 13 knots or more. Marcus may ask to push her a knot further. It is your call, and each knot is riskier",
       "required": true,
       "triggers": [
         {
@@ -164,7 +164,7 @@
     },
     {
       "id": "cruise",
-      "description": "Super cruise to 100 knots: the Cruise key on the Helm. She needs deep water ahead (120 m or more): head south first",
+      "description": "Super cruise to 100 knots. The Cruise key on the Helm. She needs deep water ahead (120 m or more), so head south first",
       "required": true,
       "triggers": [
         {
@@ -177,7 +177,7 @@
     },
     {
       "id": "surface",
-      "description": "Come up to 15 m or shallower so the antenna has a link: the Srfc key on the Helm",
+      "description": "Come up to 15 m or shallower so the antenna has a link. The Srfc key on the Helm",
       "required": true,
       "triggers": [
         {
@@ -190,7 +190,7 @@
     },
     {
       "id": "report",
-      "description": "Transmit the trials report: the Comms station on the bridge (left of the centre desk), Transmit report",
+      "description": "Transmit the trials report from the Comms station on the bridge (left of the centre desk) with Transmit report",
       "required": true,
       "triggers": [
         {
@@ -233,7 +233,7 @@
         "objectiveId": "plot",
         "seconds": 60
       },
-      "message": "The Trials AO is the amber box on the chart, {captain}. At your desk, with the NAV page up, tap Dest, choose Lat / Long and enter a point inside it, for example 39 54 N, 71 00 W. Then tap LNAV: the helm plots the course and steers it. Set a speed too."
+      "message": "The Trials AO is the amber box on the chart, {captain}. At your desk, with the NAV page up, tap Dest, choose Lat / Long and enter a point inside it, for example 39 54 N, 71 00 W. Then tap LNAV and the helm plots the course and steers it. Set a speed too."
     },
     {
       "condition": {
@@ -241,7 +241,7 @@
         "objectiveId": "eng",
         "seconds": 90
       },
-      "message": "The engineering computer is the console in Engineering, {captain}: from the hub, the near door on the right."
+      "message": "The engineering computer is the console in Engineering, {captain}. From the hub, it is the near door on the right."
     },
     {
       "condition": {
@@ -249,7 +249,7 @@
         "objectiveId": "cruise",
         "seconds": 90
       },
-      "message": "Super cruise is on the Helm station, or ask Marcus. Head south first, {captain}: it needs deep water ahead."
+      "message": "Super cruise is on the Helm station, or ask Marcus. We should head south first, {captain}, as it needs deep water ahead."
     },
     {
       "condition": {
@@ -257,7 +257,7 @@
         "objectiveId": "undock",
         "seconds": 60
       },
-      "message": "When you are ready to sail, {captain}, give Marcus the order: Ask someone else, Marcus, then Undock. Or tell me \"Let's take her to sea\" and I will see to it."
+      "message": "When you are ready to sail, {captain}, Marcus can undock us. Or say \"Let's take her to sea\" and I will see to it."
     },
     {
       "condition": {
@@ -273,7 +273,7 @@
         "objectiveId": "rest",
         "seconds": 120
       },
-      "message": "It is a long way at 14 knots, {captain}, and I can mind her. Your bed is in your quarters: tap it and choose Until arrival. Or tell me \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you."
+      "message": "It is a long way at 14 knots, {captain}, and I can mind her. Your bed is in your quarters, and you can choose Until arrival there. Or tell me \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you."
     },
     {
       "condition": {

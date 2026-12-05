@@ -13,7 +13,7 @@
   "objectives": [
     {
       "id": "plot",
-      "description": "Set course for Mystic Reef, right beside Woods Hole: NAV page, Dest, Mystic Reef, then LNAV",
+      "description": "Set course for Mystic Reef, right beside Woods Hole. On the NAV page, tap Dest, choose Mystic Reef, then tap LNAV",
       "required": true,
       "triggers": [
         {
@@ -38,7 +38,7 @@
     },
     {
       "id": "water",
-      "description": "Take a water sample with Remora: Launch, then Sample collector (or tell Dr. Patel \"Remora: take a water sample\"). Bring her home to be unloaded",
+      "description": "Take a water sample with Remora. Launch, then Sample collector (or tell Dr. Patel \"Remora: take a water sample\"). Bring her home to be unloaded",
       "required": true,
       "triggers": [
         {
@@ -75,7 +75,7 @@
     },
     {
       "id": "dock",
-      "description": "Dock at Woods Hole for the dry dock: tell Marcus \"Dock\" (Orders, Docking, Dock). He surfaces and slows her himself",
+      "description": "Dock at Woods Hole for the dry dock. Tell Marcus \"Dock\" (Orders, Docking, Dock). He surfaces and slows her himself",
       "required": true,
       "triggers": [
         {
@@ -103,7 +103,7 @@
         "seconds": 150
       },
       "waitWhile": "remora",
-      "message": "You know the drill now, {captain}: Launch, then the Sample collector. Water can be taken anywhere in the water, but this one we want from the reef."
+      "message": "You know the drill now, {captain}. Launch, then the Sample collector. Water can be taken anywhere in the water, but this one we want from the reef."
     },
     {
       "condition": {
@@ -111,7 +111,7 @@
         "objectiveId": "dock",
         "seconds": 120
       },
-      "message": "Marcus can bring her in, {captain}: communicator, Marcus, Orders, Docking, Dock."
+      "message": "Marcus can bring her in, {captain}. Call him on the communicator and ask him to dock."
     }
   ],
   "onComplete": [

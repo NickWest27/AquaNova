@@ -293,6 +293,8 @@ const relayOut = () => sim.s.auras.some((w) => w.mode === 'relay' && !w.dead);
 const ternOut = () => shuttle().state === 'out';
 const atDock = () => !!(sim.s.at && sim.s.at.type === 'dock');
 const underway = () => !sim.s.docked;
+const nearBerth = () => underway() && !!sim.dockPoi() && toward(sim.s, sim.dockPoi()).nm < 2;   // just off the pier: still the place to ask for a course out to sea
+const canSail = () => docked() || nearBerth();
 // The orders that fit the moment, per crew member (owner, 2026-12-02). Shown first on the Captain's menu, and alone when they call him.
 const CONTEXT = {
   helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
@@ -303,13 +305,13 @@ const CONTEXT = {
 const TREE = {
   executiveOfficer: () => [
     F('Ship', O('Status Report'), O('XO has the con'), O('Resupply the ship', () => docked() && supplies() < 99.5)),
-    F('Getting underway', O("Let's take her to sea", () => docked()), O("Let's go home", () => underway() && !!sim.dockPoi() && !atDock())),
+    F('Getting underway', O("Let's take her to sea", canSail), O("Let's go home", () => underway() && !!sim.dockPoi() && !atDock())),
   ],
   helm: () => [
     F('Depth', O('Make periscope depth', () => underway() && Math.abs(sim.s.depth - PERISCOPE_M) > 1.5), O('Make your depth', underway), O('Hug the floor', () => underway() && !sim.s.hug), O('Stop hugging the floor', () => !!sim.s.hug)),
     F('Heading', O('Navigate the route', () => underway() && !sim.s.wpt && sim.s.fixes.length > 0), O('Steer by hand', () => !!sim.s.wpt), O('Make your heading', underway), O('Come left', underway), O('Come right', underway)),
     F('Speed', O('Make your speed', underway), O('All stop', () => underway() && (sim.s.speed > 0.1 || sim.s.throttle > 0)), O('Override the bay speed limit', () => bayDoorsOpen() && !bayState().override), O('Restore the bay speed limit', () => bayDoorsOpen() && !!bayState().override), O('Engage super cruise', () => underway() && !sim.s.cruise), O('Disengage super cruise', () => !!sim.s.cruise)),
-    F('Docking', O('Undock', docked), O('Dock', () => underway() && atDock())),
+    F('Docking', O('Undock', docked), O("Let's take her to sea", canSail), O('Dock', () => underway() && atDock())),
     F('Navigation', O("Let's go home", () => underway() && !!sim.dockPoi() && !atDock())),
     F('Ship', O('Status report')),
   ],

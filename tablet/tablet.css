@@ -410,6 +410,7 @@ textarea.field { min-height: 6rem; resize: none; }
 .ped-art i { position: absolute; left: 9.6%; right: 2.6%; top: 1.5%; bottom: 4.9%; background: #0B0F1A; border-radius: 4px; }
 .ped-art img { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; image-rendering: pixelated; }   /* pixel frame to match the pin (owner, 2026-11-29) */
 .ped-lbl { position: relative; padding-left: 0.2rem; text-shadow: 0 0 6px rgba(92, 209, 212,0.5); font-family: 'AQ Pixel', var(--mono); font-size: 1.35rem; letter-spacing: 0.08em; }
+.ped-btn.first-pulse { animation: pedpulse 1.1s ease-in-out 4; } @keyframes pedpulse { 50% { filter: brightness(2) saturate(1.5); transform: scale(1.14); } }
 .ped-btn:active { transform: scale(0.95); }
 
 /* ---- bridge console ---- */
@@ -1433,7 +1434,7 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 
 /* dialogue rewrite (developer, editText.js) */
 .comm-reply { position: relative; }
-.comm-pencil { position: absolute; bottom: 0.2rem; right: 0.2rem; min-width: 2.75rem; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 3px; background: #0B0F1A; color: var(--amber); font: 1.3rem var(--mono); cursor: pointer; }
+.comm-pencil { display: block; position: static; margin: 0.3rem 0 0 auto; min-width: 2.75rem; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 3px; background: #0B0F1A; color: var(--amber); font: 1.3rem var(--mono); cursor: pointer; }   /* in the flow, under the text and to the right: it can never cover a line (owner, 2026-12-05) */
 .edit-shield { position: absolute; inset: 0; z-index: 20; display: flex; align-items: flex-start; justify-content: center; padding-top: 4%; background: #0B0F1A; }
 .edit-box { width: 86%; max-height: 70%; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.8rem; background: #12161F; border: 1px solid var(--line); }
 .edit-box textarea { width: 100%; font: 1.1rem/1.4 var(--mono); }

@@ -57,7 +57,7 @@
     },
     {
       "id": "learn_communicator",
-      "description": "Open your communicator: tap the badge at the top right",
+      "description": "Open your communicator. Tap the badge at the top right",
       "required": true,
       "triggers": [
         {
@@ -119,7 +119,7 @@
         "objectiveId": "find_communicator",
         "seconds": 30
       },
-      "message": "{captain}, your quarters are forward: out of the Launch Bay into the hub, on into the main corridor, then the near door on the right. Your communicator pin is on the desk, and your PED is on the bed."
+      "message": "{captain}, your quarters are forward, out of the Launch Bay into the hub, on into the main corridor, then the near door on the right. Your communicator pin is on the desk, and your PED is on the bed."
     },
     {
       "condition": {

@@ -50,7 +50,7 @@
     },
     {
       "id": "sweep",
-      "description": "Run an active map sweep: Sensors station, SONAR page, tap MAPPING, then Active map sweep (charts 8 nm round us in one pulse)",
+      "description": "Run an active map sweep. At the Sensors station, on the SONAR page, tap MAPPING, then Active map sweep (charts 8 nm round us in one pulse)",
       "required": true,
       "triggers": [
         {
@@ -77,13 +77,13 @@
         {
           "type": "crew_say",
           "role": "sensors",
-          "text": "We are over Vineyard Ledge, Captain. Time to scan it. A passive scan just listens and looks: no pings, nothing touched, and I file what we observe. On my station, SONAR page, tap MAPPING, then Passive scan. Or send an AURA to investigate it. Later, an active survey charts a site in detail, and Remora samples it."
+          "text": "We are over Vineyard Ledge, Captain. Time to scan it. A passive scan just listens and looks, with no pings and nothing touched, and I file what we observe. On my station, SONAR page, tap MAPPING, then Passive scan. Or send an AURA to investigate it. Later, an active survey charts a site in detail, and Remora samples it."
         }
       ]
     },
     {
       "id": "scan",
-      "description": "Scan Vineyard Ledge: at the ledge, on the Sensors station (SONAR page) tap MAPPING, then Passive scan. Or send an AURA to investigate it from the AURA page",
+      "description": "Scan Vineyard Ledge. At the ledge, on the Sensors station (SONAR page) tap MAPPING, then Passive scan. Or send an AURA to investigate it from the AURA page",
       "required": true,
       "triggers": [
         {
@@ -137,7 +137,7 @@
         "objectiveId": "aura",
         "seconds": 90
       },
-      "message": "The AURA page is inside the Sensors station, {captain}. Slow below 8 knots first: the bay doors open to the sea."
+      "message": "The AURA page is inside the Sensors station, {captain}. We should slow below 8 knots first, as the bay doors open to the sea."
     },
     {
       "condition": {

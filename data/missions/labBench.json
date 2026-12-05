@@ -17,13 +17,13 @@
     {
       "type": "crew_say",
       "role": "science",
-      "text": "Now the analysis, Captain. Each sample goes on the instrument that suits it: the rock saw and the spectrometers for a core, the sequencer for anything alive. An analysis takes time, and one instrument runs one job. Then the findings go to UOA from Comms. Every new finding earns the department a research grant."
+      "text": "Now the analysis, Captain. Each sample goes on the instrument that suits it. The rock saw and the spectrometers take a core, and the sequencer takes anything alive. An analysis takes time, and one instrument runs one job. Then the findings go to UOA from Comms. Every new finding earns the department a research grant."
     }
   ],
   "objectives": [
     {
       "id": "analyse",
-      "description": "Analyse the rock core: in the Science Lab tap the lab computer, then Analyse beside the core",
+      "description": "Analyse the rock core. In the Science Lab tap the lab computer, then Analyse beside the core",
       "required": true,
       "triggers": [
         {
@@ -35,7 +35,7 @@
     },
     {
       "id": "report",
-      "description": "Send the findings to UOA: the Comms station on the bridge, Transmit report (the antenna needs 15 m or shallower)",
+      "description": "Send the findings to UOA from the Comms station on the bridge, with Transmit report (the antenna needs 15 m or shallower)",
       "required": true,
       "triggers": [
         {
@@ -53,7 +53,7 @@
         "seconds": 90
       },
       "waitWhile": "lab",
-      "message": "The lab computer is the big console at the back of the lab, {captain}. Analysis lists the samples aboard: tap Analyse beside the core."
+      "message": "The lab computer is the big console at the back of the lab, {captain}. Analysis lists the samples aboard. Tap Analyse beside the core."
     },
     {
       "condition": {
@@ -68,7 +68,7 @@
     {
       "type": "crew_say",
       "role": "aria",
-      "text": "The science lab is signed off, {captain}. One more test: Mystic Reef, beside Woods Hole, on the way into the dry dock."
+      "text": "The science lab is signed off, {captain}. One more test remains, at Mystic Reef beside Woods Hole, on the way into the dry dock."
     },
     {
       "type": "start_mission",
