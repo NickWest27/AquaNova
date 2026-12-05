@@ -68,6 +68,14 @@ def main():
         check("beside or behind her track it cannot catch her, so it plans to wait at the nearest point ON the track", r["catchable"] is False and r["nearNm"] < 0.5, r)
         check("waiting there it pings all round, and the ping finds her", r["ev"] and r["ev"][0]["hit"], r)
         check("the fix refreshes its picture of her (her real position, course and speed)", r["fromAt"] >= 0, r)
+        # E3: the beam points at where she should be NOW, not along the intercept line (which passes in front of her)
+        r = ev(""" const lat0=s.lat, lon0=s.lon, kx=Math.cos(lat0*Math.PI/180)*60; Object.assign(s,{speed:100,throttle:1,targetSpeed:100,cruise:true}); const A={lat:lat0,lon:lon0-20/kx};
+          s.auras=[{n:1,name:'A1',lat:A.lat,lon:A.lon,mode:'escort',bat:100,heading:0,dark:true,lost:'return',lostAt:s.clock-300,known:{lat:A.lat,lon:A.lon,at:s.clock-300},beamAt:s.clock-1000,
+            lostFrom:{lat:lat0,lon:lon0,heading:0,kt:100,at:s.clock-300,cruise:true,route:null}, loss:{at:s.clock-300,mode:'escort',steps:['return'],pings:0,said:0,from:{lat:A.lat,lon:A.lon,at:s.clock-300}}}]; Object.assign(s,{lat:lat0+8.3/60,lon:lon0});
+          const w=s.auras[0], pl=sim.planIntercept(w), bI=T.toward(A,pl.p).brg, bS=T.toward(A,s).brg, off=Math.abs(((bI-bS+540)%360)-180), offNow=Math.abs(((T.toward(A,pl.ship).brg-bS+540)%360)-180);
+          const ev=[]; sim.on((t,d)=>{ if(t==='aura-ping'&&d.beam) ev.push({hit:d.beamHit,omni:!!d.omni}); }); for(let i=0;i<4;i++){ s.clock+=5; sim.step(0.001); } return {ev, off, offNow}""")
+        check("the case discriminates: the intercept line is more than 15 degrees off her, where she should be now is not", r["off"] > 15 and r["offNow"] < 3, r)
+        check("so a beam ping finds her", r["ev"] and r["ev"][0]["hit"] and not r["ev"][0]["omni"], r)
         r = ev(""" const lat0=s.lat, lon0=s.lon; s.auras=[{n:1,name:'A1',lat:lat0,lon:lon0-0.2,mode:'escort',bat:100,heading:0}]; const w=s.auras[0];
           w.lostAt=s.clock-600; w.lostFrom={lat:lat0,lon:lon0,heading:0,kt:100,at:s.clock-600,cruise:true,route:null}; w.known={lat:lat0,lon:lon0-0.2,at:s.clock-600}; w.lost='return'; w.dark=true;
           const a=sim.planIntercept(w); w.lostFrom.follow=true; const b=sim.planIntercept(w); const exp=100*600/3600;

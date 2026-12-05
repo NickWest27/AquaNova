@@ -463,7 +463,7 @@ const AURA_BEAM_S = 180, AURA_BEAM_DEG = 15, AURA_BEAM_FIRST_S = 60;   // owner,
  *  waits ON it. She is then past it (a point it could have reached before her would have been an intercept); a ping from that spot (stepAuras) tells it where she is, and if she was slower than assumed the fresh state makes her catchable. If that ping hears nothing, she is further
  *  on than 40 nm: `follow` sends it along the track to where she should be now. */
 function planIntercept(w, from = w, now = sim.s.clock) {
-  const f = w.lostFrom; if (!f) return { p: sim.s, catchable: true, tP: now };
+  const f = w.lostFrom; if (!f) return { p: sim.s, catchable: true, tP: now, ship: sim.s };
   const fkt = f.cruise ? SUPER_KT : f.kt;   // in super cruise (or just engaged): she is assumed to run at super cruise speed (owner, 2026-12-03)
   const poly = f.route && f.route.length ? [{ lat: f.lat, lon: f.lon }, ...f.route] : null;   // ...along the plotted route, if there is one
   const at = (t) => {
@@ -476,7 +476,7 @@ function planIntercept(w, from = w, now = sim.s.clock) {
   if (!p && f.follow) { p = at(now); tP = now; }   // a ping heard nothing: she is well on: toward where she should be now
   if (!p) { let best = 1e9; for (let t = f.at; t <= f.at + 7200; t += 60) { const q = at(t), d = toward(from, q).nm; if (d < best) { best = d; p = q; tP = t; } } }   // the nearest point on her track
   if (seafloor.ready && !auraPassable(p.lat, p.lon)) p = nearestWater(p.lat, p.lon) || { lat: f.lat, lon: f.lon };
-  return { p, catchable, tP };
+  return { p, catchable, tP, ship: at(now) };   // ship: where she should be right now (the beam is aimed at her, not at the intercept point ahead of her)
 }
 const shipIntercept = (w, from, now) => planIntercept(w, from, now).p;
 // What the SHIP can work out about a lost AURA (owner, 2026-12-05): it knows the protocol. From the AURA's last known position it can run the quiet return
@@ -550,10 +550,10 @@ function stepAuras(dt) {
         else if (mins >= 2 * AURA_LOST_MIN) { w.lost = 'ping'; w.surfaced = false; if (w.pingAt == null || s.clock - w.pingAt >= AURA_LOST_MIN * 60) { w.pingAt = s.clock; const heard = s.sonar && toward(s, w).nm <= AURA_PING_NM, fix = heard ? pingFix(w) : null; if (w.loss) w.loss.pings++; if (heard) w.known = { lat: fix.lat, lon: fix.lon, at: s.clock, ping: true }; sim.emit('aura-ping', Object.assign(w, { pingHeard: heard, fix })); } }
         else if (mins >= AURA_LOST_MIN) { w.lost = 'surface'; w.surfaced = true; }
         else w.lost = 'return';
-        if (w.lost === 'return' && w.lostFrom && w.lostFrom.cruise && (w.beamAt == null || s.clock - w.beamAt >= AURA_BEAM_S)) {   // noisy super cruise: authorised to ping for a fix
+        if (w.lost === 'return' && w.lostFrom && w.lostFrom.cruise && (w.beamAt == null || s.clock - w.beamAt >= AURA_BEAM_S)) {   // noisy super cruise: authorised to ping for a fix. The beam points at where she should be NOW (owner, 2026-12-05): along the intercept line it would pass in front of her
           const pl = planIntercept(w), here = toward(w, pl.p).nm < 0.5, omni = !pl.catchable && here;   // waiting on her track (it could not reach her in time, so she has already gone by, or is slower than assumed): an all-round ping
           {
-            w.beamAt = s.clock; const aim = toward(w, pl.p), tr = toward(w, s), off = Math.abs((((tr.brg - aim.brg) % 360) + 540) % 360 - 180), hit = tr.nm <= AURA_PING_NM && (omni || off <= AURA_BEAM_DEG), heard = toward(s, w).nm <= AURA_PING_NM, fix = heard ? pingFix(w) : null;
+            w.beamAt = s.clock; const aim = toward(w, pl.ship), tr = toward(w, s), off = Math.abs((((tr.brg - aim.brg) % 360) + 540) % 360 - 180), hit = tr.nm <= AURA_PING_NM && (omni || off <= AURA_BEAM_DEG), heard = toward(s, w).nm <= AURA_PING_NM, fix = heard ? pingFix(w) : null;
             if (hit) { w.lostFrom = shipState(); w.route = null; if (w.loss) w.loss.fixes = (w.loss.fixes || 0) + 1; }   // a fix: her real position, course and speed; it heads for her
             else if (omni) { w.lostFrom.follow = true; w.route = null; }   // nothing within 40 nm: she is well ahead on the track
             if (heard) w.known = { lat: fix.lat, lon: fix.lon, at: s.clock, ping: true };
