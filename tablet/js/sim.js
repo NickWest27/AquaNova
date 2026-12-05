@@ -134,16 +134,20 @@ const HARBOR_CLEAR = 3;     // metres under the ship the dredged channel guarant
 // (owner, 2026-11-30: the old hold of 10 left 2 m under the keel, and in the harbour none at all, so a rise or a bump put her on the bottom).
 const HOLD_GAP = KEEL + HUG_ALT, HARBOR_GAP = HARBOR_CLEAR + 3;
 const hugHold = (gap = HOLD_GAP) => {
-  const s = sim.s, r = (s.heading * Math.PI) / 180, here = seafloor.depthAt(s.lat, s.lon), v = Math.max(s.speed, 0.5) * KT_MPS, climb = 0.9 * diveRate(s.speed, s.cruise);
-  if (here == null) return null;
+  const s = sim.s, r = (s.heading * Math.PI) / 180, v = Math.max(s.speed, 0.5) * KT_MPS, climb = 0.9 * diveRate(s.speed, s.cruise);
+  const cr = Math.cos(r) / NM_PER_DEG_LAT, sr = Math.sin(r) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180));
+  const at = (d) => seafloor.depthAt(s.lat + d * cr, s.lon + d * sr);
+  // The floor is read as a smoothed profile (owner, 2026-12-05: with the fine lines the depth has small slope jumps at its cell edges, and the
+  // ship snapped her pitch and planes at each one). Under the ship: the average of three points 30 m apart along the track. Ahead: 1-2-1 over neighbours.
+  const h0 = at(0), hm = at(-0.016), hp = at(0.016); if (h0 == null) return null;
+  const here = hm == null || hp == null ? h0 : (hm + 2 * h0 + hp) / 4;
+  const ds = [], fs = [];
+  for (let d = 0.02; d <= 4 + 1e-6; d += d < 0.2 ? 0.02 : 0.1) { const f = at(d); if (f == null) continue; ds.push(d); fs.push(f); if ((d * 1852) / v > 600) break; }
   let t = here - gap, g = 0;
-  for (let d = 0.02; d <= 4 + 1e-6; d += d < 0.2 ? 0.02 : 0.1) {
-    const f = seafloor.depthAt(s.lat + (d * Math.cos(r)) / NM_PER_DEG_LAT, s.lon + (d * Math.sin(r)) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)));
-    if (f == null) continue;
-    const secs = (d * 1852) / v;
+  for (let i = 0; i < ds.length; i++) {
+    const d = ds[i], f = i > 0 && i < ds.length - 1 ? (fs[i - 1] + 2 * fs[i] + fs[i + 1]) / 4 : fs[i], secs = (d * 1852) / v;
     t = Math.min(t, f - gap + climb * secs);   // a rise ahead: start up early enough to clear it at the rate she can climb
     if (d <= 0.6 && d >= 0.1) g = Math.max(g, Math.abs(f - here) / (d * 1852));
-    if (secs > 600) break;
   }
   return { t: Math.max(0, t), g };
 };
@@ -729,8 +733,11 @@ const stepOnce = (dt) => {
     const hold = s.docked || !seafloor.ready ? null : hugHold(), t = hold ? hold.t : null;
     s.hugG = hold ? hold.g : 0;
     if (t == null || (s.floor != null && s.floor < HUG_MIN_FLOOR)) { s.hug = false; sim.emit('hug-off', { why: s.docked ? 'docked' : 'shallow' }); }
-    else s.targetDepth = Math.round(t);
-  }
+    else {   // a climb is followed at once (it is the safe side); a descent is eased, so the planes do not chase every small dip in the floor
+      s.hugT = s.hugT == null || t < s.hugT || s.docked ? t : s.hugT + (t - s.hugT) * Math.min(1, dt / 3);
+      s.targetDepth = Math.round(s.hugT);
+    }
+  } else s.hugT = null;
   // Terrain protection: the helm never lets a depth order put the ship into the floor. If the ground within a minute
   // of travel is shallower than the ordered depth, it holds HUG_ALT above it; when the ground falls away it goes back
   // to the ordered depth (never deeper). s.targetDepth stays the Captain's order.

@@ -146,6 +146,7 @@ function queueResid(k, dec, done) {
   const run = () => { const [kk, dd, fin] = residQ.shift(); if (seafloor.tiles.get(kk) === dd) { try { buildResid(kk, dd); } catch (e) { console.warn('residual', e); } } if (fin) fin(); if (residQ.length) setTimeout(run, 40); else residBusy = false; };
   setTimeout(run, 0);
 }
+seafloor.gridDepth = gridDepth;   // the grid alone, for comparison
 seafloor.residCount = () => resid.size;
 /** True when the point is on the chart: inside the map square and over source data (the north-east corner has none yet). */
 seafloor.inside = (lat, lon) => seafloor.ready && seafloor.depthAt(lat, lon) !== null;
