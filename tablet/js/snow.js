@@ -76,6 +76,7 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
     }
     fg.putImageData(fimg, 0, 0); floorOn = true;
   }
+  let dLast = null, dT = 0, rawVs = 0, vsS = 0;   // the craft's depth rate (m/s, down is positive), measured across the sim's steps and eased over time
   let att = null;   // the ship's attitude on the last frame: heading, pitch, roll (degrees)
   let W = RES, H = 90, last = 0, lamp = getCraft().lights ? 1 : 0, raf = 0;
   const fit = () => { const r = canvas.getBoundingClientRect(); if (!r.width) return; const h = Math.max(40, Math.round(RES * r.height / r.width)); if (canvas.width !== RES || canvas.height !== h) { canvas.width = W = RES; canvas.height = H = h; } };
@@ -93,6 +94,12 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
     const v = Math.min(40, Math.max(0, s.speed) * 0.514);   // m/s; past 40 it is all streaks anyway
     lamp += ((s.lights ? 1 : 0) - lamp) * Math.min(1, dt * 4);        // the lamps come up and go out in a fraction of a second
     const A = ambient(s.depth, s.clock);
+    { const nowT = performance.now(); if (dLast == null) { dLast = cr.depth; dT = nowT; }
+      else if (cr.depth !== dLast) { rawVs = (cr.depth - dLast) / Math.max(0.05, (nowT - dT) / 1000); dLast = cr.depth; dT = nowT; }
+      else if (nowT - dT > 450) rawVs = 0;
+      vsS += (rawVs - vsS) * (1 - Math.exp(-dt / 0.5)); }
+    // the vertical motion the hull's own axis does not carry (ballast): the water streams past the other way. Climbing: the flakes go down the picture.
+    const resV = Math.max(-6, Math.min(6, vsS + (s.speed ? v * Math.sin(((cr.pitch || 0) * Math.PI) / 180) : 0)));
     // water: brighter towards the surface above, darker below; the lamps light a pool in the middle
     const idx = Math.min(WATER.length - 1, Math.round(Math.pow(A, 0.45) * (WATER.length - 1)));
     const bands = [Math.min(WATER.length - 1, idx + (A > 0.02 ? 1 : 0)), idx, Math.max(0, idx - 1)];
@@ -129,9 +136,9 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
         x = p.x + p.y * dRol; y = p.y - p.x * dRol; p.x = x; p.y = y;
         if (Math.abs(p.x) > X * 2 || Math.abs(p.y) > Y * 2 || p.z > ZF * 1.1 || p.z < ZN) { spawn(p, true); continue; }
       }
-      p.y += SINK * dt; p.w += dt * 0.7; p.x += Math.sin(p.w) * 0.01 * dt;
+      p.y += (SINK - resV) * dt; p.w += dt * 0.7; p.x += Math.sin(p.w) * 0.01 * dt;
       if (p.z < ZN) spawn(p, true);
-      if (p.y > Y) { p.y -= 2 * Y; }
+      if (p.y > Y) { p.y -= 2 * Y; } else if (p.y < -Y) { p.y += 2 * Y; }
       const sx = cx + (p.x / p.z) * f, sy = cy + (p.y / p.z) * f;
       if (sx < -4 || sx > W + 4 || sy < -4 || sy > H + 4) { if (v > 0.2) spawn(p, true); continue; }
       const byLamp = lamp * 1.4 / (1 + (p.z / 5) * (p.z / 5)), bySky = A * 0.5;

@@ -516,3 +516,7 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - Converted: VW Lights and Synthetic, Lights and Sonar on SYS, NAV show-switches, SNR Mapping and ID scan, ESM Auto sweep, comms Auto track, Detector and Secure, systems switches.
 - Not converted on purpose: Send AURA / Recall AURA (state-based action, tests and manual use the words), CTR/AHD and the UP selector (modes, not on/off), crew order labels ("Mapping on" / "Mapping off" are separate orders).
 - Pre-existing failures unchanged: sonar_test (AURA ship display), comms_test (link 1 at 30 m).
+
+## Pitch jerk and snow direction (2026-12-05)
+- `helmModel` (helmDisplay.js) measured the dive and turn rates once per call. The sim moves depth every 200 ms, and the outside view calls it every frame, so each step spiked the pitch (saw-tooth, steps up to 6.4 degrees in a dive). It now measures the rate across each sim step and eases it over time (0.7 s), so it does not depend on the call rate. Dive test: biggest step 6.4 -> 0.34 degrees.
+- snow.js: the flakes now also flow with the vertical motion that the hull's axis does not carry (ballast climbs and dives, hover). Climbing: the flakes move down the picture. Descending: up. The rate is measured in snow.js from the craft's depth, so the Remora and AURA views get it too.

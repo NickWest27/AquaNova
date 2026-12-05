@@ -22,12 +22,20 @@ const MAX_DEFL = 30;   // degrees of control surface deflection shown at the end
 
 // ---- the ship's attitude and her control surfaces (owner, 2026-11-30), worked out from her motion. One copy for every screen that shows them:
 // the HLM panel and Marcus's two small monitors. Called by each; within 30 ms it hands back the same answer.
-let mLast = null, mVs = 0, mTr = 0, mMemo = null;
+let mLast = null, mVs = 0, mTr = 0, mMemo = null, mRawVs = 0, mRawTr = 0, mT = 0;
 export function helmModel() {
   const nowMs = performance.now(); if (mMemo && nowMs - mMemo.at < 30) return mMemo;
     const s = sim.s, now = nowMs;
-    if (mLast) { const dt = Math.max(0.05, (now - mLast.t) / 1000); mVs = mVs * 0.85 + 0.15 * ((s.depth - mLast.depth) / dt); let dh = ((s.heading - mLast.heading + 540) % 360) - 180; mTr = mTr * 0.85 + 0.15 * (dh / dt); }
-    mLast = { t: now, depth: s.depth, heading: s.heading }; const vs = mVs, tr = mTr;
+    // The sim moves depth and heading in steps (every 200 ms). The rates are measured across each step, then eased over time, so the answer
+    // does not depend on how often this is called (the outside view calls it every frame: it used to spike at every step).
+    if (!mLast) mLast = { t: now, depth: s.depth, heading: s.heading, dt: now };
+    else {
+      const dh = ((s.heading - mLast.heading + 540) % 360) - 180;
+      if (s.depth !== mLast.depth || dh !== 0) { const dts = Math.max(0.05, (now - mLast.dt) / 1000); if (s.depth !== mLast.depth) mRawVs = (s.depth - mLast.depth) / dts; mRawTr = dh / dts; mLast.depth = s.depth; mLast.heading = s.heading; mLast.dt = now; }
+      else if (now - mLast.dt > 450) { mRawVs = 0; mRawTr = 0; }
+      const dt = Math.min(0.5, (now - mT) / 1000), k = 1 - Math.exp(-dt / 0.7); mVs += (mRawVs - mVs) * k; mTr += (mRawTr - mTr) * k;
+    }
+    mT = now; const vs = mVs, tr = mTr;
     const v = Math.max(0.3, s.speed * KT_MPS), t = now / 1000;
     // turbulence (owner, 2026-11-30): a little always (eddies and currents), more with speed, a lot in super cruise, and the sea state near
     // the surface. Smooth, not jumpy: a few slow waves mixed. It moves the horizon, and the autopilot's planes and rudders fight it.
