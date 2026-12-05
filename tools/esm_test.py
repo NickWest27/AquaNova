@@ -50,6 +50,38 @@ with sync_playwright() as p:
     check("the list is kept fresh while the beam keeps finding them", len(ids()) == 3, ids())
     js("M.cm.contacts=[]; return 1"); step(200)
     check("emitters not found again within two turns drop off the list", len(ids()) == 0, ids())
+    # the track file: a ship held by ESM alone gets a bearing only when the beam passes it, not continuously
+    js("M.esmSetOn(false); M.cm.esm.list=[]; M.cm.contacts=[]; return 1")
+    js("const T=await import('./js/traffic.js'); T.traffic.rand=()=>0.5; const s=sim.s; Object.assign(s,{lat:s.lat,lon:s.lon,sonar:false,sonarActive:false,speed:0,throttle:0,targetSpeed:0}); const k=Math.cos(s.lat*Math.PI/180)*60;"
+       "const A={lat:s.lat+22/60,lon:s.lon+9/(60*Math.cos(s.lat*Math.PI/180))}; T.traffic.cand=[{id:'t:esm',kind:'raider',faction:'raiders',factionName:'Raiders',stance:'neutral',label:'Raider',size:1,kt:14,A,B:{lat:A.lat,lon:A.lon+0.3},L:1,phase:0,boldness:1,ais:false,bias:0,name:'Quiet Raider',mhz:156.8,reply:0,ident:false,alerted:false,dyn:null,hitAt:-1e9}];"
+       "T.traffic.candKey=(()=>{const c=T.traffic.cfg.cell_nm;return Math.floor(s.lon/(c/(60*0.82)))+','+Math.floor(s.lat/(c/60))})(); for(let i=0;i<3;i++) sim.step(1); return 1")
+    info = js("const S=await import('./js/sonar.js'); const T=await import('./js/traffic.js'); const a=T.traffic.active.find(x=>x.v.id==='t:esm'); return {has:!!a, shown:a&&a.shown, sensors:a?S.sensorsOf(a):null}")
+    check("the test ship is out there, unheard by sonar and AIS", info["has"] and "S" not in (info["sensors"] or []) and "A" not in (info["sensors"] or []), info)
+    js("M.esmSetOn(true); return 1")
+    trk = lambda: js("const S=await import('./js/sonar.js'); const c=S.contactsFor('ship').find(x=>x.id==='ship:t:esm'); const T=await import('./js/traffic.js'); const a=T.traffic.active.find(x=>x.v.id==='t:esm'); return {has:!!c, brg:c&&c.bearing, esmBrg:a&&a.v.esmBrg, esmAt:a&&a.v.esmAt, live:a&&a.brg, letter:S.sensorLetter('ship:t:esm'), now:sim.s.clock}")
+    r = None
+    for i in range(130):
+        step(1); r = trk()
+        if r["esmAt"] is not None and r["has"]: break
+    check("the beam passes the ship and a track appears, letter E", r["has"] and r["esmAt"] is not None and r["letter"] == "E", r)
+    b1, at1 = r["brg"], r["esmAt"]
+    check("its bearing is the one the beam took at the pass", abs(r["brg"] - r["esmBrg"]) < 0.01, r)
+    # let her move on and the beam be elsewhere: the track must not follow her
+    seen = []
+    for i in range(20):
+        step(1); q = trk(); seen.append(q)
+        if q["esmAt"] != at1: break
+    still = [q for q in seen if q["esmAt"] == at1]
+    check("between passes the track bearing does not change", len(still) >= 5 and all(abs(q["brg"] - b1) < 0.01 for q in still), still[:3])
+    drift = abs(((still[-1]["live"] - b1 + 540) % 360) - 180) if still and still[-1]["live"] is not None else 0
+    check("her true bearing did move meanwhile, so a live track would have differed", drift > 0.001, drift)
+    for i in range(120):
+        step(1); q = trk()
+        if q["esmAt"] != at1: break
+    check("the next pass of the beam gives the track a new bearing", q["esmAt"] != at1 and abs(q["brg"] - q["esmBrg"]) < 0.01, q)
+    js("M.esmSetOn(false); return 1"); step(150)
+    q = trk()
+    check("with the sweep off the track fades two minutes after the last pass", not q["has"], q)
     # the page
     js("M.esmSetOn(false); M.cm.esm.list=[]; M.cm.contacts=[]; return 1")
     page.evaluate("window.__aq.open('sensors')"); page.wait_for_timeout(700)

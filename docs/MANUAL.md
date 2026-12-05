@@ -648,7 +648,7 @@ The page is laid out like the SONAR page. On the left is a **track-up scope** wi
 - **HF, VHF, UHF** are three switches. The beam visits only the bands that are switched on, one after the other: HF, then VHF, then UHF, and round again. One turn takes **30 seconds** a band, so **90 seconds** for all three, **60** for two and **30** for one. Switch a band off to get a faster picture of the others.
 - A band shows **NO ANTENNA** and cannot be switched on while its antenna is under water. With the mast down HF and VHF are not heard; with the buoy down UHF is not. The beam skips a band it cannot hear.
 - An emitter that the beam does not find again within **two turns** drops off the list (it has stopped transmitting, or it is out of range).
-- A ship the beam finds becomes an **E** track on the sonar plot, and stays one while the beam keeps finding it (10 minutes after the last pass).
+- A ship the beam finds becomes an **E** track on the sonar plot. **The track gets a bearing only when the beam passes the ship**, taken from where you were at that moment, and it keeps that bearing until the beam comes round again. A ship that moves, or a ship you move away from, does not move the line in between. The track fades **two minutes** after the last pass (the same as a sonar track), so keep the sweep running and a ship on a band the beam visits stays tracked. A ship that sonar or AIS also holds is a different matter: those give a live bearing, and the track is an **M**.
 - **Tune radio** (with an emitter picked) sets the Comms dial to that carrier, so Nicole can hail it from Comms. **Deselect** drops the pick.
 
 One bearing gives a line. Move the ship and let the beam come round again: two bearings from different places cross in a **fix**.

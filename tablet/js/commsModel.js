@@ -6,7 +6,7 @@ import { toast } from './util.js';
 import { sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
 import { hailContacts, gates, allVessels, posAt } from './traffic.js';
-import { esmFound } from './sonar.js';
+import { esmFound, esmPass } from './sonar.js';
 
 const RE = 6371, rad = Math.PI / 180;
 export const HOME = { name: 'NAVSTA WOODS HOLE', lat: 41.5223, lon: -70.6709 };
@@ -215,7 +215,7 @@ export function esmToggleBand(b) { const e = cm.esm; if (!ESM_BANDS.includes(b))
 function esmLog(c, b, s) {
   const e = cm.esm, rec = { id: c.id, band: b, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), kind: c.kind || (c.vessel ? 'ship' : 'other'), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress, vessel: c.vessel || null, seen: s.clock };
   const i = e.list.findIndex((x) => x.id === c.id); if (i >= 0) e.list[i] = rec; else e.list.push(rec);
-  if (rec.vessel) esmFound([rec.vessel]);
+  if (rec.vessel) esmPass(rec.vessel, bearing(s, c), { lat: s.lat, lon: s.lon });   // the track gets this bearing now, and no other until the beam is round again
 }
 /** The beam passes from clock `from` to `to`: log every emitter whose bearing it crossed on the band it was on. */
 function esmAdvance(from, to) {

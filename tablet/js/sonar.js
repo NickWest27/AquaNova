@@ -55,7 +55,7 @@ const lastLetter = new Map();   // contact id -> its letter when last held
 /** S, O or M for a contact now (its last letter when nobody holds it). */
 // The letter (owner, 2026-12-03): S sonar, O optical (camera or eyes), A AIS, E ESM (a radio carrier found by a comms scan: `v.esmUntil`), R radar
 // (not built yet: `a.radar`), M two or more of them. The number stays the same when the letter changes.
-const ESM_HOLD_S = 600;   // a found carrier counts as ESM held for 10 game minutes
+const ESM_HOLD_S = 120;   // a carrier the beam has found counts as ESM held for two minutes, the same as a sonar track (LOST_S): the beam comes round again within 90 s
 export const esmHeld = (v) => (v.esmUntil || 0) > sim.s.clock;
 export function sensorsOf(a) { const k = []; if (a.lines.length) k.push('S'); if (a.opt != null) k.push('O'); if (a.ais) k.push('A'); if (esmHeld(a.v)) k.push('E'); if (a.radar) k.push('R'); return k; }
 export function sensorLetter(id) {
@@ -66,6 +66,8 @@ export function sensorLetter(id) {
 }
 /** A comms scan found these ships' carriers (ESM): each counts as held for ESM_HOLD_S, with the bearing of the carrier. */
 export function esmFound(vessels) { for (const v of vessels) v.esmUntil = sim.s.clock + ESM_HOLD_S; }
+/** The ESM beam passed this ship's bearing (owner, 2026-12-05): the track gets this bearing, taken from where we were, and no other until the beam comes round again. */
+export function esmPass(v, brg, from) { v.esmUntil = sim.s.clock + ESM_HOLD_S; v.esmAt = sim.s.clock; v.esmBrg = brg; v.esmFrom = from; }
 const shown = (id, d) => (d ? sensorLetter(id) + d.slice(1) : null);
 export const desigOf = (id) => shown(id, tracks().cur[id]);
 export const trackLog = () => Object.entries(tracks().log).map(([d, r]) => ({ d: tracks().cur[r.id] === d ? shown(r.id, d) : (r.L || 'S') + d.slice(1), ...r })).sort((a, b) => b.last - a.last);
@@ -229,7 +231,15 @@ function step() {
     if (!mem[L.id]) mem[L.id] = new Map();
     const m = mem[L.id];
     if (L.ok) {
-      for (const a of traffic.active) { const line = a.lines.find((l) => l.src === L.id) || (String(a.opt) === String(L.id) || (L.id === 'ship' && (a.ais || esmHeld(a.v) || a.radar)) ? { src: L.id, from: { lat: L.lat, lon: L.lon }, brg: toward(L, a).brg } : null); if (line) {   /* heard, or seen by this listener's camera or eyes, or held by the ship's AIS, ESM or radar */ m.set('ship:' + a.v.id, { ...shipContact(a, L, line), last: now }); heard.add('ship:' + a.v.id); } }
+      for (const a of traffic.active) {
+        const line = a.lines.find((l) => l.src === L.id) || (String(a.opt) === String(L.id) || (L.id === 'ship' && (a.ais || a.radar)) ? { src: L.id, from: { lat: L.lat, lon: L.lon }, brg: toward(L, a).brg } : null);
+        if (line) {   /* heard, or seen by this listener's camera or eyes, or held by the ship's AIS or radar: a live bearing */ m.set('ship:' + a.v.id, { ...shipContact(a, L, line), last: now }); heard.add('ship:' + a.v.id); continue; }
+        if (L.id === 'ship' && esmHeld(a.v) && a.v.esmBrg != null) {   // held by ESM alone (owner, 2026-12-05): a bearing only when the beam passes, taken from where we were then. Between passes the track is not touched, and it fades LOST_S after the last pass.
+          const key = 'ship:' + a.v.id, old = m.get(key);
+          if (!old || old.esmAt !== a.v.esmAt) { const at = { ...L, lat: a.v.esmFrom ? a.v.esmFrom.lat : L.lat, lon: a.v.esmFrom ? a.v.esmFrom.lon : L.lon }; m.set(key, { ...shipContact(a, at, { src: L.id, from: { lat: at.lat, lon: at.lon }, brg: a.v.esmBrg }), last: a.v.esmAt, esmAt: a.v.esmAt }); }
+          heard.add(key);
+        }
+      }
       for (const e of insts) { const line = e.ears.find((l) => l.src === L.id); if (line) { m.set('inst:' + e.p.id, { ...instContact(e, L, line), last: now }); heard.add('inst:' + e.p.id); } }
     }
     for (const [id, c] of m) if (now - c.last > LOST_S) m.delete(id);
