@@ -455,11 +455,15 @@ function nearestWater(lat, lon) {
 const shipState = () => { const s = sim.s; return { lat: s.lat, lon: s.lon, heading: s.heading, kt: s.speed, at: s.clock, cruise: !!s.cruise, route: (s.cruise || s.wpt) && s.route && s.route.length ? s.route.map((q) => ({ lat: q.lat, lon: q.lon })) : null }; };   // owner, 2026-12-05: a plotted course that is engaged (LNAV) is the ship's intent, not only in super cruise
 const AURA_BEAM_S = 180, AURA_BEAM_DEG = 15, AURA_BEAM_FIRST_S = 60;   // owner, 2026-12-05: the first beam ping comes a minute after the loss, and each AURA's is staggered by 20 s (they all pinged in the same second)
 // owner, 2026-12-03: an AURA chasing a ship in noisy super cruise may sound a beam ping along its intercept bearing every 3 minutes to get a fix
-/** `from` is where the AURA is (or, for the ship's own estimate of it, where it was last known). Owner, 2026-12-05: it follows the plotted course when one was
- *  engaged (not only in super cruise); if it cannot catch the ship on the way (a ship in super cruise outruns it) it goes to the END of the route, where the
- *  ship will stop, and not to a point two hours down the track. With no course it runs the frozen heading forward, as before. */
-function shipIntercept(w, from = w, now = sim.s.clock) {
-  const f = w.lostFrom; if (!f) return sim.s;
+/** The lost AURA's plan for meeting the ship (owner, 2026-12-03, 2026-12-05). `from` is where the AURA is (or, for the ship's estimate of it, where it was last known).
+ *  The ship's track is her position, course and speed when the link went, run forward: along the plotted route when a course was engaged (LNAV, or super cruise),
+ *  else straight along her heading.
+ *  catchable: the first point on that track the AURA can reach in time; it goes there (tP is when the ship is due at it).
+ *  Otherwise (a ship in super cruise outruns it): it cannot wait at the end of the route (the battery would not last), so it goes to the NEAREST point on the track and
+ *  waits ON it. She is then past it (a point it could have reached before her would have been an intercept); a ping from that spot (stepAuras) tells it where she is, and if she was slower than assumed the fresh state makes her catchable. If that ping hears nothing, she is further
+ *  on than 40 nm: `follow` sends it along the track to where she should be now. */
+function planIntercept(w, from = w, now = sim.s.clock) {
+  const f = w.lostFrom; if (!f) return { p: sim.s, catchable: true, tP: now };
   const fkt = f.cruise ? SUPER_KT : f.kt;   // in super cruise (or just engaged): she is assumed to run at super cruise speed (owner, 2026-12-03)
   const poly = f.route && f.route.length ? [{ lat: f.lat, lon: f.lon }, ...f.route] : null;   // ...along the plotted route, if there is one
   const at = (t) => {
@@ -467,10 +471,14 @@ function shipIntercept(w, from = w, now = sim.s.clock) {
     const nm = (fkt * Math.min(7200, t - f.at)) / 3600, a = (f.heading * Math.PI) / 180;
     return { lat: f.lat + (Math.cos(a) * nm) / NM_PER_DEG_LAT, lon: f.lon + (Math.sin(a) * nm) / (NM_PER_DEG_LAT * Math.cos((f.lat * Math.PI) / 180)) }; };
   const kt = auraQuietCruise() && toward(from, at(now)).nm > AURA_FAR_NM ? AURA_SUPER_KT : auraBaseKt(w);   // quietly: base speed, or quiet super cruise
-  let p = poly ? poly[poly.length - 1] : at(f.at + 7200);   // no point of the track can be reached in time: wait for her at the end of the route
-  for (let t = now; t <= f.at + 7200; t += 60) { const q = at(t); if (toward(from, q).nm <= (kt * (t - now)) / 3600) { p = q; break; } }
-  return seafloor.ready && !auraPassable(p.lat, p.lon) ? (nearestWater(p.lat, p.lon) || { lat: f.lat, lon: f.lon }) : p;
+  let p = null, tP = now, catchable = false;
+  for (let t = now; t <= f.at + 7200; t += 60) { const q = at(t); if (toward(from, q).nm <= (kt * (t - now)) / 3600) { p = q; tP = t; catchable = true; break; } }
+  if (!p && f.follow) { p = at(now); tP = now; }   // a ping heard nothing: she is well on: toward where she should be now
+  if (!p) { let best = 1e9; for (let t = f.at; t <= f.at + 7200; t += 60) { const q = at(t), d = toward(from, q).nm; if (d < best) { best = d; p = q; tP = t; } } }   // the nearest point on her track
+  if (seafloor.ready && !auraPassable(p.lat, p.lon)) p = nearestWater(p.lat, p.lon) || { lat: f.lat, lon: f.lon };
+  return { p, catchable, tP };
 }
+const shipIntercept = (w, from, now) => planIntercept(w, from, now).p;
 // What the SHIP can work out about a lost AURA (owner, 2026-12-05): it knows the protocol. From the AURA's last known position it can run the quiet return
 // forward (the first AURA_LOST_MIN minutes, and again after the ping step starts) and so say roughly where it should be now. This is not the AURA's real
 // position (which the ship does not have); the relay reaches toward it.
@@ -489,6 +497,7 @@ function pingFix(w) {
   return { brg, nm, lat: s.lat + (Math.cos(a) * nm) / NM_PER_DEG_LAT, lon: s.lon + (Math.sin(a) * nm) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)) };
 }
 sim.shipIntercept = (w, from, now) => shipIntercept(w, from, now);   // for tools/aura_lost2_test.py
+sim.planIntercept = (w, from, now) => planIntercept(w, from, now);
 /** A helper AURA reaching out as a relay toward a lost one (owner, 2026-11-30). It never goes past REACH_NM from the ship, so it keeps its
  *  own link (it will not follow the lost one into trouble), and aims at where we last knew the lost one to be (or its ping). */
 export const REACH_NM = AURA_LINK_NM - 1.5;
@@ -541,11 +550,15 @@ function stepAuras(dt) {
         else if (mins >= 2 * AURA_LOST_MIN) { w.lost = 'ping'; w.surfaced = false; if (w.pingAt == null || s.clock - w.pingAt >= AURA_LOST_MIN * 60) { w.pingAt = s.clock; const heard = s.sonar && toward(s, w).nm <= AURA_PING_NM, fix = heard ? pingFix(w) : null; if (w.loss) w.loss.pings++; if (heard) w.known = { lat: fix.lat, lon: fix.lon, at: s.clock, ping: true }; sim.emit('aura-ping', Object.assign(w, { pingHeard: heard, fix })); } }
         else if (mins >= AURA_LOST_MIN) { w.lost = 'surface'; w.surfaced = true; }
         else w.lost = 'return';
-        if (w.lost === 'return' && w.lostFrom && w.lostFrom.cruise && (w.beamAt == null || s.clock - w.beamAt >= AURA_BEAM_S)) {   // noisy super cruise: authorised to ping along the intercept bearing for a fix
-          w.beamAt = s.clock; const aim = toward(w, shipIntercept(w)), tr = toward(w, s), off = Math.abs((((tr.brg - aim.brg) % 360) + 540) % 360 - 180), hit = tr.nm <= AURA_PING_NM && off <= AURA_BEAM_DEG, heard = toward(s, w).nm <= AURA_PING_NM, fix = heard ? pingFix(w) : null;
-          if (hit) { w.lostFrom = shipState(); w.route = null; if (w.loss) w.loss.fixes = (w.loss.fixes || 0) + 1; }
-          if (heard) w.known = { lat: fix.lat, lon: fix.lon, at: s.clock, ping: true };
-          sim.emit('aura-ping', Object.assign(w, { pingHeard: heard, fix, beam: true, beamHit: hit }));
+        if (w.lost === 'return' && w.lostFrom && w.lostFrom.cruise && (w.beamAt == null || s.clock - w.beamAt >= AURA_BEAM_S)) {   // noisy super cruise: authorised to ping for a fix
+          const pl = planIntercept(w), here = toward(w, pl.p).nm < 0.5, omni = !pl.catchable && here;   // waiting on her track (it could not reach her in time, so she has already gone by, or is slower than assumed): an all-round ping
+          {
+            w.beamAt = s.clock; const aim = toward(w, pl.p), tr = toward(w, s), off = Math.abs((((tr.brg - aim.brg) % 360) + 540) % 360 - 180), hit = tr.nm <= AURA_PING_NM && (omni || off <= AURA_BEAM_DEG), heard = toward(s, w).nm <= AURA_PING_NM, fix = heard ? pingFix(w) : null;
+            if (hit) { w.lostFrom = shipState(); w.route = null; if (w.loss) w.loss.fixes = (w.loss.fixes || 0) + 1; }   // a fix: her real position, course and speed; it heads for her
+            else if (omni) { w.lostFrom.follow = true; w.route = null; }   // nothing within 40 nm: she is well ahead on the track
+            if (heard) w.known = { lat: fix.lat, lon: fix.lon, at: s.clock, ping: true };
+            sim.emit('aura-ping', Object.assign(w, { pingHeard: heard, fix, beam: true, beamHit: hit, omni }));
+          }
         }
         if (was !== w.lost) { w.route = null; if (w.loss) w.loss.steps.push(w.lost); sim.emit('aura-lost-step', w); }
         if (!wasLpi && w.lost === 'lpi' && !w.dark && s.clock - (w.lpiSaid || -1e9) > 300) { w.lpiSaid = s.clock; sim.emit('aura-comms', { aura: w, kind: 'lpi' }); }   // at most once in 5 minutes (owner, 2026-11-30: it flickered at the edge)

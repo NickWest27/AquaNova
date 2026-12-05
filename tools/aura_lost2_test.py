@@ -33,9 +33,9 @@ def main():
         r = ev(""" const k=Math.cos(s.lat*Math.PI/180)*60; s.fixes=[{name:'WP1'}]; s.wpt={lat:s.lat+20/60,lon:s.lon+20/(60*Math.cos(s.lat*Math.PI/180)),name:'WP1'};
           s.route=[{lat:s.lat+20/60,lon:s.lon},{lat:s.lat+20/60,lon:s.lon+20/(60*Math.cos(s.lat*Math.PI/180))}]; s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon,mode:'escort',bat:100,heading:0,known:{lat:s.lat-0.5,lon:s.lon,at:s.clock}}];
           const A=s.lat, O=s.lon; for(let i=0;i<120;i++) sim.step(0.5); const w=s.auras[0]; const hasRoute=!!(w.lostFrom&&w.lostFrom.route&&w.lostFrom.route.length), end=s.route[s.route.length-1], p=sim.shipIntercept(w);
-          return {lost:w.lost, hasRoute, endNm:T.toward(p,end).nm}""")
+          const pl=sim.planIntercept(w), f=w.lostFrom; return {lost:w.lost, hasRoute, endNm:T.toward(p,end).nm, nearNm:T.toward(pl.p,{lat:f.lat,lon:f.lon}).nm, catchable:pl.catchable}""")
         check("a lost AURA keeps the engaged course (LNAV, not super cruise) as the ship's intent", r["hasRoute"], r)
-        check("it cannot catch her on the way, so it waits at the END of the route", r["endNm"] < 0.5, r)
+        check("it cannot catch her on the way, so it goes to the nearest point ON her track and waits there (not the end of the route)", r["nearNm"] < 0.5 and r["endNm"] > 5, r)
         r = ev(""" s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon,mode:'escort',bat:100,heading:0,known:{lat:s.lat-0.5,lon:s.lon,at:s.clock}}]; for(let i=0;i<120;i++) sim.step(0.5); const w=s.auras[0]; return {route:!!(w.lostFrom&&w.lostFrom.route), lost:w.lost}""")
         check("with no course engaged it uses the frozen heading, as before", r["route"] is False, r)
         # C: the ship's estimate of where a lost AURA is
@@ -60,6 +60,19 @@ def main():
             d = abs(((g["fix"]["brg"] - g["tr"]["brg"] + 540) % 360) - 180); rr = g["fix"]["nm"] / g["tr"]["nm"]
             check("bearing within 2 degrees and range within 15 per cent of the truth, but not exact", d <= 2.01 and 0.84 <= rr <= 1.16 and (d > 0.001 or abs(rr - 1) > 0.0001), (d, rr))
             check("the mark on the chart is the fix, not the AURA's true position", abs(r["kn"]["lat"] - g["fix"]["lat"]) < 1e-6 and (abs(r["kn"]["lat"] - g["lat"]) > 1e-5 or abs(r["kn"]["lon"] - g["lon"]) > 1e-5), r)
+        # E2: waiting ON her track: she left this spot 300 s ago at 100 kt and is now 8.3 nm on. The AURA could not catch her, so it sits where she started and pings all round; the ping finds her
+        r = ev(""" const lat0=s.lat, lon0=s.lon; Object.assign(s,{speed:100,throttle:1,targetSpeed:100,cruise:true}); const A={lat:lat0-0.5,lon:lon0}; s.auras=[{n:1,name:'A1',lat:A.lat,lon:A.lon,mode:'escort',bat:100,heading:0,dark:true,lost:'return',lostAt:s.clock-300,known:{lat:A.lat,lon:A.lon,at:s.clock-300},
+          beamAt:s.clock-1000, lostFrom:{lat:A.lat,lon:A.lon,heading:0,kt:100,at:s.clock-300,cruise:true,route:null}, loss:{at:s.clock-300,mode:'escort',steps:['return'],pings:0,said:0,from:{lat:A.lat,lon:A.lon,at:s.clock-300}}}]; Object.assign(s,{lat:A.lat+8.3/60,lon:A.lon});
+          const t0=s.clock, ev=[]; sim.on((t,d)=>{ if(t==='aura-ping'&&d.omni) ev.push({t:Math.round(s.clock-t0),hit:d.beamHit}); }); const w=s.auras[0], pl0=sim.planIntercept(w);
+          for(let i=0;i<20;i++){ s.clock+=5; sim.step(0.001); } return {ev, catchable:pl0.catchable, nearNm:T.toward(pl0.p,A).nm, fromAt:w.lostFrom?Math.round(w.lostFrom.at-t0):null, lost:w.lost}""")
+        check("beside or behind her track it cannot catch her, so it plans to wait at the nearest point ON the track", r["catchable"] is False and r["nearNm"] < 0.5, r)
+        check("waiting there it pings all round, and the ping finds her", r["ev"] and r["ev"][0]["hit"], r)
+        check("the fix refreshes its picture of her (her real position, course and speed)", r["fromAt"] >= 0, r)
+        r = ev(""" const lat0=s.lat, lon0=s.lon; s.auras=[{n:1,name:'A1',lat:lat0,lon:lon0-0.2,mode:'escort',bat:100,heading:0}]; const w=s.auras[0];
+          w.lostAt=s.clock-600; w.lostFrom={lat:lat0,lon:lon0,heading:0,kt:100,at:s.clock-600,cruise:true,route:null}; w.known={lat:lat0,lon:lon0-0.2,at:s.clock-600}; w.lost='return'; w.dark=true;
+          const a=sim.planIntercept(w); w.lostFrom.follow=true; const b=sim.planIntercept(w); const exp=100*600/3600;
+          return {aNm:T.toward({lat:lat0,lon:lon0},a.p).nm, bNm:T.toward({lat:lat0,lon:lon0},b.p).nm, exp, aCatch:a.catchable}""")
+        check("a ping that hears nothing sends it along the track to where she should be now", abs(r["bNm"] - r["exp"]) < 1.0 and r["aNm"] < 0.5 and not r["aCatch"], r)
         # F: Alex (Sensors), not Nicole, tells the Captain about the link
         pg.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; for (const c of ['sensors','communications']) { g.updateProperty('contacts.crew.'+c+'.known', true); g.updateProperty('progress.met.'+c, true); } const N=await import('./js/notify.js'); N.clearHeld();})()")
         ev(""" s.speed=0; s.throttle=0; s.targetSpeed=0; s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon+0.01,mode:'escort',bat:100,heading:0,known:{lat:s.lat-0.5,lon:s.lon+0.01,at:s.clock}}]; for(let i=0;i<120;i++) sim.step(0.5); return 1""")
