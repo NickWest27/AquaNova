@@ -115,8 +115,18 @@ function superWaterAhead() {
   }
   return true;
 }
-/** The Captain orders a speed while steering a course: the approach limit steps aside, and the helm says so if it would have held her back. */
-sim.orderSpeed = (v, over = null) => { const s = sim.s; if (s.wpt && !s.speedFree) { s.speedFree = true; const d = s.route && s.route.length ? toward(s, s.route[s.route.length - 1]).nm : toward(s, s.wpt).nm; if (s.speed > 1 && d < 1.5) sim.emit('speed-free', { nm: d }); } sim.setThrottle(v, over); };
+/** The Captain orders a speed (v, 0..1 of the top speed). On the last leg of a course, while the approach is easing her down to stop at the
+ *  waypoint, a faster order is not simply obeyed (owner, 2026-12-05): the helm asks whether to keep slowing or to hold the ordered speed
+ *  ('speed-ask'). Returns true when it asked (nothing changed yet). sim.holdSpeed(v) is the answer "hold my speed". */
+sim.orderSpeed = (v, over = null) => {
+  const s = sim.s;
+  if (s.wpt && !s.speedFree && (s.route || []).length <= 1 && !s.docked) {
+    const nm = toward(s, s.route && s.route.length ? s.route[0] : s.wpt).nm, cap = autopilotCap(0, nm), kt = v * sim.maxKt();
+    if (cap < sim.maxKt() && kt > cap + 0.3 && kt > s.speed - 0.5 && s.speed <= cap + 1.5) { s.speedAsk = { v, over }; sim.emit('speed-ask', { v, kt, cap, nm }); return true; }
+  }
+  sim.setThrottle(v, over); return false;
+};
+sim.holdSpeed = (v = null, over = null) => { const s = sim.s, a = s.speedAsk; s.speedAsk = null; const w = v == null ? (a ? a.v : null) : v; if (w == null) return false; s.speedFree = true; sim.setThrottle(w, a ? a.over : over); return true; };
 sim.setThrottle = (v, over = null) => { if (sim.s.docked) return; sim.s.overdrive = over; if (sim.s.cruise) { sim.s.cruise = false; sim.emit('cruise-off', { why: 'throttle' }); } sim.s.throttle = clamp(v, 0, 1); sim.touch(); };   // any other power setting drops super cruise
 sim.setHeading = (h) => { sim.s.targetHeading = norm360(h); sim.touch(); };
 sim.setDepth = (d) => { if (sim.s.docked) return; sim.s.hug = false; sim.s.avoiding = false; sim.s.targetDepth = clamp(d, 0, 6000); sim.touch(); };   // a depth order ends "hug the floor"
@@ -244,10 +254,10 @@ sim.plotOnly = () => {
   s.wpt = null; s.route = r.route; s.routeSnapped = r.snapped; s.plotted = true; s._routeFor = null; sim.touch(); return r;
 };
 /** Engage NAV: steer the plotted Route, plotted again from where the ship is now. */
-sim.engageNav = () => { const s = sim.s; s.speedFree = false; if (s.docked) return { ok: false, why: 'docked' }; if (!s.fixes.length) return { ok: false, why: 'empty' }; const r = sim.plotRoute(); if (r.ok) s.plotted = true; return r; };
+sim.engageNav = () => { const s = sim.s; s.speedFree = false; s.speedAsk = null; if (s.docked) return { ok: false, why: 'docked' }; if (!s.fixes.length) return { ok: false, why: 'empty' }; const r = sim.plotRoute(); if (r.ok) s.plotted = true; return r; };
 sim.navOn = () => !!sim.s.wpt;
 /** Replace the Route with one destination and plot it (missions, orders and the Navigation station use this). */
-sim.setWpt = (p) => { sim.s.speedFree = false; sim.s.fixes = p ? [p] : []; if (p) sim.plotRoute(); else { sim.s.wpt = null; sim.s.route = []; sim.touch(); } };
+sim.setWpt = (p) => { sim.s.speedFree = false; sim.s.speedAsk = null; sim.s.fixes = p ? [p] : []; if (p) sim.plotRoute(); else { sim.s.wpt = null; sim.s.route = []; sim.touch(); } };
 /** Plot a search pattern as the ship's Route (fixes SP1, SP2, ...). Points on land or outside the Area of Operations are dropped.
  *  Returns { ok, n, nm } or { ok: false, why: 'empty' | 'blocked' }. */
 sim.plotSearch = (spec, datum) => {
