@@ -82,7 +82,7 @@ const gridDepth = (lat, lon) => {   // the coarse height grid alone
 // 2026-12-05: the two disagreed by tens of metres on steep ground). For each loaded tile a RESIDUAL field is built: at every cell a contour
 // crosses, residual = line depth - grid depth; elsewhere it is spread out smoothly and fades with distance from the lines (a leaky relaxation).
 // depthAt = grid + residual. Everything (the views, the depth tape, the ship's floor) reads depthAt, so they all agree.
-const RES_C = 0.002, RES_EPS = 0.005;
+const RES_C = 0.002;
 const resid = new Map();   // ix * 4096 + iy -> { lon0, lat0, n, res: Float32Array }
 function buildResid(k, levels) {
   const { bounds: [W, , , N], tile } = seafloor.idx, [ix, iy] = k.split('_').map(Number), lon0 = W + ix * tile, lat0 = N - iy * tile, n = Math.round(tile / RES_C);
@@ -105,18 +105,28 @@ function buildResid(k, levels) {
   const res = new Float32Array(n * n), fixed = new Uint8Array(n * n); let any = false;
   for (let q = 0; q < n * n; q++) if (cnt[q]) { res[q] = val[q] / cnt[q]; fixed[q] = 1; any = true; }
   if (!any) return;
-  // only cells near a line can be changed much (the correction fades away from the lines), so relax just those: dilate the line cells by REACH cells in two passes
-  const REACH = 10, near = new Uint8Array(n * n), tmp = new Uint8Array(n * n);
-  for (let cy = 0; cy < n; cy++) { let last = -1e9; for (let cx = 0; cx < n; cx++) { if (fixed[cy * n + cx]) last = cx; if (cx - last <= REACH) tmp[cy * n + cx] = 1; } last = 1e9; for (let cx = n - 1; cx >= 0; cx--) { if (fixed[cy * n + cx]) last = cx; if (last - cx <= REACH) tmp[cy * n + cx] = 1; } }
-  for (let cx = 0; cx < n; cx++) { let last = -1e9; for (let cy = 0; cy < n; cy++) { if (tmp[cy * n + cx]) last = cy; if (cy - last <= REACH) near[cy * n + cx] = 1; } last = 1e9; for (let cy = n - 1; cy >= 0; cy--) { if (tmp[cy * n + cx]) last = cy; if (last - cy <= REACH) near[cy * n + cx] = 1; } }
-  const act = []; for (let q = 0; q < n * n; q++) if (near[q] && !fixed[q]) act.push(q);
-  const A = Int32Array.from(act), L = A.length;
-  for (let it = 0; it < 30; it++) {
-    for (let m = 0; m < L; m++) {
-      const q = A[m], cy = (q / n) | 0, cx = q - cy * n;
-      const up = res[cy > 0 ? q - n : q], dn = res[cy < n - 1 ? q + n : q], lf = res[cx > 0 ? q - 1 : q], rt = res[cx < n - 1 ? q + 1 : q];
-      res[q] += 1.7 * (((up + dn + lf + rt) / 4) * (1 - RES_EPS) - res[q]);
+  // Between the lines the correction is the smooth surface that joins the line values: Laplace relaxation with the line cells held fixed and no
+  // leak (a leak lets the depth fall back to the bad grid a few cells from every line, and the lines stand out as ridges). It is solved on a
+  // pyramid, coarse first, so the far-reaching part converges in a few passes and the fine level only has to polish.
+  const R = [res], F = [fixed], M = [n];
+  while (M[M.length - 1] > 16) {
+    const m0 = M[M.length - 1], m1 = Math.ceil(m0 / 2), r1 = new Float32Array(m1 * m1), f1 = new Uint8Array(m1 * m1), c1 = new Uint8Array(m1 * m1), rp = R[R.length - 1], fp = F[F.length - 1];
+    for (let cy = 0; cy < m0; cy++) for (let cx = 0; cx < m0; cx++) { const q = cy * m0 + cx; if (fp[q]) { const k = (cy >> 1) * m1 + (cx >> 1); r1[k] += rp[q]; c1[k]++; } }
+    for (let k = 0; k < m1 * m1; k++) if (c1[k]) { r1[k] /= c1[k]; f1[k] = 1; }
+    R.push(r1); F.push(f1); M.push(m1);
+  }
+  const relax = (r, f, m, its) => {
+    for (let it = 0; it < its; it++) for (let cy = 0; cy < m; cy++) for (let cx = 0; cx < m; cx++) {
+      const q = cy * m + cx; if (f[q]) continue;
+      const up = r[cy > 0 ? q - m : q], dn = r[cy < m - 1 ? q + m : q], lf = r[cx > 0 ? q - 1 : q], rt = r[cx < m - 1 ? q + 1 : q];
+      r[q] += 1.8 * ((up + dn + lf + rt) / 4 - r[q]);
     }
+  };
+  { const top = R.length - 1, r = R[top], f = F[top]; let sum = 0, nf = 0; for (let q = 0; q < r.length; q++) if (f[q]) { sum += r[q]; nf++; } for (let q = 0; q < r.length; q++) if (!f[q]) r[q] = sum / nf; relax(r, f, M[top], 150); }
+  for (let l = R.length - 2; l >= 0; l--) {
+    const r = R[l], f = F[l], m = M[l], rc = R[l + 1], mc = M[l + 1];
+    for (let cy = 0; cy < m; cy++) for (let cx = 0; cx < m; cx++) { const q = cy * m + cx; if (!f[q]) r[q] = rc[(cy >> 1) * mc + (cx >> 1)]; }
+    relax(r, f, m, l === 0 ? 25 : 40);
   }
   resid.set(ix * 4096 + iy, { lon0, lat0, n, res });
 }
@@ -131,9 +141,9 @@ seafloor.depthAt = (lat, lon) => {
 };
 // residual builds take 15-30 ms each, so they run one at a time, a frame apart, never all in one go
 const residQ = []; let residBusy = false;
-function queueResid(k, dec) {
-  residQ.push([k, dec]); if (residBusy) return; residBusy = true;
-  const run = () => { const [kk, dd] = residQ.shift(); if (seafloor.tiles.get(kk) === dd) { try { buildResid(kk, dd); } catch (e) { console.warn('residual', e); } } if (residQ.length) setTimeout(run, 40); else residBusy = false; };
+function queueResid(k, dec, done) {
+  residQ.push([k, dec, done]); if (residBusy) return; residBusy = true;
+  const run = () => { const [kk, dd, fin] = residQ.shift(); if (seafloor.tiles.get(kk) === dd) { try { buildResid(kk, dd); } catch (e) { console.warn('residual', e); } } if (fin) fin(); if (residQ.length) setTimeout(run, 40); else residBusy = false; };
   setTimeout(run, 0);
 }
 seafloor.residCount = () => resid.size;
@@ -163,9 +173,8 @@ seafloor.loadTiles = (keys, onLoad) => {
     seafloor.tiles.set(k, null);
     fetch(new URL(`fine/${k}.json`, base)).then((r) => r.json()).then((d) => {
       const dec = decode(d); seafloor.tiles.set(k, dec);
-      queueResid(k, dec);
+      queueResid(k, dec, onLoad);
       if (seafloor.tiles.size > 40) { for (const [key, v] of seafloor.tiles) { if (v && key !== k) { seafloor.tiles.delete(key); const [a, b] = key.split('_').map(Number); resid.delete(a * 4096 + b); break; } } }   // keep memory small on the iPad
-      onLoad && onLoad();
     }).catch(() => seafloor.tiles.delete(k));
   }
   return ready;
