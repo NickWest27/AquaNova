@@ -1362,7 +1362,8 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .rk-sw:disabled { opacity: 0.4; } .rk-key { position: relative; z-index: 1; }
 /* the guard cover wears yellow and black hazard chevrons, so it is seen at a glance (owner, 2026-12-05) */
 .rk-cover { position: absolute; inset: 0; z-index: 2; background: repeating-linear-gradient(-45deg, #FFEC27 0 7px, #0B0F1A 7px 14px); opacity: 0.8; border-bottom: 3px solid #FFEC27; transition: transform 0.18s ease-out; transform-origin: top; }
-.rk-sw.open .rk-cover { transform: translateY(-85%); } .rk-sw.open { border-color: #FFEC27; background: #8A1F31; }
+.rk-sw.open .rk-cover { transform: translateY(-85%); }
+.rk-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; z-index: 1; background: #FFEC27; opacity: 0.55; } .rk-sw.holding .rk-fill { width: 100%; transition: width 3s linear; } .rk-sw.open { border-color: #FFEC27; background: #8A1F31; }
 .tc-act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
 .tc-go { background: #5C1622; border-color: #FF004D; color: #FFFDF5; font-size: 1rem; }
 .tac-cells { border: 1px solid #174575; background: #071324; padding: 4px 8px; font: 700 0.75rem var(--mono); letter-spacing: 0.06em; }

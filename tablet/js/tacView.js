@@ -53,18 +53,30 @@ export function createTacView({ bbtn }) {
     card.append(cName, cType, cGrid, cTma, cTubes);
     /* Rounds box (owner, 2026-12-03): tap a row to pick a cell; ONE guarded send switch under it: first tap lifts the cover, second sends. */
     const MAXR = { ctr: 6, lrc: 4, decoy: 6 }, rk = new Map(), ROWS = CELLS.filter((t) => t.kind !== 'decoy');
-    const sw = { armed: false, key: '', tm: 0, cover: el('span', { class: 'rk-cover' }), txt: el('span', { class: 'rk-key', text: 'SEND' }) };
-    const disarm = () => { sw.armed = false; clearTimeout(sw.tm); };
+    const sw = { armed: false, key: '', tm: 0, hold: 0, cover: el('span', { class: 'rk-cover' }), fill: el('span', { class: 'rk-fill' }), txt: el('span', { class: 'rk-key', text: 'SEND' }) };
+    const disarm = () => { sw.armed = false; clearTimeout(sw.tm); stopHold(); };
+    const SEND_HOLD_MS = 3000;   /* owner (2026-12-05): with the cover lifted, press and hold 3 seconds to send */
+    const stopHold = () => { clearTimeout(sw.hold); sw.hold = 0; if (sw.btn) sw.btn.classList.remove('holding'); };
+    const startHold = (e) => {
+      if (!sw.armed || sw.btn.disabled || sw.hold) return;
+      e.preventDefault(); clearTimeout(sw.tm); sw.btn.classList.add('holding');   /* the fill runs across the button while the press is held */
+      sw.hold = setTimeout(() => { sw.hold = 0; disarm(); sendNow(); update(); }, SEND_HOLD_MS);
+    };
+    const endHold = () => {
+      if (!sw.hold) return;   /* a release before the 3 seconds cancels; the cover stays up for a few more seconds */
+      stopHold(); if (sw.armed) sw.tm = setTimeout(() => { disarm(); update(); }, 6000); update();
+    };
     for (const t of ROWS) {
       const r = { lab: el('b', { class: 'rk-l', text: cellLabel(t) }), st: el('span', { class: 'rk-st' }), pips: el('span', { class: 'rk-pips' }) };
       for (let i = 0; i < MAXR[t.kind]; i++) r.pips.append(el('i', { class: 'rk-pip ' + t.kind }));
       r.row = el('button', { class: 'rk-row', 'data-cell': t.id, onclick: () => { pickCell(t.id); disarm(); update(); } }, r.lab, r.st, r.pips); rk.set(t.id, r); cTubes.append(r.row);
     }
     sw.btn = el('button', { class: 'rk-sw', 'aria-label': 'Guarded send switch', onclick: () => {
-      if (sw.btn.disabled) return;
-      if (!sw.armed) { sw.armed = true; sw.key = def().cell + '|' + view.sel; clearTimeout(sw.tm); sw.tm = setTimeout(() => { disarm(); update(); }, 6000); update(); return; }   /* first tap: the guard cover lifts */
-      disarm(); sendNow(); update();   /* second tap: send, and the cover drops back */
-    } }, sw.cover, sw.txt);
+      if (sw.btn.disabled || sw.armed) return;   /* armed: the send is the press-and-hold below, not a tap */
+      sw.armed = true; sw.key = def().cell + '|' + view.sel; clearTimeout(sw.tm); sw.tm = setTimeout(() => { disarm(); update(); }, 6000); update();   /* a tap: the guard cover lifts */
+    } }, sw.fill, sw.cover, sw.txt);
+    sw.btn.addEventListener('pointerdown', startHold);
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) sw.btn.addEventListener(ev, endHold);
     const wrap = el('div', { class: 'rk-wrap' }); cTubes.replaceWith(wrap); wrap.append(cTubes, sw.btn);   /* the big round send switch sits right of the cell box */
     card.addEventListener('click', (e) => { if (e.target.closest('.rk-wrap')) return; disarm(); view.sel = null; sim.touch(); update(); });   /* a tap outside the cell box drops the contact and goes back to the list (owner, 2026-12-03) */
     // ---- the cell table ----
@@ -158,7 +170,7 @@ export function createTacView({ bbtn }) {
           [...r.pips.children].forEach((p, i) => p.classList.toggle('full', i < n)); r.row.classList.toggle('on', d.cell === t.id);
         }
         const ok = canSend(); if (sw.armed && (!ok || sw.key !== d.cell + '|' + view.sel)) disarm();
-        sw.btn.disabled = !ok; sw.btn.classList.toggle('open', sw.armed); set(sw.txt, !d.cell ? 'PICK A ROUND' : sw.armed ? 'SEND NOW' : 'SEND');
+        sw.btn.disabled = !ok; sw.btn.classList.toggle('open', sw.armed); set(sw.txt, !d.cell ? 'PICK A ROUND' : sw.armed ? 'HOLD 3 S' : 'SEND');
       }
       if (sel) { const cs = crewStatus(sel.ref.id), e = sel.pos && sel.pos.err != null ? sel.pos.err : null; if (cs) set(cTma, cs); else set(cTma, e == null ? 'TMA SOLUTION  NONE' : `TMA SOLUTION  ±${e.toFixed(1)} nm · ${e < 0.3 ? 'GOOD' : e < 1 ? 'FAIR' : 'POOR'}`); }
       for (const t of CELLS) { const r = cellRows.get(t.id), st = cellState(t.id); set(r.st, st.state === 'cycling' ? `RELOAD ${cycleLeft(t.id)} S` : st.state.toUpperCase()); r.st.className = 'tt-' + st.state; set(r.rd, String(stockOf(t.kind))); r.row.classList.toggle('on', d.cell === t.id); }

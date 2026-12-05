@@ -534,3 +534,9 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - Done: item 9. The Main display's +/- now moves the one master range (sonarView.js `setSnrRangeAll`), so the bridge centre screen, the desk and SNR follow it. Cause: the two screens are different physical sizes, so the same nm looks bigger on the Main display. Each one is drawn correctly for its own size; the sizes themselves were not changed.
 - Done: MANUAL.md entries for the chevron guard, Destruct round, AIS hold, certified speed, the surface 7 kt limit, accepting UOA's letter before the ledge, and ARIA's wording. The manual's `use the bed` and `speak to them` replace the old `tap`.
 - Known stale failures (pre-existing, not from this batch): trials_flow.py (9 vs 12 objectives), comms_test (2), sonar_test (1), aura_speed_test (1).
+
+## Send switch: press and hold (2026-12-05)
+- The guarded send switch on the TAC card: first tap lifts the chevron cover and the label reads HOLD 3 S. A press and hold of 3 s sends (yellow fill runs across the button). Letting go early cancels; the cover stays up for 6 s more, then closes.
+- Decoys still use the one-tap DCY keys in the bottom bar (not the switch).
+- Tests: tools/tac_test.py updated (early release sends nothing; 3.4 s hold sends). arms_test passes. Smoke 0 problems.
+- Manual updated for the hold. Not yet checked on an iPad: the press-and-hold on touch.
