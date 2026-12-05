@@ -35,7 +35,7 @@ export function mount(body) {
   const zc = mapZoom((d) => { if (!nd) return; const r = nd.zoom(d) + ' nm'; rangeTxt.textContent = r; zc.label.textContent = r; });
   zc.label.textContent = rangeTxt.textContent; wrap.append(zc.box);
 
-  requestAnimationFrame(() => { nd = createND(wrap, { onPick: (p) => { sel = p; renderPick(); } }); renderPick(); update(); });
+  requestAnimationFrame(() => { nd = createND(wrap, { contours: true, onPick: (p) => { sel = p; renderPick(); } }); renderPick(); update(); });
   function update() {
     const s = sim.s;
     rHdg.textContent = pad(s.heading) + '°'; rSpd.innerHTML = `${s.speed.toFixed(1)}<small>kt</small>`; rDep.innerHTML = `${Math.round(s.depth)}<small>m</small>`;
