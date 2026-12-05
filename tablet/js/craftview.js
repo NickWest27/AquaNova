@@ -7,6 +7,7 @@
 import { sim, toward } from './sim.js';
 import { createProfile } from './profile.js';
 import { createSynth, instruments } from './synth.js';
+import { createSnow } from './snow.js';
 import { createND } from './nd.js';
 import { el, modal } from './util.js';
 import { mapZoom } from './mapZoom.js';
@@ -51,7 +52,7 @@ function targetBox(onPick) {
 }
 
 export function mountCraftView(parent, { getCraft, title, range = 0.5, readouts, only = null, fill = false, onPick = null }) {
-  let rng = range, last = 0, sig = '', pick = null, mode = 'synth';
+  let rng = range, last = 0, sig = '', pick = null, mode = 'synth', tries = 0;
   const prof = el('div', { class: 'cv-prof' }), synth = el('div', { class: 'cv-synth' }), map = el('div', { class: 'cv-map' });
   const row = el('div', { class: 'cv-row' + (fill ? ' fill' : '') }, ...(only === 'synth' ? [synth] : [prof, synth, map]));
   const tb = readouts ? targetBox((id) => { pick = id; onPick && onPick(id); sig = ''; draw(); }) : null;
@@ -59,7 +60,9 @@ export function mountCraftView(parent, { getCraft, title, range = 0.5, readouts,
   const zc = mapZoom(step), rangeLbl = zc.label;   // on the contour map; it sets the profile range too
   parent.append(row); if (!only) map.append(zc.box);
   const none = { draw() {}, setRange() {}, destroy() {} };
-  const pr = only ? none : createProfile(prof), sy = createSynth(synth), nd = only ? none : createND(map, { stage: false, units: 1, contours: true, rings: false, craft: getCraft });
+  const snow = document.createElement('canvas'); snow.className = 'snow'; synth.append(snow);   // the camera picture beneath the synthetic view: water, marine snow and the floor, as on the bridge
+  createSnow(snow, () => { const c = getCraft(); return c ? { ...c, speed: c.kt || 0, lights: true } : { lat: 0, lon: 0, heading: 0, depth: 0, speed: 0, lights: false }; });
+  const pr = only ? none : createProfile(prof), sy = createSynth(synth, { overlay: true }), nd = only ? none : createND(map, { stage: false, units: 1, contours: true, rings: false, craft: getCraft });
   nd.range = rng;
   // fill: the nav map view, the same size as the synthetic view, with the instruments drawn over it
   let fm = null;
@@ -77,6 +80,8 @@ export function mountCraftView(parent, { getCraft, title, range = 0.5, readouts,
   function draw() {
     const c = getCraft(); if (!c) return;
     if (tb) tb.set(target(c), c);
+    if (!row.offsetParent) { if (tries++ < 30) requestAnimationFrame(draw); return; }   // not on screen (yet): draw nothing. A page is built before it is attached, so look again for half a second
+    tries = 0;
     if (fm && mode === 'map') {   // the map and its instruments
       fm.nd.draw(); fm.label.textContent = `${rng} nm`;
       const r = fm.box.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), a = r.width / Math.max(1, r.height), Wv = Math.round(Math.max(400, 360 * a)), Hv = Math.round(Wv / a);   // the same view units as the synthetic view, so the tapes match

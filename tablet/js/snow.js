@@ -33,7 +33,8 @@ export function daylight(clock) {
 /** The light that reaches this depth from the sky, 0..1: about a tenth at 140 m. */
 export const ambient = (depth, clock) => daylight(clock) * Math.exp(-Math.max(0, depth) / 60);
 
-export function createSnow(canvas) {
+/** getCraft() -> { lat, lon, heading, depth, speed (kt), pitch, roll, lights }. The default is the Aqua Nova; the Remora and the AURAs pass their own. */
+export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: sim.s.lights })) {
   const g = canvas.getContext('2d');
   const P = [];
   const spawn = (p, far) => { p.x = (Math.random() * 2 - 1) * X; p.y = (Math.random() * 2 - 1) * Y; p.z = far ? ZF - Math.random() * 2 : ZN + Math.random() * (ZF - ZN); p.w = Math.random() * 6.3; return p; };
@@ -76,7 +77,7 @@ export function createSnow(canvas) {
     fg.putImageData(fimg, 0, 0); floorOn = true;
   }
   let att = null;   // the ship's attitude on the last frame: heading, pitch, roll (degrees)
-  let W = RES, H = 90, last = 0, lamp = sim.s.lights ? 1 : 0, raf = 0;
+  let W = RES, H = 90, last = 0, lamp = getCraft().lights ? 1 : 0, raf = 0;
   const fit = () => { const r = canvas.getBoundingClientRect(); if (!r.width) return; const h = Math.max(40, Math.round(RES * r.height / r.width)); if (canvas.width !== RES || canvas.height !== h) { canvas.width = W = RES; canvas.height = H = h; } };
   new ResizeObserver(fit).observe(canvas);
 
@@ -88,7 +89,8 @@ export function createSnow(canvas) {
     raf = requestAnimationFrame(frame);
   }
   function draw(dt) {
-    const s = sim.s, v = Math.min(40, Math.max(0, s.speed) * 0.514);   // m/s; past 40 it is all streaks anyway
+    const cr = getCraft(), s = { speed: cr.speed || 0, depth: cr.depth, clock: sim.s.clock, lights: cr.lights };
+    const v = Math.min(40, Math.max(0, s.speed) * 0.514);   // m/s; past 40 it is all streaks anyway
     lamp += ((s.lights ? 1 : 0) - lamp) * Math.min(1, dt * 4);        // the lamps come up and go out in a fraction of a second
     const A = ambient(s.depth, s.clock);
     // water: brighter towards the surface above, darker below; the lamps light a pool in the middle
@@ -103,7 +105,7 @@ export function createSnow(canvas) {
       }
     }
     // the sea floor, where light reaches it: rebuilt about 20 times a second, drawn every frame with the ship's pitch and roll
-    const sv0 = shipView();
+    const sv0 = cr;
     if (performance.now() - lastFloor > 70) { lastFloor = performance.now(); try { floorPic(sv0, A, rgb(WATER[bands[1]])); } catch (e) { floorOn = false; console.warn('floor', e); } }
     if (floorOn) {
       const PXD = ((W / 2) / Math.tan((FOV / 2) * Math.PI / 180)) * Math.tan(Math.PI / 180), cyy = H * 0.42;
@@ -111,7 +113,7 @@ export function createSnow(canvas) {
       g.drawImage(fb, -MARGIN, -MARGIN); g.restore();
     }
     // the ship's turn since the last frame, in radians (clamped: after a gap, or in time warp, it would otherwise be a jump)
-    const sv = shipView(), wrap = (d) => ((d + 540) % 360) - 180, cl = (x) => Math.max(-0.2, Math.min(0.2, x));
+    const sv = cr, wrap = (d) => ((d + 540) % 360) - 180, cl = (x) => Math.max(-0.2, Math.min(0.2, x));
     const dYaw = att ? cl((wrap(sv.heading - att.h) * Math.PI) / 180) : 0, dPit = 0, dRol = 0;   // the snow follows yaw only (owner, 2026-12-05: pitch and roll made it look wrong)
     att = { h: sv.heading, p: sv.pitch, r: sv.roll };
     // the flakes are drawn in the ship's frame, tilted with the hull like the floor (absolute pitch and roll, so a slow frame cannot make them lag or jump)

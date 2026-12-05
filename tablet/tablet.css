@@ -547,6 +547,7 @@ textarea.field { min-height: 6rem; resize: none; }
 .cv-row { display: flex; gap: 0.6rem; align-items: stretch; }
 .cv-prof { flex: 0 0 28%; min-width: 0; } .cv-prof .prof-canvas { width: 100% !important; height: auto !important; border-radius: 10px; display: block; }
 .cv-synth { flex: 1; min-width: 0; position: relative; }
+.cv-synth .snow { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 10px; } .cv-synth.map .snow { display: none; } .cv-row:not(.fill) .cv-synth .snow { inset: 0 0 auto 0; height: auto; aspect-ratio: 16 / 9; } .cv-synth .synth-canvas { position: relative; }   /* above the camera picture (the snow canvas is positioned, so this must be too) */
 /* the readouts over a craft view: readout.js (.ro) */
 .cv-synth .synth-canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; display: block; border: 2px solid #3DA8E3; } .cv-synth .ro { pointer-events: none; }
 .cv-map { flex: 0 0 26%; position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 2px solid var(--line-soft); }

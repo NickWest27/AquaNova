@@ -190,9 +190,11 @@ export const AURA_CHART_NM = 3;
  *  the full map sweep (sonar.js) charts out to MAP_SWEEP_NM as its pulse radiates out (owner, 2026-11-30). */
 function chartSurroundings() {
   const s = sim.s; if (!seafloor.ready) return;
-  // the fine lines near the ship correct the depth under her (seafloor.depthAt), so load them whatever page is open; the keys only change as she crosses a tile
-  const tk = seafloor.tilesNear(s.lat, s.lon, 0.6).join(',');
-  if (tk !== chartSurroundings.tk) { chartSurroundings.tk = tk; seafloor.fineFor([{ lat: s.lat, lon: s.lon, nm: 0.6 }]); }
+  // the fine lines correct the depth (seafloor.depthAt), so load them round every craft whatever page is open: the ship out to the mapping range
+  // (the profile and the helm look that far ahead), each AURA and the Remora 1.5 nm. The keys only change as a craft crosses a tile.
+  const srcs = [{ lat: s.lat, lon: s.lon, nm: MAP_NM + 0.2 }, ...s.auras.filter((w) => !w.dead).map((w) => ({ lat: w.lat, lon: w.lon, nm: 1.5 })), ...(s.rov && !s.rov.lost ? [{ lat: s.rov.lat, lon: s.rov.lon, nm: 1.5 }] : [])];
+  const tk = [...new Set(srcs.flatMap((q) => seafloor.tilesNear(q.lat, q.lon, q.nm)))].sort().join(',');
+  if (tk !== chartSurroundings.tk) { chartSurroundings.tk = tk; seafloor.fineFor(srcs); }
   if (s.sonar && s.mapping !== false) seafloor.mark('ship', s.lat, s.lon, sim.fineNm(s));
   for (const w of s.auras) if (!w.dead && !w.dark) seafloor.mark('w' + w.n, w.lat, w.lon, AURA_CHART_NM + (auraPerk(w).chart || 0));
 }
