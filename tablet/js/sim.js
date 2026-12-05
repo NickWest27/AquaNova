@@ -115,6 +115,8 @@ function superWaterAhead() {
   }
   return true;
 }
+/** The Captain orders a speed while steering a course: the approach limit steps aside, and the helm says so if it would have held her back. */
+sim.orderSpeed = (v, over = null) => { const s = sim.s; if (s.wpt && !s.speedFree) { s.speedFree = true; const d = s.route && s.route.length ? toward(s, s.route[s.route.length - 1]).nm : toward(s, s.wpt).nm; if (s.speed > 1 && d < 1.5) sim.emit('speed-free', { nm: d }); } sim.setThrottle(v, over); };
 sim.setThrottle = (v, over = null) => { if (sim.s.docked) return; sim.s.overdrive = over; if (sim.s.cruise) { sim.s.cruise = false; sim.emit('cruise-off', { why: 'throttle' }); } sim.s.throttle = clamp(v, 0, 1); sim.touch(); };   // any other power setting drops super cruise
 sim.setHeading = (h) => { sim.s.targetHeading = norm360(h); sim.touch(); };
 sim.setDepth = (d) => { if (sim.s.docked) return; sim.s.hug = false; sim.s.avoiding = false; sim.s.targetDepth = clamp(d, 0, 6000); sim.touch(); };   // a depth order ends "hug the floor"
@@ -242,10 +244,10 @@ sim.plotOnly = () => {
   s.wpt = null; s.route = r.route; s.routeSnapped = r.snapped; s.plotted = true; s._routeFor = null; sim.touch(); return r;
 };
 /** Engage NAV: steer the plotted Route, plotted again from where the ship is now. */
-sim.engageNav = () => { const s = sim.s; if (s.docked) return { ok: false, why: 'docked' }; if (!s.fixes.length) return { ok: false, why: 'empty' }; const r = sim.plotRoute(); if (r.ok) s.plotted = true; return r; };
+sim.engageNav = () => { const s = sim.s; s.speedFree = false; if (s.docked) return { ok: false, why: 'docked' }; if (!s.fixes.length) return { ok: false, why: 'empty' }; const r = sim.plotRoute(); if (r.ok) s.plotted = true; return r; };
 sim.navOn = () => !!sim.s.wpt;
 /** Replace the Route with one destination and plot it (missions, orders and the Navigation station use this). */
-sim.setWpt = (p) => { sim.s.fixes = p ? [p] : []; if (p) sim.plotRoute(); else { sim.s.wpt = null; sim.s.route = []; sim.touch(); } };
+sim.setWpt = (p) => { sim.s.speedFree = false; sim.s.fixes = p ? [p] : []; if (p) sim.plotRoute(); else { sim.s.wpt = null; sim.s.route = []; sim.touch(); } };
 /** Plot a search pattern as the ship's Route (fixes SP1, SP2, ...). Points on land or outside the Area of Operations are dropped.
  *  Returns { ok, n, nm } or { ok: false, why: 'empty' | 'blocked' }. */
 sim.plotSearch = (spec, datum) => {
@@ -651,9 +653,9 @@ sim.dockPoi = () => sim.s.pois.find((p) => p.type === 'dock');
  *  (radius = knots * 0.0796 nm). Turn first at walking pace, then build speed as the nose comes round,
  *  and keep the circle small enough to fit inside the distance left. A target behind the ship is then
  *  reached in one turn and never orbited. */
-export function autopilotCap(headingErrDeg, distNm) {
+export function autopilotCap(headingErrDeg, distNm, free = false) {   // free: the Captain ordered a speed on this course, so the approach no longer slows her (the turns still do)
   const byHeading = headingErrDeg > 60 ? 1 : headingErrDeg > 25 ? 1.5 : headingErrDeg > 10 ? 3 : sim.maxKt();
-  const byDistance = Math.max(1, distNm * 6.3);
+  const byDistance = free ? Infinity : Math.max(1, distNm * 6.3);
   return Math.min(byHeading, byDistance);
 }
 
@@ -719,7 +721,7 @@ const stepOnce = (dt) => {
   { let held = false; for (const f of sim.speedCaps) { const c = f(s); if (c != null && wantKt > c) { wantKt = c; held = true; if (!s.speedCapSaid) { s.speedCapSaid = true; sim.emit('speed-cap', { kt: c, why: f.why || 'bay' }); } } } if (!held) s.speedCapSaid = false; }   // a limit is held and the Captain told, unless overridden
   // hugging a steep floor: slow down until the climb or dive needed to follow it is one the ship can make
   if ((s.hug || s.avoiding) && s.hugG > 0.05 && (s.hugG > 0.85 * PITCH_TAN || s.hugG * KT_MPS * s.speed > 0.85 * MAX_DIVE_MPS)) wantKt = Math.min(wantKt, Math.max(1, (0.85 * (s.hugG > 0.85 * PITCH_TAN ? HOVER_MPS : MAX_DIVE_MPS)) / (s.hugG * KT_MPS)));
-  if (s.wpt) wantKt = Math.min(wantKt, autopilotCap(Math.abs(turn), capDist));
+  if (s.wpt) wantKt = Math.min(wantKt, autopilotCap(Math.abs(turn), capDist, !!s.speedFree));
   // super cruise spools up first (like a turbo: SPOOL_S seconds at full jets before the drive bites), then speed eases in and out:
   // fast while far from the target, gentle as it closes (owner, 2026-11-27)
   // the helm holds the drive at the jets (at most CRUISE_HOLD_S) while the AURA screen closes up inside the super-cruise link (owner, 2026-11-30)

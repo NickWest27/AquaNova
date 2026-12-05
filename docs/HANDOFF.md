@@ -520,3 +520,6 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 ## Pitch jerk and snow direction (2026-12-05)
 - `helmModel` (helmDisplay.js) measured the dive and turn rates once per call. The sim moves depth every 200 ms, and the outside view calls it every frame, so each step spiked the pitch (saw-tooth, steps up to 6.4 degrees in a dive). It now measures the rate across each sim step and eases it over time (0.7 s), so it does not depend on the call rate. Dive test: biggest step 6.4 -> 0.34 degrees.
 - snow.js: the flakes now also flow with the vertical motion that the hull's axis does not carry (ballast climbs and dives, hover). Climbing: the flakes move down the picture. Descending: up. The rate is measured in snow.js from the craft's depth, so the Remora and AURA views get it too.
+
+## Speed orders on the approach (2026-12-05)
+- The autopilot's approach limit (`autopilotCap`, about 6.3 kt per nm on the last leg, 1 kt at least) slowed the ship and ignored a speed order. Now `sim.orderSpeed` (helm Slow/Fast keys, Marcus's "Make your speed" and flank) sets `s.speedFree` on a course: the distance limit steps aside, the turn limits stay, and Marcus says so if she was being eased down. `speedFree` clears on a new waypoint or LNAV. Test: waypoint 0.5 nm ahead, 8 kt: slows to 3.1 kt; with an order it returns to 8.4 kt.

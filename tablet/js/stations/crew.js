@@ -167,7 +167,7 @@ const ORDERS = {
   },
   'XO has the con': (ctx) => { setTimeout(() => ctx.openScene('sleepAway'), 400); return 'Aye, Captain. I have the con. Choose how long I keep it.'; },
   'All stop': () => { sim.stop(); return 'All stop, aye.'; },
-  'All ahead flank': () => { if (docked()) return no('We are docked, Captain.'); sim.setThrottle(1); return `All ahead flank, ${jetTop()} knots!`; },
+  'All ahead flank': () => { if (docked()) return no('We are docked, Captain.'); sim.orderSpeed(1); return `All ahead flank, ${jetTop()} knots!`; },
   'Deploy countermeasures': () => { const c = readyDecoy(); if (!c) return no('No countermeasures are ready, Captain.'); const r = sendRound(c); return r.ok ? 'Countermeasures away, Captain.' : no(`Countermeasures: ${String(r.why).toLowerCase()}, Captain.`); },
   'Sound General Alarm': () => (soundAlarm('captain').ok ? 'Sounding the general alarm. All hands to emergency stations! Damage control teams are closing up, Captain.' : no('The general alarm is already sounding, Captain.')),
   'Secure from General Alarm': () => { const r = secureAlarm(); return r.ok ? 'Securing from general alarm. Normal lighting is back and the crew are standing down, Captain.' : no((r.why === 'casualty' ? 'Not yet, Captain. We still have fire or flooding aboard.' : 'There is no alarm sounding, Captain.')); },
@@ -224,7 +224,7 @@ const PARAM = {
     return { title: 'Make your speed …', opts: kts.map(([l, kt]) => [l, () => {
       if (docked()) return 'We are docked, Captain.';
       if (!kt) { sim.stop(); return 'All stop, aye.'; }
-      sim.setThrottle(kt / top); return kt === top && top > MAX_KT ? `All ahead flank, ${kt} knots, aye.` : kt === MAX_KT ? `Full speed, ${kt} knots, aye.` : `Making ${kt} knots, aye.`;
+      sim.orderSpeed(kt / top); return kt === top && top > MAX_KT ? `All ahead flank, ${kt} knots, aye.` : kt === MAX_KT ? `Full speed, ${kt} knots, aye.` : `Making ${kt} knots, aye.`;
     }]) };
   },
 };

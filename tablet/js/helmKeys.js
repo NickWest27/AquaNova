@@ -4,7 +4,7 @@
 import { sim, cruiseWhy, HUG_ALT, HUG_MIN_FLOOR } from './sim.js';
 import { tell, ack } from './notify.js';
 
-export const thr = (d) => sim.setThrottle(Math.round(Math.min(1, Math.max(0, sim.s.throttle + d)) * 20) / 20);
+export const thr = (d) => sim.orderSpeed(Math.round(Math.min(1, Math.max(0, sim.s.throttle + d)) * 20) / 20);
 export const dep = (d) => sim.setDepth(Math.min(6000, Math.max(0, Math.round((sim.s.targetDepth + d) / 10) * 10)));
 export const turn = (d) => { sim.setHeading(sim.s.targetHeading + d); sim.cancelCourse(); };   // steering by hand: NAV off; the Route stays plotted
 export function toggleNoe() {

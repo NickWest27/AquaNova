@@ -323,6 +323,7 @@ Under water, the sea floor is the danger. The **vertical profile** shows the flo
 - **LNAV on the HLM panel** (under the read-outs) turns it on or off. Or tell Marcus **Navigate the route** or **Steer by hand**.
 - **Any other steering order takes her off LNAV**: Port or Stbd, a tap on the compass card, a heading order to Marcus. The route stays drawn (thinner); LNAV picks it up again from wherever she is.
 - **Course and speed are separate.** LNAV does not change the speed: set a speed too. Changing speed keeps the course.
+- **Slowing for the waypoint.** On the last leg Marcus eases her down as she closes: about 6 knots for each nautical mile left, and never less than 1 knot. Sharp turns slow her too. **Order a speed** (Slow, Fast, or a speed to Marcus) and he holds it in to the waypoint. The turns still slow her. Order a new course or LNAV again and the easing comes back.
 - On arrival the autopilot stops the ship.
 
 ### Making a destination (NAV → Dest)
