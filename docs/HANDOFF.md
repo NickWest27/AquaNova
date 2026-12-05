@@ -540,3 +540,6 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - Decoys still use the one-tap DCY keys in the bottom bar (not the switch).
 - Tests: tools/tac_test.py updated (early release sends nothing; 3.4 s hold sends). arms_test passes. Smoke 0 problems.
 - Manual updated for the hold. Not yet checked on an iPad: the press-and-hold on touch.
+
+## Scale bar (2026-12-05, owner's second report)
+- The bar label was picked from each screen's width, so the bridge centre showed 5 nm and the Main display 10 nm at the same range. Now the bar uses the range (largest step at most range/2). At 8 nm both show 2 nm. Verify on the iPad.

@@ -156,7 +156,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
   }
 
   function drawScale(w, h, R) {   // scale bar: the main screen has no range rings
-    const scale = R / nd.range, nice = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20].filter((v) => v * scale < w * 0.25).pop() || 0.1, len = nice * scale, x0 = w - 60 - len, y0 = h - 34;
+    const scale = R / nd.range, nice = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20].filter((v) => v <= nd.range / 2).pop() || 0.1, len = nice * scale, x0 = w - 60 - len, y0 = h - 34;   // the bar follows the RANGE, not the screen size, so every screen labels the same range the same way (owner, 2026-12-05)
     ctx.strokeStyle = '#87DCFF'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, y0 - 6); ctx.lineTo(x0, y0); ctx.lineTo(x0 + len, y0); ctx.lineTo(x0 + len, y0 - 6); ctx.stroke();
     ctx.fillStyle = '#87DCFF'; ctx.font = '600 15px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.fillText(nice + ' nm', x0 + len / 2, y0 - 10);
   }
