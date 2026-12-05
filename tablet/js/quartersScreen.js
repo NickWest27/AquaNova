@@ -8,6 +8,7 @@ import { sim, toward, auraName } from './sim.js';
 import { el } from './util.js';
 import { createND } from './nd.js';
 import { createSynth } from './synth.js';
+import { createSnow } from './snow.js';
 import { createSnrView } from './sonarView.js';
 import { GATES_ON } from './unlocks.js';
 import { research } from './science.js';
@@ -39,7 +40,9 @@ export function createQuartersScreen(W, H) {
   // VIEW: synthetic vision of the sea floor ahead
   { const node = el('div', { class: 'qs-page qs-view' }); let sy = null, last = 0;
     pages.push({ id: 'view', title: 'SYNTHETIC VISION', node, ok: synthOk, update() {
-      if (!sy) sy = createSynth(node, { scale: 0.4 });
+      if (!sy) {   // the same picture as the bridge VIEW page: the camera (water, snow, floor) with the synthetic view over it
+        const snow = el('canvas', { class: 'snow' }), over = el('div', { class: 'qs-syn' }); node.append(snow, over); createSnow(snow); sy = createSynth(over, { scale: 0.4, overlay: true });
+      }
       if (Date.now() - last < 250) return; last = Date.now();
       sy.draw(shipView());
     } }); }

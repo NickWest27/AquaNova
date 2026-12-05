@@ -8,6 +8,10 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - **Nothing drawn out of view:** bridge view returns when `!m.offsetParent`; `craftview.draw` now does the same (it retries for half a second after mounting, because a page is built before it is attached); the snow loop draws only when its canvas has an `offsetParent`.
 - The vertical profile reads `depthAt`, so it follows the corrected field wherever tiles are loaded (the ship's 4 nm). Beyond that range it is the grid alone.
 
+## Quarters wall screen: same view as the bridge (owner, 2026-12-05): DONE (owner to retest)
+- `quartersScreen.js` VIEW page now builds the same picture as the bridge VIEW page: a snow canvas (water, snow, lit floor) with a transparent synthetic canvas over it. CSS `.qs-view .snow`, `.qs-syn`.
+- The console 'vw' page on the main display (`mainDisplay.js`) uses `craftview.js`, so it got the camera picture with the Remora/AURA change.
+
 ## Hugging the floor: fewer pitch and plane snaps (owner, 2026-12-05): DONE (owner to retest)
 - **Cause:** the corrected depth has small slope jumps (up to about 0.1 m per m on the steep coast) at its 220 m cell edges, and `hugHold` followed them exactly, so the target depth kinked and the pitch and planes snapped.
 - **Fix:** `sim.js hugHold` reads a smoothed floor: under the ship the average of three points 30 m apart along the track, ahead a 1-2-1 average of neighbouring samples. In the hug branch a climb is followed at once (safe side) and a descent is eased with a 3 s lag (`s.hugT`). The same look-ahead feeds terrain protection, so it gets the smoothing too.
