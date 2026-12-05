@@ -43,7 +43,9 @@ export function createSnow(canvas) {
   function floorPic(sv, A, waterRgb) {
     floorOn = false;
     const visMax = Math.max(lamp * 22, A * 45); if (visMax < 3 || !seafloor.ready) return;
-    const here = seafloor.depthAt(sv.lat, sv.lon); if (here == null || here - sv.depth > visMax + 25) return;   // the ground is too far below to matter
+    const here = seafloor.depthAt(sv.lat, sv.lon); if (here == null) return;
+    // nearest the ground can come on screen: straight ahead, level, at the bottom edge. Allow 15 m of mound. If that is past the light, skip the whole thing.
+    const bottom = H * 0.58 + MARGIN, F0 = (W / 2) / Math.tan((FOV / 2) * Math.PI / 180); if ((F0 * Math.max(0, here - 15 - sv.depth)) / bottom > visMax * 1.2 && sv.depth < here) return;
     const BW = W + MARGIN * 2, BH = H + MARGIN * 2;
     if (fb.width !== BW || fb.height !== BH) { fb.width = BW; fb.height = BH; fimg = fg.createImageData(BW, BH); fpix = new Uint32Array(fimg.data.buffer); }
     fpix.fill(0);
@@ -102,7 +104,7 @@ export function createSnow(canvas) {
     }
     // the sea floor, where light reaches it: rebuilt about 20 times a second, drawn every frame with the ship's pitch and roll
     const sv0 = shipView();
-    if (performance.now() - lastFloor > 45) { lastFloor = performance.now(); try { floorPic(sv0, A, rgb(WATER[bands[1]])); } catch (e) { floorOn = false; console.warn('floor', e); } }
+    if (performance.now() - lastFloor > 70) { lastFloor = performance.now(); try { floorPic(sv0, A, rgb(WATER[bands[1]])); } catch (e) { floorOn = false; console.warn('floor', e); } }
     if (floorOn) {
       const PXD = ((W / 2) / Math.tan((FOV / 2) * Math.PI / 180)) * Math.tan(Math.PI / 180), cyy = H * 0.42;
       g.save(); g.imageSmoothingEnabled = false; g.translate(W / 2, cyy); g.rotate((-(sv0.roll || 0) * Math.PI) / 180); g.translate(-W / 2, -cyy + (sv0.pitch || 0) * PXD);

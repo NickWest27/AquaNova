@@ -92,7 +92,7 @@ function buildResid(k, levels) {
     for (const ln of lv.lines) {
       const a = ln.a;
       for (let i = 0; i + 3 < a.length; i += 2) {
-        const x0 = a[i], y0 = a[i + 1], x1 = a[i + 2], y1 = a[i + 3], steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (RES_C * 0.5)));
+        const x0 = a[i], y0 = a[i + 1], x1 = a[i + 2], y1 = a[i + 3], steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / RES_C));
         for (let t = 0; t <= steps; t++) {
           const lo = x0 + ((x1 - x0) * t) / steps, la = y0 + ((y1 - y0) * t) / steps, cx = Math.floor((lo - lon0) / RES_C), cy = Math.floor((lat0 - la) / RES_C);
           if (cx < 0 || cy < 0 || cx >= n || cy >= n) continue;
@@ -105,9 +105,15 @@ function buildResid(k, levels) {
   const res = new Float32Array(n * n), fixed = new Uint8Array(n * n); let any = false;
   for (let q = 0; q < n * n; q++) if (cnt[q]) { res[q] = val[q] / cnt[q]; fixed[q] = 1; any = true; }
   if (!any) return;
-  for (let it = 0; it < 120; it++) {
-    for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
-      const q = cy * n + cx; if (fixed[q]) continue;
+  // only cells near a line can be changed much (the correction fades away from the lines), so relax just those: dilate the line cells by REACH cells in two passes
+  const REACH = 10, near = new Uint8Array(n * n), tmp = new Uint8Array(n * n);
+  for (let cy = 0; cy < n; cy++) { let last = -1e9; for (let cx = 0; cx < n; cx++) { if (fixed[cy * n + cx]) last = cx; if (cx - last <= REACH) tmp[cy * n + cx] = 1; } last = 1e9; for (let cx = n - 1; cx >= 0; cx--) { if (fixed[cy * n + cx]) last = cx; if (last - cx <= REACH) tmp[cy * n + cx] = 1; } }
+  for (let cx = 0; cx < n; cx++) { let last = -1e9; for (let cy = 0; cy < n; cy++) { if (tmp[cy * n + cx]) last = cy; if (cy - last <= REACH) near[cy * n + cx] = 1; } last = 1e9; for (let cy = n - 1; cy >= 0; cy--) { if (tmp[cy * n + cx]) last = cy; if (last - cy <= REACH) near[cy * n + cx] = 1; } }
+  const act = []; for (let q = 0; q < n * n; q++) if (near[q] && !fixed[q]) act.push(q);
+  const A = Int32Array.from(act), L = A.length;
+  for (let it = 0; it < 30; it++) {
+    for (let m = 0; m < L; m++) {
+      const q = A[m], cy = (q / n) | 0, cx = q - cy * n;
       const up = res[cy > 0 ? q - n : q], dn = res[cy < n - 1 ? q + n : q], lf = res[cx > 0 ? q - 1 : q], rt = res[cx < n - 1 ? q + 1 : q];
       res[q] += 1.7 * (((up + dn + lf + rt) / 4) * (1 - RES_EPS) - res[q]);
     }
@@ -123,6 +129,13 @@ seafloor.depthAt = (lat, lon) => {
   const r = (R.res[j * n + i] * (1 - tx) + R.res[j * n + i + 1] * tx) * (1 - ty) + (R.res[(j + 1) * n + i] * (1 - tx) + R.res[(j + 1) * n + i + 1] * tx) * ty;
   return Math.max(0.5, g + r);
 };
+// residual builds take 15-30 ms each, so they run one at a time, a frame apart, never all in one go
+const residQ = []; let residBusy = false;
+function queueResid(k, dec) {
+  residQ.push([k, dec]); if (residBusy) return; residBusy = true;
+  const run = () => { const [kk, dd] = residQ.shift(); if (seafloor.tiles.get(kk) === dd) { try { buildResid(kk, dd); } catch (e) { console.warn('residual', e); } } if (residQ.length) setTimeout(run, 40); else residBusy = false; };
+  setTimeout(run, 0);
+}
 seafloor.residCount = () => resid.size;
 /** True when the point is on the chart: inside the map square and over source data (the north-east corner has none yet). */
 seafloor.inside = (lat, lon) => seafloor.ready && seafloor.depthAt(lat, lon) !== null;
@@ -150,7 +163,7 @@ seafloor.loadTiles = (keys, onLoad) => {
     seafloor.tiles.set(k, null);
     fetch(new URL(`fine/${k}.json`, base)).then((r) => r.json()).then((d) => {
       const dec = decode(d); seafloor.tiles.set(k, dec);
-      try { buildResid(k, dec); } catch (e) { console.warn('residual', e); }
+      queueResid(k, dec);
       if (seafloor.tiles.size > 40) { for (const [key, v] of seafloor.tiles) { if (v && key !== k) { seafloor.tiles.delete(key); const [a, b] = key.split('_').map(Number); resid.delete(a * 4096 + b); break; } } }   // keep memory small on the iPad
       onLoad && onLoad();
     }).catch(() => seafloor.tiles.delete(k));
