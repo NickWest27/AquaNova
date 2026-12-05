@@ -62,7 +62,7 @@ const hdgText = (h) => String(Math.round(((h % 360) + 360) % 360)).padStart(3, '
 // "come left 10" build on earlier orders), but its changes are kept aside, not given to the ship. On close they go to the ship together:
 // for each setting the latest order wins (three speed orders: the last one), and other settings ordered meanwhile go with it.
 const STAGE_F = ['throttle', 'overdrive', 'cruise', 'targetHeading', 'targetDepth', 'hug', 'avoiding', 'wpt'];
-const STAGED_ORDERS = new Set(['Make your depth', 'Come left', 'Come right', 'Make your heading', 'Make your speed', 'All stop', 'All ahead flank', 'Make periscope depth', 'Hug the floor', 'Stop hugging the floor', 'Navigate the route', 'Steer by hand']);
+const STAGED_ORDERS = new Set(['Keep slowing', 'Hold my speed', 'Make your depth', 'Come left', 'Come right', 'Make your heading', 'Make your speed', 'All stop', 'All ahead flank', 'Make periscope depth', 'Hug the floor', 'Stop hugging the floor', 'Navigate the route', 'Steer by hand']);
 let staged = null;   // { field: value } waiting for the communicator to close
 function stage(fn) {
   const s = sim.s, real = {}; STAGE_F.forEach((f) => { real[f] = s[f]; });
@@ -505,7 +505,8 @@ export function mount(body, ctx, opts = {}) {
         nextLine(),
         ...(reply.held && reply.called
           ? [...contextLeaves(reply.answers || []).map((k) => line(k.label, k.run, k.cls || '')), line('That is all.', () => ctx.closeComm(), 'back')]   // they called: only what answers them
-          : [line(`${first(cur)}, I need something`, () => { page = 'cat'; render(); }, 'back'),
+          : [...((reply.held || sim.s.speedAsk) ? contextLeaves(reply.answers || []).map((k) => line(k.label, k.run, k.cls || '')) : []),   // a question is waiting (held, or Marcus's speed question): its answers come first (owner, 2026-12-05)
+            line(`${first(cur)}, I need something`, () => { page = 'cat'; render(); }, 'back'),
             !opts.face && line('Ask someone else …', () => { page = 'crew'; render(); }, 'back'),   // face to face before the pin: nobody else to call
             line('That is all.', () => ctx.closeComm(), 'back')])];
     }
