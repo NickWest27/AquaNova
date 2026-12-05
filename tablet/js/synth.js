@@ -204,7 +204,7 @@ export function instruments(g, W, H, craft, st, { reticle = true } = {}) {
     g.beginPath(); g.moveTo(cx, hy - 1); g.lineTo(cx - 5, hy - 9); g.lineTo(cx + 5, hy - 9); g.closePath(); g.fill();
     // a vertical tape: value scrolls past a fixed box. side -1 = labels on the right of the line (left tape), +1 = labels on the left (right tape)
     // ord: the ordered value (an amber caret on the tape and its number above it); rate: units a second (a white trend line: where it will be in 10 s)
-    const vtape = (x, side, value, pxPerUnit, minor, major, fmt, boxText, unit, inv = false, ord = null, rate = 0) => {
+    const vtape = (x, side, value, pxPerUnit, minor, major, fmt, boxText, unit, inv = false, ord = null, rate = 0, ground = null) => {
       const half = 78, span = half / pxPerUnit;
       g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = 1.5; g.textAlign = side < 0 ? 'left' : 'right';
       g.beginPath(); g.moveTo(x, cy - half); g.lineTo(x, cy + half); g.stroke();
@@ -212,6 +212,15 @@ export function instruments(g, W, H, craft, st, { reticle = true } = {}) {
         if (v < 0) continue; const y = cy + (inv ? 1 : -1) * (v - value) * pxPerUnit, isMajor = Math.abs(v / major - Math.round(v / major)) < 1e-6;
         g.beginPath(); g.moveTo(x, y); g.lineTo(x - side * (isMajor ? 9 : 5), y); g.stroke();
         if (isMajor && Math.abs(y - cy) > 12) g.fillText(fmt(v), x - side * 13, y + 4);
+      }
+      if (ground != null) {   // the sea floor on the depth tape (owner, 2026-12-05): a line at its depth and hatching below it, on the outer side of the tape
+        const yg = cy + (inv ? 1 : -1) * (ground - value) * pxPerUnit;
+        if (yg < cy + half) {
+          const top = Math.max(cy - half, yg), x0 = Math.min(x + side * 2, x + side * 14);
+          g.save(); g.strokeStyle = PAL.site; g.lineWidth = 1.5; g.beginPath(); g.rect(x0, top, 12, cy + half - top); g.clip();
+          g.beginPath(); for (let hy2 = top - 14; hy2 < cy + half + 14; hy2 += 5) { g.moveTo(x0, hy2 + 12); g.lineTo(x0 + 12, hy2); } g.stroke(); g.restore();
+          if (yg >= cy - half) { g.save(); g.strokeStyle = PAL.site; g.lineWidth = 3; g.beginPath(); g.moveTo(x - side * 12, yg); g.lineTo(x + side * 14, yg); g.stroke(); g.restore(); }
+        }
       }
       const bw = 46; g.fillStyle = PAL.box; const bx = side < 0 ? x + 4 : x - 4 - bw; g.fillRect(bx, cy - 9, bw, 18); g.strokeRect(bx, cy - 9, bw, 18);
       g.fillStyle = INK; g.textAlign = 'center'; g.fillText(boxText, bx + bw / 2, cy + 4);
@@ -229,7 +238,8 @@ export function instruments(g, W, H, craft, st, { reticle = true } = {}) {
     const tnow = performance.now() / 1000; if (!api.tr || tnow - api.tr.t > 2) api.tr = { t: tnow, kt, dep, vk: 0, vd: 0 };   // rates for the trend lines, smoothed
     else if (tnow - api.tr.t > 0.05) { const dt = tnow - api.tr.t; api.tr.vk = api.tr.vk * 0.7 + 0.3 * ((kt - api.tr.kt) / dt); api.tr.vd = api.tr.vd * 0.7 + 0.3 * ((dep - api.tr.dep) / dt); Object.assign(api.tr, { t: tnow, kt, dep }); }
     vtape(46, -1, kt, 7, 1, 5, (v) => String(v), kt.toFixed(1), 'KTS', false, craft.setKt, api.tr.vk);                                           // speed, knots (1 kt ticks, numbers every 5)
+    const floorM = craft.floor != null ? craft.floor : (seafloor.ready ? seafloor.depthAt(craft.lat, craft.lon) : null);   // metres of water here
     const dStep = dep < 100 ? [1, 10] : dep < 600 ? [10, 50] : [50, 250];                                 // depth, metres: finer ticks when shallow
-    vtape(W - 46, 1, dep, dep < 100 ? 4 : dep < 600 ? 0.8 : 0.16, dStep[0], dStep[1], (v) => String(v), String(Math.round(dep)), 'M', true, craft.setDepth, api.tr.vd);   // depth runs down: the surface is at the top
+    vtape(W - 46, 1, dep, dep < 100 ? 4 : dep < 600 ? 0.8 : 0.16, dStep[0], dStep[1], (v) => String(v), String(Math.round(dep)), 'M', true, craft.setDepth, api.tr.vd, floorM);   // depth runs down: the surface is at the top
     g.restore();
 }

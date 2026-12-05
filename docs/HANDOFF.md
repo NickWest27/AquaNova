@@ -9,6 +9,10 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - Tap outside a dialogue goes to the next unread line (`advance()` in `stations/crew.js`, used by `app.js` comm-pop click); ends the call only when none are left.
 - PED > Settings > Developer > 'rewrite dialogue' shows a pencil on crew replies (`editText.js`). Save keeps an override on the device (matched on the original text) and adds a REWRITE bug note. Claude applies the notes to the source text, then the owner can clear the overrides (localStorage `aquaNova_textOverrides`; PED > Settings > Developer has 'Clear saved rewrites'). Overrides are keyed on speaker + sentence. The pencil sits bottom right. Test: `python3 tools/edit_test.py`.
 
+## Sea floor on the depth tape (owner, 2026-12-05): DONE (owner to retest)
+- `synth.js` `instruments()`: the depth tape draws a yellow line at the floor depth with hatching below it (`craft.floor`, else `seafloor.depthAt` at the craft). All synthetic views get it.
+- Open question for the owner: the camera view draws no floor at all (water, lamp pool and snow only). Offered: a floor in the camera when it is within lamp reach (about 20 m) or in shallow daylight.
+
 ## Playtest batch of 2026-12-05 (six notes): DONE (owner to retest)
 - Pencil: `.comm-pencil` is now in the flow, right-aligned under the line, so it cannot cover text.
 - PED: ARIA's tour and hint no longer mention the button; the PED icon pulses four times when the PED is first taken (`first-pulse`, app.js `pickup-ped`).
