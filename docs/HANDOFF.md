@@ -9,6 +9,9 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - Tap outside a dialogue goes to the next unread line (`advance()` in `stations/crew.js`, used by `app.js` comm-pop click); ends the call only when none are left.
 - PED > Settings > Developer > 'rewrite dialogue' shows a pencil on crew replies (`editText.js`). Save keeps an override on the device (matched on the original text) and adds a REWRITE bug note. Claude applies the notes to the source text, then the owner can clear the overrides (localStorage `aquaNova_textOverrides`; PED > Settings > Developer has 'Clear saved rewrites'). Overrides are keyed on speaker + sentence. The pencil sits bottom right. Test: `python3 tools/edit_test.py`.
 
+## PED close zones on the corner bezels (owner, 2026-12-05): DONE (owner to retest)
+- The chamfered top-right and bottom-left corners of the PED frame lie under the screen's rectangle, so a tap there hit the screen. `.ped-corner.tr` / `.bl` (app.js `togglePed`, tablet.css) are invisible triangles, a little oversize, that close the PED. Taps just inside the screen still do nothing.
+
 ## Crew lines no longer name pages or buttons (owner, 2026-12-05): DONE (owner to retest)
 - Reworded in `app.js` (ARIA lab tour, mail pin text, Alex's sonar-off call, Patel's grant line), `stations/crew.js` (no relay, no AURA, no route, Remora aboard, relay upload), `helmKeys.js` (no route), `quote.js` (declined quote). Mission task text in `missionGen.js` and `science.js` upgrade descriptions still name pages: they are objectives and display text, not speech.
 

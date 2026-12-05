@@ -205,8 +205,9 @@ async function togglePed() {
   root.replaceChildren(el('div', { class: 'ped-panel pda' },
     el('div', { class: 'pda-screen' },
       body),
-    pdaFrame));   // one frame, decoded at start and reused: a new <img> each time showed the PED without its frame for a moment (owner, 2026-11-29)
-  root.onclick = (e) => { if (e.target === root || e.target.classList.contains('ped-panel')) closePed(); };   // tap outside the PDA, or on its frame (the panel now fills the stage, so there is no 'outside' left; owner, 2026-12-04)
+    pdaFrame,
+    el('div', { class: 'ped-corner tr' }), el('div', { class: 'ped-corner bl' })));   // one frame, decoded at start and reused: a new <img> each time showed the PED without its frame for a moment (owner, 2026-11-29)
+  root.onclick = (e) => { if (e.target === root || e.target.classList.contains('ped-panel') || e.target.classList.contains('ped-corner')) closePed(); };   // tap outside the PDA, or on its frame (the panel now fills the stage, so there is no 'outside' left; owner, 2026-12-04)
   root.hidden = false;
   try {
     modules.ped ||= await import('./stations/ped.js');

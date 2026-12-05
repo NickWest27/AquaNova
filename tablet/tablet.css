@@ -247,6 +247,9 @@ body.show-labels .hs, body.show-labels .door { border-color: rgba(92, 209, 212,0
 .comm-reply { margin: 0.4rem 0 0.8rem; max-width: 36rem; } .comm-reply small { color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; } .comm-reply p { font-size: 1.5rem; line-height: 1.4; color: #FFFDF5; white-space: pre-line; }
 .ped-panel.pda { width: 100%; height: 100%; aspect-ratio: auto; }   /* fills the whole 4:3 stage (owner, 2026-12-04: the PED was small); the frame art stretches to match */
 .ped-panel .pda-frame { inset: 0; width: 100%; height: 100%; }   /* pda-frame-43.webp: the frame turned on its side and spliced at the middle of its left and right edges, so the PED is taller, not just bigger (owner, 2026-12-04) */
+.ped-corner { position: absolute; z-index: 5; background: transparent; }   /* the two chamfered corners of the PED frame lie under the screen's rectangle: invisible close zones, a little oversize (owner, 2026-12-05) */
+.ped-corner.tr { left: 79%; right: 0; top: 0; height: 20%; clip-path: polygon(0 30%, 100% 30%, 100% 100%); }
+.ped-corner.bl { left: 0; bottom: 0; width: 22%; top: 77%; clip-path: polygon(0 0, 0 100%, 100% 100%); }
 .ped-panel .pda-screen { left: 5.5%; right: 2.2%; top: 7.1%; bottom: 2.7%; padding: 3cqh 0 0 0; gap: 0; }
 .ped-panel .pda-head { margin: 0; padding: 0.15rem 19cqw 0.25rem 21cqw; min-height: 0; }
 .ped-panel .pda-head b { font-size: 1.15rem; letter-spacing: 0.14em; }
