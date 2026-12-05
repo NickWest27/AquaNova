@@ -179,6 +179,14 @@ function spend(r, why) {
   say('sensors', why === 'battery' ? `The round at ${r.name} has run out of battery, Captain. It is disabled and sinking.` : `The round missed ${r.name}, Captain. It is spent and sinking.`);
   sim.emit('round-spent', { id: r.id, why });
 }
+/** Self-destruct a round we fired (owner, 2026-12-05): the one hunting the given ship (vid), else the one fired last. Returns the round, or null if none is away. */
+export function destructRound(vid = null) {
+  const live = roundsAway(); if (!live.length) return null;
+  const r = (vid != null && live.filter((x) => String(x.vid) === String(vid)).pop()) || live[live.length - 1];
+  r.state = 'dead'; r.at = sim.s.clock; r.why = 'destruct';
+  say('sensors', `Round at ${r.name} destroyed on command, Captain. It is gone.`); sim.emit('round-spent', { id: r.id, why: 'destruct' }); sim.touch();
+  return r;
+}
 /** Standing (owner, 2026-12-03): putting a pirate or poacher out of action is welcome; a navy ship costs us with its navy; anyone else's ship is a crime. */
 function standing(v) {
   const g = groupOf(v.faction);

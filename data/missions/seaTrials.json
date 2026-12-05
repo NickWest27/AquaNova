@@ -53,7 +53,7 @@
     },
     {
       "id": "rest",
-      "description": "The run south takes about 7 hours, so some rest is recommended. In your quarters tap the bed and choose Until arrival, or tell ARIA \"XO has the con\", or speed up time in PED, Settings",
+      "description": "Rest while she runs south, about 7 hours. In your quarters use the bed and choose Until arrival, or say \"XO has the con\", or speed up time in PED, Settings",
       "required": false,
       "triggers": [
         {
@@ -71,7 +71,7 @@
     },
     {
       "id": "crew",
-      "description": "While she runs south, meet your crew. Tap someone on the bridge, or call them on the communicator, and ask them about themselves",
+      "description": "Meet your crew while she runs south. Tap someone on the bridge, or call them on the communicator, and ask them about themselves",
       "required": false,
       "triggers": [
         {
@@ -110,7 +110,7 @@
         {
           "type": "crew_say",
           "role": "aria",
-          "text": "We are in the AO, Captain. The engineering computer and super cruise are signed off. Have a look at the fusion drive in Engineering before we open her up. UOA's trials orders are in your mail."
+          "text": "We are in the AO, Captain. The engineering computer and super cruise are signed off. I suggest a look at the fusion drive in Engineering, Captain, before we open her up. UOA's trials orders are in your mail."
         },
         {
           "type": "send_message",
@@ -125,7 +125,7 @@
     },
     {
       "id": "eng",
-      "description": "Check the fusion drive. Engineering is now open (from the hub, the near door on the right). Tap the engineering console",
+      "description": "Check the fusion drive. Engineering is now open (from the hub, the near door on the right). Use the engineering console",
       "required": true,
       "triggers": [
         {
@@ -151,7 +151,7 @@
     },
     {
       "id": "speed",
-      "description": "Full speed. Tap Fast on the Helm until she makes 13 knots or more. Marcus may ask to push her a knot further. It is your call, and each knot is riskier",
+      "description": "Run her at full speed. Tap Fast on the Helm until she makes 13 knots or more. Marcus may ask to push her a knot further. It is your call, and each knot is riskier",
       "required": true,
       "triggers": [
         {
@@ -160,11 +160,12 @@
           "value": 13
         }
       ],
-      "after": "deep"
+      "after": "deep",
+      "doneSay": "Thirteen knots, Captain. Whatever top speed we reach in these trials becomes her certified speed, so push her as far as you and Marcus think wise. Super cruise comes after, and not before you are done."
     },
     {
       "id": "cruise",
-      "description": "Super cruise to 100 knots. The Cruise key on the Helm. She needs deep water ahead (120 m or more), so head south first",
+      "description": "Take her to 100 knots in super cruise. The Cruise key on the Helm. She needs deep water ahead (120 m or more), so head south first",
       "required": true,
       "triggers": [
         {
@@ -173,11 +174,12 @@
           "value": 99
         }
       ],
-      "after": "speed"
+      "after": "speed",
+      "doneSay": "One hundred knots, Captain. Come out of super cruise and bring us to the surface, 15 metres or shallower, so the antenna has a link. On the surface we are limited to 7 knots."
     },
     {
       "id": "surface",
-      "description": "Come up to 15 m or shallower so the antenna has a link. The Srfc key on the Helm",
+      "description": "Come out of super cruise and bring her up to 15 m or shallower so the antenna has a link. On the surface she is limited to 7 knots. The Srfc key on the Helm",
       "required": true,
       "triggers": [
         {
@@ -186,11 +188,12 @@
           "value": 15
         }
       ],
-      "after": "cruise"
+      "after": "cruise",
+      "doneSay": "We have a link, Captain. Nicole can send the trials report whenever you are ready."
     },
     {
       "id": "report",
-      "description": "Transmit the trials report from the Comms station on the bridge (left of the centre desk) with Transmit report",
+      "description": "Send the trials report from Nicole's Comms station, with Transmit report",
       "required": true,
       "triggers": [
         {
@@ -213,17 +216,13 @@
         "linkMinutes": 20,
         "from": "UOA Operations",
         "subject": "Sea trials passed: science on the way home",
-        "text": "{captain},\n\nReport received. The Aqua Nova passes her sea trials. Well done.\n\nBefore the Directorate signs her commissioning papers, her science systems must be proven too. Bring her home to Woods Hole by way of Vineyard Ledge and Mystic Reef: Dr. Patel and the sensors team will test their equipment at both. Then put her into the dry dock at Woods Hole, and the yard will put right anything the trials found.\n\nU.O.A. Operations Directorate"
+        "text": "{captain},\n\nReport received. The Aqua Nova passes her sea trials. Well done.\n\nBefore the Directorate signs her commissioning papers, her science systems must be proven too. Bring her home to Woods Hole by way of Vineyard Ledge and Mystic Reef: Dr. Patel and the sensors team will test their equipment at both. Then put her into the dry dock at Woods Hole, and the yard will put right anything the trials found.\n\nU.O.A. Operations Directorate",
+        "missionId": "navLesson"
       }
     },
     {
       "type": "unlock_station",
       "station": "nav"
-    },
-    {
-      "type": "start_mission",
-      "missionId": "navLesson",
-      "delaySeconds": 30
     }
   ],
   "hints": [
@@ -273,7 +272,7 @@
         "objectiveId": "rest",
         "seconds": 120
       },
-      "message": "It is a long way at 14 knots, {captain}, and I can mind her. Your bed is in your quarters, and you can choose Until arrival there. Or tell me \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you."
+      "message": "It is a long way at 14 knots, {captain}, and I can mind her. Rest in your quarters and choose Until arrival, or say \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you."
     },
     {
       "condition": {
@@ -289,7 +288,7 @@
         "objectiveId": "report",
         "seconds": 90
       },
-      "message": "The Comms station is on the left of the bridge, {captain}. Tap it, then Transmit report."
+      "message": "Nicole has the trials report ready to send, {captain}. Open her station and choose Transmit report."
     }
   ],
   "logBriefing": "I have taken command of the Aqua Nova. Her last captain left in a hurry, and nobody aboard seems keen to say why. Admiral Okafor's orders are plain enough: take her to the Trials AO on the edge of the shelf and prove her, depth, speed and super cruise. She is a new design and the crew have never sailed together. That makes three of us with something to prove.",

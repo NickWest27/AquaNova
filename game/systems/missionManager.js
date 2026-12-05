@@ -156,7 +156,8 @@ class MissionManager {
             missionId: missionId,
             description: obj.description,
             status: obj.after ? 'waiting' : 'active',   // one task at a time: a step with "after" waits until that step is done (owner, 2026-11-27)
-            required: obj.required || false
+            required: obj.required || false,
+            doneSay: obj.doneSay || undefined   // what ARIA says when this step is done (replaces the generic line)
         }));
         
         const currentObjectives = gameStateInstance.getProperty('mission.objectives') || [];

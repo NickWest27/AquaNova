@@ -35,7 +35,7 @@
   "objectives": [
     {
       "id": "launch",
-      "description": "Launch Remora. In the Science Lab tap the ROV station (or the Launch Bay computer), then Launch. The ship must be at 8 knots or less",
+      "description": "Launch Remora. In the Science Lab use the ROV station (or the Launch Bay computer), then Launch. The ship must be at 8 knots or less",
       "required": true,
       "triggers": [
         {
@@ -105,7 +105,7 @@
         "objectiveId": "launch",
         "seconds": 90
       },
-      "message": "The ROV station is on the left of the science lab, {captain}, past the specimen tank. Tap it, then Launch. We should slow below 8 knots first, as her bay doors open to the sea."
+      "message": "The ROV station is on the left of the science lab, {captain}, past the specimen tank. Launch her from there. We should slow below 8 knots first, as her bay doors open to the sea."
     },
     {
       "condition": {

@@ -318,7 +318,7 @@ function openScene(name) {
   if (name === 'bridge' && !isOpen('bridge')) name = 'enter-bridge';   // the bridge's doors open it directly: before the pin they are locked (rooms.js)
   if (name.startsWith('enter-')) {   // a door into a room the story may not have opened yet
     const room = name.slice(6);
-    if (!isOpen(room)) { const o = ctx.objectives().find((x) => !x.done), t = o ? o.text.charAt(0).toLowerCase() + o.text.slice(1).replace(/\.?$/, '') : 'carry on with what we are doing'; const line = (LOCKED[room] || 'That door stays shut for now, {captain}. For now, {task}.').replace('{task}', t); if (hush.fn()) return; say('aria', line); return; }   // before the pin the door just stays shut: ARIA has not been met (owner, 2026-12-04)
+    if (!isOpen(room)) { const o = ctx.objectives().find((x) => !x.done), t = o ? o.text.split(/(?<!\bDr)(?<!\bLt)(?<!\bMr)\.\s+(?=[A-Z])/)[0].replace(/[.\s]+$/, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()) : 'carry on with what we are doing'; const line = (LOCKED[room] || 'That door stays shut for now, {captain}. For now I suggest we {task}.').replace('{task}', t); if (hush.fn()) return; say('aria', line); return; }   // before the pin the door just stays shut: ARIA has not been met (owner, 2026-12-04)
     name = room;
   }
   visit(name);   // the people who work here are now on the communicator
@@ -548,8 +548,10 @@ document.addEventListener('grants-paid', (e) => {
 document.addEventListener('mission-notify', (e) => {
   if (!boarded || e.detail.tutorial) return;   // tutorial steps are ticked off in the PED without ARIA announcing them
   if (e.detail.subtitle === 'Objective Complete') {   // ARIA keeps it short: done, and what is next
-    const next = objectives().find((o) => o.status !== 'completed');
-    say('aria', next ? `Objective complete. Next: ${next.description.replace(/[.\s]+$/, '')}.` : 'Objective complete.', 'mission', { hold: false, key: 'objective-done' }); return;   // key: several at once leave only the latest (owner, 2026-12-02)
+    const all = objectives(), next = all.find((o) => o.status !== 'completed'), done = all.find((o) => o.description === e.detail.title && o.status === 'completed');
+    // ARIA is the XO: she reports and proposes, she does not order the Captain about (owner, 2026-12-05). Only the goal is spoken (the first sentence of the task), never the screen directions.
+    const goal = next && next.description.split(/(?<!\bDr)(?<!\bLt)(?<!\bMr)\.\s+(?=[A-Z])/)[0].replace(/[.\s]+$/, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+    say('aria', done && done.doneSay ? done.doneSay : goal ? `That is done, Captain. Next on our list is to ${goal}.` : 'That is done, Captain.', 'mission', { hold: false, key: 'objective-done' }); return;   // key: several at once leave only the latest (owner, 2026-12-02)
   }
   if (e.detail.subtitle !== 'Mission Complete!') return;   // no "New Mission Started" from ARIA
   // ARIA congratulates the Captain once the mission is done. Most missions end with the report to UOA, so she waits a few seconds to come in

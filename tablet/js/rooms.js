@@ -24,7 +24,7 @@ export function visit(room) {
 // ARIA's excuse at a locked door: who is behind it, and what to do instead. {task} is the current objective.
 export const LOCKED = {
   bridge: 'The bridge door stays locked: only crew with a communicator pin get through. Yours is on the desk in your quarters, {captain}.',
-  science: 'I will introduce you to Dr. Patel later, {captain}. Her lab is still being unpacked. For now, {task}.',
-  medbay: 'The sick bay is Dr. Patel\'s, and she is still setting it up, {captain}. I will introduce you when we need her. For now, {task}.',
-  engineering: 'Chief Doyle is deep in the plant getting it ready for the trials, {captain}, and he does not like visitors before a run. I will introduce you when we need him. For now, {task}.',
+  science: 'I will introduce you to Dr. Patel later, {captain}. Her lab is still being unpacked. For now I suggest we {task}.',
+  medbay: 'The sick bay is Dr. Patel\'s, and she is still setting it up, {captain}. I will introduce you when we need her. For now I suggest we {task}.',
+  engineering: 'Chief Doyle is deep in the plant getting it ready for the trials, {captain}, and he does not like visitors before a run. I will introduce you when we need him. For now I suggest we {task}.',
 };

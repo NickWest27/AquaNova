@@ -127,7 +127,7 @@
         "objectiveId": "pickup_communicator",
         "seconds": 30
       },
-      "message": "The pin is on the desk beside your laptop, {captain}. Tap it to pick it up."
+      "message": "The pin is on the desk beside your laptop, {captain}. Pick it up from there."
     },
     {
       "condition": {

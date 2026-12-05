@@ -1360,7 +1360,8 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .rk-pip.full { background: #FFA300; border-color: #FFEC27; }
 .rk-sw { position: relative; min-height: 32px; border: 2px solid #FF004D; background: #5C1622; color: #FFFDF5; font: 700 0.76rem var(--mono); overflow: hidden; padding: 0; }
 .rk-sw:disabled { opacity: 0.4; } .rk-key { position: relative; z-index: 1; }
-.rk-cover { position: absolute; inset: 0; z-index: 2; background: rgba(255, 0, 77, 0.38); border-bottom: 3px solid #FF004D; transition: transform 0.18s ease-out; transform-origin: top; }
+/* the guard cover wears yellow and black hazard chevrons, so it is seen at a glance (owner, 2026-12-05) */
+.rk-cover { position: absolute; inset: 0; z-index: 2; background: repeating-linear-gradient(-45deg, #FFEC27 0 7px, #0B0F1A 7px 14px); opacity: 0.8; border-bottom: 3px solid #FFEC27; transition: transform 0.18s ease-out; transform-origin: top; }
 .rk-sw.open .rk-cover { transform: translateY(-85%); } .rk-sw.open { border-color: #FFEC27; background: #8A1F31; }
 .tc-act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
 .tc-go { background: #5C1622; border-color: #FF004D; color: #FFFDF5; font-size: 1rem; }
@@ -1429,7 +1430,8 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 
 .rk-wrap { display: flex; align-items: center; gap: 8px; } .rk-wrap .rk-box { flex: 1; min-width: 0; }
 .rk-wrap .rk-sw { flex: none; width: 92px; height: 92px; min-height: 0; margin: 0; border-radius: 50%; border-width: 4px; font-size: 0.8rem; line-height: 1.1; }
-.rk-wrap .rk-cover { border-radius: 50%; border-bottom-width: 0; background: rgba(255, 0, 77, 0.45); }
+.rk-wrap .rk-cover { border-radius: 50%; border-bottom-width: 0; }
+.rk-key { z-index: 3 !important; color: #FFFDF5; text-shadow: 0 0 3px #0B0F1A, 0 0 3px #0B0F1A, 0 1px 0 #0B0F1A; }
 .rk-wrap .rk-sw.open .rk-cover { transform: translateY(-92%); }
 .rk-wrap .rk-sw:not(:disabled) { box-shadow: 0 0 0 3px #0B0F1A, 0 0 0 5px #544F63; }
 .bd-tac.compact .rk-wrap .rk-sw { width: 58px; height: 58px; font-size: 0.5rem; } .bd-tac.compact .rk-wrap { gap: 4px; }

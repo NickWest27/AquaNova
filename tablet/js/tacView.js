@@ -10,7 +10,7 @@ import { mapZoom } from './mapZoom.js';
 import { crewStatus } from './crewRescue.js';
 import { contactsFor, desigOf, depthText } from './sonar.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
-import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, restockQuote, send, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, SEEKER_NM } from './defense.js';
+import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, restockQuote, send, roundsAway, decoysOut, spentMarks, destructRound, disabledMarks, roundInfo, SEEKER_NM } from './defense.js';
 import { tell, say } from './notify.js';
 import { incomingNow, ordnanceMarks } from './arms.js';
 import { openQuote, quoteItems } from './quote.js';
@@ -105,7 +105,7 @@ export function createTacView({ bbtn }) {
       const xs = (k, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(-k, -k); ctx.lineTo(k, k); ctx.moveTo(k, -k); ctx.lineTo(-k, k); ctx.stroke(); };
       for (const m of disabledMarks().filter((x) => x.kind !== 'aircraft')) mark(m.lat, m.lon, () => { ctx.fillStyle = '#0B0F1A'; ctx.beginPath(); ctx.arc(0, 0, 13 * u, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#FF004D'; ctx.lineWidth = 2.4; ctx.stroke(); xs(7 * u, '#FF004D', 4 * u); });   // out of action: a red circle and a bold red X
       const letter = (ch, col) => { ctx.fillStyle = col; ctx.font = `700 ${17 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch, 0, 1 * u); ctx.textBaseline = 'alphabetic'; };   // a round is a T and a decoy a D: yellow is ours, red comes at us, orange is not known
-      for (const x of decoysOut()) mark(x.lat, x.lon, () => { ctx.strokeStyle = '#FFEC27'; ctx.lineWidth = 1.4 * u; ctx.setLineDash([3 * u, 3 * u]); ctx.beginPath(); ctx.arc(0, 0, (11 + 6 * ((sim.s.clock * 2) % 1)) * u, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.translate(10 * u, -10 * u); letter('D', '#FFEC27'); });   /* beside the ship's own mark, which sits on the decoy */
+      for (const x of decoysOut()) mark(x.lat, x.lon, () => { ctx.strokeStyle = '#FFEC27'; ctx.lineWidth = 1.4 * u; ctx.setLineDash([3 * u, 3 * u]); ctx.beginPath(); ctx.arc(0, 0, (11 + 6 * ((sim.s.clock * 2) % 1)) * u, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.translate(15 * u, -15 * u); ctx.fillStyle = '#0B0F1A'; ctx.beginPath(); ctx.arc(0, 0, 9 * u, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#FFEC27'; ctx.lineWidth = 1.8 * u; ctx.stroke(); letter('D', '#FFEC27'); });   /* the D sits in its own ring beside the ship's mark, which sits on the decoy (the pulsing ring is the decoy's reach, and no longer runs over the letter) */
       for (const r of spentMarks()) mark(r.lat, r.lon, () => xs(6 * u, '#829BB3', 2.6 * u));   // a spent round: a grey X where it sank
       for (const r of ordnanceMarks()) mark(r.dyn.lat, r.dyn.lon, () => xs(6 * u, r.rcol === 'hostile' ? '#FF004D' : '#FFA300', 2.2 * u));   // a spent round of another ship: an X where it ended
       for (const r of roundsAway()) {   // our rounds: a yellow T in a circle, a line back to where it started, and a little beam ahead showing where it is looking (owner, 2026-12-03)
@@ -170,10 +170,16 @@ export function createTacView({ bbtn }) {
   const rng = [bbtn('−', () => zoom(1), 'sym'), el('div', { class: 'rngbox' }, el('small', { text: 'RANGE' }), rangeTxt), bbtn('+', () => zoom(-1), 'sym')];
   /* Decoys: two normal control keys under the frame, in reach on every Tactical screen (owner, 2026-12-03) */
   const dcyK = CELLS.filter((t) => t.kind === 'decoy').map((t) => ({ t, b: bbtn(cellLabel(t), () => { const r = send(t.id, null); if (!r.ok) tell('sensors', `${cellLabel(t)}: ${r.why.toLowerCase()}.`, 'error'); sim.touch(); }, 'warn') }));
+  /* Self-destruct a round (owner, 2026-12-05): two presses, the first asks. It takes the round on the picked contact, else the last one fired. */
+  const dsK = bbtn('Destruct round', () => {
+    if (!roundsAway().length) return;
+    if (!dsK._arm) { dsK._arm = true; clearTimeout(dsK._tm); dsK._tm = setTimeout(() => { dsK._arm = false; sim.touch(); }, 4000); sim.touch(); return; }
+    dsK._arm = false; clearTimeout(dsK._tm); const c = current(); destructRound(c ? c.ref.id : null); sim.touch();
+  }, 'warn');
   const backK = bbtn('Deselect', () => { view.sel = null; sim.touch(); });
   const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, ...rng));
-  function side() { set(rangeTxt, view.range + ' NM'); for (const x of dcyK) { const w = whyNot(x.t.id); set(x.b, `${cellLabel(x.t)} · ${stockOf('decoy')}${w ? ' · ' + w : ''}`); x.b.disabled = !!w; } backK.disabled = !view.sel; }
-  return { make, c, v: [...dcyK.map((x) => x.b), backK], rng, expand: null, side, zoom };
+  function side() { set(rangeTxt, view.range + ' NM'); for (const x of dcyK) { const w = whyNot(x.t.id); set(x.b, `${cellLabel(x.t)} · ${stockOf('decoy')}${w ? ' · ' + w : ''}`); x.b.disabled = !!w; } backK.disabled = !view.sel; set(dsK, dsK._arm ? 'CONFIRM' : 'Destruct round'); dsK.disabled = !roundsAway().length; if (dsK.disabled) dsK._arm = false; }
+  return { make, c, v: [...dcyK.map((x) => x.b), dsK, backK], rng, expand: null, side, zoom };
 }
 
 /** The Main display's TAC page: the display with its range and send keys under it. */

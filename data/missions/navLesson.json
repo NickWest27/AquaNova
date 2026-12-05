@@ -12,7 +12,7 @@
   "objectives": [
     {
       "id": "plot",
-      "description": "At your bridge desk, NAV page up, set Dest to Vineyard Ledge (on the way home, about 16 nm south of Woods Hole) and tap LNAV",
+      "description": "Set course for Vineyard Ledge, on the way home about 16 nm south of Woods Hole. At your bridge desk, NAV page up, tap Dest, set Vineyard Ledge, and tap LNAV",
       "required": true,
       "triggers": [
         {
@@ -107,7 +107,7 @@
     {
       "type": "crew_say",
       "role": "aria",
-      "text": "Navigation, Sensors and the AURA link are signed off, Captain. We will commission the rest on the way. Open Navigation and plot a course to Vineyard Ledge, about 16 nautical miles south. LNAV plots the course and steers it. It does not change the speed, so set a speed too. Super cruise will save you time. Slow below 8 knots when you launch an AURA."
+      "text": "Orders accepted, Captain. Navigation, Sensors and the AURA link are signed off, and we will commission the rest on the way home. I recommend we set course for Vineyard Ledge, about 16 nautical miles south. LNAV plots the course and steers it, but it does not change the speed, so we will want a speed too. Super cruise will save us time, and we should slow below 8 knots before an AURA goes out."
     }
   ],
   "onComplete": [
@@ -129,7 +129,7 @@
         "objectiveId": "plot",
         "seconds": 60
       },
-      "message": "At your desk, NAV page up, tap Dest, pick Vineyard Ledge, then tap LNAV, {captain}. It is on the way home, south of Martha's Vineyard."
+      "message": "The ledge is on the way home, {captain}, south of Martha's Vineyard. On the NAV page, Dest then Vineyard Ledge, then LNAV, if you would like the helm to plot it."
     },
     {
       "condition": {
