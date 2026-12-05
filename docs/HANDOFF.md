@@ -15,6 +15,9 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 ## ESM moved to Alex's console (owner, 2026-12-05): DONE (owner to retest)
 - New page Sensors > ESM (`esmView.js`, `commsModel.esmSweep()`): sweeps HF, VHF and UHF at once, lists every emitter (vessels, shore stations, beacons) with bearing and dB, 'Tune the radio' sets the Comms dial. The Comms Contacts page lost 'Scan band' and 'Carriers found'. `scan()` is still exported (unused). Test: `python3 tools/esm_test.py`. Not done: Alex speaking a sweep summary; ESM on the bridge SNR page; a range estimate.
 
+## ARIA reframed, builder named (owner, 2026-12-05): DONE
+- ARIA is wired into the ship, has no body, backs up the crew and can take over; the crew are the primary contacts (intro in `crew.js`, bio in `data/contacts.json`, topics 'aria' and 'ship' in `topics.js`, manual crew entry). Builder: the United Oceans Alliance commissioned Woods Hole Oceanographic Institution to build the Aqua Nova (topic, manual). The Voss thread stays as story. Not done: contact name 'Commander ARIA' and picture file `AREA.png` untouched; no new ARIA orders; countermeasure-style nudges not checked (the owner says helper nudges exist).
+
 ## Sleep dialog (owner, 2026-12-04): DONE
 - Sleep is the default tab and its note says sleep is real time (`app.js`).
 
