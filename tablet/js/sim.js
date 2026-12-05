@@ -186,6 +186,9 @@ export const AURA_CHART_NM = 3;
  *  the full map sweep (sonar.js) charts out to MAP_SWEEP_NM as its pulse radiates out (owner, 2026-11-30). */
 function chartSurroundings() {
   const s = sim.s; if (!seafloor.ready) return;
+  // the fine lines near the ship correct the depth under her (seafloor.depthAt), so load them whatever page is open; the keys only change as she crosses a tile
+  const tk = seafloor.tilesNear(s.lat, s.lon, 0.6).join(',');
+  if (tk !== chartSurroundings.tk) { chartSurroundings.tk = tk; seafloor.fineFor([{ lat: s.lat, lon: s.lon, nm: 0.6 }]); }
   if (s.sonar && s.mapping !== false) seafloor.mark('ship', s.lat, s.lon, sim.fineNm(s));
   for (const w of s.auras) if (!w.dead && !w.dark) seafloor.mark('w' + w.n, w.lat, w.lon, AURA_CHART_NM + (auraPerk(w).chart || 0));
 }

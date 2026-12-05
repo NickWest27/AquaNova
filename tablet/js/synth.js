@@ -20,6 +20,8 @@ const PAL = { sky: ['#071324', '#0C213D', '#113259', '#174575'], major: ['#87DCF
   site: '#FFE066', ship: '#008751', line: '#A6BCCF', ink: '#D8E6F2', box: '#071324', ord: '#FFA300', trend: '#FFFDF5' };
 const ramp = (r, fade) => r[Math.max(0, Math.min(r.length - 1, Math.floor((1 - fade) * r.length * 1.2)))];   // fade 1 = near (brightest)
 export const FOV = 70, VIEW_NM = 4, HULL_NM = 0.25, EXAG = 5;   // a window: 70 degrees across, 4 nm of sight at most; only ground the craft can see is drawn (see seen() below). EXAG stretches height only, so gentle slopes read (1 = true scale, which looks flat).
+/** Height stretch at f metres ahead: true scale up close (so a mound looks as tall as it is, and agrees with the camera floor in snow.js), full EXAG far off. */
+export const exag = (f) => { const t = Math.max(0, Math.min(1, (f - 40) / 360)); return 1 + (EXAG - 1) * t * t * (3 - 2 * t); };
 // Is the fine (10 m) contour tile for this spot in memory? Then every 10 m line there is real data.
 const fineLoaded = (lat, lon) => { const { bounds: [Wd, , , Nd], tile } = seafloor.idx; return !!seafloor.tiles.get(`${Math.floor((lon - Wd) / tile)}_${Math.floor((Nd - lat) / tile)}`); };
 // Contour levels crossing a cell whose floor runs lo..hi metres: [level, known]. Spacing thins with depth so slopes stay readable.
@@ -76,7 +78,7 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
         if (!ch && dn > HULL_NM) { row.push(null); continue; }   // fog: not charted, beyond the hull patch
         const fl = seafloor.ready ? seafloor.depthAt(lat, lon) : null;
         if (fl == null || fl <= 0) { row.push(null); continue; }
-        row.push({ x: cx + (F * u) / f, y: cy + (F * EXAG * (fl - craft.depth)) / f, d: f / M_PER_NM, fl, lat, lon, rough: false, hv: ch ? 1 : Math.max(0.1, Math.min(1, (HULL_NM - dn) / 0.08)) });
+        row.push({ x: cx + (F * u) / f, y: cy + (F * exag(f) * (fl - craft.depth)) / f, d: f / M_PER_NM, fl, lat, lon, rough: false, hv: ch ? 1 : Math.max(0.1, Math.min(1, (HULL_NM - dn) / 0.08)) });
       }
       pts.push(row);
     }
@@ -127,7 +129,7 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
     }
     // things in view: points of interest, with a ring showing sampling reach. No names. Hidden ones are not drawn.
     const sinH = sH, cosH = cH;
-    const P = (lat, lon, depth) => { const t = toward(craft, { lat, lon }), fwd = t.dy * cosH + t.dx * sinH, side = t.dx * cosH - t.dy * sinH; const f = fwd * M_PER_NM; if (f < 15) return null; return { x: cx + (F * side * M_PER_NM) / f, y: cy + (F * EXAG * (depth - craft.depth)) / f, nm: t.nm, fwd: fwd }; };
+    const P = (lat, lon, depth) => { const t = toward(craft, { lat, lon }), fwd = t.dy * cosH + t.dx * sinH, side = t.dx * cosH - t.dy * sinH; const f = fwd * M_PER_NM; if (f < 15) return null; return { x: cx + (F * side * M_PER_NM) / f, y: cy + (F * exag(f) * (depth - craft.depth)) / f, nm: t.nm, fwd: fwd }; };
     const shown = (q) => { if (!q || q.x < -40 || q.x > W + 40 || q.nm > range * 1.05) return false; let j = rowD.findIndex((d) => d >= q.fwd); if (j < 1) j = 1; if (j >= ROWS) j = ROWS - 1; const col = Math.round(q.x); return col < 0 || col > W || q.y < snap[j][col] + 0.6; };
     // the floor mesh is fixed to the sea floor (a 100 m lattice, north-south and east-west), so it slides past as the craft moves.
     // Perspective does the rest: lines near the window sweep by quickly, far ones barely creep.

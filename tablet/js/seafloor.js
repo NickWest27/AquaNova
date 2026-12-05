@@ -73,11 +73,57 @@ seafloor.crossesCoast = (a, b, skipNm = 0) => {
   return false;
 };
 
-seafloor.depthAt = (lat, lon) => {
+const gridDepth = (lat, lon) => {   // the coarse height grid alone
   if (!seafloor.ready) return null;
   for (const g of seafloor.grids) if (inBox(lat, lon, g.bounds)) { const v = sample(g, lat, lon); return v < 0 ? null : v / 10; }
   return null;
 };
+// The height grid is coarse and the fine contour lines are more exact, so where a fine tile is loaded the depth follows the lines (owner,
+// 2026-12-05: the two disagreed by tens of metres on steep ground). For each loaded tile a RESIDUAL field is built: at every cell a contour
+// crosses, residual = line depth - grid depth; elsewhere it is spread out smoothly and fades with distance from the lines (a leaky relaxation).
+// depthAt = grid + residual. Everything (the views, the depth tape, the ship's floor) reads depthAt, so they all agree.
+const RES_C = 0.002, RES_EPS = 0.005;
+const resid = new Map();   // ix * 4096 + iy -> { lon0, lat0, n, res: Float32Array }
+function buildResid(k, levels) {
+  const { bounds: [W, , , N], tile } = seafloor.idx, [ix, iy] = k.split('_').map(Number), lon0 = W + ix * tile, lat0 = N - iy * tile, n = Math.round(tile / RES_C);
+  const val = new Float32Array(n * n), cnt = new Uint16Array(n * n);
+  for (const lv of levels) {
+    if (lv.l > 0) continue; const depth = -lv.l;
+    for (const ln of lv.lines) {
+      const a = ln.a;
+      for (let i = 0; i + 3 < a.length; i += 2) {
+        const x0 = a[i], y0 = a[i + 1], x1 = a[i + 2], y1 = a[i + 3], steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (RES_C * 0.5)));
+        for (let t = 0; t <= steps; t++) {
+          const lo = x0 + ((x1 - x0) * t) / steps, la = y0 + ((y1 - y0) * t) / steps, cx = Math.floor((lo - lon0) / RES_C), cy = Math.floor((lat0 - la) / RES_C);
+          if (cx < 0 || cy < 0 || cx >= n || cy >= n) continue;
+          const gd = gridDepth(la, lo); if (gd == null || gd <= 0) continue;
+          const q = cy * n + cx; val[q] += depth - gd; cnt[q]++;
+        }
+      }
+    }
+  }
+  const res = new Float32Array(n * n), fixed = new Uint8Array(n * n); let any = false;
+  for (let q = 0; q < n * n; q++) if (cnt[q]) { res[q] = val[q] / cnt[q]; fixed[q] = 1; any = true; }
+  if (!any) return;
+  for (let it = 0; it < 120; it++) {
+    for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
+      const q = cy * n + cx; if (fixed[q]) continue;
+      const up = res[cy > 0 ? q - n : q], dn = res[cy < n - 1 ? q + n : q], lf = res[cx > 0 ? q - 1 : q], rt = res[cx < n - 1 ? q + 1 : q];
+      res[q] += 1.7 * (((up + dn + lf + rt) / 4) * (1 - RES_EPS) - res[q]);
+    }
+  }
+  resid.set(ix * 4096 + iy, { lon0, lat0, n, res });
+}
+seafloor.depthAt = (lat, lon) => {
+  const g = gridDepth(lat, lon);
+  if (g == null || g <= 0 || !resid.size) return g;
+  const { bounds: [W, , , N], tile } = seafloor.idx, R = resid.get(Math.floor((lon - W) / tile) * 4096 + Math.floor((N - lat) / tile));
+  if (!R) return g;
+  const fx = Math.max(0, Math.min(R.n - 1.001, (lon - R.lon0) / RES_C - 0.5)), fy = Math.max(0, Math.min(R.n - 1.001, (R.lat0 - lat) / RES_C - 0.5)), i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j, n = R.n;
+  const r = (R.res[j * n + i] * (1 - tx) + R.res[j * n + i + 1] * tx) * (1 - ty) + (R.res[(j + 1) * n + i] * (1 - tx) + R.res[(j + 1) * n + i + 1] * tx) * ty;
+  return Math.max(0.5, g + r);
+};
+seafloor.residCount = () => resid.size;
 /** True when the point is on the chart: inside the map square and over source data (the north-east corner has none yet). */
 seafloor.inside = (lat, lon) => seafloor.ready && seafloor.depthAt(lat, lon) !== null;
 /** True when the point is in the fine-detail box (home waters and the deep canyon), where the 10 m lines and the 0.005 degree grid are. */
@@ -103,8 +149,9 @@ seafloor.loadTiles = (keys, onLoad) => {
     if (seafloor.tiles.has(k)) { const t = seafloor.tiles.get(k); if (t) ready.push(t); continue; }
     seafloor.tiles.set(k, null);
     fetch(new URL(`fine/${k}.json`, base)).then((r) => r.json()).then((d) => {
-      seafloor.tiles.set(k, decode(d));
-      if (seafloor.tiles.size > 40) { for (const [key, v] of seafloor.tiles) { if (v && key !== k) { seafloor.tiles.delete(key); break; } } }   // keep memory small on the iPad
+      const dec = decode(d); seafloor.tiles.set(k, dec);
+      try { buildResid(k, dec); } catch (e) { console.warn('residual', e); }
+      if (seafloor.tiles.size > 40) { for (const [key, v] of seafloor.tiles) { if (v && key !== k) { seafloor.tiles.delete(key); const [a, b] = key.split('_').map(Number); resid.delete(a * 4096 + b); break; } } }   // keep memory small on the iPad
       onLoad && onLoad();
     }).catch(() => seafloor.tiles.delete(k));
   }

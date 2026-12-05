@@ -4,16 +4,25 @@
 //  - stopped, it sinks slowly past the lens;
 //  - daylight fades with depth and with the hour (it is night at night); the water colour follows the light;
 //  - the flakes hang in the water, so when the ship yaws, pitches or rolls they swing across the lens the other way (turn left and the snow moves right);
+//  - the sea floor is drawn as a lit, filled relief (owner, 2026-12-05) when the lamps (about 20 m) or the daylight at shallow depth light it, fogged beyond;
+//    it comes from the same height field and the same projection as the synthetic overlay (synth.js), so the contour lines lie on it;
 //  - the lamps light the near flakes; lamps off at depth, the picture goes black quickly.
 // Drawn at low resolution and scaled up with hard pixels, in palette colours only (data/palette.json).
 import { sim } from './sim.js';
 import { shipView } from './helmDisplay.js';
+import { seafloor } from './seafloor.js';
+import { exag, FOV } from './synth.js';
 
 const RES = 160;                                     // pixels across; the height follows the screen's shape
 const WATER = ['#0B0F1A', '#071324', '#0C213D', '#113259', '#174575', '#1E5B91', '#2673AD', '#2F8EC9', '#3DA8E3'];   // dark to light
 const FLAKE = ['#263B59', '#354F6B', '#4A6582', '#647E99', '#829BB3', '#A6BCCF', '#D8E6F2', '#FFFDF5'];               // dim to bright
 const LAMP = ['#162033', '#1D2B53'];                                                             // lit water, near the lamps
 const N = 90, X = 9, Y = 6, ZN = 0.6, ZF = 24;     // flakes in a box ahead of the lens (metres)
+const GROUND = ['#12161F', '#3B1C14', '#5E2A19', '#6E4730', '#9C6747', '#C98E68'];   // sea-floor silt, dark to lit
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];                 // ordered dither: fog is a pattern of two palette colours, never a blend
+const MARGIN = 48;                                   // the floor buffer is larger than the picture, so a roll does not show its corners
+const rgb = (h) => { const n = parseInt(h.slice(1), 16); return 0xFF000000 | ((n & 255) << 16) | (((n >> 8) & 255) << 8) | (n >> 16); };   // as a little-endian ABGR word
+const GROUND_RGB = GROUND.map(rgb);
 const SINK = 0.06;                                   // m/s, as it looks on the camera
 
 /** 0 (night) to 1 (midday), from the ship's clock (game seconds since Day 1 00:00, local time). */
@@ -29,6 +38,41 @@ export function createSnow(canvas) {
   const P = [];
   const spawn = (p, far) => { p.x = (Math.random() * 2 - 1) * X; p.y = (Math.random() * 2 - 1) * Y; p.z = far ? ZF - Math.random() * 2 : ZN + Math.random() * (ZF - ZN); p.w = Math.random() * 6.3; return p; };
   for (let i = 0; i < N; i++) P.push(spawn({}, false));
+  const fb = document.createElement('canvas'), fg = fb.getContext('2d'); let fimg = null, fpix = null, lastFloor = -1e9, floorOn = false;
+  /** Build the floor picture: for each pair of columns, walk out from the lens along the ray and paint what is visible, near to far. */
+  function floorPic(sv, A, waterRgb) {
+    floorOn = false;
+    const visMax = Math.max(lamp * 22, A * 45); if (visMax < 3 || !seafloor.ready) return;
+    const here = seafloor.depthAt(sv.lat, sv.lon); if (here == null || here - sv.depth > visMax + 25) return;   // the ground is too far below to matter
+    const BW = W + MARGIN * 2, BH = H + MARGIN * 2;
+    if (fb.width !== BW || fb.height !== BH) { fb.width = BW; fb.height = BH; fimg = fg.createImageData(BW, BH); fpix = new Uint32Array(fimg.data.buffer); }
+    fpix.fill(0);
+    const F = (W / 2) / Math.tan((FOV / 2) * Math.PI / 180), cy = H * 0.42, hr = (sv.heading * Math.PI) / 180, sH = Math.sin(hr), cH = Math.cos(hr);
+    const kLat = 1 / (1852 * 60), kLon = kLat / Math.cos((sv.lat * Math.PI) / 180), K = 64, fs = new Float32Array(K), fl = new Float32Array(K), la = new Float64Array(K), lo = new Float64Array(K);
+    let n = 0; for (let f = 1.2; f < visMax && n < K; f *= 1.075) fs[n++] = f;
+    const day = daylight(sim.s.clock);
+    for (let bx = 0; bx < BW; bx += 2) {
+      const xs = bx - MARGIN + 1 - W / 2, ratio = xs / F;
+      for (let k = 0; k < n; k++) { const f = fs[k], u = ratio * f; la[k] = sv.lat + (f * cH - u * sH) * kLat; lo[k] = sv.lon + (f * sH + u * cH) * kLon; const d = seafloor.depthAt(la[k], lo[k]); fl[k] = d == null ? 1e9 : d; }
+      let top = BH;
+      for (let k = 0; k < n && top > 0; k++) {
+        const f = fs[k]; if (fl[k] > 1e8) break;
+        const y = cy + MARGIN + (F * exag(f) * (fl[k] - sv.depth)) / f, yi = Math.max(0, Math.ceil(y)); if (yi >= top) continue;
+        const slope = k + 1 < n && fl[k + 1] < 1e8 ? (fl[k + 1] - fl[k]) / (fs[k + 1] - f) : 0;   // negative: the ground rises away from us, so it faces the lamps
+        const facing = Math.max(0.25, Math.min(1, 0.62 - slope * 1.2)), skyB = Math.min(1, day * Math.exp(-fl[k] / 60) * 1.1), lampB = lamp * 1.5 / (1 + (f / 7) * (f / 7));
+        const h = (Math.imul(Math.floor(la[k] * 40000), 73856093) ^ Math.imul(Math.floor(lo[k] * 40000), 19349663)) >>> 0, tex = ((h % 1000) / 1000 - 0.5) * 0.3;   // silt speckle, fixed to the ground
+        const b = Math.min(1, Math.max(lampB, skyB)), lit = Math.max(0, Math.min(1, b * facing * (1 + tex))), ft = b < 0.05 ? 1 : Math.max(0, Math.min(1, (f - visMax * 0.35) / (visMax * 0.65)));
+        if (ft >= 1) break;
+        const col = GROUND_RGB[Math.min(GROUND.length - 1, Math.round(lit * (GROUND.length - 1)))];
+        for (let yy = yi; yy < top; yy++) for (let dx = 0; dx < 2; dx++) {
+          const x = bx + dx; if (x >= BW) continue;
+          fpix[yy * BW + x] = ft > (BAYER[((yy & 3) << 2) | (x & 3)] + 0.5) / 16 ? waterRgb : col;
+        }
+        top = yi;
+      }
+    }
+    fg.putImageData(fimg, 0, 0); floorOn = true;
+  }
   let att = null;   // the ship's attitude on the last frame: heading, pitch, roll (degrees)
   let W = RES, H = 90, last = 0, lamp = sim.s.lights ? 1 : 0, raf = 0;
   const fit = () => { const r = canvas.getBoundingClientRect(); if (!r.width) return; const h = Math.max(40, Math.round(RES * r.height / r.width)); if (canvas.width !== RES || canvas.height !== h) { canvas.width = W = RES; canvas.height = H = h; } };
@@ -55,6 +99,14 @@ export function createSnow(canvas) {
         const r = 1 - k / LAMP.length;
         g.fillStyle = LAMP[k]; g.beginPath(); g.ellipse(W / 2, H * 0.6, W * 0.36 * r, H * 0.42 * r, 0, 0, Math.PI * 2); g.fill();
       }
+    }
+    // the sea floor, where light reaches it: rebuilt about 20 times a second, drawn every frame with the ship's pitch and roll
+    const sv0 = shipView();
+    if (performance.now() - lastFloor > 45) { lastFloor = performance.now(); try { floorPic(sv0, A, rgb(WATER[bands[1]])); } catch (e) { floorOn = false; console.warn('floor', e); } }
+    if (floorOn) {
+      const PXD = ((W / 2) / Math.tan((FOV / 2) * Math.PI / 180)) * Math.tan(Math.PI / 180), cyy = H * 0.42;
+      g.save(); g.imageSmoothingEnabled = false; g.translate(W / 2, cyy); g.rotate((-(sv0.roll || 0) * Math.PI) / 180); g.translate(-W / 2, -cyy + (sv0.pitch || 0) * PXD);
+      g.drawImage(fb, -MARGIN, -MARGIN); g.restore();
     }
     // the ship's turn since the last frame, in radians (clamped: after a gap, or in time warp, it would otherwise be a jump)
     const sv = shipView(), wrap = (d) => ((d + 540) % 360) - 180, cl = (x) => Math.max(-0.2, Math.min(0.2, x));
