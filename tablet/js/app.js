@@ -357,7 +357,7 @@ function openScene(name) {
 }
 
 // ---------- sleep: jump the game clock forward ----------
-// ---- AURA lost-link reports (owner, 2026-11-30). Nicole reports what the ship knows: when the link went, what the protocol says the AURA
+// ---- AURA lost-link reports (owner, 2026-11-30). Alex (Sensors) reports what the ship knows: when the link went, what the protocol says the AURA
 // should be doing by now, and, when it is back, the AURA's own account of what it did. Map: the last known position with a '?'. ----
 function auraDoing(m) {
   const poi = m.target != null ? sim.s.pois.find((p) => p.id === m.target) : null, lost = m.reachFor != null ? sim.s.auras.find((q) => q.n === m.reachFor) : null;
@@ -398,20 +398,20 @@ function offerReach(w) {
   }
   say('sensors', `Captain, I can send ${auraName(r.helper)} out along ${auraName(w)}'s last bearing as a relay. It stays inside our own link, so we will not lose two. Your call: tell me on the communicator, or use the AURA page.`, 'mission', { notice: 'SENSORS: RELAY?' });
 }
-// ---- AURA lost telemetry (owner, 2026-11-30). Uncrewed craft have telemetry; the Tern has comms. Nicole reports what the ship knows:
+// ---- AURA lost telemetry (owner, 2026-11-30). Uncrewed craft have telemetry; the Tern has comms. Alex (Sensors) reports what the ship knows:
 // when the link went, what the protocol says the AURA should be doing by now, and, when it is back, the AURA's own account. ----
 function auraComms({ aura: w, kind, via, loss }) {
   const n = auraName(w), hhmm = (t) => clockText(t).slice(-5);
-  if (kind === 'manual-lost') { say('comms', `Captain, ${n} has lost the control link: no manual control${loss ? ', and its super cruise has dropped out' : ''}. It has stopped and holds where it is. Bring the ship closer, or slow out of super cruise, and the link comes back.`, 'mission'); return; }
-  if (kind === 'lpi') { say('comms', `Captain, ${n} is past the ${sim.auraLink(w).max}-mile control link. Its telemetry is coming over LPI: it takes orders, but no manual control. It carries on ${auraDoing(w)}.`); return; }
+  if (kind === 'manual-lost') { say('sensors', `Captain, ${n} has lost the control link: no manual control${loss ? ', and its super cruise has dropped out' : ''}. It has stopped and holds where it is. Bring the ship closer, or slow out of super cruise, and the link comes back.`, 'mission'); return; }
+  if (kind === 'lpi') { say('sensors', `Captain, ${n} is past the ${sim.auraLink(w).max}-mile control link. Its telemetry is coming over LPI: it takes orders, but no manual control. It carries on ${auraDoing(w)}.`); return; }
   if (kind === 'lost') {
     noteLoss(w); const f = w.loss || {}, k = f.from ? toward(sim.s, f.from) : null;
-    say('comms', `Captain, we have lost telemetry with ${n}. Last contact ${f.from ? `at ${hhmm(f.from.at)}, bearing ${pad3b(k.brg)}, ${k.nm.toFixed(1)} miles` : 'just now'}, ${auraDoing(f)}. Its protocol is to try LPI, then quietly try to return to us on an intercept of our course. If it has not checked in within ${AURA_LOST_MIN} minutes it will surface and call. I will let you know as soon as we re-establish telemetry.`, 'mission', { notice: `${n.toUpperCase()}: NO TELEMETRY` });
+    say('sensors', `Captain, we have lost telemetry with ${n}. Last contact ${f.from ? `at ${hhmm(f.from.at)}, bearing ${pad3b(k.brg)}, ${k.nm.toFixed(1)} miles` : 'just now'}, ${auraDoing(f)}. Its protocol is to try LPI, then quietly try to return to us on an intercept of our course. If it has not checked in within ${AURA_LOST_MIN} minutes it will surface and call. I will let you know as soon as we re-establish telemetry.`, 'mission', { notice: `${n.toUpperCase()}: NO TELEMETRY` });
     offerReach(w);
     return;
   }
-  if (kind === 'overdue-surface') { say('comms', `Still no telemetry from ${n}, Captain, and it has been ${AURA_LOST_MIN} minutes. It will be falling back to the surface to call us, and we only hear that at periscope depth or with a relay up. I will let you know when we re-establish telemetry.`, 'mission'); return; }
-  if (kind === 'overdue-ping') { say('comms', `${2 * AURA_LOST_MIN} minutes and still nothing from ${n}, Captain. It will be falling back to a single ping every ${AURA_LOST_MIN} minutes as it heads our way. A ping only tells us where it is; it is not a link. Alex is listening for it. I will let you know when we re-establish telemetry.`, 'mission'); return; }
+  if (kind === 'overdue-surface') { say('sensors', `Still no telemetry from ${n}, Captain, and it has been ${AURA_LOST_MIN} minutes. It will be falling back to the surface to call us, and we only hear that at periscope depth or with a relay up. I will let you know when we re-establish telemetry.`, 'mission'); return; }
+  if (kind === 'overdue-ping') { say('sensors', `${2 * AURA_LOST_MIN} minutes and still nothing from ${n}, Captain. It will be falling back to a single ping every ${AURA_LOST_MIN} minutes as it heads our way. A ping only tells us where it is; it is not a link. I am listening for it. I will let you know when we re-establish telemetry.`, 'mission'); return; }
   if (kind === 'relinked') {
     const f = loss || {}, st = f.steps || [];
     const means = { link: 'on the control link', lpi: 'via LPI', surface: 'on the surface' }[via] || '';
@@ -429,7 +429,7 @@ function auraComms({ aura: w, kind, via, loss }) {
     const what = c && (c.desig != null || c.id != null) ? `investigating a contact we detected${c.brg != null ? ` at bearing ${pad3b(c.brg)}°` : ''}${c.desig ? ` (${c.desig})` : ''}` : c && c.site ? `investigating ${c.site}${c.brg != null ? `, bearing ${pad3b(c.brg)}°` : ''}` : auraDoing(f);
     if (w.mode === 'trail' && f.contact && (f.saw || {})[f.contact.id]) { w.mode = 'escort'; w.trail = null; w.route = null; }   // its look is done: back to the screen
     const now = w.mode === 'recall' ? `is now coming home${w.low ? ' on a low battery' : ''}` : `is now returning to ${auraDoing(w)}`;
-    say('comms', `Captain, ${n} has re-established a telemetry link ${means} and ${now}. ${n} lost its link while it was ${what}: ${f.why || 'it fell outside our link range'}.${found}${triedTxt}${via === 'lpi' ? ' It is on LPI, so no manual control until it is inside the control link.' : via === 'surface' ? ' It is talking from the surface, so stay shallow or keep a relay up.' : ''}`, 'mission', { notice: `${n.toUpperCase()}: TELEMETRY BACK` });
+    say('sensors', `Captain, ${n} has re-established a telemetry link ${means} and ${now}. ${n} lost its link while it was ${what}: ${f.why || 'it fell outside our link range'}.${found}${triedTxt}${via === 'lpi' ? ' It is on LPI, so no manual control until it is inside the control link.' : via === 'surface' ? ' It is talking from the surface, so stay shallow or keep a relay up.' : ''}`, 'mission', { notice: `${n.toUpperCase()}: TELEMETRY BACK` });
   }
 }
 
@@ -801,9 +801,9 @@ async function boot() {
       else if (type === 'cruise-hold') say('helm', 'Holding the drive at the jets while the AURAs close up, Captain. A minute or two at most.', '', { hold: false });
       else if (type === 'aura-manual-lost') auraComms({ aura: data.aura, kind: 'manual-lost', loss: data.cruise });
       else if (type === 'aura-comms') auraComms(data);   // the lost-link reports (Comms; owner, 2026-11-30)
-      else if (type === 'aura-ping') { const t = toward(sim.s, data), helper = sim.s.auras.find((q) => q.mode === 'reach' && q.reachFor === data.n); if (data.pingHeard) say('sensors', `Single ping, bearing ${String(Math.round(t.brg)).padStart(3, '0')}, ${Math.round(t.nm)} miles, Captain. That will be ${auraName(data)}. It is a position, not a link: still no telemetry. I have moved its mark on the chart${helper ? ` and ${auraName(helper)} is shifting toward it` : ''}. Anyone close to it heard it too.`, 'mission'); }
-      else if (type === 'aura-reach-done' && data.why === 'leash') say('comms', `${auraName(data.aura)} cannot keep up with us and still reach for ${auraName(data.lost)}, Captain. I have brought it back into formation rather than lose it too.`);
-      else if (type === 'aura-link-back') say('comms', `${auraName(data)} is back on the control link, Captain.`);
+      else if (type === 'aura-ping') { const t = data.fix || toward(sim.s, data), helper = sim.s.auras.find((q) => q.mode === 'reach' && q.reachFor === data.n); if (data.pingHeard) say('sensors', `${data.beam ? 'Beam ping' : 'Single ping'}, bearing ${String(Math.round(t.brg)).padStart(3, '0')}, about ${Math.round(t.nm)} miles by the level, Captain. That will be ${auraName(data)}. It is a position, not a link: still no telemetry. I have moved its mark on the chart${helper ? ` and ${auraName(helper)} is shifting toward it` : ''}. Anyone close to it heard it too.`, 'mission'); }
+      else if (type === 'aura-reach-done' && data.why === 'leash') say('sensors', `${auraName(data.aura)} cannot keep up with us and still reach for ${auraName(data.lost)}, Captain. I have brought it back into formation rather than lose it too.`);
+      else if (type === 'aura-link-back') say('sensors', `${auraName(data)} is back on the control link, Captain.`);
       else if (type === 'aura-low') say('sensors', `${auraName(data)} is down to its last charge, Captain. Recalling it.`, 'mission');
       else if (type === 'aura-dead') say('sensors', `${auraName(data)} has lost power and is adrift, Captain. Bring the ship alongside to recover it.`, 'mission');
       else if (type === 'shuttle-search-done') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. Search pattern finished. Holding position and waiting for orders.`, 'mission');

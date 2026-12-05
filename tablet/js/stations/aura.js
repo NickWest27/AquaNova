@@ -164,7 +164,7 @@ export function mountAuraPanel(body) {
     if (next !== sig) {
       sig = next;
       const w = cur(), outCount = s.auras.length;
-      const head = el('div', { class: 'wk-title' }, el('b', { text: 'AURA STATUS' }), el('span', { text: `${outCount} of 4 out` }), el('span', { class: sim.hasGps() ? 'ok' : 'bad', text: sim.hasGps() ? 'GPS fix' : 'No GPS fix (dead reckoning)' }));
+      const head = el('div', { class: 'wk-title' }, el('b', { text: 'AURA STATUS' }), el('span', { text: `${outCount} of 4 out` }), el('span', { class: 'ok', text: sim.hasGps() ? 'GPS fix' : 'INS (inertial)' })   /* owner, 2026-12-05: AURAs are always below the surface, so inertial navigation is their normal mode, not a fault */);
       wk.classList.toggle('one', !!sel);   // one AURA: its view takes the chart's place too (owner, 2026-12-02)
       if (sel) { side.replaceChildren(big()); } else { side.replaceChildren(head, ...[1, 2, 3, 4].map(tile)); }
       buildCmds();

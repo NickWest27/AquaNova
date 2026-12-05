@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Lost-AURA redesign (owner playtest notes 4-11, 2026-12-05): no instant or simultaneous pings, the intercept follows the plotted course and waits at its end,
+pings give a noisy fix, the relay reaches toward the ship's estimate, Alex reports, INS wording.   python3 tools/aura_lost2_test.py"""
+import os, sys
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import smoke
+SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots')
+fails = []
+def check(name, ok, info=""):
+    print(("ok   " if ok else "FAIL ") + name + ("" if ok else f"  {info}"))
+    if not ok: fails.append(name)
+def main():
+    os.makedirs(SHOTS, exist_ok=True)
+    server, site = smoke.start_server(); base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?intake=0"
+    with sync_playwright() as p:
+        b = smoke.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
+        pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=30000); pg.tap("#board-btn"); pg.wait_for_timeout(1500)
+        if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
+        pre = """const T=await import('./js/sim.js'); const sim=T.sim, s=sim.s; Object.assign(s,{docked:false,depth:200,targetDepth:200,speed:20,throttle:1,cruise:false,wpt:null,route:null,fixes:[],sonar:true}); const c=s.pois.find(p=>p.name==='Deep Trench Alpha'); Object.assign(s,{lat:c.lat,lon:c.lon,heading:0,targetHeading:0});"""
+        ev = lambda code: pg.evaluate("(async()=>{" + pre + code + "})()")
+        # A: four AURAs lost together in super cruise: no ping at the instant of the loss, and none in the same second
+        r = ev(""" s.auras=[1,2,3,4].map(n=>({n,name:'A'+n,lat:s.lat-0.15*n,lon:s.lon+0.02*n,mode:'escort',bat:100,heading:0})); sim.setCruise ? sim.setCruise(true) : sim.engageCruise();
+          const t0=s.clock, lost={}, pings=[]; sim.on((t,d)=>{ if(t==='aura-link-lost') lost[d.n]=s.clock-t0; if(t==='aura-ping') pings.push({n:d.n,t:Math.round(s.clock-t0),beam:!!d.beam}); });
+          for(let i=0;i<500;i++) sim.step(0.5); return {lost,pings}""")
+        first = {}
+        for e in r["pings"]: first.setdefault(e["n"], e["t"])
+        gaps = sorted(e["t"] for e in r["pings"])
+        check("no AURA pings in its first minute of being lost", all(first[n] - r["lost"][str(n)] >= 58 for n in first) and len(first) >= 2, str(r))
+        check("pings from different AURAs are not in the same moment (staggered)", all(b - a >= 10 for a, b in zip(gaps, gaps[1:])), gaps)
+        # B: the plotted course counts when it is engaged (not only in super cruise); with no course it runs the heading
+        r = ev(""" const k=Math.cos(s.lat*Math.PI/180)*60; s.fixes=[{name:'WP1'}]; s.wpt={lat:s.lat+20/60,lon:s.lon+20/(60*Math.cos(s.lat*Math.PI/180)),name:'WP1'};
+          s.route=[{lat:s.lat+20/60,lon:s.lon},{lat:s.lat+20/60,lon:s.lon+20/(60*Math.cos(s.lat*Math.PI/180))}]; s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon,mode:'escort',bat:100,heading:0,known:{lat:s.lat-0.5,lon:s.lon,at:s.clock}}];
+          const A=s.lat, O=s.lon; for(let i=0;i<120;i++) sim.step(0.5); const w=s.auras[0]; const hasRoute=!!(w.lostFrom&&w.lostFrom.route&&w.lostFrom.route.length), end=s.route[s.route.length-1], p=sim.shipIntercept(w);
+          return {lost:w.lost, hasRoute, endNm:T.toward(p,end).nm}""")
+        check("a lost AURA keeps the engaged course (LNAV, not super cruise) as the ship's intent", r["hasRoute"], r)
+        check("it cannot catch her on the way, so it waits at the END of the route", r["endNm"] < 0.5, r)
+        r = ev(""" s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon,mode:'escort',bat:100,heading:0,known:{lat:s.lat-0.5,lon:s.lon,at:s.clock}}]; for(let i=0;i<120;i++) sim.step(0.5); const w=s.auras[0]; return {route:!!(w.lostFrom&&w.lostFrom.route), lost:w.lost}""")
+        check("with no course engaged it uses the frozen heading, as before", r["route"] is False, r)
+        # C: the ship's estimate of where a lost AURA is
+        r = ev(""" s.speed=0; s.throttle=0; s.targetSpeed=0; s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon+0.01,mode:'escort',bat:100,heading:0,known:{lat:s.lat-0.5,lon:s.lon+0.01,at:s.clock}}]; for(let i=0;i<40;i++) sim.step(0.5);
+          const w=s.auras[0]; const k0={...sim.auraSeen(w)}; for(let i=0;i<500;i++) sim.step(0.5); const est=T.lostEstimate(w), k=sim.auraSeen(w);
+          return {dark:w.dark, lost:w.lost, kn:T.toward(k,w).nm, en:T.toward(est,w).nm, ek:T.toward(est,k).nm}""")
+        check("the estimate is nearer the AURA than its stale last-known mark", r["dark"] and r["en"] < r["kn"], r)
+        check("but it is only an estimate (not the true position)", r["en"] > 0.001, r)
+        # D: a relay reaches out along the line from the ship to where the lost one should be
+        r = ev(""" s.speed=0; s.throttle=0; s.targetSpeed=0; s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon+0.01,mode:'escort',bat:100,heading:0,known:{lat:s.lat-0.5,lon:s.lon+0.01,at:s.clock}},{n:2,name:'A2',lat:s.lat+0.02,lon:s.lon,mode:'escort',bat:100,heading:0}];
+          for(let i=0;i<80;i++) sim.step(0.5); const lost=s.auras[0]; const ok=sim.reachFor(2,1); for(let i=0;i<1000;i++) sim.step(0.5); const h=s.auras[1], est=T.lostEstimate(lost);
+          const dE=T.toward(s,est).nm, dH=T.toward(s,h).nm, bE=T.toward(s,est).brg, bH=T.toward(s,h).brg, off=Math.abs(((bE-bH+540)%360)-180), cross=dH*Math.sin(off*Math.PI/180);
+          return {ok, mode:h.mode, dE, dH, off, cross, dark:lost.dark}""")
+        check("the relay goes out toward the lost AURA, between it and the ship", r["ok"] and r["mode"] == "reach" and 2 < r["dH"] < r["dE"], r)
+        check("and keeps to the ship-to-estimate line (cross-track under 1 nm)", r["cross"] < 1.0, r)
+        # E: a ping gives a bearing and a rough range, and the mark goes where those say (not the true position)
+        r = ev(""" s.speed=0; s.throttle=0; s.targetSpeed=0; s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon+0.01,mode:'escort',bat:100,heading:0,known:{lat:s.lat-0.5,lon:s.lon+0.01,at:s.clock}}]; const got=[]; sim.on((t,d)=>{ if(t==='aura-ping'&&d.pingHeard) got.push({fix:d.fix,tr:T.toward(s,d),lat:d.lat,lon:d.lon}); });
+          s.auras[0].mode='escort'; for(let i=0;i<2800;i++) sim.step(0.5); const w=s.auras[0]; return {n:got.length, g:got[0]||null, kn:w.known}""")
+        g = r["g"]
+        check("a ping gives a fix", r["n"] >= 1 and g and g["fix"], r)
+        if g and g["fix"]:
+            d = abs(((g["fix"]["brg"] - g["tr"]["brg"] + 540) % 360) - 180); rr = g["fix"]["nm"] / g["tr"]["nm"]
+            check("bearing within 2 degrees and range within 15 per cent of the truth, but not exact", d <= 2.01 and 0.84 <= rr <= 1.16 and (d > 0.001 or abs(rr - 1) > 0.0001), (d, rr))
+            check("the mark on the chart is the fix, not the AURA's true position", abs(r["kn"]["lat"] - g["fix"]["lat"]) < 1e-6 and (abs(r["kn"]["lat"] - g["lat"]) > 1e-5 or abs(r["kn"]["lon"] - g["lon"]) > 1e-5), r)
+        # F: Alex (Sensors), not Nicole, tells the Captain about the link
+        pg.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; for (const c of ['sensors','communications']) { g.updateProperty('contacts.crew.'+c+'.known', true); g.updateProperty('progress.met.'+c, true); } const N=await import('./js/notify.js'); N.clearHeld();})()")
+        ev(""" s.speed=0; s.throttle=0; s.targetSpeed=0; s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon+0.01,mode:'escort',bat:100,heading:0,known:{lat:s.lat-0.5,lon:s.lon+0.01,at:s.clock}}]; for(let i=0;i<120;i++) sim.step(0.5); return 1""")
+        pg.wait_for_timeout(600)
+        who = pg.evaluate("(async()=>{const N=await import('./js/notify.js'); return {sensors:N.unreadFor('sensors'), comms:N.unreadFor('communications')}})()")
+        check("the loss is reported by Sensors (Alex), not Comms", who["sensors"] >= 1 and who["comms"] == 0, who)
+        # G: the AURA page says INS, not a GPS fault; and a lost AURA shows no picture and no real position
+        ev(""" s.speed=0; s.throttle=0; s.targetSpeed=0; s.depth=200; s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon+0.01,mode:'escort',bat:100,heading:0,known:{lat:s.lat-0.5,lon:s.lon+0.01,at:s.clock}},{n:2,name:'A2',lat:s.lat+0.03,lon:s.lon,mode:'escort',bat:100,heading:0}]; for(let i=0;i<120;i++) sim.step(0.5); return 1""")
+        pg.evaluate("window.__aq.open('sensors')"); pg.wait_for_timeout(700)
+        pg.locator("#station .tabs .btn", has_text="AURA").first.tap(); pg.wait_for_timeout(900)
+        t = pg.inner_text("#station")
+        check("the AURA page shows INS, not a GPS fault", "INS" in t and "dead reckoning" not in t.lower() and "No GPS" not in t, t[:300])
+        pg.screenshot(path=os.path.join(SHOTS, "aura_lost_all.png"))
+        tile = pg.locator("#station .wk-tile").first; tile.tap(); pg.wait_for_timeout(900)
+        t = pg.inner_text("#station"); pg.screenshot(path=os.path.join(SHOTS, "aura_lost_one.png"))
+        check("a lost AURA says no telemetry and the picture is covered", "NO TELEMETRY" in t and pg.locator("#station .wk-view.nolink").count() == 1, t[:300])
+        check("no page errors", not errs, errs)
+        b.close()
+    server.shutdown()
+    print("FAILED: " + ", ".join(fails) if fails else "All checks passed."); return 1 if fails else 0
+if __name__ == "__main__": sys.exit(main())
