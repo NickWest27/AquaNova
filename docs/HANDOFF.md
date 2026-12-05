@@ -9,6 +9,9 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - Tap outside a dialogue goes to the next unread line (`advance()` in `stations/crew.js`, used by `app.js` comm-pop click); ends the call only when none are left.
 - PED > Settings > Developer > 'rewrite dialogue' shows a pencil on crew replies (`editText.js`). Save keeps an override on the device (matched on the original text) and adds a REWRITE bug note. Claude applies the notes to the source text, then the owner can clear the overrides (localStorage `aquaNova_textOverrides`; PED > Settings > Developer has 'Clear saved rewrites'). Overrides are keyed on speaker + sentence. The pencil sits bottom right. Test: `python3 tools/edit_test.py`.
 
+## Alex owns every sensor (owner, 2026-12-05): DONE
+- Intro, contact bio, status report (`chat.js` `sensorsLine`: ESM carriers held, camera contacts), DF fix voice (`guard.js` now says it as Alex), new first background topic about the AURAs (`topics.js`), manual crew entries. Nicole keeps transmission (hail, buoy, reports, Tern) and the Guard watch panel. Not done: new Sensors orders; an ESM/camera panel on the Sensors station.
+
 ## Sleep dialog (owner, 2026-12-04): DONE
 - Sleep is the default tab and its note says sleep is real time (`app.js`).
 

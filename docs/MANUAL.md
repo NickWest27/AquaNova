@@ -56,7 +56,7 @@ You are a retired naval captain with a systems background, brought in to help br
 - **ARIA** (Advanced Research and Interface Assistant), Executive Officer. The AI assistant built into the ship. She sees everything aboard and can control just about anything. Built from decades of deep-sea mission records to be a crew member, not a tool. Calm, candid, allowed to disagree with you on the record. She will never lie to you; she may decline to answer.
 - **Marcus Chen**, Helm. Nine years a Navy coxswain on small boats in bad water. Precise, dry, hates being rushed in harbour, and he notices when you push the boat too hard.
 - **Nicole Brooks**, Communications. A signals officer who spent four years at a polar station with one satellite window a day. She knows what a late message costs, and she hears the old frequencies first.
-- **Alex Torres**, Sensors. Six years in a Navy sonar shack. He reports only when he is sure, and he will tell you when he is not.
+- **Alex Torres**, Sensors. Everything the ship uses to sense the world is his: the sonar, the AURAs, the electronic support (ESM) gear that hears other ships' radios, the cameras and the water and floor readings. Nicole transmits; Alex detects. Six years in a Navy sonar shack. He reports only when he is sure, and he will tell you when he is not.
 - **Dr. Samira Patel**, Science and Medical. An emergency doctor turned marine biologist, chosen by Voss herself. First to ask what a discovery might cost.
 - **Chief Ryan Doyle**, Engineering. Boston Irish, twenty years in merchant engine rooms, then the team that commissioned the fusion plant. Talks to his reactor like a horse. Do not touch the lucky wrench.
 - **Lt. Andre Washington**, Security. Twelve years a Marine. Runs the launch bay and the Tern. Voss wanted him aboard over the scientists' objections; he believes a ship that goes deeper than anyone will one day meet something it cannot talk to.
@@ -150,7 +150,7 @@ Orders work like ordering at a restaurant. You give your list, change your mind 
 | **ARIA** | Executive Officer, the ship's AI | Everywhere (the communicator) |
 | **Marcus Chen** | Helm | The bridge, centre seat |
 | **Nicole Brooks** | Communications | The bridge, left console |
-| **Alex Torres** | Sensors (sonar, AURAs) | The bridge, right console |
+| **Alex Torres** | Sensors (sonar, AURAs, ESM, cameras, environment) | The bridge, right console |
 | **Dr. Samira Patel** | Science and the sick bay | The science lab |
 | **Chief Ryan Doyle** | Chief Engineer | Engineering |
 | **Lt. Andre Washington** | Security; runs the launch bay and the Tern | The launch bay |
@@ -201,7 +201,7 @@ The crew work in their rooms: Chief Doyle in Engineering, Lt. Washington in the 
 - **ARIA:** hints (after a minute or so), locked doors, mission congratulations, the general alarm.
 - **Marcus:** the helm, docking, terrain warnings, the Tern's mission updates.
 - **Nicole:** mail, reports, the surface link lost and back, the Tern by radio.
-- **Alex:** contacts (hostiles too), AURAs, the sonar.
+- **Alex:** contacts (hostiles too), AURAs, the sonar, ESM bearings and fixes, the cameras.
 - **Dr. Patel:** Remora launches and recoveries, samples, analysis.
 - **Chief Doyle works in Engineering, Lt. Washington in the launch bay and Dr. Patel in the science lab** (sometimes at the ROV console driving Remora, or working at the sample table). You will find them somewhere in their room, busy with something different each time you come in; tap one to talk. Anyone you can see in the room you can talk to in person, even before you have your communicator.
 - **Marcus, Alex, Nicole and ARIA sit on the bridge.** While you are on the bridge they speak to you in person: no communicator chirp (the box reads *on the bridge*).
@@ -444,7 +444,7 @@ Every new contact gets a **track number** in **one track file that the Aqua Nova
 - **S** (sonar): heard only, by the ship or an AURA.
 - **O** (optical): seen only, by an AURA's camera (about 2 nm) or by your own eyes near the surface.
 - **A** (AIS): known only from the ship's own AIS broadcast (VHF, so only with the mast up).
-- **E** (ESM): only a radio carrier, found by a **Scan** on the Communications console. A carrier counts for 10 minutes after the scan.
+- **E** (ESM): only a radio carrier, found by a **Scan** on the Communications console. The scan uses Alex's ESM gear, and he reports the bearings and fixes. A carrier counts for 10 minutes after the scan.
 - **R** (radar): not fitted yet.
 - **M** (multi-sensor): held by more than one of these (for example heard and seen, or heard with AIS).
 
@@ -627,7 +627,7 @@ The VHF dial now runs from 118 to 162 MHz, so it holds both the air band and the
 
 The **Guard watch** panel on the Comms Contacts page keeps all three on while the right antenna is up: the mast for VHF, the comm buoy at the surface for UHF. Each channel has an ON/OFF key. Tap its name to tune to it. To listen on any other channel, tune it and tap **Monitor**; it joins the list (tap the cross to drop it). A call on a channel that nobody watches is missed, and with the antenna down nothing is heard at all. Calls and traffic that are heard appear in the **Heard** list with their bearing. Nicole tells you of a distress call at once.
 
-**Direction finding.** Every call comes with a bearing, good to about three degrees. One bearing gives a line. A second bearing, taken from a place at least a mile from the first and at a different angle, crosses the first in a **fix**: Nicole reports it, and **Course to fix** in the Heard list plots a course to it. Move the ship across the line to get your second bearing.
+**Direction finding.** Every call comes with a bearing, good to about three degrees. One bearing gives a line. A second bearing, taken from a place at least a mile from the first and at a different angle, crosses the first in a **fix**: Alex reports it from his ESM bearings, and **Course to fix** in the Heard list plots a course to it. Move the ship across the line to get your second bearing.
 
 **ELT beacons.** An aircraft down in the water has an emergency locator transmitter (ELT). It sends a rising and falling tone on 121.5 and on 243.0, with no voice, so there is no one to talk to: only bearings find it. A downed aircraft is very rare: one every ten to twenty days of game time. It carries two to five people, and the clock is the same as for a surface crew (6 hours). The Tern does the rescue as for any crew (see the Tern).
 

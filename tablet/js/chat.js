@@ -4,7 +4,7 @@
 import { sim, auraName, toward } from './sim.js';
 import { gameState } from './persist.js';
 import { traffic } from './traffic.js';
-import { desigOf, tmaFor } from './sonar.js';
+import { desigOf, tmaFor, esmHeld } from './sonar.js';
 import { fill } from './player.js';
 import { cm, loadContacts, linkState, LINKS, antDepth, isActive, distNm } from './commsModel.js';
 
@@ -224,6 +224,12 @@ const contactsLine = () => {   // grouped (owner, 2026-11-29): the ships we know
   if (unknown.length) parts.push(`${count(unknown.length)} unidentified contact${unknown.length === 1 ? '' : 's'}, bearing ${list(unknown.slice(0, 4).map(where))}${unknown.length > 4 ? ' and more' : ''}`);
   return `On the plot: ${list(parts)}.`;
 };
+// The rest of his suite (owner, 2026-12-05: every sensor is Alex's): radio carriers held on ESM, and what the cameras have.
+const sensorsLine = () => {
+  const on = (traffic.active || []).filter((x) => x.shown), esm = on.filter((x) => esmHeld(x.v)), opt = on.filter((x) => x.opt != null);
+  const bits = [esm.length ? `ESM has ${esm.length === 1 ? 'a carrier' : esm.length + ' carriers'} held` : null, opt.length ? `the cameras have ${opt.length === 1 ? 'one contact' : opt.length + ' contacts'} in sight` : null].filter(Boolean);
+  return bits.length ? `${bits.join(', and ')}.` : 'ESM is quiet and the cameras see nothing.';
+};
 const REPORT = {
   helm: (c, s) => [c.docked ? 'Helm report, Captain. We are docked and the lines are secure.' : `Helm report, Captain. Heading ${String(c.hdg).padStart(3, '0')}, ${c.kt} knots, ${c.depth} metres${c.under != null ? `, ${c.under} metres under the keel` : ''}.`,
     `Throttle is at ${Math.round(s.throttle * 100)} percent. Ordered depth is ${Math.round(s.targetDepth)} metres.`, courseLine(s, c),
@@ -231,7 +237,7 @@ const REPORT = {
   sensors: (c, s) => [`Sensors report, Captain. ${!s.sonar ? 'The sonar is off. We are deaf past a mile.' : s.sonarActive ? 'We are pinging active.' : 'We are listening passively.'}${s.snr && s.snr.sweep ? ' A mapping sweep is running.' : ''}`,
     c.floor != null ? `The floor is ${c.floor} metres below the surface here.` : null,
     `${c.auras ? (c.auras === 1 ? 'One AURA is' : c.auras + ' AURAs are') + ' out: ' + (s.auras || []).map((w) => auraName(w)).join(', ') + '.' : 'No AURAs are out.'}`,
-    c.rov ? 'Remora is on the tether.' : null, contactsLine()],
+    c.rov ? 'Remora is on the tether.' : null, contactsLine(), sensorsLine()],
   engineering: (c, s) => [`Engineering report, Captain. Battery is at ${c.bat} percent and power draw is ${Math.round(s.power || 0)} kilowatts.`,
     c.docked ? 'We are on shore power.' : `The plant is steady at ${c.kt} knots.`, `Hull integrity is ${c.hull} percent.`, `Oxygen is ${c.o2} percent.`,
     c.cruise ? 'Super cruise is drawing heavily.' : null, c.bat < 30 ? 'The battery is low. I would not stay out long.' : null],

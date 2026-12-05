@@ -125,7 +125,7 @@ export function listen() {
         const f = cross(a, b); if (!f || f.ang < FIX_MIN_ANGLE) continue;
         h.fix = { lat: f.lat, lon: f.lon, err: +f.err.toFixed(1), at: s.clock };
         const fd = distNm(s, h.fix), fb = Math.round(bearing(s, h.fix));
-        say('comms', `Captain, two bearings on ${src.name} cross: a fix, ${fd.toFixed(0)} miles at ${String(fb).padStart(3, '0')}, give or take ${h.fix.err} miles. I can plot it as a course.`, 'mission', { notice: 'DF FIX' });
+        say('sensors', `Captain, two ESM bearings on ${src.name} cross: a fix, ${fd.toFixed(0)} miles at ${String(fb).padStart(3, '0')}, give or take ${h.fix.err} miles. I can plot it as a course.`, 'mission', { notice: 'DF FIX' });
         sim.emit('guard-fix', { id: src.id, ...h.fix });
       }
     }
