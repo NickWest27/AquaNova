@@ -6,7 +6,7 @@ import { bay, BAY_SAFE_KT, DOOR_DAMAGE_KT, setBayOverride } from '../bayops.js';
 export function mount(body) {
   const banner = el('div', { class: 'sys-banner ok', text: 'ALL SYSTEMS NOMINAL' });
   const m = { bat: meter('Battery', 'bat'), pow: meter('Power draw', 'pow'), o2: meter('Oxygen', 'o2'), co2: meter('CO₂', 'co2'), hull: meter('Hull integrity', 'hull'), pres: meter('Pressure vs rating', 'pres') };
-  const sw = (key, label) => el('button', { class: 'btn chip' + (sim.s[key] ? ' on' : ''), text: label, onclick: (e) => { sim.s[key] = !sim.s[key]; e.currentTarget.classList.toggle('on', !!sim.s[key]); } });
+  const sw = (key, label) => el('button', { class: 'btn chip tog' + (sim.s[key] ? ' on' : ''), text: label, onclick: (e) => { sim.s[key] = !sim.s[key]; e.currentTarget.classList.toggle('on', !!sim.s[key]); } });
   const row = (label) => { const v = el('b'), root = el('div', { class: 'sys-door' }, el('span', { text: label + ' ' }), v); return { root, set(t, cls) { v.textContent = t; v.className = cls || ''; } }; };
   const door = { outer: row('Outer doors (open to the sea):'), inner: row('Inner doors (open to the ship):'), outerNote: el('p', { class: 'note' }), ovr: el('button', { class: 'btn chip', text: 'Override speed limit', onclick: () => { setBayOverride(!bay().override); update(); } }), innerNote: el('p', { class: 'note' }) };
   const grid = el('div', { class: 'sys-grid' },

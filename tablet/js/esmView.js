@@ -60,6 +60,7 @@ export function mountEsm(host) {
   const sweepB = bbtn('Sweep', () => { doSweep(); }), autoB = bbtn('Auto', () => { st.auto = !st.auto; update(); }), bandB = bbtn('All', () => { st.band = BANDS[(BANDS.indexOf(st.band) + 1) % BANDS.length]; st.sel = null; update(); });
   const listenB = bbtn('', () => {});
   for (const [b, k] of [[sweepB, 'ESM SWEEP'], [autoB, 'AUTO SWEEP'], [bandB, 'BAND'], [listenB, 'LISTENING']]) { b.dataset.k = k; b.classList.add('kv'); }
+  autoB.classList.remove('kv'); autoB.removeAttribute('data-k'); autoB.classList.add('tog');
   const r1 = el('div', { class: 'rowN' }, sweepB, autoB, bandB, listenB);
   const ctl = el('div', { class: 'bc', style: 'position:relative;inset:auto;flex:none;height:120px' }, r1);
   const tuneB = bbtn('Tune radio', () => { const r = (cm.esm.list || []).find((x) => x.id === st.sel); if (r) { tune(r.band, r.mhz); sfx('radioSquelch', 0.4); update(); } });
@@ -74,7 +75,7 @@ export function mountEsm(host) {
     if (st.auto && sim.s.clock - (e ? e.at : -1e9) >= AUTO_S) { esmSweep(); }
     head.textContent = `ESM · AQUA NOVA${closed.length === ESM_BANDS.length ? ' · NO ANTENNA' : ''}`;
     stat.textContent = `${rows.length} EMITTER${rows.length === 1 ? '' : 'S'}${e ? ` · SWEEP ${clockText(e.at).slice(-5)}` : ' · NO SWEEP'}`;
-    sweepB.textContent = 'Now'; autoB.textContent = st.auto ? 'On' : 'Off'; autoB.classList.toggle('on', st.auto); bandB.textContent = st.band === 'ALL' ? 'All' : st.band;
+    sweepB.textContent = 'Now'; autoB.textContent = 'Auto sweep'; autoB.classList.toggle('on', st.auto); bandB.textContent = st.band === 'ALL' ? 'All' : st.band;
     listenB.textContent = closed.length ? ESM_BANDS.filter((b) => bandOpen(b)).join(' ') || 'None' : 'All'; listenB.classList.toggle('warn', closed.length > 0); listenB.disabled = true;
     tuneB.disabled = !sel; clearB.disabled = !sel;
     list.hidden = !!sel; info.hidden = !sel;

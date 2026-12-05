@@ -507,3 +507,12 @@ The owner works from an iPad and a phone, does not use git, and wants Claude to 
 
 ## Parked / backlog (game features)
 Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty clock display, compulsory-mission calendar, bearing lines on the chart, bearing-only intercept, tier effects on tone, submarine contact display, TAC/VW/SYS page specs, marine life and traffic missions, combat and the Warn/Defend ladder. Recent feature docs: `MISSION_GENERATOR.md`, `SEARCH_PATTERNS.md`, `AURA_SCREEN.md`, `TERN_ORDERS.md`, all in `docs/`.
+
+## Button convention (2026-12-05)
+- **Action** = a constant verb label (Sweep, Scan, Stop). It does something once.
+- **Toggle** = a constant noun label plus class `tog`. Bright and filled (`.on`) = on. Dim (opacity .55) = off. The label never changes. Rules live in `tablet.css` next to `.bbtn:disabled`, and work for `.bbtn` (bridge desk) and `.btn.chip` (stations).
+- **Setting** = `.kv` (name above, value inside). Tapping it steps the value.
+- **Disabled** = `:disabled` (dim, no tap). A toggle that cannot be used yet (VW Synthetic before the research) is disabled and off.
+- Converted: VW Lights and Synthetic, Lights and Sonar on SYS, NAV show-switches, SNR Mapping and ID scan, ESM Auto sweep, comms Auto track, Detector and Secure, systems switches.
+- Not converted on purpose: Send AURA / Recall AURA (state-based action, tests and manual use the words), CTR/AHD and the UP selector (modes, not on/off), crew order labels ("Mapping on" / "Mapping off" are separate orders).
+- Pre-existing failures unchanged: sonar_test (AURA ship display), comms_test (link 1 at 30 m).

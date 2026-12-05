@@ -67,7 +67,7 @@ function controlsFor(t, page) {
   if (t === 'vw' || t === 'sys') {
     const lights = bbtn('Lights', () => { sim.s.lights = !sim.s.lights; paint(); }), sonar = bbtn('Sonar', () => { sim.s.sonar = !sim.s.sonar; paint(); });
     function paint() { lights.classList.toggle('on', !!sim.s.lights); sonar.classList.toggle('on', !!sim.s.sonar); }
-    paint(); return { el: bar(...(t === 'sys' ? [lights, sonar] : [lights])), paint };
+    lights.classList.add('tog'); sonar.classList.add('tog'); paint(); return { el: bar(...(t === 'sys' ? [lights, sonar] : [lights])), paint };
   }
   return null;
 }

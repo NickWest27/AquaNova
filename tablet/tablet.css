@@ -866,6 +866,9 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .bd-snr.compact .snr-info { padding: 4px 8px; } .bd-snr.compact .in-name { font-size: 18px; } .bd-snr.compact .in-type { font-size: 12px; margin-bottom: 2px; } .bd-snr.compact .in-rows { gap: 2px 6px; margin: 2px 0; } .bd-snr.compact .in-r b { font-size: 15px; } .bd-snr.compact .in-r small { font-size: 10px; } .bd-snr.compact .in-notes { font-size: 13px; }
 .snr-srcs[hidden], .bc .rowN[hidden] { display: none; } .snr-srcs { display: flex; flex-direction: column; gap: 6px; flex: 1; } .snr-srcs .rowN { flex: 1; }
 .bbtn:disabled { opacity: .4; }
+/* TOGGLES: one fixed label; bright and filled = on, dim = off. Same rule on the bridge desk (.bbtn) and the stations (.btn.chip). */
+.bbtn.tog:not(.on):not(:disabled), .btn.chip.tog:not(.on):not([disabled]) { opacity: .55; }
+.btn.chip.tog.on { box-shadow: 0 0 0 2px var(--cyan); }
 .bm-view .bd-snr .snr-side { padding-right: 250px; }
 .bd-snr.compact .in-name { font-size: 16px; } .bd-snr.compact .in-type { font-size: 11px; margin-bottom: 0; } .bd-snr.compact .in-notes { font-size: 12px; line-height: 1.15; } .bd-snr.compact .snr-info { padding: 3px 8px; }
 

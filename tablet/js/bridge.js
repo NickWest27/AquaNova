@@ -150,7 +150,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
       close = modal({ title: 'Route', body: el('div', {}, list, el('div', { class: 'row route-btns' }, plus, minus, up, down, edit, done, cancel)), actions: [] });
     }
     // SHW: switches for what the NAV display draws. They replace the controls while SHW is on.
-    const showSw = (key, label) => { const b = bbtn(label, () => { show[key] = !show[key]; nds.forEach((n) => n.redraw()); paint(); }); const paint = () => b.classList.toggle('on', !!show[key]); paint(); return b; };
+    const showSw = (key, label) => { const b = bbtn(label, () => { show[key] = !show[key]; nds.forEach((n) => n.redraw()); paint(); }); b.classList.add('tog'); const paint = () => b.classList.toggle('on', !!show[key]); paint(); return b; };
     const showC = el('div', { class: 'bc shw' }, el('div', { class: 'rowN' }, showSw('ships', 'Ships'), showSw('subs', 'Subs'), showSw('base', 'Base'), showSw('orgs', 'Orgs'), showSw('labels', 'Labels')));
     const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, dest, routeB, plot));
     // View settings (right desk): range and PAN here, DSP and SHW added by the console.
@@ -245,7 +245,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
         fillBar(b, 'hull', s.hull, Math.round(s.hull) + '%', s.hull < 60); fillBar(b, 'pres', s.depth / 60, Math.round(s.depth / 10 + 1) + ' bar', s.depth > 4000);
       }
     }
-    const sw = (key, label) => { const b = bbtn('', () => { sim.s[key] = !sim.s[key]; paint(); }); const paint = () => { b.classList.toggle('on', !!sim.s[key]); }; b.textContent = label; paint(); return b; };
+    const sw = (key, label) => { const b = bbtn('', () => { sim.s[key] = !sim.s[key]; paint(); }); b.classList.add('tog'); const paint = () => { b.classList.toggle('on', !!sim.s[key]); }; b.textContent = label; paint(); return b; };
     const banner = el('div', { class: 'sbanner ok' });
     const swL = sw('lights', 'Lights'), swS = sw('sonar', 'Sonar');
     const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, banner, swL, swS));
@@ -274,13 +274,13 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
         }
       } };
     };
-    const lightsB = bbtn('', () => { sim.s.lights = !sim.s.lights; paint(); }); const paint = () => { lightsB.classList.toggle('on', !!sim.s.lights); }; lightsB.textContent = 'Lights'; paint();
-    const modeB = bbtn('', () => { vopt.mode = vopt.mode === 'synth' ? 'camera' : 'synth'; side(); });
+    const lightsB = bbtn('', () => { sim.s.lights = !sim.s.lights; paint(); }); const paint = () => { lightsB.classList.toggle('on', !!sim.s.lights); }; lightsB.textContent = 'Lights'; lightsB.classList.add('tog'); paint();
+    const modeB = bbtn('Synthetic', () => { vopt.mode = vopt.mode === 'synth' ? 'camera' : 'synth'; side(); }); modeB.classList.add('tog');
     const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, el('div', { class: 'cap', text: 'FORWARD VIEW' }), lightsB, modeB));
     function side() {
       const s = sim.s, ok = synthOk();
       lightsB.classList.toggle('on', !!s.lights);
-      modeB.textContent = !ok ? 'SYNTHETIC: RESEARCH NEEDED' : vopt.mode === 'synth' ? 'SHOW CAMERA' : 'SHOW SYNTHETIC'; modeB.disabled = !ok;
+      modeB.classList.toggle('on', ok && vopt.mode === 'synth'); modeB.disabled = !ok;
     }
     return { make, c, v: [], expand: null, side };
   })();

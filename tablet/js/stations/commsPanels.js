@@ -30,7 +30,7 @@ export function mountControls(host, api) {
   const srcBtns = SOURCES.map((x) => { const st = el('span', { class: 'cl-k' }); const b = el('button', { class: 'btn cp-src', onclick: () => { cm.source = x.id; } }, el('b', { text: x.label }), st); return { x, b, st }; });
   const best = el('button', { class: 'btn chip', text: 'Best signal', onclick: () => { const b = bestSource(); if (b) cm.source = b.id; else toast('No usable link. Raise an antenna.', 'warn'); } });
   const aimOut = el('div', { class: 'cl-v' }), aimNote = el('div', { class: 'cl-k' });
-  const autoBtn = el('button', { class: 'btn chip', onclick: () => { const L = activeLink(); if (cm.auto) { const st = linkState(L); if (L.relay) cm.aim[L.n] = Math.round(st.brg); } cm.auto = !cm.auto; } });
+  const autoBtn = el('button', { class: 'btn chip tog', onclick: () => { const L = activeLink(); if (cm.auto) { const st = linkState(L); if (L.relay) cm.aim[L.n] = Math.round(st.brg); } cm.auto = !cm.auto; } });
   const nudge = (d) => { const L = activeLink(); if (!L.relay) return; cm.auto = false; cm.aim[L.n] = (cm.aim[L.n] + d + 360) % 360; };
   const srcPanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Transmit source' }),
     el('div', { class: 'cp-srcs' }, ...srcBtns.map((q) => q.b)), el('div', { class: 'cp-btns', style: 'margin-top:0.5rem' }, best),
@@ -40,7 +40,7 @@ export function mountControls(host, api) {
 
   // transmit and EMF
   const txState = el('p', { class: 'cl-k' }), txBtn = el('button', { class: 'btn primary cp-tx', text: 'Transmit report', onclick: () => api.transmit() });
-  const emfV = el('div', { class: 'num' }), emfBar = el('i'), emfNote = el('div', { class: 'cl-k' }), needle = el('div', { class: 'cp-needle' }), emfBtn = el('button', { class: 'btn chip', onclick: () => { cm.emf = !cm.emf; } });
+  const emfV = el('div', { class: 'num' }), emfBar = el('i'), emfNote = el('div', { class: 'cl-k' }), needle = el('div', { class: 'cp-needle' }), emfBtn = el('button', { class: 'btn chip tog', onclick: () => { cm.emf = !cm.emf; } });
   const emfPanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'EMF detector' }),
     el('div', { class: 'cp-emf' }, el('div', {}, emfV, el('span', { class: 'cl-k', text: 'µT' })), el('div', { class: 'cp-dial' }, needle)),
     el('div', { class: 'cp-bar' }, emfBar), emfNote, el('div', { class: 'cp-btns', style: 'margin-top:0.5rem' }, emfBtn));
@@ -64,10 +64,10 @@ export function mountControls(host, api) {
     const L = activeLink(), st = linkState(L);
     if (L.relay) { aimOut.textContent = `AIM ${deg3(st.aim)}  ·  SAT ${deg3(st.brg)}`; aimNote.textContent = cm.auto ? 'Auto track on. The dish follows the satellite.' : `Off by ${Math.round(st.off)}°. ${st.off <= st.tol ? 'On target.' : 'Turn the dish.'}`; }
     else { aimOut.textContent = 'OMNI'; aimNote.textContent = 'Radio needs no aiming.'; }
-    autoBtn.textContent = cm.auto ? 'Auto track: ON' : 'Auto track: OFF'; autoBtn.classList.toggle('on', cm.auto); autoBtn.disabled = !L.relay;
+    autoBtn.textContent = 'Auto track'; autoBtn.classList.toggle('on', cm.auto); autoBtn.disabled = !L.relay;
     const t = canTransmit(); txBtn.disabled = !t.ok;
     txState.textContent = t.ok ? `Ready on ${t.L.label}, ${t.st.dB} dB.` : `Cannot transmit: ${t.L.label} is ${t.st.status.toLowerCase()}.`;
-    emfBtn.textContent = cm.emf ? 'Detector: ON' : 'Detector: OFF'; emfBtn.classList.toggle('on', cm.emf);
+    emfBtn.textContent = 'Detector'; emfBtn.classList.toggle('on', cm.emf);
     if (cm.emf) {
       const e = emf(s); emfV.textContent = e.uT; emfBar.style.width = `${Math.min(100, (e.uT - 30) / 6)}%`;
       emfNote.textContent = e.what ? `${e.what}${e.name ? `: ${e.name}` : ''}, ${e.brg}°, ${e.d.toFixed(1)} nm` : 'Background field only.';
@@ -87,7 +87,7 @@ export function mountContacts(host) {
   const dirPanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Directory' }), kindBar, dir);
   const bandBar = el('div', { class: 'cp-btns' }), freq = el('div', { class: 'cp-freq' }), tuneNote = el('div', { class: 'cl-k' }), msgLine = el('p', { class: 'cp-msg' });
   const D = () => DIAL[cm.band], bump = (d) => tune(cm.band, cm.mhz + d);
-  const secBtn = el('button', { class: 'btn chip', onclick: () => { cm.secure = !cm.secure; } });
+  const secBtn = el('button', { class: 'btn chip tog', onclick: () => { cm.secure = !cm.secure; } });
   const tunePanel = el('div', { class: 'cl-panel' }, el('div', { class: 'lbl', text: 'Tune' }), bandBar, freq,
     el('div', { class: 'cp-btns' }, small('◀◀', () => bump(-D().coarse)), small('◀', () => bump(-D().fine)), small('▶', () => bump(D().fine)), small('▶▶', () => bump(D().coarse))),
     tuneNote, el('div', { class: 'cp-btns', style: 'margin-top:0.6rem' },
@@ -124,7 +124,7 @@ export function mountContacts(host) {
   function update() {
     const list = (cm.contacts || []).filter((c) => c.kind === kind && isActive(c));
     const next = JSON.stringify([kind, cm.band, list.map((c) => [c.id, hailed().includes(c.id)]), cm.log.length]);
-    secBtn.textContent = cm.secure ? 'Secured' : 'Unsecured'; secBtn.classList.toggle('on', cm.secure);
+    secBtn.textContent = 'Secure'; secBtn.classList.toggle('on', cm.secure);
     freq.textContent = cm.band === 'LPI' ? `${cm.mhz.toFixed(1)} kHz` : `${cm.mhz.toFixed(3)} MHz`;
     const here = (cm.contacts || []).find((c) => isActive(c) && c.band === cm.band && Math.abs(c.mhz - cm.mhz) < D().fine * 0.6);
     tuneNote.textContent = here && hailed().includes(here.id) ? `On ${here.name}.` : 'Match a contact\'s frequency, then hail.';

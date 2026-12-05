@@ -227,7 +227,7 @@ export function createSnrView({ bbtn }) {
   const beamB = bbtn('Beam: all', () => { const E = ear(); if (E.beam == null) { const sel = selected(); sim.setBeam(sel ? sel.bearing : source().heading, E); } else sim.setBeam(null, E); side(); });   // no speech (owner, 2026-12-03): the wedge on the scope says it
   const listenB = bbtn('Listen', () => { const E = ear(); if (E.listen) { E.listen = null; sim.touch(); } else sim.startListen(E); side(); });
   const mapB = bbtn('Map', () => { row = row === 'map' ? null : 'map'; side(); });
-  const mapOnB = bbtn('Mapping on', () => { sim.setMapping(sim.s.mapping === false); side(); });
+  const mapOnB = bbtn('Mapping', () => { sim.setMapping(sim.s.mapping === false); side(); });
   const sweepB = bbtn('Active map sweep', () => { if (sweeping()) stopSweep(); else if (!startSweep()) return; side(); });
   const srcB = bbtn('Source', () => { row = row === 'src' ? null : 'src'; side(); });
   const backB = () => bbtn('Back', () => { row = null; side(); }, 'back');
@@ -239,7 +239,7 @@ export function createSnrView({ bbtn }) {
   // for the picked contact (owner, 2026-12-01: the old Scan / Probe / Clear did not say what they did): ID SCAN takes a 10-second close
   // listen for a fix and identity (within 6 nm, further for a known signature); SEND AURA sends one to close on it and stay with it;
   // DESELECT drops the pick
-  const scanB = bbtn('ID scan', () => { startScan(); side(); });
+  const scanB = bbtn('ID scan', () => { startScan(); side(); }); scanB.classList.add('tog'); mapOnB.classList.add('tog');
   const clearB = bbtn('Deselect', () => { const st = snr(); if (st.sel) select(st.sel); side(); });
   const invB = bbtn('Send AURA', () => { toggleInvestigate(); side(); sim.touch(); });
   // each centre button names its setting above its value, as on the AURA page (owner, 2026-11-30): MODE Passive, BEAM All round, ...
@@ -258,14 +258,14 @@ export function createSnrView({ bbtn }) {
     beamB.disabled = !E.sonar; beamB.textContent = E.beam == null ? '360°' : `${pad3(E.beam)}°`; beamB.classList.toggle('on', focused);
     listenB.disabled = !E.sonar || E.sonarActive; listenB.classList.toggle('on', !!E.listen); listenB.textContent = E.listen ? 'Sweeping' : 'Off';
     mapB.classList.toggle('on', row === 'map' || !!st.sweep); mapB.textContent = st.sweep ? 'Sweeping' : s.mapping === false || !s.sonar ? 'Off' : 'On';
-    mapOnB.textContent = s.mapping === false ? 'Mapping off' : 'Mapping on'; mapOnB.classList.toggle('on', s.mapping !== false && s.sonar); mapOnB.disabled = !s.sonar || !ship;   // the mapping sonar is the ship's
+    mapOnB.textContent = 'Mapping'; mapOnB.classList.toggle('on', s.mapping !== false && s.sonar); mapOnB.disabled = !s.sonar || !ship;   // the mapping sonar is the ship's
     sweepB.classList.toggle('on', !!st.sweep); sweepB.textContent = st.sweep ? 'Stop sweep' : 'Active map sweep'; sweepB.disabled = (!source().ok || (source().id === 'ship' && !s.sonar)) && !st.sweep;
     srcB.classList.toggle('on', row === 'src'); srcB.textContent = st.src && st.src !== 'ship' ? ((srcs.find((x) => x.id === st.src) || {}).name || 'Ship') : 'Ship';
     r1.hidden = !!row; rMode.hidden = row !== 'mode'; rMap.hidden = row !== 'map'; srcList.hidden = row !== 'src';
     siteB.hidden = !atSite();
     const sv = surveying(); survB.hidden = !sv && !surveySite(); survB.classList.toggle('on', !!sv); survB.textContent = sv ? `Surveying ${Math.max(1, Math.ceil((sv.end - sim.s.clock) / 60))} min` : 'Active survey';
     clearB.disabled = !sel;
-    scanB.disabled = !canScan(); scanB.textContent = st.scan ? 'Scanning' : 'ID scan'; scanB.classList.toggle('on', !!st.scan);
+    scanB.disabled = !canScan(); scanB.textContent = 'ID scan'; scanB.classList.toggle('on', !!st.scan);
     invB.disabled = !canInvestigate(); invB.classList.toggle('on', !!(sel && sel.inv.length)); invB.textContent = sel && sel.inv.length ? 'Recall AURA' : 'Send AURA';   // an AURA is on it: the button brings it back to formation
     const sig = row + '|' + st.src + '|' + srcs.map((x) => x.id + x.name + x.ok).join();
     if (row === 'src' && sig !== srcSig) {
