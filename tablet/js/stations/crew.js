@@ -167,7 +167,7 @@ const ORDERS = {
   },
   'XO has the con': (ctx) => { setTimeout(() => ctx.openScene('sleepAway'), 400); return 'Aye, Captain. I have the con. Choose how long I keep it.'; },
   'All stop': () => { sim.stop(); return 'All stop, aye.'; },
-  'All ahead flank': () => { if (docked()) return no('We are docked, Captain.'); if (sim.orderSpeed(1)) return 'Understood, Captain.'; return `All ahead flank, ${jetTop()} knots!`; },
+  'All ahead flank': () => { if (docked()) return no('We are docked, Captain.'); if (sim.orderSpeed(1, null, true)) return sim.approachQuestion({ kt: sim.maxKt() }); return `All ahead flank, ${jetTop()} knots!`; },
   'Deploy countermeasures': () => { const c = readyDecoy(); if (!c) return no('No countermeasures are ready, Captain.'); const r = sendRound(c); return r.ok ? 'Countermeasures away, Captain.' : no(`Countermeasures: ${String(r.why).toLowerCase()}, Captain.`); },
   'Sound General Alarm': () => (soundAlarm('captain').ok ? 'Sounding the general alarm. All hands to emergency stations! Damage control teams are closing up, Captain.' : no('The general alarm is already sounding, Captain.')),
   'Secure from General Alarm': () => { const r = secureAlarm(); return r.ok ? 'Securing from general alarm. Normal lighting is back and the crew are standing down, Captain.' : no((r.why === 'casualty' ? 'Not yet, Captain. We still have fire or flooding aboard.' : 'There is no alarm sounding, Captain.')); },
@@ -224,7 +224,7 @@ const PARAM = {
     return { title: 'Make your speed …', opts: kts.map(([l, kt]) => [l, () => {
       if (docked()) return 'We are docked, Captain.';
       if (!kt) { sim.stop(); return 'All stop, aye.'; }
-      if (sim.orderSpeed(kt / top)) return 'Understood, Captain.'; return kt === top && top > MAX_KT ? `All ahead flank, ${kt} knots, aye.` : kt === MAX_KT ? `Full speed, ${kt} knots, aye.` : `Making ${kt} knots, aye.`;
+      if (sim.orderSpeed(kt / top, null, true)) return sim.approachQuestion({ kt }); return kt === top && top > MAX_KT ? `All ahead flank, ${kt} knots, aye.` : kt === MAX_KT ? `Full speed, ${kt} knots, aye.` : `Making ${kt} knots, aye.`;
     }]) };
   },
 };
@@ -265,9 +265,12 @@ ORDERS['Remora: drill a core'] = rovDo('drill', null, 'Drilling a core');
 ORDERS['Remora: come home now'] = () => { const r = sim.rovHomeNow(); return r.ok ? `${r.dropped ? 'Dropping the job and bringing' : 'Bringing'} her home now, Captain. About ${Math.max(1, Math.round(r.hours * 60))} minutes; she will be alongside, ready to come aboard.` : { ok: false, text: rovNo[r.why] || 'She cannot come home now, Captain.' }; };
 // the comm buoy (owner, 2026-12-01): Nicole floats it on its 1,100 m tether, or reels it in
 ORDERS['Float the comm buoy'] = async () => { const C = await import('../commsModel.js'); const st = C.buoyState(); if (st === 'fixing' || st === 'broken') return { ok: false, text: 'The buoy is lost, Captain. Chief Doyle is fitting the spare.' }; if (sim.s.speed > C.BUOY_KT) { C.ant('buoy').pending = true; return { ok: false, text: `We are too fast, Captain. Slow to ${C.BUOY_KT} knots or less and I will float it then.` }; } C.deployBuoy(); return `Floating the comm buoy, aye. ${Math.round(Math.min(300, C.buoyNeed()))} metres of tether to reach the surface. Keep us at ${C.BUOY_KT} knots or less while it is out.`; };
+ORDERS['Keep slowing'] = () => { sim.s.speedAsk = null; return 'Keeping her easing down, Captain. We stop at the waypoint.'; };
+ORDERS['Hold my speed'] = () => { const a = sim.s.speedAsk, kt = a ? Math.round(a.v * sim.maxKt() * 10) / 10 : 0; if (!sim.holdSpeed()) return no('There is no speed order waiting, Captain.'); return `Holding ${kt} knots, Captain. I will stop her on arrival.`; };
 ORDERS['Reel in the comm buoy'] = async () => { const C = await import('../commsModel.js'); C.stowBuoy(); return 'Reeling the buoy in, Captain.'; };
 // What the Captain says when picking an order: conversational, not a menu item (owner, 2026-11-27). The key is the order's id.
 const SAY = {
+  'Keep slowing': 'Keep slowing, and stop at the waypoint.', 'Hold my speed': 'Hold the speed I ordered.',
   'Status Report': 'How is the ship, ARIA?', 'XO has the con': 'You have the con.',
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
   'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all AURAs': 'Launch the AURAs.', 'Recall all AURAs': 'Bring the AURAs home.',
@@ -297,7 +300,7 @@ const nearBerth = () => underway() && !!sim.dockPoi() && toward(sim.s, sim.dockP
 const canSail = () => docked() || nearBerth();
 // The orders that fit the moment, per crew member (owner, 2026-12-02). Shown first on the Captain's menu, and alone when they call him.
 const CONTEXT = {
-  helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
+  helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...(s.speedAsk ? ['Keep slowing', 'Hold my speed'] : []), ...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
   sensors: () => (!sim.s.docked && !sim.s.sonar ? ['Go passive', 'Go active'] : []),
   communications: () => (pendingGrants() > 0 ? ['Transmit a report'] : []),
   science: () => (sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home ? ['Remora: come home now'] : []),
@@ -310,7 +313,7 @@ const TREE = {
   helm: () => [
     F('Depth', O('Make periscope depth', () => underway() && Math.abs(sim.s.depth - PERISCOPE_M) > 1.5), O('Make your depth', underway), O('Hug the floor', () => underway() && !sim.s.hug), O('Stop hugging the floor', () => !!sim.s.hug)),
     F('Heading', O('Navigate the route', () => underway() && !sim.s.wpt && sim.s.fixes.length > 0), O('Steer by hand', () => !!sim.s.wpt), O('Make your heading', underway), O('Come left', underway), O('Come right', underway)),
-    F('Speed', O('Make your speed', underway), O('All stop', () => underway() && (sim.s.speed > 0.1 || sim.s.throttle > 0)), O('Override the bay speed limit', () => bayDoorsOpen() && !bayState().override), O('Restore the bay speed limit', () => bayDoorsOpen() && !!bayState().override), O('Engage super cruise', () => underway() && !sim.s.cruise), O('Disengage super cruise', () => !!sim.s.cruise)),
+    F('Speed', O('Keep slowing', () => !!sim.s.speedAsk), O('Hold my speed', () => !!sim.s.speedAsk), O('Make your speed', underway), O('All stop', () => underway() && (sim.s.speed > 0.1 || sim.s.throttle > 0)), O('Override the bay speed limit', () => bayDoorsOpen() && !bayState().override), O('Restore the bay speed limit', () => bayDoorsOpen() && !!bayState().override), O('Engage super cruise', () => underway() && !sim.s.cruise), O('Disengage super cruise', () => !!sim.s.cruise)),
     F('Docking', O('Undock', docked), O("Let's take her to sea", canSail), O('Dock', () => underway() && atDock())),
     F('Navigation', O("Let's go home", () => underway() && !!sim.dockPoi() && !atDock())),
     F('Ship', O('Status report')),

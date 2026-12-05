@@ -118,11 +118,13 @@ function superWaterAhead() {
 /** The Captain orders a speed (v, 0..1 of the top speed). On the last leg of a course, while the approach is easing her down to stop at the
  *  waypoint, a faster order is not simply obeyed (owner, 2026-12-05): the helm asks whether to keep slowing or to hold the ordered speed
  *  ('speed-ask'). Returns true when it asked (nothing changed yet). sim.holdSpeed(v) is the answer "hold my speed". */
-sim.orderSpeed = (v, over = null) => {
+/** What Marcus asks when a faster order meets the approach (no colons: it is speech). */
+sim.approachQuestion = (d) => `Captain, we are coming up on ${sim.s.wpt ? sim.s.wpt.name : 'the waypoint'} and I am easing her down to stop on it. Shall I keep slowing, or hold the ${Math.round(d.kt * 10) / 10} knots you ordered?`;
+sim.orderSpeed = (v, over = null, quiet = false) => {
   const s = sim.s;
   if (s.wpt && !s.speedFree && (s.route || []).length <= 1 && !s.docked) {
     const nm = toward(s, s.route && s.route.length ? s.route[0] : s.wpt).nm, cap = autopilotCap(0, nm), kt = v * sim.maxKt();
-    if (cap < sim.maxKt() && kt > cap + 0.3 && kt > s.speed - 0.5 && s.speed <= cap + 1.5) { s.speedAsk = { v, over }; sim.emit('speed-ask', { v, kt, cap, nm }); return true; }
+    if (cap < sim.maxKt() && kt > cap + 0.3 && kt > s.speed - 0.5 && s.speed <= cap + 1.5) { s.speedAsk = { v, over }; sim.emit('speed-ask', { v, kt, cap, nm, quiet }); return true; }
   }
   sim.setThrottle(v, over); return false;
 };

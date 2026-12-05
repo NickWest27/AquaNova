@@ -813,12 +813,8 @@ async function boot() {
         if (data.why === 'jets') say('helm', `Captain, ${E.jetWhy()}. The best she can make is ${Math.round(data.kt)} knots. Chief Doyle can put it right in Engineering.`, 'mission');
         else if (data.why === 'bay') say('helm', `Captain, the outer doors are open. I am holding us at ${data.kt} knots to protect the ship and the doors. Tell me to override the limit, or use Systems, if you want more.`, 'mission');
       }
-      else if (type === 'speed-ask') {   // an order for more speed while she eases down to stop at the waypoint (owner, 2026-12-05)
-        const w = sim.s.wpt ? sim.s.wpt.name : 'the waypoint', kt = Math.round(data.kt * 10) / 10;
-        say('helm', `Captain, we are coming up on ${w} and I am easing her down to stop on it. Shall I keep slowing, or hold the ${kt} knots you ordered?`, 'mission', { feedback: true });
-        modal({ title: 'Helm', body: el("p", { text: `We are approaching ${w}. Marcus is easing her down to stop there. Keep slowing, or hold ${kt} knots?` }), actions: [
-          { label: 'Keep slowing', run: () => { sim.s.speedAsk = null; say('helm', 'Keeping her easing down, Captain. We stop at the waypoint.', '', { feedback: true }); } },
-          { label: `Hold ${kt} kt`, primary: true, run: () => { sim.holdSpeed(); say('helm', `Holding ${kt} knots, Captain. I will stop her on arrival.`, '', { feedback: true }); } }] });
+      else if (type === 'speed-ask') {   // an order for more speed while she eases down to stop at the waypoint: Marcus asks on the communicator (owner, 2026-12-05)
+        if (!data.quiet) say('helm', sim.approachQuestion(data), 'mission', { key: 'approach', valid: () => !!sim.s.speedAsk, choices: ['Keep slowing', 'Hold my speed'] });
       }
       else if (type === 'speed-override') say('helm', 'Limit overridden, Captain. Speed is yours until the doors close. Watch the bay.');
       else if (type === 'bay-warn') say('engineering', `Captain, the outer doors are open and she is taking a beating at ${Math.round(data.kt)} knots. Come below ${BAY_SAFE_KT}, if ya please.`, 'mission');
