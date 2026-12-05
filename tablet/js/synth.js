@@ -3,6 +3,9 @@
 // with the mapping sonar off you still see the lie of the land, but not its detail). A fixed field of view, viewing distance and (mild) height stretch, no labels or legends.
 // Hidden lines are removed with a floating horizon: strips are drawn near to far, and a line is only drawn where it rises above
 // the highest nearer ground in that screen column, so anything behind a ridge or the curve of a slope is not shown.
+// Fog (owner, 2026-12-05): the view shows only fine ground. That is the chart the mapping sonar and the AURAs have made (the same ground the
+// nav map shows charted), and a small patch round the craft that its own sensors always cover (HULL_NM). Everything else is dark water: nothing
+// is drawn, so the rough survey never shows. Lines fade into the fog with distance and at the edge of the hull patch.
 // Used by the Remora and AURA pages and the bridge VIEW screen.
 // Contour lines lie on the floor. SOLID = a contour that is in the survey data (real 10 m lines where the fine tile is loaded,
 // otherwise only the 100 m and 500 m lines). DASHED = interpolated: a level halfway between known ones, estimated from the surface.
@@ -16,7 +19,7 @@ const PAL = { sky: ['#071324', '#0C213D', '#113259', '#174575'], major: ['#87DCF
   interp: ['#87DCFF', '#59C3F7', '#3DA8E3'], rough: ['#829BB3', '#647E99', '#4A6582'], mesh: ['#59C3F7', '#3DA8E3', '#2F8EC9'], meshRough: ['#2F8EC9', '#2673AD', '#1E5B91'],
   site: '#FFE066', ship: '#008751', line: '#A6BCCF', ink: '#D8E6F2', box: '#071324', ord: '#FFA300', trend: '#FFFDF5' };
 const ramp = (r, fade) => r[Math.max(0, Math.min(r.length - 1, Math.floor((1 - fade) * r.length * 1.2)))];   // fade 1 = near (brightest)
-export const FOV = 70, VIEW_NM = 1, EXAG = 5;   // a window: 70 degrees across, 1 nm of sight. EXAG stretches height only, so gentle slopes read (1 = true scale, which looks flat).
+export const FOV = 70, VIEW_NM = 4, HULL_NM = 0.25, EXAG = 5;   // a window: 70 degrees across, 4 nm of sight at most; only ground the craft can see is drawn (see seen() below). EXAG stretches height only, so gentle slopes read (1 = true scale, which looks flat).
 // Is the fine (10 m) contour tile for this spot in memory? Then every 10 m line there is real data.
 const fineLoaded = (lat, lon) => { const { bounds: [Wd, , , Nd], tile } = seafloor.idx; return !!seafloor.tiles.get(`${Math.floor((lon - Wd) / tile)}_${Math.floor((Nd - lat) / tile)}`); };
 // Contour levels crossing a cell whose floor runs lo..hi metres: [level, known]. Spacing thins with depth so slopes stay readable.
@@ -53,11 +56,12 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
     const PXD = F * Math.tan(Math.PI / 180), pitch = craft.pitch || 0, roll = craft.roll || 0;
     g.save(); g.translate(cx, cy); g.rotate((-roll * Math.PI) / 180); g.translate(-cx, -cy + pitch * PXD);
     const kx = NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180);
+    const seen = (lat, lon) => !!seafloor.ready && (seafloor.isCharted(lat, lon) || toward(craft, { lat, lon }).nm <= HULL_NM);   // fine ground: charted, or inside the hull patch
     if (seafloor.ready) seafloor.fineFor([{ lat: craft.lat, lon: craft.lon, nm: range + 0.3 }]);   // start loading the real 10 m lines around us
     // grid of sea floor points on a flat plan in the craft's own frame: rows at distances ahead, columns at fixed sideways offsets.
     // (A fan of bearings would put every grid line through the eye, and those always draw as straight up-and-down lines.
     // Lines running ahead on a plan grid meet at the vanishing point on the horizon, as they should.)
-    const fmax = range * M_PER_NM, DL = 16, hc = Math.ceil((fmax * Math.tan((FOV / 2) * Math.PI / 180) * 1.05) / DL), NC = hc * 2;
+    const fmax = range * M_PER_NM, DL = 24, hc = Math.ceil((fmax * Math.tan((FOV / 2) * Math.PI / 180) * 1.05) / DL), NC = hc * 2;
     const hr = (craft.heading * Math.PI) / 180, sH = Math.sin(hr), cH = Math.cos(hr);
     const pts = [], rowD = [];
     for (let j = 0; j < ROWS; j++) {
@@ -67,9 +71,11 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
         if (f < 15 || Math.abs(u) > f * Math.tan((FOV / 2) * Math.PI / 180) * 1.6) { row.push(null); continue; }   // behind the glass or far outside the view
         const north = f * cH - u * sH, east = f * sH + u * cH;
         const lat = craft.lat + north / (M_PER_NM * NM_PER_DEG), lon = craft.lon + east / (M_PER_NM * kx);
-        const fl = seafloor.ready ? seafloor.depthAt(lat, lon) : null, rough = !!seafloor.ready && !seafloor.isCharted(lat, lon);
+        const dn = Math.hypot(f, u) / M_PER_NM, ch = seafloor.ready && seafloor.isCharted(lat, lon);
+        if (!ch && dn > HULL_NM) { row.push(null); continue; }   // fog: not charted, beyond the hull patch
+        const fl = seafloor.ready ? seafloor.depthAt(lat, lon) : null;
         if (fl == null || fl <= 0) { row.push(null); continue; }
-        row.push({ x: cx + (F * u) / f, y: cy + (F * EXAG * (fl - craft.depth)) / f, d: f / M_PER_NM, fl, lat, lon, rough });
+        row.push({ x: cx + (F * u) / f, y: cy + (F * EXAG * (fl - craft.depth)) / f, d: f / M_PER_NM, fl, lat, lon, rough: false, hv: ch ? 1 : Math.max(0.1, Math.min(1, (HULL_NM - dn) / 0.08)) });
       }
       pts.push(row);
     }
@@ -90,12 +96,12 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
     // near to far, one strip of cells at a time
     for (let j = 1; j < ROWS; j++) {
       snap[j] = hz.slice();                                       // what the nearer ground hides, for markers at this distance
-      const fade = 1 - (rowD[j] / range) * 0.65;
       const cells = [];
       for (let i = 0; i < pts[j].length - 1; i++) {
         const q = [pts[j - 1][i], pts[j - 1][i + 1], pts[j][i + 1], pts[j][i]];   // near-left, near-right, far-right, far-left
         if (q.some((v) => !v) || q.every((v) => v.x < -30) || q.every((v) => v.x > W + 30)) continue;   // missing ground, or wholly off screen
         cells.push(q);
+        const fade = Math.max(0, (1 - (rowD[j] / range) ** 1.4 * 0.9) * Math.min(...q.map((p) => p.hv)));   // fog: dimmer with distance and at the edge of the hull patch
         // contour lines on the floor: marching squares on the cell, solid when known, dashed when interpolated
         const v = q.map((p) => p.fl), lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 0.01) continue;
         const rough = q.some((p) => p.rough);   // not charted in detail: the rough survey, wide spacing, faint and dashed
@@ -126,36 +132,36 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
     // Perspective does the rest: lines near the window sweep by quickly, far ones barely creep.
     {
       const GM = 100, STEP = 30, KFIX = 0.809, dLat = GM / (M_PER_NM * NM_PER_DEG), dLon = GM / (M_PER_NM * NM_PER_DEG * KFIX);
-      const Rm = range * M_PER_NM, rLat = Rm / (M_PER_NM * NM_PER_DEG), rLon = Rm / (M_PER_NM * NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180));
+      const MESH_NM = 1.2, Rm = MESH_NM * M_PER_NM, rLat = Rm / (M_PER_NM * NM_PER_DEG), rLon = Rm / (M_PER_NM * NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180));
       const tanH = Math.tan((FOV / 2) * Math.PI / 180) * 1.3;
       const trace = (fn, from, to, stepDeg, rough = false) => {   // fn(v) -> [lat, lon]; draws the visible parts as one path (rough: the not-yet-charted ground, fainter)
         let open = false, a0 = null; g.beginPath();
         for (let v = from; v <= to; v += stepDeg) {
-          const [lat, lon] = fn(v), q = seafloor.isCharted(lat, lon) !== rough ? (() => { const dd = seafloor.depthAt(lat, lon); return dd == null || dd <= 0 ? null : P(lat, lon, dd); })() : null;
-          if (!q || Math.abs(q.x - cx) > W || !shown(q)) { open = false; continue; }
+          const [lat, lon] = fn(v), q = seen(lat, lon) ? (() => { const dd = seafloor.depthAt(lat, lon); return dd == null || dd <= 0 ? null : P(lat, lon, dd); })() : null;
+          if (!q || Math.abs(q.x - cx) > W || q.nm > MESH_NM || !shown(q)) { open = false; continue; }   // the lattice only near the craft: far out it packs into a bright band
           if (a0 === null) a0 = q.nm;
           if (!open) { g.moveTo(q.x, q.y); open = true; } else g.lineTo(q.x, q.y);
         }
-        const fade = 1 - Math.min(1, (a0 == null ? 1 : a0) / range) * 0.7; g.strokeStyle = ramp(rough ? PAL.meshRough : PAL.mesh, fade); g.lineWidth = 1; g.stroke();
+        const fade = 1 - Math.min(1, (a0 == null ? 1 : a0) / MESH_NM) * 0.8; g.strokeStyle = ramp(rough ? PAL.meshRough : PAL.mesh, fade); g.lineWidth = 1; g.stroke();
       };
-      for (const rough of [true, false]) {
+      for (const rough of [false]) {
         for (let i = Math.ceil((craft.lat - rLat) / dLat); i <= Math.floor((craft.lat + rLat) / dLat); i++) trace((v) => [i * dLat, v], craft.lon - rLon, craft.lon + rLon, (STEP / (M_PER_NM * NM_PER_DEG * KFIX)), rough);
         for (let i = Math.ceil((craft.lon - rLon) / dLon); i <= Math.floor((craft.lon + rLon) / dLon); i++) trace((v) => [v, i * dLon], craft.lat - rLat, craft.lat + rLat, STEP / (M_PER_NM * NM_PER_DEG), rough);
       }
     }
     for (const p of sim.s.pois) {
-      if (p.type === 'dock') continue; const fl = seafloor.depthAt(p.lat, p.lon); if (fl == null || toward(craft, p).nm > range * 1.1) continue;
+      if (p.type === 'dock') continue; const fl = seafloor.depthAt(p.lat, p.lon); if (fl == null || toward(craft, p).nm > range * 1.1 || !seen(p.lat, p.lon)) continue;
       g.strokeStyle = PAL.site; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); let st = false;
       for (let k = 0; k <= 32; k++) { const a = (k / 32) * 6.2832, lat = p.lat + (SITE_NM * Math.cos(a)) / NM_PER_DEG, lon = p.lon + (SITE_NM * Math.sin(a)) / (NM_PER_DEG * Math.cos((p.lat * Math.PI) / 180));
         const dd = seafloor.depthAt(lat, lon), q = dd == null ? null : P(lat, lon, dd); if (!q || !shown(q)) { st = false; continue; } if (!st) { g.moveTo(q.x, q.y); st = true; } else g.lineTo(q.x, q.y); }
       g.stroke(); g.setLineDash([]);
     }
-    const mark = (p, col, depth) => {
-      const q = P(p.lat, p.lon, depth); if (!shown(q)) return;
+    const mark = (p, col, depth, known = false) => {
+      const q = P(p.lat, p.lon, depth); if (!shown(q) || (!known && !seen(p.lat, p.lon))) return;
       g.fillStyle = col; g.beginPath(); g.moveTo(q.x, q.y - 12); g.lineTo(q.x + 7, q.y); g.lineTo(q.x - 7, q.y); g.closePath(); g.fill();
     };
     for (const p of sim.s.pois) if (p.type !== 'dock') mark(p, PAL.site, seafloor.depthAt(p.lat, p.lon) || 0);
-    mark(sim.s, PAL.ship, sim.s.depth);
+    mark(sim.s, PAL.ship, sim.s.depth, true);   // the ship's own position is always known
     if (craft.pitch != null) {   // the horizon and a pitch ladder every 5 degrees, in the world's frame
       g.strokeStyle = PAL.line; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-200, cy); g.lineTo(cx - 34, cy); g.moveTo(cx + 34, cy); g.lineTo(W + 200, cy); g.stroke();
       g.lineWidth = 1; g.font = '700 10px monospace'; g.fillStyle = PAL.line; g.textAlign = 'left';
