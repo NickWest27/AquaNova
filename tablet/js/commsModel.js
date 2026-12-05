@@ -194,23 +194,54 @@ export function scan() {
   esmFound(cm.found.map((f) => hailContacts().find((c) => c.id === f.id)).filter((c) => c && c.vessel).map((c) => c.vessel));   // ESM: a ship whose carrier is found becomes a track (letter E), or adds E to one
   return { ok: true, msg: cm.found.length ? `${cm.found.length} carrier${cm.found.length === 1 ? '' : 's'} found on ${cm.band}.` : `No carriers on ${cm.band}.` };
 }
-/** ESM sweep (Sensors station, ESM page): every radio band the antennas can hear, all at once. Finds vessels, bases, beacons and anything else
- * that is transmitting. Gives a bearing and a signal level, not a range. A ship found becomes a track (letter E), as scan() did on the Comms page. */
+/** ESM (Sensors station, ESM page), owner 2026-12-05: a turning direction-finding beam, like the sonar listen sweep. It takes one band at a time
+ * (HF, then VHF, then UHF, only the bands switched on and heard by an antenna that is up), one turn of ESM_DPS degrees a second for each, and
+ * logs an emitter when the beam passes its bearing. It gives a bearing and a signal level, never a range. It turns by the sim clock, so it keeps
+ * going with the page closed. A ship it finds becomes a track (letter E) for as long as the beam keeps finding it. */
 export const ESM_BANDS = ['HF', 'VHF', 'UHF'];
-export function esmSweep() {
-  const s = sim.s, list = [], closed = [];
-  for (const b of ESM_BANDS) {
-    if (!bandOpen(b)) { closed.push(b); continue; }
-    for (const c of allContacts()) {
-      if (!isActive(c) || c.band !== b || distNm(s, c) > rangeOf(c)) continue;
-      list.push({ id: c.id, band: b, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), kind: c.kind || (c.vessel ? 'ship' : 'other'), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress, vessel: c.vessel || null });
-    }
-  }
-  list.sort((a, b) => (b.distress - a.distress) || b.dB - a.dB);
-  cm.esm = { at: s.clock, list, closed };
-  esmFound(list.filter((f) => f.vessel).map((f) => f.vessel));
-  return cm.esm;
+export const ESM_DPS = 12;                       // beam speed: 30 game seconds a band, 90 s for all three
+export const ESM_DWELL_S = 360 / ESM_DPS;
+cm.esm = { on: false, bands: { HF: true, VHF: true, UHF: true }, t0: 0, key: '', list: [], at: null, band: null, az: 0 };
+export const esmActive = () => ESM_BANDS.filter((b) => cm.esm.bands[b] && bandOpen(b));   // the bands the beam will visit
+export const esmCycleS = () => Math.max(1, esmActive().length) * ESM_DWELL_S;
+/** Where the beam is now: { band, az } (az is a true bearing, turning clockwise from north), or null when it is off or nothing can be heard. */
+export function esmBeam(clock = sim.s.clock) {
+  const act = esmActive(); if (!cm.esm.on || !act.length) return null;
+  const ph = (((clock - cm.esm.t0) % (act.length * ESM_DWELL_S)) + act.length * ESM_DWELL_S) % (act.length * ESM_DWELL_S), i = Math.min(act.length - 1, Math.floor(ph / ESM_DWELL_S));
+  return { band: act[i], az: (ph - i * ESM_DWELL_S) * ESM_DPS };
 }
+export function esmSetOn(on) { const e = cm.esm; e.on = !!on; e.t0 = sim.s.clock; e.last = sim.s.clock; e.key = esmActive().join(''); sim.touch(); }
+export function esmToggleBand(b) { const e = cm.esm; if (!ESM_BANDS.includes(b)) return; e.bands[b] = !e.bands[b]; e.t0 = sim.s.clock; e.last = sim.s.clock; e.key = esmActive().join(''); sim.touch(); }
+function esmLog(c, b, s) {
+  const e = cm.esm, rec = { id: c.id, band: b, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), kind: c.kind || (c.vessel ? 'ship' : 'other'), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress, vessel: c.vessel || null, seen: s.clock };
+  const i = e.list.findIndex((x) => x.id === c.id); if (i >= 0) e.list[i] = rec; else e.list.push(rec);
+  if (rec.vessel) esmFound([rec.vessel]);
+}
+/** The beam passes from clock `from` to `to`: log every emitter whose bearing it crossed on the band it was on. */
+function esmAdvance(from, to) {
+  const e = cm.esm, s = sim.s, act = esmActive(), cyc = act.length * ESM_DWELL_S; if (!act.length) return;
+  from = Math.max(from, to - cyc);   // a long jump (sleep, time warp): at most one full cycle
+  const all = allContacts().filter(isActive); let t = from, guard = 0;
+  while (t < to - 1e-6 && guard++ < 12) {
+    const ph = (((t - e.t0) % cyc) + cyc) % cyc, i = Math.min(act.length - 1, Math.floor(ph / ESM_DWELL_S)), inBand = ph - i * ESM_DWELL_S, seg = Math.min(to - t, ESM_DWELL_S - inBand);
+    const a0 = inBand * ESM_DPS, a1 = a0 + seg * ESM_DPS, b = act[i];
+    for (const c of all) {
+      if (c.band !== b || distNm(s, c) > rangeOf(c)) continue;
+      const brg = bearing(s, c); if (brg >= a0 && (brg < a1 || (a1 >= 360 && brg <= 360))) esmLog(c, b, s);
+    }
+    t += seg; if (seg <= 0) break;
+  }
+}
+sim.hooks.push(() => {
+  const e = cm.esm, s = sim.s; if (!e.on) return;
+  if (e.last != null && s.clock < e.last) e.last = s.clock;   // the clock went back (a load)
+  const key = esmActive().join('');
+  if (key !== e.key) { e.key = key; e.t0 = s.clock; e.last = s.clock; }   // the set of bands changed (a switch, or an antenna): the beam starts again from north
+  if (e.last == null) e.last = s.clock;
+  if (s.clock > e.last) { esmAdvance(e.last, s.clock); e.last = s.clock; }
+  const bm = esmBeam(); e.band = bm ? bm.band : null; e.az = bm ? bm.az : 0; e.at = s.clock;
+  const keep = 2 * esmCycleS() + 5; e.list = e.list.filter((r) => s.clock - r.seen <= keep);   // not found again within two turns: it has gone quiet or out of range
+});
 export function hail() {
   const s = sim.s;
   if (!bandOpen(cm.band)) return { ok: false, closed: true, msg: bandWhy(cm.band) };   // closed: the antenna is under water, nothing to hear

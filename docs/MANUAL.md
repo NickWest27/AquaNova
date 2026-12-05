@@ -634,17 +634,22 @@ The **Guard watch** panel on the Comms Contacts page keeps all three on while th
 
 **ESM (Sensors → ESM).** ESM is *electronic support*: Alex's gear that listens for anything transmitting on HF, VHF and UHF. It finds ships, shore stations, organisations, beacons and anything else that emits, and it gives each a **bearing** and a **signal level in dB**. It never gives a range.
 
-The page is laid out like the SONAR page. On the left is a **track-up scope**: a line runs from your ship along each emitter's bearing, and its dot sits nearer the centre the stronger the signal (a strong signal is usually a near one, but not always). Yellow dots are ships, blue are shore stations and organisations, red is a distress signal. Only named emitters are labelled, and the one you pick. On the right is the list of emitters, strongest first. Tap a dot, a line or a row to open its detail: type, band, frequency, bearing, signal and age.
+[Diagram: a radio on a turntable: a direction-finding antenna turns round while the receiver is tuned to one band; the signal peaks when the antenna points at a transmitter.]
 
-[Picture: The ESM page: scope, emitter list and controls.]
+*How it works.* Think of a radio on a turntable. The receiver listens to one band, and a directional antenna turns slowly round. When the antenna points at a transmitter the signal is strongest, and that gives a bearing. When the antenna has made one turn, the receiver retunes to the next band and turns again. A strong signal is usually a near one, but not always: a powerful station far away can be louder than a small boat close by. That is why ESM gives no range.
 
-- **ESM SWEEP: Now** listens on every band at once and fills the list. A ship it finds becomes an **E** track on the sonar plot.
-- **AUTO SWEEP: On** sweeps by itself every 30 game seconds.
-- **BAND:** All, HF, VHF or UHF, to show one band only.
-- **LISTENING** shows the bands the antennas can hear. With the mast down HF and VHF are not heard; with the buoy down UHF is not.
+The page is laid out like the SONAR page. On the left is a **track-up scope** with the **beam**: a bright line that turns round the scope with a faint wedge behind it, in the colour of the band it is on (HF amber, VHF cyan, UHF green). An emitter shows on the scope when the beam passes its bearing. Its dot sits nearer the centre the stronger the signal, and it fades until the beam comes round again. Yellow dots are ships, blue are shore stations and organisations, red is a distress signal. Only named emitters are labelled, and the one you pick. On the right is the list of emitters, strongest first. Tap a dot, a line or a row to open its detail: type, band, frequency, bearing, signal and age (in seconds since the beam last found it).
+
+[Picture: The ESM page: scope with the turning beam, emitter list and controls.]
+
+- **ESM SWEEP: On / Off** starts and stops the beam. It starts **off**. The beam keeps turning when you leave the page.
+- **HF, VHF, UHF** are three switches. The beam visits only the bands that are switched on, one after the other: HF, then VHF, then UHF, and round again. One turn takes **30 seconds** a band, so **90 seconds** for all three, **60** for two and **30** for one. Switch a band off to get a faster picture of the others.
+- A band shows **NO ANTENNA** and cannot be switched on while its antenna is under water. With the mast down HF and VHF are not heard; with the buoy down UHF is not. The beam skips a band it cannot hear.
+- An emitter that the beam does not find again within **two turns** drops off the list (it has stopped transmitting, or it is out of range).
+- A ship the beam finds becomes an **E** track on the sonar plot, and stays one while the beam keeps finding it (10 minutes after the last pass).
 - **Tune radio** (with an emitter picked) sets the Comms dial to that carrier, so Nicole can hail it from Comms. **Deselect** drops the pick.
 
-One bearing gives a line. Move the ship and sweep again: two bearings from different places cross in a **fix**.
+One bearing gives a line. Move the ship and let the beam come round again: two bearings from different places cross in a **fix**.
 
 **Direction finding.** Every call comes with a bearing, good to about three degrees. One bearing gives a line. A second bearing, taken from a place at least a mile from the first and at a different angle, crosses the first in a **fix**: Alex reports it from his ESM bearings, and **Course to fix** in the Heard list plots a course to it. Move the ship across the line to get your second bearing.
 
