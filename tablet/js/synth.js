@@ -32,7 +32,7 @@ function levelsFor(lo, hi, loaded) {
 // Rough survey ground: a line every 20 m in shallow water (100 m deeper), so the shape of the floor shows without pretending to detail.
 const roughLevels = (lo, hi) => { const S = (lo + hi) / 2 < 300 ? 20 : 100, out = []; for (let L = Math.ceil(lo / S) * S; L <= hi; L += S) if (L > 0) out.push([L, false, (lo + hi) / 2]); return out; };
 
-export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas pixels per view pixel (the quarters screen uses less than 1: chunky, 90s)
+export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {   // overlay: no water of its own, the lines are drawn over whatever lies beneath (the bridge camera: owner, 2026-12-05)   // scale: canvas pixels per view pixel (the quarters screen uses less than 1: chunky, 90s)
   const canvas = document.createElement('canvas');
   let W = W0, H = H0;   // view units; setAspect() changes the shape (the AURA page fills a tall frame)
   canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale); canvas.className = 'synth-canvas';
@@ -46,7 +46,8 @@ export function createSynth(parent, { scale = SCALE } = {}) {   // scale: canvas
     draw(craft) {
     g.setTransform(scale, 0, 0, scale, 0, 0);
     const cx = W / 2, cy = H * 0.42, F = (W / 2) / Math.tan((FOV / 2) * Math.PI / 180), range = VIEW_NM;
-    { // the water: palette bands, darkest at the top and bottom, lightest at the horizon (no blended gradient)
+    if (overlay) g.clearRect(0, 0, W, H);
+    else { // the water: palette bands, darkest at the top and bottom, lightest at the horizon (no blended gradient)
       const n = PAL.sky.length, up = cy / n, dn = (H - cy) / n;
       for (let i = 0; i < n; i++) { g.fillStyle = PAL.sky[i]; g.fillRect(0, Math.floor(i * up), W, Math.ceil(up) + 1); g.fillStyle = PAL.sky[n - 1 - i]; g.fillRect(0, Math.floor(cy + i * dn), W, Math.ceil(dn) + 1); }
     }

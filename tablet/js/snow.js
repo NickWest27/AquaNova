@@ -11,7 +11,7 @@ const RES = 160;                                     // pixels across; the heigh
 const WATER = ['#0B0F1A', '#071324', '#0C213D', '#113259', '#174575', '#1E5B91', '#2673AD', '#2F8EC9', '#3DA8E3'];   // dark to light
 const FLAKE = ['#263B59', '#354F6B', '#4A6582', '#647E99', '#829BB3', '#A6BCCF', '#D8E6F2', '#FFFDF5'];               // dim to bright
 const LAMP = ['#162033', '#1D2B53'];                                                             // lit water, near the lamps
-const N = 240, X = 9, Y = 6, ZN = 0.6, ZF = 24;     // flakes in a box ahead of the lens (metres)
+const N = 90, X = 9, Y = 6, ZN = 0.6, ZF = 24;     // flakes in a box ahead of the lens (metres)
 const SINK = 0.06;                                   // m/s, as it looks on the camera
 
 /** 0 (night) to 1 (midday), from the ship's clock (game seconds since Day 1 00:00, local time). */
@@ -66,8 +66,8 @@ export function createSnow(canvas) {
       // in daylight a flake is a speck a little lighter than the water; in the lamps it shines
       g.fillStyle = g.strokeStyle = byLamp < bySky && idx >= 4 ? (WATER[idx + 2] || '#87DCFF') : FLAKE[Math.min(FLAKE.length - 1, Math.floor(Math.max(byLamp, bySky) * FLAKE.length))];
       const zb = p.z + v * blur, bx = cx + (p.x / zb) * f, by = cy + ((p.y - SINK * blur) / zb) * f;
-      if (Math.hypot(sx - bx, sy - by) > 1.5) { g.lineWidth = p.z < 3 ? 2 : 1; g.beginPath(); g.moveTo(bx, by); g.lineTo(sx, sy); g.stroke(); }
-      else { const sz = p.z < 2.5 ? 2 : 1; g.fillRect(Math.round(sx), Math.round(sy), sz, sz); }
+      if (Math.hypot(sx - bx, sy - by) > 1.5) { g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by); g.lineTo(sx, sy); g.stroke(); }
+      else { const sz = p.z < 1.2 ? 2 : 1; g.fillRect(Math.round(sx), Math.round(sy), sz, sz); }
     }
   }
   fit();

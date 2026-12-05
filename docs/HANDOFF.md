@@ -9,6 +9,10 @@ Last updated: 2026-12-03. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - Tap outside a dialogue goes to the next unread line (`advance()` in `stations/crew.js`, used by `app.js` comm-pop click); ends the call only when none are left.
 - PED > Settings > Developer > 'rewrite dialogue' shows a pencil on crew replies (`editText.js`). Save keeps an override on the device (matched on the original text) and adds a REWRITE bug note. Claude applies the notes to the source text, then the owner can clear the overrides (localStorage `aquaNova_textOverrides`; PED > Settings > Developer has 'Clear saved rewrites'). Overrides are keyed on speaker + sentence. The pencil sits bottom right. Test: `python3 tools/edit_test.py`.
 
+## Synthetic vision over the camera; less marine snow (owner, 2026-12-05): DONE (owner to retest)
+- Bridge VW: `createSynth(syn, { overlay: true })` clears instead of painting its own water; `.bd-synth` has no background and the camera canvas (water tint, lamp pool, snow) shows beneath. The Remora and AURA pages and the quarters screen keep their own water.
+- Marine snow: `snow.js` `N` 240 to 90, flakes 1 px (2 px only when very close), streak width 1; the CSS drift in the quarters window (`.mb-snow`) is sparser, with smaller dots.
+
 ## Synthetic vision in fog (owner, 2026-12-05): DONE (owner to retest)
 - `synth.js`: `VIEW_NM = 4`, `HULL_NM = 0.25`. Only fine ground is drawn: charted cells (`seafloor.isCharted`: mapping sonar 4 nm, AURAs 3 nm, remembered for good) or inside the hull patch. Everything else is fog (nothing drawn, the rough survey never shows). Contours fade with distance and at the hull patch edge; the 100 m lattice is limited to 1.2 nm; own-ship marker always shown; POIs only where seen. Grid `DL` 24 m.
 - The mapping sonar (`sim.setMapping`) is what gives 4 nm; sonar passive/active does not. Charting needs `s.sonar` on too (sim.js `chartSurroundings`).

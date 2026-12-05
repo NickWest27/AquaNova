@@ -260,7 +260,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   views.vw = (() => {
     const make = (compact) => {
       const snow = el('canvas', { class: 'snow' }); createSnow(snow);   // marine snow, lit by daylight and the lamps (snow.js)
-      const syn = el('div', { class: 'bd-synth' }), sy = createSynth(syn);
+      const syn = el('div', { class: 'bd-synth' }), sy = createSynth(syn, { overlay: true });
       const m = el('div', { class: 'bd view' + (compact ? ' compact' : '') }, snow, syn);
       let last = 0;
       return { m, update() {
