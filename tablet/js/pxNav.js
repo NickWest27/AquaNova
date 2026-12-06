@@ -10,6 +10,7 @@ import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LIN
 const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (as nd.js: not imported)
 import { posText, drawLog } from './pxNavLog.js';
 import { drawFill } from './pxNavFill.js';
+import { AFF, FEATURE, markShape, tri, diamond } from './pxMarks.js';
 import { seafloor } from './seafloor.js';
 import { chartShips, shownName } from './traffic.js';
 import { shuttle } from './bayops.js';
@@ -17,8 +18,6 @@ import { affiliation, placeAffiliation } from './contactIcons.js';
 
 export const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];
 export const TYPES = { reef: 'Reef', wreck: 'Wreck', vent: 'Hydrothermal vent', dock: 'Port', base: 'Base', colony: 'Undersea colony', mine: 'Mine', platform: 'Platform', canyon: 'Canyon', seamount: 'Seamount' };
-const AFF = { friendly: '#59C3F7', neutral: '#3DDC84', unfriendly: '#F28E2B', hostile: '#E04358', unknown: '#FFE066' };   // colour says whose it is
-const FEATURE = '#BAC8D9';   // a natural site (reef, wreck, vent ...) belongs to no one: pale grey
 /** What a site is, for its shape: port, base, colony, mine, platform, or a plain site (a triangle). */
 const siteKind = (poi) => (poi.type !== 'dock' ? 'site' : ['base', 'colony', 'mine', 'platform'].includes(poi.kind) ? poi.kind : 'port');
 const C = { bg: '#0B0F1A', coast: '#FFA300', shallow: '#C98E68', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
@@ -348,34 +347,7 @@ function infoBox(scr, st, act, x, y) {
 const wrap = (t, n) => { const out = []; let line = ''; for (const wd of t.split(/\s+/)) { if ((line + ' ' + wd).trim().length > n) { if (line) out.push(line); line = wd.slice(0, n); } else line = (line + ' ' + wd).trim(); } if (line) out.push(line); return out; };
 
 // ---- small pixel shapes ----
-function tri(scr, x0, y0, x1, y1, x2, y2, c, ok) {
-  const xa = Math.floor(Math.min(x0, x1, x2)), xb = Math.ceil(Math.max(x0, x1, x2)), ya = Math.floor(Math.min(y0, y1, y2)), yb = Math.ceil(Math.max(y0, y1, y2));
-  const e = (ax, ay, bx, by, px, py) => (bx - ax) * (py - ay) - (by - ay) * (px - ax), area = e(x0, y0, x1, y1, x2, y2);
-  if (!area) return;
-  for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
-    const px = x + 0.5, py = y + 0.5, a = e(x0, y0, x1, y1, px, py) / area, b = e(x1, y1, x2, y2, px, py) / area, g = e(x2, y2, x0, y0, px, py) / area;
-    if (a >= 0 && b >= 0 && g >= 0 && ok(x, y)) scr.px(x, y, c);
-  }
-}
 /** a full circle of radius r round point p, one pixel per step */
 function circle(scr, p, r, c, ok) { if (r < 1) return; const n = Math.max(16, Math.ceil(r * 6.3)); for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, x = Math.round(p.x + Math.sin(a) * r), y = Math.round(p.y - Math.cos(a) * r); if (ok(x, y)) scr.px(x, y, c); } }
 function ring(scr, x, y, r, c, ok) { for (let a = 0; a < 360; a += 6) { const px = Math.round(x + Math.sin((a * Math.PI) / 180) * r), py = Math.round(y - Math.cos((a * Math.PI) / 180) * r); if (ok(px, py)) scr.px(px, py, c); } }
-function diamond(scr, x, y, r, c, ok) { x = Math.round(x); y = Math.round(y); for (let j = -r; j <= r; j++) { const w = r - Math.abs(j); for (let i = -w; i <= w; i++) if (ok(x + i, y + j)) scr.px(x + i, y + j, c); } }
 /** a contact frame at 7 px: friendly a circle, neutral a square, unfriendly or hostile a diamond, unknown a square with cut corners; faint = dotted */
-// Mark shapes (owner, 2026-12-06): the SHAPE says what it is, the COLOUR says whose it is. 7 x 7 pixels round (x, y), as [dx, dy] lists.
-const RING7 = [[-1, -3], [0, -3], [1, -3], [2, -2], [3, -1], [3, 0], [3, 1], [2, 2], [1, 3], [0, 3], [-1, 3], [-2, 2], [-3, 1], [-3, 0], [-3, -1], [-2, -2]];
-const SHAPES = {
-  ship: [...RING7, [0, 0]],                                                                                    // surface ship: a ring
-  sub: [[-3, -2], [-3, -1], [-3, 0], [-2, 1], [-2, 2], [-1, 3], [0, 3], [1, 3], [2, 2], [2, 1], [3, 0], [3, -1], [3, -2], [0, -1]],   // submarine: a bowl, dot above its floor
-  unid: [[-3, -3], [-2, -3], [-3, -2], [2, -3], [3, -3], [3, -2], [-3, 2], [-3, 3], [-2, 3], [3, 2], [3, 3], [2, 3], [-1, -2], [0, -2], [1, -1], [0, 0], [0, 2]],   // not known what: four corners and a ? mark
-  port: [...[-2, -1, 0, 1, 2].flatMap((k) => [[k, -2], [k, 2], [-2, k], [2, k]]), [0, 0]],                     // port: a small square with a dot
-  base: [...[-3, -2, -1, 0, 1, 2, 3].flatMap((k) => [[k, -3], [k, 3], [-3, k], [3, k]]), [-1, -1], [1, 1], [1, -1], [-1, 1], [0, 0]],   // naval base: a square with an X
-  colony: [[-1, -3], [0, -3], [1, -3], [-2, -2], [2, -2], [-3, -1], [3, -1], [-3, 0], [3, 0], [-3, 1], [3, 1], ...[-3, -2, -1, 0, 1, 2, 3].map((k) => [k, 2]), [0, 0]],   // colony: a dome on the floor
-  mine: [...[-3, -2, -1, 0, 1, 2, 3].map((k) => [k, -2]), [-2, -1], [2, -1], [-1, 0], [1, 0], [-1, 1], [1, 1], [0, 2], [0, -1]],   // mine: a point digging down
-  platform: [[0, -3], ...[-3, -2, -1, 0, 1, 2, 3].map((k) => [k, -1]), [-2, 0], [2, 0], [-2, 1], [2, 1], [-2, 2], [2, 2], [-3, 3], [3, 3]],   // platform: a deck on legs
-};
-export function markShape(scr, x, y, kind, c, faint) {
-  x = Math.round(x); y = Math.round(y);
-  scr.rect(x - 4, y - 4, 9, 9, C.bg);   // a dark backing: the mark reads on any fill or line
-  (SHAPES[kind] || SHAPES.unid).forEach(([dx, dy], i) => { if (!faint || i % 2 === 0) scr.px(x + dx, y + dy, c); });
-}

@@ -228,7 +228,7 @@ The **centre display** on the desk shows the page picked on the left pad (NAV, H
 
 [Picture: the Main display's HLM page in retro pixels]
 
-The **NAV** page in retro pixels is the same chart on one 320 x 240 screen: the coast in amber, depth lines in blues (the fine 10 m lines where the sea floor is charted and inside the sonar's dashed mapping ring), the area limit hatched red, the Route in amber, marks where **the shape says what it is and the colour says whose it is** (blue friendly, green neutral, orange unfriendly, red hostile, yellow unknown). Traffic: a **ring** is a surface ship, a **bowl** with a dot is a submarine, **four corners with a ?** is a contact we cannot yet tell (a rough fix on a stranger, or the end of a bearing-only line); each moving contact has a course line and its name, and a dotted mark is an old position or a rough fix. Sites: a **small square** is a port, a **square with an X** a naval base, a **dome** a colony, a **downward point** a mine, a **deck on legs** a platform, and a **grey triangle** a natural site (reef, wreck, vent, canyon), which belongs to no one; the selected site is ringed white and your destination ringed amber. AURAs as dark green diamonds with their code (the diamond amber on a task, grey with a ? where the link is lost), and the ship as a white dart with her one-hour vector. Out to 16 nm each mark carries its name; where two names would overlap one moves round its mark (your own craft's names win the room, then traffic, then sites), a name keeps its place while it still fits, and a name with no room is left off. **Tap a mark** for its box (bearing, range, and the floor or the ship's speed and AIS); tap the box or empty chart to close it. The orientation shows top left, the range top right, the scale bar bottom right. The sonar shows at work as on the HD chart: a **full map sweep** is a yellow ring spreading out to 8 nm, lighting the contours it passes; a **site survey** sends a teal pulse out from the site every 4 seconds; a **passive listen** is a pale beam turning round the ship; an **active ping** is a ripple spreading from her (a 40 degree arc for a beam). An AURA or the Tern on a **search** shows its pattern: legs flown dim, legs to fly dashed amber with a dot at each turn. A **relay** shows its data links (a dark line with bright pulses running along it), ship to relay and relay to the craft it reaches. The **comm buoy**, when streamed, is an orange float astern of the ship on its tether. A **latitude and longitude grid** runs under the chart, a line every few minutes of arc (wider apart as you zoom out), with longitudes labelled along the top and latitudes down the left. The **NAV POSITION LOG** sits bottom left: MISSION TIME (days:hours:minutes since the voyage began), CURR POS (her latitude and longitude, then the nearest site within 10 nm or the depth of water under her) and DEST POS (the Route's last fix: its position, name, and its bearing, range and time to go at this speed; NONE with no Route). Keys: **RNG -** (zoom out), **RNG +** (zoom in), **SHOW** and **LNAV**. **SHOW** raises a menu of display choices; tap a row to change it (the menu stays open), and tap SHOW again or the chart to put it away. Your choices are kept:
+The **NAV** page in retro pixels is the same chart on one 320 x 240 screen: the coast in amber, depth lines in blues (the fine 10 m lines where the sea floor is charted and inside the sonar's dashed mapping ring), the area limit hatched red, the Route in amber, its marks (the shape says what a mark is, the colour whose it is: see **Retro NAV marks** below), each moving contact with a course line and its name, our AURAs with their codes, and the ship with her one-hour vector. Out to 16 nm each mark carries its name; where two names would overlap one moves round its mark (your own craft's names win the room, then traffic, then sites), a name keeps its place while it still fits, and a name with no room is left off. **Tap a mark** for its box (bearing, range, and the floor or the ship's speed and AIS); tap the box or empty chart to close it. The orientation shows top left, the range top right, the scale bar bottom right. The sonar shows at work as on the HD chart: a **full map sweep** is a yellow ring spreading out to 8 nm, lighting the contours it passes; a **site survey** sends a teal pulse out from the site every 4 seconds; a **passive listen** is a pale beam turning round the ship; an **active ping** is a ripple spreading from her (a 40 degree arc for a beam). An AURA or the Tern on a **search** shows its pattern: legs flown dim, legs to fly dashed amber with a dot at each turn. A **relay** shows its data links (a dark line with bright pulses running along it), ship to relay and relay to the craft it reaches. The **comm buoy**, when streamed, is an orange float astern of the ship on its tether. A **latitude and longitude grid** runs under the chart, a line every few minutes of arc (wider apart as you zoom out), with longitudes labelled along the top and latitudes down the left. The **NAV POSITION LOG** sits bottom left: MISSION TIME (days:hours:minutes since the voyage began), CURR POS (her latitude and longitude, then the nearest site within 10 nm or the depth of water under her) and DEST POS (the Route's last fix: its position, name, and its bearing, range and time to go at this speed; NONE with no Route). Keys: **RNG -** (zoom out), **RNG +** (zoom in), **SHOW** and **LNAV**. **SHOW** raises a menu of display choices; tap a row to change it (the menu stays open), and tap SHOW again or the chart to put it away. Your choices are kept:
 - **ORIENT:** N UP, HDG UP or TRK UP.
 - **SHIP:** CENTRE (the ship in the middle) or AHEAD (drawn back so more chart shows ahead, as AHD on the HD chart).
 - **POS LOG:** the NAV POSITION LOG on or off.
@@ -238,6 +238,38 @@ The **NAV** page in retro pixels is the same chart on one 320 x 240 screen: the 
 - **NAMES:** the names of sites and traffic on or off. Your own craft keep their codes.
 
 [Picture: the retro NAV page with the SHOW menu open and the depth fill on]
+
+
+**Retro NAV marks.** On the retro chart the **shape** of a mark says what it is, and its **colour** says whose it is.
+
+| Colour | Side |
+|---|---|
+| {icon:ship:friendly} blue | Friendly |
+| {icon:ship:neutral} green | Neutral |
+| {icon:ship:unfriendly} orange | Unfriendly |
+| {icon:ship:hostile} red | Hostile |
+| {icon:ship:unknown} yellow | Unknown: not yet identified |
+
+| Mark | What it is |
+|---|---|
+| {icon:ship:neutral} ring | A surface ship |
+| {icon:sub:neutral} bowl with a dot | A submarine |
+| {icon:unid:unknown} four corners and a ? | A contact we cannot tell yet: a stranger with only a rough fix, or the end of a bearing-only line (with its bearing beside it) |
+| {icon:ship:stale} dotted | An old position, or only a rough fix |
+| {icon:port:friendly} small square | A port |
+| {icon:base:friendly} square with an X | A naval base |
+| {icon:colony:friendly} dome | An undersea colony |
+| {icon:mine:neutral} point digging down | A mine |
+| {icon:platform:neutral} deck on legs | A platform |
+| {icon:site} grey triangle | A natural site (reef, wreck, vent, canyon, seamount). It belongs to no one |
+| {icon:aura} dark green diamond | One of our AURAs, with its code beside it |
+| {icon:aura:task} amber diamond | An AURA on a task (search, trail) |
+| {icon:aura:lost} grey diamond | An AURA we have lost touch with (its code gets a ?) |
+| {icon:rm} grey box | The Remora, marked RM |
+| {icon:tn} red box | The Tern, marked TN |
+| {icon:own} white dart | The Aqua Nova, pointing along her heading, with a dashed line to where she will be in one hour |
+
+A selected mark is ringed white; your destination is ringed amber. Each moving contact has a short line showing its course.
 
 Turning the contours off only hides lines. It does not stop the mapping sonar, and the depths the ship, the helm and the AURAs use come from the sea floor itself, charted or not.
 
