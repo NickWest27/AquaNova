@@ -56,7 +56,16 @@ def smooth_profile(m, k=7):
         if top[x] < 0: continue
         lo, hi = max(35, x - k // 2), min(w, x + k // 2 + 1)
         t = int(np.median([v for v in top[lo:hi] if v >= 0])); b = int(np.median([v for v in bot[lo:hi] if v >= 0]))
-        out[:, x] = 0; out[t:b + 1, x] = 1
+        top[x], bot[x] = t, b
+    # the belly just forward of the engines (x 196-260): fill dips narrower than the window, so the lower hull runs smooth from the
+    # engine intakes forward (owner, 2026-12-06: a notch showed there). The engines' nacelle is added on top by the page.
+    b2 = bot.copy()
+    for x in range(196, min(w, 260)):
+        lo, hi = bot[max(35, x - 24):x], bot[x + 1:x + 25]
+        if len(lo) and len(hi): b2[x] = max(bot[x], min(lo.max(), hi.max()))
+    for x in range(35, w):
+        if top[x] < 0: continue
+        out[:, x] = 0; out[top[x]:b2[x] + 1, x] = 1
     return out
 
 def runs(m):   # per row: [x, len, x, len, ...]
