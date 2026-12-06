@@ -85,10 +85,13 @@ function brackets(scr, x, y, w, h, c) {
 }
 
 // ---- HLM: the ship-control panel, laid out after the owner's reference photo ----
-// left: SPD / DEP / HDG in brackets, BOW PLANES (P, S), the LNAV and NOE lamps, THRUST
-// centre: BALLAST (four tanks) over the horizon and compass ring, inside a triangle       right: AFT STEERING (1-4), the vertical profile
+// left: SPD / DEP / HDG in brackets, BOW PLANES (P, S), the LNAV and NOE lamps
+// centre: BALLAST (four tanks) over the horizon and compass ring; THRUST in the triangle's lower left; the triangle is the background       right: AFT STEERING (1-4), the vertical profile
 function drawHelm(scr, onHeading) {
   const s = sim.s, m = helmModel(), PB = KEY_Y - 4;   // PB: the page's bottom line
+  // the triangle, in the background (owner, 2026-12-06): apex under the ballast, a wide base; everything else draws over it
+  const AX = 162, AY = 64, BX0 = 50, BX1 = 274;
+  scr.line(AX, AY, BX0, PB, C.line); scr.line(AX, AY, BX1, PB, C.line); scr.rect(BX0, PB, BX1 - BX0 + 1, 1, C.line);
   // read-outs: what she is doing (2x, yellow) and, when it differs, what is ordered (amber)
   brackets(scr, 1, 19, 103, 60, C.lbl);
   const oSpd = s.throttle * sim.maxKt();
@@ -101,26 +104,27 @@ function drawHelm(scr, onHeading) {
   });
   // bow planes
   scr.text('BOW PLANES', 4, 83, C.lbl);
-  m.bow.forEach((d, i) => scale(scr, 3 + i * 26, 93, 22, PB - 93, d, i ? 'S' : 'P'));
+  m.bow.forEach((d, i) => scale(scr, 3 + i * 22, 93, 18, 64, d, i ? 'S' : 'P'));
   // LNAV and NOE lamps: lit while on; tap to toggle
   [['LNAV', 94, toggleNav, !!s.wpt, C.ord], ['NOE', 112, toggleNoe, !!s.hug, C.ok]].forEach(([t, y, fn, on, lit]) => {
-    oval(scr, 57, y, 47, 16, on ? lit : C.dim, on ? lit : C.panel);
-    scr.text(t, 81, y + 4, on ? C.ink : C.dim, 'center');
-    scr.hit(57, y, 47, 16, fn, false, 'ann.' + t);
+    oval(scr, 48, y, 47, 16, on ? lit : C.dim, on ? lit : C.panel);
+    scr.text(t, 72, y + 4, on ? C.ink : C.dim, 'center');
+    scr.hit(48, y, 47, 16, fn, false, 'ann.' + t);
   });
-  // thrust: the two jets (green = what they give, amber caret = ordered), or the fusion drive in super cruise
-  scr.text('THRUST', 58, 133, C.lbl);
-  const tY = 143, tH = PB - tY - 10;
+  // thrust, inside the triangle's lower left (where the reference has its small triangle): the two jets (green = what they give,
+  // amber caret = ordered), or the fusion drive in super cruise
+  scr.text('THR', 93, 146, C.lbl);
+  const tY = 156, tH = 26;
   if (s.cruise) {
     const f = Math.round((tH - 4) * Math.min(1, s.speed / 100));
-    scr.box(62, tY, 20, tH, C.lbl); scr.rect(64, tY + 2 + (tH - 4 - f), 16, f, C.ok); scr.text('FUS', 72, tY + tH + 2, C.ok, 'center');
+    scr.box(92, tY, 20, tH, C.lbl); scr.rect(94, tY + 2 + (tH - 4 - f), 16, f, C.ok); scr.text('FUS', 102, tY + tH + 2, C.ok, 'center');
   } else {
     const cmd = s.throttle, act = Math.min(1, s.speed / Math.max(1, sim.maxKt()));
     ['P', 'S'].forEach((n, i) => {
-      const on = part(i ? 'prop.stbd' : 'prop.port'), x = 60 + i * 22, f = Math.round((tH - 4) * (on ? act : 0));
-      scr.box(x, tY, 11, tH, on ? C.lbl : C.bad); scr.rect(x + 2, tY + 2 + (tH - 4 - f), 7, f, C.jet);
-      const cy = Math.round(tY + 2 + (tH - 4) * (1 - cmd)); for (let k = 0; k < 4; k++) scr.rect(x + 12 + k, cy - (3 - k), 1, 7 - 2 * k, C.ord);
-      scr.text(on ? n : 'X', x + 5, tY + tH + 2, on ? C.lbl : C.bad, 'center');
+      const on = part(i ? 'prop.stbd' : 'prop.port'), x = 92 + i * 14, f = Math.round((tH - 4) * (on ? act : 0));
+      scr.box(x, tY, 9, tH, on ? C.lbl : C.bad); scr.rect(x + 2, tY + 2 + (tH - 4 - f), 5, f, C.jet);
+      const cy = Math.round(tY + 2 + (tH - 4) * (1 - cmd)); for (let k = 0; k < 3; k++) scr.rect(x + 10 + k, cy - (2 - k), 1, 5 - 2 * k, C.ord);
+      scr.text(on ? n : 'X', x + 4, tY + tH + 2, on ? C.lbl : C.bad, 'center');
     });
   }
 
@@ -134,10 +138,8 @@ function drawHelm(scr, onHeading) {
     scr.text(String(i + 1), x + 6, y + h + 2, C.lbl, 'center');
   });
 
-  // ---- the triangle, and the horizon in its compass ring ----
-  const AX = 162, AY = 66, BX0 = 105, BX1 = 219;
-  scr.line(AX, AY, BX0, PB, C.lbl); scr.line(AX, AY, BX1, PB, C.lbl); scr.rect(BX0, PB, BX1 - BX0 + 1, 1, C.lbl);
-  const CX = 162, CY = 155, RC = 36, R = 27;   // the ring just touches the triangle's sides
+  // ---- the horizon in its compass ring ----
+  const CX = 162, CY = 152, RC = 38, R = 29;
   const PX = 1.6, ra = (-m.roll * Math.PI) / 180, cr = Math.cos(ra), sr = Math.sin(ra), off = m.pitch * PX;
   for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
     if (x * x + y * y > R * R) continue;
@@ -168,9 +170,9 @@ function drawHelm(scr, onHeading) {
 
   // ---- aft steering ----
   scr.text('AFT STEERING', 271, 19, C.lbl, 'center');
-  m.aft.forEach((d, i) => scale(scr, 223 + i * 24, 29, 21, 86, d, String(i + 1)));
+  m.aft.forEach((d, i) => scale(scr, 226 + i * 24, 29, 18, 62, d, String(i + 1)));
   // ---- the vertical profile (in place of the reference's video window) ----
-  profile(scr, 222, 122, 97, PB - 122 + 1);
+  profile(scr, 222, 98, 97, PB - 98 + 1);
 }
 
 // ---- the vertical profile along the heading, 4 nm ahead: the floor, the ship, her path and the ordered depth ----
@@ -179,7 +181,8 @@ let prof = { at: 0, key: '', pts: [] };
 function profile(scr, x, y, w, h) {
   const s = sim.s, now = Date.now(), key = [s.lat.toFixed(4), s.lon.toFixed(4), Math.round(s.heading)].join();
   if (key !== prof.key && now - prof.at > 1000) prof = { at: now, key, pts: profileSamples(s, PROF_NM) };
-  // the frame: its top-left corner cut, as the reference's window
+  // the frame: its top-left corner cut, as the reference's window; it hides the triangle behind it
+  scr.rect(x, y, w, h, C.bg);
   scr.rect(x + 6, y, w - 6, 1, C.lbl); scr.line(x, y + 6, x + 6, y, C.lbl); scr.rect(x, y + 6, 1, h - 6, C.lbl); scr.rect(x, y + h - 1, w, 1, C.lbl); scr.rect(x + w - 1, y, 1, h, C.lbl);
   const L = x + 3, R = x + w - 3, T = y + 4, B = y + h - 12, pts = prof.pts, N = pts.length - 1;
   const want = s.wantDepth == null ? s.targetDepth : s.wantDepth, known = pts.filter((v) => v != null);
