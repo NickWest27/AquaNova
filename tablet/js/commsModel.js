@@ -201,6 +201,10 @@ export function scan() {
 export const ESM_BANDS = ['HF', 'VHF', 'UHF'];
 export const ESM_DPS = 12;                       // beam speed: 30 game seconds a band, 90 s for all three
 export const ESM_DWELL_S = 360 / ESM_DPS;
+/** Bearing accuracy by band (owner, 2026-12-05): the longer the wavelength, the wider the antenna's beam and the rougher the bearing. Each pass is off by a random
+ *  amount up to this many degrees either way (the beam still picks an emitter up as it crosses its true bearing; it is the reading that is off). */
+export const ESM_ERR_DEG = { HF: 6, VHF: 3, UHF: 2 };
+const esmErr = (id, band, clock) => { const h = Math.sin(String(id).split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) * 12.9898 + Math.floor(clock / ESM_DWELL_S) * 78.233) * 43758.5453; return ((h - Math.floor(h)) * 2 - 1) * ESM_ERR_DEG[band]; };
 cm.esm = { on: false, bands: { HF: true, VHF: true, UHF: true }, t0: 0, key: '', list: [], at: null, band: null, az: 0 };
 export const esmActive = () => ESM_BANDS.filter((b) => cm.esm.bands[b] && bandOpen(b));   // the bands the beam will visit
 export const esmCycleS = () => Math.max(1, esmActive().length) * ESM_DWELL_S;
@@ -213,9 +217,9 @@ export function esmBeam(clock = sim.s.clock) {
 export function esmSetOn(on) { const e = cm.esm; e.on = !!on; e.t0 = sim.s.clock; e.last = sim.s.clock; e.key = esmActive().join(''); sim.touch(); }
 export function esmToggleBand(b) { const e = cm.esm; if (!ESM_BANDS.includes(b)) return; e.bands[b] = !e.bands[b]; e.t0 = sim.s.clock; e.last = sim.s.clock; e.key = esmActive().join(''); sim.touch(); }
 function esmLog(c, b, s) {
-  const e = cm.esm, rec = { id: c.id, band: b, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), kind: c.kind || (c.vessel ? 'ship' : 'other'), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress, vessel: c.vessel || null, seen: s.clock };
+  const e = cm.esm, brg = (bearing(s, c) + esmErr(c.id, b, s.clock) + 360) % 360, rec = { id: c.id, band: b, mhz: c.mhz, dB: sig(c, s), brg: Math.round(brg) % 360, err: ESM_ERR_DEG[b], kind: c.kind || (c.vessel ? 'ship' : 'other'), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress, vessel: c.vessel || null, seen: s.clock };
   const i = e.list.findIndex((x) => x.id === c.id); if (i >= 0) e.list[i] = rec; else e.list.push(rec);
-  if (rec.vessel) esmPass(rec.vessel, bearing(s, c), { lat: s.lat, lon: s.lon });   // the track gets this bearing now, and no other until the beam is round again
+  if (rec.vessel) esmPass(rec.vessel, brg, { lat: s.lat, lon: s.lon });   // the track gets this bearing now, and no other until the beam is round again
 }
 /** The beam passes from clock `from` to `to`: log every emitter whose bearing it crossed on the band it was on. */
 function esmAdvance(from, to) {

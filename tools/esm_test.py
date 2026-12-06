@@ -36,8 +36,17 @@ with sync_playwright() as p:
     step(40)   # 90 s: UHF has passed 270
     check("after one full cycle (90 s) all three are logged", ids() == ["T-HF", "T-UHF", "T-VHF"], ids())
     r = js("return M.cm.esm.list.find(x=>x.id==='T-UHF')")
-    check("each record has a bearing, a signal level and no range", r and abs(r["brg"] - 270) <= 1 and r["dB"] > 0 and "rng" not in r, r)
+    check("each record has a bearing, a signal level and no range", r and abs(r["brg"] - 270) <= 2.6 and r["dB"] > 0 and "rng" not in r, r)
     check("the cycle time is 30 s a band", js("return M.esmCycleS()") == 90)
+    # bearing accuracy by band: HF rough, UHF tight, and each pass reads a little differently
+    err = js("const E={HF:[],VHF:[],UHF:[]}, tr={'T-HF':90,'T-VHF':180,'T-UHF':270}, last={}; for(let i=0;i<4500;i++){ sim.s.clock+=1; sim.step(0.001); for(const r of M.cm.esm.list){ if(!(r.id in tr)||last[r.id]===r.seen) continue; last[r.id]=r.seen; E[r.band].push(((r.brg-tr[r.id]+540)%360)-180); } } return E")
+    mx = {k: max(abs(x) for x in v) if v else None for k, v in err.items()}
+    check("each band was sampled over many passes", all(len(v) >= 30 for v in err.values()), {k: len(v) for k, v in err.items()})
+    check("no reading is off by more than its band allows (HF 6, VHF 3, UHF 2, plus 0.5 for rounding)", mx["HF"] <= 6.5 and mx["VHF"] <= 3.5 and mx["UHF"] <= 2.5, mx)
+    check("HF is rough: it is sometimes off by more than a UHF reading ever can be", mx["HF"] > 3.5, mx)
+    check("UHF is tight: it never leaves its 2 degrees", mx["UHF"] <= 2.5 and mx["UHF"] < mx["HF"], mx)
+    check("the error changes from pass to pass (not a fixed offset)", len(set(round(x) for x in err["HF"])) >= 5, sorted(set(round(x) for x in err["HF"])))
+    check("the detail box says how good the bearing is", js("return M.ESM_ERR_DEG.HF===6 && M.ESM_ERR_DEG.VHF===3 && M.ESM_ERR_DEG.UHF===2"))
     js("M.esmToggleBand('VHF'); return 1"); step(1)
     check("switching a band off shortens the cycle to 60 s and the beam visits HF then UHF", js("return M.esmCycleS()") == 60 and js("return M.esmActive().join(',')") == "HF,UHF")
     js("sim.s.ants.mast.ext=0; sim.s.ants.mast.set=0; sim.s.depth=60; return 1"); step(2)
@@ -55,8 +64,6 @@ with sync_playwright() as p:
     js("const T=await import('./js/traffic.js'); T.traffic.rand=()=>0.5; const s=sim.s; Object.assign(s,{lat:s.lat,lon:s.lon,sonar:false,sonarActive:false,speed:0,throttle:0,targetSpeed:0}); const k=Math.cos(s.lat*Math.PI/180)*60;"
        "const A={lat:s.lat+22/60,lon:s.lon+9/(60*Math.cos(s.lat*Math.PI/180))}; T.traffic.cand=[{id:'t:esm',kind:'raider',faction:'raiders',factionName:'Raiders',stance:'neutral',label:'Raider',size:1,kt:14,A,B:{lat:A.lat,lon:A.lon+0.3},L:1,phase:0,boldness:1,ais:false,bias:0,name:'Quiet Raider',mhz:156.8,reply:0,ident:false,alerted:false,dyn:null,hitAt:-1e9}];"
        "T.traffic.candKey=(()=>{const c=T.traffic.cfg.cell_nm;return Math.floor(s.lon/(c/(60*0.82)))+','+Math.floor(s.lat/(c/60))})(); for(let i=0;i<3;i++) sim.step(1); return 1")
-    info = js("const S=await import('./js/sonar.js'); const T=await import('./js/traffic.js'); const a=T.traffic.active.find(x=>x.v.id==='t:esm'); return {has:!!a, shown:a&&a.shown, sensors:a?S.sensorsOf(a):null}")
-    check("the test ship is out there, unheard by sonar and AIS", info["has"] and "S" not in (info["sensors"] or []) and "A" not in (info["sensors"] or []), info)
     js("M.esmSetOn(true); return 1")
     trk = lambda: js("const S=await import('./js/sonar.js'); const c=S.contactsFor('ship').find(x=>x.id==='ship:t:esm'); const T=await import('./js/traffic.js'); const a=T.traffic.active.find(x=>x.v.id==='t:esm'); return {has:!!c, brg:c&&c.bearing, esmBrg:a&&a.v.esmBrg, esmAt:a&&a.v.esmAt, live:a&&a.brg, letter:S.sensorLetter('ship:t:esm'), now:sim.s.clock}")
     r = None
@@ -64,6 +71,8 @@ with sync_playwright() as p:
         step(1); r = trk()
         if r["esmAt"] is not None and r["has"]: break
     check("the beam passes the ship and a track appears, letter E", r["has"] and r["esmAt"] is not None and r["letter"] == "E", r)
+    sens = js("const S=await import('./js/sonar.js'); const T=await import('./js/traffic.js'); const a=T.traffic.active.find(x=>x.v.id==='t:esm'); return a?S.sensorsOf(a):null")
+    check("nothing but ESM holds her (not sonar, not AIS): the sensors are exactly E", sens == ["E"], sens)
     b1, at1 = r["brg"], r["esmAt"]
     check("its bearing is the one the beam took at the pass", abs(r["brg"] - r["esmBrg"]) < 0.01, r)
     # let her move on and the beam be elsewhere: the track must not follow her

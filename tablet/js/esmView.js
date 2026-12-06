@@ -88,7 +88,7 @@ export function mountEsm(host) {
     list.hidden = !!sel; info.hidden = !sel;
     if (sel) {
       info.replaceChildren(el('b', { class: 'in-name', text: sel.name || 'Unidentified emitter' }), el('div', { class: 'in-type', text: `${KIND[sel.kind] || 'EMITTER'}${sel.distress ? ' · DISTRESS' : ''}` }),
-        el('div', { class: 'in-rows' }, ...[['BAND', sel.band], ['FREQ', `${sel.mhz.toFixed(3)} MHz`], ['BRG', pad3(sel.brg) + '°'], ['SIGNAL', sel.dB + ' dB'], ['RNG', '—'], ['AGE', Math.max(0, Math.round(sim.s.clock - sel.seen)) + ' s']]
+        el('div', { class: 'in-rows' }, ...[['BAND', sel.band], ['FREQ', `${sel.mhz.toFixed(3)} MHz`], ['BRG', pad3(sel.brg) + '° ±' + sel.err + '°'], ['SIGNAL', sel.dB + ' dB'], ['RNG', '—'], ['AGE', Math.max(0, Math.round(sim.s.clock - sel.seen)) + ' s']]
           .map(([k, v]) => el('div', { class: 'in-r' }, el('small', { text: k }), el('b', { text: v })))));
     } else {
       list.replaceChildren(...(rows.length ? rows.map((r) => {
