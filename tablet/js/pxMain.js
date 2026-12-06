@@ -5,13 +5,15 @@
 //   - the numbers that matter (speed, depth, heading) are drawn at 2x (12 px a digit); labels and scales at 1x
 //   - one idea per box; short labels (SPD, DEP, HDG); orders in amber beside what the ship is doing
 //   - a key or tap target is at least 15 art px high (about a fingertip on an iPad)
-//   - what does not fit is left to the HD page (the HLM profile lives on the NAV chart)
+// The HLM layout follows the owner's reference photo (2026-12-06), with the vertical profile where the photo has a video window.
 // Pages drawn here so far: HLM. The other tabs open their HD page until they are redrawn (mainDisplay.js decides).
 import { sim } from './sim.js';
 import { W } from './pxcanvas.js';
 import { helmModel, ballast } from './helmDisplay.js';
 import { HELM_KEYS, toggleNav, toggleNoe } from './helmKeys.js';
 import { part } from './engineering.js';
+import { profileSamples } from './profile.js';
+import { diveRate } from './sim.js';
 
 export const PX_PAGES = ['hlm'];
 // palette (data/palette.json)
@@ -56,51 +58,86 @@ const frame = (scr, x, y, w, h, title) => {
   scr.box(x, y, w, h, C.line);
   if (title) { const tw = scr.textW(title) + 4; scr.rect(x + 4, y, tw, 1, C.bg); scr.text(title, x + 6, y - 3, C.lbl); }
 };
-/** a vertical deflection scale: ticks, a middle line, the marker (+ = below the middle) */
+// ---- the owner's reference panel (photo, 2026-12-06): bracket scales with a ringed marker, oval tanks and lamps, the horizon in a triangle ----
+/** a deflection scale: open bracket, ticks on the right pointing in, label inside the top, a ringed marker (-o-) at the deflection (+ = below the middle) */
 function scale(scr, x, y, w, h, deg, label) {
-  scr.box(x, y, w, h, C.dim);
-  const mid = y + (h >> 1);
-  for (let i = 0; i <= 6; i++) { const yy = y + 2 + Math.round(((h - 5) * i) / 6); scr.rect(x + w - (i % 3 ? 3 : 5), yy, i % 3 ? 2 : 4, 1, C.lbl); }
-  scr.rect(x + 1, mid, w - 2, 1, C.dim);
-  const yy = Math.round(mid + clamp(deg / MAX_DEFL, -1, 1) * ((h >> 1) - 3));
-  scr.rect(x + 2, yy - 1, w - 7, 3, C.mark); scr.rect(x + 3, yy, w - 9, 1, C.bg);
-  if (label) scr.text(label, x + (w >> 1), y + h + 2, C.lbl, 'center');
+  scr.rect(x, y, w, 1, C.lbl); scr.rect(x, y, 1, 4, C.lbl); scr.rect(x + w - 1, y, 1, h, C.lbl); scr.rect(x + w - 6, y + h - 1, 6, 1, C.lbl);
+  const y0 = y + 12, y1 = y + h - 4, mid = (y0 + y1) >> 1;
+  for (let k = 0, yy = mid; yy >= y0; yy -= 5, k++) { scr.rect(x + w - (k % 3 ? 3 : 5), yy, k % 3 ? 2 : 4, 1, C.lbl); scr.rect(x + w - (k % 3 ? 3 : 5), 2 * mid - yy, k % 3 ? 2 : 4, 1, C.lbl); }
+  scr.rect(x + 1, mid, w - 7, 1, C.dim);
+  scr.text(label, x + 3, y + 3, C.lbl);
+  const yy = Math.round(mid + clamp(deg / MAX_DEFL, -1, 1) * ((y1 - y0) >> 1)), cx = x + ((w - 5) >> 1);
+  scr.rect(x + 2, yy, w - 8, 1, C.mark);
+  [' ### ', '#   #', '#####', '#   #', ' ### '].forEach((r, j) => { for (let q = 0; q < 5; q++) if (r[q] === '#') scr.px(cx - 2 + q, yy - 2 + j, C.mark); });
+}
+/** a box with its corner pixels cut (an oval at this size) */
+function oval(scr, x, y, w, h, c, fill) {
+  if (fill) scr.rect(x + 1, y + 1, w - 2, h - 2, fill);
+  scr.rect(x + 2, y, w - 4, 1, c); scr.rect(x + 2, y + h - 1, w - 4, 1, c); scr.rect(x, y + 2, 1, h - 4, c); scr.rect(x + w - 1, y + 2, 1, h - 4, c);
+  scr.px(x + 1, y + 1, c); scr.px(x + w - 2, y + 1, c); scr.px(x + 1, y + h - 2, c); scr.px(x + w - 2, y + h - 2, c);
+}
+/** bracket corners round a box: ( ... ) */
+function brackets(scr, x, y, w, h, c) {
+  for (const [cx, sx] of [[x, 1], [x + w - 1, -1]]) {
+    scr.rect(sx > 0 ? cx + 2 : cx - 9, y, 8, 1, c); scr.rect(sx > 0 ? cx + 2 : cx - 9, y + h - 1, 8, 1, c);
+    scr.px(cx + sx, y + 1, c); scr.px(cx + sx, y + h - 2, c); scr.rect(cx, y + 2, 1, h - 4, c);
+  }
 }
 
-// ---- HLM: the ship-control panel ----
-// left: SPD / DEP / HDG read-outs, LNAV and NOE lamps, BOW PLANES      centre: heading box, compass card with the horizon, BALLAST
-// right: AFT STEERING (1 L plane, 2 U rudder, 3 R plane, 4 L rudder), THRUST
+// ---- HLM: the ship-control panel, laid out after the owner's reference photo ----
+// left: SPD / DEP / HDG in brackets, BOW PLANES (P, S), the LNAV and NOE lamps, THRUST
+// centre: BALLAST (four tanks) over the horizon and compass ring, inside a triangle       right: AFT STEERING (1-4), the vertical profile
 function drawHelm(scr, onHeading) {
-  const s = sim.s, m = helmModel(), top = TAB_H + 4;
+  const s = sim.s, m = helmModel(), PB = KEY_Y - 4;   // PB: the page's bottom line
   // read-outs: what she is doing (2x, yellow) and, when it differs, what is ordered (amber)
-  frame(scr, 1, top + 2, 110, 64, '');
+  brackets(scr, 1, 19, 103, 60, C.lbl);
   const oSpd = s.throttle * sim.maxKt();
-  const rows = [
-    ['SPD', s.speed.toFixed(1), Math.abs(s.speed - oSpd) > 0.3 ? oSpd.toFixed(1) : null],
+  [['SPD', s.speed.toFixed(1), Math.abs(s.speed - oSpd) > 0.3 ? oSpd.toFixed(1) : null],
     ['DEP', String(Math.round(s.depth)), Math.abs(s.depth - s.targetDepth) > 2 ? String(Math.round(s.targetDepth)) : null],
-    ['HDG', pad3(s.heading), Math.abs(m.dhd) > 1 ? pad3(s.targetHeading) : null],
-  ];
-  rows.forEach(([k, v, o], i) => {
-    const y = top + 6 + i * 20;
-    scr.text(k, 5, y + 5, C.lbl);
-    scr.text(v, 77, y, C.val, 'right', 2);
-    if (o) scr.text('>' + o, 108, y + 5, C.ord, 'right');
-  });
-  // LNAV and NOE: lit while on; tap to toggle
-  [['LNAV', 1, toggleNav, !!s.wpt], ['NOE', 57, toggleNoe, !!s.hug]].forEach(([t, x, fn, on]) => {
-    const y = top + 70;
-    scr.rect(x, y, 54, 16, on ? C.ok : C.panel); scr.box(x, y, 54, 16, on ? C.ok : C.dim);
-    scr.text(t, x + 27, y + 4, on ? C.ink : C.dim, 'center');
-    scr.hit(x, y, 54, 16, fn, false, 'ann.' + t);
+    ['HDG', pad3(s.heading), Math.abs(m.dhd) > 1 ? pad3(s.targetHeading) : null]].forEach(([k, v, o], i) => {
+    const y = 23 + i * 19;
+    scr.text(k, 5, y + 5, C.lbl); scr.text(v, 69, y, C.val, 'right', 2);
+    if (o) scr.text('>' + o, 101, y + 5, C.ord, 'right');
   });
   // bow planes
-  const by = top + 94;
-  frame(scr, 1, by, 110, KEY_Y - by - 3, 'BOW PLANES');
-  m.bow.forEach((d, i) => scale(scr, 14 + i * 50, by + 7, 34, KEY_Y - by - 22, d, i ? 'S' : 'P'));
+  scr.text('BOW PLANES', 4, 83, C.lbl);
+  m.bow.forEach((d, i) => scale(scr, 3 + i * 26, 93, 22, PB - 93, d, i ? 'S' : 'P'));
+  // LNAV and NOE lamps: lit while on; tap to toggle
+  [['LNAV', 94, toggleNav, !!s.wpt, C.ord], ['NOE', 112, toggleNoe, !!s.hug, C.ok]].forEach(([t, y, fn, on, lit]) => {
+    oval(scr, 57, y, 47, 16, on ? lit : C.dim, on ? lit : C.panel);
+    scr.text(t, 81, y + 4, on ? C.ink : C.dim, 'center');
+    scr.hit(57, y, 47, 16, fn, false, 'ann.' + t);
+  });
+  // thrust: the two jets (green = what they give, amber caret = ordered), or the fusion drive in super cruise
+  scr.text('THRUST', 58, 133, C.lbl);
+  const tY = 143, tH = PB - tY - 10;
+  if (s.cruise) {
+    const f = Math.round((tH - 4) * Math.min(1, s.speed / 100));
+    scr.box(62, tY, 20, tH, C.lbl); scr.rect(64, tY + 2 + (tH - 4 - f), 16, f, C.ok); scr.text('FUS', 72, tY + tH + 2, C.ok, 'center');
+  } else {
+    const cmd = s.throttle, act = Math.min(1, s.speed / Math.max(1, sim.maxKt()));
+    ['P', 'S'].forEach((n, i) => {
+      const on = part(i ? 'prop.stbd' : 'prop.port'), x = 60 + i * 22, f = Math.round((tH - 4) * (on ? act : 0));
+      scr.box(x, tY, 11, tH, on ? C.lbl : C.bad); scr.rect(x + 2, tY + 2 + (tH - 4 - f), 7, f, C.jet);
+      const cy = Math.round(tY + 2 + (tH - 4) * (1 - cmd)); for (let k = 0; k < 4; k++) scr.rect(x + 12 + k, cy - (3 - k), 1, 7 - 2 * k, C.ord);
+      scr.text(on ? n : 'X', x + 5, tY + tH + 2, on ? C.lbl : C.bad, 'center');
+    });
+  }
 
-  // ---- compass card and artificial horizon ----
-  const CX = 162, CY = top + 64, RC = 46, R = 26;
-  // the horizon: sky over sea, moved by pitch, turned by roll, inside the inner circle; a pitch line every 5 degrees
+  // ---- ballast: four oval tanks over the horizon ----
+  const b = ballast(m);
+  scr.text('BALLAST', 162, 19, C.lbl, 'center');
+  b.lvl.forEach((p, i) => {
+    const x = 132 + i * 16, y = 29, h = 24, f = Math.round((h - 4) * (p / 100));
+    oval(scr, x, y, 12, h, C.lbl, null);
+    if (f > 0) scr.rect(x + 2, y + 2 + (h - 4 - f), 8, f, b.blow ? C.bad : C.line);
+    scr.text(String(i + 1), x + 6, y + h + 2, C.lbl, 'center');
+  });
+
+  // ---- the triangle, and the horizon in its compass ring ----
+  const AX = 162, AY = 66, BX0 = 105, BX1 = 219;
+  scr.line(AX, AY, BX0, PB, C.lbl); scr.line(AX, AY, BX1, PB, C.lbl); scr.rect(BX0, PB, BX1 - BX0 + 1, 1, C.lbl);
+  const CX = 162, CY = 155, RC = 36, R = 27;   // the ring just touches the triangle's sides
   const PX = 1.6, ra = (-m.roll * Math.PI) / 180, cr = Math.cos(ra), sr = Math.sin(ra), off = m.pitch * PX;
   for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
     if (x * x + y * y > R * R) continue;
@@ -108,62 +145,61 @@ function drawHelm(scr, onHeading) {
     scr.px(CX + x, CY + y, Math.abs(v) < 0.5 ? C.white : v < 0 ? C.sky : C.sea);
   }
   const wl = (p, w) => {   // a pitch-ladder line, clipped to the circle
-    const yy = -p * PX + off; let pts = [];
-    for (let t = -w; t <= w; t++) { const x = Math.round(t * cr - yy * sr), y = Math.round(t * sr + yy * cr); if (x * x + y * y < (R - 1) * (R - 1)) pts.push([x, y]); }
-    pts.forEach(([x, y], i) => { if (p > 0 || i % 3 !== 2) scr.px(CX + x, CY + y, C.white); });
+    const yy = -p * PX + off;
+    for (let t = -w, i = 0; t <= w; t++, i++) { const x = Math.round(t * cr - yy * sr), y = Math.round(t * sr + yy * cr); if (x * x + y * y < (R - 1) * (R - 1) && (p > 0 || i % 3 !== 2)) scr.px(CX + x, CY + y, C.white); }
   };
   [-10, -5, 5, 10].forEach((p) => wl(p, p % 10 ? 5 : 9));
-  // the ship symbol
-  scr.rect(CX - 16, CY, 10, 1, C.val); scr.rect(CX + 7, CY, 10, 1, C.val); scr.line(CX - 6, CY, CX, CY + 4, C.val); scr.line(CX + 6, CY, CX, CY + 4, C.val); scr.px(CX, CY, C.val);
-  // the card: turns with the heading; ticks every 10 degrees, a number every 30; the ordered heading as an amber caret
+  scr.rect(CX - 15, CY, 9, 1, C.val); scr.rect(CX + 7, CY, 9, 1, C.val); scr.line(CX - 6, CY, CX, CY + 4, C.val); scr.line(CX + 6, CY, CX, CY + 4, C.val); scr.px(CX, CY, C.val);
+  // the ring: a dash every 10 degrees, turning with the heading, longer every 30; north in yellow
   const hd = s.heading + m.ty;
-  for (let r = R + 1; r <= R + 1; r++) for (let a = 0; a < 360; a += 2) { const q = (a * Math.PI) / 180; scr.px(Math.round(CX + Math.sin(q) * r), Math.round(CY - Math.cos(q) * r), C.lbl); }
   for (let d = 0; d < 360; d += 10) {
-    const a = ((d - hd) * Math.PI) / 180, big = d % 30 === 0, r1 = RC - (big ? 4 : 2);
-    scr.line(Math.round(CX + Math.sin(a) * RC), Math.round(CY - Math.cos(a) * RC), Math.round(CX + Math.sin(a) * r1), Math.round(CY - Math.cos(a) * r1), C.lbl);
-    if (big) { const t = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[d] || String(d / 10), rr = RC - 10; scr.text(t, Math.round(CX + Math.sin(a) * rr) + 1, Math.round(CY - Math.cos(a) * rr) - 4, d % 90 ? C.lbl : C.val, 'center'); }
+    const a = ((d - hd) * Math.PI) / 180, big = d % 30 === 0, r0 = RC - (big ? 5 : 3);
+    for (let r = r0; r <= RC; r++) scr.px(Math.round(CX + Math.sin(a) * r), Math.round(CY - Math.cos(a) * r), d === 0 ? C.val : C.lbl);
   }
-  if (Math.abs(m.dhd) > 0.5) {   // the ordered heading: an amber wedge outside the card, tip on the rim
+  if (Math.abs(m.dhd) > 0.5) {   // the ordered heading: an amber wedge outside the ring, tip on the rim
     const ta = ((s.targetHeading - hd) * Math.PI) / 180, ux = Math.sin(ta), uy = -Math.cos(ta);
-    for (let r = 0; r <= 5; r += 0.5) for (let w = -r * 0.7; w <= r * 0.7; w += 0.5) scr.px(Math.round(CX + ux * (RC + 1 + r) - uy * w), Math.round(CY + uy * (RC + 1 + r) + ux * w), C.ord);
+    for (let r = 0; r <= 4; r += 0.5) for (let w = -r * 0.7; w <= r * 0.7; w += 0.5) scr.px(Math.round(CX + ux * (RC + 1 + r) - uy * w), Math.round(CY + uy * (RC + 1 + r) + ux * w), C.ord);
   }
-  // heading box on top, with the lubber mark
-  scr.rect(CX - 14, top + 2, 29, 12, C.bg); scr.box(CX - 14, top + 2, 29, 12, C.val); scr.text(pad3(s.heading), CX + 1, top + 4, C.val, 'center');
-  scr.line(CX - 2, CY - RC - 3, CX + 2, CY - RC - 3, C.val); scr.px(CX, CY - RC - 2, C.val);
-  // tap the card (not the horizon): order that heading
-  scr.hit(CX - RC - 6, CY - RC - 6, 2 * RC + 13, 2 * RC + 13, (x, y) => {
+  for (let k = 0; k < 4; k++) scr.rect(CX - 3 + k, CY - RC - 5 + k, 7 - 2 * k, 1, C.val);   // the lubber mark: straight ahead
+  scr.hit(CX - RC - 6, CY - RC - 6, 2 * RC + 13, 2 * RC + 13, (x, y) => {   // tap the ring (not the horizon): order that heading
     const dx = x - CX, dy = y - CY, d = Math.hypot(dx, dy); if (d < R + 2 || d > RC + 7) return;
     if (onHeading) onHeading(Math.round((s.heading + (Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360));
   }, false, 'card');
 
-  // ---- ballast: four tanks ----
-  const b = ballast(m), bx = 114, bY = CY + RC + 10;
-  frame(scr, bx, bY, 96, KEY_Y - bY - 3, 'BALLAST');
-  b.lvl.forEach((p, i) => {
-    const x = bx + 6 + i * 15, y = bY + 6, h = KEY_Y - bY - 21;
-    scr.box(x, y, 11, h, C.lbl); const f = Math.round((h - 4) * (p / 100)); scr.rect(x + 2, y + 2 + (h - 4 - f), 7, f, b.blow ? C.bad : C.line);
-    scr.text(String(i + 1), x + 6, y + h + 1, C.lbl, 'center');
-  });
-  scr.text({ TRIMMED: 'TRIM', BLOWING: 'BLOW', SURFACED: 'SURF' }[b.word] || b.word, bx + 80, bY + 22, b.blow ? C.bad : C.dim, 'center');
-
   // ---- aft steering ----
-  const ax = 214, ah = 100;
-  frame(scr, ax, top + 2, W - ax - 1, ah + 22, 'AFT STEERING');
-  m.aft.forEach((d, i) => scale(scr, ax + 6 + i * 25, top + 8, 21, ah, d, String(i + 1)));
-  // ---- thrust: the two jets (green = what they give, amber caret = ordered), or the fusion drive in super cruise ----
-  const ty0 = top + ah + 32;
-  frame(scr, ax, ty0, W - ax - 1, KEY_Y - ty0 - 3, 'THRUST');
-  const hT = KEY_Y - ty0 - 21;
-  if (s.cruise) {
-    const f = Math.round((hT - 4) * Math.min(1, s.speed / 100));
-    scr.box(ax + 10, ty0 + 6, 40, hT, C.lbl); scr.rect(ax + 12, ty0 + 8 + (hT - 4 - f), 36, f, C.ok); scr.text('FUSION', ax + 54, ty0 + 10, C.ok);
-  } else {
-    const cmd = s.throttle, act = Math.min(1, s.speed / Math.max(1, sim.maxKt()));
-    ['P', 'S'].forEach((n, i) => {
-      const on = part(i ? 'prop.stbd' : 'prop.port'), x = ax + 10 + i * 46, y = ty0 + 6, f = Math.round((hT - 4) * (on ? act : 0));
-      scr.box(x, y, 14, hT, on ? C.lbl : C.bad); scr.rect(x + 2, y + 2 + (hT - 4 - f), 10, f, C.jet);
-      const cy = Math.round(y + 2 + (hT - 4) * (1 - cmd)); for (let k = 0; k < 4; k++) scr.rect(x + 15 + k, cy - (3 - k), 1, 7 - 2 * k, C.ord);
-      scr.text(on ? n : 'OFF', x + 7, y + hT + 1, on ? C.lbl : C.bad, 'center');
-    });
+  scr.text('AFT STEERING', 271, 19, C.lbl, 'center');
+  m.aft.forEach((d, i) => scale(scr, 223 + i * 24, 29, 21, 86, d, String(i + 1)));
+  // ---- the vertical profile (in place of the reference's video window) ----
+  profile(scr, 222, 122, 97, PB - 122 + 1);
+}
+
+// ---- the vertical profile along the heading, 4 nm ahead: the floor, the ship, her path and the ordered depth ----
+const PROF_NM = 4, KEEL = 8, WARN_M = 40;
+let prof = { at: 0, key: '', pts: [] };
+function profile(scr, x, y, w, h) {
+  const s = sim.s, now = Date.now(), key = [s.lat.toFixed(4), s.lon.toFixed(4), Math.round(s.heading)].join();
+  if (key !== prof.key && now - prof.at > 1000) prof = { at: now, key, pts: profileSamples(s, PROF_NM) };
+  // the frame: its top-left corner cut, as the reference's window
+  scr.rect(x + 6, y, w - 6, 1, C.lbl); scr.line(x, y + 6, x + 6, y, C.lbl); scr.rect(x, y + 6, 1, h - 6, C.lbl); scr.rect(x, y + h - 1, w, 1, C.lbl); scr.rect(x + w - 1, y, 1, h, C.lbl);
+  const L = x + 3, R = x + w - 3, T = y + 4, B = y + h - 12, pts = prof.pts, N = pts.length - 1;
+  const want = s.wantDepth == null ? s.targetDepth : s.wantDepth, known = pts.filter((v) => v != null);
+  const need = Math.max(known.length ? Math.max(...known) : 0, s.depth + KEEL + 10, s.targetDepth + 10, 30) * 1.05, mag = 10 ** Math.floor(Math.log10(need));
+  const bot = [1, 1.5, 2, 3, 5, 10].map((k) => k * mag).find((v) => v >= need);
+  const px = (i) => Math.round(L + ((R - L) * i) / N), py = (mm) => Math.round(T + ((B - T) * Math.max(0, mm)) / bot);
+  const mPerNm = s.speed > 0.3 ? (diveRate(s.speed, s.cruise) * 3600) / s.speed : Infinity;
+  const pathAt = (i) => { const dz = want - s.depth; return s.speed > 0.3 ? s.depth + Math.sign(dz) * Math.min(Math.abs(dz), mPerNm * ((PROF_NM * i) / N)) : s.depth; };
+  let worst = 'ok';
+  for (let i = 0; i < N; i++) {   // the floor: filled columns, the top edge light; amber or red where it comes close under the path
+    const v = pts[i]; if (v == null) continue;
+    const g = v - pathAt(i), lvl = g < KEEL ? 'bad' : g < KEEL + WARN_M ? 'warn' : 'ok';
+    if (lvl === 'bad') worst = 'bad'; else if (lvl === 'warn' && worst === 'ok') worst = 'warn';
+    const yt = Math.min(B, py(v));
+    for (let xx = px(i); xx < px(i + 1); xx++) { scr.rect(xx, yt, 1, B - yt + 1, '#113259'); scr.px(xx, yt, lvl === 'bad' ? C.bad : lvl === 'warn' ? C.ord : C.lbl); }
   }
+  if (Math.abs(s.targetDepth - s.depth) > 2) { const yo = py(s.targetDepth); for (let xx = L; xx <= R; xx += 3) scr.px(xx, yo, C.val); }   // ordered depth
+  const pc = worst === 'bad' ? C.bad : worst === 'warn' ? C.ord : C.ok;
+  for (let i = 0; i <= N; i++) if (i % 4 < 2 && px(i) > L + 7) scr.px(px(i), py(pathAt(i)), pc);   // her path: dashed
+  const ys = py(s.depth); for (let k = 0; k < 7; k++) scr.rect(L + k, ys - Math.floor((7 - k) / 3), 1, 1 + 2 * Math.floor((7 - k) / 3), C.white);   // the ship
+  scr.text('NOW', L, B + 2, '#829BB3'); scr.text(PROF_NM + 'NM', R, B + 2, '#829BB3', 'right');
+  scr.text(bot + 'M', (L + R) >> 1, B + 2, '#829BB3', 'center');
 }
