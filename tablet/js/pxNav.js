@@ -235,10 +235,10 @@ export function drawNav(scr, st, act) {
     hits.push({ x: q.x, y: q.y, pick: { kind: 'ship', a } }); reserve(q.x, q.y);
     if (st.range <= 16) label((v.ident ? v.name : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
   }
-  // ---- AURAs (yellow diamonds, amber on a task; their code in dark green; grey with ? where the link is lost), Remora, the Tern ----
+  // ---- AURAs (dark green diamonds and codes, amber diamond on a task; grey with ? where the link is lost), Remora, the Tern ----
   for (const q0 of s.auras || []) {
     const seen = sim.auraSeen(q0), p = at(seen); if (!inChart(p.x, p.y, 3)) continue;
-    const col = !seen.known ? '#A1B1C4' : q0.mode === 'task' || q0.mode === 'trail' ? C.amber : C.yel;
+    const col = !seen.known ? '#A1B1C4' : q0.mode === 'task' || q0.mode === 'trail' ? C.amber : '#008751';   // dark green normally (owner, 2026-12-06)
     diamond(scr, p.x, p.y, 3, col, inChart); reserve(p.x, p.y); label((AURA_CODES[q0.n - 1] || 'A' + q0.n) + (seen.known ? '' : '?'), p.x + 5, p.y - 3, seen.known ? '#008751' : '#A1B1C4', 'left', 3);   // names in dark green (owner, 2026-12-06)
   }
   if (s.rov) {
