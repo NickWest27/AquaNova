@@ -3,7 +3,7 @@
 //   chart y 17-216: sea floor contours (coast amber, shelf and deep lines in blues, fine 10 m lines where charted or in the sonar ring),
 //   the area limit hatched red, the Route (amber, dashed), mission boxes, sites (triangles), traffic (affiliation frames), AURAs,
 //   Remora, the Tern, the ship and her one-hour vector, a scale bar; the range top right, the orientation top left.
-//   keys y 218-238: RNG -, RNG +, CTR/AHD, N UP/HDG/TRK, LOG, LNAV. A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
+//   keys y 218-238: RNG -, RNG +, CTR (lit = centred, dark = look ahead), N UP/HDG/TRK, LOG, LNAV. A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
 // Readability decisions (owner's rules in pxMain.js): one line of text per contact (its name; the rest is in the box a tap opens),
 // site names only out to 16 nm, labels skipped where they would overlap, numbers in 1x glyphs.
 import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
@@ -278,7 +278,7 @@ export function drawNav(scr, st, act) {
   scr.hit(ox, oy, W, H, (x, y) => { let best = null, bd = 12; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h.pick; } } act.pick(best); }, false, 'chart');
 
   // ---- keys ----
-  const KY = CH.y + CH.h + 1, keys = [['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)], [st.ahead ? 'AHD' : 'CTR', act.toggleAhead, () => st.ahead], [up, act.cycleUp], ['LOG', act.toggleLog, () => st.log], ['LNAV', act.lnav, () => !!s.wpt]];
+  const KY = CH.y + CH.h + 1, keys = [['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)], ['CTR', act.toggleAhead, () => !st.ahead], [up, act.cycleUp], ['LOG', act.toggleLog, () => st.log], ['LNAV', act.lnav, () => !!s.wpt]];
   const kw = Math.floor(W / keys.length); keys.forEach(([l, fn, lit], i) => {
     const x = i * kw, w = i === keys.length - 1 ? W - x : kw - 1, on = lit && lit(), y = KY;
     scr.rect(x, y, w, 22, on ? (l === 'LNAV' ? C.amber : C.ok) : C.key); scr.rect(x, y, w, 1, on ? '#FFE066' : C.keyHi);
