@@ -21,7 +21,7 @@ Medical / Quarters 252-279), bridge 281-296. **The pattern is the rule:**
 - Room list: `tablet/js/shipLayout.js` (keep it and `ROOMS` in `tools/make_ship_map.py` the same).
 - Ship map: the wall screen aft of the Engineering door in the hub (a 16 x 18 pixel ship with a blinking dot) opens `stations/shipmap.js`,
   a 320 x 240 pixel plan with the rooms in white outlines.
-- Engineering computer: the reactor is in Engineering; bulkheads close off the launch bay (x 166) and the forward rooms (x 248).
+- Engineering computer: the reactor is in Engineering; bulkheads in the walls between rooms, across the pressure hull: launch bay | hub (x 167), Science | Medical (x 251). Engines drawn only on Propulsion and Reactor, bulkheads only on Fire, Bulkheads and in a casualty.
 - Launch bay computer: the port diagram turned so the bow points right (Tern port 2 on top, Remora port 5 at the bottom), drawn at 320 x 240.
 
 ## Follow-ups

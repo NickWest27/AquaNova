@@ -9,8 +9,9 @@ export const TOP = { x: 10, y: 12, w: 300, h: 96 }, SIDE = { x: 10, y: 111, w: 3
 // The ship's layout (docs/SHIP_LAYOUT.md, owner 2026-12-06): one level; bridge forward, a centre corridor, Medical, Science and Engineering
 // to port, Quarters to starboard, the launch bay midships, the AURA bay at the base of the tail boom. The two bulkheads close off the
 // launch bay (aft) and the forward rooms (Medical, Quarters, bridge).
-export const FRAMES = { aft: 166, fwd: 248 };   // the two watertight bulkheads (x along the hull)
-export const COMP_X = { aft: [40, 166], mid: [166, 248], fwd: [248, 297] };
+// the bulkheads stand in the walls between rooms (shipLayout.js): aft between the launch bay and the hub, forward between the Science lab and Medical
+export const FRAMES = { aft: 167, fwd: 251 };   // the two watertight bulkheads (x along the hull), across the pressure hull (core)
+export const COMP_X = { aft: [40, 167], mid: [167, 251], fwd: [251, 297] };
 export const REACTOR = { x: 190, y: 38, w: 22, h: 12 };   // in the Engineering room (port, by the hub), inboard of the port engine
 export const FLOOR = 20;   // the one level's floor in the side view: tanks, pumps and the battery sit under it, the air plant overhead
 
@@ -78,11 +79,15 @@ export async function loadHull() {
   HULL = { top: pic(d.top, TOP), side: pic(d.side, SIDE, [ENGINE.nacelle]) };
   // the engines on the side view: nacelle under the wing blade, dark intake and exhaust openings, the wing-root fairing over it
   const sg = HULL.side.cv.getContext('2d'), sput = (x, y, c) => { sg.fillStyle = c; sg.fillRect(SIDE.x + x, SIDE.y + y, 1, 1); };
-  for (const o of [ENGINE.exhaust, ENGINE.intake]) { fillPoly(sput, o, C.bg); strokePoly(sput, o, C.faint); }
   const [b0, b1, by] = ENGINE.blade; for (let x = b0; x <= b1; x++) sput(x, by, C.edge);
-  strokePoly(sput, ENGINE.fairing, C.faint, false);
-  // ... and hidden under the wing roots on the top view (dashed)
-  const tg = HULL.top.cv.getContext('2d'), tput = (x, y, c) => { if ((x + y) % 2) return; tg.fillStyle = c; tg.fillRect(TOP.x + x, TOP.y + y, 1, 1); };
+  // ... and hidden under the wing roots on the top view (dashed): a layer of its own, drawn only on the systems the engines belong to
+  // (owner, 2026-12-06), with the wing-root fairing over the side view's nacelle
+  const ecv = document.createElement('canvas'); ecv.width = 320; ecv.height = 240; HULL.engines = ecv;
+  const tg = ecv.getContext('2d');
+  { const eput = (x, y, c) => { tg.fillStyle = c; tg.fillRect(SIDE.x + x, SIDE.y + y, 1, 1); };
+    for (const o of [ENGINE.exhaust, ENGINE.intake]) { fillPoly(eput, o, C.bg); strokePoly(eput, o, C.faint); }   // the intake and exhaust openings
+    strokePoly(eput, ENGINE.fairing, C.faint, false); }
+  const tput = (x, y, c) => { if ((x + y) % 2) return; tg.fillStyle = c; tg.fillRect(TOP.x + x, TOP.y + y, 1, 1); };
   for (const [[ax, ay], [bx, by2]] of [ENGINE.port, ENGINE.stbd]) for (const d of [-2, 2]) strokePoly(tput, [[ax, ay + d], [bx, by2 + d]], C.faint, false);
   for (const [[ax, ay]] of [ENGINE.port, ENGINE.stbd]) strokePoly((x, y, c) => { tg.fillStyle = c; tg.fillRect(TOP.x + x, TOP.y + y, 1, 1); }, [[ax, ay - 2], [ax, ay + 2]], C.faint, false);
   return HULL;
@@ -344,10 +349,12 @@ export const SHIP = {
 export function drawShip(scr, id, f, sel, onPart) {
   if (!HULL) return;
   scr.g.drawImage(HULL.top.cv, 0, 0); scr.g.drawImage(HULL.side.cv, 0, 0);
-  const e = eng(), blink = (f >> 2) % 2 === 0;
-  // decks in the side view, frames in both
+  const e = eng(), blink = (f >> 2) % 2 === 0, casualty = !!e.fire || e.flood.aft > 0 || e.flood.fwd > 0;
+  // the engines (dashed) only on the systems they belong to; the bulkheads only where the compartments matter (owner, 2026-12-06)
+  if (id === 'propulsion' || id === 'reactor') scr.g.drawImage(HULL.engines, 0, 0);
+  // the floor of the one level in the side view
   for (let x = 40; x < 290; x += 2) { const [a, b] = span('side', x); if (a >= 0 && FLOOR > a + 1 && FLOOR < b) scr.px(SIDE.x + x, SIDE.y + FLOOR, C.deck); }
-  for (const c of ['aft', 'fwd']) {
+  if (id === 'bulkheads' || id === 'fire' || casualty) for (const c of ['aft', 'fwd']) {
     const x = FRAMES[c], [a, b] = core(x), [sa, sb] = span('side', x);
     for (let y = a + 1; y < b; y += 2) scr.px(TOP.x + x, TOP.y + y, C.frame);
     for (let y = sa + 1; y < sb; y += 2) scr.px(SIDE.x + x, SIDE.y + y, C.frame);
