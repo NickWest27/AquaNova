@@ -674,7 +674,7 @@ Everything that leaves the ship leaves through one of its **six docking ports**,
 [Picture: The launch bay console and the doors.]
 
 ### The bay computer
-The Launch Bay Control screen shows the hull from above, **bow to the right** like the ship's other pictures, with its **six docking ports**: the Tern's at the top, Remora's at the bottom, the AURAs' on the four corners. Tap a port (its track or its number) to pick it. Each port is a ladder-like track from the middle of the ship out to the hull:
+The Launch Bay Control screen shows the hull from above, **bow to the right** like the ship's other pictures, with its **six docking ports**: numbered left to right, **1 2 3** along the top and **4 5 6** along the bottom. The Tern's is the top middle, Remora's the bottom middle, the AURAs' the four corners. Tap a port (its track or its number) to pick it. Each port is a ladder-like track from the middle of the ship out to the hull:
 - **Ports 1, 3, 4 and 6:** the four AURAs (1 Scout, 3 Lantern, 4 Drifter, 6 Sprat).
 - **Port 2:** the Tern.
 - **Port 5:** Remora.

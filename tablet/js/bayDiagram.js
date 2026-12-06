@@ -14,7 +14,7 @@ import { fillPoly } from './engShip.js';
 /** Port -> craft. */
 export const PORTS = { 1: { aura: 1 }, 2: { craft: 'shuttle' }, 3: { aura: 2 }, 4: { aura: 3 }, 5: { craft: 'rov' }, 6: { aura: 4 } };
 export const portOfAura = (n) => +Object.keys(PORTS).find((p) => PORTS[p].aura === n);
-const ANG = { 1: 305, 2: 270, 3: 235, 4: 55, 5: 90, 6: 125 };   // degrees clockwise from the bow (the bow is drawn to the right)
+const ANG = { 1: 235, 2: 270, 3: 305, 4: 125, 5: 90, 6: 55 };   // degrees clockwise from the bow (drawn to the right): numbered left to right, top row then bottom (owner, 2026-12-06)
 const C = { bg: '#0B0F1A', hull: '#2673AD', hullHi: '#3DA8E3', track: '#5CD1D4', dim: '#354F6B', red: '#E04358', open: '#FF004D', yel: '#FFB838', white: '#D8E6F2', craft: '#5CD1D4', violet: '#A1B1C4', aura: '#FFE066', auraIn: '#145466', dead: '#8A1F31', tern: '#5C1622', rm: '#544F63', rmHi: '#D4E0ED', ink: '#FFFDF5' };
 
 /** What a port is doing now: { t (position on the track, 0 inner door .. 1 outer doors, >1 outside; null when the craft is away), open (outer doors),
