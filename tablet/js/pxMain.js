@@ -58,7 +58,7 @@ const frame = (scr, x, y, w, h, title) => {
   scr.box(x, y, w, h, C.line);
   if (title) { const tw = scr.textW(title) + 4; scr.rect(x + 4, y, tw, 1, C.bg); scr.text(title, x + 6, y - 3, C.lbl); }
 };
-// ---- the owner's reference panel (photo, 2026-12-06): bracket scales with a ringed marker, oval tanks and lamps, the horizon in a triangle ----
+// ---- the owner's reference panel (photo, 2026-12-06): bracket scales with a ringed marker, oval tanks and lamps ----
 /** a deflection scale: open bracket, ticks on the right pointing in, label inside the top, a ringed marker (-o-) at the deflection (+ = below the middle) */
 function scale(scr, x, y, w, h, deg, label) {
   scr.rect(x, y, w, 1, C.lbl); scr.rect(x, y, 1, 4, C.lbl); scr.rect(x + w - 1, y, 1, h, C.lbl); scr.rect(x + w - 6, y + h - 1, 6, 1, C.lbl);
@@ -85,13 +85,10 @@ function brackets(scr, x, y, w, h, c) {
 }
 
 // ---- HLM: the ship-control panel, laid out after the owner's reference photo ----
-// left: SPD / DEP / HDG in brackets, BOW PLANES (P, S), the LNAV and NOE lamps
-// centre: BALLAST (four tanks) over the horizon and compass ring; THRUST in the triangle's lower left; the triangle is the background       right: AFT STEERING (1-4), the vertical profile
+// left: SPD / DEP / HDG in brackets, BOW PLANES (P, S), the LNAV and NOE lamps, THRUST
+// centre: BALLAST (four tanks) over the horizon and compass ring (the triangle was tried and dropped, owner 2026-12-06)       right: AFT STEERING (1-4), the vertical profile
 function drawHelm(scr, onHeading) {
   const s = sim.s, m = helmModel(), PB = KEY_Y - 4;   // PB: the page's bottom line
-  // the triangle, in the background (owner, 2026-12-06): apex under the ballast, a wide base; everything else draws over it
-  const AX = 162, AY = 64, BX0 = 50, BX1 = 274;
-  scr.line(AX, AY, BX0, PB, C.line); scr.line(AX, AY, BX1, PB, C.line); scr.rect(BX0, PB, BX1 - BX0 + 1, 1, C.line);
   // read-outs: what she is doing (2x, yellow) and, when it differs, what is ordered (amber)
   brackets(scr, 1, 19, 103, 60, C.lbl);
   const oSpd = s.throttle * sim.maxKt();
@@ -111,20 +108,19 @@ function drawHelm(scr, onHeading) {
     scr.text(t, 72, y + 4, on ? C.ink : C.dim, 'center');
     scr.hit(48, y, 47, 16, fn, false, 'ann.' + t);
   });
-  // thrust, inside the triangle's lower left (where the reference has its small triangle): the two jets (green = what they give,
-  // amber caret = ordered), or the fusion drive in super cruise
-  scr.text('THR', 93, 146, C.lbl);
-  const tY = 156, tH = 26;
+  // thrust, under the lamps: the two jets (green = what they give, amber caret = ordered), or the fusion drive in super cruise
+  scr.text('THRUST', 50, 134, C.lbl);
+  const tY = 144, tH = 38;
   if (s.cruise) {
     const f = Math.round((tH - 4) * Math.min(1, s.speed / 100));
-    scr.box(92, tY, 20, tH, C.lbl); scr.rect(94, tY + 2 + (tH - 4 - f), 16, f, C.ok); scr.text('FUS', 102, tY + tH + 2, C.ok, 'center');
+    scr.box(54, tY, 20, tH, C.lbl); scr.rect(56, tY + 2 + (tH - 4 - f), 16, f, C.ok); scr.text('FUS', 64, tY + tH + 2, C.ok, 'center');
   } else {
     const cmd = s.throttle, act = Math.min(1, s.speed / Math.max(1, sim.maxKt()));
     ['P', 'S'].forEach((n, i) => {
-      const on = part(i ? 'prop.stbd' : 'prop.port'), x = 92 + i * 14, f = Math.round((tH - 4) * (on ? act : 0));
-      scr.box(x, tY, 9, tH, on ? C.lbl : C.bad); scr.rect(x + 2, tY + 2 + (tH - 4 - f), 5, f, C.jet);
-      const cy = Math.round(tY + 2 + (tH - 4) * (1 - cmd)); for (let k = 0; k < 3; k++) scr.rect(x + 10 + k, cy - (2 - k), 1, 5 - 2 * k, C.ord);
-      scr.text(on ? n : 'X', x + 4, tY + tH + 2, on ? C.lbl : C.bad, 'center');
+      const on = part(i ? 'prop.stbd' : 'prop.port'), x = 54 + i * 20, f = Math.round((tH - 4) * (on ? act : 0));
+      scr.box(x, tY, 11, tH, on ? C.lbl : C.bad); scr.rect(x + 2, tY + 2 + (tH - 4 - f), 7, f, C.jet);
+      const cy = Math.round(tY + 2 + (tH - 4) * (1 - cmd)); for (let k = 0; k < 3; k++) scr.rect(x + 12 + k, cy - (2 - k), 1, 5 - 2 * k, C.ord);
+      scr.text(on ? n : 'X', x + 5, tY + tH + 2, on ? C.lbl : C.bad, 'center');
     });
   }
 
@@ -132,14 +128,14 @@ function drawHelm(scr, onHeading) {
   const b = ballast(m);
   scr.text('BALLAST', 162, 19, C.lbl, 'center');
   b.lvl.forEach((p, i) => {
-    const x = 132 + i * 16, y = 29, h = 24, f = Math.round((h - 4) * (p / 100));
+    const x = 132 + i * 16, y = 29, h = 32, f = Math.round((h - 4) * (p / 100));
     oval(scr, x, y, 12, h, C.lbl, null);
     if (f > 0) scr.rect(x + 2, y + 2 + (h - 4 - f), 8, f, b.blow ? C.bad : C.line);
     scr.text(String(i + 1), x + 6, y + h + 2, C.lbl, 'center');
   });
 
   // ---- the horizon in its compass ring ----
-  const CX = 162, CY = 152, RC = 38, R = 29;
+  const CX = 162, CY = 146, RC = 44, R = 34;
   const PX = 1.6, ra = (-m.roll * Math.PI) / 180, cr = Math.cos(ra), sr = Math.sin(ra), off = m.pitch * PX;
   for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
     if (x * x + y * y > R * R) continue;
@@ -181,8 +177,7 @@ let prof = { at: 0, key: '', pts: [] };
 function profile(scr, x, y, w, h) {
   const s = sim.s, now = Date.now(), key = [s.lat.toFixed(4), s.lon.toFixed(4), Math.round(s.heading)].join();
   if (key !== prof.key && now - prof.at > 1000) prof = { at: now, key, pts: profileSamples(s, PROF_NM) };
-  // the frame: its top-left corner cut, as the reference's window; it hides the triangle behind it
-  scr.rect(x, y, w, h, C.bg);
+  // the frame: its top-left corner cut, as the reference's window
   scr.rect(x + 6, y, w - 6, 1, C.lbl); scr.line(x, y + 6, x + 6, y, C.lbl); scr.rect(x, y + 6, 1, h - 6, C.lbl); scr.rect(x, y + h - 1, w, 1, C.lbl); scr.rect(x + w - 1, y, 1, h, C.lbl);
   const L = x + 3, R = x + w - 3, T = y + 4, B = y + h - 12, pts = prof.pts, N = pts.length - 1;
   const want = s.wantDepth == null ? s.targetDepth : s.wantDepth, known = pts.filter((v) => v != null);

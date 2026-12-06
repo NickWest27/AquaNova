@@ -57,6 +57,6 @@ the engineering computer. The plan is to draw a retro version of every console p
 - **Tap targets at least 15 art px high** (about 7 mm on an iPad at 3 device px per art px). `bay_test.py` checks this for the Main display.
 - **One idea per box**, a 1 px frame with its title cut into the top line.
 - **Drop what does not fit** rather than shrink it.
-- **Follow the owner's reference photos** where there is one (HLM: bracket scales with ringed markers, oval tanks and lamps, the horizon in a triangle).
+- **Follow the owner's reference photos** where there is one (HLM: bracket scales with ringed markers, oval tanks and lamps; the triangle was tried and dropped).
 - Gauges that move (horizon, compass card) redraw about 20 times a second while the page is open; the rest of the game ticks at 5.
 
