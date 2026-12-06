@@ -3,8 +3,8 @@
 // outlines (docs/SHIP_LAYOUT.md), a blinking YOU ARE HERE at the hub, and a numbered list. Tap a room (on the plan or the list) to light it.
 import { el } from '../util.js';
 import { createScreen, W, H } from '../pxcanvas.js';
-import { loadHull, TOP, SIDE, C } from '../engShip.js';
-import { ROOMS, HATCH, AURA_RING } from '../shipLayout.js';
+import { loadHull, TOP, SIDE, C, core } from '../engShip.js';
+import { ROOMS, HATCH, AURA_RING, rows } from '../shipLayout.js';
 
 const HERE = 'walkway2', LIT = '#FFE066', SEL_FILL = '#263B59';
 const LIST = ROOMS.filter((r) => r.n).concat(ROOMS.find((r) => r.id === 'walkway'), ROOMS.find((r) => r.unused));
@@ -21,7 +21,16 @@ export function mount(body) {
     scr.canvas.style.width = `${W * k}px`; scr.canvas.style.height = `${H * k}px`;
   };
   const ro = new ResizeObserver(fit); ro.observe(wrap);
-  loadHull().then((h) => { hull = h; draw(); });
+  // each room as a set of floor pixels (it fills its share of the pressure hull): its outline, its middle, its tap box
+  let shapes = null;
+  const shape = (r) => {
+    const cols = rows(r, core), at = new Map(cols.map(([x, a, b]) => [x, [a, b]])), has = (x, y) => { const c = at.get(x); return !!c && y >= c[0] && y <= c[1]; };
+    let n = 0, sx = 0, sy = 0; const edge = [];
+    for (const [x, a, b] of cols) for (let y = a; y <= b; y++) { n++; sx += x; sy += y; if (!has(x - 1, y) || !has(x + 1, y) || !has(x, y - 1) || !has(x, y + 1)) edge.push([x, y]); }
+    const x0 = cols[0][0], x1 = cols[cols.length - 1][0], y0 = Math.min(...cols.map((c) => c[1])), y1 = Math.max(...cols.map((c) => c[2]));
+    return { cols, edge, cx: Math.round(sx / n), cy: Math.round(sy / n), box: [x0, y0, x1 - x0 + 1, y1 - y0 + 1] };
+  };
+  loadHull().then((h) => { hull = h; shapes = Object.fromEntries(ROOMS.map((r) => [r.id, shape(r)])); draw(); });
   const dashed = (x, y, w, h, c) => { for (let i = 0; i < w; i += 2) { scr.px(x + i, y, c); scr.px(x + i, y + h - 1, c); } for (let i = 0; i < h; i += 2) { scr.px(x, y + i, c); scr.px(x + w - 1, y + i, c); } };
   const choose = (id) => { pick = pick === id ? null : id; };
 
@@ -32,18 +41,18 @@ export function mount(body) {
     scr.text('AQUA NOVA', 3, 1, C.cyan); scr.text('SHIP PLAN · ONE LEVEL', 66, 1, C.dim); scr.text('BOW ▸', 317, 1, C.dim, 'right');
     scr.rect(0, 10, W, 1, C.frame);
     if (hull) { scr.g.drawImage(hull.top.cv, 0, 0); scr.g.drawImage(hull.side.cv, 0, 0); }
-    // the plan: every room a white outline (unused rooms dashed), its number inside; the picked room lit
-    for (const r of ROOMS) {
-      const [x0, x1, y0, y1] = r.box, x = TOP.x + x0, y = TOP.y + Math.floor(y0), w = x1 - x0 + 1, h = Math.ceil(y1) - Math.floor(y0) + 1, on = pick === r.id;
-      if (on) scr.rect(x + 1, y + 1, w - 2, h - 2, SEL_FILL);
-      if (r.unused) dashed(x, y, w, h, on ? LIT : C.faint); else scr.box(x, y, w, h, on ? LIT : C.white);
-      if (r.n) scr.text(String(r.n), x + (w >> 1) - 2, y + (h >> 1) - 4, on ? LIT : C.text);
-      scr.hit(x, y, w, h, () => choose(r.id), false, 'room.' + r.id);
+    // the plan: every room a white outline round the floor it fills (unused rooms dotted), its number in the middle; the picked room lit
+    if (shapes) for (const r of ROOMS) {
+      const sh = shapes[r.id], on = pick === r.id, c = on ? LIT : r.unused ? C.faint : C.white;
+      if (on) for (const [x, a, b] of sh.cols) scr.rect(TOP.x + x, TOP.y + a, 1, b - a + 1, SEL_FILL);
+      for (const [x, y] of sh.edge) if (!r.unused || (x + y) % 2 === 0) scr.px(TOP.x + x, TOP.y + y, c);
+      if (r.n) { const tx = TOP.x + sh.cx - 2, ty = TOP.y + sh.cy - 4; if (sh.box[3] < 9) scr.rect(tx - 2, ty, 9, 8, on ? SEL_FILL : C.bg); scr.text(String(r.n), tx, ty, on ? LIT : C.text); }   // the narrow walkway: the number on a patch
+      const [bx, by, bw, bh] = sh.box; scr.hit(TOP.x + bx, TOP.y + by, bw, bh, () => choose(r.id), false, 'room.' + r.id);
     }
     // the side view: the rooms on the centreline, the bay's two hatches and the AURA tubes
     for (const r of ROOMS) {
-      if (!r.side) continue;
-      const [x0, x1] = r.box, x = SIDE.x + x0, y = SIDE.y + r.side[0], w = x1 - x0 + 1, h = r.side[1] - r.side[0] + 1;
+      if (!r.band) continue;
+      const [x0, x1] = r.x, x = SIDE.x + x0, y = SIDE.y + r.band[0], w = x1 - x0 + 1, h = r.band[1] - r.band[0] + 1;
       scr.box(x, y, w, h, pick === r.id ? LIT : C.white);
     }
     const hx = SIDE.x + HATCH.x; scr.rect(hx - 3, SIDE.y + 3, 7, 2, C.amber); scr.rect(hx - 3, SIDE.y + 27, 7, 2, C.cyan);
@@ -52,7 +61,7 @@ export function mount(body) {
     { const tx = TOP.x + AURA_RING.x, ty = TOP.y + 47; scr.rect(tx, ty - 10, 1, 4, '#3DDC84'); scr.rect(tx, ty + 7, 1, 4, '#3DDC84'); }
     scr.text('AURAS', ax - 30, SIDE.y - 7, '#3DDC84');
     // you are here: the hub
-    { const r = ROOMS.find((q) => q.id === HERE), x = TOP.x + r.box[1] - 3, y = TOP.y + 51;   // beside the hub's number
+    if (shapes) { const sh = shapes[HERE], x = TOP.x + sh.cx + 8, y = TOP.y + sh.cy;   // beside the hub's number
       if (blink) { scr.rect(x - 1, y - 1, 3, 3, LIT); }
       scr.line(x, y + 2, x, TOP.y + 79, C.lead); scr.text('YOU ARE HERE', x - 2, TOP.y + 80, LIT); }
     // the list: two columns, tap to light a room

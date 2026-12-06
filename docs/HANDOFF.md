@@ -12,6 +12,7 @@ Last updated: 2026-12-06. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
   the bottom. Taps through hit boxes (`port.N`, `num.N`). bay_test covers orientation and a tap.
 - **Ship map:** the hub's wall screen aft of the Engineering door (16 x 18 px canvas in `scene.js`) opens `stations/shipmap.js` (rooms from
   `shipLayout.js`, white outlines, YOU ARE HERE, tap a room to light it). Always open (`ALWAYS` in unlocks.js).
+- Rooms fill the pressure hull (owner, 2026-12-06): `rows()` in `shipLayout.js` gives each room's floor column by column, clear of the wings and engines; the hub is the corridor's width and runs to the forward end of Engineering. The reactor moved inboard (y 38) to sit inside Engineering.
 - Docs: `docs/SHIP_LAYOUT.md`, `docs/ship_map.png`, MANUAL ch. 2, 9, 11, ENGINEERING.md.
 ## Engineering computer: native 320x240 ship schematic (owner, 2026-12-06): FIRST PASS DONE (owner to retest on the iPad)
 - Owner brief: a 90s TV sub's engineering screen (top and side views of the ship, the chosen system lit through the hull, a bank of system buttons) plus the Aqua Nova blueprint. Owner choices: switch parts **on the ship** (1a); **native pixel art** if not too much is lost; health/repair **with the system cards**; **one fusion drive** (drawn with twin containment cores, matching the two power cores in the Engineering room).

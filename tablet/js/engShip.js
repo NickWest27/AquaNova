@@ -11,7 +11,7 @@ export const TOP = { x: 10, y: 12, w: 300, h: 96 }, SIDE = { x: 10, y: 111, w: 3
 // launch bay (aft) and the forward rooms (Medical, Quarters, bridge).
 export const FRAMES = { aft: 166, fwd: 248 };   // the two watertight bulkheads (x along the hull)
 export const COMP_X = { aft: [40, 166], mid: [166, 248], fwd: [248, 297] };
-export const REACTOR = { x: 190, y: 35, w: 22, h: 12 };   // in the Engineering room (port, by the hub), over the port engine
+export const REACTOR = { x: 190, y: 38, w: 22, h: 12 };   // in the Engineering room (port, by the hub), inboard of the port engine
 export const FLOOR = 20;   // the one level's floor in the side view: tanks, pumps and the battery sit under it, the air plant overhead
 
 // palette (data/palette.json)
@@ -94,7 +94,7 @@ export function span(view, x) {
   return [a, b];
 }
 // the pressure hull in the top view without the wings (doors stop at it)
-const core = (x) => (x <= 140 ? span('top', x) : x >= 232 ? span('top', x) : [Math.round(30 - (x - 140) * 16 / 92), Math.round(65 + (x - 140) * 17 / 92)]);
+export const core = (x) => (x <= 140 ? span('top', x) : x >= 232 ? span('top', x) : [Math.round(30 - (x - 140) * 16 / 92), Math.round(65 + (x - 140) * 17 / 92)]);
 
 // ---------- the parts kit ----------
 const L = (view, pts, medium, live, w = 1) => ({ t: 'L', view, pts, medium, live: !!live, w });
@@ -188,7 +188,7 @@ function drawLabel(scr, n, o, X, Y) {
 
 // ---------- the ten systems on the ship ----------
 // the drive's heat to the two jet pumps: port straight down from Engineering, starboard across under the hub
-const heat = (on) => [L('top', [[178, 35], [166, 35], [166, 34]], 'coolant', on), L('top', [[186, 41], [186, 58], [166, 58], [166, 61]], 'coolant', on)];
+const heat = (on) => [L('top', [[178, 36], [166, 36], [166, 34]], 'coolant', on), L('top', [[186, 44], [186, 58], [166, 58], [166, 61]], 'coolant', on)];
 const sea = (view, x, y) => N(view, 'mark', x, y, { c: MED.sea[0] });
 const fusion = (o = {}) => { const e = eng(); return N('top', 'reactor', REACTOR.x, REACTOR.y, { w: REACTOR.w, h: REACTOR.h, on: fusionOk(), fault: e.on.fusion && !fusionOk(), tap: () => setOn('fusion', !e.on.fusion), id: 'fusion', name: 'FUSION DRIVE', ...o }); };
 
@@ -198,7 +198,7 @@ export const SHIP = {
     const load = { A: 'A PROPULSION', B: 'B LIFE SUPPORT', C: 'C SENSORS', D: 'D HOTEL' };
     return [
       fusion({ label: 'FUSION DRIVE', lx: 96, ly: 14 }),
-      L('top', [[201, 33], [202, 33]], 'power', fusionOk(), 2), L('top', [[202, 26], [202, 70]], 'power', bus, 2),
+      L('top', [[201, 36], [202, 36]], 'power', fusionOk(), 2), L('top', [[202, 26], [202, 70]], 'power', bus, 2),
       ...Object.keys(ys).flatMap((r) => [
         L('top', [[204, ys[r]], [205, ys[r]]], 'power', bus), L('top', [[216, ys[r]], [218, ys[r]]], 'power', bus && e.relays[r]),
         N('top', 'breaker', 210, ys[r], { on: e.relays[r], tap: () => setRelay(r, !e.relays[r]), id: 'relay' + r, name: 'RELAY ' + r }),
@@ -232,10 +232,10 @@ export const SHIP = {
     const e = eng(), s = sim.s, cool = part('prop.coolant') && e.on.fusion, ok = fusionOk(), chg = ok && !s.docked && s.battery < 100;
     return [
       fusion({ label: `FUSION DRIVE ${ok ? 'ONLINE' : e.on.fusion ? 'FAULT' : 'STANDBY'}`, lx: 40, ly: 2 }),
-      P('top', 'prop.coolant', 212, 36, 'pump', 'COOLANT PUMP', 226, 52, 'COOLANT PUMP'),
-      L('top', [[201, 31], [212, 31], [212, 32]], 'coolant', cool), L('top', [[212, 40], [212, 43], [196, 43], [196, 41]], 'coolant', cool),
+      P('top', 'prop.coolant', 212, 38, 'pump', 'COOLANT PUMP', 226, 52, 'COOLANT PUMP'),
+      L('top', [[201, 33], [212, 33], [212, 34]], 'coolant', cool), L('top', [[212, 42], [212, 46], [196, 46], [196, 44]], 'coolant', cool),
       ...heat(ok), T('top', 90, 22, 'HEAT TO JETS', C.dim), T('top', 90, 66, 'HEAT TO JETS', C.dim),
-      L('top', [[182, 41], [182, 47], [176, 47]], 'power', ok, 2), T('top', 128, 44, 'MAIN BUS', C.dim),
+      L('top', [[182, 44], [182, 48], [176, 48]], 'power', ok, 2), T('top', 128, 44, 'MAIN BUS', C.dim),
       N('side', 'tank', 190, 23, { w: 18, h: 5, level: s.battery / 100, color: MED.power[0] }),
       { ...T('side', 178, 21, `BATTERY ${Math.round(s.battery)}% ${s.docked ? 'SHORE' : chg ? 'CHARGING' : ok ? 'FULL' : 'DRAWING'}`, C.dim), align: 'right' },
     ];

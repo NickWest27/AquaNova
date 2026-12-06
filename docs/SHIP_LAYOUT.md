@@ -3,7 +3,11 @@
 Picture: `docs/ship_map.png`, drawn by `python3 tools/make_ship_map.py` (room boxes are in `ROOMS` at the top of the script: edit and re-run).
 Hull: the owner's blueprint (`tablet/assets/eng/hull.json`), about 1 px = 1 m: 307 m long, 98 m over the wings.
 
-**Sizes and places are rough on purpose. The pattern is the rule:**
+**Sizes are symbolic (owner, 2026-12-06): each room fills its share of the pressure hull, with its outer wall following the hull and keeping
+clear of the wings and the two engines.** The hub and the main corridor are one width; the hub runs from the launch bay to the forward end of
+Engineering, where the corridor takes over (between Engineering and the Science lab). Stretches along the hull (m from the stern): AURA bay
+108-128, aft passage 130-136, launch bay 138-166, hub / Engineering / unused 168-218, corridor 220-279 (Science / unused 220-250,
+Medical / Quarters 252-279), bridge 281-296. **The pattern is the rule:**
 - **One level** for the whole ship (about 7 m floor to ceiling). There are no decks or ladders.
 - **Bridge** in the bow. A **main corridor** runs aft down the centreline to **the hub**.
 - **Port:** Medical (forward), Science lab, Engineering (aft, by the hub). Engineering holds the reactor with its twin cores, over the port engine.

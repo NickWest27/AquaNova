@@ -15,25 +15,47 @@ COL = {"crew": (61, 168, 227), "sci": (92, 209, 212), "ops": (255, 184, 56), "en
 # ---- the rooms (owner, 2026-12-06): ONE level, rough sizes. Plan box x0, x1 (stern->bow), y0, y1 (port->starboard); side band y0, y1. ----
 # Pattern: bridge forward, a corridor down the middle, Medical / Science / Engineering to port, Quarters and unused rooms to starboard,
 # the launch bay midships (Tern out of a top hatch, Remora out of a bottom hatch), the AURA bay at the base of the tail boom (radial tubes).
-LVL = (12, 19)   # the one level in the side view: about 7 m floor to ceiling
-ROOMS = [
-    # name, kind, plan box, side band, note
-    ("BRIDGE", "ops", (278, 294, 37, 58), LVL, "about 16 x 21 m, in the bow; window forward"),
-    ("MAIN CORRIDOR", "walk", (182, 278, 45.5, 49.5), LVL, "about 96 x 4 m down the centreline, bridge at the forward end"),
-    ("MEDICAL", "crew", (249, 274, 25, 44), LVL, "port, forward; out to the hull for its sea window"),
-    ("SCIENCE LAB", "sci", (217, 246, 22, 44), LVL, "port, midway"),
-    ("ENGINEERING", "eng", (168, 214, 26, 41), (9, 21), "port, aft, by the hub; the reactor (twin cores) is here, over the port engine"),
-    ("QUARTERS", "crew", (249, 274, 51, 70), LVL, "starboard, forward; out to the hull for its curved wall"),
-    ("UNUSED", "future", (217, 246, 51, 74), LVL, "starboard: room for a future room"),
-    ("UNUSED ", "future", (168, 214, 51, 70), LVL, "starboard of the hub: room for a future room"),
-    ("THE HUB", "walk", (166, 182, 41, 54), LVL, "junction at the aft end of the corridor"),
-    ("LAUNCH BAY", "bay", (138, 166, 35, 60), (6, 26), "midships; the full depth of the hull, with a hatch top and bottom"),
-    ("AFT PASSAGE", "walk", (128, 138, 45.5, 49.5), LVL, "from the bay aft to the AURA bay"),
-    ("AURA BAY", "bay", (112, 128, 41, 54), (9, 23), "base of the tail boom: four AURA tubes point out radially"),
+LVL = (12, 20)   # the one level in the side view (ceiling, floor)
+WALK = (46, 49)  # the hub and the main corridor across the hull
+# Same as tablet/js/shipLayout.js (keep them the same): a stretch along the hull and a side; each room fills its share of the pressure hull,
+# clear of the wings and the engines. side: port | stbd | full | walk.  name, kind, (x0, x1), side, side-view band, note
+ROOM_DEF = [
+    ("BRIDGE", "ops", (281, 296), "full", LVL, "in the bow; window forward"),
+    ("MAIN CORRIDOR", "walk", (220, 279), "walk", LVL, "the same width as the hub; Science to the bridge"),
+    ("MEDICAL", "crew", (252, 279), "port", LVL, "port, forward; out to the hull for its sea window"),
+    ("SCIENCE LAB", "sci", (220, 250), "port", LVL, "port, midway"),
+    ("ENGINEERING", "eng", (168, 218), "port", (9, 21), "port, by the hub; the reactor (twin cores), inboard of the port engine"),
+    ("QUARTERS", "crew", (252, 279), "stbd", LVL, "starboard, forward; out to the hull for its curved wall"),
+    ("UNUSED", "future", (220, 250), "stbd", LVL, "starboard: room for a future room"),
+    ("UNUSED ", "future", (168, 218), "stbd", LVL, "starboard of the hub: room for a future room"),
+    ("THE HUB", "walk", (168, 218), "walk", LVL, "the corridor's width, from the launch bay to the forward end of Engineering"),
+    ("LAUNCH BAY", "bay", (138, 166), "full", (6, 26), "midships, between the engines; the full depth of the hull, a hatch top and bottom"),
+    ("AFT PASSAGE", "walk", (130, 136), "walk", LVL, "from the bay aft to the AURA bay"),
+    ("AURA BAY", "bay", (108, 128), "full", (9, 23), "base of the tail boom: four AURA tubes point out radially"),
 ]
-TERN, REMORA, AURA_C = (152, 47.5), (152, 47.5), (124, 47.5)   # hatches: Tern up, Remora down; the AURA ring's centre
-SCHEMATIC = [("PORT ENGINE", (133, 200, 22, 30)), ("STBD ENGINE", (133, 200, 65, 73))]
-OLD_REACTOR = (139, 161, 41, 55)   # where engShip.js draws the reactor today: inside the launch bay now (to move)
+_M = None
+def core(x):   # the pressure hull's [top, bottom] at x (engShip.js core)
+    global _M
+    if _M is None: _M = mask("top")
+    if x <= 140 or x >= 232:
+        ys = [y for y in range(len(_M)) if _M[y][x]]; return (ys[0], ys[-1]) if ys else (-1, -1)
+    return (round(30 - (x - 140) * 16 / 92), round(65 + (x - 140) * 17 / 92))
+def rows(x01, side):
+    import math
+    out = []
+    for x in range(x01[0], x01[1] + 1):
+        a, b = core(x)
+        if a < 0: continue
+        a += 2; b -= 2
+        if 133 <= x <= 202:
+            xe = min(x, 200); a = max(a, math.floor(25 + (200 - xe) * 10 / 67 + 3) + 1); b = min(b, math.ceil(70 - (200 - xe) * 10 / 67 - 3) - 1)
+        y0, y1 = {"walk": WALK, "port": (a, WALK[0] - 2), "stbd": (WALK[1] + 2, b)}.get(side, (a, b))
+        if y0 <= y1: out.append((x, y0, y1))
+    return out
+ROOMS = []   # filled in main(): name, kind, rows, side band, note, bounding box
+TERN, REMORA, AURA_C = (152, 47.5), (152, 47.5), (118, 47.5)   # hatches: Tern up, Remora down; the AURA ring's centre
+ENGINES = [[(200, 23), (133, 33), (133, 37), (200, 27)], [(200, 72), (133, 62), (133, 58), (200, 68)]]   # engShip.js ENGINE.port / .stbd axes, 4 m wide
+REACTOR = (179, 201, 32, 44)   # engShip.js REACTOR: in Engineering, twin cores
 FRAMES = (170, 232)
 
 NACELLE = [(126, 18), (136, 28), (196, 28), (204, 18)]   # the conformal engine under the wing (engShip.js ENGINE.nacelle)
@@ -84,7 +106,25 @@ def wrap(d, text, font, width):
         else: line = (line + " " + wd).strip()
     return out + [line]
 
+def region(d, P, k, rws, col, dashed=False, w=2, fill=True):
+    """a room: its floor pixels filled (dim) and outlined; returns its centre in screen px"""
+    at = {x: (a, b) for x, a, b in rws}; has = lambda x, y: x in at and at[x][0] <= y <= at[x][1]
+    fc = tuple(int(c * 0.28 + b2 * 0.72) for c, b2 in zip(col, BG)); n = sx = sy = 0
+    for x, a, b in rws:
+        x0, y0 = P(x, a); x1, y1 = P(x + 1, b + 1)
+        if fill and not dashed: d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=fc)
+        for y in range(a, b + 1):
+            n += 1; sx += x; sy += y
+            px, py = P(x, y)
+            if not has(x - 1, y): d.rectangle([px, py, px + w - 1, py + k - 1], fill=col) if not dashed or y % 2 else None
+            if not has(x + 1, y): d.rectangle([px + k - w, py, px + k - 1, py + k - 1], fill=col) if not dashed or y % 2 else None
+            if not has(x, y - 1): d.rectangle([px, py, px + k - 1, py + w - 1], fill=col) if not dashed or x % 2 else None
+            if not has(x, y + 1): d.rectangle([px, py + k - w, px + k - 1, py + k - 1], fill=col) if not dashed or x % 2 else None
+    return P(sx / n + 0.5, sy / n + 0.5)
+
 def main():
+    for name, kind, x01, side, band, note in ROOM_DEF:
+        rw = rows(x01, side); ROOMS.append((name, kind, rw, band, note, (x01[0], x01[1] + 1, min(r[1] for r in rw), max(r[2] for r in rw) + 1)))
     W, H = 1800, 2030
     im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
     for x in range(0, W, 25): d.line([x, 0, x, H], fill=GRID)
@@ -96,13 +136,14 @@ def main():
     k, ox, oy = 4, 140, 110
     d.text((40, oy - 4), "WHOLE SHIP", font=F(16, True), fill=DIM)
     draw_hull(d, "top", ox, oy, k); Pt = lambda x, y: (ox + x * k, oy + y * k)
-    for name, b in SCHEMATIC: box(d, Pt, b, COL["eng"], dashed=True)
-    for name, kind, b, s, note in ROOMS: box(d, Pt, b, COL[kind], dashed=kind == "future", w=1)
+    for e in ENGINES: d.polygon([Pt(x, y) for x, y in e], outline=COL["eng"], width=2)
+    for name, kind, rw, s, note, b in ROOMS: region(d, Pt, k, rw, COL[kind], dashed=kind == "future", w=1)
     d.text(Pt(25, 2), "TAIL BOOM", font=F(14), fill=DIM)
-    d.text(Pt(150, 90), "ENGINES under the wing roots (dashed)", font=F(14), fill=COL["eng"])
+    d.text(Pt(150, 90), "ENGINES under the wing roots (orange)", font=F(14), fill=COL["eng"])
     sy = oy + 96 * k + 20
     draw_hull(d, "side", ox, sy, k); Ps = lambda x, y: (ox + x * k, sy + y * k)
-    for name, kind, b, s, note in ROOMS: box(d, Ps, (b[0], b[1], s[0], s[1]), COL[kind], dashed=kind == "future", w=1)
+    for name, kind, rw, s, note, b in ROOMS:
+        if b[3] - b[2] <= 6 or name in ("BRIDGE", "LAUNCH BAY", "AURA BAY"): box(d, Ps, (b[0], b[1], s[0], s[1]), COL[kind], w=1)
     bx, by = ox, sy + 32 * k + 14
     for i in range(0, 101, 10): d.line([bx + i * k, by, bx + i * k, by + (8 if i % 50 == 0 else 4)], fill=DIM, width=1)
     d.line([bx, by, bx + 100 * k, by], fill=DIM, width=2); d.text((bx + 100 * k + 8, by - 8), "100 m", font=F(14), fill=DIM)
@@ -113,13 +154,13 @@ def main():
     d.text((40, py0 - 34), "THE LEVEL (PLAN)", font=F(20, True), fill=TXT)
     draw_hull(d, "top", px0, py0, k2, x0, x1, y0, y1)
     P = lambda x, y: (px0 + (x - x0) * k2, py0 + (y - y0) * k2)
-    for name, b in SCHEMATIC: box(d, P, b, COL["eng"], dashed=True, w=1)
-    box(d, P, OLD_REACTOR, (255, 0, 77), dashed=True, w=1)
-    for name, kind, b, s, note in ROOMS:
-        cx, cy = box(d, P, b, COL[kind], dashed=kind == "future", w=3)
+    for e in ENGINES: d.polygon([P(x, y) for x, y in e], outline=COL["eng"], width=2)
+    for name, kind, rw, s, note, b in ROOMS:
+        cx, cy = region(d, P, k2, rw, COL[kind], dashed=kind == "future", w=3)
         if name == "LAUNCH BAY": cy -= 40
         if name == "AURA BAY": cx -= 24
         if name not in ("AFT PASSAGE",): label(d, cx, cy, name, kind, k2)
+    box(d, P, REACTOR, COL["eng"], dashed=True, w=2)
     t = P(*TERN); d.ellipse([t[0] - 22, t[1] - 22, t[0] + 22, t[1] + 22], outline=COL["ops"], width=3)
     d.text((t[0] - 52, t[1] + 26), "TERN hatch (top)", font=F(12, True), fill=COL["ops"])
     d.text((t[0] - 72, t[1] + 42), "REMORA hatch (bottom)", font=F(12, True), fill=COL["crew"])
@@ -127,7 +168,7 @@ def main():
     for yy in (37, 58):   # port and starboard tubes
         e = P(AURA_C[0], yy); d.line([c[0], c[1], e[0], e[1]], fill=COL["bay"], width=6)
     d.text((c[0] - 70, c[1] + 104), "AURA tubes", font=F(12, True), fill=COL["bay"])
-    r = P(OLD_REACTOR[0] - 3, 60.6); d.text(r, "red dashed: the reactor on the engineering screen today (to move)", font=F(11), fill=(255, 0, 77))
+    r = P(REACTOR[0] + 1, REACTOR[2] + 0.3); d.text(r, "REACTOR", font=F(11, True), fill=COL["eng"])
     d.text(P(134, 18.5), "PORT ENGINE (under the wing)", font=F(12), fill=COL["eng"])
     d.text(P(134, 74), "STBD ENGINE (under the wing)", font=F(12), fill=COL["eng"])
 
@@ -136,7 +177,7 @@ def main():
     d.text((40, sy2 - 34), "SIDE (CENTRELINE)", font=F(20, True), fill=TXT)
     draw_hull(d, "side", px0, sy2, k2, x0, x1, 0, 32)
     Q = lambda x, y: (px0 + (x - x0) * k2, sy2 + y * k2)
-    for name, kind, b, s, note in ROOMS:
+    for name, kind, rw, s, note, b in ROOMS:
         if kind == "future" or name in ("MEDICAL", "SCIENCE LAB", "QUARTERS", "ENGINEERING"): continue
         box(d, Q, (b[0], b[1], s[0], s[1]), COL[kind], w=2)
     a, b2 = Q(TERN[0] - 3, 6), Q(TERN[0] + 3, 3); d.rectangle([a[0], b2[1], b2[0], a[1]], fill=COL["ops"])
@@ -150,7 +191,7 @@ def main():
     # ---- 4. notes, two columns ----
     ny0 = sy2 + 32 * k2 + 30; colw = 520
     cols = [(40, ny0), (40 + colw + 40, ny0), (40 + 2 * (colw + 40), ny0)]
-    items = [(n.strip(), kd, note) for n, kd, b, s, note in ROOMS if n != "UNUSED "]
+    items = [(n.strip(), kd, note) for n, kd, rw, s, note, b in ROOMS if n != "UNUSED "]
     per = (len(items) + 2) // 3
     for i, (n, kd, note) in enumerate(items):
         x, y = cols[i // per]
