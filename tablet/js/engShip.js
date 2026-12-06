@@ -6,8 +6,13 @@ import { sim } from './sim.js';
 import { eng, part, togglePart, setRelay, setOn, setArmed, setBulkhead, setCabin, discharge, blow, fusionOk, o2Making, desalMaking, hvacRunning, airCharging, working, BLOW_AIR } from './engineering.js';
 
 export const TOP = { x: 10, y: 12, w: 300, h: 96 }, SIDE = { x: 10, y: 111, w: 300, h: 32 };
-export const FRAMES = { aft: 170, fwd: 232 };   // the two watertight bulkheads (x along the hull)
-export const COMP_X = { aft: [40, 170], mid: [170, 232], fwd: [232, 297] };
+// The ship's layout (docs/SHIP_LAYOUT.md, owner 2026-12-06): one level; bridge forward, a centre corridor, Medical, Science and Engineering
+// to port, Quarters to starboard, the launch bay midships, the AURA bay at the base of the tail boom. The two bulkheads close off the
+// launch bay (aft) and the forward rooms (Medical, Quarters, bridge).
+export const FRAMES = { aft: 166, fwd: 248 };   // the two watertight bulkheads (x along the hull)
+export const COMP_X = { aft: [40, 166], mid: [166, 248], fwd: [248, 297] };
+export const REACTOR = { x: 190, y: 35, w: 22, h: 12 };   // in the Engineering room (port, by the hub), over the port engine
+export const FLOOR = 20;   // the one level's floor in the side view: tanks, pumps and the battery sit under it, the air plant overhead
 
 // palette (data/palette.json)
 export const C = {
@@ -182,31 +187,33 @@ function drawLabel(scr, n, o, X, Y) {
 }
 
 // ---------- the ten systems on the ship ----------
+// the drive's heat to the two jet pumps: port straight down from Engineering, starboard across under the hub
+const heat = (on) => [L('top', [[178, 35], [166, 35], [166, 34]], 'coolant', on), L('top', [[186, 41], [186, 58], [166, 58], [166, 61]], 'coolant', on)];
 const sea = (view, x, y) => N(view, 'mark', x, y, { c: MED.sea[0] });
-const fusion = (o = {}) => { const e = eng(); return N('top', 'reactor', 150, 48, { w: 22, h: 14, on: fusionOk(), fault: e.on.fusion && !fusionOk(), tap: () => setOn('fusion', !e.on.fusion), id: 'fusion', name: 'FUSION DRIVE', ...o }); };
+const fusion = (o = {}) => { const e = eng(); return N('top', 'reactor', REACTOR.x, REACTOR.y, { w: REACTOR.w, h: REACTOR.h, on: fusionOk(), fault: e.on.fusion && !fusionOk(), tap: () => setOn('fusion', !e.on.fusion), id: 'fusion', name: 'FUSION DRIVE', ...o }); };
 
 export const SHIP = {
   relays: () => {
     const e = eng(), s = sim.s, bus = s.battery > 0 && e.health.relays > 0, ys = { A: 28, B: 40, C: 56, D: 68 };
     const load = { A: 'A PROPULSION', B: 'B LIFE SUPPORT', C: 'C SENSORS', D: 'D HOTEL' };
     return [
-      fusion({ label: 'FUSION DRIVE', lx: 60, ly: 6 }),
-      L('top', [[161, 48], [180, 48]], 'power', fusionOk(), 2), L('top', [[180, 26], [180, 70]], 'power', bus, 2),
+      fusion({ label: 'FUSION DRIVE', lx: 96, ly: 14 }),
+      L('top', [[201, 33], [202, 33]], 'power', fusionOk(), 2), L('top', [[202, 26], [202, 70]], 'power', bus, 2),
       ...Object.keys(ys).flatMap((r) => [
-        L('top', [[181, ys[r]], [185, ys[r]]], 'power', bus), L('top', [[196, ys[r]], [202, ys[r]]], 'power', bus && e.relays[r]),
-        N('top', 'breaker', 190, ys[r], { on: e.relays[r], tap: () => setRelay(r, !e.relays[r]), id: 'relay' + r, name: 'RELAY ' + r }),
-        T('top', 204, ys[r] - 4, load[r], bus && e.relays[r] ? MED.power[0] : C.faint)]),
+        L('top', [[204, ys[r]], [205, ys[r]]], 'power', bus), L('top', [[216, ys[r]], [218, ys[r]]], 'power', bus && e.relays[r]),
+        N('top', 'breaker', 210, ys[r], { on: e.relays[r], tap: () => setRelay(r, !e.relays[r]), id: 'relay' + r, name: 'RELAY ' + r }),
+        T('top', 220, ys[r] - 4, load[r], bus && e.relays[r] ? MED.power[0] : C.faint)]),
       T('top', 176, 76, 'MAIN BUS', C.dim),
-      N('side', 'tank', 160, 11, { w: 20, h: 9, level: s.battery / 100, color: MED.power[0] }), T('side', 174, 7, `BATTERY ${Math.round(s.battery)}%`, C.dim),
+      N('side', 'tank', 190, 23, { w: 18, h: 5, level: s.battery / 100, color: MED.power[0] }), { ...T('side', 178, 21, `BATTERY ${Math.round(s.battery)}%`, C.dim), align: 'right' },
     ];
   },
   propulsion: () => {
     const e = eng(), on = working('propulsion'), intake = on && part('prop.intake'), cool = part('prop.coolant') && e.on.fusion;
     const port = intake && part('prop.port'), stbd = intake && part('prop.stbd');
     return [
-      fusion({ label: 'FUSION DRIVE', lx: 62, ly: 22 }),
+      fusion({ label: 'FUSION DRIVE', lx: 206, ly: 40 }),
       // the fusion drive heats the water in both engines (aqua return jets)
-      L('top', [[150, 40], [150, 34]], 'coolant', fusionOk()), L('top', [[150, 55], [150, 61]], 'coolant', fusionOk()),
+      ...heat(fusionOk()),
       // each conformal engine: intake forward under the wing root, the jet pump, the exhaust aft
       L('top', [[199, 25], [170, 30]], 'sea', intake, 2), L('top', [[162, 31], [136, 35]], 'sea', port, 2),
       L('top', [[199, 70], [170, 65]], 'sea', intake, 2), L('top', [[162, 64], [136, 60]], 'sea', stbd, 2),
@@ -225,39 +232,39 @@ export const SHIP = {
     const e = eng(), s = sim.s, cool = part('prop.coolant') && e.on.fusion, ok = fusionOk(), chg = ok && !s.docked && s.battery < 100;
     return [
       fusion({ label: `FUSION DRIVE ${ok ? 'ONLINE' : e.on.fusion ? 'FAULT' : 'STANDBY'}`, lx: 40, ly: 2 }),
-      P('top', 'prop.coolant', 124, 48, 'pump', 'COOLANT PUMP', 40, 76, 'COOLANT PUMP'),
-      L('top', [[139, 45], [128, 45]], 'coolant', cool), L('top', [[124, 44], [124, 41]], 'coolant', cool), L('top', [[124, 52], [124, 55], [150, 55]], 'coolant', cool),
-      L('top', [[150, 40], [150, 34]], 'coolant', ok), L('top', [[150, 55], [150, 61]], 'coolant', ok),
-      T('top', 176, 21, 'HEAT TO JETS', C.dim), T('top', 176, 67, 'HEAT TO JETS', C.dim),
-      L('top', [[161, 48], [178, 48]], 'power', ok, 2), T('top', 182, 45, 'MAIN BUS', C.dim),
-      N('side', 'tank', 160, 11, { w: 20, h: 9, level: s.battery / 100, color: MED.power[0] }), T('side', 174, 7, `BATTERY ${Math.round(s.battery)}% ${s.docked ? 'SHORE' : chg ? 'CHARGING' : ok ? 'FULL' : 'DRAWING'}`, C.dim),
+      P('top', 'prop.coolant', 212, 36, 'pump', 'COOLANT PUMP', 226, 52, 'COOLANT PUMP'),
+      L('top', [[201, 31], [212, 31], [212, 32]], 'coolant', cool), L('top', [[212, 40], [212, 43], [196, 43], [196, 41]], 'coolant', cool),
+      ...heat(ok), T('top', 90, 22, 'HEAT TO JETS', C.dim), T('top', 90, 66, 'HEAT TO JETS', C.dim),
+      L('top', [[182, 41], [182, 47], [176, 47]], 'power', ok, 2), T('top', 128, 44, 'MAIN BUS', C.dim),
+      N('side', 'tank', 190, 23, { w: 18, h: 5, level: s.battery / 100, color: MED.power[0] }),
+      { ...T('side', 178, 21, `BATTERY ${Math.round(s.battery)}% ${s.docked ? 'SHORE' : chg ? 'CHARGING' : ok ? 'FULL' : 'DRAWING'}`, C.dim), align: 'right' },
     ];
   },
   scrubbers: () => {
     const s = sim.s, fan = working('scrubbers') && part('scrub.fan'), lv = (s.scrubbers ?? 100) / 100, a = fan && part('scrub.a'), b = fan && part('scrub.b');
     return [
-      L('top', [[262, 48], [218, 48]], 'co2', fan, 2), T('top', 266, 44, 'CABIN', C.dim),
-      P('top', 'scrub.fan', 214, 48, 'fan', 'FAN', 196, 82, 'SCRUBBER FAN'),
-      L('top', [[210, 48], [205, 48], [205, 38], [204, 38]], 'co2', fan), L('top', [[205, 48], [205, 58], [204, 58]], 'co2', fan),
-      P('top', 'scrub.a', 200, 38, 'valve', 'BANK A', 150, 4, 'BANK A VALVE'), P('top', 'scrub.b', 200, 58, 'valve', 'BANK B', 140, 84, 'BANK B VALVE'),
-      L('top', [[196, 38], [193, 38]], 'co2', a), L('top', [[196, 58], [193, 58]], 'co2', b),
-      N('top', 'tank', 188, 38, { w: 10, h: 8, level: lv, color: MED.co2[0] }), N('top', 'tank', 188, 58, { w: 10, h: 8, level: lv, color: MED.co2[0] }),
-      L('top', [[182, 38], [178, 38], [178, 28], [262, 28]], 'air', a), L('top', [[182, 58], [178, 58], [178, 68], [262, 68]], 'air', b),
+      L('top', [[262, 48], [246, 48]], 'co2', fan, 2), T('top', 266, 44, 'CABIN', C.dim),
+      P('top', 'scrub.fan', 242, 48, 'fan', 'FAN', 236, 84, 'SCRUBBER FAN'),
+      L('top', [[238, 48], [233, 48], [233, 38], [232, 38]], 'co2', fan), L('top', [[233, 48], [233, 58], [232, 58]], 'co2', fan),
+      P('top', 'scrub.a', 228, 38, 'valve', 'BANK A', 150, 4, 'BANK A VALVE'), P('top', 'scrub.b', 228, 58, 'valve', 'BANK B', 150, 84, 'BANK B VALVE'),
+      L('top', [[224, 38], [221, 38]], 'co2', a), L('top', [[224, 58], [221, 58]], 'co2', b),
+      N('top', 'tank', 216, 38, { w: 10, h: 8, level: lv, color: MED.co2[0] }), N('top', 'tank', 216, 58, { w: 10, h: 8, level: lv, color: MED.co2[0] }),
+      L('top', [[210, 38], [206, 38], [206, 28], [262, 28]], 'air', a), L('top', [[210, 58], [206, 58], [206, 68], [262, 68]], 'air', b),
       T('top', 266, 24, 'CABIN', C.dim), T('top', 266, 64, 'CABIN', C.dim), T('top', 40, 76, `CANISTERS ${Math.round(lv * 100)}%`, C.dim),
     ];
   },
   o2: () => {
     const e = eng(), s = sim.s, mk = o2Making(), feed = working('o2') && part('o2.feed'), backup = !mk && part('o2.tank') && e.o2tank > 0 && s.depth >= 3;
     return [
-      L('top', [[262, 40], [226, 40]], 'water', feed), T('top', 266, 37, 'WATER', C.dim),
-      P('top', 'o2.feed', 222, 40, 'pump', 'FEED PUMP', 236, 3, 'FEED PUMP'),
-      L('top', [[218, 40], [211, 40]], 'water', feed),
-      { ...P('top', 'o2.cell', 200, 40, 'unit', 'ELECTROLYSER', 74, 22, 'ELECTROLYSER'), w: 20, h: 10, edge: MED.o2[0] },
-      L('top', [[200, 46], [200, 53]], 'o2', mk && part('o2.tank')), L('top', [[206, 40], [206, 30], [262, 30]].map(([x, y]) => [x, y]), 'o2', mk),
-      P('top', 'o2.tank', 200, 56, 'valve', 'TANK VALVE', 120, 84, 'O2 TANK VALVE'),
-      L('top', [[200, 59], [200, 63]], 'o2', (mk || backup) && part('o2.tank')),
-      N('top', 'tank', 200, 68, { w: 14, h: 9, level: e.o2tank / 100, color: MED.o2[0] }),
-      L('top', [[208, 68], [246, 68], [246, 31]], 'o2', backup), T('top', 214, 72, `TANK ${Math.round(e.o2tank)}%`, C.dim), T('top', 266, 26, 'CABIN', C.dim),
+      L('top', [[262, 40], [246, 40]], 'water', feed), T('top', 266, 37, 'WATER', C.dim),
+      P('top', 'o2.feed', 242, 40, 'pump', 'FEED PUMP', 236, 3, 'FEED PUMP'),
+      L('top', [[238, 40], [231, 40]], 'water', feed),
+      { ...P('top', 'o2.cell', 220, 40, 'unit', 'ELECTROLYSER', 74, 22, 'ELECTROLYSER'), w: 20, h: 10, edge: MED.o2[0] },
+      L('top', [[220, 46], [220, 53]], 'o2', mk && part('o2.tank')), L('top', [[226, 40], [226, 30], [262, 30]], 'o2', mk),
+      P('top', 'o2.tank', 220, 56, 'valve', 'TANK VALVE', 120, 84, 'O2 TANK VALVE'),
+      L('top', [[220, 59], [220, 63]], 'o2', (mk || backup) && part('o2.tank')),
+      N('top', 'tank', 220, 68, { w: 14, h: 9, level: e.o2tank / 100, color: MED.o2[0] }),
+      L('top', [[228, 68], [256, 68], [256, 31]], 'o2', backup), T('top', 234, 74, `TANK ${Math.round(e.o2tank)}%`, C.dim), T('top', 266, 26, 'CABIN', C.dim),
     ];
   },
   water: () => {
@@ -280,7 +287,7 @@ export const SHIP = {
       L('top', [[254, 66], [261, 66]], 'sea', seaOn), N('top', 'unit', 268, 66, { w: 12, h: 8, on: seaOn, edge: MED.sea[0] }), L('top', [[274, 66], [280, 66], [280, 70]], 'sea', seaOn), sea('top', 280, 71),
       L('top', [[268, 62], [268, 55], [262, 55]], 'coolant', run), P('top', 'hvac.comp', 258, 55, 'pump', 'HEAT PUMP', 180, 84, 'HEAT PUMP'),
       L('top', [[258, 51], [258, 40]], 'coolant', run), P('top', 'hvac.fan', 258, 36, 'fan', 'CABIN FAN', 200, 2, 'CABIN FAN'),
-      L('top', [[254, 36], [180, 36]], 'air', run, 2), L('top', [[262, 36], [290, 36]], 'air', run, 2),
+      L('top', [[254, 36], [206, 36]], 'air', run, 2), L('top', [[262, 36], [290, 36]], 'air', run, 2),
       T('top', 40, 14, `CABIN ${e.cabin.toFixed(1)}°C`, C.text), T('top', 40, 24, `SEA ${s.temp.toFixed(1)}°C`, C.dim),
       N('top', 'btn', 50, 74, { w: 18, s: '−', tap: () => setCabin(e.set - 1), id: 'cooler', name: 'COOLER', off: e.set <= 18 }),
       T('top', 62, 70, `SET ${e.set}°C`, C.text),
@@ -288,11 +295,11 @@ export const SHIP = {
     ];
   },
   fire: () => {
-    const e = eng(), main = working('fire') && part('fire.main'), xs = { aft: 164, mid: 196, fwd: 262 };
+    const e = eng(), main = working('fire') && part('fire.main'), xs = { aft: 152, mid: 196, fwd: 262 };   // launch bay, hub, the forward rooms
     return [
       N('top', 'tank', 214, 66, { w: 8, h: 14, level: e.agent / 100, color: MED.agent[0], label: `AGENT ${Math.round(e.agent)}%`, lx: 236, ly: 86 }),
       L('top', [[214, 58], [214, 55]], 'agent', main), P('top', 'fire.main', 214, 52, 'valve', 'MASTER VALVE', 150, 84, 'MASTER VALVE'),
-      L('top', [[214, 49], [214, 48]], 'agent', main), L('top', [[164, 48], [262, 48]], 'agent', main),
+      L('top', [[214, 49], [214, 48]], 'agent', main), L('top', [[152, 48], [262, 48]], 'agent', main),
       ...Object.entries(xs).map(([c, x]) => {
         const burn = e.fire && e.fire.comp === c;
         return N('top', 'nozzle', x, 45, { on: main, alarm: burn, tap: burn ? () => discharge() : null, id: 'nozzle.' + c, name: burn ? 'DISCHARGE' : '', label: burn ? 'FIRE: TAP' : null, lx: x - 20, ly: 22 });
@@ -304,8 +311,8 @@ export const SHIP = {
   bulkheads: () => {
     const e = eng();
     const door = (c) => { const x = FRAMES[c]; return N('top', 'door', x, 48, { span: core(x), on: e.bulk[c], alarm: e.leak[c], tap: () => setBulkhead(c, !e.bulk[c]), id: 'door.' + c, name: `${c === 'fwd' ? 'FORWARD' : 'AFT'} BULKHEAD`, label: `${c === 'fwd' ? 'FWD' : 'AFT'} DOOR ${e.bulk[c] ? 'OPEN' : 'SHUT'}`, lx: c === 'fwd' ? 226 : 96, ly: 2 }); };
-    const bilge = (c, x) => { const fl = part('bulk.pump.' + c) && e.flood[c] > 0; return [P('side', 'bulk.pump.' + c, x, 15, 'pump', null, 0, 0, `${c === 'fwd' ? 'FORWARD' : 'AFT'} BILGE PUMP`), L('side', [[x, 19], [x, 24]], 'sea', fl)]; };
-    return [door('aft'), door('fwd'), ...bilge('aft', 130), ...bilge('fwd', 262),
+    const bilge = (c, x) => { const fl = part('bulk.pump.' + c) && e.flood[c] > 0, b = span('side', x)[1]; return [P('side', 'bulk.pump.' + c, x, FLOOR + 1, 'pump', null, 0, 0, `${c === 'fwd' ? 'FORWARD' : 'AFT'} BILGE PUMP`), L('side', [[x, FLOOR + 5], [x, b]], 'sea', fl)]; };
+    return [door('aft'), door('fwd'), ...bilge('aft', 150), ...bilge('fwd', 262),
       T('top', 40, 66, `FLOOD AFT ${Math.round(e.flood.aft)}%${e.leak.aft ? ' LEAK' : ''}`, e.leak.aft ? C.bad : C.dim),
       T('top', 40, 76, `FLOOD FWD ${Math.round(e.flood.fwd)}%${e.leak.fwd ? ' LEAK' : ''}`, e.leak.fwd ? C.bad : C.dim)];
   },
@@ -313,8 +320,8 @@ export const SHIP = {
     const e = eng(), s = sim.s, fill = Math.min(1, s.depth / 600), hp = working('ballast') && part('air.bank') && e.air > 0, bl = !!e.blowing, lv = bl ? fill * 0.3 : fill;
     return [
       N('side', 'tank', 160, 9, { w: 16, h: 7, level: e.air / 100, color: MED.air[0] }), P('side', 'air.bank', 176, 9, 'valve', 'BANK VALVE', 136, 21, 'AIR BANK VALVE'),
-      L('side', [[180, 9], [250, 9], [250, 14]], 'air', hp && bl), L('side', [[152, 9], [118, 9], [118, 14]], 'air', hp && bl),
-      N('side', 'tank', 250, 19, { w: 18, h: 9, level: lv, color: MED.sea[0] }), N('side', 'tank', 118, 19, { w: 18, h: 9, level: lv, color: MED.sea[0] }),
+      L('side', [[180, 9], [250, 9], [250, 19]], 'air', hp && bl), L('side', [[152, 9], [118, 9], [118, 19]], 'air', hp && bl),
+      N('side', 'tank', 250, 22, { w: 18, h: 5, level: lv, color: MED.sea[0] }), N('side', 'tank', 118, 22, { w: 18, h: 5, level: lv, color: MED.sea[0] }),
       T('top', 230, 86, 'FORE TANK', C.dim), T('top', 90, 86, 'AFT TANK', C.dim), T('top', 226, 2, `AIR BANK ${Math.round(e.air)}%`, C.dim),
       N('top', 'btn', 70, 8, { w: 56, s: bl ? 'BLOWING' : 'BLOW', alarm: true, tap: e.air >= BLOW_AIR && s.depth >= 1 ? () => blow() : null, off: !(e.air >= BLOW_AIR && s.depth >= 1), id: 'blow', name: 'EMERGENCY BLOW' }),
       T('top', 40, 16, 'EMERGENCY BLOW', C.dim), T('top', 40, 26, `NEEDS ${BLOW_AIR}% AIR`, C.faint),
@@ -339,7 +346,7 @@ export function drawShip(scr, id, f, sel, onPart) {
   scr.g.drawImage(HULL.top.cv, 0, 0); scr.g.drawImage(HULL.side.cv, 0, 0);
   const e = eng(), blink = (f >> 2) % 2 === 0;
   // decks in the side view, frames in both
-  for (let x = 40; x < 290; x += 2) { const [a, b] = span('side', x); if (a >= 0 && 11 > a + 1 && 11 < b) scr.px(SIDE.x + x, SIDE.y + 11, C.deck); }
+  for (let x = 40; x < 290; x += 2) { const [a, b] = span('side', x); if (a >= 0 && FLOOR > a + 1 && FLOOR < b) scr.px(SIDE.x + x, SIDE.y + FLOOR, C.deck); }
   for (const c of ['aft', 'fwd']) {
     const x = FRAMES[c], [a, b] = core(x), [sa, sb] = span('side', x);
     for (let y = a + 1; y < b; y += 2) scr.px(TOP.x + x, TOP.y + y, C.frame);

@@ -4,9 +4,15 @@ Last updated: 2026-12-06. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
-## Ship layout map (owner, 2026-12-06): ROUGH LAYOUT AGREED
-- `docs/ship_map.png` (made by `tools/make_ship_map.py`) and `docs/SHIP_LAYOUT.md`. One level; bridge forward, centre corridor, Medical/Science/Engineering to port, Quarters and unused rooms to starboard, launch bay midships (Tern top hatch, Remora bottom hatch), AURA bay with radial tubes at the base of the tail boom.
-- Next: move the reactor on the engineering screen into Engineering (it sits inside the launch bay now); bring the manual's docking-port and ladder text in line.
+## Ship layout in the game (owner, 2026-12-06): DONE, owner to test on the iPad
+- **Engineering computer:** the reactor moved into the Engineering room (`REACTOR` in `engShip.js`), plumbing and wiring re-routed round it
+  (scrubbers and O2 forward under Science; heat to both jets; the bus forward of it), bulkheads at 166 (launch bay) and 248 (forward rooms),
+  one level: battery, ballast tanks and bilge pumps under the floor (`FLOOR`).
+- **Launch bay diagram:** `bayDiagram.js` now draws on a 320 x 240 pixel screen (pxcanvas), bow to the right: Tern port 2 on top, Remora port 5 at
+  the bottom. Taps through hit boxes (`port.N`, `num.N`). bay_test covers orientation and a tap.
+- **Ship map:** the hub's wall screen aft of the Engineering door (16 x 18 px canvas in `scene.js`) opens `stations/shipmap.js` (rooms from
+  `shipLayout.js`, white outlines, YOU ARE HERE, tap a room to light it). Always open (`ALWAYS` in unlocks.js).
+- Docs: `docs/SHIP_LAYOUT.md`, `docs/ship_map.png`, MANUAL ch. 2, 9, 11, ENGINEERING.md.
 ## Engineering computer: native 320x240 ship schematic (owner, 2026-12-06): FIRST PASS DONE (owner to retest on the iPad)
 - Owner brief: a 90s TV sub's engineering screen (top and side views of the ship, the chosen system lit through the hull, a bank of system buttons) plus the Aqua Nova blueprint. Owner choices: switch parts **on the ship** (1a); **native pixel art** if not too much is lost; health/repair **with the system cards**; **one fusion drive** (drawn with twin containment cores, matching the two power cores in the Engineering room).
 - New: `tablet/js/pxcanvas.js` (a 320x240 canvas kit: palette colours, pixel text, hit boxes, whole-device-pixel scaling), `tablet/js/pxglyphs.js` (AQ Pixel glyphs, made by `tools/make_pxglyphs.py`), `tablet/js/engShip.js` (hull views + each system's parts placed in the hull), `tablet/assets/eng/hull.json` (made by `tools/make_eng_hull.py` from `art_src/ship/aqua_nova_blueprint.jpg`). `stations/eng.js` rewritten. Removed: `engDiagrams.js`, `schematic.js` and their CSS. Model (`engineering.js`) unchanged.

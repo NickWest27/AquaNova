@@ -45,6 +45,7 @@ const STATIONS = {
   crew: { title: 'Communicator', icon: 'comms', hidden: true }, // opened from the pin, not the dock
   manual: { title: "Captain's Manual", icon: 'log', hidden: true },   // the book on the bridge desk
   main: { title: 'Main display', icon: 'nav', hidden: true },   // a tap on the bridge desk's centre display (owner, 2026-12-01)
+  shipmap: { title: 'Ship map', icon: 'nav', hidden: true },   // the wall screen in the hub, aft of the Engineering door (owner, 2026-12-06)
 };
 const FILES = { sys: 'systems', main: 'mainDisplay' };
 // The first time a station opens (owner, 2026-12-02: "each station needs its own tutorial"), the crew member who runs it shows its controls

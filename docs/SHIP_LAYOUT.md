@@ -13,6 +13,14 @@ Hull: the owner's blueprint (`tablet/assets/eng/hull.json`), about 1 px = 1 m: 3
 - The two conformal engines sit under the wing roots, below the level.
 - Medical (sea window) and Quarters (curved wall) reach the outer hull.
 
+## In the game (2026-12-06)
+- Room list: `tablet/js/shipLayout.js` (keep it and `ROOMS` in `tools/make_ship_map.py` the same).
+- Ship map: the wall screen aft of the Engineering door in the hub (a 16 x 18 pixel ship with a blinking dot) opens `stations/shipmap.js`,
+  a 320 x 240 pixel plan with the rooms in white outlines.
+- Engineering computer: the reactor is in Engineering; bulkheads close off the launch bay (x 166) and the forward rooms (x 248).
+- Launch bay computer: the port diagram turned so the bow points right (Tern port 2 on top, Remora port 5 at the bottom), drawn at 320 x 240.
+
 ## Follow-ups
-- The engineering screen (`tablet/js/engShip.js`) still draws the reactor on the centreline at x 139-161, which is now inside the launch bay. Move it into Engineering (port, x about 168-214).
-- The game still talks about docking ports 1-6 under the launch bay, and the hub's ladder. Check the scenes and `docs/MANUAL.md` against this layout when those rooms are next worked on.
+- The launch bay art and its six docking ports are still the old idea (the AURAs leave from the launch bay's ports in the game rules). The
+  layout puts the AURA tubes in the tail boom; the rules and the diagram can follow when the owner wants.
+- The hub art shows a ladder by the far door: decoration only (one level).

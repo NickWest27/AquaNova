@@ -924,7 +924,7 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .bay-top { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0.6rem; }
 .bay-left { min-height: 0; display: flex; flex-direction: column; gap: 0.6rem; overflow-y: auto; }
 .bay-right { min-height: 0; display: flex; flex-direction: column; gap: 0.4rem; border: 2px solid #1E5B91; background: #0B0F1A; padding: 0.4rem; }
-.bay-cvb { flex: 1; min-height: 12rem; position: relative; } .bay-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.bay-cvb { flex: 1; min-height: 12rem; position: relative; overflow: hidden; } .bay-cvb .px-screen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 /* the docking port panel, laid out like the owner's reference screen (2026-12-03): DOCKING / PORT [n] stacked big with the number
    in a filled blue box, plain label/value rows (no box), and an outlined red box with the step (green READY when done) */
 .bay-port { display: flex; flex-direction: column; gap: 1rem; border: 2px solid #1E5B91; background: #0B0F1A; padding: 1rem 1.1rem; }
@@ -1080,6 +1080,7 @@ body.general-alarm .stage .frame.alarm-bars { display: block; animation: gabars 
 .lbscr { font-size: 18px; line-height: 1.12; }   /* six rows (bays 2 and 5 since 2026-12-03) */
 .lock-cv { display: block; width: 10px; height: 20px; image-rendering: pixelated; }   /* the airlock gauge: a few big pixels on the black display (owner, 2026-12-01) */
 .lock-box { pointer-events: none; }
+.map-cv { display: block; width: 16px; height: 18px; image-rendering: pixelated; }   /* the hub's wall map: the room's own pixel size (owner, 2026-12-06) */
 
 /* the quarters screen is low definition: chunky canvas pixels and the pixel font */
 @font-face { font-family: 'AQ Pixel'; src: url('assets/fonts/aqpixel.ttf') format('truetype'); font-display: block; }

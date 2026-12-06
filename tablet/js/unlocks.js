@@ -15,7 +15,7 @@ export const stationGates = () => GATES_ON || (!devOpen() && (!navigator.webdriv
 /** A new game starts locked. */
 export const startLocked = () => gameState.updateProperty('progress.gated', true);
 // available from the first minute of play
-export const ALWAYS = ['ped', 'crew', 'log', 'manual', 'main'];   // main: the centre display's page (its tabs show what the desk shows)
+export const ALWAYS = ['ped', 'crew', 'log', 'manual', 'main', 'shipmap'];   // shipmap: the hub's wall map   // main: the centre display's page (its tabs show what the desk shows)
 // older missions name stations the long way
 const ALIAS = { communications: 'comms', logbook: 'log', navigation: 'nav', systems: 'sys', 'science lab': 'lab' };
 const norm = (n) => { const k = String(n).toLowerCase(); return ALIAS[k] || k; };

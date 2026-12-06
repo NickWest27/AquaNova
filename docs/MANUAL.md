@@ -123,9 +123,13 @@ Power comes from twin **quantum fusion** cores that never need refuelling. The *
 | Craft | Four **AURAs**, the science ROV **Remora**, the shuttle **Tern** |
 
 ### Decks and rooms
+The Aqua Nova has **one level**. The **bridge** is in the bow, and a **main corridor** runs aft down the middle to **the hub**. To port are **Medical**, the **Science lab** and **Engineering** (with the reactor); to starboard your **Quarters** and rooms not yet fitted out. Aft of the hub, midships, is the **launch bay**: the **Tern** leaves through a hatch in the top of the hull and **Remora** through one in the bottom. The **AURAs** launch from tubes that point out radially, at the base of the tail boom.
+
+[Diagram: The ship plan: the one level from above and from the side, rooms in white outlines.]
+
 - **Quarters wall screen:** cycles the chart (sea floor and your ship only), the view ahead, the sonar, the AURAs and the ship's state. Tap it for the next page.
 - **The main corridor:** the straight one. **Bridge** at the end, **Science** (near left), **Medical** (far left), **Quarters** (near right).
-- **The hub:** the round junction. **Launch Bay** (the left end door), **Engineering** (near right).
+- **The hub:** the round junction. **Launch Bay** (the left end door), **Engineering** (near right). The **wall screen** just past the Engineering door is the **ship map**: tap it for the full plan, with a blinking **YOU ARE HERE** at the hub. Tap a room (on the plan or the list) to light it and read where it is.
 - Tap the floor at the bottom of a walkway to walk to the other walkway.
 
 ### Power and battery
@@ -670,12 +674,12 @@ Everything that leaves the ship leaves through one of its **six docking ports**,
 [Picture: The launch bay console and the doors.]
 
 ### The bay computer
-The Launch Bay Control screen shows the hull from above, bow at the top, with its **six docking ports**. Each port is a ladder-like track from the middle of the ship out to the hull:
+The Launch Bay Control screen shows the hull from above, **bow to the right** like the ship's other pictures, with its **six docking ports**: the Tern's at the top, Remora's at the bottom, the AURAs' on the four corners. Tap a port (its track or its number) to pick it. Each port is a ladder-like track from the middle of the ship out to the hull:
 - **Ports 1, 3, 4 and 6:** the four AURAs (1 Scout, 3 Lantern, 4 Drifter, 6 Sprat).
 - **Port 2:** the Tern.
 - **Port 5:** Remora.
 
-A craft sits at the inner end of its track while it is aboard. It moves out along the track as it launches and in as it comes home, and it leaves the picture while it is away. The craft use the same icons as the navigation map: AURAs are yellow-edged diamonds with their two letters, the Tern a red square with a white **T** standing on skids, Remora a grey box **Rm**. On the charts the Aqua Nova is the green silhouette of her top view, pointing along her heading. Each track has four rungs. The **outer doors** are the two thick lines where a track meets the hull, and the **inner door** is the single thick line across its inner end. Doors are white when shut and **red** when open; **the doors swing: they take about a second to open and a second to close, so a door is never seen to snap**. An open inner door swings in towards the middle of the ship (Remora goes in and out through it while she is aboard; it opens again once a recovered craft's launch bay is dry). A dashed line out of port 5 is Remora's tether.
+A craft sits at the inner end of its track while it is aboard. It moves out along the track as it launches and in as it comes home, and it leaves the picture while it is away. The craft use the same icons as the navigation map: AURAs are yellow-edged diamonds with their two letters, the Tern a red square with a white **T** standing on skids, Remora a grey box **RM**. On the charts the Aqua Nova is the green silhouette of her top view, pointing along her heading. Each track has four rungs. The **outer doors** are the two thick lines where a track meets the hull, and the **inner door** is the single thick line across its inner end. Doors are white when shut and **red** when open; **the doors swing: they take about a second to open and a second to close, so a door is never seen to snap**. An open inner door swings in towards the middle of the ship (Remora goes in and out through it while she is aboard; it opens again once a recovered craft's launch bay is dry). A dashed line out of port 5 is Remora's tether.
 
 Along the bottom is **one card per docking port**, left to right 1 Scout, 2 Tern, 3 Lantern, 4 Drifter, 5 Remora, 6 Sprat. Each shows the craft's status (READY, CHARGING, LAUNCHING, RECOVERING), its battery and time to full charge (the Tern also her air and the stores; Remora her re-equip time and samples), and a **status light**. While the craft is away its card shows only the port number, the craft's name, a grey **X** and **EMPTY** (Remora's tether is on the Remora page):
 - **Green:** all good.
@@ -821,13 +825,13 @@ When the jets cannot give full thrust (a jet or the intake switched off, or dama
 ### Using the engineering computer
 The screen has four parts, top to bottom:
 1. **Top line:** the fusion drive (ONLINE, STANDBY or FAULT), the battery, the hull, FIRE or FLOOD when there is one, and how many teams are free.
-2. **The ship:** the Aqua Nova seen from above and from the side, bow to the right. The dotted lines across the hull are the two watertight bulkheads: aft, midships and forward compartments. The system you have chosen is drawn through the hull: its pipes, pumps, valves, tanks and breakers where they really are. Pipes carry their colour (sea blue, fresh water light blue, air white, O2 teal, CO2 grey, coolant orange, power yellow, fire agent red), and a live pipe flows.
+2. **The ship:** the Aqua Nova seen from above and from the side, bow to the right. The dotted lines across the hull are the two watertight bulkheads: the **aft** one closes off the launch bay, the **forward** one Medical, Quarters and the bridge, leaving the hub, Engineering and the Science lab **midships**. The reactor is drawn in **Engineering** (port side, by the hub), over the port engine; the battery, the ballast tanks and the bilge pumps sit under the floor in the side view, the air plant overhead. The system you have chosen is drawn through the hull: its pipes, pumps, valves, tanks and breakers where they really are. Pipes carry their colour (sea blue, fresh water light blue, air white, O2 teal, CO2 grey, coolant orange, power yellow, fire agent red), and a live pipe flows.
 3. **The strip:** the system's name (or **tabs**, when the card holds more than one system), its compartment and relay, its reading, its health, and the **REPAIR** key (STAND DOWN when a team is on it; DOCK ONLY when it is as far as a team can patch it at sea).
 4. **The cards:** seven shaped panels. On the left **Life support** (CO2, O2, water, heat) and **Ballast** (ballast, air charge); in the middle **Propulsion**, **Repairs** (the work list) and **Emergency** (fire suppression, bulkheads, and the **GEN ALARM** key); on the right **Reactor** (the fusion drive, its coolant pump and the battery) and **Electronics** (the power relays). Each has a lamp (green OK, orange degraded or a relay open, red offline or fire) and a health bar for every system in it. Emergency's lamp glows red while the alarm sounds or there is fire or flooding.
 
 **Tap a card** to choose it, then a tab to choose a system inside it. **Tap a part on the ship** to switch it: a pump or fan shows green when it runs and red when it is stopped; a valve green when open, red when shut; a breaker yellow when closed. The strip says what you switched. A fire flashes red through its compartment; flood water rises in the side view.
 
-[Diagram: Propulsion on the ship: the two conformal hydro-jet engines built into the join between the underside of each wing and the body, intakes facing forward, exhausts angled aft; the fusion drive between them heats their water; the coolant pump beside its twin cores.]
+[Diagram: Propulsion on the ship: the two conformal hydro-jet engines built into the join between the underside of each wing and the body, intakes facing forward, exhausts angled aft; the fusion drive in the Engineering room heats their water; the coolant pump beside its twin cores.]
 
 The Aqua Nova has **one quantum fusion drive with twin containment cores**: the two power cores you see glowing in the Engineering room.
 

@@ -164,15 +164,29 @@ export function createScene(stage, { onOpen }) {
     door('QUARTERS', 1520, 270, 210, 950, 'quarters'),
     door('BRIDGE', 820, 495, 320, 390, 'bridge'),
     hs('TO THE HUB ▼', 500, 1230, 920, 210, () => onOpen('walkway2'), 'mid'));      // walk on to the next section
-  // Walkway AN-1 (the owner's picture of 2026-11-27): the left end door is the Launch Bay, the near right door Engineering
-  // (the right end door, the near left door and the ladder are not used yet). The floor at the bottom goes back to A1.
+  // Walkway AN-1 (the owner's picture of 2026-11-27): the left end door is the Launch Bay, the near right door Engineering, the wall screen
+  // aft of it the ship map (the right end door and the near left door are not used yet). The floor at the bottom goes back to A1.
   const walkway2 = el('div', { class: 'scene walkway2', hidden: true });
+  // the wall screen aft of the Engineering door (owner, 2026-12-06): a ship map at the room's own pixel size (art 245-261 x 90-109; its glass is
+  // 16 x 18 art pixels), the ship bow up with a blinking dot at the hub. A tap opens the full ship map (stations/shipmap.js).
+  const mapCv = el('canvas', { class: 'map-cv', width: 16, height: 18 }), mapG = mapCv.getContext('2d');
+  const MAP_SHIP = ['...#...', '..###..', '..###..', '.#####.', '#######', '#######', '.#####.', '..###..', '...#...', '...#...', '...#...', '...#...', '..###..', '.#.#.#.'];
+  const drawMap = (dot) => {
+    mapG.fillStyle = '#0B0F1A'; mapG.fillRect(0, 0, 16, 18);
+    mapG.fillStyle = '#263B59'; mapG.fillRect(0, 0, 16, 1); mapG.fillRect(0, 17, 16, 1); mapG.fillRect(0, 0, 1, 18); mapG.fillRect(15, 0, 1, 18);
+    MAP_SHIP.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '#') return; const edge = x === 0 || x === 6 || row[x - 1] !== '#' || row[x + 1] !== '#' || !MAP_SHIP[y - 1] || MAP_SHIP[y - 1][x] !== '#' || !MAP_SHIP[y + 1] || MAP_SHIP[y + 1][x] !== '#'; mapG.fillStyle = edge ? '#FFFDF5' : '#1D2B53'; mapG.fillRect(4 + x, 2 + y, 1, 1); }));
+    if (dot) { mapG.fillStyle = '#FFE066'; mapG.fillRect(7, 9, 1, 1); }   // the hub: about 40 % of the way back from the bow
+  };
+  drawMap(true);
+  let mapDot = true; setInterval(() => { if (walkway2.hidden) return; mapDot = !mapDot; drawMap(mapDot); }, 600);
   walkway2.append(
     artImg('walkway2'),
     el('div', { class: 'an-sign one', style: 'left:600px;top:432px;width:163px;height:44px;font-size:21px;letter-spacing:.06em' }, el('div', { text: 'LAUNCH BAY' })),
     door('LAUNCH BAY', 562, 479, 244, 320, 'launchbay'),
     sign('ENGINEERING', [[1721, 329], [1866, 267], [1869, 344], [1723, 385]], 150, 40),   // the black panel above the near right door
     door('ENGINEERING', 1697, 376, 206, 620, 'enter-engineering'),
+    slanted('lock-box', mapCv, 16, 18, [[1473, 558], [1566, 540], [1566, 654], [1473, 654]]),
+    hs('SHIP MAP', 1455, 525, 130, 150, () => onOpen('shipmap'), 'bottom'),
     hs('TO THE MAIN CORRIDOR ▼', 500, 1230, 920, 210, () => onOpen('walkway'), 'mid'));
   // science lab (science.png, 1920x1080): five cut-outs hold live screens that open the stations they show. The door leads out to the walkway.
   const sci = { banner: el('div', { class: 'sciscr' }), samples: el('div', { class: 'sciscr' }), analysis: el('div', { class: 'sciscr' }), research: el('div', { class: 'sciscr' }), remora: el('div', { class: 'sciscr' }) };
