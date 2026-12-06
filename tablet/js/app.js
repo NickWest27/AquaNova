@@ -65,9 +65,10 @@ const BRIEFS = {
     'Switches turn the lights and the big loads on and off.',
     'Repairs, valves and the work list are on the engineering computer, down in Engineering.'] },
   eng: { who: 'engineering', ch: 'Engineering', lines: [
-    'Tap a system card at the bottom. The ship above shows that system: its pipes, pumps and valves where they sit in the hull.',
+    'Seven cards at the bottom: Life support, Ballast, Propulsion, Repairs, Emergency, Reactor, Electronics. Tap one; tabs above pick a system inside it.',
+    'The ship shows that system: its pipes, pumps and valves where they sit in the hull.',
     'Tap a pump, valve, breaker or door on the ship to switch it. Green is running or open, red is stopped or shut.',
-    'The strip under the ship has the reading, the health and REPAIR. Work List: repairs first, then fitting, in your order (▲ ▼).',
+    'The strip under the ship has the reading, the health and REPAIR. Repairs is the work list: repairs first, then fitting, in your order (▲ ▼).',
     'My teams mend systems, not the hull. The hull is the dry dock\'s work, at Woods Hole.'] },
   sensors: { who: 'sensors', ch: 'Sonar and the sensors', lines: [
     'The scope shows what we hear. Tap a contact for what we know: then ID scan, or Send AURA to look.',

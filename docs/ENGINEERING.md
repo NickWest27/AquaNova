@@ -40,6 +40,10 @@ submarine's engineering screen (stacked views over a button bank); our own ship 
 - Casualties show on the ship whatever system is chosen: a fire flashes red through its compartment (both views); flood water rises in the side view.
 - **One quantum fusion drive with twin containment cores** (owner, 2026-12-06: one drive; the Engineering room frame shows two power cores).
 - Work list: shown in place of the ship (▲ ▼ to set the fitting order).
+- **Seven cards (owner, 2026-12-06), shaped like the reference screen's panels, with the AURA page's chamfered border and a bevel:** Life support
+  (scrubbers, O2, water, heat) and Ballast (ballast, air charge) on the left; Propulsion, Repairs (work list), Emergency (fire, bulkheads, GEN ALARM)
+  in the middle; Reactor (fusion drive, coolant pump, battery; health = Propulsion's) and Electronics (relays) on the right. A group with several
+  systems has tabs in the strip. Cards: `CARDS`/`GROUPS` in `stations/eng.js`; the Reactor view is `SHIP.reactor` in `engShip.js`.
 
 | System | Parts (tap on the ship) | What the chain does |
 |---|---|---|

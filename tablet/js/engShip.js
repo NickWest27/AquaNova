@@ -34,7 +34,7 @@ export const ENGINE = {
   fairing: [[136, 17], [144, 13], [150, 12], [180, 12], [187, 14], [192, 17]],   // where the wing root blends over it
   port: [[200, 25], [133, 35]], stbd: [[200, 70], [133, 60]],   // top view: the engine axis under each wing root (intake, exhaust)
 };
-function fillPoly(put, pts, c) {   // whole-pixel scanline fill (no blended edge pixels)
+export function fillPoly(put, pts, c) {   // whole-pixel scanline fill (no blended edge pixels)
   const ys = pts.map((p) => p[1]);
   for (let y = Math.min(...ys); y <= Math.max(...ys); y++) {
     const yc = y + 0.5, xs = [];
@@ -205,8 +205,6 @@ export const SHIP = {
     const port = intake && part('prop.port'), stbd = intake && part('prop.stbd');
     return [
       fusion({ label: 'FUSION DRIVE', lx: 62, ly: 22 }),
-      P('top', 'prop.coolant', 128, 48, 'pump', 'COOLANT', 70, 66, 'COOLANT PUMP'),
-      L('top', [[132, 46], [138, 46]], 'coolant', cool), L('top', [[138, 50], [132, 50]], 'coolant', cool),
       // the fusion drive heats the water in both engines (aqua return jets)
       L('top', [[150, 40], [150, 34]], 'coolant', fusionOk()), L('top', [[150, 55], [150, 61]], 'coolant', fusionOk()),
       // each conformal engine: intake forward under the wing root, the jet pump, the exhaust aft
@@ -219,6 +217,20 @@ export const SHIP = {
       P('side', 'prop.intake', 203, 23, 'valve', 'INTAKE', 210, 6, 'SEA INTAKES'),
       L('side', [[191, 23], [146, 23]], 'sea', intake), L('side', [[136, 25], [112, 27]], 'sea', port || stbd),
       T('side', 56, 23, 'EXHAUST', C.dim),
+    ];
+  },
+  // the Reactor page (owner, 2026-12-06): the quantum fusion drive (twin cores), its coolant loop, the heat it gives the two engines,
+  // and the battery it charges. Its health is the Propulsion system's (one plant in the model).
+  reactor: () => {
+    const e = eng(), s = sim.s, cool = part('prop.coolant') && e.on.fusion, ok = fusionOk(), chg = ok && !s.docked && s.battery < 100;
+    return [
+      fusion({ label: `FUSION DRIVE ${ok ? 'ONLINE' : e.on.fusion ? 'FAULT' : 'STANDBY'}`, lx: 40, ly: 2 }),
+      P('top', 'prop.coolant', 124, 48, 'pump', 'COOLANT PUMP', 40, 76, 'COOLANT PUMP'),
+      L('top', [[139, 45], [128, 45]], 'coolant', cool), L('top', [[124, 44], [124, 41]], 'coolant', cool), L('top', [[124, 52], [124, 55], [150, 55]], 'coolant', cool),
+      L('top', [[150, 40], [150, 34]], 'coolant', ok), L('top', [[150, 55], [150, 61]], 'coolant', ok),
+      T('top', 176, 21, 'HEAT TO JETS', C.dim), T('top', 176, 67, 'HEAT TO JETS', C.dim),
+      L('top', [[161, 48], [178, 48]], 'power', ok, 2), T('top', 182, 45, 'MAIN BUS', C.dim),
+      N('side', 'tank', 160, 11, { w: 20, h: 9, level: s.battery / 100, color: MED.power[0] }), T('side', 174, 7, `BATTERY ${Math.round(s.battery)}% ${s.docked ? 'SHORE' : chg ? 'CHARGING' : ok ? 'FULL' : 'DRAWING'}`, C.dim),
     ];
   },
   scrubbers: () => {
@@ -346,7 +358,7 @@ export function drawShip(scr, id, f, sel, onPart) {
   if (!SHIP[id]) return [];
   const items = SHIP[id]();
   for (const it of items) if (it.tap) { const t = it.tap; it.tap = () => { const r = t(); if (onPart) onPart(it, r); }; }
-  if (id !== 'relays' && id !== 'propulsion') drawNode(scr, { ...fusion(), tap: null, label: null }, f, null);   // the drive is always there, dim when not the subject
+  if (id !== 'relays' && id !== 'propulsion' && id !== 'reactor') drawNode(scr, { ...fusion(), tap: null, label: null }, f, null);   // the drive is always there, dim when not the subject
   for (const it of items) if (it.t === 'L') drawLink(scr, it, f);
   for (const it of items) if (it.t === 'N') drawNode(scr, it, f, sel);
   return items.filter((it) => it.t === 'N' && it.tap);
