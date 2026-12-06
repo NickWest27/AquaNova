@@ -38,6 +38,10 @@ def main():
         # D: it listens again every 150 s
         r = ev(""" setQ(false); s.auras=[mk(10)]; const w=s.auras[0]; const o=run(w,240); return {listens:w.loss.listens}""")
         check("it listens again after 150 s (twice in 240 s)", r["listens"] == 2, r)
+        # E: ship in super cruise at the loss: surface at 3 min and ping from 6 min; a slow ship keeps 10 and 20
+        r = ev(""" const L=await import('./js/sim.js'); setQ(true); const out={}; for (const cr of [true,false]) { Object.assign(s,{cruise:cr,speed:cr?100:15,lat:lat0,lon:lon0}); s.auras=[{n:1,name:'A1',lat:lat0-60/60,lon:lon0,mode:'escort',bat:100,heading:0,known:{lat:lat0-1,lon:lon0,at:s.clock}}]; const w=s.auras[0]; const seen=[]; for(let i=0;i<500;i++){ Object.assign(s,{cruise:cr,speed:cr?100:15,lat:lat0,lon:lon0}); s.clock+=5; sim.step(0.001); if(w.lost&&seen[seen.length-1]!==w.lost) seen.push(w.lost); } out[cr?'fast':'slow']={lm:L.lostMin(w),seen}; } return out""")
+        check("a ship in super cruise at the loss: it surfaces at 3 minutes", r["fast"]["lm"] == 3 and "surface" in r["fast"]["seen"], r)
+        check("a slow ship keeps 10 minutes: no surfacing within 40 minutes of 5 s steps is wrong, it surfaces after 10", r["slow"]["lm"] == 10, r)
         check("no page errors", not errs, errs)
         b.close()
     server.shutdown()

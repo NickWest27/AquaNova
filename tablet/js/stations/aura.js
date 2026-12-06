@@ -6,7 +6,7 @@
 //  Along the bottom: commands. With nothing selected they act on every AURA; with one selected they act on it.
 import { auraView } from '../helmDisplay.js';
 import { tell } from '../notify.js';
-import { auraBaseKt, sim, auraMinutes, auraName, auraCraft, auraDepthFor, AURA_PERKS, AURA_DEPTHS, AURA_LINK_NM, AURA_LOST_MIN, AURA_LOW_PCT, toward, auraBatteryHours } from '../sim.js';
+import { auraBaseKt, sim, auraMinutes, auraName, auraCraft, auraDepthFor, AURA_PERKS, AURA_DEPTHS, AURA_LINK_NM, lostMin, AURA_LOW_PCT, toward, auraBatteryHours } from '../sim.js';
 import { selectedContact, selectContact, targetOf, contactList } from '../contacts.js';
 import { launchAura, launchAllAuras, launchText, tooFastToLaunch, rackBat, tubeBusy, tubeStatus, MIN_LAUNCH_PCT, BAY_SAFE_KT } from '../bayops.js';
 const noBay = () => [1, 2, 3, 4].every((n) => sim.s.auras.some((w) => w.n === n) || tubeBusy(n));   // every AURA is out or its own docking port is cycling
@@ -70,7 +70,7 @@ export function mountAuraPanel(body) {
   // No link: the ship does not know where the AURA is or which step of the protocol it is on, only how long it has been and what the
   // protocol says it should be doing by now (owner, 2026-11-30).
   const darkMin = (w) => Math.max(0, Math.floor((sim.s.clock - (w.loss ? w.loss.at : w.lostAt || sim.s.clock)) / 60));
-  const expect = (w) => { const m = w.lostAt != null ? (sim.s.clock - w.lostAt) / 60 : 0; return m >= 2 * AURA_LOST_MIN ? `should be pinging every ${AURA_LOST_MIN} min as it heads for us` : m >= AURA_LOST_MIN ? 'should be surfacing to call us' : 'should be returning quietly to intercept our course'; };
+  const expect = (w) => { const m = w.lostAt != null ? (sim.s.clock - w.lostAt) / 60 : 0; return m >= 2 * lostMin(w) ? `should be pinging every ${lostMin(w)} min as it heads for us` : m >= lostMin(w) ? 'should be surfacing to call us' : 'should be returning quietly to intercept our course'; };
   const lostText = (w, l) => (l.via === 'lpi' ? `LPI link only (${l.nm.toFixed(1)} nm): orders, no manual control` : l.via === 'surface' ? `Surfaced: surface link (${l.nm.toFixed(1)} nm out)` : `NO TELEMETRY for ${darkMin(w)} min. By protocol it ${expect(w)}`);
   const linkText = (w) => { const l = sim.auraLink(w); return l.raw ? `Link up (${l.nm.toFixed(1)} of ${l.max} nm)` : lostText(w, l); };
   const orderText = (w) => { const poi = w.target != null ? sim.s.pois.find((p) => p.id === w.target) : null; return w.dead ? 'ADRIFT: no power' : w.arrived ? 'Alongside, waiting to be taken aboard' : w.mode === 'task' ? `Investigating ${poi ? poi.name : 'a site'}` : w.mode === 'trail' ? `Investigating ${trailName(w)}` : w.mode === 'reach' ? `Relay: reaching toward ${auraName(sim.s.auras.find((q) => q.n === w.reachFor) || { n: w.reachFor })} (stays in our link)` : w.mode === 'escort' && w.rejoin ? 'Returning to formation' : SAY[w.mode] || w.mode; };   // owner, 2026-12-03
@@ -176,9 +176,12 @@ export function mountAuraPanel(body) {
     nd.selAura = sel; rangeLbl.textContent = `${range} nm`;
     const live = s.auras.some((q) => q.mode === 'relay' || q.mode === 'reach');   // data pulses along a relay's links: keep it moving
     if (key !== drawKey || now - drawAt > (live ? 120 : 1500)) { drawKey = key; drawAt = now; nd.draw(); }
+    if (!raf && ((s.snr && s.snr.sweep) || s.survey)) raf = requestAnimationFrame(spin);   // a mapping pulse is ringing out: redraw every frame so it moves smoothly, not every 1.5 s (owner, 2026-12-05, note 2)
   }
+  let raf = 0;
+  const spin = () => { raf = 0; const s = sim.s; if (!nd.w || !((s.snr && s.snr.sweep) || s.survey)) return; nd.draw(); raf = requestAnimationFrame(spin); };
   update();
-  return { update, destroy() { cv.destroy(); nd.destroy(); } };
+  return { update, destroy() { if (raf) cancelAnimationFrame(raf); raf = -1; cv.destroy(); nd.destroy(); } };
 }
 
 // The AURA page is part of the Sensors console; this keeps the old scene name working.

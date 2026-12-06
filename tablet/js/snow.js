@@ -39,7 +39,7 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
   const P = [];
   const spawn = (p, far) => { p.x = (Math.random() * 2 - 1) * X; p.y = (Math.random() * 2 - 1) * Y; p.z = far ? ZF - Math.random() * 2 : ZN + Math.random() * (ZF - ZN); p.w = Math.random() * 6.3; return p; };
   for (let i = 0; i < N; i++) P.push(spawn({}, false));
-  const fb = document.createElement('canvas'), fg = fb.getContext('2d'); let fimg = null, fpix = null, lastFloor = -1e9, floorOn = false;
+  const fb = document.createElement('canvas'), fg = fb.getContext('2d'); let fimg = null, fpix = null, lastFloor = -1e9, floorOn = false, floorMs = 0;
   /** Build the floor picture: for each pair of columns, walk out from the lens along the ray and paint what is visible, near to far. */
   function floorPic(sv, A, waterRgb) {
     floorOn = false;
@@ -78,15 +78,16 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
   }
   let dLast = null, dT = 0, rawVs = 0, vsS = 0;   // the craft's depth rate (m/s, down is positive), measured across the sim's steps and eased over time
   let att = null;   // the ship's attitude on the last frame: heading, pitch, roll (degrees)
-  let W = RES, H = 90, last = 0, lamp = getCraft().lights ? 1 : 0, raf = 0;
+  let W = RES, H = 90, last = 0, cost = 0, gap = 0, lamp = getCraft().lights ? 1 : 0, raf = 0;
   const fit = () => { const r = canvas.getBoundingClientRect(); if (!r.width) return; const h = Math.max(40, Math.round(RES * r.height / r.width)); if (canvas.width !== RES || canvas.height !== h) { canvas.width = W = RES; canvas.height = H = h; } };
   new ResizeObserver(fit).observe(canvas);
 
   function frame(now) {
     raf = 0;
     if (!canvas.isConnected) return;
+    if (last && now - last < gap) { raf = requestAnimationFrame(frame); return; }   // a slow device draws at 30 or 20 frames a second, steady, rather than stutter at 60
     const dt = Math.min(0.1, last ? (now - last) / 1000 : 0); last = now;
-    if (canvas.offsetParent) { draw(dt); }
+    if (canvas.offsetParent) { const t0 = performance.now(); draw(dt); const c = performance.now() - t0; cost += (c - cost) * 0.1; gap = cost > 12 ? 48 : cost > 6 ? 30 : 0; }
     raf = requestAnimationFrame(frame);
   }
   function draw(dt) {
@@ -113,7 +114,7 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
     }
     // the sea floor, where light reaches it: rebuilt about 20 times a second, drawn every frame with the ship's pitch and roll
     const sv0 = cr;
-    if (performance.now() - lastFloor > 70) { lastFloor = performance.now(); try { floorPic(sv0, A, rgb(WATER[bands[1]])); } catch (e) { floorOn = false; console.warn('floor', e); } }
+    if (performance.now() - lastFloor > Math.max(70, floorMs * 8)) { lastFloor = performance.now(); try { floorPic(sv0, A, rgb(WATER[bands[1]])); } catch (e) { floorOn = false; console.warn('floor', e); } floorMs += (performance.now() - lastFloor - floorMs) * 0.3; }
     if (floorOn) {
       const PXD = ((W / 2) / Math.tan((FOV / 2) * Math.PI / 180)) * Math.tan(Math.PI / 180), cyy = H * 0.42;
       g.save(); g.imageSmoothingEnabled = false; g.translate(W / 2, cyy); g.rotate((-(sv0.roll || 0) * Math.PI) / 180); g.translate(-W / 2, -cyy + (sv0.pitch || 0) * PXD);
@@ -128,6 +129,7 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
     g.save(); g.translate(W / 2, cy2); g.rotate((-(sv.roll || 0) * Math.PI) / 180); g.translate(-W / 2, -cy2 + (sv.pitch || 0) * PXD2);
     // flakes
     const f = W * 0.9, cx = W / 2, cy = H / 2, blur = 1 / 8;   // a long exposure, so speed shows as streaks
+    const streaks = new Map(), specks = new Map();   // one stroke and one fill per colour, not one per flake (a tablet's frame rate, owner note 12, 2026-12-05)
     for (const p of P) {
       p.z -= v * dt;
       if (dYaw || dPit || dRol) {   // swing the flake round the lens: yaw right moves it left, nose up moves it down, a roll to the right turns the picture the other way
@@ -144,11 +146,14 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
       const byLamp = lamp * 1.4 / (1 + (p.z / 5) * (p.z / 5)), bySky = A * 0.5;
       if (byLamp < 0.06 && bySky < 0.06) continue;
       // in daylight a flake is a speck a little lighter than the water; in the lamps it shines
-      g.fillStyle = g.strokeStyle = byLamp < bySky && idx >= 4 ? (WATER[idx + 2] || '#87DCFF') : FLAKE[Math.min(FLAKE.length - 1, Math.floor(Math.max(byLamp, bySky) * FLAKE.length))];
+      const col = byLamp < bySky && idx >= 4 ? (WATER[idx + 2] || '#87DCFF') : FLAKE[Math.min(FLAKE.length - 1, Math.floor(Math.max(byLamp, bySky) * FLAKE.length))];
       const zb = p.z + v * blur, bx = cx + (p.x / zb) * f, by = cy + ((p.y - SINK * blur) / zb) * f;
-      if (Math.hypot(sx - bx, sy - by) > 1.5) { g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by); g.lineTo(sx, sy); g.stroke(); }
-      else { const sz = p.z < 1.2 ? 2 : 1; g.fillRect(Math.round(sx), Math.round(sy), sz, sz); }
+      if (Math.hypot(sx - bx, sy - by) > 1.5) { let q = streaks.get(col); if (!q) streaks.set(col, q = new Path2D()); q.moveTo(bx, by); q.lineTo(sx, sy); }
+      else { let q = specks.get(col); if (!q) specks.set(col, q = new Path2D()); const sz = p.z < 1.2 ? 2 : 1; q.rect(Math.round(sx), Math.round(sy), sz, sz); }
     }
+    g.lineWidth = 1;
+    for (const [col, q] of streaks) { g.strokeStyle = col; g.stroke(q); }
+    for (const [col, q] of specks) { g.fillStyle = col; g.fill(q); }
     g.restore();
   }
   fit();

@@ -373,7 +373,7 @@ sim.auraHelm = (n, { turn, thr } = {}) => { const w = sim.s.auras.find((q) => q.
  *  lpi: out of the control link but within AURA_LPI_NM of the ship: the quiet acoustic LPI link carries orders and reports (slowly). Manual control needs the raw link.
  *  surface: the AURA has surfaced to call in, and the ship can hear the surface (at periscope depth, or a relay is up).
  *  ok: any of the three. See stepAuras for the protocol and docs/MANUAL.md, AURAs, "Lost link". */
-export const AURA_LOST_MIN = 10, AURA_LPI_NM = 25, AURA_PING_NM = 40, LINK_GRACE_S = 30, RELINK_S = 15;
+export const AURA_LOST_MIN = 10, AURA_LOST_SUPER_MIN = 3, AURA_LPI_NM = 25, AURA_PING_NM = 40, LINK_GRACE_S = 30, RELINK_S = 15;
 /** Where the ship believes an AURA is: its real position while a link is up, else its last known one ({ known: false, at }). */
 sim.auraSeen = (w) => (!w.dark ? { lat: w.lat, lon: w.lon, known: true, at: sim.s.clock } : { ...(w.known || { lat: w.lat, lon: w.lon, at: sim.s.clock }), known: false });
 /** LPI, and the AURA control link, are acoustic: the flow noise of super cruise drowns them (owner, 2026-11-30). While either end is in super cruise it reaches a quarter
@@ -495,10 +495,12 @@ function listenFix(w) {
 // What the SHIP can work out about a lost AURA (owner, 2026-12-05): it knows the protocol. From the AURA's last known position it can run the quiet return
 // forward (the first AURA_LOST_MIN minutes, and again after the ping step starts) and so say roughly where it should be now. This is not the AURA's real
 // position (which the ship does not have); the relay reaches toward it.
+/** Minutes before a lost AURA surfaces (and, doubled, starts pinging): 10, or 3 if the ship was in super cruise when the link went (owner, 2026-12-06: she is gone fast). */
+export const lostMin = (w) => w.lostMin || AURA_LOST_MIN;
 export function lostEstimate(w) {
   const s = sim.s, k = sim.auraSeen(w); if (!w.lostFrom || w.lostAt == null) return { lat: k.lat, lon: k.lon };
   const ov = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)), k0 = k.at == null ? w.lostAt : k.at;   // seconds it was under way since the last fix: the quiet return, then nothing while it sits at the surface, then the ping step
-  const moved = ov(k0, s.clock, w.lostAt, w.lostAt + AURA_LOST_MIN * 60) + ov(k0, s.clock, w.lostAt + 2 * AURA_LOST_MIN * 60, Infinity);
+  const moved = ov(k0, s.clock, w.lostAt, w.lostAt + lostMin(w) * 60) + ov(k0, s.clock, w.lostAt + 2 * lostMin(w) * 60, Infinity);
   const run = moved * (auraBaseKt(w) / 3600), goal = shipIntercept(w, k, s.clock), tr = toward(k, goal), d = Math.min(run, tr.nm), a = (tr.brg * Math.PI) / 180;
   return { lat: k.lat + (Math.cos(a) * d) / NM_PER_DEG_LAT, lon: k.lon + (Math.sin(a) * d) / (NM_PER_DEG_LAT * Math.cos((k.lat * Math.PI) / 180)) };
 }
@@ -556,12 +558,12 @@ function stepAuras(dt) {
       const lk = sim.auraLink(w), wasLpi = w.lost === 'lpi';
       if (lk.raw) { w.lostAt = null; w.lostFrom = null; w.listening = false; w.listenAt = null; if (w.lost || w.surfaced) { w.lost = null; w.surfaced = false; w.route = null; if (!w.dark && s.clock - (w.backSaid || -1e9) > 300) { w.backSaid = s.clock; sim.emit('aura-link-back', w); } } }
       else {
-        if (w.lostAt == null) { w.lostAt = s.clock; w.lostFrom = shipState(); w.listenAt = s.clock + AURA_LISTEN_FIRST_S + ((w.n || 0) % 6) * 20; w.listening = false; sim.emit('aura-link-lost', w); }
+        if (w.lostAt == null) { w.lostAt = s.clock; w.lostFrom = shipState(); w.lostMin = w.lostFrom.cruise ? AURA_LOST_SUPER_MIN : AURA_LOST_MIN; w.listenAt = s.clock + AURA_LISTEN_FIRST_S + ((w.n || 0) % 6) * 20; w.listening = false; sim.emit('aura-link-lost', w); }
         const mins = (s.clock - w.lostAt) / 60, was = w.lost;
         if (lk.lpi) { w.lost = 'lpi'; w.surfaced = false; }
         else if (lk.via === 'surface') w.lost = 'surface';
-        else if (mins >= 2 * AURA_LOST_MIN) { w.lost = 'ping'; w.surfaced = false; if (w.pingAt == null || s.clock - w.pingAt >= AURA_LOST_MIN * 60) { w.pingAt = s.clock; const heard = s.sonar && toward(s, w).nm <= AURA_PING_NM, fix = heard ? pingFix(w) : null; if (w.loss) w.loss.pings++; if (heard) w.known = { lat: fix.lat, lon: fix.lon, at: s.clock, ping: true }; sim.emit('aura-ping', Object.assign(w, { pingHeard: heard, fix })); } }
-        else if (mins >= AURA_LOST_MIN) { w.lost = 'surface'; w.surfaced = true; }
+        else if (mins >= 2 * lostMin(w)) { w.lost = 'ping'; w.surfaced = false; if (w.pingAt == null || s.clock - w.pingAt >= lostMin(w) * 60) { w.pingAt = s.clock; const heard = s.sonar && toward(s, w).nm <= AURA_PING_NM, fix = heard ? pingFix(w) : null; if (w.loss) w.loss.pings++; if (heard) w.known = { lat: fix.lat, lon: fix.lon, at: s.clock, ping: true }; sim.emit('aura-ping', Object.assign(w, { pingHeard: heard, fix })); } }
+        else if (mins >= lostMin(w)) { w.lost = 'surface'; w.surfaced = true; }
         else w.lost = 'return';
         if (w.lost === 'return' && w.lostFrom && (w.listening || (w.super && w.lostFrom.cruise))) {   // chasing in super cruise: slow now and then to listen
           if (w.listenAt == null) w.listenAt = s.clock + AURA_LISTEN_FIRST_S + ((w.n || 0) % 6) * 20;
@@ -596,7 +598,7 @@ function stepAuras(dt) {
         w.dark = true; w.loss = { at: s.clock, mode: w.mode, target: w.target, trail: w.trail ? { ...w.trail } : null, from: { ...(w.known || { lat: w.lat, lon: w.lon, at: s.clock }) }, steps: [w.lost], pings: 0, said: 0 };
         sim.emit('aura-comms', { aura: w, kind: 'lost' });
       } else if (w.loss) {   // still dark: an update when the protocol says it should be surfacing (10 min) and pinging (20 min)
-        const mins = (s.clock - w.lostAt) / 60, due = mins >= 2 * AURA_LOST_MIN ? 2 : mins >= AURA_LOST_MIN ? 1 : 0;
+        const mins = (s.clock - w.lostAt) / 60, due = mins >= 2 * lostMin(w) ? 2 : mins >= lostMin(w) ? 1 : 0;
         if (due > w.loss.said) { w.loss.said = due; sim.emit('aura-comms', { aura: w, kind: due === 1 ? 'overdue-surface' : 'overdue-ping' }); }
       }
     }

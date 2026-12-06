@@ -225,7 +225,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       }
       const relays = [...(s.auras || []).filter((q) => (q.mode === 'relay' || q.mode === 'reach') && !q.dead && !q.dark), ...(() => { const t = shuttle(); return t && t.state === 'out' && t.mode === 'relay' && !t.dead ? [t] : []; })()];
       if (relays.length && !craft) {
-        const pulse = (A, B) => { ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.strokeStyle = '#174575'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.stroke(); ctx.strokeStyle = '#59C3F7'; ctx.lineWidth = 2; ctx.setLineDash([3, 9]); ctx.lineDashOffset = -(Date.now() / 30) % 12; ctx.stroke(); };
+        const pulse = (A, B) => { ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.strokeStyle = bigAura ? '#1E5B91' : '#174575'; ctx.lineWidth = bigAura ? 6 : 3; ctx.setLineDash([]); ctx.stroke(); ctx.strokeStyle = bigAura ? '#87DCFF' : '#59C3F7'; ctx.lineWidth = bigAura ? 3.5 : 2; ctx.setLineDash(bigAura ? [4, 8] : [3, 9]);   /* the AURA page's chart is busy and its icons are big: the link is thicker and brighter there (owner, 2026-12-05, note 3) */ ctx.lineDashOffset = -(Date.now() / 30) % 12; ctx.stroke(); };
         ctx.save();
         for (const r of relays) {
           if (toward(s, r).nm <= AURA_LINK_NM) pulse(sp, at(r));   // ship to relay

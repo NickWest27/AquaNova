@@ -7,7 +7,7 @@ import './arms.js';   // other ships' rounds and decoys (owner, 2026-12-03)
 import { openQuote, takeCargo } from './quote.js';   // the port quote pop-up (owner, 2026-12-03)
 import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
-import { sim, clockText, toward, auraName, AURA_LOST_MIN, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
+import { sim, clockText, toward, auraName, lostMin, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
 import { createScene } from './scene.js';
 import { say, hush, unreadCount, waitingCallers, openCrewId, callChirp, inPerson as crewHere, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
@@ -406,12 +406,12 @@ function auraComms({ aura: w, kind, via, loss }) {
   if (kind === 'lpi') { say('sensors', `Captain, ${n} is past the ${sim.auraLink(w).max}-mile control link. Its telemetry is coming over LPI: it takes orders, but no manual control. It carries on ${auraDoing(w)}.`); return; }
   if (kind === 'lost') {
     noteLoss(w); const f = w.loss || {}, k = f.from ? toward(sim.s, f.from) : null;
-    say('sensors', `Captain, we have lost telemetry with ${n}. Last contact ${f.from ? `at ${hhmm(f.from.at)}, bearing ${pad3b(k.brg)}, ${k.nm.toFixed(1)} miles` : 'just now'}, ${auraDoing(f)}. Its protocol is to try LPI, then quietly try to return to us on an intercept of our course. If it has not checked in within ${AURA_LOST_MIN} minutes it will surface and call. I will let you know as soon as we re-establish telemetry.`, 'mission', { notice: `${n.toUpperCase()}: NO TELEMETRY` });
+    say('sensors', `Captain, we have lost telemetry with ${n}. Last contact ${f.from ? `at ${hhmm(f.from.at)}, bearing ${pad3b(k.brg)}, ${k.nm.toFixed(1)} miles` : 'just now'}, ${auraDoing(f)}. Its protocol is to try LPI, then quietly try to return to us on an intercept of our course. If it has not checked in within ${lostMin(w)} minutes it will surface and call. I will let you know as soon as we re-establish telemetry.`, 'mission', { notice: `${n.toUpperCase()}: NO TELEMETRY` });
     offerReach(w);
     return;
   }
-  if (kind === 'overdue-surface') { say('sensors', `Still no telemetry from ${n}, Captain, and it has been ${AURA_LOST_MIN} minutes. It will be falling back to the surface to call us, and we only hear that at periscope depth or with a relay up. I will let you know when we re-establish telemetry.`, 'mission'); return; }
-  if (kind === 'overdue-ping') { say('sensors', `${2 * AURA_LOST_MIN} minutes and still nothing from ${n}, Captain. It will be falling back to a single ping every ${AURA_LOST_MIN} minutes as it heads our way. A ping only tells us where it is; it is not a link. I am listening for it. I will let you know when we re-establish telemetry.`, 'mission'); return; }
+  if (kind === 'overdue-surface') { say('sensors', `Still no telemetry from ${n}, Captain, and it has been ${lostMin(w)} minutes. It will be falling back to the surface to call us, and we only hear that at periscope depth or with a relay up. I will let you know when we re-establish telemetry.`, 'mission'); return; }
+  if (kind === 'overdue-ping') { say('sensors', `${2 * lostMin(w)} minutes and still nothing from ${n}, Captain. It will be falling back to a single ping every ${lostMin(w)} minutes as it heads our way. A ping only tells us where it is; it is not a link. I am listening for it. I will let you know when we re-establish telemetry.`, 'mission'); return; }
   if (kind === 'relinked') {
     const f = loss || {}, st = f.steps || [];
     const means = { link: 'on the control link', lpi: 'via LPI', surface: 'on the surface' }[via] || '';
