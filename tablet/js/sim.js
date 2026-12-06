@@ -470,7 +470,9 @@ function planIntercept(w, from = w, now = sim.s.clock) {
     if (poly) { let d = (fkt * Math.min(7200, t - f.at)) / 3600; for (let i = 1; i < poly.length; i++) { const L = toward(poly[i - 1], poly[i]).nm; if (d <= L || i === poly.length - 1) { const k = L > 0 ? Math.min(1, d / L) : 1; return { lat: poly[i - 1].lat + (poly[i].lat - poly[i - 1].lat) * k, lon: poly[i - 1].lon + (poly[i].lon - poly[i - 1].lon) * k }; } d -= L; } }
     const nm = (fkt * Math.min(7200, t - f.at)) / 3600, a = (f.heading * Math.PI) / 180;
     return { lat: f.lat + (Math.cos(a) * nm) / NM_PER_DEG_LAT, lon: f.lon + (Math.sin(a) * nm) / (NM_PER_DEG_LAT * Math.cos((f.lat * Math.PI) / 180)) }; };
-  const kt = auraQuietCruise() && toward(from, at(now)).nm > AURA_FAR_NM ? AURA_SUPER_KT : auraBaseKt(w);   // quietly: base speed, or quiet super cruise
+  // The speed it will really fly (owner, 2026-12-06: "the ship does 100 kt and the AURA 120, why would she outrun it?"). It was planned at base speed (20 kt) even when the AURA runs in super cruise:
+  // authorised when the ship was in super cruise (the movement code in stepAuras), else only with quiet super cruise researched and a long way to go.
+  const kt = f.cruise || (auraQuietCruise() && toward(from, at(now)).nm > AURA_FAR_NM) ? AURA_SUPER_KT : auraBaseKt(w);
   let p = null, tP = now, catchable = false;
   for (let t = now; t <= f.at + 7200; t += 60) { const q = at(t); if (toward(from, q).nm <= (kt * (t - now)) / 3600) { p = q; tP = t; catchable = true; break; } }
   if (!p && f.follow) { p = at(now); tP = now; }   // a ping heard nothing: she is well on: toward where she should be now

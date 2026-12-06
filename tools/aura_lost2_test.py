@@ -60,9 +60,15 @@ def main():
             d = abs(((g["fix"]["brg"] - g["tr"]["brg"] + 540) % 360) - 180); rr = g["fix"]["nm"] / g["tr"]["nm"]
             check("bearing within 2 degrees and range within 15 per cent of the truth, but not exact", d <= 2.01 and 0.84 <= rr <= 1.16 and (d > 0.001 or abs(rr - 1) > 0.0001), (d, rr))
             check("the mark on the chart is the fix, not the AURA's true position", abs(r["kn"]["lat"] - g["fix"]["lat"]) < 1e-6 and (abs(r["kn"]["lat"] - g["lat"]) > 1e-5 or abs(r["kn"]["lon"] - g["lon"]) > 1e-5), r)
-        # E2: waiting ON her track: she left this spot 300 s ago at 100 kt and is now 8.3 nm on. The AURA could not catch her, so it sits where she started and pings all round; the ping finds her
+        # E0: the planner uses the speed the AURA will really fly: 120 kt in super cruise against her 100, so a gap of a dozen miles is caught
+        r = ev(""" const lat0=s.lat, lon0=s.lon; Object.assign(s,{speed:100,cruise:true}); s.auras=[{n:1,name:'A1',lat:lat0-12/60,lon:lon0,mode:'escort',bat:100,heading:0,dark:true,lost:'return',lostAt:s.clock-60,known:{lat:lat0-12/60,lon:lon0,at:s.clock-60}}]; const w=s.auras[0];
+          const mk=(cr)=>{ w.lostFrom={lat:lat0,lon:lon0,heading:0,kt:cr?100:30,at:s.clock-60,cruise:cr,route:null}; const pl=sim.planIntercept(w); return {c:pl.catchable, nm:T.toward({lat:lat0,lon:lon0},pl.p).nm}; };
+          return {cruise:mk(true), quiet30:mk(false)}""")
+        check("12 nm astern of a ship in super cruise (100 kt), an AURA at 120 kt can catch her", r["cruise"]["c"] is True and 20 < r["cruise"]["nm"] < 90, r)
+        check("but a quiet ship at 30 kt outruns its 20 kt base speed", r["quiet30"]["c"] is False, r)
+        # E2: waiting ON her track. The AURA flies 120 kt to her 100, so it only fails to catch her when the track is old and the gap is more than it can close in the 2 h it plans over (here her track is 1.5 h old: she is 150 nm on). It sits where she started and pings all round; the ping finds her (the real ship is placed 8 nm off)
         r = ev(""" const lat0=s.lat, lon0=s.lon; Object.assign(s,{speed:100,throttle:1,targetSpeed:100,cruise:true}); const A={lat:lat0-0.5,lon:lon0}; s.auras=[{n:1,name:'A1',lat:A.lat,lon:A.lon,mode:'escort',bat:100,heading:0,dark:true,lost:'return',lostAt:s.clock-300,known:{lat:A.lat,lon:A.lon,at:s.clock-300},
-          beamAt:s.clock-1000, lostFrom:{lat:A.lat,lon:A.lon,heading:0,kt:100,at:s.clock-300,cruise:true,route:null}, loss:{at:s.clock-300,mode:'escort',steps:['return'],pings:0,said:0,from:{lat:A.lat,lon:A.lon,at:s.clock-300}}}]; Object.assign(s,{lat:A.lat+8.3/60,lon:A.lon});
+          beamAt:s.clock-1000, lostFrom:{lat:A.lat,lon:A.lon,heading:0,kt:100,at:s.clock-5400,cruise:true,route:null}, loss:{at:s.clock-300,mode:'escort',steps:['return'],pings:0,said:0,from:{lat:A.lat,lon:A.lon,at:s.clock-300}}}]; Object.assign(s,{lat:A.lat+8.3/60,lon:A.lon});
           const t0=s.clock, ev=[]; sim.on((t,d)=>{ if(t==='aura-ping'&&d.omni) ev.push({t:Math.round(s.clock-t0),hit:d.beamHit}); }); const w=s.auras[0], pl0=sim.planIntercept(w);
           for(let i=0;i<20;i++){ s.clock+=5; sim.step(0.001); } return {ev, catchable:pl0.catchable, nearNm:T.toward(pl0.p,A).nm, fromAt:w.lostFrom?Math.round(w.lostFrom.at-t0):null, lost:w.lost}""")
         check("beside or behind her track it cannot catch her, so it plans to wait at the nearest point ON the track", r["catchable"] is False and r["nearNm"] < 0.5, r)
@@ -77,8 +83,8 @@ def main():
         check("the case discriminates: the intercept line is more than 15 degrees off her, where she should be now is not", r["off"] > 15 and r["offNow"] < 3, r)
         check("so a beam ping finds her", r["ev"] and r["ev"][0]["hit"] and not r["ev"][0]["omni"], r)
         r = ev(""" const lat0=s.lat, lon0=s.lon; s.auras=[{n:1,name:'A1',lat:lat0,lon:lon0-0.2,mode:'escort',bat:100,heading:0}]; const w=s.auras[0];
-          w.lostAt=s.clock-600; w.lostFrom={lat:lat0,lon:lon0,heading:0,kt:100,at:s.clock-600,cruise:true,route:null}; w.known={lat:lat0,lon:lon0-0.2,at:s.clock-600}; w.lost='return'; w.dark=true;
-          const a=sim.planIntercept(w); w.lostFrom.follow=true; const b=sim.planIntercept(w); const exp=100*600/3600;
+          w.lostAt=s.clock-600; w.lostFrom={lat:lat0,lon:lon0,heading:90,kt:100,at:s.clock-6800,cruise:true,route:null};   // due east: open water for 190 nm (north would run onto the coast and be snapped back) w.known={lat:lat0,lon:lon0-0.2,at:s.clock-600}; w.lost='return'; w.dark=true;
+          const a=sim.planIntercept(w); w.lostFrom.follow=true; const b=sim.planIntercept(w); const exp=100*6800/3600;
           return {aNm:T.toward({lat:lat0,lon:lon0},a.p).nm, bNm:T.toward({lat:lat0,lon:lon0},b.p).nm, exp, aCatch:a.catchable}""")
         check("a ping that hears nothing sends it along the track to where she should be now", abs(r["bNm"] - r["exp"]) < 1.0 and r["aNm"] < 0.5 and not r["aCatch"], r)
         # F: Alex (Sensors), not Nicole, tells the Captain about the link
