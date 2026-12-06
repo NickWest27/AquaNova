@@ -22,9 +22,9 @@ export function toggleNav() {
 }
 export function toggleCruise() { const r = sim.setCruise(!sim.s.cruise); tell('helm', r.ok ? (sim.s.cruise ? 'Spooling up the drive, Captain.' : 'Out of super cruise. Easing back.') : cruiseWhy(r.why)); }
 /** the ten keys as data, for the pixel screens: [label, action, lit?] */
-export const HELM_KEYS = [
-  [['PORT', () => turn(-10)], ['STBD', () => turn(10)], ['STOP', () => sim.stop()], ['SLOW', () => thr(-0.1)], ['FAST', () => thr(0.1)]],
-  [['UP', () => dep(-50)], ['DN', () => dep(50)], ['SRFC', () => sim.setDepth(0)], ['NOE', toggleNoe, () => !!sim.s.hug], ['CRUISE', toggleCruise, () => !!sim.s.cruise]],
+export const HELM_KEYS = [   // the owner's order (2026-12-06), left to right, top to bottom
+  [['PORT', () => turn(-10)], ['STBD', () => turn(10)], ['STOP', () => sim.stop()], ['FAST', () => thr(0.1)], ['UP', () => dep(-50)]],
+  [['SRFC', () => sim.setDepth(0)], ['NOE', toggleNoe, () => !!sim.s.hug], ['CRUISE', toggleCruise, () => !!sim.s.cruise], ['SLOW', () => thr(-0.1)], ['DN', () => dep(50)]],
 ];
 export function createHelmKeys(btn) {
   const noe = btn('NOE', toggleNoe);
