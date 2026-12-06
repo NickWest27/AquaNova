@@ -165,15 +165,21 @@ export function drawNav(scr, st, act) {
   // one that fits neither is left off (tap the mark for its box)
   const marks = [], queue = [];
   const reserve = (x, y, r = 4) => marks.push([x - r, y - r, x + r + 1, y + r + 1]);
-  const label = (t, x, y, col, align = 'left') => queue.push({ t, x, y, col, align });
+  // pri: who wins a crowded spot (owner, 2026-12-06: AURA names were popping on and off as the craft moved): our own craft 3, traffic and
+  // waypoints 2, sites and the one-hour label 1, the grid 0. A label keeps the spot it had last time when that spot is still free.
+  const label = (t, x, y, col, align = 'left', pri = 1) => queue.push({ t, x, y, col, align, pri, n: queue.length });
   const placeLabels = () => {
     const taken = [...marks], free = (b) => inChart(b[0], b[1]) && inChart(b[2], b[3]) && !taken.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3]);
+    queue.sort((a, b) => b.pri - a.pri || a.n - b.n);
     for (const q of queue) {
-      const w = scr.textW(q.t), spots = q.align === 'center' ? [[q.x - (w >> 1), q.y], [q.x - (w >> 1), q.y - 18], [q.x + 6, q.y - 9], [q.x - w - 6, q.y - 9]] : q.align === 'right' ? [[q.x - w, q.y]] : [[q.x, q.y], [q.x - w - 10, q.y]];
-      for (const [x0, y0] of spots) {
+      const w = scr.textW(q.t), spots = q.align === 'center' ? [[q.x - (w >> 1), q.y], [q.x - (w >> 1), q.y - 18], [q.x + 6, q.y - 9], [q.x - w - 6, q.y - 9]] : q.align === 'right' ? [[q.x - w, q.y]]
+        : [[q.x, q.y], [q.x - w - 10, q.y], [q.x - 5 - (w >> 1), q.y - 9], [q.x - 5 - (w >> 1), q.y + 11]];   // right, left, above, below its mark
+      const last = lastSpot.get(q.t), order = last != null && last < spots.length ? [last, ...spots.keys()].filter((v, i, a) => a.indexOf(v) === i) : [...spots.keys()];
+      for (const k of order) {
+        const [x0, y0] = spots[k];
         const b = [Math.round(x0) - 1, Math.round(y0) - 1, Math.round(x0) + w + 1, Math.round(y0) + 8];
         if (!free(b)) continue;
-        taken.push(b); scr.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], C.bg); scr.text(q.t, x0, y0, q.col); break;   // a dark backing: lines do not run through the words
+        taken.push(b); lastSpot.set(q.t, k); scr.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], C.bg); scr.text(q.t, x0, y0, q.col); break;   // a dark backing: lines do not run through the words
       }
     }
   };
@@ -185,7 +191,7 @@ export function drawNav(scr, st, act) {
     for (const f of s.fixes) {
       if (f.type !== 'waypoint') continue;
       const p = at(f); reserve(p.x, p.y); scr.line(p.x - 4, p.y, p.x + 4, p.y, C.amber, clipPick(C.amber)); scr.line(p.x, p.y - 4, p.x, p.y + 4, C.amber, clipPick(C.amber));
-      label(f.name.toUpperCase().slice(0, 14), p.x, p.y + 6, C.amber, 'center');
+      label(f.name.toUpperCase().slice(0, 14), p.x, p.y + 6, C.amber, 'center', 2);
     }
   }
   // ---- mission areas: amber boxes ----
@@ -218,7 +224,7 @@ export function drawNav(scr, st, act) {
       let k = R * 0.9; for (const [p0, d, a0, a1] of [[o.x, ux, ox + 8, ox + W - 8], [o.y, uy, oy + 8, oy + H - 8]]) if (d) { const t = ((d > 0 ? a1 : a0) - p0) / d; if (t > 0) k = Math.min(k, t); }
       const lx = o.x + ux * k, ly = o.y + uy * k;
       scr.line(o.x, o.y, lx, ly, col, (j, x, y) => (inChart(x, y) && j % 5 < 2 ? col : null));
-      scr.box(lx - 2, ly - 2, 5, 5, col); label(pad3(ln.brg), lx + 4, ly - 3, col);
+      scr.box(lx - 2, ly - 2, 5, 5, col); label(pad3(ln.brg), lx + 4, ly - 3, col, 'left', 2);
       continue;
     }
     const q = at(a.pos); if (!inChart(q.x, q.y, 3)) continue;
@@ -227,19 +233,19 @@ export function drawNav(scr, st, act) {
     frameMark(scr, q.x, q.y, aff, col, a.stale || fixOnly);
     if (isSel || (st.picked && st.picked.kind === 'ship' && st.picked.a.v.id === v.id)) ring(scr, q.x, q.y, 6, '#FFFDF5', inChart);
     hits.push({ x: q.x, y: q.y, pick: { kind: 'ship', a } }); reserve(q.x, q.y);
-    if (st.range <= 16) label((v.ident ? v.name : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col);
+    if (st.range <= 16) label((v.ident ? v.name : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
   }
-  // ---- AURAs (yellow diamonds with their code; grey with ? where the link is lost), Remora, the Tern ----
+  // ---- AURAs (yellow diamonds, amber on a task; their code in dark green; grey with ? where the link is lost), Remora, the Tern ----
   for (const q0 of s.auras || []) {
     const seen = sim.auraSeen(q0), p = at(seen); if (!inChart(p.x, p.y, 3)) continue;
     const col = !seen.known ? '#A1B1C4' : q0.mode === 'task' || q0.mode === 'trail' ? C.amber : C.yel;
-    diamond(scr, p.x, p.y, 3, col, inChart); reserve(p.x, p.y); label((AURA_CODES[q0.n - 1] || 'A' + q0.n) + (seen.known ? '' : '?'), p.x + 5, p.y - 3, col);
+    diamond(scr, p.x, p.y, 3, col, inChart); reserve(p.x, p.y); label((AURA_CODES[q0.n - 1] || 'A' + q0.n) + (seen.known ? '' : '?'), p.x + 5, p.y - 3, seen.known ? '#008751' : '#A1B1C4', 'left', 3);   // names in dark green (owner, 2026-12-06)
   }
   if (s.rov) {
     const p = at(s.rov); if (!s.rov.lost) scr.line(ship.x, ship.y, p.x, p.y, '#76879C', clipPick('#76879C'));
-    if (inChart(p.x, p.y, 3)) { scr.box(p.x - 2, p.y - 2, 5, 5, s.rov.lost ? C.bad : '#BAC8D9'); label(s.rov.lost ? 'RM?' : 'RM', p.x + 4, p.y - 3, '#BAC8D9'); }
+    if (inChart(p.x, p.y, 3)) { scr.box(p.x - 2, p.y - 2, 5, 5, s.rov.lost ? C.bad : '#BAC8D9'); label(s.rov.lost ? 'RM?' : 'RM', p.x + 4, p.y - 3, '#BAC8D9', 'left', 3); }
   }
-  { const t = shuttle(); if (t && t.state === 'out' && t.lat != null) { const p = at(t); if (inChart(p.x, p.y, 3)) { scr.box(p.x - 2, p.y - 2, 5, 5, t.dead ? C.bad : '#FF004D'); scr.rect(p.x - 1, p.y - 1, 3, 1, '#FF004D'); scr.px(p.x, p.y, '#FF004D'); label('TN', p.x + 4, p.y - 3, '#FF004D'); } } }
+  { const t = shuttle(); if (t && t.state === 'out' && t.lat != null) { const p = at(t); if (inChart(p.x, p.y, 3)) { scr.box(p.x - 2, p.y - 2, 5, 5, t.dead ? C.bad : '#FF004D'); scr.rect(p.x - 1, p.y - 1, 3, 1, '#FF004D'); scr.px(p.x, p.y, '#FF004D'); label('TN', p.x + 4, p.y - 3, '#FF004D', 'left', 3); } } }
 
   // ---- the ship, and where she will be in an hour at this speed ----
   const sa = ((s.heading - upDeg) * Math.PI) / 180, ux = Math.sin(sa), uy = -Math.cos(sa);
@@ -253,7 +259,7 @@ export function drawNav(scr, st, act) {
   tri(scr, nx, ny, bx + wx, by + wy, ship.x - ux * 1, ship.y - uy * 1, '#FFFDF5', inChart); tri(scr, nx, ny, bx - wx, by - wy, ship.x - ux * 1, ship.y - uy * 1, '#FFFDF5', inChart);
   scr.px(ship.x, ship.y, C.ok); reserve(ship.x, ship.y, 8);
   if (st.log) { const b = drawLog(scr, ox + 3, oy + H - 4, true); marks.push([b.x, b.y, b.x + b.w, b.y + b.h]); }   // names keep clear of the log
-  for (const [t, x, y] of gridLabels) label(t, x, y, '#A1B1C4');   // after the marks' names: a name wins a crowded spot
+  for (const [t, x, y] of gridLabels) label(t, x, y, '#A1B1C4', 'left', 0);   // after the marks' names: a name wins a crowded spot
   placeLabels();
 
   // ---- chrome: orientation top left, range top right, scale bar bottom right, N pointer when turned ----
@@ -281,6 +287,7 @@ export function drawNav(scr, st, act) {
   });
 }
 const limitCache = { key: "", out: [] };
+const lastSpot = new Map();   // label text -> the spot it used last frame (stops labels hopping)
 
 // ---- the information box ----
 function infoBox(scr, st, act, x, y) {
