@@ -47,5 +47,15 @@ the engineering computer. The plan is to draw a retro version of every console p
 | Launch bay (port diagram) | yes | yes | `drawBayHD` / `drawBay` in `bayDiagram.js`; the cards and panel around it are still HD |
 | Engineering computer | no | yes | `RETRO_ONLY`: shows retro in both settings until an HD version exists |
 | Ship map (hub wall) | no | yes | `RETRO_ONLY` |
-| Launch bay (panel and cards), Helm, Navigation, Sensors, Comms, AURAs, Remora, Science lab, Systems, Main display, Logbook, PED, Manual | yes | to do | add the name to `RETRO_READY` when its retro version lands |
+| Main display | yes | HLM only | `pxMain.js`, `PX_PAGES`: a page listed there is one pixel screen with the tabs and keys drawn in; NAV, TAC, SNR, VW, SYS still open HD |
+| Launch bay (panel and cards), Helm, Navigation, Sensors, Comms, AURAs, Remora, Science lab, Systems, Logbook, PED, Manual | yes | to do | add the name to `RETRO_READY` when its retro version lands |
+
+### Readability rules for 320 x 240 console pages (first set on the Main display, 2026-12-06)
+- **One screen holds the whole console**: tabs along the top (16 px), the page, the keys along the bottom (rows of 21 px). No HTML chrome around it.
+- **Numbers that matter at 2x** (`scr.text(..., 'right', 2)`: 12 px a digit): speed, depth, heading. Labels, scales and units at 1x.
+- **Short labels**: SPD, DEP, HDG; ordered values in amber (`>150`) beside the actual value in yellow.
+- **Tap targets at least 15 art px high** (about 7 mm on an iPad at 3 device px per art px). `bay_test.py` checks this for the Main display.
+- **One idea per box**, a 1 px frame with its title cut into the top line.
+- **Drop what does not fit** rather than shrink it: the HLM page has no profile (it is on the NAV chart).
+- Gauges that move (horizon, compass card) redraw about 20 times a second while the page is open; the rest of the game ticks at 5.
 

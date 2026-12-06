@@ -223,6 +223,10 @@ Shows the **nav chart** (or the page you put there with DSP), with the speed, de
 
 ### The centre display and the Main display page
 The **centre display** on the desk shows the page picked on the left pad (NAV, HLM, TAC, SNR, VW, SYS), the same as the main screen shows it. **The main screen is not a touch screen. The centre display opens one:** tap it and the **Main display** page opens on the same page, full size and touchable, with a tab for each page: **NAV, HLM, TAC, SNR, VW, SYS**. **Each tab has its controls along the bottom**, the same keys the desk shows for that page: NAV has **CTR/AHD**, the chart orientation (**N UP / HDG / TRK**) and **LNAV**; HLM has the ten helm keys; TAC and SNR have their range and contact keys; VW has **Lights**; SYS has **Lights** and **Sonar**.
+
+**Retro pixels** (*PED > Settings > Display: consoles*): the Main display's **HLM** page becomes one 320 x 240 pixel screen, tabs and keys drawn on it: SPD, DEP and HDG in big digits (what is ordered in amber beside them), the LNAV and NOE lamps (tap to toggle), BOW PLANES, the compass card with the horizon (tap the card's rim to order that heading), BALLAST (TRIM, BLOW or SURF), AFT STEERING and THRUST. The profile is not on the pixel page: it is on the NAV chart. The other tabs still open their HD pages until they are redrawn.
+
+[Picture: the Main display's HLM page in retro pixels]
 - **NAV:** the chart, with **−** and **+** to zoom. **Tap a place or a ship** and its information box opens: what it is, bearing and range, the floor depth (a place) or speed and AIS (a ship), and notes. **Tap it again** (or the box) to close it.
 - **HLM:** the ship-control panel; tap the compass card for a heading, LNAV and NOE to toggle them.
 - **TAC:** the tactical display (chapter 6, "The TAC page").  **SNR:** the sonar page with its buttons.  **VW:** the synthetic forward view.  **SYS:** the systems page.
@@ -972,7 +976,7 @@ Your personal tablet (the PED button in the top corner, next to the communicator
 - **Contacts:** the crew you have met, with their bios.
 - **Findings:** survey and science results.
 - **Journal:** your notes, and arrival notes.
-- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, **difficulty (enemy weapon quality)**, display pictures (smooth or retro: the rooms), **display consoles** (*HD* or *Retro pixels*: the pages a console opens; so far the launch bay's port diagram has both, the engineering computer and the ship map are pixel screens only, and the rest are HD until their retro versions are drawn), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version.
+- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, **difficulty (enemy weapon quality)**, display pictures (smooth or retro: the rooms), **display consoles** (*HD* or *Retro pixels*: the pages a console opens; so far the launch bay's port diagram and the Main display's HLM page have both, the engineering computer and the ship map are pixel screens only, and the rest are HD until their retro versions are drawn), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version.
 
 ---
 

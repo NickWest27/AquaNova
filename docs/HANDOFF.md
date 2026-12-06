@@ -4,6 +4,15 @@ Last updated: 2026-12-06. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## Main display in retro pixels (owner, 2026-12-06): HLM DONE, five tabs to go
+- **Done:** `tablet/js/pxMain.js` draws the Main display as one 320 x 240 screen (tabs y 0-15, page, two key rows from y 196). HLM page: SPD/DEP/HDG at 2x with amber orders, LNAV/NOE lamps, BOW PLANES, compass card with a per-pixel horizon (tap the rim for a heading), BALLAST, AFT STEERING, THRUST, the ten helm keys (`HELM_KEYS` in `helmKeys.js`). Redraws at about 20 fps while open.
+- `mainDisplay.js`: `pixel(t)` = `retroConsole('main') && PX_PAGES.includes(t)`; other tabs fall back to HD with the HTML tabs. `'main'` is in `RETRO_READY`.
+- `pxcanvas.js`: `text(..., z)` draws at whole-pixel scale z; `hit` callbacks now get the tap point `fn(x, y)` in art pixels.
+- `helmDisplay.js`: `ballast(m)` shared by HD and pixel pages.
+- Readability rules written down in `docs/RETRO_SKIN_PLAN.md` (Console pages section).
+- **Next:** NAV (the chart: coastlines and contacts in palette colours, info box as a pixel panel), then TAC, SNR, VW, SYS. Add each id to `PX_PAGES`.
+- **Test:** `python3 tools/bay_test.py` (Main display retro checks; screenshot `tools/shots/main_hlm_pixel.png`). The check "back alongside and slow: Washington brings her aboard" failed once and passed twice: timing-flaky, not this change.
+
 ## Display > consoles: HD or retro (owner, 2026-12-06): FIRST STEP DONE
 - PED > Settings > Display: consoles (HD default / Retro pixels), `art.js` (`retroConsole(name)`, `RETRO_READY`, `RETRO_ONLY`). The launch bay's
   port diagram has both versions (switches live); engineering and the ship map are retro only. Next: retro versions of the other consoles,

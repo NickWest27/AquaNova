@@ -30,21 +30,22 @@ export function createScreen(onTap) {
       }
       return i + 1;
     },
-    textW: (s) => String(s).length * ADV - 1,
-    /** text with its top-left at (x, y); the cell is 8 high (capitals use rows 1-6). align: 'left' | 'right' | 'center' */
-    text(s, x, y, c, align = 'left') {
-      s = String(s); if (align === 'right') x -= api.textW(s); else if (align === 'center') x -= api.textW(s) >> 1;
+    textW: (s, z = 1) => (String(s).length * ADV - 1) * z,
+    /** text with its top-left at (x, y); the cell is 8 high (capitals use rows 1-6). align: 'left' | 'right' | 'center'.
+     *  z: whole-pixel scale (2 = big read-outs: every glyph pixel a 2 x 2 block, advance 12) */
+    text(s, x, y, c, align = 'left', z = 1) {
+      s = String(s); if (align === 'right') x -= api.textW(s, z); else if (align === 'center') x -= api.textW(s, z) >> 1;
       g.fillStyle = c;
       for (let k = 0; k < s.length; k++) {
         const gl = GLYPHS[s[k]] || GLYPHS['?']; if (!gl || s[k] === ' ') continue;
         const rows = gl[1].split('/');
-        for (let r = 0; r < rows.length; r++) for (let q = 0; q < 5; q++) if (rows[r][q] === '#') g.fillRect(x + k * ADV + q, y + gl[0] + r, 1, 1);
+        for (let r = 0; r < rows.length; r++) for (let q = 0; q < 5; q++) if (rows[r][q] === '#') g.fillRect(x + (k * ADV + q) * z, y + (gl[0] + r) * z, z, z);
       }
-      return x + api.textW(s);
+      return x + api.textW(s, z);
     },
     /** cut a string to fit w pixels */
     fit: (s, w) => String(s).slice(0, Math.max(0, Math.floor((w + 1) / ADV))),
-    /** a tap area in art pixels. near: also hit by a tap within 10 px (small parts) */
+    /** a tap area in art pixels. near: also hit by a tap within 10 px (small parts). fn(x, y) gets the tap in art pixels */
     hit(x, y, w, h, fn, near = false, id = '') { hits.push({ x, y, w, h, fn, near, id }); },
   };
   cv.hitBoxes = () => hits.map(({ x, y, w, h, near, id }) => ({ x, y, w, h, near, id }));   // for the tests: where each tap area is
@@ -60,7 +61,7 @@ export function createScreen(onTap) {
       for (const h of hits) if (h.near) { const d = Math.hypot(Math.max(h.x - x, 0, x - (h.x + h.w)), Math.max(h.y - y, 0, y - (h.y + h.h))); if (d < bd) { bd = d; best = h; } }
       if (best && (!pick || bd < 4)) pick = best;
     }
-    if (pick) { ev.stopPropagation(); pick.fn(); if (onTap) onTap(); }
+    if (pick) { ev.stopPropagation(); pick.fn(x, y); if (onTap) onTap(); }
   });
   return api;
 }

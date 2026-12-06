@@ -1423,3 +1423,4 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .eng-px .px-wrap { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
 .eng-px .px-screen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .px-screen { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.main-px { overflow: hidden; } .main-px .px-screen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }

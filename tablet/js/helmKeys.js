@@ -20,9 +20,15 @@ export function toggleNav() {
   if (r.ok && sim.s.throttle > 0.01) return ack('helm', `LNAV on, Captain: navigating the route. Next ${r.route.length > 1 && r.route[0].tp ? 'a turn point, then ' : ''}${sim.s.wpt.name}.`, 'LNAV ENGAGED');   // the lamp shows it; only 'give me a speed' needs saying
   tell('helm', r.ok ? `LNAV on, Captain: navigating the route. Next ${r.route.length > 1 && r.route[0].tp ? 'a turn point, then ' : ''}${sim.s.wpt.name}.${sim.s.throttle > 0.01 ? '' : ' Give me a speed.'}` : r.why === 'empty' ? 'There is no route to navigate, Captain. Give me a course and I will steer it.' : r.why === 'docked' ? 'We are docked, Captain.' : `No safe way to ${r.fix.name}, Captain.`, r.ok ? '' : 'error');
 }
+export function toggleCruise() { const r = sim.setCruise(!sim.s.cruise); tell('helm', r.ok ? (sim.s.cruise ? 'Spooling up the drive, Captain.' : 'Out of super cruise. Easing back.') : cruiseWhy(r.why)); }
+/** the ten keys as data, for the pixel screens: [label, action, lit?] */
+export const HELM_KEYS = [
+  [['PORT', () => turn(-10)], ['STBD', () => turn(10)], ['STOP', () => sim.stop()], ['SLOW', () => thr(-0.1)], ['FAST', () => thr(0.1)]],
+  [['UP', () => dep(-50)], ['DN', () => dep(50)], ['SRFC', () => sim.setDepth(0)], ['NOE', toggleNoe, () => !!sim.s.hug], ['CRUISE', toggleCruise, () => !!sim.s.cruise]],
+];
 export function createHelmKeys(btn) {
   const noe = btn('NOE', toggleNoe);
-  const cruise = btn('Cruise', () => { const r = sim.setCruise(!sim.s.cruise); tell('helm', r.ok ? (sim.s.cruise ? 'Spooling up the drive, Captain.' : 'Out of super cruise. Easing back.') : cruiseWhy(r.why)); });
+  const cruise = btn('Cruise', toggleCruise);
   const c = [btn('Port', () => turn(-10)), btn('Stbd', () => turn(10)), btn('Stop', () => sim.stop(), 'stop'), btn('Slow', () => thr(-0.1)), btn('Fast', () => thr(0.1))];
   const v = [btn('Up', () => dep(-50)), btn('Dn', () => dep(50)), btn('Srfc', () => sim.setDepth(0)), noe, cruise];
   return { c, v, paint() { noe.classList.toggle('on', !!sim.s.hug); cruise.classList.toggle('on', !!sim.s.cruise); } };
