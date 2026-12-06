@@ -47,7 +47,7 @@ the engineering computer. The plan is to draw a retro version of every console p
 | Launch bay (port diagram) | yes | yes | `drawBayHD` / `drawBay` in `bayDiagram.js`; the cards and panel around it are still HD |
 | Engineering computer | no | yes | `RETRO_ONLY`: shows retro in both settings until an HD version exists |
 | Ship map (hub wall) | no | yes | `RETRO_ONLY` |
-| Main display | yes | HLM only | `pxMain.js`, `PX_PAGES`: a page listed there is one pixel screen with the tabs and keys drawn in; NAV, TAC, SNR, VW, SYS still open HD |
+| Main display | yes | NAV, HLM | `pxMain.js` (HLM), `pxNav.js` (NAV), `PX_PAGES`: a page listed there is one pixel screen with the tabs and keys drawn in; TAC, SNR, VW, SYS still open HD |
 | Launch bay (panel and cards), Helm, Navigation, Sensors, Comms, AURAs, Remora, Science lab, Systems, Logbook, PED, Manual | yes | to do | add the name to `RETRO_READY` when its retro version lands |
 
 ### Readability rules for 320 x 240 console pages (first set on the Main display, 2026-12-06)
@@ -58,5 +58,6 @@ the engineering computer. The plan is to draw a retro version of every console p
 - **One idea per box**, a 1 px frame with its title cut into the top line.
 - **Drop what does not fit** rather than shrink it.
 - **Follow the owner's reference photos** where there is one (HLM: bracket scales with ringed markers, oval tanks and lamps; the triangle was tried and dropped).
+- **Chart labels**: placed last, on a dark backing, clear of every mark; each tries spots round its mark and is left off if none is free (the NAV page).
 - Gauges that move (horizon, compass card) redraw about 20 times a second while the page is open; the rest of the game ticks at 5.
 

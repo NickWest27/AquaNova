@@ -162,7 +162,11 @@ def main():
             page.screenshot(path=os.path.join(ROOT, "tools", "shots", "bay_pixel.png"))
             # the Main display in retro (owner, 2026-12-06): HLM is one pixel screen, tabs and keys included; a tab tap leaves it
             js("window.__aq.open('main'); return 1"); page.wait_for_timeout(600)
-            page.locator("#station .tabs .btn", has_text="HLM").first.click(); page.wait_for_timeout(600)
+            ht = {h["id"]: h for h in page.evaluate("(()=>{const c=document.querySelector('#station .main-px .px-screen'); return c ? c.hitBoxes() : []})()")}
+            check("Main display retro: opens on the pixel NAV page", "tab.hlm" in ht and "chart" in ht, sorted(ht))
+            if "tab.hlm" in ht:
+                rr0 = page.evaluate("(()=>{const r=document.querySelector('#station .main-px .px-screen').getBoundingClientRect();return [r.left,r.top,r.width/320]})()")
+                h = ht["tab.hlm"]; page.mouse.click(rr0[0] + (h["x"] + h["w"] / 2) * rr0[2], rr0[1] + (h["y"] + h["h"] / 2) * rr0[2]); page.wait_for_timeout(600)
             mb = page.evaluate("(()=>{const c=document.querySelector('#station .main-px .px-screen'); return c ? c.hitBoxes() : []})()")
             mids = {h["id"]: h for h in mb}
             check("Main display retro: HLM is a pixel screen with six tabs, ten keys, the lamps and the card", all(k in mids for k in ["tab.nav", "tab.sys", "key.PORT", "key.CRUISE", "ann.LNAV", "ann.NOE", "card"]) and all(mids[k]["h"] >= 15 for k in mids if k.startswith(("key.", "ann.", "tab."))), sorted(mids))
@@ -176,7 +180,16 @@ def main():
                 check("Main display retro: a tap on the card's top orders about the present heading", abs(((js("return sim.s.targetHeading") - js("return sim.s.heading") + 540) % 360) - 180) < 15)
                 page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_hlm_pixel.png"))
                 tap(mids["tab.nav"]); page.wait_for_timeout(600)
-                check("Main display retro: NAV (not yet redrawn) opens its HD page with the HTML tabs", page.locator("#station .main-px").count() == 0 and page.locator("#station .tabs .btn").count() == 6)
+                nb = {h["id"]: h for h in page.evaluate("(()=>{const c=document.querySelector('#station .main-px .px-screen'); return c ? c.hitBoxes() : []})()")}
+                check("Main display retro: NAV is a pixel chart with its five keys", all(k in nb for k in ["chart", "key.RNG-", "key.RNG+", "key.CTR", "key.NUP", "key.LNAV"]), sorted(nb))
+                if "key.RNG+" in nb:
+                    r0 = js("const V=await import('./js/sonarView.js'); return V.snrRange()")
+                    tap(nb["key.RNG+"]); page.wait_for_timeout(300)
+                    r1 = js("const V=await import('./js/sonarView.js'); return V.snrRange()")
+                    check("Main display retro: RNG + zooms in, and the master range follows", r1 < r0, str([r0, r1]))
+                    page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_nav_pixel.png"))
+                    tap(nb["tab.tac"]); page.wait_for_timeout(600)
+                    check("Main display retro: TAC (not yet redrawn) opens its HD page with the HTML tabs", page.locator("#station .main-px").count() == 0 and page.locator("#station .tabs .btn").count() == 6)
             js("window.__aq.open('bay'); return 1"); page.wait_for_timeout(500)
             js("const A=await import('./js/art.js'); A.setConsoles('hd'); return 1"); page.wait_for_timeout(500)
             check("consoles back to HD: the smooth diagram again", page.locator("#station .bay-cvb canvas.bay-cv").count() == 1)

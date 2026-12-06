@@ -35,6 +35,7 @@ export function createScreen(onTap) {
      *  z: whole-pixel scale (2 = big read-outs: every glyph pixel a 2 x 2 block, advance 12) */
     text(s, x, y, c, align = 'left', z = 1) {
       s = String(s); if (align === 'right') x -= api.textW(s, z); else if (align === 'center') x -= api.textW(s, z) >> 1;
+      x = Math.round(x); y = Math.round(y);   // whole pixels: a fractional start smears every glyph
       g.fillStyle = c;
       for (let k = 0; k < s.length; k++) {
         const gl = GLYPHS[s[k]] || GLYPHS['?']; if (!gl || s[k] === ' ') continue;

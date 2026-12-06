@@ -4,13 +4,15 @@ Last updated: 2026-12-06. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
-## Main display in retro pixels (owner, 2026-12-06): HLM DONE, five tabs to go
+## Main display in retro pixels (owner, 2026-12-06): HLM AND NAV DONE, four tabs to go
 - **Done:** `tablet/js/pxMain.js` draws the Main display as one 320 x 240 screen (tabs y 0-15, page, two key rows from y 196). HLM page laid out after the owner's reference photo (2026-12-06): SPD/DEP/HDG at 2x in brackets, BOW PLANES and AFT STEERING as bracket scales with a ringed marker (-o-), oval LNAV/NOE lamps, BALLAST (oval tanks) above the horizon, the horizon in the numbered compass bezel with a heading box on top (owner asked for it back), pitch rungs every 5 degrees to ±30 with a pitch read-out at the horizon's foot, THRUST under the lamps (tap the ring for a heading; the photo's triangle was tried and removed), smaller scales (18 x 62-64), and a pixel vertical profile bottom right where the photo has a video window, the ten helm keys (`HELM_KEYS` in `helmKeys.js`). Redraws at about 20 fps while open.
 - `mainDisplay.js`: `pixel(t)` = `retroConsole('main') && PX_PAGES.includes(t)`; other tabs fall back to HD with the HTML tabs. `'main'` is in `RETRO_READY`.
 - `pxcanvas.js`: `text(..., z)` draws at whole-pixel scale z; `hit` callbacks now get the tap point `fn(x, y)` in art pixels.
 - `helmDisplay.js`: `ballast(m)` shared by HD and pixel pages.
 - Readability rules written down in `docs/RETRO_SKIN_PLAN.md` (Console pages section).
-- **Next:** NAV (the chart: coastlines and contacts in palette colours, info box as a pixel panel), then TAC, SNR, VW, SYS. Add each id to `PX_PAGES`.
+- **NAV done:** `tablet/js/pxNav.js` draws the chart natively (contours with per-pixel clipping for the fine lines, area-limit hatch cached per view, Route, mission boxes, sites, traffic frames, AURAs, Remora, Tern, ship dart and 1-hour vector, scale bar, info box). State (`pxNavState` in `mainDisplay.js`): range shared through `setSnrRangeAll`, up/ahead in `aquaNova_navView` as the HD page. Keys: RNG -, RNG +, CTR/AHD, N UP/HDG/TRK, LNAV. Not drawn yet in pixels: the sonar sweep glow, search patterns, relay links, the buoy, AURA bearing lines from other listeners.
+- `pxcanvas.text` now rounds to whole pixels (fractional starts smeared the glyphs).
+- **Next:** TAC, SNR, VW, SYS. Add each id to `PX_PAGES`.
 - **Test:** `python3 tools/bay_test.py` (Main display retro checks; screenshot `tools/shots/main_hlm_pixel.png`). The check "back alongside and slow: Washington brings her aboard" failed once and passed twice: timing-flaky, not this change.
 
 ## Display > consoles: HD or retro (owner, 2026-12-06): FIRST STEP DONE

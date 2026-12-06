@@ -18,10 +18,10 @@ import { tell } from '../notify.js';
 import { retroConsole } from '../art.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { drawMain, PX_PAGES } from '../pxMain.js';
+import { RANGES, TYPES } from '../pxNav.js';
 
 export const MAIN_TABS = [['nav', 'NAV'], ['hlm', 'HLM'], ['tac', 'TAC'], ['snr', 'SNR'], ['vw', 'VW'], ['sys', 'SYS']];
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
-const TYPES = { reef: 'Reef', wreck: 'Wreck', vent: 'Hydrothermal vent', dock: 'Port', base: 'Base', colony: 'Undersea colony', mine: 'Mine', platform: 'Platform', canyon: 'Canyon', seamount: 'Seamount' };
 
 let liveRange = null;   // the Main display on screen now: its range follows the master range
 onSnrRange((r) => { if (liveRange) liveRange(r); });   // once, at load, so reopening the page does not stack listeners
@@ -37,7 +37,7 @@ export function mount(body, ctx = {}) {
   const pixel = (t) => retroConsole('main') && PX_PAGES.includes(t);
   let px = null;
   function pxPage() {
-    const scr = createScreen(), wrap = el('div', { class: 'main-fill px-wrap main-px' }); wrap.append(scr.canvas); view.append(wrap);
+    const scr = createScreen(() => draw()), wrap = el('div', { class: 'main-fill px-wrap main-px' }); wrap.append(scr.canvas); view.append(wrap);
     const fit = () => {   // whole device pixels per art pixel (as the engineering computer)
       const cw = wrap.clientWidth, ch = wrap.clientHeight; if (!cw || !ch) return;
       const zoom = (wrap.getBoundingClientRect().width / cw) * (window.devicePixelRatio || 1);
@@ -45,11 +45,13 @@ export function mount(body, ctx = {}) {
       scr.canvas.style.width = `${W * k}px`; scr.canvas.style.height = `${H * k}px`;
     };
     const ro = new ResizeObserver(fit); ro.observe(wrap);
-    const draw = () => drawMain(scr, { tab, tabs: MAIN_TABS, go, onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
-    let raf = 0, last = 0;   // the horizon and card move smoothly: redrawn about 20 times a second while the page is open
+    const nav = tab === 'nav' ? pxNavState(() => draw()) : null;
+    const draw = () => drawMain(scr, { tab, tabs: MAIN_TABS, go, nav, onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
+    let raf = 0, last = 0;   // HLM: the horizon and card move smoothly, redrawn about 20 times a second while the page is open; NAV follows the game's tick
     const loop = (t) => { raf = requestAnimationFrame(loop); if (t - last > 48 && wrap.isConnected) { last = t; draw(); } };
-    raf = requestAnimationFrame(loop); draw();
-    return { scr, update: draw, destroy() { cancelAnimationFrame(raf); ro.disconnect(); } };
+    if (tab === 'hlm') raf = requestAnimationFrame(loop);
+    draw();
+    return { scr, update: draw, destroy() { cancelAnimationFrame(raf); ro.disconnect(); if (nav) nav.destroy(); } };
   }
   function go(t) {
     if (page && page.destroy) page.destroy();
@@ -134,4 +136,28 @@ let picked = null;   // { kind: 'poi', p } | { kind: 'ship', a }
     }
   }
   return { nd, update() { nd.redraw(); if (picked) fill(); }, destroy() { nd.destroy && nd.destroy(); } };
+}
+
+// ---- the pixel NAV page's state (pxNav.js draws it): range shared with the bridge and SNR, the desk's view settings, the tapped thing ----
+function pxNavState(redraw) {
+  let pref = {}; try { pref = JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; } catch (e) { /* optional */ }
+  const st = { range: snrRange(), up: ['north', 'hdg', 'trk'].includes(pref.up) ? pref.up : 'north', ahead: !!pref.ahead, picked: null, sel: null };
+  const save = () => { try { localStorage.setItem('aquaNova_navView', JSON.stringify({ up: st.up, ahead: st.ahead })); } catch (e) { /* lasts until reload */ } };
+  liveRange = (r) => { st.range = r; redraw(); };
+  const keyOf = (x) => (!x ? '' : x.kind === 'ship' ? 'ship:' + x.a.v.id : 'poi:' + x.p.id);
+  const act = {
+    zoom(d) { const i = RANGES.indexOf(st.range); st.range = RANGES[Math.max(0, Math.min(RANGES.length - 1, (i < 0 ? 4 : i) + d))]; setSnrRangeAll(st.range); },
+    cycleUp() { st.up = { north: 'hdg', hdg: 'trk', trk: 'north' }[st.up]; save(); },
+    toggleAhead() { st.ahead = !st.ahead; save(); },
+    lnav() {
+      const s = sim.s; if (s.docked) return tell('helm', 'We are docked, Captain. Undock first, then plot.');
+      if (s.wpt) { sim.cancelCourse && sim.cancelCourse(); return; }
+      const r = sim.engageNav(); if (!r.ok) tell('helm', r.why === 'empty' ? 'The route is empty, Captain. Set a destination on the NAV console first.' : 'No safe way there, Captain: land or shallows block every way round.');
+    },
+    pick(x) {   // a second tap on the same one, or a tap on empty chart, closes the box
+      const got = x ? (x.kind === 'ship' ? x : { kind: 'poi', p: x }) : null;
+      st.picked = !got || keyOf(got) === keyOf(st.picked) ? null : got; st.sel = st.picked && st.picked.kind === 'poi' ? st.picked.p : null;
+    },
+  };
+  return { st, act, destroy() { liveRange = null; } };
 }
