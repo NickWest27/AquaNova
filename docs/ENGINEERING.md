@@ -36,13 +36,13 @@ submarine's engineering screen (stacked views over a button bank); our own ship 
   units, nozzles, watertight doors, buttons. Pipes keep their medium's colour (power yellow, sea blue, fresh water light blue, air white, O2 teal,
   CO2 grey, coolant orange, agent red) and flow when live. **Tap a part on the ship to switch it**; the strip says what it is now.
 - **Propulsion (owner, 2026-12-06):** two **conformal hydro-jet engines**, built into the join between the underside of each wing and the body. Intake faces forward (the openings in the blueprint's front view), exhaust angled aft; the side view shows the near engine's nacelle under the wing blade. The blade lines up with the top view's wing root, 137-254 m from the stern (owner, 2026-12-06: the blueprint's side view draws the wing about 70 m too far aft). The fusion drive sits between them and heats their water. Geometry: `ENGINE` in `engShip.js`.
-- Layout (owner, 2026-12-06; `docs/SHIP_LAYOUT.md`, `shipLayout.js`): one level. Compartments along the hull: aft 40-167 (tail, AURA bay, launch bay),
-  midships 167-251 (hub, Engineering, Science), forward 251-297 (Medical, Quarters, bridge); bulkheads at 167 and 251, in the walls between rooms,
-  across the pressure hull (`FRAMES`, `COMP_X`, `core` in `engShip.js`). The schematic draws the engines only on Propulsion and Reactor
-  (`HULL.engines` layer) and the bulkheads only on Fire, Bulkheads and during a fire or flood.
-  The reactor (`REACTOR`) sits in the Engineering room, port side by the hub, over the port engine; its heat runs to both jet pumps, the relays'
-  main bus is just forward of it. Battery, ballast tanks and bilge pumps are under the floor (`FLOOR` = side y 20); the air plant is overhead.
-  Life-support plant (scrubbers, O2) sits forward of Engineering, under the Science lab.
+- Layout (owner, 2026-12-06; `docs/SHIP_LAYOUT.md`, `shipLayout.js`): one level. Bulkheads in the walls between rooms, across the pressure hull
+  (`FRAMES`, `COMP_X`, `core` in `engShip.js`): the **midship** bulkhead (key `aft`) at 219, between Engineering and Science; the **forward** one at
+  280, between the bridge and Medical / Quarters. Compartments: aft 40-219 (AURA bay, launch bay, hub, Engineering: propulsion, relays, ballast,
+  air), mid 219-280 (Science, Medical, Quarters, corridor: scrubbers, O2, water, heat, fire, bulkheads), fwd 280-297 (the bridge). A leak floods
+  an end: aft (a hit on an aft system) or the bow (any other). Every page draws the room plan dimly (`HULL.roomLayer`); floods fill and fires flash
+  the compartment's rooms. Engines only on Propulsion and Reactor (`HULL.engines`), the fusion drive only on Propulsion, Reactor and Electronics,
+  bulkheads only on Fire, Bulkheads and during a fire or flood. The reactor (`REACTOR`) sits in Engineering, inboard of the port engine.
 - Casualties show on the ship whatever system is chosen: a fire flashes red through its compartment (both views); flood water rises in the side view.
 - **One quantum fusion drive with twin containment cores** (owner, 2026-12-06: one drive; the Engineering room frame shows two power cores).
 - Work list: shown in place of the ship (▲ ▼ to set the fitting order).

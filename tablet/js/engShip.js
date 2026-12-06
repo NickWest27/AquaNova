@@ -3,15 +3,18 @@
 // Tap a part to switch it; the model (engineering.js) decides what that does. Pipes carry their medium's colour and flow when live.
 // Views: bow to the right, the same scale along the hull in both, so a frame in one lines up with the other.
 import { sim } from './sim.js';
+import { ROOMS, rows } from './shipLayout.js';
 import { eng, part, togglePart, setRelay, setOn, setArmed, setBulkhead, setCabin, discharge, blow, fusionOk, o2Making, desalMaking, hvacRunning, airCharging, working, BLOW_AIR } from './engineering.js';
 
 export const TOP = { x: 10, y: 12, w: 300, h: 96 }, SIDE = { x: 10, y: 111, w: 300, h: 32 };
 // The ship's layout (docs/SHIP_LAYOUT.md, owner 2026-12-06): one level; bridge forward, a centre corridor, Medical, Science and Engineering
 // to port, Quarters to starboard, the launch bay midships, the AURA bay at the base of the tail boom. The two bulkheads close off the
 // launch bay (aft) and the forward rooms (Medical, Quarters, bridge).
-// the bulkheads stand in the walls between rooms (shipLayout.js): aft between the launch bay and the hub, forward between the Science lab and Medical
-export const FRAMES = { aft: 167, fwd: 251 };   // the two watertight bulkheads (x along the hull), across the pressure hull (core)
-export const COMP_X = { aft: [40, 167], mid: [167, 251], fwd: [251, 297] };
+// the bulkheads stand in the walls between rooms (shipLayout.js, owner 2026-12-06): the midship bulkhead (key 'aft') between Engineering and the
+// Science lab, the forward one between the bridge and Medical / Quarters. A leak floods the aft end (stern to the midship bulkhead) or the bow (the bridge).
+export const FRAMES = { aft: 219, fwd: 280 };   // the two watertight bulkheads (x along the hull), across the pressure hull (core)
+export const COMP_X = { aft: [40, 219], mid: [219, 280], fwd: [280, 297] };
+export const BULK_NAME = { aft: 'MIDSHIP', fwd: 'FORWARD' };
 export const REACTOR = { x: 190, y: 38, w: 22, h: 12 };   // in the Engineering room (port, by the hub), inboard of the port engine
 export const FLOOR = 20;   // the one level's floor in the side view: tanks, pumps and the battery sit under it, the air plant overhead
 
@@ -90,6 +93,13 @@ export async function loadHull() {
   const tput = (x, y, c) => { if ((x + y) % 2) return; tg.fillStyle = c; tg.fillRect(TOP.x + x, TOP.y + y, 1, 1); };
   for (const [[ax, ay], [bx, by2]] of [ENGINE.port, ENGINE.stbd]) for (const d of [-2, 2]) strokePoly(tput, [[ax, ay + d], [bx, by2 + d]], C.faint, false);
   for (const [[ax, ay]] of [ENGINE.port, ENGINE.stbd]) strokePoly((x, y, c) => { tg.fillStyle = c; tg.fillRect(TOP.x + x, TOP.y + y, 1, 1); }, [[ax, ay - 2], [ax, ay + 2]], C.faint, false);
+  // the room plan under every page (owner, 2026-12-06: the systems are drawn over the rooms): each room's outline, dim; fires and floods fill rooms
+  HULL.rooms = ROOMS.map((r) => { const cols = rows(r, core), at = new Map(cols.map(([x, a, b]) => [x, [a, b]])), has = (x, y) => { const c = at.get(x); return !!c && y >= c[0] && y <= c[1]; };
+    const edge = []; for (const [x, a, b] of cols) for (let y = a; y <= b; y++) if (!has(x - 1, y) || !has(x + 1, y) || !has(x, y - 1) || !has(x, y + 1)) edge.push([x, y]);
+    const mx = (r.x[0] + r.x[1]) / 2; return { r, cols, edge, comp: mx < COMP_X.aft[1] ? 'aft' : mx < COMP_X.mid[1] ? 'mid' : 'fwd' }; });
+  const rcv = document.createElement('canvas'); rcv.width = 320; rcv.height = 240; const rg = rcv.getContext('2d'); rg.fillStyle = C.frame;
+  for (const q of HULL.rooms) for (const [x, y] of q.edge) if (!q.r.unused || (x + y) % 2 === 0) rg.fillRect(TOP.x + x, TOP.y + y, 1, 1);
+  HULL.roomLayer = rcv;
   return HULL;
 }
 /** top and bottom of the hull at x in a view (for doors and flood levels) */
@@ -300,11 +310,11 @@ export const SHIP = {
     ];
   },
   fire: () => {
-    const e = eng(), main = working('fire') && part('fire.main'), xs = { aft: 152, mid: 196, fwd: 262 };   // launch bay, hub, the forward rooms
+    const e = eng(), main = working('fire') && part('fire.main'), xs = { aft: 186, mid: 250, fwd: 287 };   // a nozzle in each compartment: the hub, the corridor, the bridge
     return [
-      N('top', 'tank', 214, 66, { w: 8, h: 14, level: e.agent / 100, color: MED.agent[0], label: `AGENT ${Math.round(e.agent)}%`, lx: 236, ly: 86 }),
-      L('top', [[214, 58], [214, 55]], 'agent', main), P('top', 'fire.main', 214, 52, 'valve', 'MASTER VALVE', 150, 84, 'MASTER VALVE'),
-      L('top', [[214, 49], [214, 48]], 'agent', main), L('top', [[152, 48], [262, 48]], 'agent', main),
+      N('top', 'tank', 236, 66, { w: 8, h: 14, level: e.agent / 100, color: MED.agent[0], label: `AGENT ${Math.round(e.agent)}%`, lx: 250, ly: 86 }),
+      L('top', [[236, 58], [236, 55]], 'agent', main), P('top', 'fire.main', 236, 52, 'valve', 'MASTER VALVE', 150, 84, 'MASTER VALVE'),
+      L('top', [[236, 49], [236, 48]], 'agent', main), L('top', [[186, 48], [287, 48]], 'agent', main),
       ...Object.entries(xs).map(([c, x]) => {
         const burn = e.fire && e.fire.comp === c;
         return N('top', 'nozzle', x, 45, { on: main, alarm: burn, tap: burn ? () => discharge() : null, id: 'nozzle.' + c, name: burn ? 'DISCHARGE' : '', label: burn ? 'FIRE: TAP' : null, lx: x - 20, ly: 22 });
@@ -315,9 +325,9 @@ export const SHIP = {
   },
   bulkheads: () => {
     const e = eng();
-    const door = (c) => { const x = FRAMES[c]; return N('top', 'door', x, 48, { span: core(x), on: e.bulk[c], alarm: e.leak[c], tap: () => setBulkhead(c, !e.bulk[c]), id: 'door.' + c, name: `${c === 'fwd' ? 'FORWARD' : 'AFT'} BULKHEAD`, label: `${c === 'fwd' ? 'FWD' : 'AFT'} DOOR ${e.bulk[c] ? 'OPEN' : 'SHUT'}`, lx: c === 'fwd' ? 226 : 96, ly: 2 }); };
+    const door = (c) => { const x = FRAMES[c]; return N('top', 'door', x, 48, { span: core(x), on: e.bulk[c], alarm: e.leak[c], tap: () => setBulkhead(c, !e.bulk[c]), id: 'door.' + c, name: `${BULK_NAME[c]} BULKHEAD`, label: `${c === 'fwd' ? 'FWD' : 'MID'} DOOR ${e.bulk[c] ? 'OPEN' : 'SHUT'}`, lx: c === 'fwd' ? 230 : 134, ly: 2 }); };
     const bilge = (c, x) => { const fl = part('bulk.pump.' + c) && e.flood[c] > 0, b = span('side', x)[1]; return [P('side', 'bulk.pump.' + c, x, FLOOR + 1, 'pump', null, 0, 0, `${c === 'fwd' ? 'FORWARD' : 'AFT'} BILGE PUMP`), L('side', [[x, FLOOR + 5], [x, b]], 'sea', fl)]; };
-    return [door('aft'), door('fwd'), ...bilge('aft', 150), ...bilge('fwd', 262),
+    return [door('aft'), door('fwd'), ...bilge('aft', 150), ...bilge('fwd', 284),
       T('top', 40, 66, `FLOOD AFT ${Math.round(e.flood.aft)}%${e.leak.aft ? ' LEAK' : ''}`, e.leak.aft ? C.bad : C.dim),
       T('top', 40, 76, `FLOOD FWD ${Math.round(e.flood.fwd)}%${e.leak.fwd ? ' LEAK' : ''}`, e.leak.fwd ? C.bad : C.dim)];
   },
@@ -351,6 +361,7 @@ export function drawShip(scr, id, f, sel, onPart) {
   scr.g.drawImage(HULL.top.cv, 0, 0); scr.g.drawImage(HULL.side.cv, 0, 0);
   const e = eng(), blink = (f >> 2) % 2 === 0, casualty = !!e.fire || e.flood.aft > 0 || e.flood.fwd > 0;
   // the engines (dashed) only on the systems they belong to; the bulkheads only where the compartments matter (owner, 2026-12-06)
+  scr.g.drawImage(HULL.roomLayer, 0, 0);   // the rooms, dim, under every system
   if (id === 'propulsion' || id === 'reactor') scr.g.drawImage(HULL.engines, 0, 0);
   // the floor of the one level in the side view
   for (let x = 40; x < 290; x += 2) { const [a, b] = span('side', x); if (a >= 0 && FLOOR > a + 1 && FLOOR < b) scr.px(SIDE.x + x, SIDE.y + FLOOR, C.deck); }
@@ -359,7 +370,12 @@ export function drawShip(scr, id, f, sel, onPart) {
     for (let y = a + 1; y < b; y += 2) scr.px(TOP.x + x, TOP.y + y, C.frame);
     for (let y = sa + 1; y < sb; y += 2) scr.px(SIDE.x + x, SIDE.y + y, C.frame);
   }
-  // flooding: water rises in the side view; fire: the compartment flashes in both views
+  // flooding: water fills the compartment's rooms (top view, thicker as it rises) and rises in the side view; fire: its rooms flash red
+  for (const q of HULL.rooms) {
+    const fl = q.comp !== 'mid' ? e.flood[q.comp] || 0 : 0, burn = e.fire && e.fire.comp === q.comp;
+    if (fl > 0) for (const [x, a, b] of q.cols) for (let y = a; y <= b; y++) { const h = (x * 37 + y * 61) % 100; if (h < fl) scr.px(TOP.x + x, TOP.y + y, MED.sea[(x + y + (f >> 1)) % 5 ? 0 : 2]); }
+    if (burn && blink) for (const [x, a, b] of q.cols) for (let y = a; y <= b; y++) if ((x + 2 * y) % 4 === 0) scr.px(TOP.x + x, TOP.y + y, C.bad);
+  }
   for (const c of ['aft', 'fwd']) {
     if (!(e.flood[c] > 0)) continue;
     const [x0, x1] = COMP_X[c];
@@ -367,12 +383,11 @@ export function drawShip(scr, id, f, sel, onPart) {
   }
   if (e.fire && blink) {
     const [x0, x1] = COMP_X[e.fire.comp];
-    for (let x = x0 + 1; x < x1; x += 2) { const [a, b] = core(x); for (let y = a + 2; y < b - 1; y += 3) scr.px(TOP.x + x + (y % 2), TOP.y + y, C.bad); const [sa, sb] = span('side', x); for (let y = sa + 2; y < sb - 1; y += 3) scr.px(SIDE.x + x, SIDE.y + y, C.bad); }
+    for (let x = x0 + 1; x < x1; x += 2) { const [sa, sb] = span('side', x); for (let y = sa + 2; y < sb - 1; y += 3) scr.px(SIDE.x + x, SIDE.y + y, C.bad); }
   }
   if (!SHIP[id]) return [];
   const items = SHIP[id]();
   for (const it of items) if (it.tap) { const t = it.tap; it.tap = () => { const r = t(); if (onPart) onPart(it, r); }; }
-  if (id !== 'relays' && id !== 'propulsion' && id !== 'reactor') drawNode(scr, { ...fusion(), tap: null, label: null }, f, null);   // the drive is always there, dim when not the subject
   for (const it of items) if (it.t === 'L') drawLink(scr, it, f);
   for (const it of items) if (it.t === 'N') drawNode(scr, it, f, sel);
   return items.filter((it) => it.t === 'N' && it.tap);

@@ -6,7 +6,7 @@ Last updated: 2026-12-06. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 ## Ship layout in the game (owner, 2026-12-06): DONE, owner to test on the iPad
 - **Engineering computer:** the reactor moved into the Engineering room (`REACTOR` in `engShip.js`), plumbing and wiring re-routed round it
-  (scrubbers and O2 forward under Science; heat to both jets; the bus forward of it), bulkheads at 167 (launch bay | hub) and 251 (Science | Medical), drawn only on Fire, Bulkheads or in a casualty (engines only on Propulsion and Reactor),
+  (scrubbers and O2 forward under Science; heat to both jets; the bus forward of it), bulkheads at 219 (midship: Engineering | Science) and 280 (forward: Medical, Quarters | bridge), rooms drawn under every page (floods and fires fill rooms), the fusion drive only on Propulsion, Reactor and Electronics, drawn only on Fire, Bulkheads or in a casualty (engines only on Propulsion and Reactor),
   one level: battery, ballast tanks and bilge pumps under the floor (`FLOOR`).
 - **Launch bay diagram:** `bayDiagram.js` now draws on a 320 x 240 pixel screen (pxcanvas), bow to the right: Tern port 2 on top, Remora port 5 at
   the bottom. Taps through hit boxes (`port.N`, `num.N`). bay_test covers orientation and a tap.
