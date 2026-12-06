@@ -425,7 +425,8 @@ function auraComms({ aura: w, kind, via, loss }) {
     if (others.length) found += ` On the way it also saw ${others.join(' and ')}.`;
     const pingTxt = f.pings > 1 ? `sending ${f.pings} pings` : 'sending a single ping';
     const later = [st.includes('surface') && 'surfacing', (f.pings || st.includes('ping')) && pingTxt].filter(Boolean);
-    const triedTxt = st.includes('return') ? ` It then tried unsuccessfully to re-establish a link via LPI${later.length ? `, before ${later.join(' and then ')}` : ''}.` : later.length ? ` It got through only after ${later.join(' and then ')}.` : '';
+    const listenTxt = f.listens ? ` It slowed to listen for us ${f.listens === 1 ? 'once' : f.listens + ' times'}${f.heard ? ` and heard us ${f.heard === 1 ? 'once' : f.heard + ' times'}` : ' and heard nothing'}.` : '';
+    const triedTxt = (st.includes('return') ? ` It then tried unsuccessfully to re-establish a link via LPI${later.length ? `, before ${later.join(' and then ')}` : ''}.` : later.length ? ` It got through only after ${later.join(' and then ')}.` : '') + listenTxt;
     const what = c && (c.desig != null || c.id != null) ? `investigating a contact we detected${c.brg != null ? ` at bearing ${pad3b(c.brg)}°` : ''}${c.desig ? ` (${c.desig})` : ''}` : c && c.site ? `investigating ${c.site}${c.brg != null ? `, bearing ${pad3b(c.brg)}°` : ''}` : auraDoing(f);
     if (w.mode === 'trail' && f.contact && (f.saw || {})[f.contact.id]) { w.mode = 'escort'; w.trail = null; w.route = null; }   // its look is done: back to the screen
     const now = w.mode === 'recall' ? `is now coming home${w.low ? ' on a low battery' : ''}` : `is now returning to ${auraDoing(w)}`;

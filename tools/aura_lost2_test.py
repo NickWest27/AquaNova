@@ -21,7 +21,7 @@ def main():
         pre = """const T=await import('./js/sim.js'); const sim=T.sim, s=sim.s; Object.assign(s,{docked:false,depth:200,targetDepth:200,speed:20,throttle:1,cruise:false,wpt:null,route:null,fixes:[],sonar:true}); const c=s.pois.find(p=>p.name==='Deep Trench Alpha'); Object.assign(s,{lat:c.lat,lon:c.lon,heading:0,targetHeading:0});"""
         ev = lambda code: pg.evaluate("(async()=>{" + pre + code + "})()")
         # A: four AURAs lost together in super cruise: no ping at the instant of the loss, and none in the same second
-        r = ev(""" s.auras=[1,2,3,4].map(n=>({n,name:'A'+n,lat:s.lat-0.15*n,lon:s.lon+0.02*n,mode:'escort',bat:100,heading:0})); sim.setCruise ? sim.setCruise(true) : sim.engageCruise();
+        r = ev(""" sim.researched=(id)=>id==='ship-quiet-cruise'; s.auras=[1,2,3,4].map(n=>({n,name:'A'+n,lat:s.lat-0.15*n,lon:s.lon+0.02*n,mode:'escort',bat:100,heading:0})); sim.setCruise ? sim.setCruise(true) : sim.engageCruise();
           const t0=s.clock, lost={}, pings=[]; sim.on((t,d)=>{ if(t==='aura-link-lost') lost[d.n]=s.clock-t0; if(t==='aura-ping') pings.push({n:d.n,t:Math.round(s.clock-t0),beam:!!d.beam}); });
           for(let i=0;i<500;i++) sim.step(0.5); return {lost,pings}""")
         first = {}
@@ -67,19 +67,19 @@ def main():
         check("12 nm astern of a ship in super cruise (100 kt), an AURA at 120 kt can catch her", r["cruise"]["c"] is True and 20 < r["cruise"]["nm"] < 90, r)
         check("but a quiet ship at 30 kt outruns its 20 kt base speed", r["quiet30"]["c"] is False, r)
         # E2: waiting ON her track. The AURA flies 120 kt to her 100, so it only fails to catch her when the track is old and the gap is more than it can close in the 2 h it plans over (here her track is 1.5 h old: she is 150 nm on). It sits where she started and pings all round; the ping finds her (the real ship is placed 8 nm off)
-        r = ev(""" const lat0=s.lat, lon0=s.lon; Object.assign(s,{speed:100,throttle:1,targetSpeed:100,cruise:true}); const A={lat:lat0-0.5,lon:lon0}; s.auras=[{n:1,name:'A1',lat:A.lat,lon:A.lon,mode:'escort',bat:100,heading:0,dark:true,lost:'return',lostAt:s.clock-300,known:{lat:A.lat,lon:A.lon,at:s.clock-300},
-          beamAt:s.clock-1000, lostFrom:{lat:A.lat,lon:A.lon,heading:0,kt:100,at:s.clock-5400,cruise:true,route:null}, loss:{at:s.clock-300,mode:'escort',steps:['return'],pings:0,said:0,from:{lat:A.lat,lon:A.lon,at:s.clock-300}}}]; Object.assign(s,{lat:A.lat+8.3/60,lon:A.lon});
+        r = ev(""" sim.researched=(id)=>id==='ship-quiet-cruise'; const lat0=s.lat, lon0=s.lon; Object.assign(s,{speed:100,throttle:1,targetSpeed:100,cruise:true}); const A={lat:lat0-0.5,lon:lon0}; s.auras=[{n:1,name:'A1',lat:A.lat,lon:A.lon,mode:'escort',bat:100,heading:0,dark:true,lost:'return',lostAt:s.clock-300,known:{lat:A.lat,lon:A.lon,at:s.clock-300},
+          listenAt:s.clock-1, lostFrom:{lat:A.lat,lon:A.lon,heading:0,kt:100,at:s.clock-5400,cruise:true,route:null}, loss:{at:s.clock-300,mode:'escort',steps:['return'],pings:0,said:0,from:{lat:A.lat,lon:A.lon,at:s.clock-300}}}]; Object.assign(s,{lat:A.lat+8.3/60,lon:A.lon});
           const t0=s.clock, ev=[]; sim.on((t,d)=>{ if(t==='aura-ping'&&d.omni) ev.push({t:Math.round(s.clock-t0),hit:d.beamHit}); }); const w=s.auras[0], pl0=sim.planIntercept(w);
           for(let i=0;i<20;i++){ s.clock+=5; sim.step(0.001); } return {ev, catchable:pl0.catchable, nearNm:T.toward(pl0.p,A).nm, fromAt:w.lostFrom?Math.round(w.lostFrom.at-t0):null, lost:w.lost}""")
         check("beside or behind her track it cannot catch her, so it plans to wait at the nearest point ON the track", r["catchable"] is False and r["nearNm"] < 0.5, r)
         check("waiting there it pings all round, and the ping finds her", r["ev"] and r["ev"][0]["hit"], r)
         check("the fix refreshes its picture of her (her real position, course and speed)", r["fromAt"] >= 0, r)
         # E3: the beam points at where she should be NOW, not along the intercept line (which passes in front of her)
-        r = ev(""" const lat0=s.lat, lon0=s.lon, kx=Math.cos(lat0*Math.PI/180)*60; Object.assign(s,{speed:100,throttle:1,targetSpeed:100,cruise:true}); const A={lat:lat0,lon:lon0-20/kx};
-          s.auras=[{n:1,name:'A1',lat:A.lat,lon:A.lon,mode:'escort',bat:100,heading:0,dark:true,lost:'return',lostAt:s.clock-300,known:{lat:A.lat,lon:A.lon,at:s.clock-300},beamAt:s.clock-1000,
+        r = ev(""" sim.researched=(id)=>id==='ship-quiet-cruise'; const lat0=s.lat, lon0=s.lon, kx=Math.cos(lat0*Math.PI/180)*60; Object.assign(s,{speed:100,throttle:1,targetSpeed:100,cruise:true}); const A={lat:lat0,lon:lon0-20/kx};
+          s.auras=[{n:1,name:'A1',lat:A.lat,lon:A.lon,mode:'escort',bat:100,heading:0,dark:true,lost:'return',lostAt:s.clock-300,known:{lat:A.lat,lon:A.lon,at:s.clock-300},listenAt:s.clock-1,
             lostFrom:{lat:lat0,lon:lon0,heading:0,kt:100,at:s.clock-300,cruise:true,route:null}, loss:{at:s.clock-300,mode:'escort',steps:['return'],pings:0,said:0,from:{lat:A.lat,lon:A.lon,at:s.clock-300}}}]; Object.assign(s,{lat:lat0+8.3/60,lon:lon0});
           const w=s.auras[0], pl=sim.planIntercept(w), bI=T.toward(A,pl.p).brg, bS=T.toward(A,s).brg, off=Math.abs(((bI-bS+540)%360)-180), offNow=Math.abs(((T.toward(A,pl.ship).brg-bS+540)%360)-180);
-          const ev=[]; sim.on((t,d)=>{ if(t==='aura-ping'&&d.beam) ev.push({hit:d.beamHit,omni:!!d.omni}); }); for(let i=0;i<4;i++){ s.clock+=5; sim.step(0.001); } return {ev, off, offNow}""")
+          const ev=[]; sim.on((t,d)=>{ if(t==='aura-ping'&&d.beam) ev.push({hit:d.beamHit,omni:!!d.omni}); }); for(let i=0;i<10;i++){ Object.assign(s,{cruise:true,speed:100,lat:lat0+8.3/60,lon:lon0}); s.clock+=5; sim.step(0.001); } return {ev, off, offNow}""")
         check("the case discriminates: the intercept line is more than 15 degrees off her, where she should be now is not", r["off"] > 15 and r["offNow"] < 3, r)
         check("so a beam ping finds her", r["ev"] and r["ev"][0]["hit"] and not r["ev"][0]["omni"], r)
         r = ev(""" const lat0=s.lat, lon0=s.lon; s.auras=[{n:1,name:'A1',lat:lat0,lon:lon0-0.2,mode:'escort',bat:100,heading:0}]; const w=s.auras[0];

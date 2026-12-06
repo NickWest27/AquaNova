@@ -453,7 +453,11 @@ function nearestWater(lat, lon) {
  *  position, course and speed at the moment the link was lost forward, and picks the first point on that track it can reach in time
  *  (at most two hours ahead: after that she has surely changed something). A stopped ship: her position. */
 const shipState = () => { const s = sim.s; return { lat: s.lat, lon: s.lon, heading: s.heading, kt: s.speed, at: s.clock, cruise: !!s.cruise, route: (s.cruise || s.wpt) && s.route && s.route.length ? s.route.map((q) => ({ lat: q.lat, lon: q.lon })) : null }; };   // owner, 2026-12-05: a plotted course that is engaged (LNAV) is the ship's intent, not only in super cruise
-const AURA_BEAM_S = 180, AURA_BEAM_DEG = 15, AURA_BEAM_FIRST_S = 60;   // owner, 2026-12-05: the first beam ping comes a minute after the loss, and each AURA's is staggered by 20 s (they all pinged in the same second)
+// LISTEN STOPS (owner, 2026-12-06): in super cruise an AURA is deaf (40% of its range). A lost one chasing the ship slows to base speed for AURA_LISTEN_S, every
+// AURA_LISTEN_EVERY_S, and listens for her noise at full hearing. If she is in noisy super cruise (not 'ship-quiet-cruise') within AURA_LISTEN_NM it gets a bearing and a
+// rough range, takes her position, course and speed from that, and speeds after her. Only if it hears nothing may it sound the beam ping (below) as the noisy fallback.
+const AURA_LISTEN_S = 30, AURA_LISTEN_EVERY_S = 150, AURA_LISTEN_FIRST_S = 60, AURA_LISTEN_NM = 18;   // 18 nm: half the 36 nm a ping is heard at, as a noisy super cruise is heard at half ping range
+const AURA_BEAM_DEG = 15;   // owner, 2026-12-05: the first beam ping comes a minute after the loss, and each AURA's is staggered by 20 s (they all pinged in the same second)
 // owner, 2026-12-03: an AURA chasing a ship in noisy super cruise may sound a beam ping along its intercept bearing every 3 minutes to get a fix
 /** The lost AURA's plan for meeting the ship (owner, 2026-12-03, 2026-12-05). `from` is where the AURA is (or, for the ship's estimate of it, where it was last known).
  *  The ship's track is her position, course and speed when the link went, run forward: along the plotted route when a course was engaged (LNAV, or super cruise),
@@ -481,6 +485,13 @@ function planIntercept(w, from = w, now = sim.s.clock) {
   return { p, catchable, tP, ship: at(now) };   // ship: where she should be right now (the beam is aimed at her, not at the intercept point ahead of her)
 }
 const shipIntercept = (w, from, now) => planIntercept(w, from, now).p;
+/** What a lost AURA gets from listening to the ship (passive): a bearing good to about 2 degrees and a rough range from how loud she is (20 per cent either way), and a
+ *  rough idea of her course (10 degrees) and speed (10 per cent). Seeded, so the same listen reads the same. */
+function listenFix(w) {
+  const s = sim.s, t = toward(w, s), r = (k) => { const h = Math.sin(w.n * 39.346 + Math.floor(s.clock / 30) * 12.9898 + k * 78.233) * 43758.5453; return h - Math.floor(h) - 0.5; };
+  const brg = (t.brg + r(1) * 4 + 360) % 360, nm = t.nm * (1 + r(2) * 0.4), a = (brg * Math.PI) / 180;
+  return { lat: w.lat + (Math.cos(a) * nm) / NM_PER_DEG_LAT, lon: w.lon + (Math.sin(a) * nm) / (NM_PER_DEG_LAT * Math.cos((w.lat * Math.PI) / 180)), dHdg: r(3) * 20, kF: 1 + r(4) * 0.2 };
+}
 // What the SHIP can work out about a lost AURA (owner, 2026-12-05): it knows the protocol. From the AURA's last known position it can run the quiet return
 // forward (the first AURA_LOST_MIN minutes, and again after the ping step starts) and so say roughly where it should be now. This is not the AURA's real
 // position (which the ship does not have); the relay reaches toward it.
@@ -543,25 +554,33 @@ function stepAuras(dt) {
       // What the ship knows (owner, 2026-11-30): only what the AURA last reported. While no link is up we do not know where it is or which
       // step it has reached: the maps show it at its last known position with a '?', and Comms reports by the protocol's clock ('aura-comms').
       const lk = sim.auraLink(w), wasLpi = w.lost === 'lpi';
-      if (lk.raw) { w.lostAt = null; w.lostFrom = null; if (w.lost || w.surfaced) { w.lost = null; w.surfaced = false; w.route = null; if (!w.dark && s.clock - (w.backSaid || -1e9) > 300) { w.backSaid = s.clock; sim.emit('aura-link-back', w); } } }
+      if (lk.raw) { w.lostAt = null; w.lostFrom = null; w.listening = false; w.listenAt = null; if (w.lost || w.surfaced) { w.lost = null; w.surfaced = false; w.route = null; if (!w.dark && s.clock - (w.backSaid || -1e9) > 300) { w.backSaid = s.clock; sim.emit('aura-link-back', w); } } }
       else {
-        if (w.lostAt == null) { w.lostAt = s.clock; w.lostFrom = shipState(); w.beamAt = s.clock - AURA_BEAM_S + AURA_BEAM_FIRST_S + ((w.n || 0) % 6) * 20; sim.emit('aura-link-lost', w); }
+        if (w.lostAt == null) { w.lostAt = s.clock; w.lostFrom = shipState(); w.listenAt = s.clock + AURA_LISTEN_FIRST_S + ((w.n || 0) % 6) * 20; w.listening = false; sim.emit('aura-link-lost', w); }
         const mins = (s.clock - w.lostAt) / 60, was = w.lost;
         if (lk.lpi) { w.lost = 'lpi'; w.surfaced = false; }
         else if (lk.via === 'surface') w.lost = 'surface';
         else if (mins >= 2 * AURA_LOST_MIN) { w.lost = 'ping'; w.surfaced = false; if (w.pingAt == null || s.clock - w.pingAt >= AURA_LOST_MIN * 60) { w.pingAt = s.clock; const heard = s.sonar && toward(s, w).nm <= AURA_PING_NM, fix = heard ? pingFix(w) : null; if (w.loss) w.loss.pings++; if (heard) w.known = { lat: fix.lat, lon: fix.lon, at: s.clock, ping: true }; sim.emit('aura-ping', Object.assign(w, { pingHeard: heard, fix })); } }
         else if (mins >= AURA_LOST_MIN) { w.lost = 'surface'; w.surfaced = true; }
         else w.lost = 'return';
-        if (w.lost === 'return' && w.lostFrom && w.lostFrom.cruise && (w.beamAt == null || s.clock - w.beamAt >= AURA_BEAM_S)) {   // noisy super cruise: authorised to ping for a fix. The beam points at where she should be NOW (owner, 2026-12-05): along the intercept line it would pass in front of her
-          const pl = planIntercept(w), here = toward(w, pl.p).nm < 0.5, omni = !pl.catchable && here;   // waiting on her track (it could not reach her in time, so she has already gone by, or is slower than assumed): an all-round ping
-          {
-            w.beamAt = s.clock; const aim = toward(w, pl.ship), tr = toward(w, s), off = Math.abs((((tr.brg - aim.brg) % 360) + 540) % 360 - 180), hit = tr.nm <= AURA_PING_NM && (omni || off <= AURA_BEAM_DEG), heard = toward(s, w).nm <= AURA_PING_NM, fix = heard ? pingFix(w) : null;
-            if (hit) { w.lostFrom = shipState(); w.route = null; if (w.loss) w.loss.fixes = (w.loss.fixes || 0) + 1; }   // a fix: her real position, course and speed; it heads for her
-            else if (omni) { w.lostFrom.follow = true; w.route = null; }   // nothing within 40 nm: she is well ahead on the track
-            if (heard) w.known = { lat: fix.lat, lon: fix.lon, at: s.clock, ping: true };
-            sim.emit('aura-ping', Object.assign(w, { pingHeard: heard, fix, beam: true, beamHit: hit, omni }));
+        if (w.lost === 'return' && w.lostFrom && (w.listening || (w.super && w.lostFrom.cruise))) {   // chasing in super cruise: slow now and then to listen
+          if (w.listenAt == null) w.listenAt = s.clock + AURA_LISTEN_FIRST_S + ((w.n || 0) % 6) * 20;
+          if (!w.listening && s.clock >= w.listenAt) { w.listening = true; w.listenEnd = s.clock + AURA_LISTEN_S; }
+          else if (w.listening && s.clock >= w.listenEnd) {
+            w.listening = false; w.listenAt = s.clock + AURA_LISTEN_EVERY_S;
+            const noisy = s.cruise && s.speed > 30 && !(sim.researched && sim.researched('ship-quiet-cruise')), heard = noisy && toward(w, s).nm <= AURA_LISTEN_NM;
+            if (w.loss) { w.loss.listens = (w.loss.listens || 0) + 1; if (heard) w.loss.heard = (w.loss.heard || 0) + 1; }
+            if (heard) { const fx = listenFix(w), st = shipState(); w.lostFrom = { ...st, lat: fx.lat, lon: fx.lon, heading: (st.heading + fx.dHdg + 360) % 360, kt: st.kt * fx.kF }; w.route = null; }   // silent: the ship does not know, and the AURA is quiet again
+            else if (w.lostFrom.cruise) {   // heard nothing (she is quiet, or too far): the noisy way. Pointed at where she should be NOW (along the intercept line it would pass in front of her).
+              const pl = planIntercept(w), here = toward(w, pl.p).nm < 0.5, omni = !pl.catchable && here;   // waiting on her track: an all-round ping
+              const aim = toward(w, pl.ship), tr = toward(w, s), off = Math.abs((((tr.brg - aim.brg) % 360) + 540) % 360 - 180), hit = tr.nm <= AURA_PING_NM && (omni || off <= AURA_BEAM_DEG), pheard = toward(s, w).nm <= AURA_PING_NM, fix = pheard ? pingFix(w) : null;
+              if (hit) { w.lostFrom = shipState(); w.route = null; if (w.loss) w.loss.fixes = (w.loss.fixes || 0) + 1; }   // a fix: her real position, course and speed; it heads for her
+              else if (omni) { w.lostFrom.follow = true; w.route = null; }   // nothing within 40 nm: she is well ahead on the track
+              if (pheard) w.known = { lat: fix.lat, lon: fix.lon, at: s.clock, ping: true };
+              sim.emit('aura-ping', Object.assign(w, { pingHeard: pheard, fix, beam: true, beamHit: hit, omni }));
+            }
           }
-        }
+        } else if (w.listening) w.listening = false;
         if (was !== w.lost) { w.route = null; if (w.loss) w.loss.steps.push(w.lost); sim.emit('aura-lost-step', w); }
         if (!wasLpi && w.lost === 'lpi' && !w.dark && s.clock - (w.lpiSaid || -1e9) > 300) { w.lpiSaid = s.clock; sim.emit('aura-comms', { aura: w, kind: 'lpi' }); }   // at most once in 5 minutes (owner, 2026-11-30: it flickered at the edge)
       }
@@ -615,7 +634,8 @@ function stepAuras(dt) {
     if (homing) goal = shipIntercept(w);
     w.super = !!s.cruise || toward(w, goal).nm > AURA_FAR_NM;      // far to go, or the ship is in super cruise: super cruise too
     if (homing && w.lost === 'return' && w.lostFrom && w.lostFrom.cruise) w.super = true;   // the ship was in super cruise: the intercept is authorised in super cruise (owner, 2026-12-03)
-    else if ((homing || w.lost) && !auraQuietCruise()) w.super = false;   // lost, or holding on through the LPI fallback (owner, 2026-12-01: Scout came back in super cruise on LPI): quietly at base speed, as super cruise is loud and drowns the LPI link; unless its super cruise is the quiet kind
+    else if ((homing || w.lost) && !auraQuietCruise()) w.super = false;
+    if (w.listening) w.super = false;   // slowed to base speed to listen (owner, 2026-12-06)   // lost, or holding on through the LPI fallback (owner, 2026-12-01: Scout came back in super cruise on LPI): quietly at base speed, as super cruise is loud and drowns the LPI link; unless its super cruise is the quiet kind
     w.kt = baseKt;
     if (w.super) { const far = clamp((toward(w, goal).nm - 0.5) / 3, 0, 1); w.superKt = Math.min(AURA_SUPER_KT, Math.max(AURA_SUPER_MIN_KT + (AURA_SUPER_KT - AURA_SUPER_MIN_KT) * far, w.mode === 'escort' && s.cruise ? s.speed + 10 : 0)); /* an escort never falls behind a ship in super cruise */ step = (w.superKt * kf * dt * TIMESCALE) / 3600; }
     else {
