@@ -140,7 +140,7 @@ def main():
             js("window.__aq.open('bay'); return 1"); page.wait_for_timeout(700)
             t = page.inner_text("#station").lower()
             check("bay page shows the docking port panel and the Tern (port 2 by default)", "craft" in t and "status" in t and "docking\nport" in t and "tern" in t and "batt" in t and "o2" in t and "pilots" in t and "pax" in t, t[:300])
-            check("the diagram canvas and six port cards, 1-6 left to right", page.locator("#station .bay-cvb canvas.px-screen").count() == 1 and [page.locator("#station .bpc").nth(i).get_attribute("data-port") for i in range(6)] == ["1","2","3","4","5","6"])
+            check("the diagram canvas and six port cards, 1-6 left to right", page.locator("#station .bay-cvb canvas.bay-cv").count() == 1 and [page.locator("#station .bpc").nth(i).get_attribute("data-port") for i in range(6)] == ["1","2","3","4","5","6"])
             names = page.inner_text("#station .bay-cards").lower()
             check("the cards name the craft: scout, tern, lantern, drifter, remora, sprat", all(n in names for n in ["scout", "tern", "lantern", "drifter", "remora", "sprat"]), names[:200])
             check("no main bay card", "main bay" not in page.inner_text("#station").lower())
@@ -149,6 +149,9 @@ def main():
             check("port 4 shows AURA 3's docking port", "docking\nport" in t and "aura 3" in t and page.locator("#station .wbay").count() == 1, t[:300])
             page.locator('#station .bpc[data-port="5"]').click(); page.wait_for_timeout(400)
             check("port 5 shows Remora", "remora" in page.inner_text("#station").lower())
+            # Display > Consoles (owner, 2026-12-06): HD by default; Retro shows the pixel diagram, live
+            js("const A=await import('./js/art.js'); A.setConsoles('retro'); return 1"); page.wait_for_timeout(500)
+            check("consoles set to retro: the port diagram becomes the pixel screen", page.locator("#station .bay-cvb canvas.px-screen").count() == 1 and page.locator("#station .bay-cvb canvas.bay-cv").count() == 0)
             # the pixel diagram (owner, 2026-12-06): bow to the right, the Tern's port 2 on top and Remora's port 5 at the bottom; a tap picks a port
             bx = page.evaluate("document.querySelector('#station .bay-cvb .px-screen').hitBoxes()")
             num = {h["id"]: h for h in bx if h["id"].startswith("num.")}
@@ -157,6 +160,9 @@ def main():
             h = num["num.3"]; page.mouse.click(rr[0] + (h["x"] + h["w"] / 2) * rr[2], rr[1] + (h["y"] + h["h"] / 2) * rr[2]); page.wait_for_timeout(400)
             check("diagram: tapping port 3's number shows AURA 2", "aura 2" in page.inner_text("#station .bay-port").lower(), page.inner_text("#station .bay-port")[:120])
             page.screenshot(path=os.path.join(ROOT, "tools", "shots", "bay_pixel.png"))
+            js("const A=await import('./js/art.js'); A.setConsoles('hd'); return 1"); page.wait_for_timeout(500)
+            check("consoles back to HD: the smooth diagram again", page.locator("#station .bay-cvb canvas.bay-cv").count() == 1)
+            page.screenshot(path=os.path.join(ROOT, "tools", "shots", "bay_hd.png"))
             # the hub's wall screen opens the ship map (owner, 2026-12-06)
             page.evaluate("window.__aq.scene('walkway2')"); page.wait_for_timeout(400)
             page.locator('.scene.walkway2 .hs', has_text='SHIP MAP').dispatch_event('click'); page.wait_for_timeout(900)

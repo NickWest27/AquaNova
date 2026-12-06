@@ -11,7 +11,8 @@ import { ROV_NAME, rovRange, tetherLen, tetherOut, REMORA_STORE } from '../rov.j
 import { TOOLS } from '../science.js';
 import { el, modal } from '../util.js';
 import { readout } from '../readout.js';
-import { drawBay, portState, PORTS, portOfAura } from '../bayDiagram.js';
+import { drawBay, drawBayHD, portState, PORTS, portOfAura } from '../bayDiagram.js';
+import { retroConsole } from '../art.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { gauge, field, lamp, airlock, pctLvl, sampleSlots, mins, linkLamp } from '../instruments.js';
 import { TERN_SAFE_M, launchRemora, recoverRemora, remoraRearm, rearmStep, o2HoursLeft, O2_CHARGE_H, setManning, SHUTTLE_SEATS, SHUTTLE_COCKPIT, bay, busy, tubeBusy, rackBat, shuttle, launchAura, launchText, tooFastToLaunch, opStep, receiveAuraNow, fetchAura, launchShuttle, recoverShuttle, sendShuttle, recallShuttle, fetchRemora, dockList, shuttleRangeNm, shuttleSpeed, SHUTTLE_NAME, BAY_SAFE_KT, DOOR_DAMAGE_KT, SHUTTLE_CHARGE_H, MIN_LAUNCH_PCT, LOW_PCT } from '../bayops.js';
@@ -25,8 +26,12 @@ export function mount(body) {
   const view = el('div', { class: 'bay-v' });
   body.append(view);
   let sig = '', pick = null, port = 2;
-  // the diagram: a native 320 x 240 pixel screen (owner, 2026-12-06), kept across rebuilds and redrawn on every update so the craft move smoothly
-  const scr = createScreen(), cvBox = el('div', { class: 'bay-cvb px-wrap' }, scr.canvas);
+  // the diagram (Display > Consoles, owner 2026-12-06): retro, a native 320 x 240 pixel screen; HD, a smooth canvas at the screen's resolution.
+  // Both live across rebuilds and are redrawn on every update so the craft move smoothly; the setting can change while the page is open.
+  const scr = createScreen(), cvBox = el('div', { class: 'bay-cvb px-wrap' });
+  const hd = el('canvas', { class: 'bay-cv' }); let hits = [], mode = '';
+  const portAt = (ev) => { const r = hd.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = null, bd = 1e9; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < h.r && d < bd) { bd = d; best = h.p; } } return best; };
+  hd.addEventListener('pointerdown', (ev) => { const p = portAt(ev); if (p) onPick(p); });
   const fit = () => {   // whole device pixels per art pixel (as the engineering computer)
     const cw = cvBox.clientWidth, ch = cvBox.clientHeight; if (!cw || !ch) return;
     const zoom = (cvBox.getBoundingClientRect().width / cw) * (window.devicePixelRatio || 1);
@@ -34,8 +39,13 @@ export function mount(body) {
     scr.canvas.style.width = `${W * k}px`; scr.canvas.style.height = `${H * k}px`;
   };
   const ro = new ResizeObserver(fit); ro.observe(cvBox);
-  const onPick = (p) => { pick = p; sig = ''; update(); };
-  const draw = () => { if (scr.canvas.isConnected) drawBay(scr, port, onPick, draw); };
+  function onPick(p) { pick = p; sig = ''; update(); }
+  const draw = () => {
+    const m = retroConsole('bay') ? 'retro' : 'hd';
+    if (m !== mode) { mode = m; cvBox.replaceChildren(m === 'retro' ? scr.canvas : hd); if (m === 'retro') fit(); }
+    if (!cvBox.isConnected) return;
+    if (mode === 'retro') drawBay(scr, port, onPick, draw); else hits = drawBayHD(hd, port);
+  };
   const autoPort = () => { const b = bay(), s = sim.s; if (b.ops.shuttle) return 2; if (b.ops.rov) return 5; const t = Object.values(b.tubes)[0]; if (t) return portOfAura(t.n); if (s.rov && !s.rov.lost) return 5; return 2; };
   function update() {
     const s = sim.s, w = s.auras, r = s.rov, b = bay(), sh = shuttle(), rr = remoraRearm();

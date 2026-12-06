@@ -4,6 +4,11 @@ Last updated: 2026-12-06. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## Display > consoles: HD or retro (owner, 2026-12-06): FIRST STEP DONE
+- PED > Settings > Display: consoles (HD default / Retro pixels), `art.js` (`retroConsole(name)`, `RETRO_READY`, `RETRO_ONLY`). The launch bay's
+  port diagram has both versions (switches live); engineering and the ship map are retro only. Next: retro versions of the other consoles,
+  one at a time (the list is in `docs/RETRO_SKIN_PLAN.md`).
+
 ## Ship layout in the game (owner, 2026-12-06): DONE, owner to test on the iPad
 - **Engineering computer:** the reactor moved into the Engineering room (`REACTOR` in `engShip.js`), plumbing and wiring re-routed round it
   (scrubbers and O2 forward under Science; heat to both jets; the bus forward of it), bulkheads at 219 (midship: Engineering | Science) and 280 (forward: Medical, Quarters | bridge), rooms drawn under every page (floods and fires fill rooms), the fusion drive only on Propulsion, Reactor and Electronics, drawn only on Fire, Bulkheads or in a casualty (engines only on Propulsion and Reactor),

@@ -35,3 +35,17 @@ Test for later decisions: does a choice make assets **more consistent** and **ch
 - Pixel size: Engineering, quarters, science and the launch bay are crisp pixel art (an art pixel about 5.6 stage px). Walkway A1, walkway AN-1 and the medbay are soft, noisy paintings. Rebuilding them as pixel art by filter (REPIXEL in the script) and sharpening were both tried on 2026-11-27: the owner found the rebuild smudged, and sharpening only adds noise. They stay as they are until they are redrawn.
 - Retro copies: 320x240, the 64-colour palette, no dithering, then stray single pixels removed (noisy sources used to turn into speckle).
 - For new art: ask for pixel art at 1024x768 with a 3 px pixel grid (about 341x256 art pixels), flat cel shading, cool blue-grey steel with amber and cyan accents, Engineering as the reference. Then put the file in `art_src/rooms/` and run the script.
+
+## Console pages: HD or retro (owner, 2026-12-06)
+The owner likes the **original** portraits, crew sprites and room frames. The pages a console opens get a setting of their own:
+**PED > Settings > Display: consoles**, *HD* (default) or *Retro pixels* (`getConsoles`, `setConsoles`, `retroConsole(name)` in `art.js`).
+Retro console pages are native 320 x 240 screens (`pxcanvas.js`, the 64 palette colours, the AQ Pixel glyphs, whole-device-pixel scaling), as
+the engineering computer. The plan is to draw a retro version of every console page, one at a time, keeping its HD version.
+
+| Console | HD | Retro | Notes |
+|---|---|---|---|
+| Launch bay (port diagram) | yes | yes | `drawBayHD` / `drawBay` in `bayDiagram.js`; the cards and panel around it are still HD |
+| Engineering computer | no | yes | `RETRO_ONLY`: shows retro in both settings until an HD version exists |
+| Ship map (hub wall) | no | yes | `RETRO_ONLY` |
+| Launch bay (panel and cards), Helm, Navigation, Sensors, Comms, AURAs, Remora, Science lab, Systems, Main display, Logbook, PED, Manual | yes | to do | add the name to `RETRO_READY` when its retro version lands |
+

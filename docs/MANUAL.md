@@ -972,7 +972,7 @@ Your personal tablet (the PED button in the top corner, next to the communicator
 - **Contacts:** the crew you have met, with their bios.
 - **Findings:** survey and science results.
 - **Journal:** your notes, and arrival notes.
-- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, **difficulty (enemy weapon quality)**, display pictures (smooth or retro), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version.
+- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, **difficulty (enemy weapon quality)**, display pictures (smooth or retro: the rooms), **display consoles** (*HD* or *Retro pixels*: the pages a console opens; so far the launch bay's port diagram has both, the engineering computer and the ship map are pixel screens only, and the rest are HD until their retro versions are drawn), **display screen** (*Original shape*: the rooms keep their shape, with dark bars at the sides; *Full screen*: the rooms stretch to fill the iPad; station pages keep their shape either way), sync with the iPhone PED, game version.
 
 ---
 

@@ -19,6 +19,20 @@ export function setQuality(q) {
   window.dispatchEvent(new Event('art-change'));
 }
 
+// Display > Consoles (owner, 2026-12-06): the console pages a tap on a console opens, in HD (the default) or retro (native 320 x 240 pixel
+// screens in the 64-colour palette). Every console is to get a retro version; until it has one it shows HD in both. Consoles that exist only
+// as pixel screens so far (no HD version yet) show retro in both.
+const CONSOLE_KEY = 'aquaNova_consoles';
+export const RETRO_READY = ['bay'];                // consoles with both versions (the launch bay's port diagram)
+export const RETRO_ONLY = ['eng', 'shipmap'];      // pixel screens with no HD version yet
+export const getConsoles = () => { try { return localStorage.getItem(CONSOLE_KEY) === 'retro' ? 'retro' : 'hd'; } catch (e) { return 'hd'; } };
+export function setConsoles(v) {
+  try { localStorage.setItem(CONSOLE_KEY, v === 'retro' ? 'retro' : 'hd'); } catch (e) { /* the choice then lasts until reload */ }
+  window.dispatchEvent(new Event('console-change'));
+}
+/** whether a console shows its retro version now */
+export const retroConsole = (name) => RETRO_ONLY.includes(name) || (getConsoles() === 'retro' && RETRO_READY.includes(name));
+
 // Display > Screen (owner, 2026-11-30): "original" keeps the picture's shape with black bars at the sides; "full" stretches the rooms to fill the screen.
 // Station pages, the PED and the communicator keep their 4:3 shape either way (stretched text is hard to read).
 const FIT_KEY = 'aquaNova_screen';

@@ -3,7 +3,7 @@
 import { funds, supplies, money } from '../economy.js';
 import { fill } from '../player.js';
 import { el, pad, toast } from '../util.js';
-import { getQuality, setQuality, getFit, setFit } from '../art.js';
+import { getQuality, setQuality, getFit, setFit, getConsoles, setConsoles } from '../art.js';
 import { devOpen, setDevOpen } from '../unlocks.js';
 import { editOn, setEditOn, clearRewrites, rewriteCount } from '../editText.js';
 import { sim, clockText, TIMESCALE, TIME_SCALES, setTimeScale } from '../sim.js';
@@ -239,6 +239,12 @@ export function mount(body, ctx) {
         el('p', { text: q === 'original' ? 'Original: the room pictures as they were made, scaled smoothly.' : 'Retro: 320 x 240 pictures in the 64-color palette, shown in hard pixels.' }),
         el('div', { class: 'row' }, ...[['original', 'Original (default)'], ['retro', 'Retro pixels']].map(([k, t]) => el('button', { class: 'btn' + (k === q ? ' primary' : ''), text: t, onclick: () => { setQuality(k); render(); } }))),
         el('p', { text: 'Screens, text and tap areas stay where they are. Rooms with only one picture look the same in both.' }));
+      // display: the console pages in HD or retro pixels (owner, 2026-12-06); each console gets a retro version in turn
+      const cq = getConsoles();
+      const cons = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Display: consoles' }),
+        el('p', { text: cq === 'hd' ? 'HD: the console pages drawn sharp at the screen\'s full resolution.' : 'Retro: the console pages as 320 x 240 pixel screens in the 64-color palette.' }),
+        el('div', { class: 'row' }, ...[['hd', 'HD (default)'], ['retro', 'Retro pixels']].map(([k, t]) => el('button', { class: 'btn' + (k === cq ? ' primary' : ''), text: t, onclick: () => { setConsoles(k); render(); } }))),
+        el('p', { text: 'Retro versions so far: the launch bay\'s port diagram. The engineering computer and the ship map are pixel screens only for now. The other consoles are HD until their retro versions are drawn.' }));
       const f = getFit();
       const screenFit = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Display: screen' }),
         el('p', { text: f === 'full' ? 'Full screen: the rooms stretch to fill the whole screen.' : 'Original: the rooms keep their shape, with dark bars at the sides.' }),
@@ -260,7 +266,7 @@ export function mount(body, ctx) {
         el('p', { text: 'A rewrite applies to that speaker and that exact sentence. Keep names and numbers as they are. Tap the pencil, type the new wording, Save. It shows on this device at once, and a REWRITE note goes into the bug notes. Copy all and paste it into the chat: the change is then made in the game for everyone.' }));
 
       // sections (owner, 2026-12-02: "settings need child pages: a developer section, one for audio")
-      const SECTIONS = [['general', 'General', [diff, time, sync, version]], ['display', 'Display', [pics, screenFit]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
+      const SECTIONS = [['general', 'General', [diff, time, sync, version]], ['display', 'Display', [pics, cons, screenFit]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
       if (!SECTIONS.some(([k]) => k === setTab)) setTab = 'general';
       const nav = el('div', { class: 'row set-tabs' }, ...SECTIONS.map(([k, t]) => el('button', { class: `btn chip ${k === setTab ? 'on' : ''}`, text: t, onclick: () => { setTab = k; render(); } })));
       return [nav, ...SECTIONS.find(([k]) => k === setTab)[2]];
