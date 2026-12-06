@@ -146,7 +146,11 @@ function drawHelm(scr, onHeading) {
     const yy = -p * PX + off;
     for (let t = -w, i = 0; t <= w; t++, i++) { const x = Math.round(t * cr - yy * sr), y = Math.round(t * sr + yy * cr); if (x * x + y * y < (R - 1) * (R - 1) && (p > 0 || i % 3 !== 2)) scr.px(CX + x, CY + y, C.white); }
   };
-  [-10, -5, 5, 10].forEach((p) => wl(p, p % 10 ? 5 : 9));
+  // a rung every 5 degrees to 30 up and down (owner, 2026-12-06: dives of 20 degrees are common; the model allows 25); long rungs on the tens.
+  // Numbers on the rungs do not fit a horizon this small, so the pitch is read out at the bottom of the horizon: up or down, in degrees.
+  for (let p = -30; p <= 30; p += 5) if (p) wl(p, p % 10 ? 5 : 9);
+  const pa = Math.round(m.pitch);
+  if (pa) { const t = String(Math.abs(pa)) + (pa > 0 ? '▲' : '▼'), tw = scr.textW(t); scr.rect(CX - (tw >> 1) - 1, CY + R - 11, tw + 2, 9, C.bg); scr.text(t, CX, CY + R - 11, C.white, 'center'); }
   scr.rect(CX - 15, CY, 9, 1, C.val); scr.rect(CX + 7, CY, 9, 1, C.val); scr.line(CX - 6, CY, CX, CY + 4, C.val); scr.line(CX + 6, CY, CX, CY + 4, C.val); scr.px(CX, CY, C.val);
   // the compass bezel (owner, 2026-12-06: "like we had before"): a ring round the horizon, ticks every 10 degrees, a number every 30
   // (N, E, S, W in yellow), turning with the heading
