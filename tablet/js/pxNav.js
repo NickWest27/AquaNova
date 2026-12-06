@@ -3,10 +3,11 @@
 //   chart y 17-216: sea floor contours (coast amber, shelf and deep lines in blues, fine 10 m lines where charted or in the sonar ring),
 //   the area limit hatched red, the Route (amber, dashed), mission boxes, sites (triangles), traffic (affiliation frames), AURAs,
 //   Remora, the Tern, the ship and her one-hour vector, a scale bar; the range top right, the orientation top left.
-//   keys y 218-238: RNG -, RNG +, CTR/AHD, N UP/HDG/TRK, LNAV.
+//   keys y 218-238: RNG -, RNG +, CTR/AHD, N UP/HDG/TRK, LOG, LNAV. A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
 // Readability decisions (owner's rules in pxMain.js): one line of text per contact (its name; the rest is in the box a tap opens),
 // site names only out to 16 nm, labels skipped where they would overlap, numbers in 1x glyphs.
 import { sim, toward, AURA_CODES } from './sim.js';
+import { posText, drawLog } from './pxNavLog.js';
 import { seafloor } from './seafloor.js';
 import { chartShips, shownName } from './traffic.js';
 import { shuttle } from './bayops.js';
@@ -86,6 +87,23 @@ export function drawNav(scr, st, act) {
     for (const [x, y] of limitCache.out) for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if ((x + i + y + j) % 5 === 0) scr.px(ox + x + i, oy + y + j, '#8A1F31');
   }
 
+  // ---- the latitude and longitude grid (owner's concept art, 2026-12-06): a line every few minutes or degrees, labelled at the chart's edge ----
+  const gridLabels = [];
+  {
+    const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200];   // minutes of arc
+    const step = (STEPS.find((m) => (m / 60) * Math.min(kx, ky) >= 58) || 1200) / 60, reach = Math.hypot(W, H) / 2 + 4, dLon = reach / kx, dLat = reach / ky;   // step: a label (about 45 px) fits between two lines
+    const G = '#544F63', clipEnd = (a, b) => {   // the segment a-b cut to the chart box: its two ends
+      const pts = []; for (let i = 0; i <= 64; i++) { const x = a.x + ((b.x - a.x) * i) / 64, y = a.y + ((b.y - a.y) * i) / 64; if (inChart(x, y)) pts.push({ x, y }); }
+      return pts.length ? [pts[0], pts[pts.length - 1]] : null; };
+    for (let lon = Math.ceil((c.lon - dLon) / step) * step; lon <= c.lon + dLon; lon += step) {
+      const a = P(lon, c.lat - dLat), b = P(lon, c.lat + dLat); scr.line(a.x, a.y, b.x, b.y, G, clipPick(G));
+      const e = clipEnd(a, b); if (e) { const hi = e[0].y < e[1].y ? e[0] : e[1]; gridLabels.push([posText(lon, 'lon', step), hi.x + 2, Math.max(oy + 12, hi.y + 12)]); }   // along the top, under the range
+    }
+    for (let lat = Math.ceil((c.lat - dLat) / step) * step; lat <= c.lat + dLat; lat += step) {
+      const a = P(c.lon - dLon, lat), b = P(c.lon + dLon, lat); scr.line(a.x, a.y, b.x, b.y, G, clipPick(G));
+      const e = clipEnd(a, b); if (e) { const lf = e[0].x < e[1].x ? e[0] : e[1]; gridLabels.push([posText(lat, 'lat', step), Math.max(ox + 2, lf.x + 2), lf.y - 9]); }
+    }
+  }
   // ---- the Route: amber, dashed; waypoints a cross and a name, turn points a small square ----
   const ship = at(s), labels = [];
   // labels are placed last, clear of the markers and of each other: each has a first spot and others round its mark (a site: below, above, right, left);
@@ -179,6 +197,8 @@ export function drawNav(scr, st, act) {
   const nx = ship.x + ux * 8, ny = ship.y + uy * 8, bx = ship.x - ux * 5, by = ship.y - uy * 5, wx = -uy * 5, wy = ux * 5;
   tri(scr, nx, ny, bx + wx, by + wy, ship.x - ux * 1, ship.y - uy * 1, '#FFFDF5', inChart); tri(scr, nx, ny, bx - wx, by - wy, ship.x - ux * 1, ship.y - uy * 1, '#FFFDF5', inChart);
   scr.px(ship.x, ship.y, C.ok); reserve(ship.x, ship.y, 8);
+  if (st.log) { const b = drawLog(scr, ox + 3, oy + H - 4, true); marks.push([b.x, b.y, b.x + b.w, b.y + b.h]); }   // names keep clear of the log
+  for (const [t, x, y] of gridLabels) label(t, x, y, '#A1B1C4');   // after the marks' names: a name wins a crowded spot
   placeLabels();
 
   // ---- chrome: orientation top left, range top right, scale bar bottom right, N pointer when turned ----
@@ -189,15 +209,17 @@ export function drawNav(scr, st, act) {
   const nice = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50].filter((v) => v <= st.range / 2).pop() || 0.1, len = Math.round(nice * scale), sx = ox + W - 6 - len, sy = oy + H - 5;
   scr.rect(sx, sy, len, 1, C.lbl); scr.rect(sx, sy - 2, 1, 3, C.lbl); scr.rect(sx + len - 1, sy - 2, 1, 3, C.lbl); scr.text(nice + ' NM', sx + (len >> 1), sy - 10, C.lbl, 'center');
 
+  // ---- the navigational position log (owner's concept art): toggled with the LOG key ----
+  if (st.log) drawLog(scr, ox + 3, oy + H - 4);
   // ---- the information box for a tapped site or ship (tap the box to close it) ----
   if (st.picked) infoBox(scr, st, act, ox + 3, oy + 13);
   // ---- taps on the chart: the nearest site or ship within a finger's reach, else nothing (closes the box) ----
   scr.hit(ox, oy, W, H, (x, y) => { let best = null, bd = 12; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h.pick; } } act.pick(best); }, false, 'chart');
 
   // ---- keys ----
-  const KY = CH.y + CH.h + 1, keys = [['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)], [st.ahead ? 'AHD' : 'CTR', act.toggleAhead, () => st.ahead], [up, act.cycleUp], ['LNAV', act.lnav, () => !!s.wpt]];
-  const kw = 64; keys.forEach(([l, fn, lit], i) => {
-    const x = i * kw, w = i === 4 ? W - x : kw - 1, on = lit && lit(), y = KY;
+  const KY = CH.y + CH.h + 1, keys = [['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)], [st.ahead ? 'AHD' : 'CTR', act.toggleAhead, () => st.ahead], [up, act.cycleUp], ['LOG', act.toggleLog, () => st.log], ['LNAV', act.lnav, () => !!s.wpt]];
+  const kw = Math.floor(W / keys.length); keys.forEach(([l, fn, lit], i) => {
+    const x = i * kw, w = i === keys.length - 1 ? W - x : kw - 1, on = lit && lit(), y = KY;
     scr.rect(x, y, w, 22, on ? (l === 'LNAV' ? C.amber : C.ok) : C.key); scr.rect(x, y, w, 1, on ? '#FFE066' : C.keyHi);
     scr.text(l, x + (w >> 1), y + 7, on ? C.ink : l === 'LNAV' ? C.amber : C.white, 'center');
     scr.hit(x, y, w, 22, fn, false, 'key.' + l.replace(/ /g, ''));

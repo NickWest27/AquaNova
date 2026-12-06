@@ -84,7 +84,7 @@ function controlsFor(t, page) {
   if (t === 'nav' && page && page.nd) {
     const nd = page.nd, UPS = { north: 'N UP', hdg: 'HDG', trk: 'TRK' }; let pref = {}; try { pref = JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; } catch (e) { /* optional */ }
     let up = UPS[pref.up] ? pref.up : 'north', ahead = !!pref.ahead;
-    const save = () => { try { localStorage.setItem('aquaNova_navView', JSON.stringify({ up, ahead })); } catch (e) { /* lasts until reload */ } };
+    const save = () => { try { localStorage.setItem('aquaNova_navView', JSON.stringify({ ...JSON.parse(localStorage.getItem('aquaNova_navView') || '{}'), up, ahead })); } catch (e) { /* lasts until reload */ } };
     const ctrB = bbtn('CTR', () => { ahead = !ahead; nd.setAhead && nd.setAhead(ahead); save(); paint(); }), upB = bbtn('N UP', () => { up = { north: 'hdg', hdg: 'trk', trk: 'north' }[up]; nd.setUp && nd.setUp(up); save(); paint(); });
     const lnav = bbtn('LNAV', () => {
       const s = sim.s; if (s.docked) return tell('helm', 'We are docked, Captain. Undock first, then plot.');
@@ -141,14 +141,15 @@ let picked = null;   // { kind: 'poi', p } | { kind: 'ship', a }
 // ---- the pixel NAV page's state (pxNav.js draws it): range shared with the bridge and SNR, the desk's view settings, the tapped thing ----
 function pxNavState(redraw) {
   let pref = {}; try { pref = JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; } catch (e) { /* optional */ }
-  const st = { range: snrRange(), up: ['north', 'hdg', 'trk'].includes(pref.up) ? pref.up : 'north', ahead: !!pref.ahead, picked: null, sel: null };
-  const save = () => { try { localStorage.setItem('aquaNova_navView', JSON.stringify({ up: st.up, ahead: st.ahead })); } catch (e) { /* lasts until reload */ } };
+  const st = { range: snrRange(), up: ['north', 'hdg', 'trk'].includes(pref.up) ? pref.up : 'north', ahead: !!pref.ahead, log: pref.log !== false, picked: null, sel: null };
+  const save = () => { try { localStorage.setItem('aquaNova_navView', JSON.stringify({ ...JSON.parse(localStorage.getItem('aquaNova_navView') || '{}'), up: st.up, ahead: st.ahead, log: st.log })); } catch (e) { /* lasts until reload */ } };
   liveRange = (r) => { st.range = r; redraw(); };
   const keyOf = (x) => (!x ? '' : x.kind === 'ship' ? 'ship:' + x.a.v.id : 'poi:' + x.p.id);
   const act = {
     zoom(d) { const i = RANGES.indexOf(st.range); st.range = RANGES[Math.max(0, Math.min(RANGES.length - 1, (i < 0 ? 4 : i) + d))]; setSnrRangeAll(st.range); },
     cycleUp() { st.up = { north: 'hdg', hdg: 'trk', trk: 'north' }[st.up]; save(); },
     toggleAhead() { st.ahead = !st.ahead; save(); },
+    toggleLog() { st.log = !st.log; save(); },
     lnav() {
       const s = sim.s; if (s.docked) return tell('helm', 'We are docked, Captain. Undock first, then plot.');
       if (s.wpt) { sim.cancelCourse && sim.cancelCourse(); return; }

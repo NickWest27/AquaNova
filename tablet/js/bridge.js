@@ -321,7 +321,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   let navUp = ['north', 'hdg', 'trk'].includes(navPref.up) ? navPref.up : 'north', navAhead = !!navPref.ahead;
   const UPS = { north: 'N UP', hdg: 'HDG', trk: 'TRK' };
   const applyNav = () => { views.nav.nds.forEach((n) => { if (n.setUp) n.setUp(navUp); if (n.setAhead) n.setAhead(navAhead); }); ctrB.textContent = navAhead ? 'AHD' : 'CTR'; upB.textContent = UPS[navUp]; ctrB.classList.toggle('on', navAhead); upB.classList.toggle('on', navUp !== 'north');
-    try { localStorage.setItem('aquaNova_navView', JSON.stringify({ up: navUp, ahead: navAhead })); } catch (e) { /* the choice lasts until reload */ } };
+    try { localStorage.setItem('aquaNova_navView', JSON.stringify({ ...JSON.parse(localStorage.getItem('aquaNova_navView') || '{}'), up: navUp, ahead: navAhead })); } catch (e) { /* the choice lasts until reload */ } };
   const ctrB = bbtn('CTR', () => { navAhead = !navAhead; applyNav(); }), upB = bbtn('N UP', () => { navUp = { north: 'hdg', hdg: 'trk', trk: 'north' }[navUp]; applyNav(); });
   const BANK = 5;   // each desk pad is a bank of five in one row (owner, 2026-11-27); a page with fewer buttons leaves blank place holders
   const blank = () => Object.assign(bbtn('', () => {}, 'blank'), { disabled: true, tabIndex: -1 });

@@ -181,7 +181,7 @@ def main():
                 page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_hlm_pixel.png"))
                 tap(mids["tab.nav"]); page.wait_for_timeout(600)
                 nb = {h["id"]: h for h in page.evaluate("(()=>{const c=document.querySelector('#station .main-px .px-screen'); return c ? c.hitBoxes() : []})()")}
-                check("Main display retro: NAV is a pixel chart with its five keys", all(k in nb for k in ["chart", "key.RNG-", "key.RNG+", "key.CTR", "key.NUP", "key.LNAV"]), sorted(nb))
+                check("Main display retro: NAV is a pixel chart with its six keys", all(k in nb for k in ["chart", "key.RNG-", "key.RNG+", "key.CTR", "key.NUP", "key.LOG", "key.LNAV"]), sorted(nb))
                 if "key.RNG+" in nb:
                     r0 = js("const V=await import('./js/sonarView.js'); return V.snrRange()")
                     tap(nb["key.RNG+"]); page.wait_for_timeout(300)
