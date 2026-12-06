@@ -1020,36 +1020,6 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .bright .msc { padding: 10px 10px; gap: 7px; } .bright .msc .rowN { gap: 6px; } .bright .msc .bbtn { font-size: 18px; border-width: 2px; border-radius: 10px; }
 .bright .msc .bbtn.sym { font-size: 34px; flex: 1 1 0; } .bright .msc .rowN .rngbox { flex: 1.2 1 0; } .bright .msc .rngbox .rng { font-size: 22px; } .bright .msc .rngbox small { font-size: 11px; }
 .bctl .bc { padding: 12px 18px; } .bctl .bbtn { border-radius: 12px; }
-/* Engineering computer (stations/eng.js) */
-.eng-top { margin: 0; padding: 0.6rem 0.9rem; display: flex; flex-direction: column; gap: 0.45rem; }
-.eng-title { letter-spacing: 0.12em; color: var(--cyan); margin-right: 0.4rem; }
-.eng-row { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; } .eng-row .gz-k { min-width: 9.5rem; } .eng-row .btn.chip { min-height: 2.4rem; padding: 0 0.8rem; font-size: 0.8rem; margin-left: auto; }
-.eng-2 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.2rem; }
-.eng-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 0.7rem; }
-.eng-list { display: flex; flex-direction: column; gap: 0.3rem; min-height: 0; }
-.eng-sys { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.2rem 0.6rem; border: 1px solid var(--line-soft); border-radius: 8px; background: rgba(92, 209, 212,0.04); color: inherit; text-align: left; font: 700 0.8rem var(--mono); }
-.eng-sys.sel { border-color: var(--amber); background: rgba(255, 184, 56,0.08); } .eng-sys b { letter-spacing: 0.06em; color: #D8E6F2; font-size: 0.78rem; }
-.eng-sys .gz-bar { height: 0.4rem; } .eng-sys .gz-bar i.warn { background: var(--amber); } .eng-sys .gz-bar i.bad { background: var(--red, #E04358); }
-.eng-detail { margin: 0; padding: 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.7rem; min-height: 0; }
-.eng-detail .craft-hd b { letter-spacing: 0.1em; color: var(--cyan); }
-/* Schematics (schematic.js): flow diagrams on the engineering computer */
-.eng-sch { flex: 1; min-height: 0; display: flex; } .sch { width: 100%; height: 100%; }
-.sch-pipe { fill: none; stroke-width: 5; stroke-linejoin: round; opacity: 0.28; }
-.sch-flow { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 8 10; animation: schflow 0.9s linear infinite; }
-@keyframes schflow { to { stroke-dashoffset: -18; } }
-.sch-part { fill: #0C213D; stroke-width: 3; } .sch-part.on { stroke: #3ddc84; } .sch-part.off { stroke: #637387; } .sch-part.alarm { stroke: #E04358; fill: #3B1C14; }
-.sch-imp { fill: #D8E6F2; transform-box: fill-box; transform-origin: center; } .sch-imp.spin { animation: schspin 1.2s linear infinite; } @keyframes schspin { to { transform: rotate(360deg); } }
-.sch-valve { stroke-width: 2; stroke: #071324; } .sch-valve.open { fill: #3ddc84; } .sch-valve.shut { fill: #E04358; }
-.sch-dot { fill: #D8E6F2; } .sch-arm { stroke-width: 4; stroke-linecap: round; } .sch-arm.on { stroke: #3ddc84; } .sch-arm.off { stroke: #E04358; }
-.sch-tank { fill: #071324; stroke: #647E99; stroke-width: 2; } .sch-fill { opacity: 0.75; }
-.sch-unit { fill: #0C213D; stroke-width: 2.5; } .sch-unit.on { stroke: #3ddc84; } .sch-unit.off { stroke: #637387; }
-.sch-door.open { fill: #FFB838; } .sch-door.shut { fill: #3ddc84; } .sch-node.alarm .sch-door { stroke: #E04358; stroke-width: 3; }
-.sch-lever { fill: #3B1C14; stroke: #E04358; stroke-width: 3; } .sch-lever.alarm { fill: #E04358; }
-.sch-flame { fill: #FFB838; animation: pulse2 0.6s ease-in-out infinite; }
-.sch-lbl { fill: #BAC8D9; font: 700 11px var(--mono); letter-spacing: 0.06em; } .sch-end { fill: #8A9BB0; font: 700 12px var(--mono); letter-spacing: 0.06em; }
-.sch-inner { fill: #D8E6F2; font: 800 11px var(--mono); letter-spacing: 0.06em; } .sch-val { fill: #D8E6F2; font: 800 12px var(--mono); }
-.sch-state { fill: #FFE066; font: 800 10px var(--mono); letter-spacing: 0.08em; text-anchor: middle; }
-.sch-hit { fill: transparent; } .sch-node.tap { cursor: pointer; } .sch-node.tap:active .sch-hit { fill: rgba(92, 209, 212,0.18); }
 /* Engineering room, alive: power-core glow, console screens, alarm (scene.js updateEng) */
 .scene.engineering .core { position: absolute; border-radius: 50%; pointer-events: none; mix-blend-mode: screen; }
 .core.on { background: radial-gradient(closest-side, rgba(135, 220, 255,0.75), rgba(41, 173, 255,0.35) 55%, transparent 100%); animation: corepulse 2.4s ease-in-out infinite; }
@@ -1272,7 +1242,6 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 
 /* Lab > Upgrades: funds and supplies (owner, 2026-11-30) */
 .card.econ { display: grid; grid-template-columns: auto auto 1fr; gap: .3rem 1.6rem; align-items: center; grid-column: 1 / -1; } .card.econ p { margin: 0; }
-.eng-job { display: grid; grid-template-columns: 1fr auto auto auto; gap: .4rem; align-items: center; padding: .35rem 0; border-bottom: 1px solid var(--line-soft); font-size: .9rem; } .eng-job.dim { opacity: .7; } .eng-job .btn.chip { min-width: 2.6rem; padding: 0 .5rem; } .eng-note { color: var(--dim); font-size: .85rem; margin-top: .5rem; }
 .qs-ledger { display: flex; gap: 24px; } .qs-ledger .qs-col { flex: 0 0 260px; } .qs-ledg { flex: 1; min-width: 0; } .qs-lr { display: grid; grid-template-columns: 90px 130px 1fr; gap: 10px; font-size: 17px; line-height: 1.55; color: var(--dim); white-space: nowrap; } .qs-lr i { font-style: normal; overflow: hidden; text-overflow: ellipsis; } .qs-lr b.in { color: #3ddc84; } .qs-lr b.out { color: #FFB838; }
 .acc-row { display: grid; grid-template-columns: 9rem 8rem 1fr; gap: .8rem; margin-top: .35rem; } .acc-row b.in { color: #3ddc84; } .acc-row b.out { color: #FFB838; }
 
@@ -1446,3 +1415,9 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .edit-shield { position: absolute; inset: 0; z-index: 20; display: flex; align-items: flex-start; justify-content: center; padding-top: 4%; background: #0B0F1A; }
 .edit-box { width: 86%; max-height: 70%; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.8rem; background: #12161F; border: 1px solid var(--line); }
 .edit-box textarea { width: 100%; font: 1.1rem/1.4 var(--mono); }
+
+/* Engineering computer: one native 320 x 240 pixel screen (stations/eng.js, pxcanvas.js), 2026-12-06 */
+.eng-px { padding: 0.4rem; background: #0B0F1A; }
+.eng-px .px-wrap { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
+.eng-px .px-screen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.px-screen { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

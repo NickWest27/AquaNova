@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Pixel hull pictures for the engineering computer, from the owner's blueprint (art_src/ship/aqua_nova_blueprint.jpg).
+Top view and side view, bow to the right, as masks: 1 = hull. Written as JSON run lists to tablet/assets/eng/hull.json so the page
+draws them in palette colours on its 320x240 canvas (and can tint them).   python3 tools/make_eng_hull.py [--show]
+Sizes: top view 300 px long, side view 300 px long (same scale along the hull, so the frames line up)."""
+import os, sys, json
+import numpy as np
+from PIL import Image
+from collections import deque
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(R, "art_src/ship/aqua_nova_blueprint.jpg")
+OUT = os.path.join(R, "tablet/assets/eng/hull.json")
+L = 300   # hull length in art pixels
+
+def fill(a, seed):
+    """the 8-connected region of True pixels in a that holds seed (x, y)"""
+    out = np.zeros_like(a, dtype=bool); h, w = a.shape; q = deque([seed]); out[seed[1], seed[0]] = True
+    while q:
+        x, y = q.popleft()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1), (x + 1, y + 1), (x - 1, y - 1), (x + 1, y - 1), (x - 1, y + 1)):
+            if 0 <= nx < w and 0 <= ny < h and a[ny, nx] and not out[ny, nx]: out[ny, nx] = True; q.append((nx, ny))
+    return out
+
+def mask(box, seed):
+    im = np.array(Image.open(SRC).convert("RGB")).astype(float)
+    x0, y0, x1, y1 = box
+    sub = im[y0:y1, x0:x1].mean(2) > 85
+    m = fill(sub, (seed[0] - x0, seed[1] - y0))                  # only the hull blob (no grid lines, no titles)
+    m = ~fill(~np.pad(m, 1), (0, 0))[1:-1, 1:-1]                 # fill holes (dark panel lines inside the hull)
+    ys, xs = np.where(m)
+    return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+def shrink(m, scale):
+    h, w = m.shape
+    W, H = round(w * scale), max(1, round(h * scale))
+    im = Image.fromarray((m * 255).astype(np.uint8)).resize((W, H), Image.BOX)
+    return (np.array(im) >= 128).astype(np.uint8)
+
+def tidy(m):
+    """close one-pixel gaps and drop lone pixels (the blueprint's panel lines leave specks at this size)"""
+    for _ in range(2):
+        p = np.pad(m, 1); n = p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]
+        h = (p[1:-1, :-2] & p[1:-1, 2:]) | (p[:-2, 1:-1] & p[2:, 1:-1])
+        m = np.where(m == 0, ((n >= 3) | h).astype(np.uint8), (n >= 1).astype(np.uint8))
+    return m
+
+def runs(m):   # per row: [x, len, x, len, ...]
+    out = []
+    for row in m:
+        r, x = [], 0
+        while x < len(row):
+            if row[x]:
+                s = x
+                while x < len(row) and row[x]: x += 1
+                r += [s, x - s]
+            else: x += 1
+        out.append(r)
+    return out
+
+top = mask((40, 40, 1040, 372), (700, 205))
+side = mask((40, 395, 1040, 525), (700, 452))
+st = L / top.shape[1]; ss = L / side.shape[1]
+T, S = tidy(shrink(top, st)), tidy(shrink(side, ss))
+data = {"note": "made by tools/make_eng_hull.py from the owner's blueprint; bow to the right", "top": {"w": T.shape[1], "h": T.shape[0], "runs": runs(T)}, "side": {"w": S.shape[1], "h": S.shape[0], "runs": runs(S)}}
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+json.dump(data, open(OUT, "w"), separators=(",", ":"))
+print("top", T.shape[::-1], "side", S.shape[::-1], "->", os.path.relpath(OUT, R))
+if "--show" in sys.argv:
+    for M in (T, S):
+        for row in M: print("".join("#" if v else "." for v in row))
+        print()

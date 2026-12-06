@@ -25,14 +25,22 @@ Each has a **health** (0-100). Below 50 it is DEGRADED, at 0 it is OFFLINE. Each
 | Ballast | A | Fore and aft tanks follow the dive; EMERGENCY BLOW drives her to the surface | Needs the air charge |
 | Air charge | A | High-pressure air bank (250 bar). The compressor recharges it near the surface (shallower than 20 m) | An emergency blow uses 60% |
 
-## Flow diagrams (2026-11-26)
-Each system's page is an interactive diagram (`tablet/js/engDiagrams.js`, drawn by `tablet/js/schematic.js`): pumps (spin while running),
-fans, valves (green open, red shut), breakers, tanks with levels, units, nozzles, watertight doors and the blow lever, joined by pipes and
-wires coloured by what they carry (power yellow, sea blue, fresh water light blue, air white, O2 green, CO2 grey, coolant orange, agent
-red, gas violet). Live lines flow. **Tap a part to switch it.** The components (`PARTS` in `engineering.js`, saved in `eng.parts`) are real:
-a system works only when its chain is complete, and all start on/open, so an untouched ship behaves as before.
+## Ship schematic (2026-12-06, owner; replaced the flow diagrams of 2026-11-26)
+The page is **one native 320 x 240 pixel screen** (`tablet/js/pxcanvas.js`: palette colours, AQ Pixel glyphs from `pxglyphs.js`, taps by hit box,
+scaled by whole device pixels). Layout, top to bottom: a status line; the ship's **top view and side view** from the owner's blueprint
+(`tablet/assets/eng/hull.json`, made by `tools/make_eng_hull.py`; bow to the right, the same scale along the hull in both views); a strip with the
+system's reading, health and REPAIR; a bank of 12 cards (WORK LIST, the ten systems, GENERAL ALARM). Inspired by the layout of a 90s TV
+submarine's engineering screen (stacked views over a button bank); our own ship and art.
+- `tablet/js/engShip.js` places each system's parts in the hull (`SHIP[id]()` returns pipes and parts in view coordinates) and draws them:
+  pumps and fans (green running, red stopped, impeller turns), valves (green open, red shut), breakers (yellow closed, red open), tanks with levels,
+  units, nozzles, watertight doors, buttons. Pipes keep their medium's colour (power yellow, sea blue, fresh water light blue, air white, O2 teal,
+  CO2 grey, coolant orange, agent red) and flow when live. **Tap a part on the ship to switch it**; the strip says what it is now.
+- Compartments along the hull: aft 40-170, midships 170-232, forward 232-297 (art pixels); bulkheads at 170 and 232.
+- Casualties show on the ship whatever system is chosen: a fire flashes red through its compartment (both views); flood water rises in the side view.
+- **One quantum fusion drive with twin containment cores** (owner, 2026-12-06: one drive; the Engineering room frame shows two power cores).
+- Work list: shown in place of the ship (▲ ▼ to set the fitting order).
 
-| System | Parts (tap) | What the chain does |
+| System | Parts (tap on the ship) | What the chain does |
 |---|---|---|
 | Power relays | fusion drive (online/standby), relays A-D | Loads are live through a closed relay from the main bus |
 | Propulsion | coolant pump, sea intake, port and starboard jet pumps | Each jet is half the thrust; no intake, no thrust; coolant pump off: the fusion drive goes down (no super cruise) |

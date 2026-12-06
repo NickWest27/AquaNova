@@ -2,7 +2,7 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = 'c214dc9c4f';
+const VERSION = 'f739ef4d04';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -174,6 +174,7 @@ const ASSETS = [
  "tablet/assets/bridge.webp",
  "tablet/assets/comm-pin-v2.webp",
  "tablet/assets/comm-pin.webp",
+ "tablet/assets/eng/hull.json",
  "tablet/assets/fonts/VT323-LICENSE.txt",
  "tablet/assets/fonts/aqpixel.ttf",
  "tablet/assets/fonts/vt323.woff2",
@@ -213,7 +214,7 @@ const ASSETS = [
  "tablet/js/dock.js",
  "tablet/js/economy.js",
  "tablet/js/editText.js",
- "tablet/js/engDiagrams.js",
+ "tablet/js/engShip.js",
  "tablet/js/engineering.js",
  "tablet/js/esmView.js",
  "tablet/js/findings.js",
@@ -233,6 +234,8 @@ const ASSETS = [
  "tablet/js/plot.js",
  "tablet/js/plotmath.js",
  "tablet/js/profile.js",
+ "tablet/js/pxcanvas.js",
+ "tablet/js/pxglyphs.js",
  "tablet/js/quartersScreen.js",
  "tablet/js/quote.js",
  "tablet/js/readout.js",
@@ -241,7 +244,6 @@ const ASSETS = [
  "tablet/js/route.js",
  "tablet/js/rov.js",
  "tablet/js/scene.js",
- "tablet/js/schematic.js",
  "tablet/js/science.js",
  "tablet/js/seafloor.js",
  "tablet/js/searchDialog.js",
