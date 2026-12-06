@@ -6,7 +6,8 @@
 //   keys y 218-238: RNG -, RNG +, CTR/AHD, N UP/HDG/TRK, LOG, LNAV. A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
 // Readability decisions (owner's rules in pxMain.js): one line of text per contact (its name; the rest is in the box a tap opens),
 // site names only out to 16 nm, labels skipped where they would overlap, numbers in 1x glyphs.
-import { sim, toward, AURA_CODES } from './sim.js';
+import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
+const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (as nd.js: not imported)
 import { posText, drawLog } from './pxNavLog.js';
 import { seafloor } from './seafloor.js';
 import { chartShips, shownName } from './traffic.js';
@@ -50,6 +51,7 @@ export function drawNav(scr, st, act) {
         const col = colFor(lv.l); if (!col) continue;
         for (const ln of lv.lines) {
           if (ln.x1 < c.lon - dLon || ln.x0 > c.lon + dLon || ln.y1 < c.lat - dLat || ln.y0 > c.lat + dLat) continue;
+          if ((ln.x1 - ln.x0) * kx < 2 && (ln.y1 - ln.y0) * ky < 2) continue;   // a loop smaller than a pixel would only be a speck
           const a = ln.a, n = a.length / 2; let p0 = P(a[0], a[1]), k = 0;
           for (let i = 1; i < n; i++) {
             const p1 = P(a[i * 2], a[i * 2 + 1]);
@@ -64,19 +66,35 @@ export function drawNav(scr, st, act) {
     if (seafloor.c120) lines(seafloor.c120, () => '#829BB3', true);   // 120 m: super cruise needs this much water
     // fine contours where charted, and in the live sonar ring (out to 16 nm range: further out they only clutter)
     if (st.range <= 16) {
-      const live = s.sonar ? [{ lat: s.lat, lon: s.lon, nm: sim.fineNm(s) }] : [];
-      for (const q of s.auras || []) if (!q.dark && !q.dead) live.push({ lat: q.lat, lon: q.lon, nm: 3 });
+      // what each sonar charts (as nd.js): a site survey's pulses, the ship's mapping ring (8 nm while a full sweep runs), each AURA's own range.
+      // nm: the dashed ring; live: what shows charted right now (a sweep shows what it has reached, not its whole 8 nm)
+      const sw = s.snr && s.snr.sweep, swNow = sw && (sw.src === 'ship' || sw.src == null);
+      const sv = s.survey && (s.pois || []).find((q) => q.id === s.survey.id);
+      const live = [...(sv ? [{ lat: sv.lat, lon: sv.lon, nm: SURVEY_PULSE_NM, live: Math.max(0.2, s.survey.nm || 0) }] : []),
+        ...(s.sonar ? [{ lat: s.lat, lon: s.lon, nm: swNow ? MAP_SWEEP_NM : sim.fineNm(s), live: sim.fineNm(s) }] : []),
+        ...(s.auras || []).filter((q) => !q.dark && !q.dead).map((q) => ({ lat: q.lat, lon: q.lon, nm: auraRingNm(q) }))];
       const view = seafloor.chartView(c.lat - dLat, c.lat + dLat, c.lon - dLon, c.lon + dLon);
       const tiles = seafloor.loadTiles([...view.keys, ...live.flatMap((q) => seafloor.tilesNear(q.lat, q.lon, q.nm))], () => {});
       if (tiles.length) {
         const rects = view.runs.map((r) => ({ e0: (r.lon0 - c.lon) * kx, e1: (r.lon1 - c.lon) * kx, n0: (r.lat0 - c.lat) * ky, n1: (r.lat1 - c.lat) * ky }));
-        const rings = live.map((q) => ({ e: (q.lon - c.lon) * kx, n: (q.lat - c.lat) * ky, r2: (q.nm * scale) ** 2 }));
+        const rings = live.map((q) => ({ e: (q.lon - c.lon) * kx, n: (q.lat - c.lat) * ky, r2: ((q.live || q.nm) * scale) ** 2 }));
         const clip = (x, y) => { const u = unrot(x, y); return rings.some((g) => (u.e - g.e) ** 2 + (u.n - g.n) ** 2 <= g.r2) || rects.some((r) => u.e >= r.e0 && u.e <= r.e1 && u.n >= r.n0 && u.n <= r.n1); };
         const fine = (l) => (l === 0 ? null : l >= -20 ? C.shallow : !(l > -200 || (l > -1000 ? l % 20 === 0 : l > -3500 ? l % 50 === 0 : l % 100 === 0)) ? null : l % 100 === 0 ? '#2673AD' : '#174575');
         for (const t of tiles) lines(t, fine, false, clip);
+        // the mapping sonar at work (owner, 2026-11-30): contours light as the sound passes over them. A full map sweep: one pulse out to
+        // MAP_SWEEP_NM (yellow); a site survey: a pulse every 4 s out to 3 nm (teal). Lit inside a ring just behind the pulse front.
+        const glow = (gx, gy, r0, r1, col) => {
+          const e0 = (gx - c.lon) * kx, n0 = (gy - c.lat) * ky, a2 = (Math.max(0, r0) * scale) ** 2, b2 = (r1 * scale) ** 2;
+          for (const t of tiles) lines(t, (l) => (fine(l) ? col : null), false, (x, y) => { const u = unrot(x, y), d2 = (u.e - e0) ** 2 + (u.n - n0) ** 2; return d2 >= a2 && d2 <= b2 && clip(x, y); });
+        };
+        if (swNow) { const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM; glow(s.lon, s.lat, r - 1, r - 0.35, '#873B1E'); glow(s.lon, s.lat, r - 0.35, r, '#FFE066'); }
+        if (sv) { const r = ((Date.now() / 4000) % 1) * SURVEY_PULSE_NM; glow(sv.lon, sv.lat, r - 0.5, r - 0.1, '#36B0BA'); glow(sv.lon, sv.lat, r - 0.1, r, '#87DCFF'); }
       }
+      // the pulse fronts, over the contours
+      if (swNow) circle(scr, at(s), ((Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM) * scale, '#FFE066', inChart);
+      if (sv) circle(scr, at(sv), ((Date.now() / 4000) % 1) * SURVEY_PULSE_NM * scale, '#5CD1D4', inChart);
       // the sonar's mapping ring: dashed
-      for (const q of live) { const p = at(q), r = q.nm * scale; for (let a = 0; a < 360; a += 360 / Math.max(24, r * 2)) { if (Math.floor(a / (360 / Math.max(24, r * 2))) % 3) continue; const x = p.x + Math.sin((a * Math.PI) / 180) * r, y = p.y - Math.cos((a * Math.PI) / 180) * r; if (inChart(x, y)) scr.px(x, y, '#1C7082'); } }
+      for (const q of live) { const p = at(q), r = q.nm * scale, n = Math.max(24, Math.ceil(r * 6.3)); for (let i = 0; i < n; i++) { if (i % 6 > 2) continue; const t = (i / n) * 6.2832, x = Math.round(p.x + Math.sin(t) * r), y = Math.round(p.y - Math.cos(t) * r); if (inChart(x, y)) scr.px(x, y, '#1C7082'); } }   // dashes: 3 pixels on, 3 off
     }
     // the area limit: outside the charted area, hatched red (sampled every 4 px; cached while the view stands still)
     const key = [c.lat.toFixed(3), c.lon.toFixed(3), st.range, Math.round(upDeg)].join();
@@ -104,6 +122,43 @@ export function drawNav(scr, st, act) {
       const e = clipEnd(a, b); if (e) { const lf = e[0].x < e[1].x ? e[0] : e[1]; gridLabels.push([posText(lat, 'lat', step), Math.max(ox + 2, lf.x + 2), lf.y - 9]); }
     }
   }
+  // ---- the passive listen sweep: a turning beam from the ship, bright near her and fading out (owner, 2026-11-30) ----
+  const shipAt = at(s);
+  if (s.listen && s.sonar) {
+    const brg = ((s.clock - s.listen.t0) * LISTEN_DPS) % 360, a = ((brg - upDeg) * Math.PI) / 180, L = Math.max(st.range * 1.2, 8) * scale;
+    scr.line(shipAt.x, shipAt.y, shipAt.x + Math.sin(a) * L, shipAt.y - Math.cos(a) * L, null, (j, x, y) => (inChart(x, y) ? (j < L * 0.35 ? '#87DCFF' : j < L * 0.7 ? '#2F8EC9' : '#174575') : null));
+  }
+  // ---- an active ping: its ripple spreading from the ship (all round, or the 40 degree beam), dimming as it goes ----
+  { const rip = sim.rippleNm(s); if (rip != null && rip < st.range * 1.6) {
+    const col = rip < st.range * 0.8 ? '#87DCFF' : '#2F8EC9', rr = rip * scale;
+    if (s.beam == null) circle(scr, shipAt, rr, col, inChart);
+    else for (let d = -20; d <= 20; d += 40 / Math.max(8, rr * 0.7)) { const a = ((s.beam + d - upDeg) * Math.PI) / 180, x = shipAt.x + Math.sin(a) * rr, y = shipAt.y - Math.cos(a) * rr; if (inChart(x, y)) scr.px(x, y, col); }
+  } }
+  // ---- search patterns (owner, 2026-12-02): legs flown dim and solid, legs to fly amber and dashed with a dot at each turn ----
+  const pattern = (from, pts, k) => {
+    if (!pts || pts.length < 2) return;
+    for (let i = 1; i < Math.max(1, k); i++) { const a = at(pts[i - 1]), b = at(pts[i]); scr.line(a.x, a.y, b.x, b.y, '#4A6582', clipPick('#4A6582')); }
+    let p0 = at(from), n = 0;
+    for (const q of pts.slice(Math.max(0, k))) { const p1 = at(q); n += scr.line(p0.x, p0.y, p1.x, p1.y, null, (j, x, y) => (inChart(x, y) && (n + j) % 5 < 3 ? '#FFA300' : null)); if (inChart(p1.x, p1.y)) scr.rect(p1.x - 1, p1.y - 1, 2, 2, '#FFA300'); p0 = p1; }
+  };
+  for (const q of s.auras || []) if (q.mode === 'search' && q.pat && !q.dead) { try { pattern(sim.auraSeen(q), patternPoints(q.pat), q.pat.k - 1); } catch (e) { /* no pattern yet */ } }
+  { const tn = shuttle(); if (tn && tn.state === 'out' && tn.mode === 'search' && tn.pat && tn.pat.wps) pattern(tn, tn.pat.wps, tn.pat.k); }
+  // ---- relay links (owner, 2026-12-02): data pulsing along each link, ship to relay and relay to the craft it reaches for us ----
+  {
+    const t = shuttle(), relays = [...(s.auras || []).filter((q) => (q.mode === 'relay' || q.mode === 'reach') && !q.dead && !q.dark), ...(t && t.state === 'out' && t.mode === 'relay' && !t.dead ? [t] : [])];
+    const off = Math.floor(Date.now() / 120) % 6, link = (A, B) => scr.line(A.x, A.y, B.x, B.y, null, (j, x, y) => (!inChart(x, y) ? null : (j + 6 - off) % 6 === 0 ? '#59C3F7' : '#174575'));
+    for (const r of relays) {
+      if (toward(s, r).nm <= AURA_LINK_NM) link(shipAt, at(r));
+      for (const q of s.auras || []) if (q !== r && !q.dead && !q.dark && !relays.includes(q) && toward(s, q).nm > AURA_LINK_NM && toward(r, q).nm <= AURA_LINK_NM) link(at(r), at(q));
+    }
+  }
+  // ---- the comm buoy: streamed astern on its tether (horizontal reach = tether x sin(lean)), an orange float ----
+  { const b = s.ants && s.ants.buoy;
+    if (b && b.ext > 0.5 && !b.broken) {
+      const lean = Math.atan(Math.max(0, s.speed) / 3), m = b.ext * Math.sin(lean), d = Math.max(6, (m / 1852) * scale), a = ((s.heading + 180 - upDeg) * Math.PI) / 180;
+      const bx = shipAt.x + Math.sin(a) * d, by = shipAt.y - Math.cos(a) * d;
+      scr.line(shipAt.x, shipAt.y, bx, by, '#D8E6F2', clipPick('#D8E6F2')); if (inChart(bx, by)) scr.rect(bx - 1, by - 1, 3, 3, '#FFA300');
+    } }
   // ---- the Route: amber, dashed; waypoints a cross and a name, turn points a small square ----
   const ship = at(s), labels = [];
   // labels are placed last, clear of the markers and of each other: each has a first spot and others round its mark (a site: below, above, right, left);
@@ -261,6 +316,8 @@ function tri(scr, x0, y0, x1, y1, x2, y2, c, ok) {
     if (a >= 0 && b >= 0 && g >= 0 && ok(x, y)) scr.px(x, y, c);
   }
 }
+/** a full circle of radius r round point p, one pixel per step */
+function circle(scr, p, r, c, ok) { if (r < 1) return; const n = Math.max(16, Math.ceil(r * 6.3)); for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, x = Math.round(p.x + Math.sin(a) * r), y = Math.round(p.y - Math.cos(a) * r); if (ok(x, y)) scr.px(x, y, c); } }
 function ring(scr, x, y, r, c, ok) { for (let a = 0; a < 360; a += 6) { const px = Math.round(x + Math.sin((a * Math.PI) / 180) * r), py = Math.round(y - Math.cos((a * Math.PI) / 180) * r); if (ok(px, py)) scr.px(px, py, c); } }
 function diamond(scr, x, y, r, c, ok) { x = Math.round(x); y = Math.round(y); for (let j = -r; j <= r; j++) { const w = r - Math.abs(j); for (let i = -w; i <= w; i++) if (ok(x + i, y + j)) scr.px(x + i, y + j, c); } }
 /** a contact frame at 7 px: friendly a circle, neutral a square, unfriendly or hostile a diamond, unknown a square with cut corners; faint = dotted */
