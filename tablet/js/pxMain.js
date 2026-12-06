@@ -135,7 +135,7 @@ function drawHelm(scr, onHeading) {
   });
 
   // ---- the horizon in its compass ring ----
-  const CX = 162, CY = 146, RC = 44, R = 34;
+  const CX = 162, CY = 148, RC = 44, R = 26;
   const PX = 1.6, ra = (-m.roll * Math.PI) / 180, cr = Math.cos(ra), sr = Math.sin(ra), off = m.pitch * PX;
   for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
     if (x * x + y * y > R * R) continue;
@@ -148,17 +148,22 @@ function drawHelm(scr, onHeading) {
   };
   [-10, -5, 5, 10].forEach((p) => wl(p, p % 10 ? 5 : 9));
   scr.rect(CX - 15, CY, 9, 1, C.val); scr.rect(CX + 7, CY, 9, 1, C.val); scr.line(CX - 6, CY, CX, CY + 4, C.val); scr.line(CX + 6, CY, CX, CY + 4, C.val); scr.px(CX, CY, C.val);
-  // the ring: a dash every 10 degrees, turning with the heading, longer every 30; north in yellow
+  // the compass bezel (owner, 2026-12-06: "like we had before"): a ring round the horizon, ticks every 10 degrees, a number every 30
+  // (N, E, S, W in yellow), turning with the heading
   const hd = s.heading + m.ty;
+  for (let a = 0; a < 360; a += 2) { const q = (a * Math.PI) / 180; scr.px(Math.round(CX + Math.sin(q) * (R + 1)), Math.round(CY - Math.cos(q) * (R + 1)), C.lbl); }
   for (let d = 0; d < 360; d += 10) {
-    const a = ((d - hd) * Math.PI) / 180, big = d % 30 === 0, r0 = RC - (big ? 5 : 3);
-    for (let r = r0; r <= RC; r++) scr.px(Math.round(CX + Math.sin(a) * r), Math.round(CY - Math.cos(a) * r), d === 0 ? C.val : C.lbl);
+    const a = ((d - hd) * Math.PI) / 180, big = d % 30 === 0, r1 = RC - (big ? 4 : 2);
+    scr.line(Math.round(CX + Math.sin(a) * RC), Math.round(CY - Math.cos(a) * RC), Math.round(CX + Math.sin(a) * r1), Math.round(CY - Math.cos(a) * r1), C.lbl);
+    if (big) { const t = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[d] || String(d / 10), rr = RC - 10; scr.text(t, Math.round(CX + Math.sin(a) * rr) + 1, Math.round(CY - Math.cos(a) * rr) - 4, d % 90 ? C.lbl : C.val, 'center'); }
   }
   if (Math.abs(m.dhd) > 0.5) {   // the ordered heading: an amber wedge outside the ring, tip on the rim
     const ta = ((s.targetHeading - hd) * Math.PI) / 180, ux = Math.sin(ta), uy = -Math.cos(ta);
     for (let r = 0; r <= 4; r += 0.5) for (let w = -r * 0.7; w <= r * 0.7; w += 0.5) scr.px(Math.round(CX + ux * (RC + 1 + r) - uy * w), Math.round(CY + uy * (RC + 1 + r) + ux * w), C.ord);
   }
-  for (let k = 0; k < 4; k++) scr.rect(CX - 3 + k, CY - RC - 5 + k, 7 - 2 * k, 1, C.val);   // the lubber mark: straight ahead
+  // the heading box on top, with the lubber mark: straight ahead
+  scr.rect(CX - 14, CY - RC - 17, 29, 12, C.bg); scr.box(CX - 14, CY - RC - 17, 29, 12, C.val); scr.text(pad3(s.heading), CX + 1, CY - RC - 15, C.val, 'center');
+  scr.line(CX - 2, CY - RC - 3, CX + 2, CY - RC - 3, C.val); scr.px(CX, CY - RC - 2, C.val);
   scr.hit(CX - RC - 6, CY - RC - 6, 2 * RC + 13, 2 * RC + 13, (x, y) => {   // tap the ring (not the horizon): order that heading
     const dx = x - CX, dy = y - CY, d = Math.hypot(dx, dy); if (d < R + 2 || d > RC + 7) return;
     if (onHeading) onHeading(Math.round((s.heading + (Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360));
