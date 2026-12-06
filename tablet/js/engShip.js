@@ -36,7 +36,7 @@ export const ENGINE = {
   nacelle: [[126, 18], [136, 28], [196, 28], [204, 18]],     // side view
   exhaust: [[132, 20], [139, 20], [148, 26], [141, 26]],
   intake: [[194, 20], [201, 20], [195, 26], [188, 26]],
-  blade: [64, 211, 17],                                         // the wing seen edge-on: x0, x1, y
+  blade: [134, 247, 17],   // the wing seen edge-on: x0, x1, y. Lined up with the top view's wing root (owner, 2026-12-06): trailing edge leaves the hull at 137 m, leading edge joins at 254 m
   fairing: [[136, 17], [144, 13], [150, 12], [180, 12], [187, 14], [192, 17]],   // where the wing root blends over it
   port: [[200, 25], [133, 35]], stbd: [[200, 70], [133, 60]],   // top view: the engine axis under each wing root (intake, exhaust)
 };
