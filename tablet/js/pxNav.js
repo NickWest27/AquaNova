@@ -12,11 +12,14 @@ import { posText, drawLog } from './pxNavLog.js';
 import { seafloor } from './seafloor.js';
 import { chartShips, shownName } from './traffic.js';
 import { shuttle } from './bayops.js';
-import { affiliation } from './contactIcons.js';
+import { affiliation, placeAffiliation } from './contactIcons.js';
 
 export const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];
 export const TYPES = { reef: 'Reef', wreck: 'Wreck', vent: 'Hydrothermal vent', dock: 'Port', base: 'Base', colony: 'Undersea colony', mine: 'Mine', platform: 'Platform', canyon: 'Canyon', seamount: 'Seamount' };
-const AFF = { friendly: '#59C3F7', neutral: '#3DDC84', unfriendly: '#F28E2B', hostile: '#E04358', unknown: '#FFE066' };
+const AFF = { friendly: '#59C3F7', neutral: '#3DDC84', unfriendly: '#F28E2B', hostile: '#E04358', unknown: '#FFE066' };   // colour says whose it is
+const FEATURE = '#BAC8D9';   // a natural site (reef, wreck, vent ...) belongs to no one: pale grey
+/** What a site is, for its shape: port, base, colony, mine, platform, or a plain site (a triangle). */
+const siteKind = (poi) => (poi.type !== 'dock' ? 'site' : ['base', 'colony', 'mine', 'platform'].includes(poi.kind) ? poi.kind : 'port');
 const C = { bg: '#0B0F1A', coast: '#FFA300', shallow: '#C98E68', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
   yel: '#FFE066', ok: '#5CD1D4', bad: '#E04358', ink: '#071324', key: '#1D2B53', keyHi: '#263B59', panel: '#12161F', line: '#2F8EC9' };
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
@@ -203,19 +206,18 @@ export function drawNav(scr, st, act) {
     label(String(b.name).toUpperCase().slice(0, 24), Math.max(ox + 2, Math.min(q[0].x, q[3].x) + 2), Math.max(oy + 2, Math.min(q[0].y, q[1].y) - 9), C.amber);
   }
 
-  // ---- sites: a triangle (a port: a small square), coloured by stance; the selected one ringed ----
+  // ---- sites: shape by kind (port, base, colony, mine, platform; a natural site a triangle), colour by side (grey: no one's); selected ringed white, the destination amber ----
   const hits = [];   // things a tap can pick: { x, y, pick }
   for (const poi of s.pois) {
     const p = at(poi); if (!inChart(p.x, p.y, 4)) continue;
     const isSel = st.sel && st.sel.id === poi.id, isW = s.wpt && s.wpt.id === poi.id;
-    const col = isW ? C.amber : isSel ? '#FFFDF5' : poi.stance === 'hostile' ? C.bad : poi.stance === 'wary' ? C.yel : C.ok;
-    if (poi.type === 'dock') { scr.box(p.x - 2, p.y - 2, 5, 5, col); scr.px(p.x, p.y, col); }
-    else tri(scr, p.x, p.y - 3, p.x + 3, p.y + 2, p.x - 3, p.y + 2, col, inChart);
-    if (isSel) ring(scr, p.x, p.y, 6, '#FFFDF5', inChart);
+    const kind = siteKind(poi), col = kind === 'site' && !poi.stance ? FEATURE : AFF[placeAffiliation(poi)];   // shape: what it is; colour: whose (a reef is no one's)
+    if (kind === 'site') tri(scr, p.x, p.y - 3, p.x + 3, p.y + 2, p.x - 3, p.y + 2, col, inChart); else markShape(scr, p.x, p.y, kind, col, false);
+    if (isSel || isW) ring(scr, p.x, p.y, 6, isW ? C.amber : '#FFFDF5', inChart);
     hits.push({ x: p.x, y: p.y, pick: poi }); reserve(p.x, p.y);
     if (st.range <= 16 || isSel || isW) label(poi.name.toUpperCase().slice(0, 16), p.x, p.y + 5, C.txt, 'center');
   }
-  // ---- traffic: a frame in the affiliation's colour, a course vector, the name ----
+  // ---- traffic: a ship ring, a sub bowl or a ? (what it is) in its side's colour (whose it is), a course vector, the name ----
   for (const a of chartShips()) {
     const v = a.v, col = AFF[affiliation(v)] || C.yel;
     if (!a.pos) {   // bearing only: a dashed line from the listener, the marker and the bearing near its end
@@ -224,13 +226,13 @@ export function drawNav(scr, st, act) {
       let k = R * 0.9; for (const [p0, d, a0, a1] of [[o.x, ux, ox + 8, ox + W - 8], [o.y, uy, oy + 8, oy + H - 8]]) if (d) { const t = ((d > 0 ? a1 : a0) - p0) / d; if (t > 0) k = Math.min(k, t); }
       const lx = o.x + ux * k, ly = o.y + uy * k;
       scr.line(o.x, o.y, lx, ly, col, (j, x, y) => (inChart(x, y) && j % 5 < 2 ? col : null));
-      scr.box(lx - 2, ly - 2, 5, 5, col); label(pad3(ln.brg), lx + 4, ly - 3, col, 'left', 2);
+      markShape(scr, lx, ly, 'unid', col, false); label(pad3(ln.brg), lx + 5, ly - 3, col, 'left', 2);
       continue;
     }
     const q = at(a.pos); if (!inChart(q.x, q.y, 3)) continue;
     const fixOnly = !a.ais && a.pos.err > 0.05, aff = affiliation(v), isSel = s.selContact === 'ship:' + v.id;
     if (a.pos.hdg != null && v.kt > 0.3) { const th = ((a.pos.hdg - upDeg) * Math.PI) / 180, L = 4 + Math.min(10, v.kt * 0.6); scr.line(q.x + Math.sin(th) * 3, q.y - Math.cos(th) * 3, q.x + Math.sin(th) * L, q.y - Math.cos(th) * L, col, clipPick(col)); }
-    frameMark(scr, q.x, q.y, aff, col, a.stale || fixOnly);
+    markShape(scr, q.x, q.y, !v.ident && fixOnly ? 'unid' : v.sub || v.depth > 15 ? 'sub' : 'ship', col, a.stale || fixOnly);   // a rough fix on a stranger: we cannot tell what it is
     if (isSel || (st.picked && st.picked.kind === 'ship' && st.picked.a.v.id === v.id)) ring(scr, q.x, q.y, 6, '#FFFDF5', inChart);
     hits.push({ x: q.x, y: q.y, pick: { kind: 'ship', a } }); reserve(q.x, q.y);
     if (st.range <= 16) label((v.ident ? v.name : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
@@ -328,12 +330,19 @@ function circle(scr, p, r, c, ok) { if (r < 1) return; const n = Math.max(16, Ma
 function ring(scr, x, y, r, c, ok) { for (let a = 0; a < 360; a += 6) { const px = Math.round(x + Math.sin((a * Math.PI) / 180) * r), py = Math.round(y - Math.cos((a * Math.PI) / 180) * r); if (ok(px, py)) scr.px(px, py, c); } }
 function diamond(scr, x, y, r, c, ok) { x = Math.round(x); y = Math.round(y); for (let j = -r; j <= r; j++) { const w = r - Math.abs(j); for (let i = -w; i <= w; i++) if (ok(x + i, y + j)) scr.px(x + i, y + j, c); } }
 /** a contact frame at 7 px: friendly a circle, neutral a square, unfriendly or hostile a diamond, unknown a square with cut corners; faint = dotted */
-function frameMark(scr, x, y, aff, c, faint) {
+// Mark shapes (owner, 2026-12-06): the SHAPE says what it is, the COLOUR says whose it is. 7 x 7 pixels round (x, y), as [dx, dy] lists.
+const RING7 = [[-1, -3], [0, -3], [1, -3], [2, -2], [3, -1], [3, 0], [3, 1], [2, 2], [1, 3], [0, 3], [-1, 3], [-2, 2], [-3, 1], [-3, 0], [-3, -1], [-2, -2]];
+const SHAPES = {
+  ship: [...RING7, [0, 0]],                                                                                    // surface ship: a ring
+  sub: [[-3, -2], [-3, -1], [-3, 0], [-2, 1], [-2, 2], [-1, 3], [0, 3], [1, 3], [2, 2], [2, 1], [3, 0], [3, -1], [3, -2], [0, -1]],   // submarine: a bowl, dot above its floor
+  unid: [[-3, -3], [-2, -3], [-3, -2], [2, -3], [3, -3], [3, -2], [-3, 2], [-3, 3], [-2, 3], [3, 2], [3, 3], [2, 3], [-1, -2], [0, -2], [1, -1], [0, 0], [0, 2]],   // not known what: four corners and a ? mark
+  port: [...[-2, -1, 0, 1, 2].flatMap((k) => [[k, -2], [k, 2], [-2, k], [2, k]]), [0, 0]],                     // port: a small square with a dot
+  base: [...[-3, -2, -1, 0, 1, 2, 3].flatMap((k) => [[k, -3], [k, 3], [-3, k], [3, k]]), [-1, -1], [1, 1], [1, -1], [-1, 1], [0, 0]],   // naval base: a square with an X
+  colony: [[-1, -3], [0, -3], [1, -3], [-2, -2], [2, -2], [-3, -1], [3, -1], [-3, 0], [3, 0], [-3, 1], [3, 1], ...[-3, -2, -1, 0, 1, 2, 3].map((k) => [k, 2]), [0, 0]],   // colony: a dome on the floor
+  mine: [...[-3, -2, -1, 0, 1, 2, 3].map((k) => [k, -2]), [-2, -1], [2, -1], [-1, 0], [1, 0], [-1, 1], [1, 1], [0, 2], [0, -1]],   // mine: a point digging down
+  platform: [[0, -3], ...[-3, -2, -1, 0, 1, 2, 3].map((k) => [k, -1]), [-2, 0], [2, 0], [-2, 1], [2, 1], [-2, 2], [2, 2], [-3, 3], [3, 3]],   // platform: a deck on legs
+};
+export function markShape(scr, x, y, kind, c, faint) {
   x = Math.round(x); y = Math.round(y);
-  const put = (px, py, i) => { if (!faint || i % 2 === 0) scr.px(px, py, c); };
-  let i = 0;
-  if (aff === 'friendly') { for (const [dx, dy] of [[-1, -3], [0, -3], [1, -3], [2, -2], [3, -1], [3, 0], [3, 1], [2, 2], [1, 3], [0, 3], [-1, 3], [-2, 2], [-3, 1], [-3, 0], [-3, -1], [-2, -2]]) put(x + dx, y + dy, i++); }
-  else if (aff === 'hostile' || aff === 'unfriendly') { for (let k = 0; k < 4; k++) { put(x + k, y - 3 + k, i++); put(x + 3 - k, y + k, i++); put(x - k, y + 3 - k, i++); put(x - 3 + k, y - k, i++); } }
-  else { for (let k = -3; k <= 3; k++) { if (aff === 'unknown' && Math.abs(k) === 3) continue; put(x + k, y - 3, i++); put(x + k, y + 3, i++); put(x - 3, y + k, i++); put(x + 3, y + k, i++); } }
-  scr.px(x, y, c);
+  (SHAPES[kind] || SHAPES.unid).forEach(([dx, dy], i) => { if (!faint || i % 2 === 0) scr.px(x + dx, y + dy, c); });
 }
