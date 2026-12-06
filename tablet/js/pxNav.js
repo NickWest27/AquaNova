@@ -9,6 +9,7 @@
 import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
 const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (as nd.js: not imported)
 import { posText, drawLog } from './pxNavLog.js';
+import { drawFill } from './pxNavFill.js';
 import { seafloor } from './seafloor.js';
 import { chartShips, shownName } from './traffic.js';
 import { shuttle } from './bayops.js';
@@ -45,9 +46,12 @@ export function drawNav(scr, st, act) {
   const inChart = (x, y, m = 0) => x >= ox - m && x < ox + W + m && y >= oy - m && y < oy + H + m;
   const clipPick = (col) => (i, x, y) => (inChart(x, y) ? col : null);
   scr.rect(ox, oy, W, H, C.bg);
+  const on = (k) => st[k] !== false;   // SHOW menu toggles (contours, fill, grid, names); missing = on, except fill (off until chosen)
 
   // ---- sea floor ----
   if (seafloor.ready) {
+    // depth fill (SHOW > FILL): bands from shallow (light) to deep (dark); rebuilt when the view moves, and every 5 s as charting goes on
+    if (st.fill) drawFill(scr, CH, (x, y) => { const u = unrot(x, y); return { lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }; }, [c.lat.toFixed(3), c.lon.toFixed(3), st.range, Math.round(upDeg), Math.floor(Date.now() / 5000)].join());
     const reach = Math.hypot(W, H) / 2 + 4, dLon = reach / kx, dLat = reach / ky;
     const lines = (levels, colFor, dash, clip) => {
       for (const lv of levels) {
@@ -65,8 +69,9 @@ export function drawNav(scr, st, act) {
         }
       }
     };
-    lines(seafloor.rough, (l) => (l === 0 ? C.coast : l > -100 ? '#1E5B91' : l > -500 ? '#2673AD' : '#2F8EC9'));
-    if (seafloor.c120) lines(seafloor.c120, () => '#829BB3', true);   // 120 m: super cruise needs this much water
+    // the coast always; the rough depth lines only with CONTOURS on and FILL off (the fill's band edges are those lines)
+    lines(seafloor.rough, (l) => (l === 0 ? C.coast : !on('contours') || st.fill ? null : l > -100 ? '#1E5B91' : l > -500 ? '#2673AD' : '#2F8EC9'));
+    if (seafloor.c120 && on('contours')) lines(seafloor.c120, () => '#829BB3', true);   // 120 m: super cruise needs this much water
     // fine contours where charted, and in the live sonar ring (out to 16 nm range: further out they only clutter)
     if (st.range <= 16) {
       // what each sonar charts (as nd.js): a site survey's pulses, the ship's mapping ring (8 nm while a full sweep runs), each AURA's own range.
@@ -82,8 +87,9 @@ export function drawNav(scr, st, act) {
         const rects = view.runs.map((r) => ({ e0: (r.lon0 - c.lon) * kx, e1: (r.lon1 - c.lon) * kx, n0: (r.lat0 - c.lat) * ky, n1: (r.lat1 - c.lat) * ky }));
         const rings = live.map((q) => ({ e: (q.lon - c.lon) * kx, n: (q.lat - c.lat) * ky, r2: ((q.live || q.nm) * scale) ** 2 }));
         const clip = (x, y) => { const u = unrot(x, y); return rings.some((g) => (u.e - g.e) ** 2 + (u.n - g.n) ** 2 <= g.r2) || rects.some((r) => u.e >= r.e0 && u.e <= r.e1 && u.n >= r.n0 && u.n <= r.n1); };
-        const fine = (l) => (l === 0 ? null : l >= -20 ? C.shallow : !(l > -200 || (l > -1000 ? l % 20 === 0 : l > -3500 ? l % 50 === 0 : l % 100 === 0)) ? null : l % 100 === 0 ? '#2673AD' : '#174575');
-        for (const t of tiles) lines(t, fine, false, clip);
+        const [c100, cMin] = st.fill ? ['#4A6582', '#263B59'] : ['#2673AD', '#174575'];   // over the fill: grey-blue, so the lines still show on the bands
+        const fine = (l) => (l === 0 ? null : l >= -20 ? C.shallow : !(l > -200 || (l > -1000 ? l % 20 === 0 : l > -3500 ? l % 50 === 0 : l % 100 === 0)) ? null : l % 100 === 0 ? c100 : cMin);
+        if (on('contours')) for (const t of tiles) lines(t, fine, false, clip);   // the sweep and survey glow below show even with contours off: the sonar at work
         // the mapping sonar at work (owner, 2026-11-30): contours light as the sound passes over them. A full map sweep: one pulse out to
         // MAP_SWEEP_NM (yellow); a site survey: a pulse every 4 s out to 3 nm (teal). Lit inside a ring just behind the pulse front.
         const glow = (gx, gy, r0, r1, col) => {
@@ -110,7 +116,7 @@ export function drawNav(scr, st, act) {
 
   // ---- the latitude and longitude grid (owner's concept art, 2026-12-06): a line every few minutes or degrees, labelled at the chart's edge ----
   const gridLabels = [];
-  {
+  if (on('grid')) {
     const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200];   // minutes of arc
     const step = (STEPS.find((m) => (m / 60) * Math.min(kx, ky) >= 58) || 1200) / 60, reach = Math.hypot(W, H) / 2 + 4, dLon = reach / kx, dLat = reach / ky;   // step: a label (about 45 px) fits between two lines
     const G = '#544F63', clipEnd = (a, b) => {   // the segment a-b cut to the chart box: its two ends
@@ -170,7 +176,7 @@ export function drawNav(scr, st, act) {
   const reserve = (x, y, r = 4) => marks.push([x - r, y - r, x + r + 1, y + r + 1]);
   // pri: who wins a crowded spot (owner, 2026-12-06: AURA names were popping on and off as the craft moved): our own craft 3, traffic and
   // waypoints 2, sites and the one-hour label 1, the grid 0. A label keeps the spot it had last time when that spot is still free.
-  const label = (t, x, y, col, align = 'left', pri = 1) => queue.push({ t, x, y, col, align, pri, n: queue.length });
+  const label = (t, x, y, col, align = 'left', pri = 1) => { if (on('names') || pri !== 1 && pri !== 2) queue.push({ t, x, y, col, align, pri, n: queue.length }); };   // NAMES off: sites and traffic go unnamed; our craft keep their codes
   const placeLabels = () => {
     const taken = [...marks], free = (b) => inChart(b[0], b[1]) && inChart(b[2], b[3]) && !taken.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3]);
     queue.sort((a, b) => b.pri - a.pri || a.n - b.n);
@@ -212,6 +218,7 @@ export function drawNav(scr, st, act) {
     const p = at(poi); if (!inChart(p.x, p.y, 4)) continue;
     const isSel = st.sel && st.sel.id === poi.id, isW = s.wpt && s.wpt.id === poi.id;
     const kind = siteKind(poi), col = kind === 'site' && !poi.stance ? FEATURE : AFF[placeAffiliation(poi)];   // shape: what it is; colour: whose (a reef is no one's)
+    if (kind === 'site') scr.rect(p.x - 4, p.y - 4, 9, 8, C.bg);
     if (kind === 'site') tri(scr, p.x, p.y - 3, p.x + 3, p.y + 2, p.x - 3, p.y + 2, col, inChart); else markShape(scr, p.x, p.y, kind, col, false);
     if (isSel || isW) ring(scr, p.x, p.y, 6, isW ? C.amber : '#FFFDF5', inChart);
     hits.push({ x: p.x, y: p.y, pick: poi }); reserve(p.x, p.y);
@@ -280,7 +287,9 @@ export function drawNav(scr, st, act) {
   scr.hit(ox, oy, W, H, (x, y) => { let best = null, bd = 12; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h.pick; } } act.pick(best); }, false, 'chart');
 
   // ---- keys ----
-  const KY = CH.y + CH.h + 1, keys = [['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)], ['CTR', act.toggleAhead, () => !st.ahead], [up, act.cycleUp], ['LOG', act.toggleLog, () => st.log], ['LNAV', act.lnav, () => !!s.wpt]];
+  // RNG -, RNG +, SHOW (a drop-up menu of display choices, owner 2026-12-06), LNAV
+  if (st.menu) showMenu(scr, st, act, up);
+  const KY = CH.y + CH.h + 1, keys = [['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)], ['SHOW', act.toggleMenu, () => !!st.menu], ['LNAV', act.lnav, () => !!s.wpt]];
   const kw = Math.floor(W / keys.length); keys.forEach(([l, fn, lit], i) => {
     const x = i * kw, w = i === keys.length - 1 ? W - x : kw - 1, on = lit && lit(), y = KY;
     scr.rect(x, y, w, 22, on ? (l === 'LNAV' ? C.amber : C.ok) : C.key); scr.rect(x, y, w, 1, on ? '#FFE066' : C.keyHi);
@@ -289,6 +298,29 @@ export function drawNav(scr, st, act) {
   });
 }
 const limitCache = { key: "", out: [] };
+
+// ---- the SHOW menu: rises from the SHOW key; each row toggles one thing and the menu stays open; SHOW or the chart closes it ----
+export const SHOW_ROWS = [   // [id, label, value text(st, up), lit(st)]
+  ['up', 'ORIENT', (st, up) => up, () => true],
+  ['ahead', 'SHIP', (st) => (st.ahead ? 'AHEAD' : 'CENTRE'), (st) => !st.ahead],
+  ['log', 'POS LOG', (st) => (st.log ? 'ON' : 'OFF'), (st) => !!st.log],
+  ['contours', 'CONTOURS', (st) => (st.contours !== false ? 'ON' : 'OFF'), (st) => st.contours !== false],
+  ['fill', 'DEPTH FILL', (st) => (st.fill ? 'ON' : 'OFF'), (st) => !!st.fill],
+  ['grid', 'GRID', (st) => (st.grid !== false ? 'ON' : 'OFF'), (st) => st.grid !== false],
+  ['names', 'NAMES', (st) => (st.names !== false ? 'ON' : 'OFF'), (st) => st.names !== false],
+];
+function showMenu(scr, st, act, up) {
+  const RH = 16, MW = 124, kw = Math.floor(CH.w / 4), x = 2 * kw + Math.round((kw - MW) / 2), y0 = CH.y + CH.h - SHOW_ROWS.length * RH - 3;
+  scr.rect(x - 2, y0 - 2, MW + 4, SHOW_ROWS.length * RH + 5, C.bg); scr.box(x - 2, y0 - 2, MW + 4, SHOW_ROWS.length * RH + 5, C.lbl);
+  SHOW_ROWS.forEach(([id, l, val, lit], i) => {
+    const y = y0 + i * RH, onNow = lit(st);
+    scr.rect(x, y, MW, RH - 1, C.key); scr.rect(x, y, MW, 1, C.keyHi);
+    scr.text(l, x + 4, y + 4, C.white);
+    const v = val(st, up), vw = scr.textW(v) + 6;
+    scr.rect(x + MW - vw - 3, y + 2, vw, RH - 5, onNow ? C.ok : '#263B59'); scr.text(v, x + MW - 6, y + 4, onNow ? C.ink : C.txt, 'right');
+    scr.hit(x, y, MW, RH - 1, () => act.show(id), false, 'show.' + id);
+  });
+}
 const lastSpot = new Map();   // label text -> the spot it used last frame (stops labels hopping)
 
 // ---- the information box ----
@@ -344,5 +376,6 @@ const SHAPES = {
 };
 export function markShape(scr, x, y, kind, c, faint) {
   x = Math.round(x); y = Math.round(y);
+  scr.rect(x - 4, y - 4, 9, 9, C.bg);   // a dark backing: the mark reads on any fill or line
   (SHAPES[kind] || SHAPES.unid).forEach(([dx, dy], i) => { if (!faint || i % 2 === 0) scr.px(x + dx, y + dy, c); });
 }

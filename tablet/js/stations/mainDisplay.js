@@ -141,8 +141,9 @@ let picked = null;   // { kind: 'poi', p } | { kind: 'ship', a }
 // ---- the pixel NAV page's state (pxNav.js draws it): range shared with the bridge and SNR, the desk's view settings, the tapped thing ----
 function pxNavState(redraw) {
   let pref = {}; try { pref = JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; } catch (e) { /* optional */ }
-  const st = { range: snrRange(), up: ['north', 'hdg', 'trk'].includes(pref.up) ? pref.up : 'north', ahead: !!pref.ahead, log: pref.log !== false, picked: null, sel: null };
-  const save = () => { try { localStorage.setItem('aquaNova_navView', JSON.stringify({ ...JSON.parse(localStorage.getItem('aquaNova_navView') || '{}'), up: st.up, ahead: st.ahead, log: st.log })); } catch (e) { /* lasts until reload */ } };
+  const st = { range: snrRange(), up: ['north', 'hdg', 'trk'].includes(pref.up) ? pref.up : 'north', ahead: !!pref.ahead, log: pref.log !== false, picked: null, sel: null, menu: false,
+    contours: pref.contours !== false, fill: !!pref.fill, grid: pref.grid !== false, names: pref.names !== false };   // SHOW menu choices (owner, 2026-12-06)
+  const save = () => { try { localStorage.setItem('aquaNova_navView', JSON.stringify({ ...JSON.parse(localStorage.getItem('aquaNova_navView') || '{}'), up: st.up, ahead: st.ahead, log: st.log, contours: st.contours, fill: st.fill, grid: st.grid, names: st.names })); } catch (e) { /* lasts until reload */ } };
   liveRange = (r) => { st.range = r; redraw(); };
   const keyOf = (x) => (!x ? '' : x.kind === 'ship' ? 'ship:' + x.a.v.id : 'poi:' + x.p.id);
   const act = {
@@ -150,12 +151,15 @@ function pxNavState(redraw) {
     cycleUp() { st.up = { north: 'hdg', hdg: 'trk', trk: 'north' }[st.up]; save(); },
     toggleAhead() { st.ahead = !st.ahead; save(); },
     toggleLog() { st.log = !st.log; save(); },
+    toggleMenu() { st.menu = !st.menu; },
+    show(id) { if (id === 'up') st.up = { north: 'hdg', hdg: 'trk', trk: 'north' }[st.up]; else st[id] = !st[id]; save(); },   // a SHOW row: the menu stays open
     lnav() {
       const s = sim.s; if (s.docked) return tell('helm', 'We are docked, Captain. Undock first, then plot.');
       if (s.wpt) { sim.cancelCourse && sim.cancelCourse(); return; }
       const r = sim.engageNav(); if (!r.ok) tell('helm', r.why === 'empty' ? 'The route is empty, Captain. Set a destination on the NAV console first.' : 'No safe way there, Captain: land or shallows block every way round.');
     },
-    pick(x) {   // a second tap on the same one, or a tap on empty chart, closes the box
+    pick(x) { if (st.menu) { st.menu = false; return; }   // the SHOW menu open: a chart tap only closes it
+      // a second tap on the same one, or a tap on empty chart, closes the box
       const got = x ? (x.kind === 'ship' ? x : { kind: 'poi', p: x }) : null;
       st.picked = !got || keyOf(got) === keyOf(st.picked) ? null : got; st.sel = st.picked && st.picked.kind === 'poi' ? st.picked.p : null;
     },

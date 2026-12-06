@@ -181,7 +181,19 @@ def main():
                 page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_hlm_pixel.png"))
                 tap(mids["tab.nav"]); page.wait_for_timeout(600)
                 nb = {h["id"]: h for h in page.evaluate("(()=>{const c=document.querySelector('#station .main-px .px-screen'); return c ? c.hitBoxes() : []})()")}
-                check("Main display retro: NAV is a pixel chart with its six keys", all(k in nb for k in ["chart", "key.RNG-", "key.RNG+", "key.CTR", "key.NUP", "key.LOG", "key.LNAV"]), sorted(nb))
+                check("Main display retro: NAV is a pixel chart with its four keys", all(k in nb for k in ["chart", "key.RNG-", "key.RNG+", "key.SHOW", "key.LNAV"]), sorted(nb))
+                if "key.SHOW" in nb:   # the SHOW drop-up (owner, 2026-12-06): rows toggle display choices and the menu stays open
+                    tap(nb["key.SHOW"]); page.wait_for_timeout(300)
+                    sb = {h["id"]: h for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
+                    rows = ["show.up", "show.ahead", "show.log", "show.contours", "show.fill", "show.grid", "show.names"]
+                    check("Main display retro: SHOW opens its menu, every row a finger's height", all(r in sb and sb[r]["h"] >= 15 for r in rows), sorted(k for k in sb if k.startswith("show.")))
+                    if "show.fill" in sb:
+                        tap(sb["show.fill"]); page.wait_for_timeout(400)
+                        pref = js("return JSON.parse(localStorage.getItem('aquaNova_navView')||'{}')")
+                        sb2 = {h["id"] for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
+                        check("Main display retro: SHOW > DEPTH FILL turns the fill on, kept, and the menu stays open", pref.get("fill") is True and "show.fill" in sb2, str(pref))
+                        page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_nav_show.png"))
+                        tap(sb["show.fill"]); page.wait_for_timeout(200); tap(nb["key.SHOW"]); page.wait_for_timeout(300)
                 if "key.RNG+" in nb:
                     r0 = js("const V=await import('./js/sonarView.js'); return V.snrRange()")
                     tap(nb["key.RNG+"]); page.wait_for_timeout(300)
