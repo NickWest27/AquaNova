@@ -44,6 +44,21 @@ def tidy(m):
         m = np.where(m == 0, ((n >= 3) | h).astype(np.uint8), (n >= 1).astype(np.uint8))
     return m
 
+def smooth_profile(m, k=7):
+    """side view: one solid run per column between a median-smoothed top and bottom (shading on the belly leaves notches);
+    the tail fins (first 35 columns) keep their shape"""
+    h, w = m.shape; top = np.full(w, -1); bot = np.full(w, -1)
+    for x in range(w):
+        ys = np.where(m[:, x])[0]
+        if len(ys): top[x], bot[x] = ys.min(), ys.max()
+    out = m.copy()
+    for x in range(35, w):
+        if top[x] < 0: continue
+        lo, hi = max(35, x - k // 2), min(w, x + k // 2 + 1)
+        t = int(np.median([v for v in top[lo:hi] if v >= 0])); b = int(np.median([v for v in bot[lo:hi] if v >= 0]))
+        out[:, x] = 0; out[t:b + 1, x] = 1
+    return out
+
 def runs(m):   # per row: [x, len, x, len, ...]
     out = []
     for row in m:
@@ -60,7 +75,7 @@ def runs(m):   # per row: [x, len, x, len, ...]
 top = mask((40, 40, 1040, 372), (700, 205))
 side = mask((40, 395, 1040, 525), (700, 452))
 st = L / top.shape[1]; ss = L / side.shape[1]
-T, S = tidy(shrink(top, st)), tidy(shrink(side, ss))
+T, S = tidy(shrink(top, st)), smooth_profile(tidy(shrink(side, ss)))
 data = {"note": "made by tools/make_eng_hull.py from the owner's blueprint; bow to the right", "top": {"w": T.shape[1], "h": T.shape[0], "runs": runs(T)}, "side": {"w": S.shape[1], "h": S.shape[0], "runs": runs(S)}}
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(data, open(OUT, "w"), separators=(",", ":"))

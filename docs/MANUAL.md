@@ -806,7 +806,7 @@ The **engineering computer** (the console in Engineering) shows ten systems, eac
 | System | What it does |
 |---|---|
 | **Power relays** | A propulsion, B life support, C sensors and comms, D hotel |
-| **Propulsion** | Two hydro-jets (one out: half speed) and the fusion drive (out: no super cruise) |
+| **Propulsion** | Two conformal hydro-jet engines, one in each wing root (one out: half speed), and the fusion drive (out: no super cruise) |
 | **CO2 scrubbers** | Normal, boost (clears CO2 fast, double use), off |
 | **O2** | Electrolysis generator and a reserve tank |
 | **Water** | Fresh-water tank and desalinator |
@@ -827,7 +827,7 @@ The screen has four parts, top to bottom:
 
 **Tap a card** to choose a system. **Tap a part on the ship** to switch it: a pump or fan shows green when it runs and red when it is stopped; a valve green when open, red when shut; a breaker yellow when closed. The strip says what you switched. A fire flashes red through its compartment; flood water rises in the side view.
 
-[Diagram: Propulsion on the ship: the sea intake under the hull, the duct to the two hydro-jet pumps, the coolant pump beside the fusion drive's twin cores, and the nozzles at the tail.]
+[Diagram: Propulsion on the ship: the two conformal hydro-jet engines built into the join between the underside of each wing and the body, intakes facing forward, exhausts angled aft; the fusion drive between them heats their water; the coolant pump beside its twin cores.]
 
 The Aqua Nova has **one quantum fusion drive with twin containment cores**: the two power cores you see glowing in the Engineering room.
 

@@ -31,3 +31,4 @@ Written 2026-11-20. The owner's brief: the Aqua Nova is a **sister ship of the S
 
 ## Decision (owner, 2026-12-06)
 **One quantum fusion drive, with twin containment cores** (the two power cores in the Engineering room). The engineering computer draws it that way. The twin-reactor note above is the source material, not the game.
+**Engines (owner, 2026-12-06):** two **conformal stealth hydro-jet engines**, one on either side, built into the join between the underside of the wing and the body: intakes forward (visible in the blueprint's front view), exhausts angled aft (side view).

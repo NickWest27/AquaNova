@@ -35,6 +35,7 @@ submarine's engineering screen (stacked views over a button bank); our own ship 
   pumps and fans (green running, red stopped, impeller turns), valves (green open, red shut), breakers (yellow closed, red open), tanks with levels,
   units, nozzles, watertight doors, buttons. Pipes keep their medium's colour (power yellow, sea blue, fresh water light blue, air white, O2 teal,
   CO2 grey, coolant orange, agent red) and flow when live. **Tap a part on the ship to switch it**; the strip says what it is now.
+- **Propulsion (owner, 2026-12-06):** two **conformal hydro-jet engines**, built into the join between the underside of each wing and the body. Intake faces forward (the openings in the blueprint's front view), exhaust angled aft; the side view shows the near engine's nacelle under the wing blade. The fusion drive sits between them and heats their water. Geometry: `ENGINE` in `engShip.js`.
 - Compartments along the hull: aft 40-170, midships 170-232, forward 232-297 (art pixels); bulkheads at 170 and 232.
 - Casualties show on the ship whatever system is chosen: a fire flashes red through its compartment (both views); flood water rises in the side view.
 - **One quantum fusion drive with twin containment cores** (owner, 2026-12-06: one drive; the Engineering room frame shows two power cores).

@@ -22,13 +22,44 @@ const MED = {
   coolant: ['#F28E2B', '#873B1E', '#FFE066'], agent: ['#E04358', '#5C1622', '#FFB838'], gas: ['#BAC8D9', '#424E63', '#FFFDF5'],
 };
 
+// ---------- the two conformal hydro-jet engines (owner, 2026-12-06) ----------
+// Built into the join between the underside of each wing and the body: intake facing forward (seen in the blueprint's front view),
+// the engine along the wing root, the exhaust angled aft. Side view: the near (port) engine hides the starboard one. Measured off the
+// blueprint (side view x 48-1026 = 0-299, y 407-509 = 0-31).
+export const ENGINE = {
+  nacelle: [[126, 18], [136, 28], [196, 28], [204, 18]],     // side view
+  exhaust: [[132, 20], [139, 20], [148, 26], [141, 26]],
+  intake: [[194, 20], [201, 20], [195, 26], [188, 26]],
+  blade: [64, 211, 17],                                         // the wing seen edge-on: x0, x1, y
+  fairing: [[136, 17], [144, 13], [150, 12], [180, 12], [187, 14], [192, 17]],   // where the wing root blends over it
+  port: [[200, 25], [133, 35]], stbd: [[200, 70], [133, 60]],   // top view: the engine axis under each wing root (intake, exhaust)
+};
+function fillPoly(put, pts, c) {   // whole-pixel scanline fill (no blended edge pixels)
+  const ys = pts.map((p) => p[1]);
+  for (let y = Math.min(...ys); y <= Math.max(...ys); y++) {
+    const yc = y + 0.5, xs = [];
+    for (let i = 0; i < pts.length; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length]; if ((y0 <= yc) !== (y1 <= yc)) xs.push(x0 + (yc - y0) * (x1 - x0) / (y1 - y0)); }
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.ceil(xs[k] - 0.5); x <= Math.floor(xs[k + 1] - 0.5); x++) put(x, y, c);
+  }
+}
+function strokePoly(put, pts, c, closed = true) {
+  const n = closed ? pts.length : pts.length - 1;
+  for (let i = 0; i < n; i++) {
+    let [x0, y0] = pts[i]; const [x1, y1] = pts[(i + 1) % pts.length];
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+    for (;;) { put(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+  }
+}
+
 // ---------- the hull pictures (tablet/assets/eng/hull.json, made by tools/make_eng_hull.py) ----------
 let HULL = null;
 export async function loadHull() {
   if (HULL) return HULL;
   const d = await (await fetch(new URL('../assets/eng/hull.json', import.meta.url))).json();
-  const pic = (v, at) => {   // an offscreen layer: fill, a bright edge, a soft glow outside it
+  const pic = (v, at, add = []) => {   // an offscreen layer: fill, a bright edge, a soft glow outside it
     const m = v.runs.map((r) => { const row = new Uint8Array(v.w); for (let i = 0; i < r.length; i += 2) row.fill(1, r[i], r[i] + r[i + 1]); return row; });
+    for (const poly of add) fillPoly((x, y) => { if (y >= 0 && y < v.h && x >= 0 && x < v.w) m[y][x] = 1; }, poly);   // shapes the blueprint mask misses
     const inH = (x, y) => y >= 0 && y < v.h && x >= 0 && x < v.w && m[y][x] === 1;
     const cv = document.createElement('canvas'); cv.width = 320; cv.height = 240; const g = cv.getContext('2d');
     const put = (x, y, c) => { g.fillStyle = c; g.fillRect(at.x + x, at.y + y, 1, 1); };
@@ -39,7 +70,16 @@ export async function loadHull() {
     }
     return { cv, m, inH };
   };
-  HULL = { top: pic(d.top, TOP), side: pic(d.side, SIDE) };
+  HULL = { top: pic(d.top, TOP), side: pic(d.side, SIDE, [ENGINE.nacelle]) };
+  // the engines on the side view: nacelle under the wing blade, dark intake and exhaust openings, the wing-root fairing over it
+  const sg = HULL.side.cv.getContext('2d'), sput = (x, y, c) => { sg.fillStyle = c; sg.fillRect(SIDE.x + x, SIDE.y + y, 1, 1); };
+  for (const o of [ENGINE.exhaust, ENGINE.intake]) { fillPoly(sput, o, C.bg); strokePoly(sput, o, C.faint); }
+  const [b0, b1, by] = ENGINE.blade; for (let x = b0; x <= b1; x++) sput(x, by, C.edge);
+  strokePoly(sput, ENGINE.fairing, C.faint, false);
+  // ... and hidden under the wing roots on the top view (dashed)
+  const tg = HULL.top.cv.getContext('2d'), tput = (x, y, c) => { if ((x + y) % 2) return; tg.fillStyle = c; tg.fillRect(TOP.x + x, TOP.y + y, 1, 1); };
+  for (const [[ax, ay], [bx, by2]] of [ENGINE.port, ENGINE.stbd]) for (const d of [-2, 2]) strokePoly(tput, [[ax, ay + d], [bx, by2 + d]], C.faint, false);
+  for (const [[ax, ay]] of [ENGINE.port, ENGINE.stbd]) strokePoly((x, y, c) => { tg.fillStyle = c; tg.fillRect(TOP.x + x, TOP.y + y, 1, 1); }, [[ax, ay - 2], [ax, ay + 2]], C.faint, false);
   return HULL;
 }
 /** top and bottom of the hull at x in a view (for doors and flood levels) */
@@ -167,14 +207,18 @@ export const SHIP = {
       fusion({ label: 'FUSION DRIVE', lx: 62, ly: 22 }),
       P('top', 'prop.coolant', 128, 48, 'pump', 'COOLANT', 70, 66, 'COOLANT PUMP'),
       L('top', [[132, 46], [138, 46]], 'coolant', cool), L('top', [[138, 50], [132, 50]], 'coolant', cool),
-      // sea water from the intakes under the hull, to the two hydro-jet pumps, out of the nozzles at the tail
-      L('top', [[205, 48], [176, 48]], 'sea', intake, 2), L('top', [[176, 48], [176, 33], [169, 33]], 'sea', intake, 2), L('top', [[176, 49], [176, 63], [169, 63]], 'sea', intake, 2),
-      P('top', 'prop.port', 165, 33, 'pump', 'PORT JET', 98, 8, 'PORT JET PUMP'), P('top', 'prop.stbd', 165, 63, 'pump', 'STBD JET', 98, 82, 'STBD JET PUMP'),
-      L('top', [[161, 33], [140, 36], [110, 40], [90, 43], [50, 44], [30, 38], [17, 33]], 'sea', port, 2),
-      L('top', [[161, 63], [140, 59], [110, 55], [90, 52], [50, 51], [30, 57], [17, 62]], 'sea', stbd, 2),
-      N('top', 'nozzle', 14, 33, { on: port, c: MED.sea[2] }), N('top', 'nozzle', 14, 62, { on: stbd, c: MED.sea[2] }),
-      sea('side', 205, 25), P('side', 'prop.intake', 205, 21, 'valve', 'INTAKE', 158, 22, 'SEA INTAKE'),
-      L('side', [[201, 21], [190, 16], [100, 16], [60, 16], [20, 15]], 'sea', intake, 2),
+      // the fusion drive heats the water in both engines (aqua return jets)
+      L('top', [[150, 40], [150, 34]], 'coolant', fusionOk()), L('top', [[150, 55], [150, 61]], 'coolant', fusionOk()),
+      // each conformal engine: intake forward under the wing root, the jet pump, the exhaust aft
+      L('top', [[199, 25], [170, 30]], 'sea', intake, 2), L('top', [[162, 31], [136, 35]], 'sea', port, 2),
+      L('top', [[199, 70], [170, 65]], 'sea', intake, 2), L('top', [[162, 64], [136, 60]], 'sea', stbd, 2),
+      P('top', 'prop.port', 166, 30, 'pump', 'PORT JET', 98, 8, 'PORT JET PUMP'), P('top', 'prop.stbd', 166, 65, 'pump', 'STBD JET', 98, 82, 'STBD JET PUMP'),
+      N('top', 'nozzle', 133, 35, { on: port, c: MED.sea[2] }), N('top', 'nozzle', 133, 60, { on: stbd, c: MED.sea[2] }),
+      T('top', 206, 20, 'INTAKES', C.dim), T('top', 206, 68, 'INTAKES', C.dim),
+      // side: water in at the intake, through the engine, out of the exhaust as a jet
+      P('side', 'prop.intake', 203, 23, 'valve', 'INTAKE', 210, 6, 'SEA INTAKES'),
+      L('side', [[191, 23], [146, 23]], 'sea', intake), L('side', [[136, 25], [112, 27]], 'sea', port || stbd),
+      T('side', 56, 23, 'EXHAUST', C.dim),
     ];
   },
   scrubbers: () => {
