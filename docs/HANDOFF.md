@@ -4,8 +4,9 @@ Last updated: 2026-12-06. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
-## Ship layout map (owner, 2026-12-06): FIRST DRAFT (owner to review)
-- `docs/ship_map.png` (made by `tools/make_ship_map.py`) and `docs/SHIP_LAYOUT.md`: the game's rooms sized from their pictures, placed by the scene links, fitted into the blueprint hull (1 px = 1 m). Open questions in SHIP_LAYOUT.md (Engineering vs the schematic's reactor position; Medical and Quarters reach the outer hull).
+## Ship layout map (owner, 2026-12-06): ROUGH LAYOUT AGREED
+- `docs/ship_map.png` (made by `tools/make_ship_map.py`) and `docs/SHIP_LAYOUT.md`. One level; bridge forward, centre corridor, Medical/Science/Engineering to port, Quarters and unused rooms to starboard, launch bay midships (Tern top hatch, Remora bottom hatch), AURA bay with radial tubes at the base of the tail boom.
+- Next: move the reactor on the engineering screen into Engineering (it sits inside the launch bay now); bring the manual's docking-port and ladder text in line.
 ## Engineering computer: native 320x240 ship schematic (owner, 2026-12-06): FIRST PASS DONE (owner to retest on the iPad)
 - Owner brief: a 90s TV sub's engineering screen (top and side views of the ship, the chosen system lit through the hull, a bank of system buttons) plus the Aqua Nova blueprint. Owner choices: switch parts **on the ship** (1a); **native pixel art** if not too much is lost; health/repair **with the system cards**; **one fusion drive** (drawn with twin containment cores, matching the two power cores in the Engineering room).
 - New: `tablet/js/pxcanvas.js` (a 320x240 canvas kit: palette colours, pixel text, hit boxes, whole-device-pixel scaling), `tablet/js/pxglyphs.js` (AQ Pixel glyphs, made by `tools/make_pxglyphs.py`), `tablet/js/engShip.js` (hull views + each system's parts placed in the hull), `tablet/assets/eng/hull.json` (made by `tools/make_eng_hull.py` from `art_src/ship/aqua_nova_blueprint.jpg`). `stations/eng.js` rewritten. Removed: `engDiagrams.js`, `schematic.js` and their CSS. Model (`engineering.js`) unchanged.
