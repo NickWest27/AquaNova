@@ -39,7 +39,7 @@ export function mount(body, ctx = {}) {
   let px = null;
   function pxPage() {
     const scr = createScreen(() => draw()), wrap = el('div', { class: 'main-fill px-wrap main-px' }); wrap.append(scr.canvas); view.append(wrap);
-    const pf = pxFit(wrap, scr.canvas), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
+    const pf = pxFit(wrap, scr.canvas, { page: true }), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
     const nav = tab === 'nav' ? pxNavState(() => draw()) : null;
     const draw = () => drawMain(scr, { tab, tabs: MAIN_TABS, go, nav, onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
     let raf = 0, last = 0;   // HLM: the horizon and card move smoothly, about 20 frames a second; SNR: the listen sweep and ripples, about 10; NAV follows the game's tick

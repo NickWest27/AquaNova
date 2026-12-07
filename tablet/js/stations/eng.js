@@ -42,7 +42,7 @@ export function mount(body) {
   const flash = (s, bad = false) => { msg = { s: s.toUpperCase(), c: bad ? C.bad : C.amber, until: performance.now() + 3500 }; };
   const scr = createScreen(() => draw());
   const wrap = el('div', { class: 'px-wrap' }); wrap.append(scr.canvas); body.append(wrap);
-  const pf = pxFit(wrap, scr.canvas), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
+  const pf = pxFit(wrap, scr.canvas, { page: true }), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
   loadHull().then(() => draw());
 
   const why = { teams: 'Both teams are busy', supplies: 'No supplies for repairs: resupply first', cap: 'That is as far as it goes at sea. The rest needs a dock.' };

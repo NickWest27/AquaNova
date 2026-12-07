@@ -92,6 +92,8 @@ def main():
         check("Display > Monitor bezel draws a case round the screen, the screen still in whole pixels", bz is not None and bz[0] >= 320 and abs((bz[2] * 2 / 320) - round(bz[2] * 2 / 320)) < 0.01, bz)
         page.evaluate("(async()=>{const A=await import('./js/art.js'); A.setBezel(false);})()"); page.wait_for_timeout(300)
         check("bezel off: the case goes", page.locator("#station .px-bezel").count() == 0)
+        pm = page.evaluate("(()=>{const st=document.querySelector('#station').getBoundingClientRect(), c=document.querySelector('#station .px-screen').getBoundingClientRect(), t=document.querySelector('#station .st-title'), b=document.querySelector('#station .st-head .btn').getBoundingClientRect(), p=document.querySelector('#ped-btn').getBoundingClientRect(); return {mode:document.querySelector('#station').classList.contains('px-mode'), title:getComputedStyle(t).display, tall:c.height/st.height, back:b.right<=c.left, ped:p.left>=c.right}})()")
+        check("a pixel console fills the station page: no header strip, back and PED in the side columns, clear of the screen", pm["mode"] and pm["title"] == "none" and pm["tall"] > 0.85 and pm["back"] and pm["ped"], pm)
         # the ship schematic: tapping a part on the ship drives the model
         tap("card.propulsion"); tap("prop.stbd")
         r = js("return {stbd:E.part('prop.stbd'), jf:E.jetFactor()}")

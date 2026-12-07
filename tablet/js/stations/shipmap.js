@@ -15,7 +15,7 @@ export function mount(body) {
   let hull = null, pick = null, f = 0, raf = 0, last = 0, dead = false;
   const scr = createScreen(() => draw());
   const wrap = el('div', { class: 'px-wrap' }); wrap.append(scr.canvas); body.append(wrap);
-  const pf = pxFit(wrap, scr.canvas), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
+  const pf = pxFit(wrap, scr.canvas, { page: true }), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
   // each room as a set of floor pixels (it fills its share of the pressure hull): its outline, its middle, its tap box
   let shapes = null;
   const shape = (r) => {

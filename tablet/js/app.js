@@ -277,7 +277,7 @@ async function openStation(name) {
   const body = el('div', { class: 'st-body' });
   const brief = BRIEFS[name], toggleBrief = () => { const old = root.querySelector('.st-brief'); if (old) { old.remove(); return; } root.append(briefCard(name, brief, () => root.querySelector('.st-brief')?.remove())); };
   root.replaceChildren(el('header', { class: 'st-head' },
-    el('button', { class: 'btn', text: '‹ ' + (WHERE[scene.where] || 'Back'), onclick: closeStation }), el('div', { class: 'st-title', text: def.title }), chips,
+    el('button', { class: 'btn st-back', 'aria-label': 'Back', onclick: closeStation }, el('span', { class: 'st-arrow', text: '‹' }), el('span', { class: 'st-where', text: ' ' + (WHERE[scene.where] || 'Back') })), el('div', { class: 'st-title', text: def.title }), chips,
     brief ? el('button', { class: 'btn chip st-help', text: '?', 'aria-label': 'How this station works', onclick: toggleBrief }) : null), body);
   root.hidden = false; document.body.classList.add('has-line');
   if (firstTime && brief && !(navigator.webdriver && !/[?&]brief=1/.test(location.search))) setTimeout(() => { if (current && current.name === name && !root.querySelector('.st-brief')) toggleBrief(); }, 500);
