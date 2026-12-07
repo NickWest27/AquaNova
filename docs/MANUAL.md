@@ -242,32 +242,32 @@ The **NAV** page in retro pixels is the same chart on one 320 x 240 screen: the 
 
 **Retro NAV marks.** On the retro chart the **shape** of a mark says what it is, and its **colour** says whose it is.
 
-| Colour | Side |
+| Mark | Side |
 |---|---|
-| {icon:ship:friendly} blue | Friendly |
-| {icon:ship:neutral} green | Neutral |
-| {icon:ship:unfriendly} orange | Unfriendly |
-| {icon:ship:hostile} red | Hostile |
-| {icon:ship:unknown} yellow | Unknown: not yet identified |
+| {icon:ship:friendly} | Friendly |
+| {icon:ship:neutral} | Neutral |
+| {icon:ship:unfriendly} | Unfriendly |
+| {icon:ship:hostile} | Hostile |
+| {icon:ship:unknown} | Unknown: not yet identified |
 
 | Mark | What it is |
 |---|---|
-| {icon:ship:neutral} ring | A surface ship |
-| {icon:sub:neutral} bowl with a dot | A submarine |
-| {icon:unid:unknown} four corners and a ? | A contact we cannot tell yet: a stranger with only a rough fix, or the end of a bearing-only line (with its bearing beside it) |
-| {icon:ship:stale} dotted | An old position, or only a rough fix |
-| {icon:port:friendly} small square | A port |
-| {icon:base:friendly} square with an X | A naval base |
-| {icon:colony:friendly} dome | An undersea colony |
-| {icon:mine:neutral} point digging down | A mine |
-| {icon:platform:neutral} deck on legs | A platform |
-| {icon:site} grey triangle | A natural site (reef, wreck, vent, canyon, seamount). It belongs to no one |
-| {icon:aura} dark green diamond | One of our AURAs, with its code beside it |
-| {icon:aura:task} amber diamond | An AURA on a task (search, trail) |
-| {icon:aura:lost} grey diamond | An AURA we have lost touch with (its code gets a ?) |
-| {icon:rm} grey box | The Remora, marked RM |
-| {icon:tn} red box | The Tern, marked TN |
-| {icon:own} white dart | The Aqua Nova, pointing along her heading, with a dashed line to where she will be in one hour |
+| {icon:ship:neutral} | A surface ship |
+| {icon:sub:neutral} | A submarine |
+| {icon:unid:unknown} | A contact we cannot tell yet: a stranger with only a rough fix, or the end of a bearing-only line (with its bearing beside it) |
+| {icon:ship:stale} | An old position, or only a rough fix |
+| {icon:port:friendly} | A port |
+| {icon:base:friendly} | A naval base |
+| {icon:colony:friendly} | An undersea colony |
+| {icon:mine:neutral} | A mine |
+| {icon:platform:neutral} | A platform |
+| {icon:site} | A natural site (reef, wreck, vent, canyon, seamount). It belongs to no one |
+| {icon:aura} | One of our AURAs, with its code beside it |
+| {icon:aura:task} | An AURA on a task (search, trail) |
+| {icon:aura:lost} | An AURA we have lost touch with (its code gets a ?) |
+| {icon:rm} | The Remora, marked RM |
+| {icon:tn} | The Tern, marked TN |
+| {icon:own} | The Aqua Nova, pointing along her heading, with a dashed line to where she will be in one hour |
 
 A selected mark is ringed white; your destination is ringed amber. Each moving contact has a short line showing its course.
 
