@@ -6,7 +6,7 @@
 //   - one idea per box; short labels (SPD, DEP, HDG); orders in amber beside what the ship is doing
 //   - a key or tap target is at least 15 art px high (about a fingertip on an iPad)
 // The HLM layout follows the owner's reference photo (2026-12-06), with the vertical profile where the photo has a video window.
-// Pages drawn here so far: HLM; NAV is in pxNav.js. The other tabs open their HD page until they are redrawn (mainDisplay.js decides).
+// Pages drawn here so far: HLM; NAV is in pxNav.js, SNR in pxSnr.js. The other tabs open their HD page until they are redrawn (mainDisplay.js decides).
 import { sim } from './sim.js';
 import { W } from './pxcanvas.js';
 import { helmModel, ballast } from './helmDisplay.js';
@@ -14,9 +14,10 @@ import { HELM_KEYS, toggleNav, toggleNoe } from './helmKeys.js';
 import { part } from './engineering.js';
 import { profileSamples } from './profile.js';
 import { drawNav } from './pxNav.js';
+import { drawSnr } from './pxSnr.js';
 import { diveRate } from './sim.js';
 
-export const PX_PAGES = ['nav', 'hlm'];
+export const PX_PAGES = ['nav', 'hlm', 'snr'];
 // palette (data/palette.json)
 const C = { bg: '#0B0F1A', panel: '#12161F', line: '#2F8EC9', lbl: '#87DCFF', val: '#FFE066', ord: '#FFB838', dim: '#4A6582', ok: '#5CD1D4',
   sky: '#2673AD', sea: '#174575', bad: '#E04358', mark: '#E8B894', jet: '#3DDC84', white: '#D8E6F2', ink: '#071324', key: '#1D2B53', keyHi: '#263B59' };
@@ -39,6 +40,7 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav }) {
   scr.rect(0, TAB_H, W, 1, C.line);
   if (tab === 'hlm') { drawHelm(scr, onHeading); keys(scr, HELM_KEYS); }
   if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act);
+  if (tab === 'snr') drawSnr(scr);
 }
 
 // ---- the keys along the bottom: rows of [label, action, lit?] ----

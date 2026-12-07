@@ -200,6 +200,19 @@ def main():
                     r1 = js("const V=await import('./js/sonarView.js'); return V.snrRange()")
                     check("Main display retro: RNG + zooms in, and the master range follows", r1 < r0, str([r0, r1]))
                     page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_nav_pixel.png"))
+                    tap(nb["tab.snr"]); page.wait_for_timeout(700)   # SNR in pixels (owner, 2026-12-07)
+                    sn = {h["id"]: h for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
+                    check("Main display retro: SNR is a pixel scope with its keys (BEAM and LISTEN dark while the sonar is off)", all(k in sn for k in ["scope", "snr.log", "key.MODE", "key.MAP", "key.SOURCE", "key.RNG-", "key.RNG+"]) and all(sn[k]["h"] >= 15 for k in sn if k.startswith("key.")), sorted(sn))
+                    if "key.MODE" in sn:
+                        tap(sn["key.MODE"]); page.wait_for_timeout(300)
+                        sm = {h["id"]: h for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
+                        check("Main display retro: SNR MODE swaps the row for OFF / PASSIVE / ACTIVE / BACK", all(k in sm for k in ["key.OFF", "key.PASSIVE", "key.ACTIVE", "key.BACK"]), sorted(sm))
+                        if "key.ACTIVE" in sm:
+                            tap(sm["key.ACTIVE"]); page.wait_for_timeout(300)
+                            check("Main display retro: SNR ACTIVE puts the sonar active", js("return sim.s.sonarActive") is True)
+                            page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_snr_pixel.png"))
+                            js("sim.setSonarMode('passive', sim.s); return 1")
+                    nb = {h["id"]: h for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
                     tap(nb["tab.tac"]); page.wait_for_timeout(600)
                     check("Main display retro: TAC (not yet redrawn) opens its HD page with the HTML tabs", page.locator("#station .main-px").count() == 0 and page.locator("#station .tabs .btn").count() == 6)
             js("window.__aq.open('bay'); return 1"); page.wait_for_timeout(500)

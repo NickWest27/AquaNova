@@ -47,9 +47,9 @@ export function mount(body, ctx = {}) {
     const ro = new ResizeObserver(fit); ro.observe(wrap);
     const nav = tab === 'nav' ? pxNavState(() => draw()) : null;
     const draw = () => drawMain(scr, { tab, tabs: MAIN_TABS, go, nav, onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
-    let raf = 0, last = 0;   // HLM: the horizon and card move smoothly, redrawn about 20 times a second while the page is open; NAV follows the game's tick
-    const loop = (t) => { raf = requestAnimationFrame(loop); if (t - last > 48 && wrap.isConnected) { last = t; draw(); } };
-    if (tab === 'hlm') raf = requestAnimationFrame(loop);
+    let raf = 0, last = 0;   // HLM: the horizon and card move smoothly, about 20 frames a second; SNR: the listen sweep and ripples, about 10; NAV follows the game's tick
+    const gap = tab === 'hlm' ? 48 : 95, loop = (t) => { raf = requestAnimationFrame(loop); if (t - last > gap && wrap.isConnected) { last = t; draw(); } };
+    if (tab === 'hlm' || tab === 'snr') raf = requestAnimationFrame(loop);
     draw();
     return { scr, update: draw, destroy() { cancelAnimationFrame(raf); ro.disconnect(); if (nav) nav.destroy(); } };
   }

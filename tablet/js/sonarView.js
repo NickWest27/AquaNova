@@ -30,10 +30,35 @@ export const onSnrRange = (f) => hooks.push(f);
 const ear = (id = source().id) => sim.ear(id) || sim.s;
 const ageText = (s) => (s < 90 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min`);
 
+// ---- what the SNR controls do: shared by the HD page here and the retro pixel page (pxSnr.js), so the two never differ ----
+const atSite = () => { const a = sim.s.at; return a && a.type !== 'dock' && !scanned(a) ? a : null; };   // the ship at a site it has not scanned yet
+export const snrAct = {
+  ear: (id) => ear(id), atSite,
+  zoom(d) { const i = Math.max(0, Math.min(RANGES.length - 1, RANGES.indexOf(view.range) + d)); view.range = RANGES[i]; hooks.forEach((f) => f(view.range)); sim.touch(); },
+  setMode(m) { const E = ear(), was = sonarMode(E), who = source().id === 'ship' ? '' : source().name + ': '; sim.setSonarMode(m, E);
+    if (m !== was) tell('sensors', who + (m === 'active' ? (E.beam == null ? 'going active. We will hear a long way, and everyone out there will hear us.' : `directed ping down ${pad3(E.beam)}. Only that sector hears us.`) : m === 'passive' ? 'passive, listening only.' : 'sonar off.').replace(/^./, (x) => x.toUpperCase())); },
+  beam() { const E = ear(); if (E.beam == null) { const sel = selected(); sim.setBeam(sel ? sel.bearing : source().heading, E); } else sim.setBeam(null, E); },   // no speech (owner, 2026-12-03): the wedge on the scope says it
+  listen() { const E = ear(); if (E.listen) { E.listen = null; sim.touch(); } else sim.startListen(E); },
+  mapping() { sim.setMapping(sim.s.mapping === false); },
+  sweep() { if (sweeping()) stopSweep(); else startSweep(); },
+  siteScan() { const a = atSite(); if (a && fileScan(a)) { const o = observe(a); tell('sensors', `Passive scan of ${a.name} filed, Captain: ${o.length} observations, in PED, Findings. ${o[0]}.`, 'mission'); } },   // listen and look (owner, 2026-12-02)
+  survey() {   // hold station at a site for 30 minutes: a detailed chart and a survey finding (survey.js)
+    if (surveying()) { stopSurvey('captain'); return; }
+    const x = startSurvey(); tell('sensors', x.ok ? `Surveying ${surveySite().name}, Captain: sonar pulses out to 3 miles, charting the floor in detail. Thirty minutes. Hold station.` : x.why === 'fast' ? `Slow to ${SURVEY_KT} knots or less to survey` : 'Bring the ship to a site first', x.ok ? 'mission' : 'error'); },
+  scan() { startScan(); },
+  deselect() { const st = snr(); if (st.sel) select(st.sel); },
+  invest() { toggleInvestigate(); sim.touch(); },
+  // a tap on a contact (scope or list) selects it; with a focused beam it also centres the beam on it, and a second tap keeps it selected
+  // (owner, 2026-12-03: select AND focus). Without a focused beam a second tap closes it, as before.
+  pick(id) { const E = ear(), c = contactsFor(source().id).find((q) => q.id === id), focused = E.sonar && E.beam != null;
+    if (focused && c) { sim.setBeam(c.bearing, E); if (snr().sel !== id) select(id); } else select(id); },
+  aim(brg) { sim.setBeam(brg, ear()); },
+};
+
 export function createSnrView({ bbtn }) {
   const copies = [];
   const rangeTxt = el('span', { class: 'rng' });
-  const zoom = (d) => { const i = Math.max(0, Math.min(RANGES.length - 1, RANGES.indexOf(view.range) + d)); view.range = RANGES[i]; hooks.forEach((f) => f(view.range)); sim.touch(); };
+  const zoom = snrAct.zoom;
 
   function make(compact, res = 1) {   // res: canvas resolution factor (below 1 = chunky pixels)
     const m = el('div', { class: 'bd bd-snr' + (compact ? ' compact' : '') });
@@ -56,8 +81,7 @@ export function createSnrView({ bbtn }) {
 
     // a tap on a contact (scope or list) selects it; with a focused beam it also centres the beam on it, and a second tap keeps it selected
     // (owner, 2026-12-03: select AND focus). Without a focused beam a second tap closes it, as before.
-    const pick = (id) => { const E = ear(), c = contactsFor(source().id).find((q) => q.id === id), focused = E.sonar && E.beam != null;
-      if (focused && c) { sim.setBeam(c.bearing, E); if (snr().sel !== id) select(id); } else select(id); };
+    const pick = snrAct.pick;
     // ---- the list ----
     const rows = new Map();
     const rowFor = (c) => {
@@ -224,26 +248,22 @@ export function createSnrView({ bbtn }) {
   const MODES = { off: 'Off', passive: 'Passive', active: 'Active' };
   const modeB = bbtn('Passive', () => { row = row === 'mode' ? null : 'mode'; side(); });
   const offB = bbtn('Off', () => setMode('off')), pasB = bbtn('Passive', () => setMode('passive')), actB = bbtn('Active', () => setMode('active'));
-  const setMode = (m) => { const E = ear(), was = sonarMode(E), who = source().id === 'ship' ? '' : source().name + ': '; sim.setSonarMode(m, E); row = null;
-    if (m !== was) tell('sensors', who + (m === 'active' ? (E.beam == null ? 'going active. We will hear a long way, and everyone out there will hear us.' : `directed ping down ${pad3(E.beam)}. Only that sector hears us.`) : m === 'passive' ? 'passive, listening only.' : 'sonar off.').replace(/^./, (x) => x.toUpperCase())); side(); };
-  const beamB = bbtn('Beam: all', () => { const E = ear(); if (E.beam == null) { const sel = selected(); sim.setBeam(sel ? sel.bearing : source().heading, E); } else sim.setBeam(null, E); side(); });   // no speech (owner, 2026-12-03): the wedge on the scope says it
-  const listenB = bbtn('Listen', () => { const E = ear(); if (E.listen) { E.listen = null; sim.touch(); } else sim.startListen(E); side(); });
+  const setMode = (m) => { snrAct.setMode(m); row = null; side(); };
+  const beamB = bbtn('Beam: all', () => { snrAct.beam(); side(); });
+  const listenB = bbtn('Listen', () => { snrAct.listen(); side(); });
   const mapB = bbtn('Map', () => { row = row === 'map' ? null : 'map'; side(); });
-  const mapOnB = bbtn('Mapping', () => { sim.setMapping(sim.s.mapping === false); side(); });
+  const mapOnB = bbtn('Mapping', () => { snrAct.mapping(); side(); });
   const sweepB = bbtn('Active map sweep', () => { if (sweeping()) stopSweep(); else if (!startSweep()) return; side(); });
   const srcB = bbtn('Source', () => { row = row === 'src' ? null : 'src'; side(); });
   const backB = () => bbtn('Back', () => { row = null; side(); }, 'back');
-  const atSite = () => { const a = sim.s.at; return a && a.type !== 'dock' && !scanned(a) ? a : null; };   // the ship at a site it has not scanned yet
-  const siteB = bbtn('Passive scan', () => { const a = atSite(); if (a && fileScan(a)) { const o = observe(a); tell('sensors', `Passive scan of ${a.name} filed, Captain: ${o.length} observations, in PED, Findings. ${o[0]}.`, 'mission'); } side(); });   // listen and look (owner, 2026-12-02)
-  const survB = bbtn('Active survey', () => {   // hold station at a site for 30 minutes: a detailed chart and a survey finding (survey.js)
-    if (surveying()) { stopSurvey('captain'); side(); return; }
-    const x = startSurvey(); tell('sensors', x.ok ? `Surveying ${surveySite().name}, Captain: sonar pulses out to 3 miles, charting the floor in detail. Thirty minutes. Hold station.` : x.why === 'fast' ? `Slow to ${SURVEY_KT} knots or less to survey` : 'Bring the ship to a site first', x.ok ? 'mission' : 'error'); side(); });
+  const siteB = bbtn('Passive scan', () => { snrAct.siteScan(); side(); });
+  const survB = bbtn('Active survey', () => { snrAct.survey(); side(); });
   // for the picked contact (owner, 2026-12-01: the old Scan / Probe / Clear did not say what they did): ID SCAN takes a 10-second close
   // listen for a fix and identity (within 6 nm, further for a known signature); SEND AURA sends one to close on it and stay with it;
   // DESELECT drops the pick
-  const scanB = bbtn('ID scan', () => { startScan(); side(); }); scanB.classList.add('tog'); mapOnB.classList.add('tog');
-  const clearB = bbtn('Deselect', () => { const st = snr(); if (st.sel) select(st.sel); side(); });
-  const invB = bbtn('Send AURA', () => { toggleInvestigate(); side(); sim.touch(); });
+  const scanB = bbtn('ID scan', () => { snrAct.scan(); side(); }); scanB.classList.add('tog'); mapOnB.classList.add('tog');
+  const clearB = bbtn('Deselect', () => { snrAct.deselect(); side(); });
+  const invB = bbtn('Send AURA', () => { snrAct.invest(); side(); });
   // each centre button names its setting above its value, as on the AURA page (owner, 2026-11-30): MODE Passive, BEAM All round, ...
   for (const [b, k] of [[modeB, 'MODE'], [beamB, 'BEAM'], [listenB, 'PASSIVE SWEEP'], [mapB, 'MAPPING'], [srcB, 'SOURCE']]) { b.dataset.k = k; b.classList.add('kv'); }
   const r1 = el('div', { class: 'rowN' }, modeB, beamB, listenB, mapB, srcB);

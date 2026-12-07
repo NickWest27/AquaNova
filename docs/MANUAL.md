@@ -498,6 +498,17 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 
 **Zoom:** on the bridge, the two yellow keys. On the Sensors station, the **− and +** in the scope's top-right corner.
 
+**Retro pixels** (*PED > Settings > Display: consoles*): the Main display's SNR page becomes one 320 x 240 pixel screen. It is the same page with the same controls:
+- **The scope** is on the left, track up, with four range rings and the bearing scale.
+  - Each contact is a bearing line, with its mark where it is. The marks are the same as on the retro NAV chart: the shape says what it is, the colour whose it is (see **Retro NAV marks** in chapter 4).
+  - Each mark carries its track number and range, for example *M4 4.2*. A contact with no fix carries its track number and bearing, with a **?** where its line meets the outer ring.
+  - A line another AURA hears is drawn in the AURAs' dark green, starting from that AURA.
+  - A focused beam is a dotted wedge. The passive sweep fills in as it turns, a ping is a ring or an arc spreading out, and a map sweep is a yellow ring.
+- **The panel** is on the right: the mode and the Source, the number of contacts, then the contacts by range (track number, name, bearing, range). Tap a row or a mark to open its card; tap the card to close it. **LOG** shows the track log in place of the list.
+- **The keys** are two rows along the bottom. Top: **MODE, BEAM, LISTEN, MAP, SOURCE**, each with its setting under its name. MODE, MAP and SOURCE swap the row for their choices and a **BACK** key, as on the bridge desk. Bottom: **ID SCAN, SEND AURA** (*RECALL* while an AURA is on it), **DESELECT, RNG − and RNG +**. A key that cannot be used now is dark.
+
+[Picture: the retro SNR page with a contact picked and a focused beam]
+
 **Or tell Alex:** Go passive, Go active, Sonar off, Focus the sonar on … (the picked contact, dead ahead, or a compass point), Listen all round, Run a listen sweep, Mapping sonar on or off, Give me a full map sweep.
 
 ### Track numbers and the track log
