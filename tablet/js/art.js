@@ -33,6 +33,14 @@ export function setConsoles(v) {
 /** whether a console shows its retro version now */
 export const retroConsole = (name) => RETRO_ONLY.includes(name) || (getConsoles() === 'retro' && RETRO_READY.includes(name));
 
+// Display > Monitor bezel (owner, 2026-12-07): a pixel-art monitor case in the space round a console's pixel screen (pxFit.js). Off by default.
+const BEZEL_KEY = 'aquaNova_bezel';
+export const getBezel = () => { try { return localStorage.getItem(BEZEL_KEY) === 'on'; } catch (e) { return false; } };
+export function setBezel(on) {
+  try { localStorage.setItem(BEZEL_KEY, on ? 'on' : 'off'); } catch (e) { /* the choice then lasts until reload */ }
+  window.dispatchEvent(new Event('bezel-change'));
+}
+
 // Display > Screen (owner, 2026-11-30): "original" keeps the picture's shape with black bars at the sides; "full" stretches the rooms to fill the screen.
 // Station pages, the PED and the communicator keep their 4:3 shape either way (stretched text is hard to read).
 const FIT_KEY = 'aquaNova_screen';

@@ -3,6 +3,7 @@
 // (tap a pump, valve, breaker or door on the ship to switch it), a strip with the system's tabs, reading, health and REPAIR, and seven
 // shaped, bevelled cards in the layout of a 90s sub's engineering screen: Life support and Ballast, Propulsion / Repairs / Emergency,
 // Reactor and Electronics. Everything is a tap on the one canvas (pxcanvas.js).
+import { pxFit } from '../pxFit.js';
 import { sim, MAX_KT, HULL_YARD_PH, clockText } from '../sim.js';
 import { el } from '../util.js';
 import { installs, supplies, reorder, yardWork } from '../economy.js';
@@ -41,13 +42,7 @@ export function mount(body) {
   const flash = (s, bad = false) => { msg = { s: s.toUpperCase(), c: bad ? C.bad : C.amber, until: performance.now() + 3500 }; };
   const scr = createScreen(() => draw());
   const wrap = el('div', { class: 'px-wrap' }); wrap.append(scr.canvas); body.append(wrap);
-  // whole device pixels per art pixel, so every art pixel is the same size (docs/RETRO_SKIN_PLAN.md)
-  const fit = () => {
-    const cw = wrap.clientWidth, ch = wrap.clientHeight; if (!cw || !ch) return;
-    const k = Math.min(cw / W, ch / H);   // fill the frame, 4:3, hard pixels: the same as the room frames (320 x 240 art, 6x on the stage, the stage scaled to the screen; owner, 2026-12-07)
-    scr.canvas.style.width = `${W * k}px`; scr.canvas.style.height = `${H * k}px`;
-  };
-  const ro = new ResizeObserver(fit); ro.observe(wrap);
+  const pf = pxFit(wrap, scr.canvas), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
   loadHull().then(() => draw());
 
   const why = { teams: 'Both teams are busy', supplies: 'No supplies for repairs: resupply first', cap: 'That is as far as it goes at sea. The rest needs a dock.' };
@@ -194,5 +189,5 @@ export function mount(body) {
     last = t; f++; draw();
   }
   raf = requestAnimationFrame(loop);
-  return { update() {}, destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); } };
+  return { update() {}, destroy() { dead = true; cancelAnimationFrame(raf); pf.destroy(); } };
 }

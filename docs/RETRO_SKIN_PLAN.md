@@ -50,7 +50,7 @@ the engineering computer. The plan is to draw a retro version of every console p
 | Main display | yes | NAV, HLM, SNR | `pxMain.js` (HLM), `pxNav.js` (NAV), `pxSnr.js` (SNR; actions shared with the HD page through `snrAct` in `sonarView.js`), `PX_PAGES`: a page listed there is one pixel screen with the tabs and keys drawn in; TAC, VW, SYS still open HD |
 | Launch bay (panel and cards), Helm, Navigation, Sensors, Comms, AURAs, Remora, Science lab, Systems, Logbook, PED, Manual | yes | to do | add the name to `RETRO_READY` when its retro version lands |
 
-Console pixel screens (Main display, engineering computer, launch bay, ship map) fill their space at 4:3 with hard pixels, as the room frames do (owner, 2026-12-07). They used to snap to whole device pixels per art pixel, which left a wide margin (800 x 600 in a 1063 x 709 space on an 11-inch iPad); now about 5.9 device pixels per art pixel there, so a few pixels are one device pixel wider than their neighbours.
+Console pixel screens (Main display, engineering computer, launch bay, ship map) scale in whole device pixels per art pixel, the biggest step that fits, centred (owner, 2026-12-07: keep pixels even, no stretching). On an 11-inch iPad that is 800 x 600 in a 1063 x 709 space. The margin shows the page behind, or with *PED > Settings > Display > Consoles > Monitor bezel* on (`aquaNova_bezel`, default off) a pixel-art monitor case drawn at the same pixel size (`tablet/js/pxFit.js`, used by every console screen).
 
 ### Readability rules for 320 x 240 console pages (first set on the Main display, 2026-12-06)
 - **One screen holds the whole console**: tabs along the top (16 px), the page, the keys along the bottom (rows of 21 px). No HTML chrome around it.

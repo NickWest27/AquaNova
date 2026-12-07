@@ -3,6 +3,7 @@
 //   NAV: the chart, the same as the main screen's, with + and -. Tap a place or a ship for its information box; tap it again to close it.
 //   HLM: the ship-control panel (tap the compass card for a heading, LNAV and NOE to toggle).   TAC: the tactical display.
 //   SNR: the passive sonar page.   VW: the synthetic forward view.   SYS: the systems page.
+import { pxFit } from '../pxFit.js';
 import { sim, toward } from '../sim.js';
 import { el } from '../util.js';
 import { createND } from '../nd.js';
@@ -38,19 +39,14 @@ export function mount(body, ctx = {}) {
   let px = null;
   function pxPage() {
     const scr = createScreen(() => draw()), wrap = el('div', { class: 'main-fill px-wrap main-px' }); wrap.append(scr.canvas); view.append(wrap);
-    const fit = () => {   // fill the space, keeping 4:3
-      const cw = wrap.clientWidth, ch = wrap.clientHeight; if (!cw || !ch) return;
-      const k = Math.min(cw / W, ch / H);   // fill the frame, 4:3, hard pixels: the same as the room frames (320 x 240 art, 6x on the stage, the stage scaled to the screen; owner, 2026-12-07)
-      scr.canvas.style.width = `${W * k}px`; scr.canvas.style.height = `${H * k}px`;
-    };
-    const ro = new ResizeObserver(fit); ro.observe(wrap);
+    const pf = pxFit(wrap, scr.canvas), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
     const nav = tab === 'nav' ? pxNavState(() => draw()) : null;
     const draw = () => drawMain(scr, { tab, tabs: MAIN_TABS, go, nav, onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
     let raf = 0, last = 0;   // HLM: the horizon and card move smoothly, about 20 frames a second; SNR: the listen sweep and ripples, about 10; NAV follows the game's tick
     const gap = tab === 'hlm' ? 48 : 95, loop = (t) => { raf = requestAnimationFrame(loop); if (t - last > gap && wrap.isConnected) { last = t; draw(); } };
     if (tab === 'hlm' || tab === 'snr') raf = requestAnimationFrame(loop);
     draw();
-    return { scr, update: draw, destroy() { cancelAnimationFrame(raf); ro.disconnect(); if (nav) nav.destroy(); } };
+    return { scr, update: draw, destroy() { cancelAnimationFrame(raf); pf.destroy(); if (nav) nav.destroy(); } };
   }
   function go(t) {
     if (page && page.destroy) page.destroy();

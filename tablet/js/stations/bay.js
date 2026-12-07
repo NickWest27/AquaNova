@@ -3,6 +3,7 @@
 // Rules and numbers: bayops.js. AURAs are flown from Sensors, Remora from the Science Lab; the Tern is sent from here.
 // The port diagram (owner, 2026-12-03): the hull seen from above with six docking ports on ladder tracks (bayDiagram.js). Tap a port
 // (on the diagram or its card) to see it on the left: craft, status, the cycle's countdown, the step in progress, and its craft's buttons.
+import { pxFit } from '../pxFit.js';
 import { tell } from '../notify.js';
 import { supplies, money, SUPPLY_PRICE } from '../economy.js';
 import { launchTern } from '../tern.js';
@@ -32,12 +33,7 @@ export function mount(body) {
   const hd = el('canvas', { class: 'bay-cv' }); let hits = [], mode = '';
   const portAt = (ev) => { const r = hd.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = null, bd = 1e9; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < h.r && d < bd) { bd = d; best = h.p; } } return best; };
   hd.addEventListener('pointerdown', (ev) => { const p = portAt(ev); if (p) onPick(p); });
-  const fit = () => {   // fill the space, keeping 4:3
-    const cw = cvBox.clientWidth, ch = cvBox.clientHeight; if (!cw || !ch) return;
-    const k = Math.min(cw / W, ch / H);   // fill the frame, 4:3, hard pixels: the same as the room frames (320 x 240 art, 6x on the stage, the stage scaled to the screen; owner, 2026-12-07)
-    scr.canvas.style.width = `${W * k}px`; scr.canvas.style.height = `${H * k}px`;
-  };
-  const ro = new ResizeObserver(fit); ro.observe(cvBox);
+  const pf = pxFit(cvBox, scr.canvas), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
   function onPick(p) { pick = p; sig = ''; update(); }
   const draw = () => {
     const m = retroConsole('bay') ? 'retro' : 'hd';
@@ -168,5 +164,5 @@ export function mount(body) {
     draw();
   }
   update();
-  return { update, destroy() { ro.disconnect(); body.classList.remove('bay-pal'); } };
+  return { update, destroy() { pf.destroy(); body.classList.remove('bay-pal'); } };
 }

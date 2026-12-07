@@ -85,8 +85,13 @@ def main():
         ids = {h["id"] for h in page.evaluate("document.querySelector('#station .px-screen').hitBoxes()")}
         check("the Engineering console opens the pixel engineering computer: seven group cards",
               all(f"card.{k}" in ids for k in ("life", "ballast", "propulsion", "repairs", "emergency", "reactor", "electronics")), sorted(ids))
-        fit = page.evaluate("(()=>{const c=document.querySelector('#station .px-screen').getBoundingClientRect(), p=document.querySelector('#station .px-screen').parentNode.getBoundingClientRect(); return [c.width, c.height, p.width, p.height]})()")
-        check("the screen fills its space at 4:3, as the room frames do (owner, 2026-12-07)", abs(fit[0] / fit[1] - 4 / 3) < 0.01 and (abs(fit[0] - fit[2]) < 2 or abs(fit[1] - fit[3]) < 2), fit)
+        w = page.evaluate("document.querySelector('#station .px-screen').getBoundingClientRect().width")
+        check("the screen is drawn in whole device pixels per art pixel", abs((w * 2 / 320) - round(w * 2 / 320)) < 0.01, w)
+        page.evaluate("(async()=>{const A=await import('./js/art.js'); A.setBezel(true);})()"); page.wait_for_timeout(300)
+        bz = page.evaluate("(()=>{const b=document.querySelector('#station .px-bezel'), c=document.querySelector('#station .px-screen').getBoundingClientRect(); return b ? [b.width, b.height, c.width] : null})()")
+        check("Display > Monitor bezel draws a case round the screen, the screen still in whole pixels", bz is not None and bz[0] >= 320 and abs((bz[2] * 2 / 320) - round(bz[2] * 2 / 320)) < 0.01, bz)
+        page.evaluate("(async()=>{const A=await import('./js/art.js'); A.setBezel(false);})()"); page.wait_for_timeout(300)
+        check("bezel off: the case goes", page.locator("#station .px-bezel").count() == 0)
         # the ship schematic: tapping a part on the ship drives the model
         tap("card.propulsion"); tap("prop.stbd")
         r = js("return {stbd:E.part('prop.stbd'), jf:E.jetFactor()}")

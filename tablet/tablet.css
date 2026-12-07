@@ -1424,4 +1424,12 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .eng-px .px-wrap { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
 .eng-px .px-screen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .px-screen { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.px-bezel { display: block; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }   /* the monitor case round a pixel screen (pxFit.js, Display > Monitor bezel) */
 .main-px { overflow: hidden; } .main-px .px-screen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+/* PED > Settings rows (owner, 2026-12-07): name and one line of help on the left, the choices on the right */
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid rgba(92, 209, 212, 0.18); }
+.set-row:first-of-type { border-top: 0; }
+.set-name { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.set-name small { color: var(--dim); font-size: 0.85rem; }
+.set-opts { display: flex; gap: 0.4rem; flex: none; }
+.set-opts .btn { min-width: 6.5rem; }

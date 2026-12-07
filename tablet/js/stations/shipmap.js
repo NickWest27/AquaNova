@@ -1,6 +1,7 @@
 // The ship map (owner, 2026-12-06): the wall screen aft of the Engineering door in the hub, opened full size. One native 320 x 240 pixel
 // screen in the engineering computer's style (pxcanvas.js, the hull from engShip.js): the top and side views with the rooms in white
 // outlines (docs/SHIP_LAYOUT.md), a blinking YOU ARE HERE at the hub, and a numbered list. Tap a room (on the plan or the list) to light it.
+import { pxFit } from '../pxFit.js';
 import { el } from '../util.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { loadHull, TOP, SIDE, C, core } from '../engShip.js';
@@ -14,12 +15,7 @@ export function mount(body) {
   let hull = null, pick = null, f = 0, raf = 0, last = 0, dead = false;
   const scr = createScreen(() => draw());
   const wrap = el('div', { class: 'px-wrap' }); wrap.append(scr.canvas); body.append(wrap);
-  const fit = () => {   // fill the space, keeping 4:3
-    const cw = wrap.clientWidth, ch = wrap.clientHeight; if (!cw || !ch) return;
-    const k = Math.min(cw / W, ch / H);   // fill the frame, 4:3, hard pixels: the same as the room frames (320 x 240 art, 6x on the stage, the stage scaled to the screen; owner, 2026-12-07)
-    scr.canvas.style.width = `${W * k}px`; scr.canvas.style.height = `${H * k}px`;
-  };
-  const ro = new ResizeObserver(fit); ro.observe(wrap);
+  const pf = pxFit(wrap, scr.canvas), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
   // each room as a set of floor pixels (it fills its share of the pressure hull): its outline, its middle, its tap box
   let shapes = null;
   const shape = (r) => {
@@ -84,5 +80,5 @@ export function mount(body) {
     last = t; f++; draw();
   }
   raf = requestAnimationFrame(loop);
-  return { update() {}, destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); } };
+  return { update() {}, destroy() { dead = true; cancelAnimationFrame(raf); pf.destroy(); } };
 }
