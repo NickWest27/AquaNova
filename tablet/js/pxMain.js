@@ -192,11 +192,14 @@ function profile(scr, x, y, w, h) {
   if (key !== prof.key && now - prof.at > 1000) prof = { at: now, key, pts: profileSamples(s, PROF_NM) };
   // the frame: its top-left corner cut, as the reference's window
   scr.rect(x + 6, y, w - 6, 1, C.lbl); scr.line(x, y + 6, x + 6, y, C.lbl); scr.rect(x, y + 6, 1, h - 6, C.lbl); scr.rect(x, y + h - 1, w, 1, C.lbl); scr.rect(x + w - 1, y, 1, h, C.lbl);
-  const L = x + 3, R = x + w - 3, T = y + 4, B = y + h - 12, pts = prof.pts, N = pts.length - 1;
+  const L = x + 3, R = x + w - 27, T = y + 4, B = y + h - 12, pts = prof.pts, N = pts.length - 1;
   const want = s.wantDepth == null ? s.targetDepth : s.wantDepth, known = pts.filter((v) => v != null);
   const need = Math.max(known.length ? Math.max(...known) : 0, s.depth + KEEL + 10, s.targetDepth + 10, 30) * 1.05, mag = 10 ** Math.floor(Math.log10(need));
   const bot = [1, 1.5, 2, 3, 5, 10].map((k) => k * mag).find((v) => v >= need);
   const px = (i) => Math.round(L + ((R - L) * i) / N), py = (mm) => Math.round(T + ((B - T) * Math.max(0, mm)) / bot);
+  // the depth scale on the right, as the HD nav screen's profile (profile.js): faint lines across, the metres beside them
+  const step = [10, 20, 50, 100, 200, 500, 1000, 2000].find((v) => bot / v <= 5) || 2000;
+  for (let m = step; m < bot; m += step) { const yy = py(m); for (let xx = L; xx <= R; xx += 2) scr.px(xx, yy, '#263B59'); scr.text(String(m), x + w - 3, yy - 3, '#8A9BB0', 'right'); }
   const mPerNm = s.speed > 0.3 ? (diveRate(s.speed, s.cruise) * 3600) / s.speed : Infinity;
   const pathAt = (i) => { const dz = want - s.depth; return s.speed > 0.3 ? s.depth + Math.sign(dz) * Math.min(Math.abs(dz), mPerNm * ((PROF_NM * i) / N)) : s.depth; };
   let worst = 'ok';
@@ -207,15 +210,9 @@ function profile(scr, x, y, w, h) {
     const yt = Math.min(B, py(v));
     for (let xx = px(i); xx < px(i + 1); xx++) { scr.rect(xx, yt, 1, B - yt + 1, '#113259'); scr.px(xx, yt, lvl === 'bad' ? C.bad : lvl === 'warn' ? C.ord : C.lbl); }
   }
-  { const yo = py(s.targetDepth); for (let xx = L; xx <= R; xx += 3) scr.px(xx, yo, C.ord); }   // the commanded depth: a dotted amber line, always
+  { const yo = py(s.targetDepth); for (let xx = L; xx <= R; xx++) if ((xx - L) % 5 < 3) scr.px(xx, yo, '#FFA300'); }   // the commanded depth: an orange dashed line (owner, 2026-12-07)
   const pc = worst === 'bad' ? C.bad : worst === 'warn' ? C.ord : C.ok;
   for (let i = 0; i <= N; i++) if (i % 4 < 2 && px(i) > L + 7) scr.px(px(i), py(pathAt(i)), pc);   // her path: dashed
   const ys = py(s.depth); for (let k = 0; k < 7; k++) scr.rect(L + k, ys - Math.floor((7 - k) / 3), 1, 1 + 2 * Math.floor((7 - k) / 3), C.white);   // the ship
-  // the read-outs (owner, 2026-12-07): the floor under her and the commanded depth, top right inside the frame on a dark backing
-  // (the right: the ship's mark is at the left edge, often near the top)
-  const fl = s.floor == null ? '---' : Math.round(s.floor) + 'M', cmd = Math.round(s.targetDepth) + 'M', rw = scr.textW('FLOOR 0000M') + 2;
-  scr.rect(R - rw, T - 1, rw + 1, 18, C.bg); scr.text('FLOOR', R - rw + 1, T, C.lbl); scr.text(fl, R, T, C.white, 'right');
-  scr.text('CMD', R - rw + 1, T + 9, C.ord); scr.text(cmd, R, T + 9, C.ord, 'right');
-  scr.text('NOW', L, B + 2, '#829BB3'); scr.text(PROF_NM + 'NM', R, B + 2, '#829BB3', 'right');
-  scr.text(bot + 'M', (L + R) >> 1, B + 2, '#829BB3', 'center');
+  scr.text('NOW', L, B + 2, '#829BB3'); scr.text(PROF_NM + 'NM', R, B + 2, '#829BB3', 'right'); scr.text('M', x + w - 3, B + 2, '#829BB3', 'right');
 }
