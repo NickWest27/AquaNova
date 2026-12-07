@@ -178,6 +178,7 @@ def main():
                 check("Main display retro: FAST raises the ordered speed", js("return sim.s.throttle") > t0, str([t0, js("return sim.s.throttle")]))
                 c = mids["card"]; page.mouse.click(rr[0] + (c["x"] + c["w"] / 2) * rr[2], rr[1] + (c["y"] + 3) * rr[2]); page.wait_for_timeout(300)
                 check("Main display retro: a tap on the card's top orders about the present heading", abs(((js("return sim.s.targetHeading") - js("return sim.s.heading") + 540) % 360) - 180) < 15)
+                js("sim.s.targetDepth = sim.s.depth + 60; return 0"); page.wait_for_timeout(400)
                 page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_hlm_pixel.png"))
                 tap(mids["tab.nav"]); page.wait_for_timeout(600)
                 nb = {h["id"]: h for h in page.evaluate("(()=>{const c=document.querySelector('#station .main-px .px-screen'); return c ? c.hitBoxes() : []})()")}

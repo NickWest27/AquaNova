@@ -210,9 +210,14 @@ function profile(scr, x, y, w, h) {
     const yt = Math.min(B, py(v));
     for (let xx = px(i); xx < px(i + 1); xx++) { scr.rect(xx, yt, 1, B - yt + 1, '#113259'); scr.px(xx, yt, lvl === 'bad' ? C.bad : lvl === 'warn' ? C.ord : C.lbl); }
   }
-  { const yo = py(s.targetDepth); for (let xx = L; xx <= R; xx++) if ((xx - L) % 5 < 3) scr.px(xx, yo, '#FFA300'); }   // the commanded depth: an orange dashed line (owner, 2026-12-07)
+  {   // the commanded depth: an orange dashed line (owner, 2026-12-07), its depth written on the line's right end until she gets there
+    const yo = py(s.targetDepth), cd = String(Math.round(s.targetDepth)), tw = scr.textW(cd) + 2, show = Math.abs(s.depth - s.targetDepth) >= 2;
+    for (let xx = L; xx <= R; xx++) if ((xx - L) % 5 < 3 && !(show && xx > R - tw)) scr.px(xx, yo, '#FFA300');
+    if (show) scr.text(cd, R, Math.min(pts[0] != null ? B - 15 : B - 7, Math.max(T - 3, yo - 4)), '#FFA300', 'right');
+  }
   const pc = worst === 'bad' ? C.bad : worst === 'warn' ? C.ord : C.ok;
   for (let i = 0; i <= N; i++) if (i % 4 < 2 && px(i) > L + 7) scr.px(px(i), py(pathAt(i)), pc);   // her path: dashed
   const ys = py(s.depth); for (let k = 0; k < 7; k++) scr.rect(L + k, ys - Math.floor((7 - k) / 3), 1, 1 + 2 * Math.floor((7 - k) / 3), C.white);   // the ship
-  scr.text('NOW', L, B + 2, '#829BB3'); scr.text(PROF_NM + 'NM', R, B + 2, '#829BB3', 'right'); scr.text('M', x + w - 3, B + 2, '#829BB3', 'right');
+  if (pts[0] != null) scr.text(String(Math.round(pts[0])), R, B - 7, C.lbl, 'right');   // the floor under her now, bottom right above the range scale
+  scr.text('0', L, B + 2, '#829BB3'); scr.text(String(PROF_NM / 2), Math.round((L + R) / 2), B + 2, '#829BB3', 'center'); scr.text(PROF_NM + 'NM', R, B + 2, '#829BB3', 'right'); scr.text('M', x + w - 3, B + 2, '#829BB3', 'right');
 }
