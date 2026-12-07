@@ -1,6 +1,6 @@
 # Retro skin: 64-color master palette (owner, 2026-11-24)
 
-For the `tablet` branch (90s retro look, 4:3, 320x240 integer-scaled, 64 colors). Stored in code as `data/palette.json` on `tablet` (slot index = array index). Every retro art asset may use only these colors. `main` (desktop 16:9, 1920x1080) is not limited by it.
+For the `tablet` branch (90s retro look, 4:3, 320x240 art scaled to fill with hard pixels, 64 colors). Stored in code as `data/palette.json` on `tablet` (slot index = array index). Every retro art asset may use only these colors. `main` (desktop 16:9, 1920x1080) is not limited by it.
 
 **00-15 Anchors (PICO-8 style: outlines, slate, cyan, amber):** #0B0F1A #162033 #1D2B53 #263B59 #354F6B #4A6582 #647E99 #829BB3 #A6BCCF #D8E6F2 #FFFDF5 #FFEC27 #FFA300 #29ADFF #008751 #FF004D
 

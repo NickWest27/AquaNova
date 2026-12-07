@@ -44,8 +44,7 @@ export function mount(body) {
   // whole device pixels per art pixel, so every art pixel is the same size (docs/RETRO_SKIN_PLAN.md)
   const fit = () => {
     const cw = wrap.clientWidth, ch = wrap.clientHeight; if (!cw || !ch) return;
-    const zoom = (wrap.getBoundingClientRect().width / cw) * (window.devicePixelRatio || 1);   // the station may sit in a scaled stage
-    const k = Math.max(1, Math.floor(Math.min(cw / W, ch / H) * zoom)) / zoom;
+    const k = Math.min(cw / W, ch / H);   // fill the frame, 4:3, hard pixels: the same as the room frames (320 x 240 art, 6x on the stage, the stage scaled to the screen; owner, 2026-12-07)
     scr.canvas.style.width = `${W * k}px`; scr.canvas.style.height = `${H * k}px`;
   };
   const ro = new ResizeObserver(fit); ro.observe(wrap);

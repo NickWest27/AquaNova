@@ -14,10 +14,9 @@ export function mount(body) {
   let hull = null, pick = null, f = 0, raf = 0, last = 0, dead = false;
   const scr = createScreen(() => draw());
   const wrap = el('div', { class: 'px-wrap' }); wrap.append(scr.canvas); body.append(wrap);
-  const fit = () => {   // whole device pixels per art pixel (as the engineering computer)
+  const fit = () => {   // fill the space, keeping 4:3
     const cw = wrap.clientWidth, ch = wrap.clientHeight; if (!cw || !ch) return;
-    const zoom = (wrap.getBoundingClientRect().width / cw) * (window.devicePixelRatio || 1);
-    const k = Math.max(1, Math.floor(Math.min(cw / W, ch / H) * zoom)) / zoom;
+    const k = Math.min(cw / W, ch / H);   // fill the frame, 4:3, hard pixels: the same as the room frames (320 x 240 art, 6x on the stage, the stage scaled to the screen; owner, 2026-12-07)
     scr.canvas.style.width = `${W * k}px`; scr.canvas.style.height = `${H * k}px`;
   };
   const ro = new ResizeObserver(fit); ro.observe(wrap);

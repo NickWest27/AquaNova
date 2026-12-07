@@ -32,10 +32,9 @@ export function mount(body) {
   const hd = el('canvas', { class: 'bay-cv' }); let hits = [], mode = '';
   const portAt = (ev) => { const r = hd.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = null, bd = 1e9; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < h.r && d < bd) { bd = d; best = h.p; } } return best; };
   hd.addEventListener('pointerdown', (ev) => { const p = portAt(ev); if (p) onPick(p); });
-  const fit = () => {   // whole device pixels per art pixel (as the engineering computer)
+  const fit = () => {   // fill the space, keeping 4:3
     const cw = cvBox.clientWidth, ch = cvBox.clientHeight; if (!cw || !ch) return;
-    const zoom = (cvBox.getBoundingClientRect().width / cw) * (window.devicePixelRatio || 1);
-    const k = Math.max(1, Math.floor(Math.min(cw / W, ch / H) * zoom)) / zoom;
+    const k = Math.min(cw / W, ch / H);   // fill the frame, 4:3, hard pixels: the same as the room frames (320 x 240 art, 6x on the stage, the stage scaled to the screen; owner, 2026-12-07)
     scr.canvas.style.width = `${W * k}px`; scr.canvas.style.height = `${H * k}px`;
   };
   const ro = new ResizeObserver(fit); ro.observe(cvBox);

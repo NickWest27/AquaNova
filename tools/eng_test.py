@@ -85,8 +85,8 @@ def main():
         ids = {h["id"] for h in page.evaluate("document.querySelector('#station .px-screen').hitBoxes()")}
         check("the Engineering console opens the pixel engineering computer: seven group cards",
               all(f"card.{k}" in ids for k in ("life", "ballast", "propulsion", "repairs", "emergency", "reactor", "electronics")), sorted(ids))
-        w = page.evaluate("document.querySelector('#station .px-screen').getBoundingClientRect().width")
-        check("the screen is drawn in whole device pixels per art pixel", abs((w * 2 / 320) - round(w * 2 / 320)) < 0.01, w)
+        fit = page.evaluate("(()=>{const c=document.querySelector('#station .px-screen').getBoundingClientRect(), p=document.querySelector('#station .px-screen').parentNode.getBoundingClientRect(); return [c.width, c.height, p.width, p.height]})()")
+        check("the screen fills its space at 4:3, as the room frames do (owner, 2026-12-07)", abs(fit[0] / fit[1] - 4 / 3) < 0.01 and (abs(fit[0] - fit[2]) < 2 or abs(fit[1] - fit[3]) < 2), fit)
         # the ship schematic: tapping a part on the ship drives the model
         tap("card.propulsion"); tap("prop.stbd")
         r = js("return {stbd:E.part('prop.stbd'), jf:E.jetFactor()}")
