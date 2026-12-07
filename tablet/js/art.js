@@ -49,7 +49,8 @@ export function setFit(f) {
   try { localStorage.setItem(FIT_KEY, f === 'full' ? 'full' : 'original'); } catch (e) { /* the choice then lasts until reload */ }
   applyFit();
 }
-export function applyFit() { document.body.classList.toggle('screen-full', getFit() === 'full'); window.dispatchEvent(new Event('resize')); }
+// Retired 2026-12-07: the picture is never stretched (CLAUDE.md, screen and scaling). The stored choice is ignored.
+export function applyFit() { document.body.classList.remove('screen-full'); window.dispatchEvent(new Event('resize')); }
 
 /** A frame <img> for a scene that follows the setting live. */
 export function artImg(name) {

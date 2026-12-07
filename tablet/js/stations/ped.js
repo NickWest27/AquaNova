@@ -3,7 +3,7 @@
 import { funds, supplies, money } from '../economy.js';
 import { fill } from '../player.js';
 import { el, pad, toast } from '../util.js';
-import { getQuality, setQuality, getFit, setFit, getConsoles, setConsoles, getBezel, setBezel, RETRO_READY, RETRO_ONLY } from '../art.js';
+import { getQuality, setQuality, getConsoles, setConsoles, getBezel, setBezel, RETRO_READY, RETRO_ONLY } from '../art.js';
 import { devOpen, setDevOpen } from '../unlocks.js';
 import { editOn, setEditOn, clearRewrites, rewriteCount } from '../editText.js';
 import { sim, clockText, TIMESCALE, TIME_SCALES, setTimeScale } from '../sim.js';
@@ -239,14 +239,15 @@ export function mount(body, ctx) {
         el('div', { class: 'set-name' }, el('b', { text: name }), el('small', { text: hint })),
         el('div', { class: 'set-opts' }, ...opts.map(([k, t]) => el('button', { class: 'btn' + (k === cur ? ' primary' : ''), text: t, onclick: () => { set(k); render(); } }))));
       const CONSOLE_NAMES = { bay: 'launch bay', main: 'Main display (NAV, HLM, SNR)', eng: 'engineering computer', shipmap: 'ship map' };
+      const screen = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Screen' }),
+        choice('Monitor bezel', 'Fill the space round the game picture with a pixel monitor case, or leave it dark.', [[false, 'Off'], [true, 'On']], getBezel(), setBezel),
+        el('p', { text: 'The game is one 4:3 picture, 320 x 240 pixels grown by the biggest whole number your screen fits, so every pixel is the same size.' }));
       const rooms = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Rooms' }),
         choice('Pictures', 'The room pictures: as they were painted, or 320 x 240 in the 64 colours.', [['original', 'Original'], ['retro', 'Retro pixels']], getQuality(), setQuality),
-        choice('Shape', 'Keep the pictures\' shape with dark bars at the sides, or stretch them to fill the screen.', [['original', 'Keep shape'], ['full', 'Fill screen']], getFit(), setFit),
-        el('p', { text: 'Tap areas never move. Station pages, the PED and the communicator always keep their shape.' }));
+        el('p', { text: 'Tap areas never move.' }));
       const consoles = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Consoles' }),
         choice('Style', 'The pages a console opens: sharp HD, or 320 x 240 pixel screens.', [['hd', 'HD'], ['retro', 'Retro pixels']], getConsoles(), setConsoles),
-        choice('Monitor bezel', 'Round a pixel screen, fill the spare space with a monitor case.', [[false, 'Off'], [true, 'On']], getBezel(), setBezel),
-        el('p', { text: `Retro pixel versions so far: ${RETRO_READY.map((k) => CONSOLE_NAMES[k] || k).join(', ')}. Always pixels (no HD version yet): ${RETRO_ONLY.map((k) => CONSOLE_NAMES[k] || k).join(', ')}. A pixel screen grows in whole steps so every pixel is the same size.` }));
+        el('p', { text: `Retro pixel versions so far: ${RETRO_READY.map((k) => CONSOLE_NAMES[k] || k).join(', ')}. Always pixels (no HD version yet): ${RETRO_ONLY.map((k) => CONSOLE_NAMES[k] || k).join(', ')}.` }));
 
       // developer switch (owner, 2026-12-02): every station and room open, for testing on the iPad. Stored on this device only.
       const dev = devOpen();
@@ -263,7 +264,7 @@ export function mount(body, ctx) {
         el('p', { text: 'A rewrite applies to that speaker and that exact sentence. Keep names and numbers as they are. Tap the pencil, type the new wording, Save. It shows on this device at once, and a REWRITE note goes into the bug notes. Copy all and paste it into the chat: the change is then made in the game for everyone.' }));
 
       // sections (owner, 2026-12-02: "settings need child pages: a developer section, one for audio")
-      const SECTIONS = [['general', 'General', [diff, time, sync, version]], ['display', 'Display', [rooms, consoles]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
+      const SECTIONS = [['general', 'General', [diff, time, sync, version]], ['display', 'Display', [screen, rooms, consoles]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
       if (!SECTIONS.some(([k]) => k === setTab)) setTab = 'general';
       const nav = el('div', { class: 'row set-tabs' }, ...SECTIONS.map(([k, t]) => el('button', { class: `btn chip ${k === setTab ? 'on' : ''}`, text: t, onclick: () => { setTab = k; render(); } })));
       return [nav, ...SECTIONS.find(([k]) => k === setTab)[2]];

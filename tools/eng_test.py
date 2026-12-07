@@ -85,15 +85,16 @@ def main():
         ids = {h["id"] for h in page.evaluate("document.querySelector('#station .px-screen').hitBoxes()")}
         check("the Engineering console opens the pixel engineering computer: seven group cards",
               all(f"card.{k}" in ids for k in ("life", "ballast", "propulsion", "repairs", "emergency", "reactor", "electronics")), sorted(ids))
-        w = page.evaluate("document.querySelector('#station .px-screen').getBoundingClientRect().width")
-        check("the screen is drawn in whole device pixels per art pixel", abs((w * 2 / 320) - round(w * 2 / 320)) < 0.01, w)
+        # the whole game is one picture (CLAUDE.md, owner 2026-12-07): 1180x820 at 2x -> n = 6, 960x720 CSS, centred; the console fills it
+        pic = page.evaluate("(()=>{const c=document.querySelector('#station .px-screen').getBoundingClientRect(); return [c.left, c.top, c.width, c.height]})()")
+        check("the picture is 320x240 times 6 device pixels (960x720), centred, and the console fills it", [round(v) for v in pic] == [110, 50, 960, 720], pic)
         page.evaluate("(async()=>{const A=await import('./js/art.js'); A.setBezel(true);})()"); page.wait_for_timeout(300)
-        bz = page.evaluate("(()=>{const b=document.querySelector('#station .px-bezel'), c=document.querySelector('#station .px-screen').getBoundingClientRect(); return b ? [b.width, b.height, c.width] : null})()")
-        check("Display > Monitor bezel draws a case round the screen, the screen still in whole pixels", bz is not None and bz[0] >= 320 and abs((bz[2] * 2 / 320) - round(bz[2] * 2 / 320)) < 0.01, bz)
+        bz = page.evaluate("(()=>{const b=document.getElementById('bezel'); if (!b || b.hidden) return null; const r=b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]})()")
+        check("Monitor bezel on: the case runs from the picture to every edge of the screen", bz is not None and bz[0] <= 0 and bz[1] <= 0 and bz[2] >= 1180 and bz[3] >= 820, bz)
         page.evaluate("(async()=>{const A=await import('./js/art.js'); A.setBezel(false);})()"); page.wait_for_timeout(300)
-        check("bezel off: the case goes", page.locator("#station .px-bezel").count() == 0)
-        pm = page.evaluate("(()=>{const st=document.querySelector('#station').getBoundingClientRect(), c=document.querySelector('#station .px-screen').getBoundingClientRect(), t=document.querySelector('#station .st-title'), b=document.querySelector('#station .st-head .btn').getBoundingClientRect(), p=document.querySelector('#ped-btn').getBoundingClientRect(); return {mode:document.querySelector('#station').classList.contains('px-mode'), title:getComputedStyle(t).display, tall:c.height/st.height, back:b.right<=c.left, ped:p.left>=c.right}})()")
-        check("a pixel console fills the station page: no header strip, back and PED in the side columns, clear of the screen", pm["mode"] and pm["title"] == "none" and pm["tall"] > 0.85 and pm["back"] and pm["ped"], pm)
+        check("bezel off: the case goes", page.evaluate("(()=>{const b=document.getElementById('bezel'); return !b || b.hidden})()"))
+        pm = page.evaluate("(()=>{const c=document.querySelector('#station .px-screen').getBoundingClientRect(), t=document.querySelector('#station .st-title'), ins=(e)=>{const r=e.getBoundingClientRect(); return r.left>=c.left && r.top>=c.top && r.right<=c.right && r.bottom<=c.bottom}; return {mode:document.querySelector('#station').classList.contains('px-mode'), title:getComputedStyle(t).display, back:ins(document.querySelector('#station .st-head .btn')), ped:ins(document.querySelector('#ped-btn'))}})()")
+        check("a pixel console has no header strip; back and PED float inside the picture", pm["mode"] and pm["title"] == "none" and pm["back"] and pm["ped"], pm)
         # the ship schematic: tapping a part on the ship drives the model
         tap("card.propulsion"); tap("prop.stbd")
         r = js("return {stbd:E.part('prop.stbd'), jf:E.jetFactor()}")

@@ -27,7 +27,8 @@ import { startSync, syncAtBoot } from './sync.js';
 import { getPlayer, setPlayer, fill } from './player.js';
 import { runIntake } from './intake.js';
 import { startAria } from './aria.js';
-import { applyFit, portrait } from './art.js';
+import { applyFit, portrait, getBezel } from './art.js';
+import { drawBezel } from './pxFit.js';
 import { armAway, catchUp, wakeNow, briefing, onWake, AWAY_CAPS, skipTime, peekAway, note as awayNote } from './away.js';
 import { isCommissioned, excuse, startLocked } from './unlocks.js';
 import { isOpen, visit, LOCKED } from './rooms.js';
@@ -179,22 +180,38 @@ const syncUI = frameThrottle(() => {
 });
 document.addEventListener('pin-pulse', () => { const pin = $('#pin'); if (pin.hidden) return; pin.classList.remove('ring'); void pin.offsetWidth; pin.classList.add('ring'); });   // a crew line that is not shown: the pin pulses
 
-// ---------- scene scaling: one transform ----------
-const PAGE_W = 1024, PAGE_H = 768;   // station pages: 4:3, the stage's 1920x1440 / 1.875
-let safe = null;
+// ---------- scene scaling: one picture (CLAUDE.md, owner 2026-12-07) ----------
+// The whole game is one 4:3 picture: 320 x 240 art times the biggest whole number n that fits the safe area in device pixels, centred. The
+// room stage (1920 x 1440) and the station pages, PED, communicator and corner buttons (1024 x 768) are all scaled to that box. Everything
+// outside it is the bezel (Display > Monitor bezel) or plain dark; nothing else is drawn there.
+const PAGE_W = 1024, PAGE_H = 768, ART_W = 320, ART_H = 240;
+let safe = null, bezCv = null;
+export const picture = { left: 0, top: 0, w: 0, h: 0, n: 1 };
 function fit() {
-  const wrap = $('#scene-wrap'), stage = $('#stage');
-  if (wrap && stage) {
-    const w = wrap.clientWidth, h = wrap.clientHeight, sh = document.body.classList.contains('stage-4x3') ? 1440 : 1080;
-    if (w) stage.style.transform = document.body.classList.contains('screen-full') && h ? `scale(${w / 1920}, ${h / sh})` : `scale(${w / 1920})`;   // full screen: the room stretches to the screen's shape
-  }
-  // the station page: the largest 4:3 box inside the safe area, centred, scaled by one transform
-  const boxes = ['#station', '#ped-pop', '#comm-pop', '#hud'].map((q) => $(q)).filter(Boolean); if (!boxes.length) return;
   if (!safe) { safe = document.createElement('div'); safe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(safe); }
   const cs = getComputedStyle(safe), T = parseFloat(cs.paddingTop) || 0, R = parseFloat(cs.paddingRight) || 0, B = parseFloat(cs.paddingBottom) || 0, L = parseFloat(cs.paddingLeft) || 0;
-  const W = window.innerWidth - L - R, H = window.innerHeight - T - B, k = Math.min(W / PAGE_W, H / PAGE_H);
-  const tf = `translate(${Math.round(L + (W - PAGE_W * k) / 2)}px, ${Math.round(T + (H - PAGE_H * k) / 2)}px) scale(${k})`;
-  for (const b of boxes) b.style.transform = tf;   // station pages, the PED, the communicator and the corner buttons share one 4:3 box
+  const vw = window.innerWidth, vh = window.innerHeight, W = vw - L - R, H = vh - T - B, dpr = window.devicePixelRatio || 1;
+  if (W <= 0 || H <= 0) return;
+  const n = Math.max(1, Math.floor(Math.min((W * dpr) / ART_W, (H * dpr) / ART_H))), bw = (ART_W * n) / dpr, bh = (ART_H * n) / dpr;
+  const snap = (v) => Math.round(v * dpr) / dpr, left = snap(L + (W - bw) / 2), top = snap(T + (H - bh) / 2);
+  Object.assign(picture, { left, top, w: bw, h: bh, n });
+  const root = document.documentElement.style;
+  root.setProperty('--pic-l', left + 'px'); root.setProperty('--pic-t', top + 'px'); root.setProperty('--pic-w', bw + 'px'); root.setProperty('--pic-h', bh + 'px');
+  const wrap = $('#scene-wrap'), stage = $('#stage');
+  if (wrap) Object.assign(wrap.style, { position: 'absolute', left: left + 'px', top: top + 'px', width: bw + 'px', height: bh + 'px', margin: '0' });
+  if (stage) stage.style.transform = `scale(${bw / 1920})`;
+  const tf = `translate(${left}px, ${top}px) scale(${bw / PAGE_W})`;
+  for (const b of ['#station', '#ped-pop', '#comm-pop', '#hud'].map((q) => $(q)).filter(Boolean)) b.style.transform = tf;
+  drawFrame(vw, vh, left, top, bw / ART_W);
+}
+/** The bezel: a pixel monitor case from the picture's edge to the screen's edge, in art pixels of the picture's size (pxFit.js drawBezel). */
+function drawFrame(vw, vh, left, top, k) {
+  if (!getBezel()) { if (bezCv) bezCv.hidden = true; return; }
+  if (!bezCv) { bezCv = Object.assign(document.createElement('canvas'), { id: 'bezel' }); $('#app').append(bezCv); }
+  const sx = Math.ceil(left / k), sy = Math.ceil(top / k), BW = sx + ART_W + Math.ceil((vw - left - ART_W * k) / k), BH = sy + ART_H + Math.ceil((vh - top - ART_H * k) / k);
+  if (bezCv.width !== BW || bezCv.height !== BH || bezCv._s !== sx + ',' + sy) { bezCv.width = BW; bezCv.height = BH; bezCv._s = sx + ',' + sy; drawBezel(bezCv.getContext('2d'), BW, BH, sx, sy, 'AQUA NOVA'); }
+  Object.assign(bezCv.style, { left: left - sx * k + 'px', top: top - sy * k + 'px', width: BW * k + 'px', height: BH * k + 'px' });
+  bezCv.hidden = false;
 }
 
 // ---------- PED: a pop-up on top of the current screen, not a station ----------
@@ -643,7 +660,7 @@ async function boot() {
     $('#splash').hidden = true; $('#shell').hidden = false;
     scene = createScene($('#stage'), { onOpen: openScene });
     const st = buildDock();
-    new ResizeObserver(fit).observe($('#scene-wrap')); window.addEventListener('resize', fit); applyFit(); fit();
+    new ResizeObserver(fit).observe($('#scene-wrap')); window.addEventListener('resize', fit); window.addEventListener('bezel-change', fit); applyFit(); fit();
     boarded = true;
     const awayRep = peekAway();   // the app was closed while the crew had the con: catch up, but ask before waking (owner, 2026-11-28)
     if (awayRep) pendingModals.push(() => stillAsleep(awayRep));
