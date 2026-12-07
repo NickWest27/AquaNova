@@ -207,10 +207,15 @@ function profile(scr, x, y, w, h) {
     const yt = Math.min(B, py(v));
     for (let xx = px(i); xx < px(i + 1); xx++) { scr.rect(xx, yt, 1, B - yt + 1, '#113259'); scr.px(xx, yt, lvl === 'bad' ? C.bad : lvl === 'warn' ? C.ord : C.lbl); }
   }
-  if (Math.abs(s.targetDepth - s.depth) > 2) { const yo = py(s.targetDepth); for (let xx = L; xx <= R; xx += 3) scr.px(xx, yo, C.val); }   // ordered depth
+  { const yo = py(s.targetDepth); for (let xx = L; xx <= R; xx += 3) scr.px(xx, yo, C.ord); }   // the commanded depth: a dotted amber line, always
   const pc = worst === 'bad' ? C.bad : worst === 'warn' ? C.ord : C.ok;
   for (let i = 0; i <= N; i++) if (i % 4 < 2 && px(i) > L + 7) scr.px(px(i), py(pathAt(i)), pc);   // her path: dashed
   const ys = py(s.depth); for (let k = 0; k < 7; k++) scr.rect(L + k, ys - Math.floor((7 - k) / 3), 1, 1 + 2 * Math.floor((7 - k) / 3), C.white);   // the ship
+  // the read-outs (owner, 2026-12-07): the floor under her and the commanded depth, top right inside the frame on a dark backing
+  // (the right: the ship's mark is at the left edge, often near the top)
+  const fl = s.floor == null ? '---' : Math.round(s.floor) + 'M', cmd = Math.round(s.targetDepth) + 'M', rw = scr.textW('FLOOR 0000M') + 2;
+  scr.rect(R - rw, T - 1, rw + 1, 18, C.bg); scr.text('FLOOR', R - rw + 1, T, C.lbl); scr.text(fl, R, T, C.white, 'right');
+  scr.text('CMD', R - rw + 1, T + 9, C.ord); scr.text(cmd, R, T + 9, C.ord, 'right');
   scr.text('NOW', L, B + 2, '#829BB3'); scr.text(PROF_NM + 'NM', R, B + 2, '#829BB3', 'right');
   scr.text(bot + 'M', (L + R) >> 1, B + 2, '#829BB3', 'center');
 }
