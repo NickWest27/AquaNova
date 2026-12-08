@@ -3,9 +3,9 @@
 // The frame also changes with the side: friendly circle, neutral and unfriendly square, hostile diamond, unknown square.
 // Types in use: surface (frame with a dot), sub (a bowl with a dot above it), installation (square with a grid), unknown ("?" in brackets).
 // Drawn on a canvas with drawContact, or as an inline svg string for lists with contactSvg. Both use the same shape data (-1..1 box).
-const ORD = { hostile: '#FF004D', ours: '#FFEC27', unknown: '#FFA300' };   // a round (T) or a decoy (D): red comes at us, yellow is ours, orange is not known (owner, 2026-12-03)
+const TRI = 'M0,-1.1L0.95,0.8H-0.95z';   // a MAKO or MAKO-V in the water or air: a triangle, coloured as the contact (red hostile, blue friendly, pale yellow unknown)
 const COL = { friendly: '#59C3F7', neutral: '#3DDC84', unfriendly: '#F28E2B', hostile: '#E04358', unknown: '#FFE066' };
-export const frameColour = (aff) => COL[aff] || ORD[aff];
+export const frameColour = (aff) => COL[aff] || COL.unknown;
 /** The side a ship is shown as. An unidentified contact is always unknown. Faction stance: friendly, neutral, wary (unfriendly), hostile. */
 export const affiliation = (v) => (!v.ident ? 'unknown' : v.stance === 'hostile' ? 'hostile' : v.stance === 'wary' ? 'unfriendly' : v.stance === 'friendly' ? 'friendly' : 'neutral');
 /** Same, for a place on the chart (the Aqua Nova's own docks count as friendly). */
@@ -27,7 +27,7 @@ const QUERY = 'M-0.9,-0.5V-0.9H-0.5M0.5,-0.9H0.9V-0.5M0.9,0.5V0.9H0.5M-0.5,0.9H-
 
 /** Pieces to draw for a type and side: { fill?: path, line?: path, dot?: path, text?: '?' }. */
 function shape(type, aff) {
-  if (type === 'round') return { text: 'T' };
+  if (type === 'round') return { fill: TRI };
   if (type === 'decoy') return { text: 'D' };
   if (type === 'sub') return { line: bowl(aff), dot: DOT_UP };
   if (type === 'installation') return { fill: FRAME.neutral, line: GRID };
@@ -38,7 +38,7 @@ const cache = {};
 const p2d = (d) => cache[d] || (cache[d] = new Path2D(d));
 /** Draw a contact symbol at the current origin, half-size r. type: 'surface' | 'sub' | 'installation' | 'unknown'. */
 export function drawContact(ctx, type, aff, r, { faint = false } = {}) {
-  const sh = shape(type, aff), ord = type === 'round' || type === 'decoy', col = ord ? ORD[aff] || ORD.unknown : COL[aff];
+  const sh = shape(type, aff), ord = type === 'round' || type === 'decoy', col = COL[aff];
   ctx.save(); ctx.scale(r, r); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 2.2 / r;
   if (sh.fill) { ctx.globalAlpha = faint ? 0.45 : 1; ctx.fillStyle = col; ctx.fill(p2d(sh.fill)); ctx.strokeStyle = '#071324'; ctx.stroke(p2d(sh.fill)); ctx.globalAlpha = 1; }
   if (sh.line) { ctx.strokeStyle = sh.fill ? '#071324' : col; ctx.lineWidth = (sh.fill ? 1.2 : 3) / r; ctx.stroke(p2d(sh.line)); }
@@ -48,7 +48,7 @@ export function drawContact(ctx, type, aff, r, { faint = false } = {}) {
 }
 /** The same symbol as an inline svg string for lists. */
 export function contactSvg(type, aff, px = 18) {
-  const sh = shape(type, aff), col = (type === 'round' || type === 'decoy' ? ORD[aff] || ORD.unknown : COL[aff]), dark = '#071324';
+  const sh = shape(type, aff), col = COL[aff], dark = '#071324';
   const parts = [];
   if (sh.fill) parts.push(`<path d="${sh.fill}" fill="${col}" stroke="${dark}" stroke-width="0.12"/>`);
   if (sh.line) parts.push(`<path d="${sh.line}" fill="none" stroke="${sh.fill ? dark : col}" stroke-width="${sh.fill ? 0.1 : 0.22}" stroke-linecap="round" stroke-linejoin="round"/>`);

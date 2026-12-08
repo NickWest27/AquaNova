@@ -8,7 +8,8 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - The game has no torpedoes. Other ships' weapons are called **MAKO** (short range, 100 kt in the water) and **MAKO-V** (long range, 600 kt in the air), the same names as ours.
 - Text changed: `arms.js` (contact label, launch, hit and miss messages, ARIA nudge, difficulty notes; the message names MAKO or MAKO-V from the round's kind), `defense.js` (disable message), `sonar.js` (noise text), `ped.js` (difficulty text), `sfx.js` (launch tube label), MANUAL.md.
 - Code names are unchanged (`round`, `lrc`, `ctr`, `decoy`, the `torpedoLaunch` sound key). Our own MAKO text is unchanged.
-- Open: check on the iPad that a MAKO from another ship is not confused with ours on the TAC page.
+- Plot symbol (owner, 2026-12-08): a MAKO or MAKO-V is a **triangle**, not a letter (the letter T clashed with the track letters and the ship numbers). `pxMarks.js` `weapon()`, `contactIcons.js` `TRI`. Colours are the contact colours (`AFF` / `COL`): red hostile, blue friendly (ours), pale yellow unknown. Our MAKO away and our decoys are blue; the old yellow and orange `ORD` colours are gone.
+- Open: the decoy is still a letter D. The TAC list still labels a ship with no sonar track 'T1, T2' (`contacts.js`), which is the old T; both should change if the owner agrees. Not yet checked on the iPad.
 
 ## Rounds are MAKO and MAKO-V (owner, 2026-12-08): DONE (owner to check on the iPad)
 - Player words: counter-round = **MAKO**, long range round = **MAKO-V**. TAC: the box title (was PUMPKINS), the SEND plate and DESTRUCT key (was PUMPKIN), the card's pill (CTR → MAKO), the ROUND INCOMING alarm text. Also: `defense.js` KINDS labels and messages, `quote.js` names, `arms.js` (other ships' rounds, the contact label), `sonar.js` noise text, PED difficulty text, MANUAL.md defence section.

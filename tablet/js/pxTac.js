@@ -13,7 +13,7 @@ import { depthText } from './sonar.js';
 import { crewStatus } from './crewRescue.js';
 import { def, CELLS, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, readyDecoy } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
-import { AFF, markShape, tri } from './pxMarks.js';
+import { AFF, markShape, tri, weapon } from './pxMarks.js';
 import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState } from './tacView.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
@@ -67,14 +67,14 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
 
   // ---- the marks on the plot: out of action, decoys, spent rounds, the rounds in flight ----
   for (const m of disabledMarks().filter((x) => x.kind !== 'aircraft')) mark(m.lat, m.lon, (x, y) => { ringAt(x, y, 4, C.bad); xs(x, y, 2, C.bad); });
-  for (const x of decoysOut()) mark(x.lat, x.lon, (px, py) => { ringAt(px, py, 5, C.yel, 4); scr.text('D', px + 6, py - 4, C.yel); });
+  for (const x of decoysOut()) mark(x.lat, x.lon, (px, py) => { ringAt(px, py, 5, AFF.friendly, 4); scr.text('D', px + 6, py - 4, AFF.friendly); });
   for (const r of spentMarks()) mark(r.lat, r.lon, (x, y) => xs(x, y, 2, C.grey));
-  for (const r of ordnanceMarks()) mark(r.dyn.lat, r.dyn.lon, (x, y) => xs(x, y, 3, r.rcol === 'hostile' ? C.bad : C.amber));
+  for (const r of ordnanceMarks()) mark(r.dyn.lat, r.dyn.lon, (x, y) => weapon(scr, x, y, r.rcol === 'hostile' ? AFF.hostile : AFF.unknown, inS));
   for (const r of roundsAway()) {
-    if (r.from) { const t0 = toward(s, r.from), t1 = toward(s, r), p0 = at(t0.brg, t0.nm), p1 = at(t1.brg, t1.nm); scr.line(p0.x, p0.y, p1.x, p1.y, C.yel, (j) => (j % 4 < 2 ? C.yel : null)); }
-    mark(r.lat, r.lon, (x, y) => {   // ours: a yellow T in a ring, with a short beam where it is looking
-      const a = (r.hdg * Math.PI) / 180 - hd; scr.line(x, y, x + Math.sin(a) * 9, y - Math.cos(a) * 9, C.yel);
-      scr.rect(x - 5, y - 5, 11, 11, C.bg); ringAt(x, y, 5, C.yel); scr.text('T', x - 2, y - 3, C.yel);
+    if (r.from) { const t0 = toward(s, r.from), t1 = toward(s, r), p0 = at(t0.brg, t0.nm), p1 = at(t1.brg, t1.nm); scr.line(p0.x, p0.y, p1.x, p1.y, AFF.friendly, (j) => (j % 4 < 2 ? AFF.friendly : null)); }
+    mark(r.lat, r.lon, (x, y) => {   // ours: a blue triangle (friendly), with a short beam where it is looking
+      const a = (r.hdg * Math.PI) / 180 - hd; scr.line(x, y, x + Math.sin(a) * 9, y - Math.cos(a) * 9, AFF.friendly);
+      weapon(scr, x, y, AFF.friendly, inS);
     });
   }
 

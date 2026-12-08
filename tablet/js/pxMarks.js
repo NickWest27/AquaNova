@@ -34,6 +34,13 @@ export function markShape(scr, x, y, kind, c, faint) {
   (SHAPES[kind] || SHAPES.unid).forEach(([dx, dy], i) => { if (!faint || i % 2 === 0) scr.px(x + dx, y + dy, c); });
 }
 
+/** A MAKO or MAKO-V on the plot: a small triangle on a dark backing, in the contact colour. */
+export function weapon(scr, x, y, c, ok) {
+  x = Math.round(x); y = Math.round(y);
+  scr.rect(x - 4, y - 4, 9, 9, BG);
+  tri(scr, x, y - 4, x - 3, y + 3, x + 3, y + 3, c, ok);
+}
+
 export function tri(scr, x0, y0, x1, y1, x2, y2, c, ok) {
   const xa = Math.floor(Math.min(x0, x1, x2)), xb = Math.ceil(Math.max(x0, x1, x2)), ya = Math.floor(Math.min(y0, y1, y2)), yb = Math.ceil(Math.max(y0, y1, y2));
   const e = (ax, ay, bx, by, px, py) => (bx - ax) * (py - ay) - (by - ay) * (px - ax), area = e(x0, y0, x1, y1, x2, y2);
@@ -55,6 +62,7 @@ export function markIcon(kind, side) {
   const ok = () => true, X = 8, Y = 8;
   scr.rect(0, 0, 17, 17, BG);
   if (SHAPES[kind]) markShape(scr, X, Y, kind, side === 'stale' ? AFF.friendly : AFF[side] || AFF.unknown, side === 'stale');   // stale: dotted (shown in friendly blue)
+  else if (kind === 'weapon') weapon(scr, X, Y, AFF[side] || AFF.unknown, ok);
   else if (kind === 'site') tri(scr, X, Y - 3, X + 3, Y + 2, X - 3, Y + 2, AFF[side] || FEATURE, ok);
   else if (kind === 'aura') diamond(scr, X, Y, 3, side === 'task' ? '#FFB838' : side === 'lost' ? '#A1B1C4' : '#008751', ok);
   else if (kind === 'rm') scr.box(X - 2, Y - 2, 5, 5, '#BAC8D9');
