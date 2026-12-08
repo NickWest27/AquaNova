@@ -15,6 +15,7 @@ Read `ProjectNorms.txt` for code style and `DEVELOPMENT.md` for decisions and kn
   - HD consoles fill the same box as the pixel art, smooth-scaled. Do not give HD a bigger box.
   - Different screen sizes get their own n. Do not stretch the picture and do not use fractional scales for pixel art.
   - Show the owner a mockup before any big layout change.
+- **Design grid (owner, 2026-12-08):** every screen is laid out on the 320x240 grid: boxes, labels and tap areas in art pixels, text in 6x8 cells (about 50 characters across). Judge the look in HD (`createScreen(..., { hd: true })`, 1920x1440, the standard for consoles). Retro is the same layout drawn in pixels (`{ hd: false }`), parked under PED > Settings > Developer for now. Keep screen content clear of the corner buttons (art x 30 to 276 on the top line).
 - The owner does not use git. Claude does all of it: work on `tablet`, run the tests, run `python3 tools/update_sw.py`, commit, push `tablet`.
 - **Before parking** (end of a session): update `docs/HANDOFF.md` (what is done, what is half done, what is next, how to test), and make sure everything is committed and pushed.
 - **Starting a session:** read `docs/HANDOFF.md` and `docs/RETRO_SKIN_PLAN.md` first, then `git status` and `git log -5`.
