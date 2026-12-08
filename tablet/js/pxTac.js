@@ -46,15 +46,17 @@ export function drawTac(scr, { keys = true } = {}) {
   const at = (brg, nm) => { const a = (brg * Math.PI) / 180 - hd, k = (nm / range) * R; return { x: cx + Math.sin(a) * k, y: cy - Math.cos(a) * k }; };
   const inS = (x, y) => x >= TC.x && x < TC.x + TC.w && y >= TC.y && y < TC.y + TC.h;
   const xs = (x, y, k, col) => { scr.line(x - k, y - k, x + k, y + k, col); scr.line(x + k, y - k, x - k, y + k, col); };
-  const ringAt = (x, y, r, col, dash = 0) => { const n = Math.max(12, Math.ceil(r * 6.3)); for (let i = 0; i < n; i++) { if (dash && i % dash >= dash / 2) continue; const a = (i / n) * 6.2832; scr.px(Math.round(x + Math.sin(a) * r), Math.round(y - Math.cos(a) * r), col); } };
+  const ringAt = (x, y, r, col, dash = 0, ok = null) => { const n = Math.max(12, Math.ceil(r * 6.3)); for (let i = 0; i < n; i++) { if (dash && i % dash >= dash / 2) continue; const a = (i / n) * 6.2832, px = Math.round(x + Math.sin(a) * r), py = Math.round(y - Math.cos(a) * r); if (ok && !ok(px, py)) continue; scr.px(px, py, col); } };
   const mark = (lat, lon, fn) => { const t = toward(s, { lat, lon }); if (t.nm > range) return; const p = at(t.brg, t.nm); fn(p.x, p.y); };
   const btn = (x, y, w, h, label, fn, id, col = C.key) => { scr.rect(x, y, w, h, col); scr.rect(x, y, w, 1, C.keyHi); scr.text(label, x + (w >> 1), y + ((h - 8) >> 1) + 1, C.white, 'center'); scr.hit(x, y, w, h, fn, false, id); };
 
   // ---- the plot: its frame, rings, the cross lines, the labels ----
   cbox(scr, TC.x, TC.y, TC.w, TC.h, [CUT, CUT, CUT, CUT], 2, C.line, C.bg);
-  // dotted rings that move out from the ship, one every quarter of the range (a sweep: each ring runs out to the rim and starts again)
-  const ph = (Date.now() / 4000) % 1;
-  for (let i = 0; i < 4; i++) { const f = (i / 4 + ph) % 1; if (f * R > 3) ringAt(cx, cy, f * R, C.ring, 6); }
+  // dotted rings that move out from the ship, one every quarter of the range, out to twice the range: the rings too big to see whole
+  // are cut off by the plot's chamfered edge (inPlot), so they never cross the frame
+  const ph = (Date.now() / 4000) % 1, m = 3, x0 = TC.x + m, x1 = TC.x + TC.w - m, y0 = TC.y + m, y1 = TC.y + TC.h - m, cut = CUT + m;
+  const inPlot = (x, y) => x >= x0 && x < x1 && y >= y0 && y < y1 && (x - x0) + (y - y0) >= cut && (x1 - x) + (y - y0) >= cut && (x - x0) + (y1 - y) >= cut && (x1 - x) + (y1 - y) >= cut;
+  for (let i = 0; i < 8; i++) { const r = (i + ph) * (R / 4); if (r > 3 && r <= 2 * R) ringAt(cx, cy, r, C.ring, 6, inPlot); }
   for (let i = 1; i < 4; i++) scr.text(`${+((range * i) / 4).toFixed(2)}`, cx + 2, cy - (R * i) / 4 + 2, C.dim);
   scr.line(cx, cy - R, cx, cy + R, C.line); scr.line(cx - R, cy, cx + R, cy, C.line);
   // the range, top right (its keys are in the bottom rows)
