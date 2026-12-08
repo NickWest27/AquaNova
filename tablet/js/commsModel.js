@@ -98,7 +98,8 @@ export const BANDS = [
 // ---- user settings of the console ----
 export const SOURCES = [{ id: 'sat', label: 'Satellite', link: 1 }, { id: 'laser', label: 'Laser', link: 2 }, { id: 'radio', label: 'Radio (HF)', link: 3 }];
 export const cm = { source: 'sat', auto: true, aim: { 1: 0, 2: 0 }, band: 'HF', mhz: 8.145, secure: false, log: [], found: [], emf: true, contacts: null, heard: [] };
-export const activeLink = () => LINKS[SOURCES.find((x) => x.id === cm.source).link - 1];
+/** Nicole picks the link and keeps the dish on target (owner, 2026-12-08): the best link that can send, or the last one used when none is up. */
+export const activeLink = () => { const b = bestSource(); return LINKS[SOURCES.find((x) => x.id === (b ? b.id : cm.source)).link - 1]; };
 
 // ---- geometry ----
 export const central = (a, b) => { const p1 = a.lat * rad, p2 = b.lat * rad, dl = (b.lon - a.lon) * rad; return Math.acos(Math.min(1, Math.max(-1, Math.sin(p1) * Math.sin(p2) + Math.cos(p1) * Math.cos(p2) * Math.cos(dl)))); };

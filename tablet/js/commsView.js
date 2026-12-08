@@ -18,7 +18,7 @@ import { isGenerated, acceptOffer, declineOffer, pendingOffer, activeDef, quitMi
 
 export const BUOY = BUOY_KT;
 export const COMMS_TABS = [['lnk', 'LINKS'], ['ctl', 'CONTROLS'], ['con', 'CONTACTS'], ['mal', 'MAIL']];
-export const ui = { tab: null, link: 1, data: false, ant: 'mast', cview: 'ant', kind: 'base', guard: false, fine: false, msg: '', dirPage: 0, mailTop: 0, reading: null, page: 0, quitArmed: 0 };
+export const ui = { tab: null, link: 1, data: false, ant: 'mast', kind: 'base', guard: false, fine: false, msg: '', dirPage: 0, mailTop: 0, reading: null, page: 0, quitArmed: 0 };
 const KINDS = [['base', 'BASES'], ['ship', 'SHIPS'], ['sub', 'SUBS'], ['org', 'ORGS']];
 export const KIND_NAME = Object.fromEntries(KINDS);
 const MISSION_OF = { 'oera-sea-trials': 'seaTrials' };   // older saves stored this message without a mission id
@@ -107,10 +107,9 @@ export function linkData(n = ui.link) {
   return { L, st, sig: sig.map(([k, v]) => [k, String(v).toUpperCase()]), banner, sat: sat.map(([k, v]) => [k, String(v).toUpperCase()]), satLabel: L.relay ? 'INTEL SAT COM' : 'SHORE STATION COM' };
 }
 export const bandRows = () => BANDS.map((b) => { const ok = antDepth(b.ant) <= b.max; return { id: b.id, fr: b.fr, ok, v: b.ant === 'hull' ? 'ANY' : ok ? 'OPEN' : `<${b.max}M` }; });
-export const txSource = () => SOURCES.find((q) => q.id === cm.source).link;
+export const txSource = () => activeLink().n;
 
 // ---- the controls page ----
-const antStep = (k) => Math.max(1, Math.round(ANTS[k].max / 8));
 export function antInfo(k) {
   const a = ant(k), D = ANTS[k], s = sim.s;
   if (D.tether) {
@@ -123,18 +122,18 @@ export function antInfo(k) {
   return { label: D.label.toUpperCase(), frac: a.ext / D.max, txt: `${a.ext.toFixed(0)} / ${D.max} M${Math.abs(a.set - a.ext) > 0.3 ? (a.set > a.ext ? ' ▲' : ' ▼') : ''}`,
     note: `ANTENNA DEPTH ${antDepth(k, s).toFixed(0)} M${s.speed > D.kt ? ` · TOO FAST (OVER ${D.kt} KT)` : ''}` };
 }
-export function dishInfo() {
-  const L = activeLink(), st = linkState(L);
-  if (L.relay) return { aim: `AIM ${deg3(st.aim)}  SAT ${deg3(st.brg)}`, note: cm.auto ? 'AUTO TRACK ON. THE DISH FOLLOWS THE SAT.' : `OFF BY ${Math.round(st.off)}. ${st.off <= st.tol ? 'ON TARGET.' : 'TURN THE DISH.'}` };
-  return { aim: 'OMNI', note: 'RADIO NEEDS NO AIMING.' };
+/** What an antenna gives you now: the links it carries that can be used at this depth (owner, 2026-12-08: Controls is just three antennas) */
+const GIVES = { mast: ['HF', 'VHF', 'AM', 'LASER'], buoy: ['UHF'], wire: ['VLF', 'ELF'] };
+export function antGives(k) {
+  const open = GIVES[k].filter((id) => bandOpen(id)).map((id) => (id === 'UHF' ? 'SATELLITE' : id));
+  return open.length ? `GIVING ${open.join(' ')}` : 'GIVING NOTHING AT THIS DEPTH';
 }
-export const emfInfo = () => {
-  if (!cm.emf) return null;
-  const e = emf(sim.s);
-  return { uT: e.uT, bar: Math.min(1, Math.max(0, (e.uT - 30) / 600)), brg: e.brg, rel: e.brg == null ? null : e.brg - sim.s.heading, note: e.what ? `${e.what}${e.name ? `: ${e.name}` : ''}, ${e.brg} DEG, ${e.d.toFixed(1)} NM`.toUpperCase() : 'BACKGROUND FIELD ONLY.' };
-};
-export const sourceRows = () => SOURCES.map((x) => ({ id: x.id, label: x.label.toUpperCase(), status: linkState(LINKS[x.link - 1]).status, on: cm.source === x.id }));
-export const reportState = () => { const t = canTransmit(); return t.ok ? `READY ON ${t.L.label}, ${t.st.dB} DB.` : `CANNOT TRANSMIT: ${t.L.label} IS ${t.st.status}.`; };
+/** the two buttons of an antenna: [label, action] for in and out (the mast raises and lowers; the buoy and the wire stream and retrieve) */
+export function antButtons(k) {
+  const D1 = ANTS[k], out = () => (D1.tether ? deployBuoy() : setAnt(k, D1.max)), back = () => (D1.tether ? stowBuoy() : setAnt(k, 0));
+  const w = k === 'mast' ? ['LOWER', 'RAISE'] : ['RETRIEVE', 'STREAM'];
+  return [[w[0], () => { ui.ant = k; back(); sim.touch(); }], [w[1], () => { ui.ant = k; out(); sim.touch(); }]];
+}
 
 // ---- the contacts page ----
 const D = () => DIAL[cm.band];
@@ -166,28 +165,16 @@ const bump = (sgn) => { tune(cm.band, cm.mhz + sgn * (ui.fine ? D().fine : D().c
 
 // ---- the keys ----
 const key = (l, v, fn, on, off, extra = {}) => ({ l, v, fn, on, off, ...extra });
-const antKeys = () => {
-  const k = ui.ant, D1 = ANTS[k], a = ant(k), step = antStep(k), set = () => { ui.cview = 'ant'; };
-  if (D1.tether) return [key('FLOAT', null, () => { set(); deployBuoy(); }), key('REEL IN', null, () => { set(); stowBuoy(); })];
-  return [key('LOWER', null, () => { set(); setAnt(k, a.set - step); }), key('RAISE', null, () => { set(); setAnt(k, a.set + step); }), key('STOW', null, () => { set(); setAnt(k, 0); }), key('MAX', null, () => { set(); setAnt(k, D1.max); })];
-};
-const srcKeys = (withTx) => [...SOURCES.map((x) => key(x.id === 'radio' ? 'RADIO' : x.label.toUpperCase(), null, () => { cm.source = x.id; sim.touch(); }, cm.source === x.id)),
-  key('BEST', null, () => { const b = bestSource(); if (b) cm.source = b.id; else toast('No usable link. Raise an antenna.', 'warn'); sim.touch(); }), ...(withTx ? [key('TRANSMIT', null, transmit, false, !canTransmit().ok || transferring())] : [])];
-const dishKeys = () => {
-  const L = activeLink(), nudge = (d) => { if (!L.relay) return; cm.auto = false; cm.aim[L.n] = (cm.aim[L.n] + d + 360) % 360; sim.touch(); };
-  return [key('<< 10', null, () => nudge(-10), false, !L.relay), key('< 1', null, () => nudge(-1), false, !L.relay), key('1 >', null, () => nudge(1), false, !L.relay), key('10 >>', null, () => nudge(10), false, !L.relay),
-    key('AUTO', cm.auto ? 'ON' : 'OFF', () => { if (cm.auto) { const st = linkState(L); if (L.relay) cm.aim[L.n] = Math.round(st.brg); } cm.auto = !cm.auto; sim.touch(); }, cm.auto, !L.relay)];
-};
+const antKeys = () => { const [back, out] = antButtons(ui.ant); return [key(back[0], null, back[1]), key(out[0], null, out[1])]; };
 export function commands() {
   const tab = ui.tab;
   if (tab === 'lnk') return {
-    top: [...SOURCES.map((x) => key(x.id === 'radio' ? 'RADIO' : x.label.toUpperCase(), null, () => { cm.source = x.id; sim.touch(); }, cm.source === x.id)), key('BEST', null, () => { const b = bestSource(); if (b) cm.source = b.id; else toast('No usable link. Raise an antenna.', 'warn'); sim.touch(); })],
+    top: [],
     bottom: [...LINKS.map((L) => key(`LINK ${L.n}`, null, () => { ui.link = L.n; sim.touch(); }, ui.link === L.n)), key('DATA', ui.data ? 'ON' : 'OFF', () => { ui.data = !ui.data; sim.touch(); }, ui.data)],
   };
   if (tab === 'ctl') return {
-    top: ui.cview === 'ant' ? antKeys() : ui.cview === 'src' ? srcKeys(true) : ui.cview === 'dish' ? dishKeys() : [key('DETECTOR', cm.emf ? 'ON' : 'OFF', () => { cm.emf = !cm.emf; sim.touch(); }, cm.emf)],
-    bottom: [key('ANTENNA', ANTS[ui.ant].label.split(' ').pop().toUpperCase(), () => { if (ui.cview === 'ant') { const ks = Object.keys(ANTS); ui.ant = ks[(ks.indexOf(ui.ant) + 1) % ks.length]; } ui.cview = 'ant'; sim.touch(); }, ui.cview === 'ant'),
-      key('SOURCE', null, () => { ui.cview = 'src'; sim.touch(); }, ui.cview === 'src'), key('DISH', null, () => { ui.cview = 'dish'; sim.touch(); }, ui.cview === 'dish'), key('EMF', null, () => { ui.cview = 'emf'; sim.touch(); }, ui.cview === 'emf')],
+    top: antKeys(),
+    bottom: Object.keys(ANTS).map((k) => key(ANTS[k].label.toUpperCase(), null, () => { ui.ant = k; sim.touch(); }, ui.ant === k)),
   };
   if (tab === 'con') return {
     top: [key('BAND', cm.band, nextBand), key('<', null, () => bump(-1)), key('>', null, () => bump(1)), key('HAIL', null, doHail), key('MONITOR', null, () => { ui.msg = addWatch(cm.band, cm.mhz) ? 'On the monitor list.' : 'Already watched.'; sim.touch(); })],

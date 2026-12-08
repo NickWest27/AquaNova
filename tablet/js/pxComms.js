@@ -86,36 +86,20 @@ function pageLinks(scr) {
   }
 }
 
-// ---- CONTROLS ----
+// ---- CONTROLS (owner, 2026-12-08): three antennas, nothing else; Nicole picks the link and aims the dish ----
 function pageCtl(scr) {
-  const cv = V.ui.cview;
-  panel(scr, 1, 19, 158, 100, 'ANTENNAS', cv === 'ant' ? C.yel : C.ring);
   Object.keys(ANTS).forEach((k, i) => {
-    const a = V.antInfo(k), y = 27 + i * 30, on = cv === 'ant' && V.ui.ant === k;
-    if (on) scr.rect(2, y - 2, 2, 27, C.yel);
-    scr.text(a.label, 6, y, C.white); scr.text(scr.fit(a.txt, 80), 155, y, C.ok, 'right');
-    scr.rect(6, y + 9, 148, 4, C.panel); scr.rect(6, y + 9, Math.round(148 * Math.max(0, Math.min(1, a.frac))), 4, C.ok);
-    scr.text(scr.fit(a.note, 148), 6, y + 15, C.dim);
-    scr.hit(2, y - 3, 156, 29, () => { V.ui.ant = k; V.ui.cview = 'ant'; sim.touch(); }, false, 'ant.' + k);
+    const a = V.antInfo(k), y = 24 + i * 56, on = V.ui.ant === k;
+    panel(scr, 1, y, 318, 52, a.label, on ? C.yel : C.ring, on ? C.yel : C.lbl);
+    scr.text(a.txt, 6, y + 8, C.ok);
+    scr.rect(6, y + 19, 306, 4, C.panel); scr.rect(6, y + 19, Math.round(306 * Math.max(0, Math.min(1, a.frac))), 4, C.ok);
+    scr.text(scr.fit(a.note, 306), 6, y + 27, C.dim);
+    scr.text(scr.fit(V.antGives(k), 190), 6, y + 38, C.yel);
+    scr.hit(2, y, 316, 52, () => { V.ui.ant = k; sim.touch(); }, false, 'ant.' + k);
+    V.antButtons(k).forEach(([l, fn], j) => {
+      const x = 196 + j * 60, by = y + 34; scr.rect(x, by, 58, 13, C.key); scr.rect(x, by, 58, 1, C.keyHi); scr.text(l, x + 29, by + 3, C.white, 'center'); scr.hit(x, by, 58, 13, fn, false, `ant.${k}.${j ? 'out' : 'in'}`);
+    });
   });
-  panel(scr, 1, 122, 158, 70, 'NOTES');
-  lines(scr, `THE MAST AND THE WIRE TAKE TIME TO MOVE AND ARE PULLED IN IF THE SHIP GOES TOO FAST. THE BUOY RIDES A 1,100 M TETHER: SPEED STREAMS IT BACK, AND OVER ${V.BUOY} KT IT PARTS.`, 6, 131, 25, C.dim, 8);
-  panel(scr, 161, 19, 158, 72, 'SOURCE AND DISH', cv === 'src' || cv === 'dish' ? C.yel : C.ring);
-  V.sourceRows().forEach((r, i) => {
-    const y = 27 + i * 10; if (r.on) scr.rect(163, y - 1, 154, 10, C.keyHi);
-    scr.text(r.label, 166, y, r.on ? C.yel : C.white); scr.text(r.status, 314, y, r.status === 'OPERATIVE' || r.status === 'RX ONLY' ? C.ok : r.status === 'FADING' ? C.amber : C.bad, 'right');
-    scr.hit(163, y - 1, 154, 10, () => { cm.source = r.id; V.ui.cview = 'src'; sim.touch(); }, false, 'src.' + r.id);
-  });
-  const di = V.dishInfo(); scr.text(di.aim, 166, 59, C.white); lines(scr, di.note, 166, 67, 25, C.txt, 2);
-  panel(scr, 161, 94, 158, 30, 'REPORT'); lines(scr, V.reportState(), 166, 104, 25, canTransmit().ok ? C.ok : C.amber, 2);
-  const e = V.emfInfo();
-  panel(scr, 161, 127, 158, 65, 'EMF DETECTOR', cv === 'emf' ? C.yel : C.ring);
-  scr.text(e ? String(e.uT) : '--', 166, 135, C.white, 'left', 2); scr.text('UT', 166, 152, C.dim);
-  const cx = 288, cy = 148, r = 15;
-  for (let a = 0; a < 360; a += 8) scr.px(Math.round(cx + Math.sin((a * Math.PI) / 180) * r), Math.round(cy - Math.cos((a * Math.PI) / 180) * r), C.ring);
-  if (e && e.rel != null) { const a = (e.rel * Math.PI) / 180; scr.line(cx, cy, cx + Math.sin(a) * (r - 2), cy - Math.cos(a) * (r - 2), C.yel); }
-  scr.rect(166, 166, 148, 4, C.panel); if (e) scr.rect(166, 166, Math.round(148 * e.bar), 4, C.ok);
-  lines(scr, e ? e.note : 'DETECTOR OFF.', 166, 174, 25, C.dim, 2);
 }
 
 // ---- CONTACTS ----

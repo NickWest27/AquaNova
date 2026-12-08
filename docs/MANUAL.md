@@ -669,7 +669,7 @@ Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** lin
 ### The Comms console
 Nicole's console is one picture with four tabs: **LINKS, CONTROLS, CONTACTS, MAIL**. The ten keys under the picture change with the tab (top row = actions, bottom row = view).
 - **LINKS:** four link cards (each with a tab, its status and a coloured bar), the signal and the bands, a scanning grid and a map, and a DATA key for the satellite data. Top keys: SATELLITE, LASER, RADIO, BEST. Bottom keys: LINK 1 to 4 and DATA.
-- **CONTROLS:** bottom keys ANTENNA, SOURCE, DISH, EMF choose what the page shows. ANTENNA: LOWER, RAISE, STOW, MAX (the buoy has FLOAT and REEL IN). SOURCE: pick a source, BEST, TRANSMIT. DISH: aim in steps or AUTO. EMF: the detector.
+- **CONTROLS:** three rows, one for each antenna: the **mast** (HF, VHF, AM and the laser), the **comm buoy** (the satellite) and the **VLF wire** (VLF and ELF, receive only). Each row shows how far it is out, why, and what it is giving you now. The mast has **LOWER** and **RAISE**; the buoy and the wire have **RETRIEVE** and **STREAM**. Nicole picks the best link to send on and keeps the dish on target; there is nothing to set. (The sonar link, LPI, is in the hull and needs no antenna.)
 - **CONTACTS:** the directory of stations (tap one to tune). Keys: BAND, step down, step up, HAIL, MONITOR; KIND, GUARD, STEP, SECURE, MORE for the guard and watch lists.
 - **MAIL:** inbox on the right, link, outbox and orders on the left. Keys: TRANSMIT (send the report) and ORDERS (REQUEST new orders; with a mission active it shows QUIT, tap again to confirm).
 - A report upload shows as a progress bar along the foot of the picture, on every tab.
@@ -690,7 +690,7 @@ Nicole's console is one picture with four tabs: **LINKS, CONTROLS, CONTACTS, MAI
 ### Antennas
 Raise them on **Comms → Controls**. The **mast** comes in above 8 kt and the **VLF wire** above 6 kt. Over those speeds Nicole refuses to send one out and tells you why; the antenna row says *too fast to raise*. Depth is measured at the keel. The mast stands 12 m above the keel, so at **periscope depth (10 m)** it clears the surface, and HF and VHF work down to about 17 m.
 
-**The comm buoy** (satellite, UHF) rides a **1,100 m tether**, long enough to reach the surface from **300 m down at 10 kt**. Tap **Float to surface** (or tell Nicole **Float the comm buoy**) and the winch sends it up and **keeps it on the surface**, paying out or taking in as the ship changes depth. **Reel in** brings it home.
+**The comm buoy** (satellite, UHF) rides a **1,100 m tether**, long enough to reach the surface from **300 m down at 10 kt**. Tap **STREAM** (or tell Nicole **Float the comm buoy**) and the winch sends it up and **keeps it on the surface**, paying out or taking in as the ship changes depth. **RETRIEVE** brings it home.
 - **Speed streams the tether back:** at 3 kt it lies at about 45°, at 8 kt about 70°, at 10 kt about 73°, so it takes more tether to reach the surface. All 1,100 m reaches from about 780 m down at 3 kt, 385 m at 8 kt and 315 m at 10 kt. Deeper than that the buoy is **pulled under** and the satellite link drops; the row says how deep it is.
 - **Over 10 kt the tether parts.** Nicole warns you at 9 kt. The buoy is lost and Chief Doyle fits the spare: **about an hour**.
 - **Too fast to float it?** Ask anyway: Nicole tells you to slow to 10 kt, and **floats it herself** as soon as you do.
