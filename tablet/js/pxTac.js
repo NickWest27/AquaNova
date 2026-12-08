@@ -1,6 +1,6 @@
 // The TAC page as a native 320 x 240 pixel screen (owner, 2026-12-08: one layout everywhere). The same page as the HD one, in the same places,
 // on the art-pixel grid: the controls are tacView.js (the same ones the bridge desk uses).
-//   x 0-183, y 17-193: the plot in its octagon frame, heading up, the ship in the middle, four range rings, FWD, AFT, P and S. HDG UP and the
+//   x 0-183, y 17-193: the plot in its octagon frame, the ship in the middle, four range rings. The range and the map's - and + at the top right.
 //     range at the top left, the map's - and + at the top right. Contacts, decoys, out-of-action marks, spent rounds, rounds in flight.
 //   x 186-319, y 17-193: the panel in its frame. TACTICAL and the count, the away line, then the contacts by range, or a picked contact's card:
 //     name, type, four values in a row, TMA, the rounds box (a row per cell with its status and rounds left; a tap picks a cell) and the guarded
@@ -54,9 +54,6 @@ export function drawTac(scr, { keys = true } = {}) {
   for (let i = 1; i <= 4; i++) ringAt(cx, cy, (R * i) / 4, i === 4 ? C.ringOut : C.ring, i === 4 ? 0 : 4);
   for (let i = 1; i < 4; i++) scr.text(`${+((range * i) / 4).toFixed(2)}`, cx + 2, cy - (R * i) / 4 + 2, C.dim);
   scr.line(cx, cy - R, cx, cy + R, C.line); scr.line(cx - R, cy, cx + R, cy, C.line);
-  scr.text('FWD', cx, cy - R - 10, C.white, 'center'); scr.text('AFT', cx, cy + R + 3, C.white, 'center');
-  scr.text('P', cx - R - 9, cy - 3, C.white, 'center'); scr.text('S', cx + R + 9, cy - 3, C.white, 'center');
-  scr.text('HEADING UP', TC.x + 16, TC.y + 6, C.dim); scr.text(`RANGE ${range} NM`, TC.x + 16, TC.y + 14, C.dim);
   // the map's range keys, top right: the range, then - and +
   scr.text(`${range} NM`, 140, TC.y + 6, C.yel, 'right');
   btn(146, TC.y + 4, 9, 9, '-', () => tacAct.zoom(1), 'tac.zoomOut'); btn(157, TC.y + 4, 9, 9, '+', () => tacAct.zoom(-1), 'tac.zoomIn');
@@ -161,12 +158,15 @@ function contactList(scr, cons, X, top, bottom, w) {
 function shortStatus(st) {
   if (!st.bad) return 'RDY';
   const t = st.text;
-  if (t.startsWith('RELOAD')) return 'RLD ' + t.replace(/\D/g, '');
+  if (t.startsWith('RELOAD')) return 'RLD';
   if (t.startsWith('CTR')) return 'CTR';
   if (t.startsWith('RANGE')) return 'RANGE';
   if (t.startsWith('SURFACE')) return 'SURF';
   return t.slice(0, 6);
 }
+
+/** the tube and VLT names on this page (the cells keep their codes elsewhere) */
+const rowLabel = (cell) => `${cell.kind === 'ctr' ? 'TUBE' : 'VLT'} ${cell.n}`;
 
 /** a round in the rack: a bullet, full (amber) or empty (outline) */
 function bullet(scr, x, y, full) { if (full) { scr.rect(x, y + 2, 3, 5, C.amber); scr.px(x + 1, y + 1, C.amber); } else { scr.box(x, y + 2, 3, 5, C.dim); } }
@@ -198,12 +198,12 @@ function card(scr, c, X, t, w) {
   // the rounds box: a row per cell, its status and its rounds left (a tap picks the cell); the SEND switch beside it
   const bx = X, by = t + 47, bw = 96, bh = 58, d = def();
   cbox(scr, bx, by, bw, bh, [0, 4, 0, 0], 1, C.line, C.panel);
-  scr.text('ROUNDS', bx + 3, by + 2, C.lbl);
+  scr.text('PUMPKINS', bx + 3, by + 2, C.lbl);
   ROWS.forEach((cell, i) => {
     const ry = by + 14 + i * 11, st = rowStatus(c, cell), picked = d.cell === cell.id, n = stockOf(cell.kind);
     if (picked) cbox(scr, bx + 1, ry - 3, bw - 2, 12, [0, 2, 0, 0], 1, C.yel, C.keyHi);
-    scr.text(cellLabel(cell), bx + 4, ry, picked ? C.yel : C.white);
-    const pill = shortStatus(st), pw = 34, px0 = bx + 35;   // a status box: dark green and bright edge when it can send, dark red when it cannot
+    scr.text(rowLabel(cell), bx + 4, ry, picked ? C.yel : C.white);
+    const pill = shortStatus(st), pw = 27, px0 = bx + 41;   // a status box: dark green and bright edge when it can send, dark red when it cannot
     scr.rect(px0, ry - 1, pw, 9, st.bad ? C.fire : '#008751'); scr.box(px0, ry - 1, pw, 9, st.bad ? C.bad : '#3DDC84');
     scr.text(pill, px0 + (pw >> 1), ry, C.white, 'center');
     for (let k = 0; k < MAXR[cell.kind]; k++) bullet(scr, bx + 71 + k * 4, ry - 1, k < n);
@@ -212,7 +212,7 @@ function card(scr, c, X, t, w) {
   // the guarded SEND switch: a tap lifts the cover; press and hold 3 s with the cover up
   const sx = bx + bw + 3, sw = w - bw - 3, s = swState(), cx2 = sx + (sw >> 1), cy2 = by + (bh >> 1), r = 15;
   hazardButton(scr, cx2, cy2, r, s);
-  if (!d.cell) { textPlate(scr, cx2, cy2 - 4, 'PICK'); textPlate(scr, cx2, cy2 + 4, 'ROUND'); }
+  if (!d.cell) { textPlate(scr, cx2, cy2 - 4, 'PICK'); textPlate(scr, cx2, cy2 + 4, 'PUMPKIN'); }
   else if (s.armed) { textPlate(scr, cx2, cy2 - 4, s.holding ? 'HOLD' : 'HOLD'); textPlate(scr, cx2, cy2 + 4, '3 S'); }
   else textPlate(scr, cx2, cy2, 'SEND');
   scr.holdHit(cx2 - r, cy2 - r, 2 * r, 2 * r, { down: () => tacAct.swDown(), up: () => tacAct.swUp() }, 'tac.send');
@@ -222,7 +222,7 @@ function card(scr, c, X, t, w) {
 function keyRow(scr, sel) {
   const armed = tacAct.destructArmed();
   const items = [...DECOYS.map((t) => { const w = whyNot(t.id); return { l: cellLabel(t), v: w ? shortStatus({ bad: true, text: w }) : `${stockOf('decoy')} LEFT`, fn: () => tacAct.decoy(t), off: !!w }; }),
-    { l: 'DESTRUCT', v: armed ? 'CONFIRM' : 'ROUND', fn: () => tacAct.destruct(), off: !roundsAway().length, lit: armed, warn: true },
+    { l: 'DESTRUCT', v: armed ? 'CONFIRM' : 'PUMPKIN', fn: () => tacAct.destruct(), off: !roundsAway().length, lit: armed, warn: true },
     { l: 'DESELECT', v: null, fn: () => tacAct.deselect(), off: !sel }];
   const kw = 80;
   items.forEach((k, i) => {
