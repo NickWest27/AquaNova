@@ -33,7 +33,13 @@ export const TAB_H = 16, KEY_Y = 196;
 export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
   scr.clear(C.bg);
   // bare (owner, 2026-12-08): the bridge's main screen and centre display show the chart alone, the whole screen, no tabs or keys: the desk pads are its controls
-  if (bare && tab === 'nav' && nav) { drawNav(scr, nav.st, nav.act, { x: 0, y: 0, w: W, h: 240 }, { keys: false }); return; }
+  // (2026-12-08, owner: "do the same for the other bridge pages"): VW fills the screen too; HLM, SNR and SYS keep their layout, centred where the tabs and keys were
+  if (bare) {
+    if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act, { x: 0, y: 0, w: W, h: 240 }, { keys: false });
+    else if (tab === 'vw') drawVw(scr, { x: 0, y: 0, w: W, h: 240 });
+    else { const g = scr.g; g.save(); g.translate(0, tab === 'sys' ? 3 : 15); if (tab === 'hlm') drawHelm(scr, onHeading); if (tab === 'snr') drawSnr(scr, { keys: false }); if (tab === 'sys') drawSys(scr); g.restore(); }
+    return;
+  }
   // ---- tabs (or, on a station that shows one page, its title: the helm, the sensors station) ----
   if (!tabs) scr.text(title || '', 36, 4, C.lbl);   // clear of the corner buttons
   // the tabs run between the corner buttons (art x 30 to 276: back and ? left, the PED and pin right; owner, 2026-12-08)

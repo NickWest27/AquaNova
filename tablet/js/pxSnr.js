@@ -24,7 +24,7 @@ const KIND = { surface: 'ship', sub: 'sub', installation: 'port' };
 export const SC = { x: 0, y: 17, w: 184, h: 177 }, PN = { x: 186, y: 17, w: 134, h: 177 }, KY = 196;
 const ui = { row: null, log: false };   // which key row shows (null, 'mode', 'map', 'src'); the track log in the side panel
 
-export function drawSnr(scr) {
+export function drawSnr(scr, { keys = true } = {}) {   // keys: false on the bridge's screens (the desk pads are the controls)
   const src = source(), cons = contactsFor(src.id), st = snr(), E = snrAct.ear(src.id), range = snrRange();
   const cx = SC.x + (SC.w >> 1), cy = SC.y + (SC.h >> 1) + 1, R = (SC.h >> 1) - 12, hd = src.heading || 0;
   const at = (brg, nm) => { const a = ((brg - hd) * Math.PI) / 180, k = (nm / range) * R; return { x: cx + Math.sin(a) * k, y: cy - Math.cos(a) * k }; };
@@ -114,7 +114,7 @@ export function drawSnr(scr) {
 
   scr.rect(SC.x + SC.w + 1, SC.y, 1, SC.h, C.sep);
   panel(scr, src, cons, st, E);
-  keyRows(scr, src, st, E);
+  if (keys) keyRows(scr, src, st, E);
 }
 
 // ---- the side panel: the sonar's state, then the list, a picked contact's card, or the track log ----

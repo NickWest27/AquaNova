@@ -6,6 +6,7 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 ## NAV picture and position log (owner, 2026-12-08): DONE (owner to test)
 - Bridge main screen and centre display: `mountPxPage(m, 'nav', { picture: true, bare: true })` draws the chart over the whole 320x240 with no tabs or keys (`drawNav(scr, st, act, box, { keys: false })`; `drawNav` now takes its box). The Main display page keeps tabs and keys.
+- **All bridge pages bare (owner, 2026-12-08):** HLM, SNR, VW and SYS also mount with `bare: true` on the bridge. VW fills 320x240 (`drawVw(scr, box)`); HLM and SNR draw translated down 15 px, SYS 3 px, keys off (`drawSnr(scr, { keys: false })`).
 - Position log moved top left (`drawLog(scr, x, yTop)`); the tap info box moved top right; the N pointer (HDG/TRK up) bottom left.
 - `whereText(s)` in pxNavLog.js: DOCKED AT name; else `xNM <8-point> OF` name (nearest POI within 100 nm, bearing from it to the ship), name on its own line; else OPEN WATER.
 
