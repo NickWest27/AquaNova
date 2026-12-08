@@ -74,16 +74,21 @@ export const tacAct = {
   destructArmed: () => ds.arm,
 };
 
-/** the bridge desk's TAC pads: two decoy keys, Destruct round, Deselect, and the range keys (the yellow keys on the desk) */
+/** the bridge desk's TAC pads, the same controls as the TAC page: the top bank (LAUNCH, DCY, DESTRUCT) and the range keys (RNG - and +, with the range shown) */
 export function createTacView({ bbtn }) {
   const rangeTxt = el('span', { class: 'rng' });
-  const rng = [bbtn('−', () => zoom(1), 'sym'), el('div', { class: 'rngbox' }, el('small', { text: 'RANGE' }), rangeTxt), bbtn('+', () => zoom(-1), 'sym')];
+  const rng = [bbtn('RNG -', () => zoom(1), 'sym'), el('div', { class: 'rngbox' }, el('small', { text: 'RANGE' }), rangeTxt), bbtn('RNG +', () => zoom(-1), 'sym')];
+  // LAUNCH is the guarded hold key, as on the page: a tap lifts the guard, press and hold 3 s launches; letting go or sliding off drops it
+  const lnK = el('button', { class: 'bbtn warn', text: 'LAUNCH', onpointerdown: () => tacAct.swDown(), onpointerup: () => tacAct.swUp(), onpointerleave: () => tacAct.swUp(), onpointercancel: () => tacAct.swUp() });
   const dcyK = bbtn('DCY', decoyReady, 'warn');
-  const dsK = bbtn('Destruct round', destructPress, 'warn');
+  const dsK = bbtn('DESTRUCT', destructPress, 'warn');
   const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, ...rng));
   function side() {
     set(rangeTxt, view.range + ' NM');
-    dcyK.disabled = !readyDecoy(); set(dsK, ds.arm ? 'CONFIRM' : 'Destruct round'); dsK.disabled = !roundsAway().length; if (dsK.disabled) ds.arm = false;
+    const sw = swState();
+    set(lnK, sw.armed ? 'HOLD 3 S' : 'LAUNCH'); lnK.disabled = !sw.enabled && !sw.armed; lnK.classList.toggle('on', sw.armed);
+    dcyK.disabled = !readyDecoy();
+    set(dsK, ds.arm ? 'CONFIRM' : 'DESTRUCT'); dsK.disabled = !roundsAway().length; if (dsK.disabled) ds.arm = false;
   }
-  return { c, v: [dcyK, dsK], rng, expand: null, side, zoom };
+  return { c, v: [lnK, dcyK, dsK], rng, expand: null, side, zoom };
 }
