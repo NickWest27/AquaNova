@@ -61,6 +61,21 @@ with sync_playwright() as p:
     check("the saved cell state holds stock and cycling cells", r and r["stock"]["ctr"] == 4 and r["cells"]["C2"]["state"] == "cycling", str(r))
     js("D.loadDef(D.saveDef()); return 1")
     check("loading it back keeps the state", js("return D.def().stock.ctr") == 4)
+    # DESTRUCT (owner, 2026-12-08): only our MAKO that is selected; nothing selected means dark
+    js("const q=V.list()[0]; D.send('C1',q); return 1")
+    pg.evaluate("(async()=>{const V=await import('./js/tacView.js'); V.tacAct.deselect(); return 1})()"); pg.wait_for_timeout(300)
+    check("DESTRUCT is dark with no contact picked", js("return V.tacAct.destructable()") is False)
+    tap_id = [i for i in pg.evaluate(IDS) if i.startswith("tac.mako.")]
+    check("our MAKO away has a tap area on the plot", len(tap_id) >= 1, str(tap_id))
+    n_away = js("return D.roundsAway().length")
+    if tap_id:
+        pg.mouse.click(*pg.evaluate(HB, tap_id[0])); pg.wait_for_timeout(300)
+        check("tapping our MAKO picks the contact it hunts, so DESTRUCT lights", js("return V.tacAct.destructable()") is True)
+        pg.mouse.click(*pg.evaluate(HB, "key.DESTRUCT")); pg.wait_for_timeout(300)
+        check("first DESTRUCT press arms it (CONFIRM)", js("return V.tacAct.destructArmed()") is True)
+        pg.mouse.click(*pg.evaluate(HB, "key.DESTRUCT")); pg.wait_for_timeout(300)
+        check("second press destroys only the selected MAKO", js("return D.roundsAway().length") == n_away - 1 and js("return D.def().rounds.filter(x=>x.why==='destruct').length") == 1, str(js("return D.def().rounds.map(x=>[x.state,x.why,x.vid])")))
+    check("no page errors after DESTRUCT", not errs, str(errs))
     check("no page errors", not errs, str(errs))
     b.close()
 server.shutdown()

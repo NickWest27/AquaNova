@@ -9,6 +9,7 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - Text changed: `arms.js` (contact label, launch, hit and miss messages, ARIA nudge, difficulty notes; the message names MAKO or MAKO-V from the round's kind), `defense.js` (disable message), `sonar.js` (noise text), `ped.js` (difficulty text), `sfx.js` (launch tube label), MANUAL.md.
 - Code names are unchanged (`round`, `lrc`, `ctr`, `decoy`, the `torpedoLaunch` sound key). Our own MAKO text is unchanged.
 - Plot symbol (owner, 2026-12-08): a MAKO or MAKO-V is a **triangle**, not a letter (the letter T clashed with the track letters and the ship numbers). `pxMarks.js` `weapon()`, `contactIcons.js` `TRI`. Colours are the contact colours (`AFF` / `COL`): red hostile, blue friendly (ours), pale yellow unknown. Our MAKO away and our decoys are blue; the old yellow and orange `ORD` colours are gone.
+- DESTRUCT (owner, 2026-12-08): it takes only our MAKO that is selected. Select it by tapping its triangle on the plot (selects the contact it hunts) or by picking that contact. With no MAKO of ours selected, DESTRUCT is dark; the old fallback to the newest MAKO is gone (`defense.js` `destructRound(vid)`, `tacView.js` `destructTarget`).
 - Open: the decoy is still a letter D. The TAC list still labels a ship with no sonar track 'T1, T2' (`contacts.js`), which is the old T; both should change if the owner agrees. Not yet checked on the iPad.
 
 ## Rounds are MAKO and MAKO-V (owner, 2026-12-08): DONE (owner to check on the iPad)

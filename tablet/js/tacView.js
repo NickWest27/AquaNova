@@ -17,6 +17,8 @@ const set = (node, v) => { if (node._v !== v) { node._v = v; node.textContent = 
 const zoom = (d) => { const i = Math.max(0, Math.min(RANGES.length - 1, RANGES.indexOf(view.range) + d)); view.range = RANGES[i]; sim.touch(); };
 export const list = () => contactsFor('ship').filter((c) => !c.lost);
 export const current = () => (view.sel ? list().find((c) => c.id === view.sel) || null : null);
+/** the picked contact, if one of our MAKOs is hunting it: the only target DESTRUCT has (owner, 2026-12-08) */
+export const destructTarget = () => { const c = current(); return c && roundsAway().some((r) => String(r.vid) === String(c.ref.id)) ? c : null; };
 
 /** Launch the picked cell at the picked contact (the card's LAUNCH switch and the desk's). */
 export function sendNow() {
@@ -51,9 +53,10 @@ function swUp() { if (!sw.hold) return; clearTimeout(sw.hold); sw.hold = 0; sw.t
 // ---- Destruct round: two presses, the first asks (owner, 2026-12-05). It takes the round on the picked contact, else the last one fired ----
 const ds = { arm: false, tm: 0 };
 function destructPress() {
-  if (!roundsAway().length) return;
+  const c = destructTarget();
+  if (!c) { ds.arm = false; tell('sensors', 'Pick one of our MAKOs first, Captain: tap its triangle or the contact it is hunting.', 'error'); sim.touch(); return; }
   if (!ds.arm) { ds.arm = true; clearTimeout(ds.tm); ds.tm = setTimeout(() => { ds.arm = false; sim.touch(); }, 4000); sim.touch(); return; }
-  ds.arm = false; clearTimeout(ds.tm); const c = current(); destructRound(c ? c.ref.id : null); sim.touch();
+  ds.arm = false; clearTimeout(ds.tm); destructRound(c.ref.id); sim.touch();
 }
 /** the one DCY key: the first decoy tube that is ready */
 export function decoyReady() { const id = readyDecoy(); if (id) decoyPress(CELLS.find((t) => t.id === id)); else tell('sensors', 'No decoy tube is ready, Captain.', 'error'); sim.touch(); }
@@ -72,6 +75,7 @@ export const tacAct = {
   decoyReady,
   destruct: destructPress,
   destructArmed: () => ds.arm,
+  destructable: () => !!destructTarget(),
 };
 
 /** the bridge desk's TAC pads, the same controls as the TAC page: the top bank (LAUNCH, DCY, DESTRUCT) and the range keys (RNG - and +, with the range shown) */
@@ -88,7 +92,7 @@ export function createTacView({ bbtn }) {
     const sw = swState();
     set(lnK, sw.armed ? 'HOLD 3 S' : 'LAUNCH'); lnK.disabled = !sw.enabled && !sw.armed; lnK.classList.toggle('on', sw.armed);
     dcyK.disabled = !readyDecoy();
-    set(dsK, ds.arm ? 'CONFIRM' : 'DESTRUCT'); dsK.disabled = !roundsAway().length; if (dsK.disabled) ds.arm = false;
+    set(dsK, ds.arm ? 'CONFIRM' : 'DESTRUCT'); dsK.disabled = !destructTarget(); if (dsK.disabled) ds.arm = false;
   }
   return { c, v: [lnK, dcyK, dsK], rng, expand: null, side, zoom };
 }

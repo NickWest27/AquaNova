@@ -14,7 +14,7 @@ import { crewStatus } from './crewRescue.js';
 import { def, CELLS, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, readyDecoy } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
 import { AFF, markShape, tri, weapon } from './pxMarks.js';
-import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState } from './tacView.js';
+import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState, destructTarget } from './tacView.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
   yel: '#FFE066', teal: '#5CD1D4', line: '#2F8EC9', grey: '#A1B1C4', bad: '#E04358', key: '#1D2B53', keyHi: '#263B59',
@@ -75,6 +75,7 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
     mark(r.lat, r.lon, (x, y) => {   // ours: a blue triangle (friendly), with a short beam where it is looking
       const a = (r.hdg * Math.PI) / 180 - hd; scr.line(x, y, x + Math.sin(a) * 9, y - Math.cos(a) * 9, AFF.friendly);
       weapon(scr, x, y, AFF.friendly, inS);
+      scr.hit(x - 4, y - 4, 9, 9, () => tacAct.pick('ship:' + r.vid), false, 'tac.mako.' + r.id);   // tap our MAKO: selects the contact it hunts (DESTRUCT then acts on it)
     });
   }
 
@@ -222,7 +223,7 @@ function keyRow(scr) {
   const launch = { l: 'LAUNCH', v: sw.armed ? 'HOLD 3 S' : cell ? rowLabel(cell) : 'PICK', warn: true, on: sw.armed,
     off: !sw.enabled && !sw.armed, hold: { down: tacAct.swDown, up: tacAct.swUp } };
   const dcy = { l: 'DCY', v: null, fn: () => tacAct.decoyReady(), off: !readyDecoy() };
-  const top = [launch, dcy, { l: 'DESTRUCT', v: armed ? 'CONFIRM' : 'MAKO', fn: () => tacAct.destruct(), off: !roundsAway().length, on: armed, warn: true }];
+  const top = [launch, dcy, { l: 'DESTRUCT', v: armed ? 'CONFIRM' : 'MAKO', fn: () => tacAct.destruct(), off: !destructTarget(), on: armed, warn: true }];
   const bottom = [{ l: 'RNG -', fn: () => tacAct.zoom(1) }, { l: 'RNG +', fn: () => tacAct.zoom(-1) }];
   keyBank(scr, [top, bottom], TKY);
 }

@@ -179,12 +179,11 @@ function spend(r, why) {
   say('sensors', why === 'battery' ? `The MAKO at ${r.name} has run out of battery, Captain. It is disabled and sinking.` : `The MAKO missed ${r.name}, Captain. It is spent and sinking.`);
   sim.emit('round-spent', { id: r.id, why });
 }
-/** Self-destruct a round we fired (owner, 2026-12-05): the one hunting the given ship (vid), else the one fired last. Returns the round, or null if none is away. */
-export function destructRound(vid = null) {
-  const live = roundsAway(); if (!live.length) return null;
-  const r = (vid != null && live.filter((x) => String(x.vid) === String(vid)).pop()) || live[live.length - 1];
+/** Self-destruct one of our MAKOs (owner, 2026-12-08): only the one hunting the given ship (vid). Nothing else is taken. Returns the round, or null if none of ours is hunting it. */
+export function destructRound(vid) {
+  const r = roundsAway().filter((x) => String(x.vid) === String(vid)).pop(); if (!r) return null;
   r.state = 'dead'; r.at = sim.s.clock; r.why = 'destruct';
-  say('sensors', `Round at ${r.name} destroyed on command, Captain. It is gone.`); sim.emit('round-spent', { id: r.id, why: 'destruct' }); sim.touch();
+  say('sensors', `Our MAKO on ${r.name} is destroyed on command, Captain. It is gone.`); sim.emit('round-spent', { id: r.id, why: 'destruct' }); sim.touch();
   return r;
 }
 /** Standing (owner, 2026-12-03): putting a pirate or poacher out of action is welcome; a navy ship costs us with its navy; anyone else's ship is a crime. */
