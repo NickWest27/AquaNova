@@ -30,19 +30,19 @@ function navPicture() {
 
 /** Mount a page in host. tab: 'nav' | 'hlm' | 'snr'. picture: not touchable (the bridge's screens: the desk works them).
  *  tab may also be 'vw' or 'sys'. page: fill the station picture (pxFit page mode). title: shown in place of the tabs; tabs: show the Main display's tabs (a picture of it). Returns { m, update, destroy }. */
-export function mountPxPage(host, tab, { picture = false, page = false, title = '', tabs = false, bare = false } = {}) {   // bare: the chart alone (pxMain.js)
+export function mountPxPage(host, tab, { picture = false, page = false, title = '', tabs = false, bare = false, go = () => {} } = {}) {   // bare: the chart alone (pxMain.js); tabs: true (the Main display's) or a list [[id, label]]; go(id): a tab was tapped
   const hd = !retroConsole('main');
   const scr = createScreen(() => draw(), { hd }), wrap = el('div', { class: 'px-wrap px-page' + (picture ? ' px-picture' : '') });
   wrap.append(scr.canvas); host.append(wrap);
   let redraw = () => {};
   const pf = pxFit(wrap, scr.canvas, { page, bezel: false, flex: picture && bare, onResize: () => redraw() });   // the bridge's NAV screens fill their boxes whatever their shape
   const onHeading = (h) => { sim.setHeading(h); sim.cancelCourse(); };
-  const draw = () => { if (wrap.isConnected) drawMain(scr, { tab, tabs: tabs ? MAIN_TABS : null, title, bare, go: () => {}, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
+  const draw = () => { if (wrap.isConnected) drawMain(scr, { tab, tabs: tabs ? (Array.isArray(tabs) ? tabs : MAIN_TABS) : null, title, bare, go, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
   redraw = draw;
   let raf = 0, last = 0;
-  const gap = { hlm: 48, tac: 95, snr: 95, vw: 40, sys: 250 }[tab] || 0;   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
-  const loop = (t) => { raf = requestAnimationFrame(loop); if (t - last > gap && wrap.offsetParent) { last = t; draw(); } };
-  if (gap) raf = requestAnimationFrame(loop);
+  const GAPS = { hlm: 48, tac: 95, snr: 95, vw: 40, sys: 250, aur: 95, esm: 250 };   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
+  const loop = (t) => { raf = requestAnimationFrame(loop); const gap = GAPS[tab] || 0; if (gap && t - last > gap && wrap.offsetParent) { last = t; draw(); } };
+  raf = requestAnimationFrame(loop);
   draw();
-  return { m: wrap, scr, look: hd ? 'hd' : 'retro', update: draw, destroy() { cancelAnimationFrame(raf); pf.destroy(); } };
+  return { m: wrap, scr, look: hd ? 'hd' : 'retro', update: draw, setTab(t) { tab = t; draw(); }, destroy() { cancelAnimationFrame(raf); pf.destroy(); } };
 }

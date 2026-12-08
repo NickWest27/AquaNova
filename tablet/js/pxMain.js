@@ -16,6 +16,8 @@ import { profileSamples } from './profile.js';
 import { drawNav } from './pxNav.js';
 import { drawSnr } from './pxSnr.js';
 import { drawTac } from './pxTac.js';
+import { drawEsm } from './pxEsm.js';
+import { drawAura } from './pxAura.js';
 import { drawVw, vwKeys } from './pxVw.js';
 import { keyBank } from './pxKeys.js';
 import { drawSys } from './pxSys.js';
@@ -23,6 +25,7 @@ import { diveRate } from './sim.js';
 
 export const PX_PAGES = ['nav', 'hlm', 'tac', 'snr', 'vw', 'sys'];
 export const MAIN_TABS = [['nav', 'NAV'], ['hlm', 'HLM'], ['tac', 'TAC'], ['snr', 'SNR'], ['vw', 'VW'], ['sys', 'SYS']];   // the Main display's tabs
+export const SENS_TABS = [['snr', 'SONAR'], ['aur', 'AURA'], ['esm', 'ESM']];   // Alex's Sensors station: three pages in one picture
 // palette (data/palette.json)
 const C = { bg: '#0B0F1A', panel: '#12161F', line: '#2F8EC9', lbl: '#87DCFF', val: '#FFE066', ord: '#FFB838', dim: '#4A6582', ok: '#5CD1D4',
   sky: '#2673AD', sea: '#174575', bad: '#E04358', mark: '#E8B894', jet: '#3DDC84', white: '#D8E6F2', ink: '#071324', key: '#1D2B53', keyHi: '#263B59' };
@@ -62,6 +65,8 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
   if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act);
   if (tab === 'tac') drawTac(scr);
   if (tab === 'snr') drawSnr(scr);
+  if (tab === 'esm') drawEsm(scr);
+  if (tab === 'aur') drawAura(scr);
   if (tab === 'vw') { drawVw(scr, { x: 0, y: 17, w: W, h: 177 }); keyBank(scr, vwKeys(), KEY_Y); }   // the view stops above the key banks
   if (tab === 'sys') { const g = scr.g; g.save(); g.translate(0, 11); drawSys(scr); g.restore(); }   // no keys (owner, 2026-12-08): centred in the page
 }

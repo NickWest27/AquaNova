@@ -28,9 +28,9 @@ export const CH = { x: 0, y: 17, w: 320, h: 177 };   // the chart's box on the s
 
 /** state: { range, up: 'north'|'hdg'|'trk', ahead, picked, sel } kept by mainDisplay; act: { zoom(d), cycleUp(), toggleAhead(), lnav(), pick(x) }
  *  box: the chart's box (the bridge's screens give the whole screen); keys: false on the bridge's screens, where the desk pads are the controls (owner, 2026-12-08) */
-export function drawNav(scr, st, act, box = CH, { keys: withKeys = true } = {}) {
+export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras = null, chrome = true } = {}) {   // auras: { sel } the AURA page: bigger AURAs a tap can pick ({ kind: 'aura', n }), the picked one ringed
   const s = sim.s, W = box.w, H = box.h, ox = box.x, oy = box.y, cx = ox + W / 2, cy = oy + H / 2, R = Math.min(W, H) / 2 - 8;
-  const upDeg = st.up === 'north' ? 0 : st.up === 'trk' ? s.targetHeading : s.heading, hr = (upDeg * Math.PI) / 180, hc = Math.cos(hr), hs = Math.sin(hr);
+  const upDeg = st.upDeg != null ? st.upDeg : st.up === 'north' ? 0 : st.up === 'trk' ? s.targetHeading : s.heading, hr = (upDeg * Math.PI) / 180, hc = Math.cos(hr), hs = Math.sin(hr);
   // the centre: the ship, or half a screen ahead of her (look-ahead)
   let c = { lat: s.lat, lon: s.lon };
   if (st.pan) c = { lat: st.pan.lat, lon: st.pan.lon };   // the bridge desk's PAN: the chart centred where it was panned to
@@ -250,7 +250,8 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true } = {}) 
   for (const q0 of s.auras || []) {
     const seen = sim.auraSeen(q0), p = at(seen); if (!inChart(p.x, p.y, 3)) continue;
     const col = !seen.known ? '#A1B1C4' : q0.mode === 'task' || q0.mode === 'trail' ? C.amber : '#008751';   // dark green normally (owner, 2026-12-06)
-    diamond(scr, p.x, p.y, 3, col, inChart); reserve(p.x, p.y); label((AURA_CODES[q0.n - 1] || 'A' + q0.n) + (seen.known ? '' : '?'), p.x + 5, p.y - 3, seen.known ? '#008751' : '#A1B1C4', 'left', 3);   // names in dark green (owner, 2026-12-06)
+    const dr = auras ? 5 : 3; if (auras) { hits.push({ x: p.x, y: p.y, pick: { kind: 'aura', n: q0.n } }); if (auras.sel === q0.n) ring(scr, p.x, p.y, 9, '#FFFDF5', inChart); }
+    diamond(scr, p.x, p.y, dr, col, inChart); reserve(p.x, p.y); label((AURA_CODES[q0.n - 1] || 'A' + q0.n) + (seen.known ? '' : '?'), p.x + dr + 2, p.y - 3, seen.known ? '#008751' : '#A1B1C4', 'left', 3);   // names in dark green (owner, 2026-12-06)
   }
   if (s.rov) {
     const p = at(s.rov); if (!s.rov.lost) scr.line(ship.x, ship.y, p.x, p.y, '#76879C', clipPick('#76879C'));
@@ -274,12 +275,14 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true } = {}) 
   placeLabels();
 
   // ---- chrome: orientation top left, range top right, scale bar bottom right, N pointer when turned ----
+  if (chrome) {
   const up = st.up === 'hdg' ? 'HDG UP' : st.up === 'trk' ? 'TRK UP' : 'N UP';
   scr.rect(ox + 1, oy + 1, scr.textW(up + (st.ahead ? ' AHD' : '')) + 4, 10, C.bg); scr.text(up + (st.ahead ? ' AHD' : ''), ox + 3, oy + 2, C.lbl);
   const rl = `${st.range} NM`; scr.rect(ox + W - scr.textW(rl) - 5, oy + 1, scr.textW(rl) + 4, 10, C.bg); scr.text(rl, ox + W - 3, oy + 2, C.yel, 'right');
   if (st.up !== 'north') { const nx2 = ox + 14, ny2 = oy + H - 16, a = (-upDeg * Math.PI) / 180; scr.line(nx2, ny2, nx2 + Math.sin(a) * 6, ny2 - Math.cos(a) * 6, C.amber); scr.text('N', Math.round(nx2 + Math.sin(a) * 10) - 2, Math.round(ny2 - Math.cos(a) * 10) - 4, C.amber); }
   const nice = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50].filter((v) => v <= st.range / 2).pop() || 0.1, len = Math.round(nice * scale), sx = ox + W - 6 - len, sy = oy + H - 5;
   scr.rect(sx, sy, len, 1, C.lbl); scr.rect(sx, sy - 2, 1, 3, C.lbl); scr.rect(sx + len - 1, sy - 2, 1, 3, C.lbl); scr.text(nice + ' NM', sx + (len >> 1), sy - 10, C.lbl, 'center');
+  }
 
   // ---- the navigational position log (owner's concept art): toggled with the LOG key ----
   if (st.log) drawLog(scr, ox + 3, oy + 12);   // top left, under the orientation (owner, 2026-12-08: bottom left it covered the ship)

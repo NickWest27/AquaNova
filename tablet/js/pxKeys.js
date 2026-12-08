@@ -1,7 +1,7 @@
 // The keys along the bottom of a pixel page (owner, 2026-12-08): two rows of five, every key the same size (64 x 21 art px).
 // A row with fewer keys gets placeholders (dark, no label, no tap) so the keys stay where they are.
 // Top row: actions (the things you do). Bottom row: the view or the display (what you look at).
-// A key: { l: label, v: value line or null, fn: tap action, on: lit (bool or fn), off: dark, unusable (bool or fn), warn: amber when lit, stop: red }
+// A key: { l: label, v: value line or null, fn: tap action, hold: { down, up } instead of fn for a press-and-hold key, on: lit (bool or fn), off: dark, unusable (bool or fn), warn: amber when lit, stop: red }
 import { W } from './pxcanvas.js';
 
 export const KEY_W = 64, KEY_H = 21, KEY_GAP = 22, KEY_N = 5;
@@ -23,7 +23,7 @@ export function keyBank(scr, rows, y0) {
       scr.rect(x, y, w, KEY_H, fill); scr.rect(x, y, w, 1, top);
       if (k.v == null) scr.text(k.l, x + (w >> 1), y + 7, tc, 'center');
       else { scr.text(k.l, x + (w >> 1), y + 3, lc, 'center'); scr.text(scr.fit(k.v, w - 2), x + (w >> 1), y + 12, tc, 'center'); }
-      if (!dark) scr.hit(x, y, w, KEY_H, k.fn, false, 'key.' + k.l.replace(/ /g, ''));
+      if (!dark) { const id = 'key.' + k.l.replace(/ /g, ''); if (k.hold) scr.holdHit(x, y, w, KEY_H, k.hold, id); else scr.hit(x, y, w, KEY_H, k.fn, false, id); }
     }
   });
 }
