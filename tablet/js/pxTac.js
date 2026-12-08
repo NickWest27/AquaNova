@@ -20,9 +20,10 @@ const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', 
   ink: '#071324', on: '#5CD1D4', panel: '#12161F', fire: '#5C1622' };
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
 const KIND = { surface: 'ship', sub: 'sub', installation: 'port' };
-export const TC = { x: 0, y: 17, w: 184, h: 177 }, TP = { x: 186, y: 17, w: 134, h: 177 }, TKY = 196;
+const CUT = 14;   // the frames' chamfers: big, as on the HD page
+// the plot's octagon, and the panel that fits its top-right notch (its top starts where the plot's chamfer ends, its left edge is the plot's edge)
+export const TC = { x: 0, y: 17, w: 184, h: 177 }, TP = { x: 185, y: 17 + CUT, w: 135, h: 193 - (17 + CUT) }, TKY = 196;
 const R = 70;   // the plot's radius in art pixels
-const CUT = 10;   // the frames' chamfered corners
 
 /** the corner points of a box with cut corners; cut = [top-left, top-right, bottom-right, bottom-left] in art pixels */
 function corners(x, y, w, h, [tl, tr, br, bl]) {
@@ -55,10 +56,10 @@ export function drawTac(scr, { keys = true } = {}) {
   scr.line(cx, cy - R, cx, cy + R, C.line); scr.line(cx - R, cy, cx + R, cy, C.line);
   scr.text('FWD', cx, cy - R - 10, C.white, 'center'); scr.text('AFT', cx, cy + R + 3, C.white, 'center');
   scr.text('P', cx - R - 9, cy - 3, C.white, 'center'); scr.text('S', cx + R + 9, cy - 3, C.white, 'center');
-  scr.text('HEADING UP', TC.x + 8, TC.y + 4, C.dim); scr.text(`RANGE ${range} NM`, TC.x + 8, TC.y + 12, C.dim);
+  scr.text('HEADING UP', TC.x + 16, TC.y + 6, C.dim); scr.text(`RANGE ${range} NM`, TC.x + 16, TC.y + 14, C.dim);
   // the map's range keys, top right: the range, then - and +
-  scr.text(`${range} NM`, 146, TC.y + 4, C.yel, 'right');
-  btn(150, TC.y + 2, 9, 9, '-', () => tacAct.zoom(1), 'tac.zoomOut'); btn(161, TC.y + 2, 9, 9, '+', () => tacAct.zoom(-1), 'tac.zoomIn');
+  scr.text(`${range} NM`, 140, TC.y + 6, C.yel, 'right');
+  btn(146, TC.y + 4, 9, 9, '-', () => tacAct.zoom(1), 'tac.zoomOut'); btn(157, TC.y + 4, 9, 9, '+', () => tacAct.zoom(-1), 'tac.zoomIn');
 
   // ---- the marks on the plot: out of action, decoys, spent rounds, the rounds in flight ----
   for (const m of disabledMarks().filter((x) => x.kind !== 'aircraft')) mark(m.lat, m.lon, (x, y) => { ringAt(x, y, 4, C.bad); xs(x, y, 2, C.bad); });
@@ -127,7 +128,7 @@ function awayLines() {
 function panel(scr, cons, sel) {
   const X = TP.x + 3, w = TP.w - 6, right = X + w;
   scr.text('TACTICAL', X, TP.y + 3, C.yel);
-  scr.text(`${cons.length} CONTACT${cons.length === 1 ? '' : 'S'}`, right, TP.y + 3, C.txt, 'right');
+  scr.text(`${cons.length} CONTACT${cons.length === 1 ? '' : 'S'}`, right - 12, TP.y + 3, C.txt, 'right');   // clear of the top-right chamfer
   const away = awayLines();
   away.slice(0, 2).forEach((t, i) => scr.text(scr.fit(t, w), X, TP.y + 11 + i * 8, i === 0 && roundsAway().length ? C.yel : C.amber));
   const top = TP.y + 12 + Math.min(2, away.length) * 8 + 2;
