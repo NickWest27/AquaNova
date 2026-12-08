@@ -59,6 +59,8 @@ def main():
         check("one damage report, not three", r["rep"] == 1, r)
         check("sealed off, the flooding falls while the leak is still open", r["closed"] and r["fl2"] < r["fl1"] and r["open"], r)
         check("the team plugs the leak within about four minutes and the pump clears the water", not r["leak"] and r["flood"] < 5, r)
+        r = js(fresh + "const e=E.eng(); E.setArmed(true); e.fire={comp:'aft',t:0,ready:false}; const a=E.fireIntensity(); e.fire.t=10; const b=E.fireIntensity(); E.setArmed(false); const c=E.fireIntensity(); e.fire=null; return [a,b,c,E.fireIntensity()]")
+        check("fire intensity falls as suppression works, stays full with none, 0 with no fire", r[0] == 1 and 0.4 < r[1] < 0.6 and r[2] == 1 and r[3] == 0, r)
         # general alarm: sounded before the casualty, the crew answer faster; not sounded, the crew sound it themselves
         r = js(fresh + "for(let i=0;i<31;i++) sim.step(1); const a=E.soundAlarm('captain'); const red=document.body.classList.contains('general-alarm'); sim.hurt(10,'test'); for(let i=0;i<9;i++) sim.step(1); return {ok:a.ok, red, out:!E.eng().fire}")
         check("general alarm sounded: red lighting, and a fire is out in 8 s (not 20)", r["ok"] and r["red"] and r["out"], r)

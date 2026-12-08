@@ -79,6 +79,8 @@ export function soundAlarm(by = 'captain') { const e = eng(); if (e.general) ret
 /** Secure from general alarm (owner, 2026-12-08: it can always be cancelled): the klaxon and the flashing stop, the crew stay at damage control. While a fire or leak lasts the
  *  casualty stays on record (body class and the overhead panel keep saying so): result.casualty is true. */
 export function secureAlarm() { const e = eng(); if (!e.general) return { ok: false, why: 'off' }; e.general = false; const cas = !!(e.fire || e.leak.fwd || e.leak.aft); if (!cas) e.casualty = false; sim.emit('general-alarm', { on: false, casualty: cas }); return { ok: true, casualty: cas }; }
+/** How fierce the fire is, 1 down to about 0.15 as the suppression works on it (it stays 1 with no suppression to act). The compartment stays the same size. */
+export function fireIntensity() { const e = eng(); if (!e.fire) return 0; const lim = e.fire.ready ? READY_FIRE_S : FIRE_AUTO_S; return e.armed && working('fire') && part('fire.main') && e.agent >= FIRE_AGENT ? clamp(1 - e.fire.t / lim, 0.15, 1) : 1; }
 export const hp = (id) => eng().health[id];
 /** A system works when its relay is closed, the relay system itself is alive, and it has health left. */
 export const powered = (id) => { const e = eng(), x = SYSTEMS.find((q) => q.id === id); return !x.relay || (e.relays[x.relay] && e.health.relays > 0); };

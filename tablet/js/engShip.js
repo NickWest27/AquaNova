@@ -5,7 +5,7 @@
 import { sim } from './sim.js';
 import { drawLayer } from './pxScale.js';
 import { ROOMS, rows } from './shipLayout.js';
-import { eng, part, togglePart, setRelay, setOn, setArmed, setBulkhead, setCabin, discharge, blow, fusionOk, o2Making, desalMaking, hvacRunning, airCharging, working, BLOW_AIR } from './engineering.js';
+import { eng, part, togglePart, setRelay, setOn, setArmed, setBulkhead, setCabin, discharge, blow, fusionOk, o2Making, desalMaking, hvacRunning, airCharging, working, fireIntensity, BLOW_AIR } from './engineering.js';
 
 export const TOP = { x: 10, y: 12, w: 300, h: 96 }, SIDE = { x: 10, y: 111, w: 300, h: 32 };
 // The ship's layout (docs/SHIP_LAYOUT.md, owner 2026-12-06): one level; bridge forward, a centre corridor, Medical, Science and Engineering
@@ -435,17 +435,17 @@ export function drawShip(scr, id, f, sel, onPart) {
   // flooding: water fills the compartment's rooms (top view, thicker as it rises) and rises in the side view; fire: its rooms flash red
   for (const q of HULL.rooms) {
     const fl = q.comp !== 'mid' ? e.flood[q.comp] || 0 : 0, burn = e.fire && e.fire.comp === q.comp;
-    if (fl > 0) for (const [x, a, b] of q.cols) for (let y = a; y <= b; y++) { const h = (x * 37 + y * 61) % 100; if (h < fl) scr.px(TOP.x + x, TOP.y + y, MED.sea[(x + y + (f >> 1)) % 5 ? 0 : 2]); }
-    if (burn && blink) for (const [x, a, b] of q.cols) for (let y = a; y <= b; y++) if ((x + 2 * y) % 4 === 0) scr.px(TOP.x + x, TOP.y + y, C.bad);
+    if (fl > 0) for (const [x, a, b] of q.cols) for (let y = a; y <= b; y++) { const h = (x * 37 + y * 61) % 100; if (h < 70) scr.px(TOP.x + x, TOP.y + y, MED.sea[(x + y + (f >> 1)) % 5 ? 0 : 2]); }   // water: the same intensity whatever the level; the level is the side view's (owner, 2026-12-08)
+    if (burn && blink) { const fi = fireIntensity(); for (const [x, a, b] of q.cols) for (let y = a; y <= b; y++) if ((x + 2 * y) % 4 === 0 && ((x * 37 + y * 61) % 100) < fi * 100) scr.px(TOP.x + x, TOP.y + y, C.bad); }   // fire: the intensity falls as it is put out, the area stays
   }
   for (const c of ['aft', 'fwd']) {
     if (!(e.flood[c] > 0)) continue;
     const [x0, x1] = COMP_X[c];
-    for (let x = x0; x < x1; x++) { const [a, b] = span('side', x); if (a < 0) continue; const top = Math.round(b - (b - a) * e.flood[c] / 100); for (let y = Math.max(a + 1, top); y < b; y++) scr.px(SIDE.x + x, SIDE.y + y, MED.sea[(x + y + (f >> 1)) % 4 ? 0 : 2]); }
+    for (let x = x0; x < x1; x++) { const [a, b] = span('side', x); if (a < 0) continue; const top = Math.round(b - (b - a) * e.flood[c] / 100); for (let y = Math.max(a + 1, top); y < b; y++) scr.px(SIDE.x + x, SIDE.y + y, y === Math.max(a + 1, top) ? C.white : MED.sea[(x + y + (f >> 1)) % 4 ? 0 : 2]); }   // a bright waterline: the level is what moves
   }
   if (e.fire && blink) {
     const [x0, x1] = COMP_X[e.fire.comp];
-    for (let x = x0 + 1; x < x1; x += 2) { const [sa, sb] = span('side', x); for (let y = sa + 2; y < sb - 1; y += 3) scr.px(SIDE.x + x, SIDE.y + y, C.bad); }
+    { const fi = fireIntensity(); for (let x = x0 + 1; x < x1; x += 2) { const [sa, sb] = span('side', x); for (let y = sa + 2; y < sb - 1; y += 3) if (((x * 37 + y * 61) % 100) < fi * 100) scr.px(SIDE.x + x, SIDE.y + y, C.bad); } }
   }
   if (!SHIP[id]) return [];
   const items = SHIP[id]();
