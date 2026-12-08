@@ -3,7 +3,7 @@
 // A letter fills the MAIL page; the transfer bar runs across the foot of every page while a report or a message is on the link.
 import { sim } from './sim.js';
 import { clockText } from './sim.js';
-import { cm, LINKS, ANTS, linkState, DIAL, hailed } from './commsModel.js';
+import { cm, LINKS, ANTS, linkState, DIAL, hailed, bandOpen } from './commsModel.js';
 import { keyBank } from './pxKeys.js';
 import { fillPoly, chamfer, frame } from './pxFrame.js';
 import { xferInfo, transferring } from './transfer.js';
@@ -88,23 +88,58 @@ function pageLinks(scr) {
   }
 }
 
-// ---- CONTROLS (owner, 2026-12-08): the three antennas and the ESM that listens through them; Nicole picks the link and aims the dish ----
-function pageCtl(scr) {
-  const statusTxt = (k, x, y) => { const [t, tn] = V.antStatus(k); scr.text(t, x, y, tone(tn), 'right'); };
-  Object.keys(ANTS).forEach((k, i) => {
-    const a = V.antInfo(k), y = 24 + i * 38, on = V.ui.ant === k;
-    panel(scr, 1, y, 318, 33, `${a.label}: ${V.carriesText(k)}`, on ? C.yel : C.ring, on ? C.yel : C.lbl);
-    scr.text(a.txt, 6, y + 7, C.ok); statusTxt(k, 313, y + 7);
-    scr.rect(6, y + 16, 306, 3, C.panel); scr.rect(6, y + 16, Math.round(306 * Math.max(0, Math.min(1, a.frac))), 3, C.ok);
-    scr.text(scr.fit(a.note, 306), 6, y + 21, C.dim);
-    scr.hit(2, y, 316, 33, () => { V.ui.ant = k; sim.touch(); }, false, 'ant.' + k);
-  });
-  { const y = 142, hear = listening(); panel(scr, 1, y, 318, 28, `ESM: ${V.carriesText('esm')}`);
-    statusTxt('esm', 313, y + 7);
-    scr.text(hear.length ? `LISTENING ON ${hear.join(' ')}` : 'NO ANTENNA UP: NOT LISTENING', 6, y + 7, hear.length ? C.ok : C.amber);
-    scr.text('SWEEPS ARE ON THE SENSORS STATION', 6, y + 17, C.dim); }
-  scr.text('TAP AN ANTENNA, THEN USE THE KEYS BELOW.', 160, 180, C.dim, 'center');
+// ---- CONTROLS (owner, 2026-12-08): the three antennas and the ESM that listens through them, drawn as the links page is: tabbed cut-corner cards, blue labels, yellow
+// values, a bar under each card in the state's colour. Nicole picks the link and aims the dish; the keys move the picked antenna. ----
+const stCol = (t) => (t === 'ok' ? C.yel : t === 'warn' ? C.amber : C.bad);
+/** a card: a cut corner top left, a tab with the name top right, an outline that is yellow when picked; returns the card's inner left, top */
+function card(scr, x, y, w, h, name, on, col) {
+  const line = on ? C.yel : C.ring, tw = scr.textW(name) + 10;
+  frame(scr, chamfer(x, y + 5, w, h - 5, [8, 0, 0, 0]), 1, line, C.panel);
+  frame(scr, chamfer(x + w - tw, y, tw, 10, [4, 0, 0, 0]), 1, line, C.panel); scr.rect(x + w - tw + 1, y + 9, tw - 2, 1, C.panel);
+  scr.text(name, x + w - tw + 5, y + 2, on ? C.yel : C.lbl);
+  scr.rect(x + 1, y + h + 1, w - 2, 3, col);
 }
+/** a band's chip: a dot (green when the band can be used at this depth, red when not) and its name */
+function chips(scr, ids, x, y) {
+  ids.forEach((id) => {
+    const open = bandOpen(id), tw = scr.textW(id), w = tw + 12;
+    scr.rect(x, y, w, 9, '#1D2B53'); scr.rect(x, y, w, 1, open ? C.green : C.dim); scr.rect(x + 2, y + 2, 5, 5, open ? C.green : C.bad); scr.text(id, x + 10, y + 1, open ? C.white : C.dim);
+    x += w + 3;
+  });
+}
+/** the antenna's picture in its box: the mast standing out of the hull, the buoy riding up its tether, the wire trailing behind */
+function antIcon(scr, k, x, y, frac) {
+  scr.rect(x, y, 26, 28, C.ink); scr.rect(x, y, 26, 1, C.ring); scr.rect(x, y + 27, 26, 1, C.ring); scr.rect(x, y, 1, 28, C.ring); scr.rect(x + 25, y, 1, 28, C.ring);
+  const f = Math.max(0, Math.min(1, frac)), hy = y + 20;
+  if (k === 'mast') {
+    const hh = Math.round(3 + f * 15); scr.rect(x + 12, hy - hh, 2, hh, C.yel); scr.rect(x + 8, hy - hh, 10, 1, C.yel); scr.rect(x + 10, hy - hh - 2, 1, 2, C.lbl); scr.rect(x + 15, hy - hh - 2, 1, 2, C.lbl);
+    scr.rect(x + 3, hy, 20, 5, C.ring); scr.rect(x + 3, hy, 20, 1, C.lbl);
+  } else if (k === 'buoy') {
+    const fy = Math.round(hy - 2 - f * 15); scr.rect(x + 3, y + 5, 20, 1, C.ring); for (let i = 0; i < 20; i += 4) scr.rect(x + 3 + i, y + 4, 2, 1, C.ring);
+    scr.rect(x + 13, fy + 3, 1, hy - fy - 3, C.dim); scr.rect(x + 10, fy, 7, 3, C.yel); scr.rect(x + 12, fy - 2, 3, 2, C.amber);
+    scr.rect(x + 3, hy, 20, 5, C.ring); scr.rect(x + 3, hy, 20, 1, C.lbl);
+  } else {
+    scr.rect(x + 3, hy, 20, 5, C.ring); scr.rect(x + 3, hy, 20, 1, C.lbl);
+    const n = Math.round(f * 18); for (let i = 0; i < n; i++) scr.rect(x + 22 - i, hy + 5 + (((i >> 1) & 1) ? 1 : 0), 1, 2, C.yel);
+  }
+}
+function pageCtl(scr) {
+  Object.keys(ANTS).forEach((k, i) => {
+    const a = V.antInfo(k), [st, tn] = V.antStatus(k), col = stCol(tn), x = 1, y = 20 + i * 46, w = 318, h = 42, on = V.ui.ant === k;
+    card(scr, x, y, w, h, a.label, on, col);
+    antIcon(scr, k, x + 5, y + 10, a.frac);
+    scr.text(st, x + 36, y + 11, col); scr.text(a.txt, x + w - 5, y + 11, C.yel, 'right');
+    const N = 20, cw = 13, fill = Math.round(Math.max(0, Math.min(1, a.frac)) * N);   // the position as a row of cells
+    for (let c = 0; c < N; c++) scr.rect(x + 36 + c * cw, y + 21, cw - 1, 4, c < fill ? C.ok : '#1D2B53');
+    chips(scr, CARRIES_OF(k), x + 36, y + 29); scr.text(scr.fit(a.note, 130), x + w - 5, y + 30, C.dim, 'right');
+    scr.hit(x, y, w, h + 4, () => { V.ui.ant = k; sim.touch(); }, false, 'ant.' + k);
+  });
+  { const x = 1, y = 160, w = 318, h = 30, [st, tn] = V.antStatus('esm'), col = stCol(tn);
+    card(scr, x, y, w, h, 'ESM', false, col);
+    scr.text(st, x + 8, y + 11, col); chips(scr, CARRIES_OF('esm'), x + 8, y + 20);
+    scr.text(listening().length ? 'RADIO EMITTERS' : 'NO ANTENNA', x + w - 5, y + 11, listening().length ? C.lbl : C.amber, 'right'); }
+}
+const CARRIES_OF = (k) => V.CARRIES[k];
 
 // ---- CONTACTS ----
 function pageCon(scr) {
