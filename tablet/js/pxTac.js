@@ -51,7 +51,9 @@ export function drawTac(scr, { keys = true } = {}) {
 
   // ---- the plot: its frame, rings, the cross lines, the labels ----
   cbox(scr, TC.x, TC.y, TC.w, TC.h, [CUT, CUT, CUT, CUT], 2, C.line, C.bg);
-  for (let i = 1; i <= 4; i++) ringAt(cx, cy, (R * i) / 4, C.ring);   // solid rings, all one colour
+  // dotted rings that move out from the ship, one every quarter of the range (a sweep: each ring runs out to the rim and starts again)
+  const ph = (Date.now() / 4000) % 1;
+  for (let i = 0; i < 4; i++) { const f = (i / 4 + ph) % 1; if (f * R > 3) ringAt(cx, cy, f * R, C.ring, 6); }
   for (let i = 1; i < 4; i++) scr.text(`${+((range * i) / 4).toFixed(2)}`, cx + 2, cy - (R * i) / 4 + 2, C.dim);
   scr.line(cx, cy - R, cx, cy + R, C.line); scr.line(cx - R, cy, cx + R, cy, C.line);
   // the range, top right (its keys are in the bottom rows)
