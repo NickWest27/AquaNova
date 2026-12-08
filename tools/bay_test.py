@@ -182,7 +182,7 @@ def main():
                 page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_hlm_pixel.png"))
                 tap(mids["tab.nav"]); page.wait_for_timeout(600)
                 nb = {h["id"]: h for h in page.evaluate("(()=>{const c=document.querySelector('#station .main-px .px-screen'); return c ? c.hitBoxes() : []})()")}
-                check("Main display retro: NAV is a pixel chart with its four keys", all(k in nb for k in ["chart", "key.RNG-", "key.RNG+", "key.SHOW", "key.LNAV"]), sorted(nb))
+                check("Main display retro: NAV is a pixel chart with its keys (DEST, ROUTE, LNAV, RNG, PAN, SHW, CTR, N UP)", all(k in nb for k in ["chart", "key.RNG-", "key.RNG+", "key.DEST", "key.ROUTE", "key.LNAV", "key.SHW", "key.PAN"]), sorted(nb))
                 if "key.SHOW" in nb:   # the SHOW drop-up (owner, 2026-12-06): rows toggle display choices and the menu stays open
                     tap(nb["key.SHOW"]); page.wait_for_timeout(300)
                     sb = {h["id"]: h for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
@@ -215,7 +215,8 @@ def main():
                             js("sim.setSonarMode('passive', sim.s); return 1")
                     nb = {h["id"]: h for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
                     tap(nb["tab.tac"]); page.wait_for_timeout(600)
-                    check("Main display retro: TAC (not yet redrawn) opens its HD page with the HTML tabs", page.locator("#station .main-px").count() == 0 and page.locator("#station .tabs .btn").count() == 6)
+                    tb = {h["id"] for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
+                    check("Main display retro: TAC is a pixel page with its plot, its zoom keys and the decoy keys", page.locator("#station .main-px").count() == 1 and {"tac.plot", "tac.zoomIn", "key.DCY1", "key.DCY2"} <= tb, sorted(tb))
             js("window.__aq.open('bay'); return 1"); page.wait_for_timeout(500)
             js("const A=await import('./js/art.js'); A.setConsoles('hd'); return 1"); page.wait_for_timeout(500)
             check("consoles back to HD: the smooth diagram again", page.locator("#station .bay-cvb canvas.bay-cv").count() == 1)

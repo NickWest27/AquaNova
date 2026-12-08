@@ -38,7 +38,7 @@ export function mountPxPage(host, tab, { picture = false, page = false, title = 
   const onHeading = (h) => { sim.setHeading(h); sim.cancelCourse(); };
   const draw = () => { if (wrap.isConnected) drawMain(scr, { tab, tabs: tabs ? MAIN_TABS : null, title, bare, go: () => {}, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
   let raf = 0, last = 0;
-  const gap = { hlm: 48, snr: 95, vw: 40, sys: 250 }[tab] || 0;   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
+  const gap = { hlm: 48, tac: 95, snr: 95, vw: 40, sys: 250 }[tab] || 0;   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
   const loop = (t) => { raf = requestAnimationFrame(loop); if (t - last > gap && wrap.offsetParent) { last = t; draw(); } };
   if (gap) raf = requestAnimationFrame(loop);
   draw();

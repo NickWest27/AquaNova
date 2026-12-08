@@ -239,7 +239,8 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
 
   // ---------- TAC: named on the left desk panel and not built yet (SNR is in sonarView.js) ----------
   const stub = (title) => ({ make: () => ({ m: el('div', { class: 'bd bd-stub' }, el('b', { text: title }), el('small', { text: 'NOT INSTALLED' })), update() {} }), c: el('div', { class: 'bc' }, el('div', { class: 'cap', text: 'NO CONTROLS' })), v: [], expand: null, side() {} });
-  views.tac = createTacView({ bbtn });   // the tactical display: tacView.js
+  views.tac = createTacView({ bbtn });   // the tactical desk keys and actions: tacView.js
+  views.tac.make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'tac', { picture: true, bare: true }); return { m, update: pg.update }; };   // the TAC picture: the Main display's page (pxTac.js), as SNR
   views.snr = createSnrView({ bbtn });   // passive sonar: sonarView.js (its desk keys)
   views.snr.make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'snr', { picture: true, bare: true }); return { m, update: pg.update }; };   // the Main display's SNR page (owner, 2026-12-08)
   onSnrRange((r) => { views.nav.nds.forEach((n) => n.setRange(r)); views.nav.side(); });   // and the SNR range buttons move NAV too

@@ -15,11 +15,12 @@ import { part } from './engineering.js';
 import { profileSamples } from './profile.js';
 import { drawNav } from './pxNav.js';
 import { drawSnr } from './pxSnr.js';
+import { drawTac } from './pxTac.js';
 import { drawVw, vwKeys, VW_KEY_Y } from './pxVw.js';
 import { drawSys } from './pxSys.js';
 import { diveRate } from './sim.js';
 
-export const PX_PAGES = ['nav', 'hlm', 'snr', 'vw', 'sys'];
+export const PX_PAGES = ['nav', 'hlm', 'tac', 'snr', 'vw', 'sys'];
 export const MAIN_TABS = [['nav', 'NAV'], ['hlm', 'HLM'], ['tac', 'TAC'], ['snr', 'SNR'], ['vw', 'VW'], ['sys', 'SYS']];   // the Main display's tabs
 // palette (data/palette.json)
 const C = { bg: '#0B0F1A', panel: '#12161F', line: '#2F8EC9', lbl: '#87DCFF', val: '#FFE066', ord: '#FFB838', dim: '#4A6582', ok: '#5CD1D4',
@@ -37,7 +38,7 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
   if (bare) {
     if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act, { x: 0, y: 0, w: W, h: 240 }, { keys: false });
     else if (tab === 'vw') drawVw(scr, { x: 0, y: 0, w: W, h: 240 });
-    else { const g = scr.g; g.save(); g.translate(0, tab === 'sys' ? 3 : 15); if (tab === 'hlm') drawHelm(scr, onHeading); if (tab === 'snr') drawSnr(scr, { keys: false }); if (tab === 'sys') drawSys(scr); g.restore(); }
+    else { const g = scr.g; g.save(); g.translate(0, tab === 'sys' ? 3 : 15); if (tab === 'hlm') drawHelm(scr, onHeading); if (tab === 'tac') drawTac(scr, { keys: false }); if (tab === 'snr') drawSnr(scr, { keys: false }); if (tab === 'sys') drawSys(scr); g.restore(); }
     return;
   }
   // ---- tabs (or, on a station that shows one page, its title: the helm, the sensors station) ----
@@ -53,6 +54,7 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
   scr.rect(0, TAB_H, W, 1, C.line);
   if (tab === 'hlm') { drawHelm(scr, onHeading); keys(scr, HELM_KEYS); }
   if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act);
+  if (tab === 'tac') drawTac(scr);
   if (tab === 'snr') drawSnr(scr);
   if (tab === 'vw') { drawVw(scr); keys(scr, vwKeys(), VW_KEY_Y); }
   if (tab === 'sys') { const g = scr.g; g.save(); g.translate(0, 11); drawSys(scr); g.restore(); }   // no keys (owner, 2026-12-08): centred in the page

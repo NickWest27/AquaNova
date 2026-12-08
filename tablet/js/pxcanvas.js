@@ -18,10 +18,10 @@ export function createScreen(onTap, { hd = false } = {}) {
   const cv = document.createElement('canvas');
   cv.width = W * S; cv.height = H * S; cv.className = 'px-screen' + (hd ? ' hd' : '');
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = hd; if (hd) g.setTransform(S, 0, 0, S, 0, 0);
-  let hits = [];
+  let hits = [], holds = [];
   const api = {
     canvas: cv, g, hd, S,
-    clear(c) { hits = []; g.fillStyle = c; g.fillRect(0, 0, W, H); },
+    clear(c) { hits = []; holds = []; g.fillStyle = c; g.fillRect(0, 0, W, H); },
     px(x, y, c) { g.fillStyle = c; g.fillRect(x | 0, y | 0, 1, 1); },
     rect(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(x | 0, y | 0, w | 0, h | 0); },
     box(x, y, w, h, c) { api.rect(x, y, w, 1, c); api.rect(x, y + h - 1, w, 1, c); api.rect(x, y, 1, h, c); api.rect(x + w - 1, y, 1, h, c); },
@@ -72,13 +72,25 @@ export function createScreen(onTap, { hd = false } = {}) {
     fit: (s, w) => String(s).slice(0, Math.max(0, Math.floor((w + 1) / ADV))),
     /** a tap area in art pixels. near: also hit by a tap within 10 px (small parts). fn(x, y) gets the tap in art pixels */
     hit(x, y, w, h, fn, near = false, id = '') { hits.push({ x, y, w, h, fn, near, id }); },
+    /** a press-and-hold area (the guarded SEND switch): down(x, y) on the press, up() when it lifts. A tap alone runs nothing else here. */
+    holdHit(x, y, w, h, { down, up }, id = '') { holds.push({ x, y, w, h, down, up, id }); },
   };
-  cv.hitBoxes = () => hits.map(({ x, y, w, h, near, id }) => ({ x, y, w, h, near, id }));   // for the tests: where each tap area is
+  cv.hitBoxes = () => [...hits.map(({ x, y, w, h, near, id }) => ({ x, y, w, h, near, id })), ...holds.map(({ x, y, w, h, id }) => ({ x, y, w, h, near: false, id, hold: true }))];   // for the tests: where each tap area is (hold: a press-and-hold area)
   // a tap: client point -> art pixel (the canvas is shown with object-fit: contain)
+  const toArt = (ev) => { const r = cv.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H), ox = r.left + (r.width - W * s) / 2, oy = r.top + (r.height - H * s) / 2; return [(ev.clientX - ox) / s, (ev.clientY - oy) / s]; };
+  const inBox = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
+  let held = null;
+  cv.addEventListener('pointerdown', (ev) => {
+    const [x, y] = toArt(ev); if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const b = holds.find((h) => inBox(h, x, y)); if (!b) return;
+    ev.stopPropagation(); held = b; b.down(x, y); if (onTap) onTap();
+  });
+  const release = () => { if (!held) return; const b = held; held = null; b.up(); if (onTap) onTap(); };
+  cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('pointerleave', release);
   cv.addEventListener('click', (ev) => {
-    const r = cv.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H), ox = r.left + (r.width - W * s) / 2, oy = r.top + (r.height - H * s) / 2;
-    const x = (ev.clientX - ox) / s, y = (ev.clientY - oy) / s;
+    const [x, y] = toArt(ev);
     if (x < 0 || y < 0 || x >= W || y >= H) return;
+    if (holds.some((h) => inBox(h, x, y))) return;   // a hold area: its press did the work
     const inside = hits.filter((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h).sort((a, b) => a.w * a.h - b.w * b.h);
     let pick = inside.find((h) => h.near) || inside[0];
     if (!pick || !pick.near) {   // a small part close by wins over a big card or empty space
