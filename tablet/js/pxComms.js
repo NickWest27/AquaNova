@@ -118,79 +118,129 @@ function pageCtl(scr) {
   lines(scr, e ? e.note : 'DETECTOR OFF.', 166, 174, 25, C.dim, 2);
 }
 
-// ---- CONTACTS ----
+// ---- CONTACTS (owner, 2026-12-08): four tuning heads, and a box for the conversations on the links ----
 function pageCon(scr) {
-  const g = V.ui.guard;
-  if (!g) {
-    const list = V.dirList(), n = Math.max(1, Math.ceil(list.length / V.DIR_ROWS)), pg = Math.min(V.ui.dirPage, n - 1), D = DIAL[cm.band];
-    panel(scr, 1, 19, 152, 173, `${V.KIND_NAME[V.ui.kind]}`);
-    if (n > 1) scr.text(`${pg + 1}/${n}`, 150, 16, C.yel, 'right');
-    if (!list.length) scr.text('NO CONTACTS OF THIS KIND.', 6, 28, C.dim);
-    list.slice(pg * V.DIR_ROWS, (pg + 1) * V.DIR_ROWS).forEach((c, i) => {
-      const y = 27 + i * 17, on = c.band === cm.band && Math.abs(c.mhz - cm.mhz) < D.fine * 0.6;
-      if (on) scr.rect(3, y - 1, 148, 17, C.keyHi);
-      scr.text(scr.fit(c.name.toUpperCase(), 144), 6, y, on ? C.yel : C.white);
-      scr.text(scr.fit(c.band === 'LPI' ? `LPI ${c.mhz.toFixed(1)} KHZ ACOUSTIC` : `${c.band} ${c.mhz.toFixed(3)} ${c.range > 9999 ? 'VIA SAT' : c.range + ' NM'}`, 144), 6, y + 8, C.dim);
-      scr.hit(3, y - 1, 148, 17, () => V.tuneTo(c), false, 'dir.' + c.id);
-    });
-  } else {
-    panel(scr, 1, 19, 152, 173, 'GUARD WATCH');
-    let y = 28;
+  V.HEADS.forEach((b, i) => {
+    const h = V.headInfo(b), x = 1 + (i % 2) * 160, y = 19 + Math.floor(i / 2) * 43, w = 158, ht = 41, col = h.on ? C.yel : C.ring;
+    frame(scr, chamfer(x, y, w, ht, [5, 0, 0, 0]), 1, col, C.panel);
+    scr.text(b, x + 8, y + 4, h.on ? C.yel : C.lbl);
+    scr.text(scr.fit(h.open ? (h.who || (h.carrier ? 'CARRIER' : 'OPEN')) : 'ANT DOWN', 112), x + w - 5, y + 4, h.open ? (h.who ? C.ok : C.dim) : C.amber, 'right');
+    scr.text(h.freq, x + 8, y + 14, h.on ? C.yel : C.white, 'left', 2); scr.text(h.unit, x + 8 + h.freq.length * 12 + 3, y + 22, C.dim);
+    for (const [k, lbl, dx] of [['dn', '<', w - 38], ['up', '>', w - 19]]) { scr.rect(x + dx, y + 13, 17, 15, C.key); scr.rect(x + dx, y + 13, 17, 1, C.keyHi); scr.text(lbl, x + dx + 8, y + 17, C.white, 'center'); scr.hit(x + dx, y + 13, 17, 15, () => V.nudgeHead(b, k === 'up' ? 1 : -1), false, `head.${b}.${k}`); }
+    scr.rect(x + 6, y + 34, w - 12, 1, C.dim); for (let t = 0; t <= 10; t++) scr.rect(x + 6 + Math.round(((w - 13) * t) / 10), y + 32, 1, t % 5 ? 2 : 3, C.dim);
+    scr.rect(x + 6 + Math.round((w - 14) * h.frac) - 1, y + 31, 3, 8, h.on ? C.yel : C.lbl);
+    scr.hit(x, y, w, ht, () => V.pickHead(b), false, 'head.' + b);
+  });
+  const id = V.viewId(), bx = 1, by = 106, bw = 318, bh = 86;
+  panel(scr, bx, by, bw, bh, V.VIEWS[V.ui.cmode][1]);
+  scr.text(`SECURE ${cm.secure ? 'ON' : 'OFF'}`, 313, by - 3, cm.secure ? C.ok : C.dim, 'right'); scr.hit(246, by - 5, 68, 10, V.toggleSecure, false, 'secure');
+  const rows = 8, y0 = by + 6;
+  if (id === 'log') {
+    const all = V.transcriptLines(50), ls = all.slice(Math.max(0, all.length - rows));
+    if (!ls.length) lines(scr, 'NO CALLS YET. PICK A HEAD, TUNE IT TO A STATION AND HAIL.', 6, y0 + 2, 50, C.dim, 2);
+    ls.forEach((l, i) => { const y = y0 + i * 8; scr.text(l.t, 6, y, l.col === 'bad' ? C.bad : l.col === 'lbl' ? C.lbl : l.col === 'yel' ? C.yel : C.white); if (l.fix) scr.hit(3, y - 1, 312, 9, () => V.courseToFix(l.fix), false, 'fix.' + l.id); });
+  } else if (id === 'guard') {
+    let y = y0;
     V.guardRows().forEach(({ g: gg, on, open }) => {
       scr.rect(4, y - 1, 22, 9, on ? C.ok : C.key); scr.text(on ? 'ON' : 'OFF', 15, y, on ? C.ink : C.lbl, 'center');
-      scr.text(scr.fit(gg.name.toUpperCase(), 78), 30, y, C.white); scr.text(open ? 'LISTEN' : 'ANT DOWN', 150, y, open ? C.ok : C.amber, 'right');
-      scr.hit(4, y - 1, 22, 9, () => V.guardToggle(gg.id), false, 'guard.' + gg.id); scr.hit(28, y - 1, 123, 9, () => V.guardTune(gg), false, 'gtune.' + gg.id); y += 10;
+      scr.text(scr.fit(gg.name.toUpperCase(), 150), 30, y, C.white); scr.text(open ? 'LISTEN' : 'ANT DOWN', 314, y, open ? C.ok : C.amber, 'right');
+      scr.hit(4, y - 1, 22, 9, () => V.guardToggle(gg.id), false, 'guard.' + gg.id); scr.hit(28, y - 1, 286, 9, () => V.guardTune(gg), false, 'gtune.' + gg.id); y += 10;
     });
-    V.watchRows().slice(0, 4).forEach((w) => {
-      scr.rect(4, y - 1, 10, 9, C.key); scr.text('X', 9, y, C.lbl, 'center'); scr.text(scr.fit(`${w.band} ${V.freqText(w.band, w.mhz)}`, 130), 18, y, C.txt);
+    V.watchRows().slice(0, 3).forEach((w) => {
+      scr.rect(4, y - 1, 10, 9, C.key); scr.text('X', 9, y, C.lbl, 'center'); scr.text(scr.fit(`MONITOR ${w.band} ${V.freqText(w.band, w.mhz)}`, 280), 18, y, C.txt);
       scr.hit(4, y - 1, 14, 9, () => V.watchRemove(w), false, 'unwatch.' + w.band + w.mhz); y += 10;
     });
-    scr.rect(3, y + 1, 148, 1, C.ring); scr.text('HEARD', 6, y + 5, C.lbl); y += 15;
-    const rows = V.heardRows();
-    if (!rows.length) lines(scr, 'NOTHING HEARD. RAISE THE MAST (VHF) OR FLOAT THE BUOY (UHF).', 6, y, 23, C.dim, 4);
-    rows.slice(0, Math.floor((190 - y) / 17)).forEach(({ h, fix }) => {
-      scr.text(scr.fit(`${V.clockText(h.at)} ${h.name.toUpperCase()}`, 144), 6, y, h.emergency ? C.bad : C.white);
-      scr.text(scr.fit(fix ? `FIX +/-${fix.err} NM: TAP FOR COURSE` : `${String(h.brg).padStart(3, '0')} DEG ${String(h.text).toUpperCase()}`, 144), 6, y + 8, fix ? C.yel : C.dim);
-      if (fix) scr.hit(3, y - 1, 148, 17, () => V.courseToFix(fix), false, 'fix.' + h.id);
-      y += 17;
+  } else {
+    const list = V.dirList(), n = Math.max(1, Math.ceil(list.length / V.DIR_ROWS)), pg = Math.min(V.ui.dirPage, n - 1), D = DIAL[cm.band];
+    if (n > 1) { scr.text(`${pg + 1}/${n} MORE`, 313 - 72, by - 3, C.yel, 'right'); scr.hit(190, by - 5, 50, 10, V.dirMore, false, 'dirmore'); }
+    if (!list.length) scr.text('NO CONTACTS OF THIS KIND.', 6, y0 + 2, C.dim);
+    list.slice(pg * V.DIR_ROWS, (pg + 1) * V.DIR_ROWS).forEach((c, i) => {
+      const y = y0 + i * 8, on = c.band === cm.band && Math.abs(c.mhz - cm.mhz) < D.fine * 0.6;
+      if (on) scr.rect(3, y - 1, 312, 9, C.keyHi);
+      scr.text(scr.fit(c.name.toUpperCase(), 150), 6, y, on ? C.yel : C.white);
+      scr.text(scr.fit(c.band === 'LPI' ? `LPI ${c.mhz.toFixed(1)} KHZ` : `${c.band} ${c.mhz.toFixed(3)} ${c.range > 9999 ? 'VIA SAT' : c.range + ' NM'}`, 150), 313, y, C.dim, 'right');
+      scr.hit(3, y - 1, 312, 9, () => V.tuneTo(c), false, 'dir.' + c.id);
     });
   }
-  panel(scr, 155, 19, 164, 86, 'TUNE');
-  Object.keys(DIAL).forEach((b, i) => { const x = 159 + i * 40, on = cm.band === b; scr.rect(x, 26, 38, 10, on ? C.ok : C.key); scr.text(b, x + 19, 28, on ? C.ink : C.lbl, 'center'); });
-  scr.text(V.freqText(cm.band, cm.mhz), 159, 41, C.white, 'left', 2);
-  lines(scr, V.tuneNote(), 159, 59, 26, C.txt, 2);
-  scr.text(`STEP ${V.ui.fine ? 'FINE' : 'COARSE'}  SECURE ${cm.secure ? 'ON' : 'OFF'}`, 159, 77, C.dim);
-  lines(scr, V.ui.msg.toUpperCase(), 159, 86, 26, C.amber, 2);
-  panel(scr, 155, 108, 164, 84, 'CALL');
-  const e = V.callLog();
-  if (!e) scr.text('NO CALL YET.', 159, 117, C.dim);
-  else { V.callRows(e).forEach(([k, v], i) => kv(scr, k, v, 159, 116 + i * 8, 156)); lines(scr, `${e.name}: ${e.text}`.toUpperCase(), 159, 166, 26, e.distress ? C.bad : C.yel, 3); }
+  if (V.ui.msg) scr.text(scr.fit(V.ui.msg.toUpperCase(), 304), 6, by + bh - 11, C.amber);
 }
 
-// ---- MAIL ----
-function pageMail(scr) {
-  if (V.ui.reading != null) { const L = V.letter(V.ui.reading); if (L) return letter(scr, L); V.ui.reading = null; }
-  const t = canTransmit(), up = t.ok;
-  panel(scr, 1, 19, 108, 40, 'LINK');
-  scr.text(up ? 'LINK UP' : 'NO LINK', 5, 27, up ? C.ok : C.bad, 'left', 2);
-  lines(scr, up ? `${t.L.label} LINK, ${t.st.dB} DB.` : `${t.L.label}: ${t.st.status}. SEE CONTROLS.`, 5, 45, 17, C.dim, 2);
-  panel(scr, 1, 62, 108, 48, 'OUTBOX');
-  lines(scr, 'SEND A STATUS REPORT AND YOUR FINDINGS TO UOA.', 5, 70, 17, C.txt, 3);
-  if (transferring()) scr.text('TRANSMITTING', 5, 100, C.amber);
-  panel(scr, 1, 113, 108, 79, 'ORDERS');
-  const o = V.ordersState();
-  const txt = V.ui.quitArmed ? 'TAP ORDERS AGAIN TO QUIT.' : o.act ? `ACTIVE: ${o.act.name}${o.act.gen && o.act.gen.compulsory ? ' (ORDERED)' : ''}` : o.off ? (o.off.delivered ? 'AN OFFER IS WAITING IN THE INBOX.' : 'TRAFFIC FROM UOA IS WAITING FOR A LINK.') : 'NO ORDERS. ASK UOA FOR WORK.';
-  lines(scr, txt.toUpperCase(), 5, 121, 17, V.ui.quitArmed ? C.amber : o.act ? C.white : C.dim, 8);
-  const msgs = [...V.inbox()].reverse(), un = V.unread();
-  panel(scr, 111, 19, 208, 173, `INBOX${un ? ` (${un} NEW)` : ''}`);
-  if (!msgs.length) scr.text('NO MESSAGES YET.', 116, 28, C.dim);
-  msgs.slice(V.ui.mailTop, V.ui.mailTop + 9).forEach((m, i) => {
-    const y = 27 + i * 17;
-    if (!m.read) scr.rect(115, y + 2, 4, 4, C.yel);
-    scr.text(scr.fit(String(m.from).toUpperCase(), 19 * 6), 123, y, m.read ? C.white : C.yel); scr.text(V.stamp(m), 316, y, C.dim, 'right');
-    scr.text(scr.fit(String(m.subject).toUpperCase(), 33 * 6), 123, y + 9, C.txt);
-    scr.hit(113, y - 1, 204, 17, () => V.openMessage(m.id), false, 'mail.' + m.id);
+// ---- MAIL (owner, 2026-12-08): an email client: folders, the message list, a preview; a letter fills the page, and opens and shuts with the four-frame zoom ----
+const lerp = (a, b, t) => a + (b - a) * t;
+/** the 90s zoom: four outline frames between a row and the page (p 0 = the row, 1 = the page) */
+function zoomFrames(scr, r, p) {
+  const to = { x: 1, y: 19, w: 318, h: 173 };
+  [C.lbl, C.ok, C.ring, C.dim].forEach((col, k) => {
+    const q = Math.max(0, Math.min(1, p * 1.5 - k * 0.14)), e = 1 - (1 - q) * (1 - q);
+    const x = Math.round(lerp(r.x, to.x, e)), y = Math.round(lerp(r.y, to.y, e)), w = Math.round(lerp(r.w, to.w, e)), h = Math.round(lerp(r.h, to.h, e));
+    scr.rect(x, y, w, 1, col); scr.rect(x, y + h - 1, w, 1, col); scr.rect(x, y, 1, h, col); scr.rect(x + w - 1, y, 1, h, col);
   });
+}
+function mailClient(scr) {
+  const msgs = [...V.inbox()].reverse(), un = V.unread(), t = canTransmit(), o = V.ordersState(), f = V.ui.folder;
+  scr.text(`${msgs.length} MESSAGE${msgs.length === 1 ? '' : 'S'}${un ? `, ${un} NEW` : ''}`, 5, 21, un ? C.yel : C.dim);
+  scr.text(t.ok ? `LINK UP ${t.L.label} ${t.st.dB} DB` : `NO LINK: ${t.L.label} ${t.st.status}`, 316, 21, t.ok ? C.ok : C.bad, 'right');
+  scr.rect(1, 30, 318, 1, C.ring);
+  // the folders
+  frame(scr, chamfer(1, 32, 56, 160, [4, 4, 4, 4]), 1, C.ring, C.bg);
+  [['in', 'INBOX', un ? String(un) : ''], ['out', 'OUTBOX', transferring() ? '1' : ''], ['ord', 'ORDERS', o.off ? '!' : o.act ? '*' : '']].forEach(([id, name, badge], i) => {
+    const y = 37 + i * 14;
+    if (f === id) scr.rect(3, y - 2, 52, 12, C.keyHi);
+    scr.text(name, 6, y, f === id ? C.yel : C.white); if (badge) scr.text(badge, 53, y, C.yel, 'right');
+    scr.hit(3, y - 2, 52, 12, () => V.folderPick(id), false, 'folder.' + id);
+  });
+  if (f === 'in') {
+    frame(scr, chamfer(58, 32, 134, 160, [4, 4, 4, 4]), 1, C.ring, C.bg);
+    if (!msgs.length) scr.text('NO MESSAGES YET.', 64, 38, C.dim);
+    msgs.slice(V.ui.mailTop, V.ui.mailTop + V.MAIL_ROWS).forEach((m, i) => {
+      const y = 35 + i * 19, sel = m.id === V.ui.sel;
+      if (sel) scr.rect(60, y - 1, 130, 18, C.keyHi); else if (i) scr.rect(62, y - 2, 126, 1, '#1D2B53');
+      if (!m.read) scr.rect(62, y + 2, 3, 3, C.yel);
+      scr.text(scr.fit(String(m.from).toUpperCase(), 14 * 6), 68, y, m.read ? C.white : C.yel); scr.text(V.shortTime(m), 189, y, C.dim, 'right');
+      scr.text(scr.fit(String(m.subject).toUpperCase(), 21 * 6), 62, y + 9, C.txt);
+      scr.hit(60, y - 1, 130, 18, () => V.openMessage(m.id, { x: 60, y: y - 1, w: 130, h: 18 }), false, 'mail.' + m.id);
+    });
+    frame(scr, chamfer(194, 32, 125, 160, [4, 4, 4, 4]), 1, C.ring, C.bg);
+    const pv = V.previewOf();
+    if (!pv) scr.text('NOTHING TO READ.', 200, 38, C.dim);
+    else {
+      pv.fields.forEach(([k, v], i) => { scr.text(k, 199, 37 + i * 18, C.lbl); scr.text(scr.fit(v, 19 * 6), 199, 45 + i * 18, i === 2 ? C.yel : C.white); });
+      scr.rect(197, 91, 119, 1, C.ring);
+      pv.lines.slice(0, 9).forEach((l, i) => scr.text(l, 199, 95 + i * 8, C.txt));
+      scr.hit(194, 32, 125, 160, () => V.openMessage(pv.m.id, { x: 194, y: 32, w: 125, h: 160 }), false, 'preview');
+    }
+  } else {
+    frame(scr, chamfer(58, 32, 261, 160, [4, 4, 4, 4]), 1, C.ring, C.bg);
+    if (f === 'out') {
+      scr.text('OUTBOX', 64, 37, C.lbl);
+      lines(scr, 'SEND A STATUS REPORT AND YOUR FINDINGS TO UOA. THE TRANSMIT KEY SENDS IT ON THE LINK ABOVE.', 64, 49, 40, C.txt, 3);
+      scr.text(transferring() ? 'TRANSMITTING' : V.reportState(), 64, 80, transferring() || !t.ok ? C.amber : C.ok);
+    } else {
+      scr.text('ORDERS', 64, 37, C.lbl);
+      const txt = V.ui.quitArmed ? 'TAP ORDERS AGAIN TO QUIT.' : o.act ? `ACTIVE: ${o.act.name}${o.act.gen && o.act.gen.compulsory ? ' (ORDERED)' : ''}` : o.off ? (o.off.delivered ? 'AN OFFER IS WAITING IN THE INBOX.' : 'TRAFFIC FROM UOA IS WAITING FOR A LINK.') : 'NO ORDERS. ASK UOA FOR WORK.';
+      lines(scr, txt.toUpperCase(), 64, 49, 40, V.ui.quitArmed ? C.amber : o.act ? C.white : C.dim, 6);
+    }
+  }
+}
+function pageMail(scr) {
+  const z = V.ui.zoom, p = V.zoomP();
+  if (V.ui.reading != null) {
+    const L = V.letter(V.ui.reading);
+    if (!L) V.ui.reading = null;
+    else if (!z || p >= 1 || z.dir < 0) return letter(scr, L);
+    else { mailClient(scr); zoomFrames(scr, z.rect, p); scr.hit(1, 19, 318, 173, V.closeMessage, false, 'letter'); return; }   // growing: the list stays until the frames reach the page
+  }
+  mailClient(scr);
+  if (z && z.dir < 0 && p < 1) zoomFrames(scr, z.rect, 1 - p);
+}
+/** the new-mail toast: slides down from the top edge of the page, waits, slides up (taps open the message) */
+function toast(scr) {
+  const k = V.toastP(); if (k == null) return;
+  const t = V.ui.toast, w = 226, x = 93, y = Math.round(lerp(-14, 21, 1 - Math.pow(1 - k, 3)));
+  frame(scr, chamfer(x, y, w, 22, [4, 4, 4, 4]), 1, C.yel, C.panel);
+  scr.text('NEW MAIL', x + 7, y + 4, C.yel); scr.text(scr.fit(String(t.from).toUpperCase(), 130), x + w - 6, y + 4, C.white, 'right');
+  scr.text(scr.fit(String(t.subject).toUpperCase(), w - 14), x + 7, y + 13, C.txt);
+  scr.hit(x, Math.max(1, y), w, 22, V.toastOpen, false, 'toast.mail');
 }
 function letter(scr, L) {
   panel(scr, 1, 19, 318, 173, 'LETTER');
@@ -214,9 +264,9 @@ function bar(scr) {
 
 /** Draw the Comms page for the tab V.ui.tab. keys: false where the page draws its own. */
 export function drawComms(scr, { keys = true } = {}) {
-  V.init();
+  V.init(); V.watchMail();
   const tab = V.ui.tab;
   if (tab === 'lnk') pageLinks(scr); else if (tab === 'ctl') pageCtl(scr); else if (tab === 'con') pageCon(scr); else pageMail(scr);
-  bar(scr);
+  bar(scr); toast(scr);
   if (keys) { const k = V.commands(); keyBank(scr, [k.top, k.bottom], KY); }
 }

@@ -97,7 +97,7 @@ export const BANDS = [
 
 // ---- user settings of the console ----
 export const SOURCES = [{ id: 'sat', label: 'Satellite', link: 1 }, { id: 'laser', label: 'Laser', link: 2 }, { id: 'radio', label: 'Radio (HF)', link: 3 }];
-export const cm = { source: 'sat', auto: true, aim: { 1: 0, 2: 0 }, band: 'HF', mhz: 8.145, secure: false, log: [], found: [], emf: true, contacts: null, heard: [] };
+export const cm = { source: 'sat', auto: true, aim: { 1: 0, 2: 0 }, band: 'HF', mhz: 8.145, mem: { HF: 8.145, VHF: 156.8, UHF: 280, LPI: 20 }, secure: false, log: [], found: [], emf: true, contacts: null, heard: [] };
 export const activeLink = () => LINKS[SOURCES.find((x) => x.id === cm.source).link - 1];
 
 // ---- geometry ----
@@ -178,7 +178,7 @@ export const activated = () => gameState.getProperty('mission.comms.active') || 
 export const hailed = () => gameState.getProperty('mission.comms.hailed') || [];
 export const isActive = (c) => !c.hidden || activated().includes(c.id);
 export const authCode = (id) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 9000; return `${String(h + 1000).slice(0, 2)}-${String(h + 1000).slice(2)}`; };
-export const tune = (band, mhz) => { const d = DIAL[band]; cm.band = band; cm.mhz = +Math.max(d.min, Math.min(d.max, mhz)).toFixed(3); };
+export const tune = (band, mhz) => { const d = DIAL[band]; cm.band = band; cm.mhz = +Math.max(d.min, Math.min(d.max, mhz)).toFixed(3); cm.mem[band] = cm.mhz; };   // each band's head keeps its own frequency (owner, 2026-12-08)
 export const bandOpen = (id) => { const b = BANDS.find((x) => x.id === id); return antDepth(b.ant) <= b.max; };
 gates.ais = () => bandOpen('VHF');   // AIS is heard on the VHF mast
 const sig = (c, s = sim.s) => Math.max(1, Math.round(44 - 16 * Math.log10(1 + distNm(s, c) / 5)));

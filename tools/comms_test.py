@@ -55,6 +55,8 @@ def main():
         # contacts: tune to Woods Hole on HF, needs the mast raised
         page.evaluate("(async()=>{const m=await import('./js/sim.js'); m.sim.s.depth=0; m.sim.s.targetDepth=0;})()"); page.wait_for_timeout(1200)
         tap("tab.con"); page.wait_for_timeout(500)
+        check("contacts page: four tuning heads and the transcript box", all(f"head.{b}" in IDS() for b in ("HF", "VHF", "UHF", "LPI")) and all(f"key.{b}" in IDS() for b in ("HF", "VHF", "UHF", "LPI")) and "secure" in IDS(), str(IDS()))
+        tap("key.VIEW"); page.wait_for_timeout(300)
         first = [i for i in IDS() if i.startswith("dir.")][0]
         page.wait_for_timeout(1500)
         check("contacts page keeps its tap areas between ticks", first in IDS())
@@ -62,6 +64,9 @@ def main():
         check("tapping a contact tunes the dial", abs(ev("return M.cm.mhz") - 8.145) < 0.001, str(ev("return M.cm.mhz")))
         tap("key.HAIL")
         check("hail answered by Woods Hole", "Woods Hole" in str(ev("return M.cm.log[0] && M.cm.log[0].name")), str(ev("return M.cm.log[0]")))
+        check("the transcript has the call: the time, band, frequency and the station", any("WOODS HOLE" in l["t"] and "HF" in l["t"] for l in ev("return V.transcriptLines()")), str(ev("return V.transcriptLines()")))
+        tap("head.VHF"); check("a head tap picks that band, and each head keeps its own frequency", ev("return M.cm.band") == "VHF" and abs(ev("return M.cm.mem.HF") - 8.145) < 0.001)
+        tap("head.HF.up"); check("a head's arrow tunes it", ev("return M.cm.band") == "HF" and ev("return M.cm.mhz") > 8.145)
         tap("key.>"); tap("key.HAIL")
         check("off frequency gives static", "static" in ev("return V.ui.msg").lower(), ev("return V.ui.msg"))
         page.evaluate("(async()=>{const m=await import('./js/commsModel.js'); m.tune('HF',4.125);})()"); page.wait_for_timeout(200)
