@@ -22,9 +22,9 @@ export function setQuality(q) {
 // Display > Consoles (owner, 2026-12-06): the console pages a tap on a console opens, in HD (the default) or retro (native 320 x 240 pixel
 // screens in the 64-colour palette). Every console is to get a retro version; until it has one it shows HD in both. Consoles that exist only
 // as pixel screens so far (no HD version yet) show retro in both.
-const CONSOLE_KEY = 'aquaNova_consoles';
-export const RETRO_READY = ['bay', 'main'];                // consoles with both versions (the launch bay's port diagram)
-export const RETRO_ONLY = ['eng', 'shipmap'];      // pixel screens with no HD version yet
+const CONSOLE_KEY = 'aquaNova_consoles_dev';   // a new key (2026-12-08): HD is the standard again, so an old 'retro' choice does not carry over
+export const RETRO_READY = ['bay', 'main', 'eng', 'shipmap'];                // consoles with both versions (the launch bay's port diagram)
+export const RETRO_ONLY = [];      // pixel screens with no HD version yet
 export const getConsoles = () => { try { return localStorage.getItem(CONSOLE_KEY) === 'retro' ? 'retro' : 'hd'; } catch (e) { return 'hd'; } };
 export function setConsoles(v) {
   try { localStorage.setItem(CONSOLE_KEY, v === 'retro' ? 'retro' : 'hd'); } catch (e) { /* the choice then lasts until reload */ }

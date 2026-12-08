@@ -3,6 +3,7 @@
 // Tap a part to switch it; the model (engineering.js) decides what that does. Pipes carry their medium's colour and flow when live.
 // Views: bow to the right, the same scale along the hull in both, so a frame in one lines up with the other.
 import { sim } from './sim.js';
+import { drawLayer } from './pxScale.js';
 import { ROOMS, rows } from './shipLayout.js';
 import { eng, part, togglePart, setRelay, setOn, setArmed, setBulkhead, setCabin, discharge, blow, fusionOk, o2Making, desalMaking, hvacRunning, airCharging, working, BLOW_AIR } from './engineering.js';
 
@@ -358,11 +359,11 @@ export const SHIP = {
 /** Draw the ship (both views), the casualties on it, and the chosen system. Returns the tappable parts (for the strip's last-tapped line). */
 export function drawShip(scr, id, f, sel, onPart) {
   if (!HULL) return;
-  scr.g.drawImage(HULL.top.cv, 0, 0); scr.g.drawImage(HULL.side.cv, 0, 0);
+  drawLayer(scr, HULL.top.cv); drawLayer(scr, HULL.side.cv);
   const e = eng(), blink = (f >> 2) % 2 === 0, casualty = !!e.fire || e.flood.aft > 0 || e.flood.fwd > 0;
   // the engines (dashed) only on the systems they belong to; the bulkheads only where the compartments matter (owner, 2026-12-06)
-  scr.g.drawImage(HULL.roomLayer, 0, 0);   // the rooms, dim, under every system
-  if (id === 'propulsion' || id === 'reactor') scr.g.drawImage(HULL.engines, 0, 0);
+  drawLayer(scr, HULL.roomLayer);   // the rooms, dim, under every system
+  if (id === 'propulsion' || id === 'reactor') drawLayer(scr, HULL.engines);
   // the floor of the one level in the side view
   for (let x = 40; x < 290; x += 2) { const [a, b] = span('side', x); if (a >= 0 && FLOOR > a + 1 && FLOOR < b) scr.px(SIDE.x + x, SIDE.y + FLOOR, C.deck); }
   if (id === 'bulkheads' || id === 'fire' || casualty) for (const c of ['aft', 'fwd']) {

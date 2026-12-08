@@ -6,6 +6,7 @@
 import { pxFit } from '../pxFit.js';
 import { sim, MAX_KT, HULL_YARD_PH, clockText } from '../sim.js';
 import { el } from '../util.js';
+import { retroConsole } from '../art.js';
 import { installs, supplies, reorder, yardWork } from '../economy.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { loadHull, drawShip, SHIP, C, fillPoly } from '../engShip.js';
@@ -40,7 +41,7 @@ export function mount(body) {
   const viewOf = (g) => (g === 'repairs' ? 'work' : GROUPS[g].sys.length > 1 ? sub[g] : GROUPS[g].sys[0]);
   let grp = yardWork().here && yardWork().left > 0 ? 'repairs' : 'propulsion', sel = viewOf(grp), f = 0, msg = null, raf = 0, last = 0, dead = false;
   const flash = (s, bad = false) => { msg = { s: s.toUpperCase(), c: bad ? C.bad : C.amber, until: performance.now() + 3500 }; };
-  const scr = createScreen(() => draw());
+  const scr = createScreen(() => draw(), { hd: !retroConsole('eng') });   // HD is the standard (owner, 2026-12-08); the same layout in pixels with the parked retro switch
   const wrap = el('div', { class: 'px-wrap' }); wrap.append(scr.canvas); body.append(wrap);
   const pf = pxFit(wrap, scr.canvas, { page: true }), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
   loadHull().then(() => draw());

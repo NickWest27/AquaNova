@@ -7,13 +7,20 @@ import { GLYPHS } from './pxglyphs.js';
 export const W = 320, H = 240;
 export const ADV = 6;   // glyph advance
 
-export function createScreen(onTap) {
+// HD (owner, 2026-12-08: HD is the standard console look): the same screen, the same layout in art pixels, drawn smooth on a 1920 x 1440
+// canvas (6 canvas pixels per art pixel, the room stage's size): lines are real strokes, text is a clean mono font in the same 6-pixel cells,
+// so every page lays out exactly as its pixel version. Retro is the same code with { hd: false }.
+export const HD_SCALE = 6;
+let MONO = null;
+const monoFont = () => MONO || (MONO = (getComputedStyle(document.documentElement).getPropertyValue('--mono') || 'monospace').trim());
+export function createScreen(onTap, { hd = false } = {}) {
+  const S = hd ? HD_SCALE : 1;
   const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H; cv.className = 'px-screen';
-  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  cv.width = W * S; cv.height = H * S; cv.className = 'px-screen' + (hd ? ' hd' : '');
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = hd; if (hd) g.setTransform(S, 0, 0, S, 0, 0);
   let hits = [];
   const api = {
-    canvas: cv, g,
+    canvas: cv, g, hd, S,
     clear(c) { hits = []; g.fillStyle = c; g.fillRect(0, 0, W, H); },
     px(x, y, c) { g.fillStyle = c; g.fillRect(x | 0, y | 0, 1, 1); },
     rect(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(x | 0, y | 0, w | 0, h | 0); },
@@ -21,6 +28,18 @@ export function createScreen(onTap) {
     /** Bresenham line; every pixel goes through pick(i, x, y) when given (for flowing pipes), else colour c */
     line(x0, y0, x1, y1, c, pick) {
       x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0;
+      if (hd) {   // a smooth stroke through the pixel centres; a picked colour changes along it in the same steps as the pixel line
+        const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), at = (i) => [x0 + 0.5 + ((x1 - x0) * i) / (n || 1), y0 + 0.5 + ((y1 - y0) * i) / (n || 1)];
+        const colAt = (i) => { if (!pick) return c; const [px, py] = at(i); return pick(i, Math.round(px - 0.5), Math.round(py - 0.5)); };
+        g.lineWidth = 1; g.lineCap = 'round';
+        for (let i = 0; i <= n;) {
+          const col = colAt(i); let j = i + 1;
+          while (j <= n && colAt(j) === col) j++;
+          if (col) { const [ax, ay] = at(i), [bx, by] = at(Math.min(n, j)); g.strokeStyle = col; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx === ax && by === ay ? bx + 0.01 : bx, by); g.stroke(); }
+          i = j;
+        }
+        return n + 1;
+      }
       const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
       let e = dx + dy, i = 0;
       for (;;) {
@@ -37,6 +56,11 @@ export function createScreen(onTap) {
       s = String(s); if (align === 'right') x -= api.textW(s, z); else if (align === 'center') x -= api.textW(s, z) >> 1;
       x = Math.round(x); y = Math.round(y);   // whole pixels: a fractional start smears every glyph
       g.fillStyle = c;
+      if (hd) {   // each letter centred in its 6 x 8 cell, so widths and places match the pixel font
+        g.font = `600 ${8.4 * z}px ${monoFont()}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+        for (let k = 0; k < s.length; k++) if (s[k] !== ' ') g.fillText(s[k], x + (k * ADV + 2.5) * z, y + 7 * z);
+        return x + api.textW(s, z);
+      }
       for (let k = 0; k < s.length; k++) {
         const gl = GLYPHS[s[k]] || GLYPHS['?']; if (!gl || s[k] === ' ') continue;
         const rows = gl[1].split('/');

@@ -1452,3 +1452,5 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 body.px-station .pin { top: 4px; right: 4px; width: 2.7rem; height: 3.2rem; }
 body.px-station .ped-btn { top: 6px; right: 3.3rem; width: 4.8rem; height: 2.7rem; }
 body.px-station .ped-lbl { font-size: 0.9rem; }
+
+.px-screen.hd { image-rendering: auto; }   /* an HD console screen: 1920 x 1440, smooth (pxcanvas.js { hd: true }) */

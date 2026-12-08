@@ -3,6 +3,8 @@
 // outlines (docs/SHIP_LAYOUT.md), a blinking YOU ARE HERE at the hub, and a numbered list. Tap a room (on the plan or the list) to light it.
 import { pxFit } from '../pxFit.js';
 import { el } from '../util.js';
+import { retroConsole } from '../art.js';
+import { drawLayer } from '../pxScale.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { loadHull, TOP, SIDE, C, core } from '../engShip.js';
 import { ROOMS, HATCH, AURA_RING, rows } from '../shipLayout.js';
@@ -13,7 +15,7 @@ const LIST = ROOMS.filter((r) => r.n).concat(ROOMS.find((r) => r.id === 'walkway
 export function mount(body) {
   body.classList.add('eng-px');
   let hull = null, pick = null, f = 0, raf = 0, last = 0, dead = false;
-  const scr = createScreen(() => draw());
+  const scr = createScreen(() => draw(), { hd: !retroConsole('shipmap') });   // HD is the standard (owner, 2026-12-08); the same layout in pixels with the parked retro switch
   const wrap = el('div', { class: 'px-wrap' }); wrap.append(scr.canvas); body.append(wrap);
   const pf = pxFit(wrap, scr.canvas, { page: true }), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
   // each room as a set of floor pixels (it fills its share of the pressure hull): its outline, its middle, its tap box
@@ -35,7 +37,7 @@ export function mount(body) {
     scr.clear(C.bg);
     scr.text('AQUA NOVA', 3, 1, C.cyan); scr.text('SHIP PLAN · ONE LEVEL', 66, 1, C.dim); scr.text('BOW ▸', 317, 1, C.dim, 'right');
     scr.rect(0, 10, W, 1, C.frame);
-    if (hull) { scr.g.drawImage(hull.top.cv, 0, 0); scr.g.drawImage(hull.side.cv, 0, 0); }
+    if (hull) { drawLayer(scr, hull.top.cv); drawLayer(scr, hull.side.cv); }
     // the plan: every room a white outline round the floor it fills (unused rooms dotted), its number in the middle; the picked room lit
     if (shapes) for (const r of ROOMS) {
       const sh = shapes[r.id], on = pick === r.id, c = on ? LIT : r.unused ? C.faint : C.white;
