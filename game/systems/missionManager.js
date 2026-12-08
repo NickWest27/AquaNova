@@ -412,7 +412,7 @@ class MissionManager {
                 return;
             }
         }
-        gameStateInstance.updateProperty('mission.inbox', [...inbox, { ...msg, read: false, receivedAt: new Date().toISOString() }]);
+        gameStateInstance.updateProperty('mission.inbox', [...inbox, { ...(this.stamp ? this.stamp() : {}), ...msg, read: false, receivedAt: new Date().toISOString() }]);   // stamp: the tablet adds the game clock and the link it came on
         document.dispatchEvent(new CustomEvent('comms-message', { detail: { from: msg.from, subject: msg.subject } }));
     }
 

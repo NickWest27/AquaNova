@@ -77,7 +77,7 @@ export function createScreen(onTap, { hd = false } = {}) {
     /** a tap area in art pixels. near: also hit by a tap within 10 px (small parts). fn(x, y) gets the tap in art pixels */
     hit(x, y, w, h, fn, near = false, id = '') { hits.push({ x, y, w, h, fn, near, id }); },
     /** a press-and-hold area (the guarded SEND switch): down(x, y) on the press, up() when it lifts. A tap alone runs nothing else here. */
-    holdHit(x, y, w, h, { down, up }, id = '') { holds.push({ x, y, w, h, down, up, id }); },
+    holdHit(x, y, w, h, { down, up, move }, id = '') { holds.push({ x, y, w, h, down, up, move, id }); },
   };
   cv.hitBoxes = () => [...hits.map(({ x, y, w, h, near, id }) => ({ x, y, w, h, near, id })), ...holds.map(({ x, y, w, h, id }) => ({ x, y, w, h, near: false, id, hold: true }))];   // for the tests: where each tap area is (hold: a press-and-hold area)
   // a tap: client point -> art pixel (the canvas is shown with object-fit: contain)
@@ -87,8 +87,9 @@ export function createScreen(onTap, { hd = false } = {}) {
   cv.addEventListener('pointerdown', (ev) => {
     const [x, y] = toArt(ev); if (x < 0 || y < 0 || x >= aw || y >= ah) return;
     const b = holds.find((h) => inBox(h, x, y)); if (!b) return;
-    ev.stopPropagation(); held = b; b.down(x, y); if (onTap) onTap();
+    ev.stopPropagation(); held = b; if (b.move) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } } b.down(x, y); if (onTap) onTap();
   });
+  cv.addEventListener('pointermove', (ev) => { if (!held || !held.move) return; const [x, y] = toArt(ev); held.move(x, y); if (onTap) onTap(); });   // a drag (the scroll bar's thumb)
   const release = () => { if (!held) return; const b = held; held = null; b.up(); if (onTap) onTap(); };
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('pointerleave', release);
   cv.addEventListener('click', (ev) => {

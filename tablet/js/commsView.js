@@ -1,6 +1,6 @@
 // The Comms console's controller (Nicole's station; owner, 2026-12-08: one 320 x 240 picture, drawn by pxComms.js). Four pages:
 // LINKS (the four links and what they carry), CTRL (antennas, source, dish, report, EMF), CONTACTS (directory, tuning, call, guard watch)
-// and MAIL (the link, outbox, orders and the inbox; a letter fills the page). It holds what each page says, and the two banks of keys:
+// and COMMS (the tab id is mal: every message that comes or goes, one row each; a letter fills the page). It holds what each page says, and the two banks of keys:
 // top = things you do, bottom = what you see. (Ported from the old HTML console, stations/comms*.js.)
 import { tell } from './notify.js';
 import { fill } from './player.js';
@@ -11,14 +11,14 @@ import { toast } from './util.js';
 import { GUARD, guardOn, toggleGuard, watchList, addWatch, removeWatch, fixOf } from './guard.js';
 import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth, buoyNeed, BUOY_KT, SOURCES, cm, LINKS, BANDS, linkState, activeLink, canTransmit, bestSource,
   DIAL, loadContacts, isActive, hailed, tune, hail, emf, authCode, bandOpen } from './commsModel.js';
-import { startReport, transferring } from './transfer.js';
+import { startReport, transferring, logSent } from './transfer.js';
 import missions from '../../game/systems/missionManager.js';
 import { logAccepted } from './missionLog.js';
 import { isGenerated, acceptOffer, declineOffer, pendingOffer, activeDef, quitMission, requestOrders } from './missionGen.js';
 
 export const BUOY = BUOY_KT;
-export const COMMS_TABS = [['lnk', 'LINKS'], ['ctl', 'CONTROLS'], ['con', 'CONTACTS'], ['mal', 'MAIL']];
-export const ui = { tab: null, link: 1, data: false, ant: 'mast', kind: 'base', guard: false, fine: false, msg: '', dirPage: 0, mailTop: 0, reading: null, page: 0, quitArmed: 0 };
+export const COMMS_TABS = [['lnk', 'LINKS'], ['ctl', 'CONTROLS'], ['con', 'CONTACTS'], ['mal', 'COMMS']];
+export const ui = { tab: null, link: 1, data: false, ant: 'mast', kind: 'base', guard: false, fine: false, msg: '', dirPage: 0, mailTop: 0, reading: null, top: 0, quitArmed: 0, zoom: null };
 const KINDS = [['base', 'BASES'], ['ship', 'SHIPS'], ['sub', 'SUBS'], ['org', 'ORGS']];
 export const KIND_NAME = Object.fromEntries(KINDS);
 const MISSION_OF = { 'oera-sea-trials': 'seaTrials' };   // older saves stored this message without a mission id
@@ -69,27 +69,60 @@ function ordersKey() {
     if (!ui.quitArmed) { ui.quitArmed = Date.now(); setTimeout(() => { ui.quitArmed = 0; sim.touch(); }, 4000); sim.touch(); return; }
     quitMission(); ui.quitArmed = 0; tell('comms', 'Mission abandoned. The requester has been told.', 'warn'); sim.touch(); } };
   if (o.off) return { l: 'ORDERS', v: 'WAITING', off: true };
-  return { l: 'ORDERS', v: 'REQUEST', off: !o.link, fn: () => { const r = requestOrders(); tell('comms', r.ok ? 'Request sent. UOA will answer when they have something.' : r.why === 'link' ? 'No link. Bring an antenna up first.' : 'Not now.', r.ok ? '' : 'warn'); sim.touch(); } };
+  return { l: 'ORDERS', v: 'REQUEST', off: !o.link, fn: () => { const r = requestOrders(); if (r.ok) logSent('Request for orders', 'Requesting orders from UOA. Nothing to report.'); tell('comms', r.ok ? 'Request sent. UOA will answer when they have something.' : r.why === 'link' ? 'No link. Bring an antenna up first.' : 'Not now.', r.ok ? '' : 'warn'); sim.touch(); } };
 }
 
-// ---- mail ----
-const FIELD = (m) => [['FROM', FROM_FULL[m.from] || m.from], ['TO', 'Captain of the Aqua Nova'], ['DATE', stamp(m)], ['SUBJECT', fill(m.subject)]];
-export const letter = (id) => {
-  const m = inbox().find((x) => x.id === id); if (!m) return null;
-  const mid = m.missionId || MISSION_OF[m.id], st = mid ? stateOf(mid) : null;
-  return { m, mid, st, fields: FIELD(m).map(([k, v]) => [k, String(v).toUpperCase()]), lines: wrap(String(fill(m.text)).toUpperCase(), 51) };
+// ---- messages (owner, 2026-12-08: the COMMS page is where any message comes or goes) ----
+const VIA = { 'SAT-COM': 'SATELLITE', LASER: 'LASER', HF: 'HF RADIO', VLF: 'VLF' };
+export const fillText = (t) => fill(t);
+export const viaOf = (m) => (m.via ? VIA[m.via] || String(m.via).toUpperCase() : '--');
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const dayTime = (m) => {
+  if (m.gameClock != null) { const t = stamp(m); return [t.split(',')[0].slice(0, 6), t.slice(-5)]; }
+  const d = new Date(m.receivedAt || 0); return [`${pad(d.getDate(), 2)} ${MON[d.getMonth()]}`, `${pad(d.getHours(), 2)}:${pad(d.getMinutes(), 2)}`];
 };
-export const LPP = 12;   // text lines on a page of the letter
-export function openMessage(id) {
-  const m = inbox().find((x) => x.id === id); if (!m) return;
-  if (!m.read) setInbox(inbox().map((x) => (x.id === id ? { ...x, read: true } : x)));
-  ui.reading = id; ui.page = 0;
+export const dateOf = (m) => dayTime(m)[0];
+export const timeOf = (m) => dayTime(m)[1];
+/** every message, what came and what went, newest first (a sent one has out: true) */
+export const messages = () => {
+  const key = (m) => m.at || Date.parse(m.receivedAt) || 0;
+  return [...inbox().map((m, i) => ({ m, i, k: key(m) })), ...(gameState.getProperty('mission.outbox') || []).map((m, i) => ({ m: { ...m, out: true }, i: 1e6 + i, k: key(m) }))]
+    .sort((x, y) => (y.k - x.k) || (y.i - x.i)).map((x) => x.m);
+};
+const FIELD = (m) => (m.out ? [['FROM', 'Aqua Nova'], ['TO', m.to || 'UOA Operations'], ['DATE', stamp(m)], ['SUBJECT', fill(m.subject)]]
+  : [['FROM', FROM_FULL[m.from] || m.from], ['TO', 'Captain of the Aqua Nova'], ['DATE', stamp(m)], ['SUBJECT', fill(m.subject)]]);
+export const letter = (id) => {
+  const m = messages().find((x) => x.id === id); if (!m) return null;
+  const mid = m.missionId || MISSION_OF[m.id], st = mid ? stateOf(mid) : null;
+  return { m, mid, st, fields: FIELD(m).map(([k, v]) => [k, String(v).toUpperCase()]), lines: wrap(String(fill(m.text)).toUpperCase(), 39), via: viaOf(m), link: LINKS.find((x) => x.label === m.via) || activeLink() };
+};
+/** ACCEPT on an open offer (the key and the button in the letter's left column do the same) */
+export function acceptLetter(L) { if (!L || !L.mid || L.st !== 'new') return; if (isGenerated(L.mid) ? acceptOffer(L.mid) : missions.startMission(L.mid)) logAccepted(L.mid); sim.touch(); }
+export const LPP = 9;   // text lines the letter shows at once
+// The 90s window zoom (owner, 2026-11-29; the HD console had it): four outline frames grow from the row to the page, and shrink back. The page below keeps drawing; pxComms.js draws the frames.
+export const ZOOM_MS = 260;
+const animate = (until) => { const iv = setInterval(() => { sim.touch(); if (Date.now() >= until) { clearInterval(iv); sim.touch(); } }, 40); };
+export const ROW = { x: 3, y: 46, w: 312, h: 17 };
+export function openMessage(id, rect = null) {
+  const m = messages().find((x) => x.id === id); if (!m) return;
+  if (!m.out && !m.read) setInbox(inbox().map((x) => (x.id === id ? { ...x, read: true } : x)));
+  ui.reading = id; ui.top = 0; ui.zoom = { dir: 1, t0: Date.now(), rect: rect || ROW };
   try { mailZoom(true); } catch (e) { console.warn('mail sound', e); }
-  sim.touch();
+  animate(Date.now() + ZOOM_MS); sim.touch();
 }
-export function closeMessage() { if (ui.reading == null) return; ui.reading = null; try { mailZoom(false); } catch (e) { console.warn('mail sound', e); } sim.touch(); }
-const turn = (d) => { const L = letter(ui.reading); if (!L) return; const n = Math.max(1, Math.ceil(L.lines.length / LPP)); ui.page = Math.max(0, Math.min(n - 1, ui.page + d)); sim.touch(); };
-export const mailScroll = (d) => { ui.mailTop = Math.max(0, Math.min(Math.max(0, inbox().length - 9), ui.mailTop + d)); sim.touch(); };
+export function closeMessage() {
+  if (ui.reading == null) return; ui.reading = null; ui.zoom = { dir: -1, t0: Date.now(), rect: ui.zoom ? ui.zoom.rect : ROW };
+  try { mailZoom(false); } catch (e) { console.warn('mail sound', e); }
+  animate(Date.now() + ZOOM_MS); sim.touch();
+}
+/** how far the zoom has gone, 0..1 (1 when there is none): the frames and the page both read it */
+export const zoomP = () => { const z = ui.zoom; if (!z) return 1; const p = (Date.now() - z.t0) / ZOOM_MS; if (p >= 1) { ui.zoom = null; return 1; } return p; };
+/** the letter's first shown line (a scroll bar on the page moves it; UP and DOWN too) */
+export const letterTo = (n) => { const L = letter(ui.reading); if (!L) return; ui.top = Math.max(0, Math.min(Math.max(0, L.lines.length - LPP), n)); sim.touch(); };
+export const letterBy = (d) => letterTo(ui.top + d * 3);
+export const mailTo = (n) => { ui.mailTop = Math.max(0, Math.min(Math.max(0, messages().length - MAIL_ROWS), n)); sim.touch(); };
+export const MAIL_ROWS = 7;
+export const mailScroll = (d) => { ui.mailTop = Math.max(0, Math.min(Math.max(0, messages().length - MAIL_ROWS), ui.mailTop + d)); sim.touch(); };
 
 // ---- the links page ----
 export function linkData(n = ui.link) {
@@ -187,13 +220,13 @@ export function commands() {
   };
   // MAIL
   if (ui.reading != null) {
-    const L = letter(ui.reading), n = L ? Math.max(1, Math.ceil(L.lines.length / LPP)) : 1;
+    const L = letter(ui.reading);
     const offer = L && L.mid && L.st === 'new', gen = L && L.mid && isGenerated(L.mid);
     return {
-      top: offer ? [key('ACCEPT', null, () => { if (gen ? acceptOffer(L.mid) : missions.startMission(L.mid)) logAccepted(L.mid); sim.touch(); }), ...(gen ? [key('DECLINE', L.m.compulsory ? 'COSTS STANDING' : null, () => { declineOffer(L.mid); sim.touch(); })] : [])] : [],
-      bottom: [key('BACK', null, closeMessage), key('PAGE UP', `${ui.page + 1}/${n}`, () => turn(-1), false, ui.page <= 0), key('PAGE DOWN', null, () => turn(1), false, ui.page >= n - 1)],
+      top: offer ? [key('ACCEPT', null, () => acceptLetter(L)), ...(gen ? [key('DECLINE', L.m.compulsory ? 'COSTS STANDING' : null, () => { declineOffer(L.mid); sim.touch(); })] : [])] : [],
+      bottom: [key('BACK', null, closeMessage), key('UP', null, () => letterBy(-1), false, ui.top <= 0), key('DOWN', null, () => letterBy(1), false, !L || ui.top >= L.lines.length - LPP)],
     };
   }
-  return { top: [key('TRANSMIT', null, transmit, false, !canTransmit().ok || transferring()), ordersKey()], bottom: [key('UP', null, () => mailScroll(-1), false, ui.mailTop <= 0), key('DOWN', null, () => mailScroll(1), false, ui.mailTop >= Math.max(0, inbox().length - 9))] };
+  return { top: [key('TRANSMIT', null, transmit, false, !canTransmit().ok || transferring()), ordersKey()], bottom: [key('UP', null, () => mailScroll(-1), false, ui.mailTop <= 0), key('DOWN', null, () => mailScroll(1), false, ui.mailTop >= Math.max(0, messages().length - MAIL_ROWS))] };
 }
 export { clockText };

@@ -2,7 +2,7 @@
 // Speed depends on the link (laser fast, satellite medium, HF slow) and on signal strength (dB).
 // If the link drops the transfer stalls; after 40 s without a link it fails. Times are real seconds.
 // One transfer at a time. The progress bar sits on the stage so it shows in every scene.
-import { canTransmit } from './commsModel.js';
+import { canTransmit, activeLink } from './commsModel.js';
 import { sim } from './sim.js';
 import { gameState } from './persist.js';
 import { say } from './notify.js';
@@ -63,6 +63,12 @@ function step() {
 }
 
 /** Starts a report. Returns { ok, why, eta } where why is 'busy', 'link' or 'docked'. */
+missionManager.stamp = () => ({ gameClock: sim.s.clock, at: Date.now(), via: activeLink().label });   // every message that comes in carries when (game time) and which link
+/** What the Aqua Nova sends is kept too, so the COMMS page shows what goes as well as what comes (owner, 2026-12-08). */
+export function logSent(subject, text, L = null) {
+  const list = gameState.getProperty('mission.outbox') || [];
+  gameState.updateProperty('mission.outbox', [...list, { id: `out-${Date.now()}-${list.length}`, to: 'UOA Operations', subject, text, via: (L || activeLink()).label, gameClock: sim.s.clock, at: Date.now(), read: true }].slice(-30));
+}
 export function startReport() {
   if (xfer.job && xfer.job.phase !== 'done' && xfer.job.phase !== 'fail') return { ok: false, why: 'busy' };
   const t = canTransmit();
@@ -74,6 +80,7 @@ export function startReport() {
   bar ||= el('div', { class: 'xfer', style: 'pointer-events:none' }, el('div', { class: 'xf-title' }), el('div', { class: 'xf-track' }, el('div', { class: 'xf-fill' })), el('div', { class: 'xf-note' }));
   lastTick = Date.now(); lastBeep = 0;
   clearInterval(timer); timer = setInterval(step, 250);
+  logSent('Status report', xfer.job.text, L);
   paint(); emit(); dataTick(true);
   return { ok: true, L, eta: xfer.job.upS / f };
 }

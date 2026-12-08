@@ -667,16 +667,16 @@ Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** lin
 [Picture: The Comms station: Links, Controls, Contacts and Mail.]
 
 ### The Comms console
-Nicole's console is one picture with four tabs: **LINKS, CONTROLS, CONTACTS, MAIL**. The ten keys under the picture change with the tab (top row = actions, bottom row = view).
+Nicole's console is one picture with four tabs: **LINKS, CONTROLS, CONTACTS, COMMS**. The ten keys under the picture change with the tab (top row = actions, bottom row = view).
 - **LINKS:** four link cards (each with a tab, its status and a coloured bar), the signal and the bands, a scanning grid and a map, and a DATA key for the satellite data. Top keys: SATELLITE, LASER, RADIO, BEST. Bottom keys: LINK 1 to 4 and DATA.
-- **CONTROLS:** a row for each antenna: the **mast** (HF, VHF, AM and the laser), the **comm buoy** (the satellite) and the **VLF wire** (VLF and ELF, receive only). Each row shows how far it is out and its **status**: **OPERATIVE** (everything it carries works at this depth), **DEGRADED** (some of it) or **INOPERATIVE** (none). The mast has **LOWER, RAISE, STOW, MAX**; the buoy has **RETRIEVE, STREAM**; the wire has **RETRIEVE, STREAM, STOW, MAX**. A fourth row shows the **ESM**, which listens through the same antennas (its sweeps are on the Sensors station). Nicole picks the best link to send on and keeps the dish on target; there is nothing to set. (The sonar link, LPI, is in the hull and needs no antenna.)
+- **CONTROLS:** a row for each antenna: the **mast** (HF, VHF, AM and the laser), the **comm buoy** (the satellite) and the **VLF wire** (VLF and ELF, receive only). Each row shows how far it is out and its **status**: **OPERATIVE** (everything it carries works at this depth), **DEGRADED** (some of it) or **INOPERATIVE** (none). Tap a row to pick the antenna, then use the keys: the mast has **LOWER, RAISE, STOW, MAX**; the buoy has **RETRIEVE, STREAM**; the wire has **RETRIEVE, STREAM, STOW, MAX**. A fourth row shows the **ESM**, which listens through the same antennas (its sweeps are on the Sensors station). Nicole picks the best link to send on and keeps the dish on target; there is nothing to set. (The sonar link, LPI, is in the hull and needs no antenna.)
 - **CONTACTS:** the directory of stations (tap one to tune). Keys: BAND, step down, step up, HAIL, MONITOR; KIND, GUARD, STEP, SECURE, MORE for the guard and watch lists.
-- **MAIL:** inbox on the right, link, outbox and orders on the left. Keys: TRANSMIT (send the report) and ORDERS (REQUEST new orders; with a mission active it shows QUIT, tap again to confirm).
+- **COMMS:** every message that comes or goes, newest first, one row each: **from**, **date**, **time**, the **link it used** (satellite, laser, HF radio), the **subject**, and a **blue dot** if you have not read it. Messages you send (a status report, a request for orders) are listed too, marked *TO*. Tap a row to open it. A **scroll bar** (as the logbook's) shows on the right when there are more than fit. Keys: TRANSMIT (send the report) and ORDERS (REQUEST new orders; with a mission active it shows QUIT, tap again to confirm); UP and DOWN scroll.
 - A report upload shows as a progress bar along the foot of the picture, on every tab.
 - **MAKOs and MAKO-Vs** are bought on the port quote, with the supplies, decoys and hull repair.
 
-### Mail
-**Comms → Mail.** Tap a message to open it. It opens on the picture (no pop-up). PAGE UP and PAGE DOWN turn pages, BACK or a tap on the letter puts it away. An offer from UOA shows ACCEPT and DECLINE keys.
+### Messages
+**Comms → COMMS.** Tap a message to open it: four frames grow from its row to the whole page, with a click and a rising tick (and shrink back with a falling one when you put it away). The open message has the subject large at the top, who it is from, the date and the link it came on, the text, and the sender and the state at the foot (an offer says ACCEPT OR DECLINE). On the left, as on the old comm screens, are the state and code of the link it came on, the link number and its cell, and, on an offer, an **ACCEPT** button (DECLINE is a key). A long message has a scroll bar on its right: tap the triangles or the track, or drag the block (UP and DOWN keys do the same). BACK or a tap on the message puts it away.
 
 ### The links
 | Link | Antenna | Works to | Sends? |
@@ -726,10 +726,6 @@ The page is laid out like the SONAR page. On the left is a **track-up scope**: a
 
 [Picture: The ESM page: scope, emitter list and controls.]
 
-**EMF (Sensors → EMF).** Not the same as ESM. EMF is a **magnetometer**: wrecks and power cables bend the ship's magnetic field. The page shows the field strength in microtesla, a bar, and a needle that points at the strongest source relative to the bow. It gives no range: the field grows as you close. **DETECTOR** switches it on and off.
-
-[Picture: The EMF page.]
-
 - Keys, top row (things you do): **SWEEP** (listens on every band at once and fills the list; a ship it finds becomes an **E** track on the sonar plot), **AUTO** (sweeps by itself every 30 game seconds, ON or OFF) and **TUNE** (with an emitter picked: sets the Comms dial to that carrier, so Nicole can hail it from Comms).
 - Keys, bottom row (what you see): **BAND** (All, HF, VHF or UHF, to show one band only), **LISTEN** (shows the bands the antennas can hear: with the mast down HF and VHF are not heard; with the buoy down UHF is not; it is a display, not a switch) and **DESELECT** (drops the pick). Tap a row in the list, or an emitter's line on the scope, to pick it.
 
@@ -743,7 +739,7 @@ One bearing gives a line. Move the ship and sweep again: two bearings from diffe
 [Picture: the Guard watch panel with an ELT bearing in the Heard list.]
 
 ### Mail and reports
-- **Mail** (Comms → Mail): orders, offers and replies from UOA. Nicole tells you when a message comes in; if you read it first, she has nothing to add.
+- **Messages** (Comms → COMMS): orders, offers and replies from UOA. Nicole tells you when a message comes in; if you read it first, she has nothing to add.
 - **Transmit report** (or tell Nicole): uploads on the best link. A progress bar shows on the Comms console. If the link drops it holds; after 40 seconds without a link the report fails and you can send it again. Uploads take about 7 s (laser), 18 s (satellite), 45 s (HF).
 
 ---

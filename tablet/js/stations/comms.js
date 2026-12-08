@@ -8,7 +8,7 @@ export function mount(body) {
   body.classList.add('eng-px', 'helm-st');
   V.init();
   const tabs = V.COMMS_TABS.map((t) => [...t]);   // the page reads this list each time it draws, so the MAIL tab can show how many are unread
-  const label = () => { const n = V.unread(); tabs[3][1] = n ? `MAIL (${n})` : 'MAIL'; };
+  const label = () => { const n = V.unread(); tabs[3][1] = n ? `COMMS (${n})` : 'COMMS'; };
   label();
   let page = null;
   const go = (t) => { V.ui.tab = t; V.ui.reading = null; page.setTab(t); };
