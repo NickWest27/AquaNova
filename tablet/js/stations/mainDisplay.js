@@ -8,10 +8,9 @@ import { sim, toward } from '../sim.js';
 import { el } from '../util.js';
 import { createND } from '../nd.js';
 import { mapZoom } from '../mapZoom.js';
-import { createHelmDisplay, shipView } from '../helmDisplay.js';
+import { createHelmDisplay } from '../helmDisplay.js';
 import { mountSnr, onSnrRange, setSnrRangeAll, snrRange } from '../sonarView.js';
 import { mountTac } from '../tacView.js';
-import { mountCraftView } from '../craftview.js';
 import { shownName } from '../traffic.js';
 import { seafloor } from '../seafloor.js';
 import { createHelmKeys } from '../helmKeys.js';
@@ -49,8 +48,8 @@ export function mount(body, ctx = {}) {
     const nav = tab === 'nav' ? pxNavState(() => draw()) : null;
     const draw = () => drawMain(scr, { tab, tabs: MAIN_TABS, go, nav, onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
     let raf = 0, last = 0;   // HLM: the horizon and card move smoothly, about 20 frames a second; SNR: the listen sweep and ripples, about 10; NAV follows the game's tick
-    const gap = tab === 'hlm' ? 48 : 95, loop = (t) => { raf = requestAnimationFrame(loop); if (t - last > gap && wrap.isConnected) { last = t; draw(); } };
-    if (tab === 'hlm' || tab === 'snr') raf = requestAnimationFrame(loop);
+    const gap = { hlm: 48, snr: 95, vw: 40, sys: 250 }[tab], loop = (t) => { raf = requestAnimationFrame(loop); if (t - last > gap && wrap.isConnected) { last = t; draw(); } };   // VW: the snow; SYS: casualties
+    if (gap) raf = requestAnimationFrame(loop);
     draw();
     return { scr, update: draw, destroy() { cancelAnimationFrame(raf); pf.destroy(); if (nav) nav.destroy(); } };
   }
@@ -67,8 +66,6 @@ export function mount(body, ctx = {}) {
     if (t === 'hlm') { const p = createHelmDisplay({ onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } }); view.append(el('div', { class: 'helm-panel main-fill' }, p.m)); return p; }
     if (t === 'snr') return mountSnr(view);
     if (t === 'tac') return mountTac(view);
-    if (t === 'vw') return mountCraftView(view, { only: 'synth', title: 'AQUA NOVA', getCraft: () => shipView() });
-    if (t === 'sys') { const box = el('div', { class: 'main-fill main-sys' }); view.append(box); let api = null; import('./systems.js').then((m) => { if (tab === 'sys') api = m.mount(box, ctx); }); return { update() { api && api.update && api.update(); }, destroy() { api && api.destroy && api.destroy(); } }; }
     view.append(el('div', { class: 'card main-stub' }, el('b', { text: 'TAC' }), el('p', { text: 'The tactical display is not installed.' })));
     return null;
   }
@@ -94,11 +91,6 @@ function controlsFor(t, page) {
     }, 'go');
     function paint() { ctrB.textContent = ahead ? 'AHD' : 'CTR'; upB.textContent = UPS[up]; ctrB.classList.toggle('on', ahead); lnav.classList.toggle('on', !!sim.s.wpt); }
     paint(); return { el: bar(ctrB, upB, lnav), paint };
-  }
-  if (t === 'vw' || t === 'sys') {
-    const lights = bbtn('Lights', () => { sim.s.lights = !sim.s.lights; paint(); }), sonar = bbtn('Sonar', () => { sim.s.sonar = !sim.s.sonar; paint(); });
-    function paint() { lights.classList.toggle('on', !!sim.s.lights); sonar.classList.toggle('on', !!sim.s.sonar); }
-    lights.classList.add('tog'); sonar.classList.add('tog'); paint(); return { el: bar(...(t === 'sys' ? [lights, sonar] : [lights])), paint };
   }
   return null;
 }

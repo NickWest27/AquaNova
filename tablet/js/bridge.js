@@ -15,15 +15,12 @@ import { createHelmKeys } from './helmKeys.js';
 import { el, pad, modal, toast } from './util.js';
 import { createProfile } from './profile.js';
 import { openPlotDialog } from './plot.js';
-import { createSynth } from './synth.js';
-import { createSnow } from './snow.js';
 import { seafloor } from './seafloor.js';
-import { research } from './science.js';
-import { GATES_ON } from './unlocks.js';
 import { tell, ack } from './notify.js';
 import { sfx } from './audio.js';
 import { createSnrView, setSnrRange, onSnrRange, setSnrRangeAll, snrRange } from './sonarView.js';
 import { mountPxPage, setNavPan, navPrefs, setNavPref } from './pxPage.js';
+import { vwOpt as vopt, synthOk } from './pxVw.js';
 import { RANGES as NAV_RANGES } from './pxNav.js';
 import { createTacView } from './tacView.js';
 
@@ -38,8 +35,7 @@ const rd = (label, valueNode) => el('div', { class: 'rd' }, el('small', { text: 
 const order = ['nav', 'hlm', 'tac', 'snr', 'vw', 'sys'];   // the left desk panel's six pages
 // VIEW: synthetic vision (a forward window built from the charted sea floor) or the exterior camera picture.
 // With the gates on, synthetic vision comes from the research topic of that name.
-const synthOk = () => !GATES_ON || research.has('synthetic-view');
-const vopt = { mode: 'synth' };   // shared by the large and the medium copy
+// the synthetic view's on/off choice is shared with the VW page (pxVw.js): the desk key, both screens and the Main display agree
 const labels = { nav: 'NAV', hlm: 'HLM', tac: 'TAC', snr: 'SNR', vw: 'VW', sys: 'SYS' };
 
 export function createBridgeConsole({ top, main, display, center, left, right, onExpand, retro = null }) {
@@ -214,23 +210,8 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
 
   // ---------- SYS ----------
   views.sys = (() => {
-    const all = [['bat', 'BATTERY'], ['pow', 'POWER'], ['o2', 'OXYGEN'], ['co2', 'CO₂'], ['hull', 'HULL'], ['pres', 'PRESSURE']];
-    const sets = [];
-    const make = (compact) => {
-      const m = el('div', { class: 'bd bd-sys' + (compact ? ' compact' : '') }); const bars = {};
-      for (const [k, l] of (compact ? all.filter((d) => ['bat', 'o2', 'hull'].includes(d[0])) : all)) { const fill = el('i'), val = el('b'); bars[k] = { fill, val }; m.append(el('div', { class: 'bar' }, el('small', { text: l }), el('div', { class: 'track' }, fill), val)); }
-      sets.push(bars);
-      return { m, update() { update(); } };
-    };
-    const fillBar = (bars, k, pct, text, bad) => { if (!bars[k]) return; bars[k].fill.style.width = Math.max(0, Math.min(100, pct)) + '%'; bars[k].fill.className = bad ? 'bad' : ''; set(bars[k].val, text); };
-    function update() {
-      const s = sim.s;
-      for (const b of sets) {
-        fillBar(b, 'bat', s.battery, Math.round(s.battery) + '%', s.battery < 25); fillBar(b, 'pow', (s.power / 60) * 100, Math.round(s.power) + ' kW', false);
-        fillBar(b, 'o2', s.oxygen, Math.round(s.oxygen) + '%', s.oxygen < 25); fillBar(b, 'co2', s.co2 * 20, s.co2.toFixed(2) + '%', s.co2 > 1);
-        fillBar(b, 'hull', s.hull, Math.round(s.hull) + '%', s.hull < 60); fillBar(b, 'pres', s.depth / 60, Math.round(s.depth / 10 + 1) + ' bar', s.depth > 4000);
-      }
-    }
+    // the Main display's SYS page: the hull with health call-outs (owner, 2026-12-08: one layout everywhere)
+    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'sys', { picture: true, tabs: true }); return { m, update: pg.update }; };
     const sw = (key, label) => { const b = bbtn('', () => { sim.s[key] = !sim.s[key]; paint(); }); b.classList.add('tog'); const paint = () => { b.classList.toggle('on', !!sim.s[key]); }; b.textContent = label; paint(); return b; };
     const banner = el('div', { class: 'sbanner ok' });
     const swL = sw('lights', 'Lights'), swS = sw('sonar', 'Sonar');
@@ -244,22 +225,8 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
 
   // ---------- VIEW (outside camera) ----------
   views.vw = (() => {
-    const make = (compact) => {
-      const snow = el('canvas', { class: 'snow' }); createSnow(snow);   // marine snow, lit by daylight and the lamps (snow.js)
-      const syn = el('div', { class: 'bd-synth' }), sy = createSynth(syn, { overlay: true });
-      const m = el('div', { class: 'bd view' + (compact ? ' compact' : '') }, snow, syn);
-      let last = 0;
-      return { m, update() {
-        const s = sim.s, on = vopt.mode === 'synth' && synthOk();
-        m.classList.toggle('synth-on', on);
-        if (on) {
-          if (!m.offsetParent) return;                               // not on screen: do not draw it (the other copy is showing)
-          if (Date.now() - last < 250) return; last = Date.now();   // a few redraws a second is plenty
-          sy.draw(shipView());   // a window (it tilts with the ship's pitch and roll, as the HLM horizon does): fixed field of view and distance, with horizon and speed, heading and depth tapes
-          return;
-        }
-      } };
-    };
+    // the Main display's VW page (owner, 2026-12-08: one layout everywhere): the camera with the synthetic view over it (pxVw.js)
+    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'vw', { picture: true, tabs: true }); return { m, update: pg.update }; };
     const lightsB = bbtn('', () => { sim.s.lights = !sim.s.lights; paint(); }); const paint = () => { lightsB.classList.toggle('on', !!sim.s.lights); }; lightsB.textContent = 'Lights'; lightsB.classList.add('tog'); paint();
     const modeB = bbtn('Synthetic', () => { vopt.mode = vopt.mode === 'synth' ? 'camera' : 'synth'; side(); }); modeB.classList.add('tog');
     const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, el('div', { class: 'cap', text: 'FORWARD VIEW' }), lightsB, modeB));

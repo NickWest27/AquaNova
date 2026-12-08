@@ -6,7 +6,7 @@
 //   - one idea per box; short labels (SPD, DEP, HDG); orders in amber beside what the ship is doing
 //   - a key or tap target is at least 15 art px high (about a fingertip on an iPad)
 // The HLM layout follows the owner's reference photo (2026-12-06), with the vertical profile where the photo has a video window.
-// Pages drawn here so far: HLM; NAV is in pxNav.js, SNR in pxSnr.js. The other tabs open their HD page until they are redrawn (mainDisplay.js decides).
+// Pages drawn here: HLM; NAV is in pxNav.js, SNR in pxSnr.js, VW in pxVw.js, SYS in pxSys.js. TAC still opens its older page (mainDisplay.js decides).
 import { sim } from './sim.js';
 import { W } from './pxcanvas.js';
 import { helmModel, ballast } from './helmDisplay.js';
@@ -15,9 +15,11 @@ import { part } from './engineering.js';
 import { profileSamples } from './profile.js';
 import { drawNav } from './pxNav.js';
 import { drawSnr } from './pxSnr.js';
+import { drawVw, vwKeys, VW_KEY_Y } from './pxVw.js';
+import { drawSys, sysKeys, SYS_KEY_Y } from './pxSys.js';
 import { diveRate } from './sim.js';
 
-export const PX_PAGES = ['nav', 'hlm', 'snr'];
+export const PX_PAGES = ['nav', 'hlm', 'snr', 'vw', 'sys'];
 export const MAIN_TABS = [['nav', 'NAV'], ['hlm', 'HLM'], ['tac', 'TAC'], ['snr', 'SNR'], ['vw', 'VW'], ['sys', 'SYS']];   // the Main display's tabs
 // palette (data/palette.json)
 const C = { bg: '#0B0F1A', panel: '#12161F', line: '#2F8EC9', lbl: '#87DCFF', val: '#FFE066', ord: '#FFB838', dim: '#4A6582', ok: '#5CD1D4',
@@ -32,9 +34,10 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title }) {
   scr.clear(C.bg);
   // ---- tabs (or, on a station that shows one page, its title: the helm, the sensors station) ----
   if (!tabs) scr.text(title || '', 36, 4, C.lbl);   // clear of the corner buttons
-  const tw = tabs ? Math.floor(W / tabs.length) : 0;
+  // the tabs run between the corner buttons (art x 30 to 276: back and ? left, the PED and pin right; owner, 2026-12-08)
+  const T0 = 30, T1 = 276, tw = tabs ? Math.floor((T1 - T0 + 1) / tabs.length) : 0;
   (tabs || []).forEach(([id, l], i) => {
-    const x = i * tw, w = i === tabs.length - 1 ? W - x : tw - 1, on = id === tab;
+    const x = T0 + i * tw, w = i === tabs.length - 1 ? T1 - x : tw - 1, on = id === tab;
     scr.rect(x, 0, w, TAB_H - 1, on ? C.line : C.key);
     scr.text(l, x + (w >> 1), 4, on ? C.ink : C.lbl, 'center');
     scr.hit(x, 0, w, TAB_H, () => go(id), false, 'tab.' + id);
@@ -43,18 +46,20 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title }) {
   if (tab === 'hlm') { drawHelm(scr, onHeading); keys(scr, HELM_KEYS); }
   if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act);
   if (tab === 'snr') drawSnr(scr);
+  if (tab === 'vw') { drawVw(scr); keys(scr, vwKeys(), VW_KEY_Y); }
+  if (tab === 'sys') { drawSys(scr); keys(scr, sysKeys(), SYS_KEY_Y); }
 }
 
-// ---- the keys along the bottom: rows of [label, action, lit?] ----
-function keys(scr, rows) {
+// ---- the keys along the bottom: rows of [label, action, lit?, dark?] (a dark key cannot be used now) ----
+function keys(scr, rows, y0 = KEY_Y) {
   rows.forEach((row, r) => {
     const n = row.length, kw = Math.floor((W + 1) / n);
-    row.forEach(([l, fn, lit], i) => {
-      const x = i * kw, w = i === n - 1 ? W - x : kw - 1, y = KEY_Y + r * 22, on = lit && lit(), stop = l === 'STOP';
-      scr.rect(x, y, w, 21, on ? C.ok : stop ? '#5C1622' : C.key);
-      scr.rect(x, y, w, 1, on ? '#87DCFF' : stop ? '#8A1F31' : C.keyHi);   // a lit top edge: a key, not a box
-      scr.text(l, x + (w >> 1), y + 7, on ? C.ink : stop ? '#FFB838' : C.white, 'center');
-      scr.hit(x, y, w, 21, fn, false, 'key.' + l);
+    row.forEach(([l, fn, lit, off], i) => {
+      const x = i * kw, w = i === n - 1 ? W - x : kw - 1, y = y0 + r * 22, dark = off && off(), on = !dark && lit && lit(), stop = l === 'STOP';
+      scr.rect(x, y, w, 21, dark ? C.panel : on ? C.ok : stop ? '#5C1622' : C.key);
+      scr.rect(x, y, w, 1, dark ? C.panel : on ? '#87DCFF' : stop ? '#8A1F31' : C.keyHi);   // a lit top edge: a key, not a box
+      scr.text(l, x + (w >> 1), y + 7, dark ? C.dim : on ? C.ink : stop ? '#FFB838' : C.white, 'center');
+      scr.hit(x, y, w, 21, dark ? () => {} : fn, false, 'key.' + l);
     });
   });
 }

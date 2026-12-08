@@ -4,6 +4,14 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## VW and SYS pages: one layout everywhere (owner, 2026-12-08): DONE (owner to test on the iPad)
+- **VW (`tablet/js/pxVw.js`):** the camera (snow.js, now with an off-screen mode: `createSnow(canvas, getCraft, { aspect })` returns `{ draw(dt), canvas }` and runs no loop of its own) and the synthetic view (synth.js on a detached canvas, scaled to the box) laid into y 17-215; keys LIGHTS / SYNTH at y 218. Layers are kept per screen (WeakMap). `vwOpt`, `synthOk`, `toggleSynth` moved here from bridge.js, so the desk and the page share one choice.
+- **SYS (`tablet/js/pxSys.js`):** banner (fire/flood name their compartment), the engineering hull's top view (clipped, 42 px lower; side view left out), rooms dim, fire fills red and flood blue; seven call-outs with leaders (PROPULSION, REACTOR, LIFE SUPPORT above; BALLAST, LAUNCH BAY, POWER, EMERGENCY below); six gauges; keys LIGHTS / SONAR / BAY OVR (dark unless the outer doors are open). Read-only: switching stays on the engineering computer.
+- **Where:** Main display VW/SYS tabs, bridge main screen and centre display (`views.vw/sys.make` in bridge.js; the old snow/synth/bars code is gone), and the Systems station (`stations/systems.js` is now `mountPxPage(body, 'sys', { page: true, title: 'SYSTEMS' })`; the old bay door notes and override button are replaced by BAY OVR).
+- `pxMain.js`: keys take `[label, fn, lit, dark]` and a start y; **tabs now run between art x 30 and 276** (they were under the back button and the PED). Loops: vw 40 ms, sys 250 ms.
+- **Tests:** eng, bay, smoke pass. `synth_test` and `console_test` fail the same before and after (old selectors).
+- **Next:** TAC is the last old Main display page.
+
 ## NAV, HLM and SNR: one layout everywhere (owner, 2026-12-08): DONE (owner to test on the iPad)
 - **Why:** the HD and retro versions of these pages had drifted apart (different layouts, different keys). Now the 320x240 pages in `pxMain.js` / `pxNav.js` are the only layout, drawn in HD (`createScreen(..., { hd: !retroConsole('main') })`).
 - **Where they show:** the Main display (NAV, HLM, SNR tabs), the bridge main screen and centre display (`views.nav/hlm/snr` in `bridge.js`, a non-touch picture with tabs drawn), the Helm station (`stations/helm.js`, full page titled HELM) and the Sensors SONAR tab (`stations/sensors.js`).
