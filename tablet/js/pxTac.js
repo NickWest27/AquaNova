@@ -24,7 +24,7 @@ const KIND = { surface: 'ship', sub: 'sub', installation: 'port' };
 const CUT = 14;   // the frames' chamfers: big, as on the HD page
 // the plot's octagon, and the panel beside it: its left edge is the plot's right edge, its top and bottom start where the plot's chamfers end
 export const TC = { x: 0, y: 17, w: 184, h: 177 }, TP = { x: 184, y: 17 + CUT, w: 135, h: 193 - CUT - (17 + CUT) }, TKY = 196;
-const R = 70;   // the plot's radius in art pixels
+const R = 84;   // the range ring's radius in art pixels: the biggest ring that fits whole in the plot (it is the set range)
 
 /** the corner points of a box with cut corners; cut = [top-left, top-right, bottom-right, bottom-left] in art pixels */
 function corners(x, y, w, h, [tl, tr, br, bl]) {
@@ -52,16 +52,15 @@ export function drawTac(scr, { keys = true } = {}) {
 
   // ---- the plot: its frame, rings, the cross lines, the labels ----
   cbox(scr, TC.x, TC.y, TC.w, TC.h, [CUT, CUT, CUT, CUT], 2, C.line, C.bg);
-  // dotted rings that move out from the ship, one every quarter of the range, out to twice the range: the rings too big to see whole
-  // are cut off by the plot's chamfered edge (inPlot), so they never cross the frame
+  // dotted rings: one every quarter of the range, so the 4th is the set range (the last whole ring, its number in yellow), and more beyond it,
+  // too big to see whole: the plot's chamfered edge cuts them off (inPlot), so they never cross the frame. A pulse runs out from the ship over them.
   const ph = (Date.now() / 4000) % 1, m = 3, x0 = TC.x + m, x1 = TC.x + TC.w - m, y0 = TC.y + m, y1 = TC.y + TC.h - m, cut = CUT + m;
   const inPlot = (x, y) => x >= x0 && x < x1 && y >= y0 && y < y1 && (x - x0) + (y - y0) >= cut && (x1 - x) + (y - y0) >= cut && (x - x0) + (y1 - y) >= cut && (x1 - x) + (y1 - y) >= cut;
-  for (let i = 0; i < 8; i++) { const r = (i + ph) * (R / 4); if (r > 3 && r <= 2 * R) ringAt(cx, cy, r, C.ring, 6, inPlot); }
-  for (let i = 1; i < 4; i++) scr.text(`${+((range * i) / 4).toFixed(2)}`, cx + 2, cy - (R * i) / 4 + 2, C.dim);
+  for (let i = 1; i <= 8; i++) ringAt(cx, cy, (R * i) / 4, C.ring, 6, inPlot);
+  for (const q of [ph, (ph + 0.5) % 1]) if (q * 2 * R > 3) ringAt(cx, cy, q * 2 * R, C.ring, 6, inPlot);
+  for (let i = 1; i <= 4; i++) scr.text(`${+((range * i) / 4).toFixed(2)}`, cx + 2, cy - (R * i) / 4 + 2, i === 4 ? C.yel : C.dim);
   // the cross lines run to the inner edge of the frame (fwd, aft, port, stbd)
   scr.line(cx, y0, cx, y1, C.line); scr.line(x0, cy, x1, cy, C.line);
-  // the range, top right (its keys are in the bottom rows)
-  scr.text(`${range} NM`, 140, TC.y + 6, C.yel, 'right');
 
   // ---- the marks on the plot: out of action, decoys, spent rounds, the rounds in flight ----
   for (const m of disabledMarks().filter((x) => x.kind !== 'aircraft')) mark(m.lat, m.lon, (x, y) => { ringAt(x, y, 4, C.bad); xs(x, y, 2, C.bad); });
