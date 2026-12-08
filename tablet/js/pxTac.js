@@ -4,7 +4,7 @@
 //     range at the top left, the map's - and + at the top right. Contacts, decoys, out-of-action marks, spent rounds, rounds in flight.
 //   x 186-319, y 17-193: the panel in its frame. TACTICAL and the count, the away line, then the contacts by range, or a picked contact's card:
 //     name, type, four values in a row, TMA, the rounds box (a row per cell with its status and rounds left; a tap picks a cell) and the guarded
-//     SEND switch beside it (a tap lifts the cover; a press and hold of 3 s with the cover up sends). PORT QUOTE at the foot when docked.
+//     SEND switch beside it (a tap lifts the cover; a press and hold of 3 s with the cover up sends).
 //   y 196-216: the TAC keys in two banks (pxKeys.js). Top: DCY 1, DCY 2, DESTRUCT, DESELECT. Bottom: RNG - and +.
 import { keyBank } from './pxKeys.js';
 import { sim, toward } from './sim.js';
@@ -139,11 +139,9 @@ function panel(scr, cons, sel) {
   const away = awayLines();
   away.slice(0, 2).forEach((t, i) => scr.text(scr.fit(t, w), X, TP.y + 11 + i * 8, i === 0 && roundsAway().length ? C.yel : C.amber));
   const top = TP.y + 4 + Math.min(2, away.length) * 8 + 2;
-  const quote = tacAct.portQuote();
-  const bottom = TP.y + TP.h - 4 - (quote ? 14 : 0);
+  const bottom = TP.y + TP.h - 4;
   if (sel) card(scr, sel, X, top, w);
   else contactList(scr, cons, X, top, bottom, w);
-  if (quote) btn(X, TP.y + TP.h - 14, w, 12, 'PORT QUOTE', () => tacAct.openPortQuote(), 'tac.quote');
   function btn(bx, by, bw, bh, label, fn, id) { scr.rect(bx, by, bw, bh, C.key); scr.rect(bx, by, bw, 1, C.keyHi); scr.text(label, bx + (bw >> 1), by + 3, C.white, 'center'); scr.hit(bx, by, bw, bh, fn, false, id); }
 }
 

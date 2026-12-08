@@ -6,8 +6,6 @@ import { el } from './util.js';
 import { contactsFor } from './sonar.js';
 import { CELLS, def, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, send, roundsAway, destructRound } from './defense.js';
 import { tell } from './notify.js';
-import { openQuote, quoteItems } from './quote.js';
-import { enemyDock } from './reputation.js';
 
 const RANGES = [1, 2, 4, 8, 16, 32];
 export const view = { range: 8, sel: null };
@@ -71,8 +69,6 @@ export const tacAct = {
   decoy: decoyPress,
   destruct: destructPress,
   destructArmed: () => ds.arm,
-  portQuote: () => sim.s.docked && sim.s.at && !enemyDock(sim.s.at) && quoteItems('ship').some((i) => !i.locked),   // a friendly pier: the quote
-  openPortQuote: () => openQuote({ kind: 'ship' }),
 };
 
 /** the bridge desk's TAC pads: two decoy keys, Destruct round, Deselect, and the range keys (the yellow keys on the desk) */

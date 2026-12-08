@@ -4,13 +4,21 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## Nicole's Comms console as a 320 x 240 picture (owner, 2026-12-08): DONE (owner to test on the iPad)
+- `stations/comms.js` is one pixel page (`mountPxPage(..., {page:true, tabs})`), tabs LINKS/CONTROLS/CONTACTS/MAIL (`MAIL (n)` shows unread). Logic is `commsView.js` (`ui`, `commands()` returns `{top,bottom}` per tab, mail, contacts, guard lists); drawing is `pxComms.js` (`drawComms`). Old HTML `commsLinks.js` and `commsPanels.js` are deleted.
+- Letters open as an in-picture page (hit id `letter`, tap puts it away; PAGE UP/DOWN, BACK, ACCEPT/DECLINE keys). Transfer bar is drawn from `xferInfo()` (transfer.js) at the foot of every tab.
+- Dropped detail: the "log of earlier calls" under CALL. Controls are split by sub-view (ANTENNA/SOURCE/DISH/EMF) so ten keys cover everything.
+- TAC's PORT QUOTE button is gone. Port rounds live on the normal port quote.
+- Tests updated: `comms_test`, `mail_test`, `orders_ui_test`, `missionlog_test`. `transfer_test` fails the same 6 checks at the previous commit (Nicole's report order no longer starts a job through the communicator); not fixed. `trials_flow.py` was already stale (old Helm Dock button); its mail steps now use the pixel page.
+- Next: simplify the AURA SEARCH (still `openSearchDialog`, a modal).
+
 ## Alex's Sensors console as a 320 x 240 picture (owner, 2026-12-08): DONE (owner to test on the iPad)
 - `stations/sensors.js` is one pixel picture (`mountPxPage(body, 'snr', { page: true, tabs: SENS_TABS, go })`); the tabs SONAR, AURA, ESM are drawn on it (`SENS_TABS` in pxMain.js; `page.setTab`). SONAR was already the pixel SNR page. AURA stays locked until commissioned (the old excuse via `tell`).
 - **ESM:** `esmView.js` (logic only: `esmState`, `esmAct`, `emitters()`, `tick()`) and `pxEsm.js` (scope left, list or card right, keys). Top row SWEEP, AUTO, TUNE; bottom BAND, LISTEN (a display), DESELECT. Rows are hit ids `row.<id>`; the card is `esm.card` (tap = deselect).
 - **AURA:** `auraView.js` (controller: `ui` state kept while the page is closed, `tile(n)`, `bigInfo(n)`, `targetNow()`, `nextTarget()`, `commands()` returning `{ top, bottom }`) and `pxAura.js` (`drawAura`). No AURA picked: chamfered chart (drawNav in a clipped box, `auras: { sel }` makes diamonds bigger and tappable) plus four tiles; keys are for all AURAs. One picked: notch frame (`pxFrame.js`), synthetic view (own snow + synth layers per screen, as pxVw) or nav map (drawNav with `st.upDeg`, `st.pan`, `chrome: false`, instruments drawn over it), cut-out (tap = back), target box (tap = next contact; this replaces the HD target-picker popup). Hit ids: `tile.n`, `chart`, `view`, `target`, `cutout`, keys `key.<LABEL>`.
 - Keys: top = orders, bottom = view. Manual helm has PORT/STBD as press-and-hold keys (`hold` in pxKeys.js); ORDERS in the bottom row returns to the order keys (there is no BACK in manual until then). Dark keys have no hit box (tests use "id absent" for disabled).
 - `stations/aura.js` is now only a pixel page (`mount`) so the old scene name works.
-- **Still popups:** the AURA SEARCH key (and TAC's PORT QUOTE) open the existing search dialog (`openSearchDialog`). The owner's no-popups rule says these should become communicator or on-picture choices: not done.
+- **Still popups:** the AURA SEARCH key opens the existing search dialog (`openSearchDialog`). The owner's no-popups rule says these should become communicator or on-picture choices: not done.
 - **Open:** do the bridge desk's NAV pads follow the new key split? (not changed.)
 - Tests: `esm_test.py`, `aura_page_test.py`, `aura_orders_test.py`, `aura_chase_test.py` now drive the pixel page (hit ids, `auraView.js` state). Already failing before this change and not touched: `notices_test`, `playtest_1203_test`, `site_survey_test`, `sonar_test` (old SNR DOM), `science_test` (3 checks), `traffic_test` (1 check), `fit_test` (1366x1024).
 - Look: the camera behind the AURA synthetic view is lit and blocky (same camera as VW); the HD page had it darker. Not tuned.

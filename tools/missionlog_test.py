@@ -27,9 +27,12 @@ def main():
         check("tutorial lessons write no mission logs", len(entries()) == n0, entries()[n0:])
         # accept Sea Trials from the mail window
         page.evaluate("window.__aq.open('comms')"); page.wait_for_timeout(500)
-        page.evaluate("[...document.querySelectorAll('#station .tabs .btn')].find(b=>b.textContent.startsWith('Mail')).click()"); page.wait_for_timeout(300)
-        page.evaluate("document.querySelector('#station .mail-row, #station .row-msg, #station [class*=mail-row]').click()"); page.wait_for_timeout(1500)
-        page.evaluate("[...document.querySelectorAll('#station button')].find(b=>b.textContent==='Accept mission').click()"); page.wait_for_timeout(500)
+        HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
+        IDS = lambda: page.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(Boolean)")
+        tap = lambda i: (page.mouse.click(*page.evaluate(HB, i)), page.wait_for_timeout(500))
+        tap("tab.mal")
+        tap([i for i in IDS() if i.startswith("mail.")][0])
+        tap("key.ACCEPT")
         e = entries(); new = e[n0:]
         check("accepting writes one mission log", len(new) == 1 and new[0]["type"] == "mission_log" and new[0]["id"].startswith("M.LOG-"), new)
         a = new[0] if new else {}

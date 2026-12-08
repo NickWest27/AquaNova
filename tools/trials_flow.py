@@ -40,13 +40,14 @@ def main():
         check("comms hotspot glows for 1 unread", "glow" in (page.locator('.hs[aria-label="COMMS"]').get_attribute("class") or ""))
         check("mission is not started until accepted", (js(G + "return (g.getProperty('mission.objectives')||[]).length")) == 0)
         page.evaluate("window.__aq.open('comms')"); page.wait_for_timeout(500)
-        page.tap(".mail-row"); page.wait_for_timeout(800)
-        check("message text and Accept button show after opening", page.is_visible("text=Trials AO") and page.is_visible('button:text-is("Accept mission")'))
+        HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
+        IDS = lambda: page.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(Boolean)")
+        tap = lambda i: (page.mouse.click(*page.evaluate(HB, i)), page.wait_for_timeout(500))
+        tap("tab.mal"); tap([i for i in IDS() if i.startswith("mail.")][0])
+        check("message opens and the Accept key shows", "key.ACCEPT" in IDS() and "letter" in IDS(), IDS())
         page.screenshot(path=f"{SHOTS}/m-1message.png")
-        page.tap('button:text-is("Accept mission")'); page.wait_for_timeout(500)
+        tap("key.ACCEPT")
         o = objs(); check("mission started with 9 objectives", len(o) == 9, o)
-        check("accepted state shown", page.is_visible("text=Mission accepted"))
-        page.tap("#station .st-head .btn"); page.wait_for_timeout(200)
         check("glow stops once read", "glow" not in (page.locator('.hs[aria-label="COMMS"]').get_attribute("class") or ""))
 
         check("ship starts docked, so undock is the first objective", "undock:active" in objs() and js("return (await import('./js/sim.js')).sim.s.docked") is True)
@@ -71,10 +72,10 @@ def main():
         fly(10, 1); page.wait_for_timeout(300)
         o = objs(); check("surface complete at 10 m", "surface:completed" in o and "report:active" in o, o)
         page.evaluate("window.__aq.open('comms')"); page.wait_for_timeout(500)
-        page.evaluate("[...document.querySelectorAll('#station .tabs .btn')].find(b=>b.textContent.startsWith('Mail')).click()"); page.wait_for_timeout(200)
-        check("link up at 10 m", page.is_visible("text=LINK UP"))
+        tap("tab.mal")
+        check("link up at 10 m: Transmit key is live", "key.TRANSMIT" in IDS(), IDS())
         page.screenshot(path=f"{SHOTS}/m-2link.png")
-        page.tap('button:text-is("Transmit report")')
+        tap("key.TRANSMIT")
         for _ in range(80):   # the upload takes real time now (a few seconds to a minute by link); the report counts when it is out
             page.wait_for_timeout(500)
             if js(G + "return (g.getProperty('mission.outbox')||[]).length")  >= 1: break

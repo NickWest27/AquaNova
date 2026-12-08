@@ -103,6 +103,14 @@ setInterval(() => {
   bar ||= el('div', { class: 'xfer', style: 'pointer-events:none' }, el('div', { class: 'xf-title' }), el('div', { class: 'xf-track' }, el('div', { class: 'xf-fill' })), el('div', { class: 'xf-note' }));
   lastTick = Date.now(); lastBeep = 0; clearInterval(timer); timer = setInterval(step, 250); paint(); emit(); dataTick(false);
 }, 1000);
+/** What the progress bar says now (the pixel Comms page draws its own): { phase, stalled, p (0..1), title, note }, or null with no transfer. */
+export function xferInfo() {
+  const j = xfer.job; if (!j) return null;
+  const pct = Math.round(j.p * 100), eta = j.phase === 'up' ? (1 - j.p) * j.upS / j.f : j.phase === 'down' ? (1 - j.p) * j.downS / j.f : 0;
+  const title = j.incoming && j.phase === 'down' ? `INCOMING · ${j.incoming.msg.from}` : j.incoming && j.phase === 'done' ? 'MESSAGE RECEIVED' : j.phase === 'up' ? `UPLINK · ${j.label}` : j.phase === 'wait' ? `AWAITING UOA · ${j.label}` : j.phase === 'down' ? `DOWNLINK · ${j.label}` : j.phase === 'done' ? 'REPORT SENT' : 'TRANSFER FAILED';
+  const note = j.stalled ? 'Signal lost. Holding.' : j.phase === 'wait' ? 'Report delivered. Waiting for an answer…' : j.phase === 'done' ? 'Report sent.' : j.phase === 'fail' ? j.why : `${pct}% · ${j.dB} dB · ${secs(eta)} left`;
+  return { phase: j.phase, stalled: !!j.stalled, p: j.phase === 'wait' ? 1 : j.p, title, note };
+}
 /** The progress bar. The Communications console mounts it, so it is part of the console and never a pop-up over other scenes. */
 export const xferBar = () => (xfer.job && bar ? bar : null);
 export const transferring = () => !!xfer.job && xfer.job.phase !== 'done' && xfer.job.phase !== 'fail';

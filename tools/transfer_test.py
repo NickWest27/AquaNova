@@ -38,8 +38,9 @@ def main():
         r0 = r
         check("no pop-up over the bridge during the upload", r["phase"] == "up" and not r["vis"], str(r))
         page.evaluate("window.__aq.open('comms')"); page.wait_for_timeout(600)
-        r = js("const b=document.querySelector('#station .xfer-slot .xfer'); return {on: !!b, title: b && b.querySelector('.xf-title').textContent}")
+        r = js("const i=tr.xferInfo(); return {on: !!i, title: i && i.title}")
         check("the upload bar is on the Communications console", r["on"] and "UPLINK" in (r["title"] or ""), str(r))
+        page.screenshot(path=__file__.replace("transfer_test.py", "shots/c_xfer.png"))
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         check("report not in the outbox until the upload finishes", r0["out"] == 0, str(r0))
         r = js("return tr.startReport().why")

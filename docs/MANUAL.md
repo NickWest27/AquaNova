@@ -666,8 +666,17 @@ Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** lin
 [Diagram: Which antenna reaches the surface at which depth.]
 [Picture: The Comms station: Links, Controls, Contacts and Mail.]
 
+### The Comms console
+Nicole's console is one picture with four tabs: **LINKS, CONTROLS, CONTACTS, MAIL**. The ten keys under the picture change with the tab (top row = actions, bottom row = view).
+- **LINKS:** four link cards, the signal and the bands, a map or spectrum, and a DATA key for the satellite data. Top keys: SATELLITE, LASER, RADIO, BEST. Bottom keys: LINK 1 to 4 and DATA.
+- **CONTROLS:** bottom keys ANTENNA, SOURCE, DISH, EMF choose what the page shows. ANTENNA: LOWER, RAISE, STOW, MAX (the buoy has FLOAT and REEL IN). SOURCE: pick a source, BEST, TRANSMIT. DISH: aim in steps or AUTO. EMF: the detector.
+- **CONTACTS:** the directory of stations (tap one to tune). Keys: BAND, step down, step up, HAIL, MONITOR; KIND, GUARD, STEP, SECURE, MORE for the guard and watch lists.
+- **MAIL:** inbox on the right, link, outbox and orders on the left. Keys: TRANSMIT (send the report) and ORDERS (REQUEST new orders; with a mission active it shows QUIT, tap again to confirm).
+- A report upload shows as a progress bar along the foot of the picture, on every tab.
+- **Port rounds are on the port quote.** TAC no longer has a PORT QUOTE button: the quote that opens in port lists supplies, rounds, decoys and hull repair together.
+
 ### Mail
-**Comms → Mail.** Tap a message to open it; tap the letter again (anywhere but its buttons) to put it away.
+**Comms → Mail.** Tap a message to open it. It opens on the picture (no pop-up). PAGE UP and PAGE DOWN turn pages, BACK or a tap on the letter puts it away. An offer from UOA shows ACCEPT and DECLINE keys.
 
 ### The links
 | Link | Antenna | Works to | Sends? |

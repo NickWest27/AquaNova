@@ -40,7 +40,7 @@ export function mountPxPage(host, tab, { picture = false, page = false, title = 
   const draw = () => { if (wrap.isConnected) drawMain(scr, { tab, tabs: tabs ? (Array.isArray(tabs) ? tabs : MAIN_TABS) : null, title, bare, go, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
   redraw = draw;
   let raf = 0, last = 0;
-  const GAPS = { hlm: 48, tac: 95, snr: 95, vw: 40, sys: 250, aur: 95, esm: 250 };   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
+  const GAPS = { hlm: 48, tac: 95, snr: 95, vw: 40, sys: 250, aur: 95, esm: 250, lnk: 95, ctl: 190, con: 190, mal: 190 };   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
   const loop = (t) => { raf = requestAnimationFrame(loop); const gap = GAPS[tab] || 0; if (gap && t - last > gap && wrap.offsetParent) { last = t; draw(); } };
   raf = requestAnimationFrame(loop);
   draw();
