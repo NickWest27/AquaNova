@@ -1,10 +1,10 @@
-// What other ships carry and fire (owner, 2026-12-03). Navy ships have torpedoes, torpedoes and decoys; pirates have low quality torpedoes, torpedoes and decoys;
-//   poachers have low quality torpedoes and decoys; everyone else only low quality decoys (data/world/traffic.json `loadouts`). Subs follow the same rule as surface ships.
-// Who launches a torpedo at whom (`fire`): pirates at any ship (and at the Aqua Nova), poachers only at the Aqua Nova, navy ships at pirates and poachers. A ship has a limited rack, and reloads for a while after each send.
-// A round (or a decoy) from another ship is a noisy "vessel" of its own (kind 'round' or 'decoy', listed in traffic.ordnance), so the sonar hears it, the track gets a fix quickly, and our own torpedo can be sent at it.
-//   The plot draws a torpedo as a letter T and a decoy as a letter D: red when it comes at us, yellow when it is ours, orange when we do not know whose it is (a torpedo between other ships).
+// What other ships carry and fire (owner, 2026-12-03). Navy ships have MAKOs, MAKO-Vs and decoys; pirates have low quality MAKOs, MAKO-Vs and decoys;
+//   poachers have low quality MAKOs and decoys; everyone else only low quality decoys (data/world/traffic.json `loadouts`). Subs follow the same rule as surface ships.
+// Who launches a MAKO at whom (`fire`): pirates at any ship (and at the Aqua Nova), poachers only at the Aqua Nova, navy ships at pirates and poachers. A ship has a limited rack, and reloads for a while after each send.
+// A round (or a decoy) from another ship is a noisy "vessel" of its own (kind 'round' or 'decoy', listed in traffic.ordnance), so the sonar hears it, the track gets a fix quickly, and our own MAKO can be sent at it.
+//   The plot draws a MAKO as a letter T and a decoy as a letter D: red when it comes at us, yellow when it is ours, orange when we do not know whose it is (a MAKO between other ships).
 // A round steers at where its target seems to be (the nearest decoy of the target's, else the target with a position error), locks onto the nearest noise source inside SEEKER_NM,
-//   is spent on a decoy, and otherwise meets its target with a chance (quality x the target's speed). A target that sees a torpedo close drops a decoy if it has one.
+//   is spent on a decoy, and otherwise meets its target with a chance (quality x the target's speed). A target that sees a MAKO close drops a decoy if it has one.
 import { sim } from './sim.js';
 import { traffic, posAt, allVessels } from './traffic.js';
 import { say } from './notify.js';
@@ -33,7 +33,7 @@ export function rackOf(v) {
   return d.arms[v.id];
 }
 /** Difficulty (owner, 2026-12-03): how good the rounds are that other ships send at the Aqua Nova. Normal is the old behaviour. Kept in the save as settings.difficulty. */
-export const DIFFICULTY = { rookie: { label: 'Rookie', q: 0.4, note: 'Enemy torpedoes are poor. Most of them miss.' }, beginner: { label: 'Beginner', q: 0.7, note: 'Enemy torpedoes are weaker than usual.' }, normal: { label: 'Normal', q: 1, note: 'The standard fight.' }, expert: { label: 'Expert', q: 1.3, note: 'Enemy rounds are better than usual. Keep your decoys ready.' } };
+export const DIFFICULTY = { rookie: { label: 'Rookie', q: 0.4, note: 'Enemy MAKOs are poor. Most of them miss.' }, beginner: { label: 'Beginner', q: 0.7, note: 'Enemy MAKOs are weaker than usual.' }, normal: { label: 'Normal', q: 1, note: 'The standard fight.' }, expert: { label: 'Expert', q: 1.3, note: 'Enemy rounds are better than usual. Keep your decoys ready.' } };
 export const getDifficulty = () => { const k = gameState.getProperty('settings.difficulty'); return DIFFICULTY[k] ? k : 'normal'; };
 export const setDifficulty = (k) => { if (DIFFICULTY[k]) gameState.updateProperty('settings.difficulty', k); };
 const qualityOf = (v, kind) => { const L = loadoutOf(v); return L[kind] ? L[kind].q : 1; };
@@ -48,14 +48,15 @@ export const incomingNow = () => (sim.s.def && sim.s.def.npc ? sim.s.def.npc.fil
 export const ordnanceNow = () => (sim.s.def && sim.s.def.npc ? sim.s.def.npc.filter((x) => x.state === 'run') : []);
 export const ordnanceMarks = () => (sim.s.def && sim.s.def.npc ? sim.s.def.npc.filter((x) => x.state === 'dead' && x.kind === 'round') : []);
 
+const wpnName = (o) => (o.rkind === 'lrc' ? 'MAKO-V' : 'MAKO');
 function newId(d) { d.nOrd = Math.max(d.nOrd || 0, 0) + 1; return `${'r'}:${d.nOrd}`; }
 function makeOrdnance(d, from, kind, p, extra) {
-  const base = { id: newId(d), kind, label: kind === 'round' ? 'Torpedo' : 'Decoy', name: kind === 'round' ? 'Torpedo' : 'Decoy', size: 0, ident: true, ais: false, stance: 'round', faction: from.faction, factionName: from.factionName, bias: 0, phase: 0, boldness: 0, L: 1, hitAt: -1e9,
+  const base = { id: newId(d), kind, label: kind === 'round' ? 'MAKO' : 'Decoy', name: kind === 'round' ? 'MAKO' : 'Decoy', size: 0, ident: true, ais: false, stance: 'round', faction: from.faction, factionName: from.factionName, bias: 0, phase: 0, boldness: 0, L: 1, hitAt: -1e9,
     A: { lat: p.lat, lon: p.lon }, B: { lat: p.lat, lon: p.lon }, dyn: { lat: p.lat, lon: p.lon, hdg: p.hdg || 0 }, from: from.id, fromName: from.label || from.name, state: 'run', at: sim.s.clock, depth: 0, ordnance: true, scanFixUntil: 1e12 };   /* loud: the sonar gets a fix at once (easy to track) */
-  const o = Object.assign(base, extra); d.npc.push(o); syncList(); return o;
+  const o = Object.assign(base, extra); if (kind === 'round' && o.rkind === 'lrc') o.label = o.name = 'MAKO-V'; d.npc.push(o); syncList(); return o;
 }
 
-/** A ship launches a torpedo (or a long range torpedo that flies in the air) at its target. */
+/** A ship launches a MAKO (or a MAKO-V that flies in the air) at its target. */
 function sendRound(d, x, kind, tgt, tp, rk) {
   const p = posAt(x, sim.s.clock), q = qualityOf(x, kind) * (tgt === 'ship' ? DIFFICULTY[getDifficulty()].q : 1), air = kind === 'lrc';
   const lure = tgt === 'ship' ? nearestDecoy(p) : nearestNpcDecoy(p, tgt), g = lure || tp;
@@ -67,7 +68,7 @@ function sendRound(d, x, kind, tgt, tp, rk) {
   o.dyn.hdg = bearing(p, aim);
   if (tgt === 'ship') {
     const nm = nmBetween(sim.s, p);
-    say('sensors', `Torpedo in the ${air ? 'air' : 'water'}, bearing ${String(Math.round(bearing(sim.s, p))).padStart(3, '0')}, Captain! Launched by ${o.fromName}, ${Math.round(nm * 10) / 10} miles off. About ${Math.round((nm / (air ? AIR_KT : ROUND_KT)) * 3600)} seconds. A decoy or a change of speed may help.${air ? '' : ' A MAKO can meet it: pick it on the TAC page.'}`, 'mission', { notice: 'ROUND INCOMING' });
+    say('sensors', `${air ? 'MAKO-V' : 'MAKO'} in the ${air ? 'air' : 'water'}, bearing ${String(Math.round(bearing(sim.s, p))).padStart(3, '0')}, Captain! Launched by ${o.fromName}, ${Math.round(nm * 10) / 10} miles off. About ${Math.round((nm / (air ? AIR_KT : ROUND_KT)) * 3600)} seconds. A decoy or a change of speed may help.${air ? '' : ' Our MAKO can meet it: pick it on the TAC page.'}`, 'mission', { notice: 'ROUND INCOMING' });
     sim.emit('round-incoming', { id: o.id, from: x.id, bearing: Math.round(bearing(sim.s, p)) });
   } else sim.emit('round-away', { id: o.id, from: x.id, target: tgt });
   sim.touch(); return o;
@@ -82,19 +83,19 @@ traffic.npcMask = npcMask;
 const nearestDecoy = (p) => { let best = null, bd = DECOY_NOISE_NM; for (const x of decoysOut()) { const dd = nmBetween(p, x); if (dd <= bd) { best = x; bd = dd; } } return best; };
 const nearestNpcDecoy = (p, by) => { let best = null, bd = DECOY_NOISE_NM; for (const x of ordnanceNow()) { if (x.kind !== 'decoy' || x.by !== by) continue; const dd = nmBetween(p, x.dyn); if (dd <= bd) { best = x.dyn; bd = dd; } } return best; };
 
-/** Whom a ship may launch a torpedo at: [{ t, p, nm }] in reach. */
+/** Whom a ship may launch a MAKO at: [{ t, p, nm }] in reach. */
 function targetsOf(x, p) {
   const f = cfg().fire || {}, out = [], s = sim.s;
   const wantsShip = x.stance === 'hostile' && (f.attack_ship || []).includes(x.faction) && !s.docked && (x.drawn || x.alerted || nmBetween(s, p) < 3);
   if (wantsShip) out.push({ t: 'ship', p: s, nm: nmBetween(s, p) });
-  if ((f.defend || []).includes(x.faction)) for (const y of ordnanceNow()) {   /* a navy ship shoots at a torpedo that is coming for the Aqua Nova or for a ship that is not a pirate's or poacher's */
+  if ((f.defend || []).includes(x.faction)) for (const y of ordnanceNow()) {   /* a navy ship shoots at a MAKO that is coming for the Aqua Nova or for a ship that is not a pirate's or poacher's */
     if (y.kind !== 'round' || y.air || y.from === x.id) continue;
     const tv = y.target === 'ship' ? null : allVessels().find((q) => q.id === y.target);
     if (tv && (tv.stance === 'hostile' || tv.faction === x.faction)) continue;
     if (y.target !== 'ship' && !tv) continue;
     out.push({ t: y.id, p: y.dyn, nm: nmBetween(p, y.dyn), y, defence: true });
   }
-  if (f.self_defence && x.stance !== 'hostile' && !(f.defend || []).includes(x.faction)) for (const y of ordnanceNow()) {   /* a ship that is not hostile shoots at a torpedo that is coming for it */
+  if (f.self_defence && x.stance !== 'hostile' && !(f.defend || []).includes(x.faction)) for (const y of ordnanceNow()) {   /* a ship that is not hostile shoots at a MAKO that is coming for it */
     if (y.kind !== 'round' || y.air || y.from === x.id || y.target !== x.id) continue;
     out.push({ t: y.id, p: y.dyn, nm: nmBetween(p, y.dyn), y, defence: true });
   }
@@ -108,7 +109,7 @@ function targetsOf(x, p) {
   return out.sort((a, b) => (b.defence ? 1 : 0) - (a.defence ? 1 : 0) || a.nm - b.nm);
 }
 
-/** ARIA's nudge: a torpedo is close, no decoy is out, and the Captain has not acted. Said once per round, and quietly (no dialogue pops open in a crisis). */
+/** ARIA's nudge: a MAKO is close, no decoy is out, and the Captain has not acted. Said once per round, and quietly (no dialogue pops open in a crisis). */
 const NUDGE_NM = 4;
 function nudge() {
   const s = sim.s; if (s.docked) return;
@@ -145,11 +146,11 @@ function step() {
     const surfaced = !x.sub || (x.depth || 0) <= SURFACE_M;
     const near = tg.find((t) => t.nm <= reach * mk && rk.ctr > 0);
     if (near) { sendRound(d, x, 'ctr', near.t, near.p, rk); continue; }
-    const far = tg.find((t) => !t.defence && t.nm <= lreach * mk && rk.lrc > 0 && surfaced);   /* a target below the surface: the torpedo splashes down 5 nm short of it */
+    const far = tg.find((t) => !t.defence && t.nm <= lreach * mk && rk.lrc > 0 && surfaced);   /* a target below the surface: the MAKO-V splashes down 5 nm short of it */
     if (far) sendRound(d, x, 'lrc', far.t, far.p, rk);
   }
   syncList();
-  // 2. targets drop decoys when a torpedo closes
+  // 2. targets drop decoys when a MAKO closes
   if (dt > 0) for (const r of d.npc.filter((o) => o.state === 'run' && o.kind === 'round' && o.target !== 'ship')) {
     const tv = allVessels().find((y) => y.id === r.target); if (!tv || !live(tv) || isOrd(tv)) continue;
     const rk = rackOf(tv), tp = posAt(tv, now);
@@ -166,7 +167,7 @@ function step() {
     for (let i = 0; i < n && o.state === 'run'; i++) {
       const tp = pos(o.target), tv = o.target === 'ship' ? null : allVessels().find((y) => y.id === o.target);
       if (o.target !== 'ship' && (!tv || !live(tv))) { end(o, 'lost'); break; }
-      if (tv && tp && !o.lock) o.aim = leadPoint(o.dyn, o.kt, tp, tp.hdg, tv.kt * (tv.fleeFrom ? 1.5 : 1));   /* its target is under way (a torpedo, or a ship that runs): it steers to where that will be (its sonar hears it) */
+      if (tv && tp && !o.lock) o.aim = leadPoint(o.dyn, o.kt, tp, tp.hdg, tv.kt * (tv.fleeFrom ? 1.5 : 1));   /* its target is under way (a MAKO, or a ship that runs): it steers to where that will be (its sonar hears it) */
       /* the loudest thing near it: a decoy of its target's, else the target */
       let near = null, bd = SEEKER_NM;
       const dcs = o.target === 'ship' ? decoysOut().map((x) => ({ id: x.id, lat: x.lat, lon: x.lon })) : ordnanceNow().filter((x) => x.kind === 'decoy' && x.by === o.target).map((x) => ({ id: x.id, lat: x.dyn.lat, lon: x.dyn.lon }));
@@ -179,9 +180,9 @@ function step() {
       const nm = (o.kt * h) / 3600, a = (o.dyn.hdg * Math.PI) / 180;
       o.dyn = { lat: o.dyn.lat + (Math.cos(a) * nm) / NM, lon: o.dyn.lon + (Math.sin(a) * nm) / (NM * K(o.dyn.lat)), hdg: o.dyn.hdg };
       o.left -= h; if (!o.air) o.depth = depthOf(o.target);
-      if (o.air && tp && depthOf(o.target) > SURFACE_M && nmBetween(o.dyn, tp) <= SPLASH_NM) {   /* the target is below the surface: it enters the water short of it and runs as a normal torpedo */
+      if (o.air && tp && depthOf(o.target) > SURFACE_M && nmBetween(o.dyn, tp) <= SPLASH_NM) {   /* the target is below the surface: it enters the water short of it and runs as a normal MAKO */
         o.air = false; o.kt = ROUND_KT; o.depth = SURFACE_M;
-        if (o.target === 'ship') say('sensors', `The torpedo from ${o.fromName} is in the water, Captain, ${SPLASH_NM} miles short of us. It has ${Math.floor(o.left / 60)}:${String(Math.round(o.left % 60)).padStart(2, '0')} of battery left and runs as a normal torpedo.`);
+        if (o.target === 'ship') say('sensors', `The ${wpnName(o)} from ${o.fromName} is in the water, Captain, ${SPLASH_NM} miles short of us. It has ${Math.floor(o.left / 60)}:${String(Math.round(o.left % 60)).padStart(2, '0')} of battery left and runs as a normal MAKO.`);
         sim.emit('round-splash-npc', { id: o.id });
       }
       if (dcs.some((x) => nmBetween(o.dyn, x) <= HIT_NM * 2)) { end(o, 'decoy'); break; }
@@ -194,13 +195,13 @@ function step() {
 
 function end(o, why) {
   o.state = 'dead'; o.at = sim.s.clock; o.why = why; syncList();
-  if (o.target === 'ship') say('sensors', why === 'decoy' ? 'The torpedo went for the decoy, Captain. It is spent.' : why === 'shot' ? 'The torpedo is destroyed, Captain.' : 'The torpedo has run out of battery, Captain. It is disabled and sinking.', '', { notice: why === 'decoy' ? 'ROUND DECOYED' : 'ROUND SPENT' });
+  if (o.target === 'ship') say('sensors', why === 'decoy' ? `The ${wpnName(o)} went for the decoy, Captain. It is spent.` : why === 'shot' ? `The ${wpnName(o)} is destroyed, Captain.` : `The ${wpnName(o)} has run out of battery, Captain. It is disabled and sinking.`, '', { notice: why === 'decoy' ? 'ROUND DECOYED' : 'ROUND SPENT' });
   sim.emit('round-incoming-end', { id: o.id, why });
 }
-/** A round meets its target: the roll uses the torpedo's quality and the target's speed. */
+/** A round meets its target: the roll uses the MAKO's quality and the target's speed. */
 function meet(o, tv) {
   const s = sim.s;
-  if (tv && tv.kind === 'round') {   /* a torpedo meets another ship's round */
+  if (tv && tv.kind === 'round') {   /* a MAKO meets another ship's round */
     if (rng.f() >= Math.max(0.05, 0.85 * o.q)) { end(o, 'miss'); return; }
     o.state = 'dead'; o.at = s.clock; o.why = 'hit'; shoot(tv, o.fromName); syncList(); return;
   }
@@ -217,19 +218,19 @@ function meet(o, tv) {
   const h = Math.max(0, healthOf(tv) - DAMAGE[sizeOf(tv)]); traffic.health.set(tv.id, h); gameState.updateProperty('world.health', Object.fromEntries(traffic.health));
   const near = nmBetween(s, posAt(tv, s.clock)) <= 30;
   if (h <= 0 && tv.stance !== 'hostile' && near) { const fv = allVessels().find((y) => y.id === o.from); if (fv && fv.stance === 'hostile') try { applyOutcome('witnessed_attack', {}, `${tv.name || tv.label} was disabled by ${o.fromName} while we watched`); } catch (e) { /* standing not loaded */ } }
-  if (h <= 0) disable(tv, o, near ? o.fromName : null); else if (near) say('sensors', `${tv.name || tv.label} has been hit by a torpedo from ${o.fromName}, Captain. It is damaged: ${Math.round(h)} percent.`);
+  if (h <= 0) disable(tv, o, near ? o.fromName : null); else if (near) say('sensors', `${tv.name || tv.label} has been hit by a ${wpnName(o)} from ${o.fromName}, Captain. It is damaged: ${Math.round(h)} percent.`);
   sim.emit('round-hit-other', { id: tv.id, by: o.from, health: h });
 }
-/** A round of another ship is destroyed by a torpedo: ours (defense.js hook) or a navy ship's. */
+/** A round of another ship is destroyed by a MAKO: ours (defense.js hook) or a navy ship's. */
 function shoot(v, byName) {
   const d = def(), o = (d.npc || []).find((x) => x.id === v.id); if (!o || o.state !== 'run') return;
   o.state = 'dead'; o.at = sim.s.clock; o.why = 'shot'; syncList();
   const mine = !byName;
-  say('sensors', mine ? `We have met the torpedo from ${o.fromName}, Captain. It is destroyed${o.target === 'ship' ? '' : ' and its target is safe'}.` : o.target === 'ship' ? `A torpedo from ${byName} has met the torpedo coming for us, Captain. It is destroyed.` : `${byName} has shot down the torpedo from ${o.fromName}.`, 'mission', { notice: 'ROUND INTERCEPTED' });
-  if (mine) { const fv = allVessels().find((y) => y.id === o.from); if (fv && fv.stance !== 'hostile' && !(cfg().fire.defend || []).includes(fv.faction)) try { applyOutcome('shot_civil_round', {}, `we shot down a torpedo from ${fv.name || fv.label}`); } catch (e) { /* standing not loaded */ } }
-  if (mine && o.target !== 'ship' && !String(o.target).startsWith('r:')) {   /* we saved another ship (not: we shot a torpedo that was itself a torpedo at a torpedo): its side is grateful, and the sender's is not */
+  say('sensors', mine ? `We have met the ${wpnName(o)} from ${o.fromName}, Captain. It is destroyed${o.target === 'ship' ? '' : ' and its target is safe'}.` : o.target === 'ship' ? `A ${wpnName(o)} from ${byName} has met the ${wpnName(o)} coming for us, Captain. It is destroyed.` : `${byName} has shot down the ${wpnName(o)} from ${o.fromName}.`, 'mission', { notice: 'ROUND INTERCEPTED' });
+  if (mine) { const fv = allVessels().find((y) => y.id === o.from); if (fv && fv.stance !== 'hostile' && !(cfg().fire.defend || []).includes(fv.faction)) try { applyOutcome('shot_civil_round', {}, `we shot down a MAKO from ${fv.name || fv.label}`); } catch (e) { /* standing not loaded */ } }
+  if (mine && o.target !== 'ship' && !String(o.target).startsWith('r:')) {   /* we saved another ship (not: we shot a MAKO that was itself a MAKO at a MAKO): its side is grateful, and the sender's is not */
     const tv = allVessels().find((y) => y.id === o.target), fv = allVessels().find((y) => y.id === o.from), fg = fv ? groupOf(fv.faction) : null;
-    try { applyOutcome('defended_other', fg && (fg === 'pirates' || fg === 'poachers') ? { [fg]: -1 } : {}, `shot down a torpedo at ${(tv && (tv.name || tv.label)) || 'a ship'}`); } catch (e) { /* standing not loaded: nothing to move */ }
+    try { applyOutcome('defended_other', fg && (fg === 'pirates' || fg === 'poachers') ? { [fg]: -1 } : {}, `shot down a MAKO at ${(tv && (tv.name || tv.label)) || 'a ship'}`); } catch (e) { /* standing not loaded: nothing to move */ }
   }
   sim.emit('round-shot', { id: o.id, target: o.target });
 }

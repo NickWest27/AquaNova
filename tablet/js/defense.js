@@ -218,7 +218,7 @@ export function disable(v, r, by = null, byUs = by == null) {
   const p = posAt(v, sim.s.clock), byUs_ = byUs;
   traffic.disabled.set(v.id, { lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), hdg: Math.round(p.hdg || 0), name: v.name, label: v.label, faction: v.factionName, size: v.size, stance: v.stance, at: sim.s.clock, crew: Math.max(2, (sizeOf(v) + 1) * 4), fkey: v.faction, sub: !!v.sub, depth: Math.round(v.depth || 0), byUs: !!byUs_ });
   gameState.updateProperty('world.disabled', Object.fromEntries(traffic.disabled)); v.dyn = null;
-  say('sensors', by ? `${v.name || v.label} is out of action, Captain: hit by a torpedo from ${by}. Dead in the water and silent. There will be crew aboard.` : `${r.name} is out of action, Captain: dead in the water and silent. There will be crew aboard.`, 'mission', { notice: 'CONTACT OUT OF ACTION' });
+  say('sensors', by ? `${v.name || v.label} is out of action, Captain: hit by a ${r && r.rkind === 'lrc' ? 'MAKO-V' : 'MAKO'} from ${by}. Dead in the water and silent. There will be crew aboard.` : `${r.name} is out of action, Captain: dead in the water and silent. There will be crew aboard.`, 'mission', { notice: 'CONTACT OUT OF ACTION' });
   sim.emit('contact-disabled', { id: v.id, name: v.name, byUs });
   if (byUs) standing(v);   // we did it: how the factions take it
 }

@@ -18,7 +18,7 @@ export const SFX_LIST = {
   impact: 'Impact: a heavy hull thud with a crack',
   crash: 'Crash: a heavy double hit and a grinding scrape of metal on rock',
   hullCreak: 'Hull groan under pressure: a slow bending moan, creaks, a pop',
-  torpedoLaunch: 'Torpedo or launch tube: air burst, whoosh, bubbles',
+  torpedoLaunch: 'Launch tube: air burst, whoosh, bubbles',
   chaChing: 'Cha-ching: a cash drawer thunk, a bright double bell and a coin shimmer (port quote accepted)',
   decoyLaunch: 'Decoy: a launch thump, then a very loud pulsing shriek that sweeps up and down',
   doorOpen: 'Power-assisted door opening: hiss, servo whine up, clunk',
