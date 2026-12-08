@@ -21,8 +21,8 @@ const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', 
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
 const KIND = { surface: 'ship', sub: 'sub', installation: 'port' };
 const CUT = 14;   // the frames' chamfers: big, as on the HD page
-// the plot's octagon, and the panel that fits its top-right notch (its top starts where the plot's chamfer ends, its left edge is the plot's edge)
-export const TC = { x: 0, y: 17, w: 184, h: 177 }, TP = { x: 185, y: 17 + CUT, w: 135, h: 193 - (17 + CUT) }, TKY = 196;
+// the plot's octagon, and the panel beside it: its left edge is the plot's right edge, its top and bottom start where the plot's chamfers end
+export const TC = { x: 0, y: 17, w: 184, h: 177 }, TP = { x: 184, y: 17 + CUT, w: 135, h: 193 - CUT - (17 + CUT) }, TKY = 196;
 const R = 70;   // the plot's radius in art pixels
 
 /** the corner points of a box with cut corners; cut = [top-left, top-right, bottom-right, bottom-left] in art pixels */
