@@ -58,7 +58,8 @@ export function drawTac(scr, { keys = true } = {}) {
   const inPlot = (x, y) => x >= x0 && x < x1 && y >= y0 && y < y1 && (x - x0) + (y - y0) >= cut && (x1 - x) + (y - y0) >= cut && (x - x0) + (y1 - y) >= cut && (x1 - x) + (y1 - y) >= cut;
   for (let i = 0; i < 8; i++) { const r = (i + ph) * (R / 4); if (r > 3 && r <= 2 * R) ringAt(cx, cy, r, C.ring, 6, inPlot); }
   for (let i = 1; i < 4; i++) scr.text(`${+((range * i) / 4).toFixed(2)}`, cx + 2, cy - (R * i) / 4 + 2, C.dim);
-  scr.line(cx, cy - R, cx, cy + R, C.line); scr.line(cx - R, cy, cx + R, cy, C.line);
+  // the cross lines run to the inner edge of the frame (fwd, aft, port, stbd)
+  scr.line(cx, y0, cx, y1, C.line); scr.line(x0, cy, x1, cy, C.line);
   // the range, top right (its keys are in the bottom rows)
   scr.text(`${range} NM`, 140, TC.y + 6, C.yel, 'right');
 
@@ -75,6 +76,8 @@ export function drawTac(scr, { keys = true } = {}) {
     });
   }
 
+  // a contact is drawn where it is, anywhere in the box, even past the rings; only one beyond the box's edge is drawn on the edge
+  const atBox = (brg, nm) => { let p = at(brg, nm); for (let k = nm; k > 0 && !inPlot(Math.round(p.x), Math.round(p.y)); k *= 0.97) p = at(brg, k); return p; };
   // ---- the contacts: a bearing line for one heard by bearing only, else the mark at its range ----
   const hits = [], tags = [];
   for (const c of cons) {
@@ -87,7 +90,7 @@ export function drawTac(scr, { keys = true } = {}) {
       hits.push({ id: c.id, x: e.x, y: e.y, x1: cx, y1: cy, x2: e.x, y2: e.y });
       continue;
     }
-    const inside = c.range <= range, p = at(c.bearing, inside ? c.range : range);
+    const inside = c.range <= range, p = atBox(c.bearing, c.range);
     if (picked) ringAt(p.x, p.y, 7, C.yel);
     markShape(scr, p.x, p.y, KIND[c.icon.type] || 'unid', AFF[c.icon.aff] || AFF.unknown, c.lost || !inside);
     tags.push({ t: `${c.desig || ''}`.trim(), x: p.x, y: p.y, col: C.white });
