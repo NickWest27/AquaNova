@@ -33,10 +33,7 @@ with sync_playwright() as p:
     J("sim.s.clock+=900; sim.step(1); return 1")
     r = J("const e=T.traffic.disabled.get('x:2'); return {stage:e.rs.stage}")
     check("after 15 minutes UOA Operations relays it", r["stage"] >= 1, r)
-    # guard off for CH16 stops hearing
-    J("G.toggleGuard('ch16'); return 1")
-    r = J("return G.guardOn('ch16')"); check("guard channel switches off", r is False, r)
-    J("G.toggleGuard('ch16'); const s=sim.s; s.depth=0; s.targetDepth=0; C.ant('mast').ext=12; return 1")
+    J("const s=sim.s; s.depth=0; s.targetDepth=0; C.ant('mast').ext=12; return 1")
     # ELT: two bearings from far apart give a fix
     J("const s=sim.s; sim.s.speed=0; T.traffic.disabled.clear(); const id='elt-t'; T.traffic.disabled.set(id,{lat:s.lat+20/60,lon:s.lon+15/60/Math.cos(s.lat*Math.PI/180),hdg:0,name:'Cessna N1ZZ',crew:3,fkey:'cargo',sub:false,depth:0,at:s.clock,stance:'friendly',kind:'aircraft',elt:true}); C.ant('mast').ext=12; return 1")
     J("for(let i=0;i<20;i++) sim.step(1); return 1")
@@ -47,10 +44,10 @@ with sync_playwright() as p:
     check("a second bearing from another place crosses in a fix near the beacon", r["f"] and r["miss"] < 6, r)
     r = J("const x=C.hail ? (C.tune('VHF',121.5), C.hail()) : null; return x")
     check("hailing a beacon gets only the tone", r and r["ok"] is False and "beacon" in r["msg"], r)
-    # monitor list: a harbour channel is overheard, only when listed
-    J("G.addWatch('VHF',156.45); const s=sim.s; const c=sim.s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:41.28,lon:-70.1,depth:0}); C.ant('mast').ext=12; await C.loadContacts(); C.cm.heard=[]; sim.s.clock+=1000; for(let i=0;i<10;i++) sim.step(1); return 1")
+    # every station's channel is overheard (always on)
+    J("const s=sim.s; const c=sim.s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:41.28,lon:-70.1,depth:0}); C.ant('mast').ext=12; await C.loadContacts(); C.cm.heard=[]; sim.s.clock+=1000; for(let i=0;i<10;i++) sim.step(1); return 1")
     r = J("return C.cm.heard.filter(h=>!h.emergency).map(h=>[h.mhz,h.name])")
-    check("a monitored channel in range is overheard", any(x[0] == 156.45 for x in r), r)
+    check("a station's channel in range is overheard (the watch is always on)", any(x[0] == 156.45 for x in r), r)
     # ELT spawner
     r = J("T.traffic.disabled.clear(); const id=G.spawnElt(); const e=T.traffic.disabled.get(id); return id?{id, n:e.crew, elt:e.elt, kind:e.kind}:null")
     check("a ditched aircraft with an ELT can be made", r and r["elt"] and r["n"] >= 2, r)

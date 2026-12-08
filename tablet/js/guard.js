@@ -2,8 +2,8 @@
 //
 // Three emergency channels are kept in a standing guard watch whenever the right antenna is up:
 //   MARINE CH 16, VHF 156.800 (ships)   AIR GUARD, VHF 121.500 (aircraft)   MIL GUARD, UHF 243.000 (naval and aircraft)
-// The Captain may also put any other channel on a monitor list. A call on a watched channel is heard (the log on the Comms page, and
-// Nicole for a distress call); a call on a channel nobody watches is missed. Each call gives a bearing (direction finding). Two bearings
+// Nicole and Aria also listen to every other station's channel. A call is heard (the heard list on the Contacts page, and
+// Nicole for a distress call). Each call gives a bearing (direction finding). Two bearings
 // from places far enough apart cross in a fix. The mast carries VHF, the comm buoy UHF (commsModel BANDS): with them down, nothing is heard.
 // Sources: the crews of ships put out of action (crewRescue.js; civil ships call on 16, naval on 243) and ditched aircraft (here): their
 // ELT sends a tone, no voice, on 121.5 and 243.0 both. A crew that nobody hears is relayed by UOA Operations after 15 minutes (crewRescue.js).
@@ -26,21 +26,9 @@ export const DF_NOISE_DEG = 3, DF_EVERY_S = 240, DF_MIN_MOVE_NM = 0.5, FIX_MIN_B
 const same = (a, b) => Math.abs(a - b) < 0.01;
 const hash = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 100003; return h; };
 
-// ---- what is being watched (saved) ----
-const WK = 'comms.watch';
-const wstate = () => { const w = gameState.getProperty(WK) || {}; return { off: w.off || [], list: w.list || [] }; };
-const wsave = (w) => gameState.updateProperty(WK, w);
-export const guardOn = (id) => !wstate().off.includes(id);
-export function toggleGuard(id) { const w = wstate(); w.off = w.off.includes(id) ? w.off.filter((x) => x !== id) : [...w.off, id]; wsave(w); }
-export const watchList = () => wstate().list;
-export function addWatch(band, mhz) {
-  const w = wstate(); mhz = +(+mhz).toFixed(3);
-  if (GUARD.some((g) => g.band === band && same(g.mhz, mhz)) || w.list.some((x) => x.band === band && same(x.mhz, mhz))) return false;
-  w.list = [...w.list, { band, mhz }].slice(-8); wsave(w); return true;
-}
-export function removeWatch(band, mhz) { const w = wstate(); w.list = w.list.filter((x) => !(x.band === band && same(x.mhz, mhz))); wsave(w); }
-/** Is this channel being listened to, and is the antenna for it up? */
-export const watching = (band, mhz) => { const w = wstate(); return (GUARD.some((g) => g.band === band && same(g.mhz, mhz) && !w.off.includes(g.id)) || w.list.some((x) => x.band === band && same(x.mhz, mhz))); };
+// ---- what is being watched ----
+// Nicole and Aria listen to every channel all the time (owner, 2026-12-08): nothing to switch on, no list to keep. Only an antenna that is down stops them.
+export const watching = () => true;
 /** Why the guard cannot hear (antenna down) or null. */
 export const guardWhy = (band) => (bandOpen(band) ? null : bandWhy(band));
 
@@ -104,7 +92,7 @@ export function cross(a, b) {
   const ang = Math.abs(((a.brg - b.brg + 540) % 360) - 180);
   return { lat: a.lat + (p1.y + d1.y * t1) / 60, lon: a.lon + (p1.x + d1.x * t1) / (60 * k), nm: t1, ang, err: Math.max(0.3, ((DF_NOISE_DEG * Math.PI) / 180) * Math.max(t1, t2) * 1.5 / Math.max(0.3, Math.sin((ang * Math.PI) / 180))) };
 }
-const note = (e) => { cm.heard = [e, ...cm.heard].slice(0, 14); };
+const note = (e) => { cm.heard = [e, ...cm.heard].slice(0, 40); };
 const rsHeard = (id) => { const e = traffic.disabled.get(id); if (e && !e.heard) { e.heard = true; gameState.updateProperty('world.disabled', Object.fromEntries(traffic.disabled)); } };
 let lastListen = -1e9;
 export function listen() {
@@ -141,9 +129,9 @@ const CHAT = {
 };
 const chatAt = new Map();
 function chatter() {
-  const s = sim.s, w = wstate().list; if (!w.length) return; if (!cm.contacts) { loadContacts(); return; }
+  const s = sim.s; if (!cm.contacts) { loadContacts(); return; }
   for (const c of allContacts()) {
-    const sub = w.find((x) => x.band === c.band && same(x.mhz, c.mhz)); if (!sub || !isActive(c) || c.distress || c.hidden || !bandOpen(c.band)) continue;
+    if (!isActive(c) || c.distress || c.hidden || !bandOpen(c.band)) continue;
     if (distNm(s, c) > rangeOf(c) || s.clock - (chatAt.get(c.id) ?? -1e9) < CHATTER_S) continue;
     chatAt.set(c.id, s.clock - (hash(c.id) % 200));
     const pool = CHAT[c.kind] || CHAT.org;

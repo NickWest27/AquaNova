@@ -9,9 +9,9 @@ import { sim, gameDateText, clockText, timeBase } from './sim.js';
 import { mailZoom, sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
 import { toast } from './util.js';
-import { GUARD, guardOn, toggleGuard, watchList, addWatch, removeWatch, fixOf } from './guard.js';
+import { fixOf } from './guard.js';
 import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth, buoyNeed, BUOY_KT, SOURCES, cm, LINKS, BANDS, linkState, activeLink, canTransmit, bestSource,
-  DIAL, loadContacts, isActive, hailed, tune, hail, emf, authCode, bandOpen } from './commsModel.js';
+  DIAL, loadContacts, isActive, hailed, tune, hail, emf, authCode, bandOpen, distNm } from './commsModel.js';
 import { startReport, transferring, logSent } from './transfer.js';
 import missions from '../../game/systems/missionManager.js';
 import { logAccepted } from './missionLog.js';
@@ -19,8 +19,8 @@ import { isGenerated, acceptOffer, declineOffer, pendingOffer, activeDef, quitMi
 
 export const BUOY = BUOY_KT;
 export const COMMS_TABS = [['lnk', 'LINKS'], ['ctl', 'CONTROLS'], ['con', 'CONTACTS'], ['mal', 'COMMS']];
-export const ui = { tab: null, link: 1, data: false, ant: 'mast', kind: 'base', guard: false, fine: false, msg: '', dirTop: 0, heardTop: 0, mailTop: 0, reading: null, top: 0, quitArmed: 0, zoom: null };
-const KINDS = [['base', 'BASES'], ['ship', 'SHIPS'], ['sub', 'SUBS'], ['org', 'ORGS']];
+export const ui = { tab: null, link: 1, data: false, ant: 'mast', kind: 'base', contact: null, fail: null, msg: '', dirTop: 0, mailTop: 0, reading: null, top: 0, quitArmed: 0, zoom: null };
+const KINDS = [['base', 'BASES'], ['ship', 'SHIPS'], ['sub', 'SUBS'], ['org', 'ORGS'], ['heard', 'HEARD']];
 export const KIND_NAME = Object.fromEntries(KINDS);
 const MISSION_OF = { 'oera-sea-trials': 'seaTrials' };   // older saves stored this message without a mission id
 const say = (t, tone) => tell('comms', t, tone || '');
@@ -180,34 +180,45 @@ export function antButtons(k) {
 }
 
 // ---- the contacts page ----
-const D = () => DIAL[cm.band];
-export const dirList = () => (cm.contacts || []).filter((c) => c.kind === ui.kind && isActive(c));
-export const DIR_ROWS = 9;
-/** the directory and the heard list scroll (a bar on the page), they do not page (owner, 2026-12-08) */
-export const dirTo = (n) => { ui.dirTop = Math.max(0, Math.min(Math.max(0, dirList().length - DIR_ROWS), n)); sim.touch(); };
-export const heardTo = (n) => { ui.heardTop = Math.max(0, Math.min(Math.max(0, cm.heard.length - 1), n)); sim.touch(); };
-export const tuneTo = (c) => { tune(c.band, c.mhz); ui.msg = `Tuned to ${c.name}.`; sim.touch(); };
-export const tuneNote = () => {
-  const here = (cm.contacts || []).find((c) => isActive(c) && c.band === cm.band && Math.abs(c.mhz - cm.mhz) < D().fine * 0.6);
-  return here && hailed().includes(here.id) ? `ON ${here.name}.` : "MATCH A CONTACT'S FREQUENCY, THEN HAIL.";
+// A list of the stations of one TYPE (bases, ships, subs, orgs) and the calls Nicole and Aria have heard (they listen on every channel, always).
+// A tap opens the contact (zoom and sound as a message); HAIL tunes to it and calls, and the answer shows on the page. (owner, 2026-12-08)
+export const DIR_ROWS = 8;
+export const dirList = () => {
+  if (ui.kind === 'heard') return cm.heard.slice(0, 40).map((h, i) => ({ key: 'h' + i, id: h.id, name: h.name, kind: 'heard', band: h.band, mhz: h.mhz, heard: h, brg: h.brg, fix: h.emergency ? fixOf(h.id) : null }));
+  return (cm.contacts || []).filter((c) => c.kind === ui.kind && isActive(c)).map((c) => ({ key: c.id, id: c.id, name: c.name, kind: c.kind, band: c.band, mhz: c.mhz, range: c.range, c }));
 };
-export const callLog = () => cm.log[0] || null;
+/** the directory scrolls (a bar on the page), it does not page (owner, 2026-12-08) */
+export const dirTo = (n) => { ui.dirTop = Math.max(0, Math.min(Math.max(0, dirList().length - DIR_ROWS), n)); sim.touch(); };
+export const rangeText = (it) => (it.band === 'LPI' ? 'ACOUSTIC' : it.range > 9999 ? 'VIA SAT' : `${it.range} NM`);
+export const distText = (it) => { const c = it.c || (cm.contacts || []).find((x) => x.id === it.id); return c ? `${Math.round(distNm(sim.s, c))} NM` : it.brg != null ? `BRG ${deg3(it.brg)}` : '--'; };
+export const callLog = (id) => cm.log.find((e) => e.id === id) || null;
 export const callRows = (e) => [['CALL ORIGIN', 'AQN-101-' + new Date(timeBase.epoch).getUTCFullYear()], ['TO STATION', authCode(e.id) + '-' + e.band], ['AUTH CODE', authCode('aqn' + e.id)], ['LINK', e.secure ? 'SECURED' : 'UNSECURED'], ['CALL ROUTE', e.route], ['RANGE', `${e.dist} NM`]];
-export const guardRows = () => GUARD.map((g) => ({ g, on: guardOn(g.id), open: bandOpen(g.band) }));
-export const watchRows = () => watchList();
-export const heardRows = () => cm.heard.slice(0, 40).map((h) => ({ h, fix: h.emergency ? fixOf(h.id) : null }));
-export const guardToggle = (id) => { toggleGuard(id); sim.touch(); };
-export const watchRemove = (w) => { removeWatch(w.band, w.mhz); sim.touch(); };
 export const courseToFix = (fx) => { sim.setWpt(sim.newFix({ lat: fx.lat, lon: fx.lon, name: 'FIX' })); ui.msg = 'Course plotted to the fix.'; sim.touch(); };
-export const guardTune = (g) => { tune(g.band, g.mhz); ui.msg = `Tuned to ${g.name}.`; sim.touch(); };
-function doHail() {
-  const r = hail(); ui.msg = r.msg || '';
+/** what the contact page says: the call's particulars and the answer (or why there was none) */
+export function contactLines(it) {
+  const e = callLog(it.id), out = [];
+  if (it.heard) out.push(`HEARD ${clockText(it.heard.at)}, BEARING ${deg3(it.heard.brg)}`, ...wrap(String(it.heard.text).toUpperCase(), 38), '');
+  if (e) { callRows(e).forEach(([k, v]) => out.push(`${k.padEnd(12)}${v}`)); out.push('', ...wrap(`${e.name}: ${e.text}`.toUpperCase(), 38)); }
+  else if (ui.fail && ui.fail.id === it.id) out.push(...wrap(ui.fail.msg.toUpperCase(), 38));
+  return out;
+}
+export function openContact(it, rect = null) {
+  ui.contact = it; ui.top = 0; ui.msg = ''; ui.fail = null; ui.zoom = { dir: 1, t0: Date.now(), rect: rect || ROW };
+  try { mailZoom(true); } catch (e) { console.warn('mail sound', e); }
+  animate(Date.now() + ZOOM_MS); sim.touch();
+}
+export function closeContact() {
+  if (!ui.contact) return; ui.contact = null; ui.zoom = { dir: -1, t0: Date.now(), rect: ui.zoom ? ui.zoom.rect : ROW };
+  try { mailZoom(false); } catch (e) { console.warn('mail sound', e); }
+  animate(Date.now() + ZOOM_MS); sim.touch();
+}
+export const contactTo = (n) => { const it = ui.contact; if (!it) return; ui.top = Math.max(0, Math.min(Math.max(0, contactLines(it).length - LPP), n)); sim.touch(); };
+/** HAIL: tune to the contact and call; the answer is shown on its page */
+export function hailContact(it) {
+  tune(it.band, it.mhz); const r = hail(); ui.fail = r.ok ? null : { id: it.id, msg: r.msg || '' }; ui.top = 0; ui.msg = '';
   if (r.ok) { sfx('radioSquelch', 0.7); toast(r.msg); } else if (!r.closed) { sfx('radioSquelch', 0.5); const st = sfxLoop('radioStatic', 0.8); setTimeout(() => st.stop(), 1800); }
   sim.touch();
 }
-const BAND_DEFAULT = { HF: 10, VHF: 158, UHF: 280, LPI: 20 };
-const nextBand = () => { const ks = Object.keys(DIAL); const b = ks[(ks.indexOf(cm.band) + 1) % ks.length]; tune(b, BAND_DEFAULT[b]); ui.dirTop = 0; sim.touch(); };
-const bump = (sgn) => { tune(cm.band, cm.mhz + sgn * (ui.fine ? D().fine : D().coarse)); sim.touch(); };
 
 // ---- the keys ----
 const key = (l, v, fn, on, off, extra = {}) => ({ l, v, fn, on, off, ...extra });
@@ -222,12 +233,10 @@ export function commands() {
     top: antKeys(),
     bottom: Object.keys(ANTS).map((k) => key(ANTS[k].label.toUpperCase(), null, () => { ui.ant = k; sim.touch(); }, ui.ant === k)),
   };
-  if (tab === 'con') return {
-    top: [key('BAND', cm.band, nextBand), key('<', null, () => bump(-1)), key('>', null, () => bump(1)), key('HAIL', null, doHail), key('MONITOR', null, () => { ui.msg = addWatch(cm.band, cm.mhz) ? 'On the monitor list.' : 'Already watched.'; sim.touch(); })],
-    bottom: [key('KIND', KIND_NAME[ui.kind], () => { const ks = KINDS.map((q) => q[0]); ui.kind = ks[(ks.indexOf(ui.kind) + 1) % ks.length]; ui.dirTop = 0; ui.guard = false; sim.touch(); }, !ui.guard),
-      key('GUARD', null, () => { ui.guard = !ui.guard; sim.touch(); }, ui.guard), key('STEP', ui.fine ? 'FINE' : 'COARSE', () => { ui.fine = !ui.fine; sim.touch(); }, ui.fine),
-      key('SECURE', cm.secure ? 'ON' : 'OFF', () => { cm.secure = !cm.secure; sim.touch(); }, cm.secure)],
-  };
+  if (tab === 'con') {
+    if (ui.contact) { const n = contactLines(ui.contact).length; return { top: [], bottom: [key('UP', null, () => contactTo(ui.top - 3), false, ui.top <= 0), key('DOWN', null, () => contactTo(ui.top + 3), false, ui.top >= n - LPP)] }; }
+    return { top: [], bottom: [key('TYPE', KIND_NAME[ui.kind], () => { const ks = KINDS.map((q) => q[0]); ui.kind = ks[(ks.indexOf(ui.kind) + 1) % ks.length]; ui.dirTop = 0; sim.touch(); })] };
+  }
   // MAIL
   if (ui.reading != null) {
     const L = letter(ui.reading);

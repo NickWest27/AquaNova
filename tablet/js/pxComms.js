@@ -132,55 +132,57 @@ function pageCtl(scr) {
 }
 const CARRIES_OF = (k) => V.CARRIES[k];
 
-// ---- CONTACTS ----
+// ---- CONTACTS (owner, 2026-12-08): the stations of one TYPE as cards; a tap opens the contact, with HAIL in the link column on the right ----
+function dirCards(scr) {
+  const list = V.dirList(), top = Math.min(V.ui.dirTop, Math.max(0, list.length - V.DIR_ROWS));
+  panel(scr, 1, 19, 318, 173, V.KIND_NAME[V.ui.kind]);
+  if (!list.length) scr.text(V.ui.kind === 'heard' ? 'NOTHING HEARD YET.' : 'NO CONTACTS OF THIS TYPE.', 8, 28, C.dim);
+  list.slice(top, top + V.DIR_ROWS).forEach((it, i) => {
+    const y = 26 + i * 20, done = hailed().includes(it.id) || V.callLog(it.id), edge = it.heard && it.heard.emergency ? C.bad : done ? C.green : C.ring, open = bandOpen(it.band);
+    frame(scr, chamfer(4, y, 300, 19, [4, 0, 0, 0]), 1, edge, C.panel); scr.rect(5, y + 4, 2, 11, edge);
+    scr.text(scr.fit((it.heard ? `${V.clockText(it.heard.at)} ` : '') + it.name.toUpperCase(), 190), 11, y + 2, it.heard && it.heard.emergency ? C.bad : C.white);
+    scr.text(`${it.band} ${V.freqText(it.band, it.mhz)}`, 11, y + 10, open ? C.lbl : C.dim);
+    scr.text(V.distText(it), 298, y + 2, C.yel, 'right'); scr.text(it.heard ? (it.fix ? 'FIX' : '') : V.rangeText(it), 298, y + 10, it.fix ? C.yel : C.lbl, 'right');
+    scr.hit(4, y, 300, 19, () => V.openContact(it, { x: 4, y, w: 300, h: 19 }), false, 'dir.' + it.key);
+  });
+  scrollBar(scr, { x: 308, y: 25, h: 164, total: list.length, view: V.DIR_ROWS, pos: top, set: V.dirTo, id: 'dirbar' });
+}
+/** the open contact: the message page of the COMMS tab mirrored, the link column on the right with HAIL (and COURSE for a fix) */
+function contactPage(scr, it) {
+  const open = bandOpen(it.band), X = 7, CX = 128, XL = 264, ok = open, lines = V.contactLines(it), e = V.callLog(it.id);
+  frame(scr, chamfer(XL, 19, 55, 31, [0, 5, 0, 0]), 1, C.amber, C.panel);
+  scr.text(ok ? 'OPRTV' : 'ANT DOWN', XL + 4, 23, ok ? C.yel : C.bad); scr.text(it.band, XL + 4, 31, C.yel); scr.text(it.band === 'LPI' ? 'ACOUSTIC' : 'RADIO', XL + 4, 39, C.amber);
+  frame(scr, [[319, 53], [XL, 53], [XL, 74], [259, 80], [259, 104], [XL, 110], [XL, 114], [311, 114], [319, 106]], 1, C.ring, C.panel);
+  scr.text(V.KIND_NAME[it.kind] ? V.KIND_NAME[it.kind].replace(/S$/, '') : 'HEARD', XL + 4, 58, C.lbl); scr.text('CHANNEL', XL + 4, 78, C.lbl);
+  scr.text(V.freqText(it.band, it.mhz).replace(' MHZ', '').replace(' KHZ', ''), XL + 4, 86, C.white); scr.text(V.distText(it), XL + 4, 100, C.yel);
+  frame(scr, chamfer(XL, 118, 55, e ? 38 : 74, [12, 0, 0, 0]), 1, C.amber, C.mark);   // HAIL: beige, the top left cut away
+  scr.text('HAIL', XL + 27, e ? 133 : 151, C.ink, 'center'); scr.hit(XL, 118, 55, e ? 38 : 74, () => V.hailContact(it), false, 'contact.hail');
+  if (it.fix) {
+    frame(scr, chamfer(XL, 159, 55, 33, [0, 0, 0, 8]), 1, C.amber, C.panel);
+    scr.text('COURSE', XL + 27, 172, C.amber, 'center'); scr.hit(XL, 159, 55, 33, () => V.courseToFix(it.fix), false, 'contact.course');
+  } else if (e) { frame(scr, chamfer(XL, 159, 55, 33, [0, 0, 0, 8]), 1, C.ring, C.panel); scr.text('ANSWERED', XL + 27, 172, C.dim, 'center'); }
+  frame(scr, chamfer(1, 19, 255, 173, [10, 10, 10, 10]), 1, C.ringOut, C.bg);
+  const seal = it.kind === 'heard' ? 'RX' : it.kind.slice(0, 3).toUpperCase();
+  frame(scr, chamfer(215, 26, 34, 28, [5, 5, 5, 5]), 1, C.ring, C.panel); scr.text(seal, 232, seal.length > 2 ? 36 : 36, C.yel, 'center', seal.length > 2 ? 1 : 2);
+  const nm = it.name.toUpperCase();
+  if (nm.length <= 13) scr.text(nm, X, 26, C.white, 'left', 2); else scr.text(scr.fit(nm, 200), X, 30, C.white);
+  scr.text(scr.fit(`${V.KIND_NAME[it.kind] || 'HEARD'} ${it.band} ${V.freqText(it.band, it.mhz)}`, 200), X, 44, C.txt);
+  scr.text(scr.fit(`DIST ${V.distText(it)}${it.heard ? '' : `   RANGE ${V.rangeText(it)}`}`, 200), X, 53, C.lbl);
+  scr.rect(5, 63, 247, 2, C.ringOut);
+  const top = Math.min(V.ui.top, Math.max(0, lines.length - V.LPP));
+  lines.slice(top, top + V.LPP).forEach((t, i) => scr.text(t, X, 70 + i * 9, it.heard && it.heard.emergency && i < 3 ? C.bad : t.startsWith(it.name.toUpperCase()) ? C.yel : C.txt));
+  scrollBar(scr, { x: 243, y: 69, h: 84, total: lines.length, view: V.LPP, pos: top, set: V.contactTo, id: 'contactbar' });
+  scr.text(scr.fit(V.ui.msg ? V.ui.msg.toUpperCase() : e ? 'ANSWERED' : '', 230), CX, 172, C.ok, 'center');
+  scr.hit(1, 19, 255, 173, V.closeContact, false, 'contact');   // a tap on the page puts it away
+}
 function pageCon(scr) {
-  const g = V.ui.guard;
-  if (!g) {
-    const list = V.dirList(), top = Math.min(V.ui.dirTop, Math.max(0, list.length - V.DIR_ROWS)), D = DIAL[cm.band], bar = list.length > V.DIR_ROWS, w = bar ? 136 : 144;
-    panel(scr, 1, 19, 152, 173, `${V.KIND_NAME[V.ui.kind]}`);
-    if (!list.length) scr.text('NO CONTACTS OF THIS KIND.', 6, 28, C.dim);
-    list.slice(top, top + V.DIR_ROWS).forEach((c, i) => {
-      const y = 27 + i * 17, on = c.band === cm.band && Math.abs(c.mhz - cm.mhz) < D.fine * 0.6;
-      if (on) scr.rect(3, y - 1, w + 4, 17, C.keyHi);
-      scr.text(scr.fit(c.name.toUpperCase(), w), 6, y, on ? C.yel : C.white);
-      scr.text(scr.fit(c.band === 'LPI' ? `LPI ${c.mhz.toFixed(1)} KHZ ACOUSTIC` : `${c.band} ${c.mhz.toFixed(3)} ${c.range > 9999 ? 'VIA SAT' : c.range + ' NM'}`, w), 6, y + 8, C.dim);
-      scr.hit(3, y - 1, w + 4, 17, () => V.tuneTo(c), false, 'dir.' + c.id);
-    });
-    scrollBar(scr, { x: 143, y: 25, h: 164, total: list.length, view: V.DIR_ROWS, pos: top, set: V.dirTo, id: 'dirbar' });
-  } else {
-    panel(scr, 1, 19, 152, 173, 'GUARD WATCH');
-    let y = 28;
-    V.guardRows().forEach(({ g: gg, on, open }) => {
-      scr.rect(4, y - 1, 22, 9, on ? C.ok : C.key); scr.text(on ? 'ON' : 'OFF', 15, y, on ? C.ink : C.lbl, 'center');
-      scr.text(scr.fit(gg.name.toUpperCase(), 78), 30, y, C.white); scr.text(open ? 'LISTEN' : 'ANT DOWN', 150, y, open ? C.ok : C.amber, 'right');
-      scr.hit(4, y - 1, 22, 9, () => V.guardToggle(gg.id), false, 'guard.' + gg.id); scr.hit(28, y - 1, 123, 9, () => V.guardTune(gg), false, 'gtune.' + gg.id); y += 10;
-    });
-    V.watchRows().slice(0, 4).forEach((w) => {
-      scr.rect(4, y - 1, 10, 9, C.key); scr.text('X', 9, y, C.lbl, 'center'); scr.text(scr.fit(`${w.band} ${V.freqText(w.band, w.mhz)}`, 130), 18, y, C.txt);
-      scr.hit(4, y - 1, 14, 9, () => V.watchRemove(w), false, 'unwatch.' + w.band + w.mhz); y += 10;
-    });
-    scr.rect(3, y + 1, 148, 1, C.ring); scr.text('HEARD', 6, y + 5, C.lbl); y += 15;
-    const rows = V.heardRows();
-    if (!rows.length) lines(scr, 'NOTHING HEARD. RAISE THE MAST (VHF) OR FLOAT THE BUOY (UHF).', 6, y, 23, C.dim, 4);
-    const vis = Math.max(1, Math.floor((190 - y) / 17)), htop = Math.min(V.ui.heardTop, Math.max(0, rows.length - vis)), y0 = y;
-    scrollBar(scr, { x: 143, y: y0 - 1, h: 191 - y0, total: rows.length, view: vis, pos: htop, set: V.heardTo, id: 'heardbar' });
-    rows.slice(htop, htop + vis).forEach(({ h, fix }) => {
-      scr.text(scr.fit(`${V.clockText(h.at)} ${h.name.toUpperCase()}`, rows.length > vis ? 134 : 144), 6, y, h.emergency ? C.bad : C.white);
-      scr.text(scr.fit(fix ? `FIX +/-${fix.err} NM: TAP FOR COURSE` : `${String(h.brg).padStart(3, '0')} DEG ${String(h.text).toUpperCase()}`, rows.length > vis ? 134 : 144), 6, y + 8, fix ? C.yel : C.dim);
-      if (fix) scr.hit(3, y - 1, 148, 17, () => V.courseToFix(fix), false, 'fix.' + h.id);
-      y += 17;
-    });
+  const z = V.ui.zoom, p = V.zoomP();
+  if (V.ui.contact) {
+    if (!z || p >= 1 || z.dir < 0) return contactPage(scr, V.ui.contact);
+    dirCards(scr); zoomFrames(scr, z.rect, p); scr.hit(1, 19, 318, 173, V.closeContact, false, 'contact'); return;
   }
-  panel(scr, 155, 19, 164, 86, 'TUNE');
-  Object.keys(DIAL).forEach((b, i) => { const x = 159 + i * 40, on = cm.band === b; scr.rect(x, 26, 38, 10, on ? C.ok : C.key); scr.text(b, x + 19, 28, on ? C.ink : C.lbl, 'center'); });
-  scr.text(V.freqText(cm.band, cm.mhz), 159, 41, C.white, 'left', 2);
-  lines(scr, V.tuneNote(), 159, 59, 26, C.txt, 2);
-  scr.text(`STEP ${V.ui.fine ? 'FINE' : 'COARSE'}  SECURE ${cm.secure ? 'ON' : 'OFF'}`, 159, 77, C.dim);
-  lines(scr, V.ui.msg.toUpperCase(), 159, 86, 26, C.amber, 2);
-  panel(scr, 155, 108, 164, 84, 'CALL');
-  const e = V.callLog();
-  if (!e) scr.text('NO CALL YET.', 159, 117, C.dim);
-  else { V.callRows(e).forEach(([k, v], i) => kv(scr, k, v, 159, 116 + i * 8, 156)); lines(scr, `${e.name}: ${e.text}`.toUpperCase(), 159, 166, 26, e.distress ? C.bad : C.yel, 3); }
+  dirCards(scr);
+  if (z && z.dir < 0 && p < 1) zoomFrames(scr, z.rect, 1 - p);
 }
 
 // ---- COMMS (owner, 2026-12-08): every message that comes or goes: from, date, time, the link it used, the subject and a blue dot for unread.
