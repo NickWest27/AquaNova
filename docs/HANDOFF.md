@@ -4,6 +4,11 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## NAV picture and position log (owner, 2026-12-08): DONE (owner to test)
+- Bridge main screen and centre display: `mountPxPage(m, 'nav', { picture: true, bare: true })` draws the chart over the whole 320x240 with no tabs or keys (`drawNav(scr, st, act, box, { keys: false })`; `drawNav` now takes its box). The Main display page keeps tabs and keys.
+- Position log moved top left (`drawLog(scr, x, yTop)`); the tap info box moved top right; the N pointer (HDG/TRK up) bottom left.
+- `whereText(s)` in pxNavLog.js: DOCKED AT name; else `xNM <8-point> OF` name (nearest POI within 100 nm, bearing from it to the ship), name on its own line; else OPEN WATER.
+
 ## VW and SYS pages: one layout everywhere (owner, 2026-12-08): DONE (owner to test on the iPad)
 - **VW (`tablet/js/pxVw.js`):** the camera (snow.js, now with an off-screen mode: `createSnow(canvas, getCraft, { aspect })` returns `{ draw(dt), canvas }` and runs no loop of its own) and the synthetic view (synth.js on a detached canvas, scaled to the box) laid into y 17-215; keys LIGHTS / SYNTH at y 218. Layers are kept per screen (WeakMap). `vwOpt`, `synthOk`, `toggleSynth` moved here from bridge.js, so the desk and the page share one choice.
 - **SYS (`tablet/js/pxSys.js`):** banner (fire/flood name their compartment), the engineering hull's top view (clipped, 42 px lower; side view left out), rooms dim, fire fills red and flood blue; seven call-outs with leaders (PROPULSION, REACTOR, LIFE SUPPORT above; BALLAST, LAUNCH BAY, POWER, EMERGENCY below); six gauges; keys LIGHTS / SONAR / BAY OVR (dark unless the outer doors are open). Read-only: switching stays on the engineering computer.

@@ -27,13 +27,13 @@ function navPicture() {
 
 /** Mount a page in host. tab: 'nav' | 'hlm' | 'snr'. picture: not touchable (the bridge's screens: the desk works them).
  *  tab may also be 'vw' or 'sys'. page: fill the station picture (pxFit page mode). title: shown in place of the tabs; tabs: show the Main display's tabs (a picture of it). Returns { m, update, destroy }. */
-export function mountPxPage(host, tab, { picture = false, page = false, title = '', tabs = false } = {}) {
+export function mountPxPage(host, tab, { picture = false, page = false, title = '', tabs = false, bare = false } = {}) {   // bare: the chart alone (pxMain.js)
   const hd = !retroConsole('main');
   const scr = createScreen(() => draw(), { hd }), wrap = el('div', { class: 'px-wrap px-page' + (picture ? ' px-picture' : '') });
   wrap.append(scr.canvas); host.append(wrap);
   const pf = pxFit(wrap, scr.canvas, { page, bezel: false });
   const onHeading = (h) => { sim.setHeading(h); sim.cancelCourse(); };
-  const draw = () => { if (wrap.isConnected) drawMain(scr, { tab, tabs: tabs ? MAIN_TABS : null, title, go: () => {}, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
+  const draw = () => { if (wrap.isConnected) drawMain(scr, { tab, tabs: tabs ? MAIN_TABS : null, title, bare, go: () => {}, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
   let raf = 0, last = 0;
   const gap = { hlm: 48, snr: 95, vw: 40, sys: 250 }[tab] || 0;   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
   const loop = (t) => { raf = requestAnimationFrame(loop); if (t - last > gap && wrap.offsetParent) { last = t; draw(); } };

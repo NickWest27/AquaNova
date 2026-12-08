@@ -30,8 +30,10 @@ const MAX_DEFL = 30;
 export const TAB_H = 16, KEY_Y = 196;
 
 /** Draw the whole screen: tabs, the page, the keys. tabs: [[id, label]]; go(id) changes tab; onHeading(h) orders a heading. */
-export function drawMain(scr, { tab, tabs, go, onHeading, nav, title }) {
+export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
   scr.clear(C.bg);
+  // bare (owner, 2026-12-08): the bridge's main screen and centre display show the chart alone, the whole screen, no tabs or keys: the desk pads are its controls
+  if (bare && tab === 'nav' && nav) { drawNav(scr, nav.st, nav.act, { x: 0, y: 0, w: W, h: 240 }, { keys: false }); return; }
   // ---- tabs (or, on a station that shows one page, its title: the helm, the sensors station) ----
   if (!tabs) scr.text(title || '', 36, 4, C.lbl);   // clear of the corner buttons
   // the tabs run between the corner buttons (art x 30 to 276: back and ? left, the PED and pin right; owner, 2026-12-08)

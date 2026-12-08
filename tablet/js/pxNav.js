@@ -25,9 +25,10 @@ const C = { bg: '#0B0F1A', coast: '#FFA300', shallow: '#C98E68', lbl: '#87DCFF',
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
 export const CH = { x: 0, y: 17, w: 320, h: 200 };   // the chart's box on the screen
 
-/** state: { range, up: 'north'|'hdg'|'trk', ahead, picked, sel } kept by mainDisplay; act: { zoom(d), cycleUp(), toggleAhead(), lnav(), pick(x) } */
-export function drawNav(scr, st, act) {
-  const s = sim.s, W = CH.w, H = CH.h, ox = CH.x, oy = CH.y, cx = ox + W / 2, cy = oy + H / 2, R = Math.min(W, H) / 2 - 8;
+/** state: { range, up: 'north'|'hdg'|'trk', ahead, picked, sel } kept by mainDisplay; act: { zoom(d), cycleUp(), toggleAhead(), lnav(), pick(x) }
+ *  box: the chart's box (the bridge's screens give the whole screen); keys: false on the bridge's screens, where the desk pads are the controls (owner, 2026-12-08) */
+export function drawNav(scr, st, act, box = CH, { keys: withKeys = true } = {}) {
+  const s = sim.s, W = box.w, H = box.h, ox = box.x, oy = box.y, cx = ox + W / 2, cy = oy + H / 2, R = Math.min(W, H) / 2 - 8;
   const upDeg = st.up === 'north' ? 0 : st.up === 'trk' ? s.targetHeading : s.heading, hr = (upDeg * Math.PI) / 180, hc = Math.cos(hr), hs = Math.sin(hr);
   // the centre: the ship, or half a screen ahead of her (look-ahead)
   let c = { lat: s.lat, lon: s.lon };
@@ -51,7 +52,7 @@ export function drawNav(scr, st, act) {
   // ---- sea floor ----
   if (seafloor.ready) {
     // depth fill (SHOW > FILL): bands from shallow (light) to deep (dark); rebuilt when the view moves, and every 5 s as charting goes on
-    if (st.fill) drawFill(scr, CH, (x, y) => { const u = unrot(x, y); return { lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }; }, [c.lat.toFixed(3), c.lon.toFixed(3), st.range, Math.round(upDeg), Math.floor(Date.now() / 5000)].join());
+    if (st.fill) drawFill(scr, box, (x, y) => { const u = unrot(x, y); return { lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }; }, [c.lat.toFixed(3), c.lon.toFixed(3), st.range, Math.round(upDeg), Math.floor(Date.now() / 5000)].join());
     const reach = Math.hypot(W, H) / 2 + 4, dLon = reach / kx, dLat = reach / ky;
     const lines = (levels, colFor, dash, clip) => {
       for (const lv of levels) {
@@ -267,7 +268,7 @@ export function drawNav(scr, st, act) {
   const nx = ship.x + ux * 8, ny = ship.y + uy * 8, bx = ship.x - ux * 5, by = ship.y - uy * 5, wx = -uy * 5, wy = ux * 5;
   tri(scr, nx, ny, bx + wx, by + wy, ship.x - ux * 1, ship.y - uy * 1, '#FFFDF5', inChart); tri(scr, nx, ny, bx - wx, by - wy, ship.x - ux * 1, ship.y - uy * 1, '#FFFDF5', inChart);
   scr.px(ship.x, ship.y, C.ok); reserve(ship.x, ship.y, 8);
-  if (st.log) { const b = drawLog(scr, ox + 3, oy + H - 4, true); marks.push([b.x, b.y, b.x + b.w, b.y + b.h]); }   // names keep clear of the log
+  if (st.log) { const b = drawLog(scr, ox + 3, oy + 12, true); marks.push([b.x, b.y, b.x + b.w, b.y + b.h]); }   // names keep clear of the log
   for (const [t, x, y] of gridLabels) label(t, x, y, '#A1B1C4', 'left', 0);   // after the marks' names: a name wins a crowded spot
   placeLabels();
 
@@ -275,21 +276,22 @@ export function drawNav(scr, st, act) {
   const up = st.up === 'hdg' ? 'HDG UP' : st.up === 'trk' ? 'TRK UP' : 'N UP';
   scr.rect(ox + 1, oy + 1, scr.textW(up + (st.ahead ? ' AHD' : '')) + 4, 10, C.bg); scr.text(up + (st.ahead ? ' AHD' : ''), ox + 3, oy + 2, C.lbl);
   const rl = `${st.range} NM`; scr.rect(ox + W - scr.textW(rl) - 5, oy + 1, scr.textW(rl) + 4, 10, C.bg); scr.text(rl, ox + W - 3, oy + 2, C.yel, 'right');
-  if (st.up !== 'north') { const nx2 = ox + W - 10, ny2 = oy + 22, a = (-upDeg * Math.PI) / 180; scr.line(nx2, ny2, nx2 + Math.sin(a) * 6, ny2 - Math.cos(a) * 6, C.amber); scr.text('N', Math.round(nx2 + Math.sin(a) * 10) - 2, Math.round(ny2 - Math.cos(a) * 10) - 4, C.amber); }
+  if (st.up !== 'north') { const nx2 = ox + 14, ny2 = oy + H - 16, a = (-upDeg * Math.PI) / 180; scr.line(nx2, ny2, nx2 + Math.sin(a) * 6, ny2 - Math.cos(a) * 6, C.amber); scr.text('N', Math.round(nx2 + Math.sin(a) * 10) - 2, Math.round(ny2 - Math.cos(a) * 10) - 4, C.amber); }
   const nice = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50].filter((v) => v <= st.range / 2).pop() || 0.1, len = Math.round(nice * scale), sx = ox + W - 6 - len, sy = oy + H - 5;
   scr.rect(sx, sy, len, 1, C.lbl); scr.rect(sx, sy - 2, 1, 3, C.lbl); scr.rect(sx + len - 1, sy - 2, 1, 3, C.lbl); scr.text(nice + ' NM', sx + (len >> 1), sy - 10, C.lbl, 'center');
 
   // ---- the navigational position log (owner's concept art): toggled with the LOG key ----
-  if (st.log) drawLog(scr, ox + 3, oy + H - 4);
+  if (st.log) drawLog(scr, ox + 3, oy + 12);   // top left, under the orientation (owner, 2026-12-08: bottom left it covered the ship)
   // ---- the information box for a tapped site or ship (tap the box to close it) ----
-  if (st.picked) infoBox(scr, st, act, ox + 3, oy + 13);
+  if (st.picked) infoBox(scr, st, act, ox + W - 131, oy + 13);   // top right: the log has the top left
   // ---- taps on the chart: the nearest site or ship within a finger's reach, else nothing (closes the box) ----
   scr.hit(ox, oy, W, H, (x, y) => { let best = null, bd = 12; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h.pick; } } act.pick(best); }, false, 'chart');
 
   // ---- keys ----
   // RNG -, RNG +, SHOW (a drop-up menu of display choices, owner 2026-12-06), LNAV
-  if (st.menu) showMenu(scr, st, act, up);
-  const KY = CH.y + CH.h + 1, keys = [['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)], ['SHOW', act.toggleMenu, () => !!st.menu], ['LNAV', act.lnav, () => !!s.wpt]];
+  if (!withKeys) return;
+  if (st.menu) showMenu(scr, st, act, up, box);
+  const KY = box.y + box.h + 1, keys = [['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)], ['SHOW', act.toggleMenu, () => !!st.menu], ['LNAV', act.lnav, () => !!s.wpt]];
   const kw = Math.floor(W / keys.length); keys.forEach(([l, fn, lit], i) => {
     const x = i * kw, w = i === keys.length - 1 ? W - x : kw - 1, on = lit && lit(), y = KY;
     scr.rect(x, y, w, 22, on ? (l === 'LNAV' ? C.amber : C.ok) : C.key); scr.rect(x, y, w, 1, on ? '#FFE066' : C.keyHi);
@@ -309,8 +311,8 @@ export const SHOW_ROWS = [   // [id, label, value text(st, up), lit(st)]
   ['grid', 'GRID', (st) => (st.grid !== false ? 'ON' : 'OFF'), (st) => st.grid !== false],
   ['names', 'NAMES', (st) => (st.names !== false ? 'ON' : 'OFF'), (st) => st.names !== false],
 ];
-function showMenu(scr, st, act, up) {
-  const RH = 16, MW = 124, kw = Math.floor(CH.w / 4), x = 2 * kw + Math.round((kw - MW) / 2), y0 = CH.y + CH.h - SHOW_ROWS.length * RH - 3;
+function showMenu(scr, st, act, up, box) {
+  const RH = 16, MW = 124, kw = Math.floor(box.w / 4), x = 2 * kw + Math.round((kw - MW) / 2), y0 = box.y + box.h - SHOW_ROWS.length * RH - 3;
   scr.rect(x - 2, y0 - 2, MW + 4, SHOW_ROWS.length * RH + 5, C.bg); scr.box(x - 2, y0 - 2, MW + 4, SHOW_ROWS.length * RH + 5, C.lbl);
   SHOW_ROWS.forEach(([id, l, val, lit], i) => {
     const y = y0 + i * RH, onNow = lit(st);

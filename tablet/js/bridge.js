@@ -78,7 +78,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     const rangeTxt = el('span', { class: 'rng' });
     // the main screen and the centre display show the Main display's NAV page (owner, 2026-12-08: one layout everywhere; pxPage.js).
     // The desk works it: range keys, CTR, N UP, PAN and SHW (the same choices as the page's SHOW menu, saved together).
-    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'nav', { picture: true, tabs: true }); return { m, update: pg.update }; };
+    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'nav', { picture: true, bare: true }); return { m, update: pg.update }; };   // the chart alone: the desk pads are its controls (owner, 2026-12-08)
     // Pan moves the chart's centre (north up); panOff puts the ship back in the middle.
     const panBy = (dxNm, dyNm) => {
       const s0 = sim.s;
