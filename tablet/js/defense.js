@@ -1,5 +1,5 @@
 // The ship's defence kit (owner, 2026-12-03): six cells.
-//   Two counter-round cells (C1, C2), two vertical launch cells (L1, L2: long range, fly, splash down, dive; not built yet) and two decoy cells (D1, D2).
+//   Two MAKO tubes (HLT 1, HLT 2: Horizontal Launch Tubes), two MAKO-V tubes (VLT 1, VLT 2: Vertical Launch Tubes, long range, fly, splash down, dive) and two decoy tubes (D1, D2).
 //   Spare rounds are limited; they are restocked alongside a friendly pier (restock below).
 // A counter-round (owner, 2026-12-03): leaves the ship at 100 kt, very noisy, matches the depth of its contact and runs for it. Its battery is a 20 nm run at 100 kt (12 minutes).
 //   It steers at the contact's latest estimated place (the sonar's estimate keeps updating after it has left); inside SEEKER_NM it locks onto the contact itself.
@@ -23,7 +23,7 @@ export const cellLabel = (t) => `${KINDS[t.kind].short} ${t.n}`;
 export const ROUND_KT = 100, RUN_NM = 20, RUN_S = (RUN_NM / ROUND_KT) * 3600;   // 720 s of battery
 export const SEEKER_NM = 0.4, HIT_NM = 0.05, CLIMB_MPS = 30, NOISE_NM = 30, MARK_HOLD_S = 1800;
 const SIZE_F = [0.55, 0.7, 0.85, 0.95]; export const DAMAGE = [100, 55, 34, 25];   // by vessel size 0 (smallest) .. 3: the chance factor, and the health a meeting takes
-// ---- the long range round (owner, 2026-12-03): leaves the vertical launch cell, only while the ship is at the surface; flies in the air at 600 kt.
+// ---- the long range round (owner, 2026-12-03): leaves a Vertical Launch Tube (VLT), only while the ship is at the surface; flies in the air at 600 kt.
 //   One battery of 10 minutes covers the air and the water: 6 min in the air leaves 4 min in the water. Out of time, it is disabled and sinks (grey X).
 //   A contact below the surface: the round enters the water SPLASH_NM short of it and becomes a normal round (100 kt) with what battery is left. A contact on the surface: it stays in the air all the way.
 //   Air flight is 5% less likely to meet (AIR_PK_LOSS).
@@ -61,7 +61,7 @@ export const cycleLeft = (id) => { const t = cellState(id); return t.state === '
 export function pickCell(id) { const d = def(); d.cell = d.cell === id ? null : id; sim.touch(); return d.cell; }
 /** Why a cell cannot send now, or '' if it can. */
 export function whyNot(id) {
-  const t = cellState(id); if (!t) return 'NO SUCH CELL';
+  const t = cellState(id); if (!t) return 'NO SUCH TUBE';
   if (!BUILT[CELLS.find((x) => x.id === id).kind]) return 'NOT YET';
   if (CELLS.find((x) => x.id === id).kind === 'lrc' && sim.s.depth > SURFACE_M) return 'SURFACE ONLY';
   if (t.state === 'cycling') return `RELOADING ${cycleLeft(id)} S`;
