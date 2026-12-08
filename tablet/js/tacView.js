@@ -4,7 +4,7 @@
 import { sim } from './sim.js';
 import { el } from './util.js';
 import { contactsFor } from './sonar.js';
-import { CELLS, def, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, send, roundsAway, destructRound } from './defense.js';
+import { CELLS, def, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, send, roundsAway, destructRound, readyDecoy } from './defense.js';
 import { tell } from './notify.js';
 
 const RANGES = [1, 2, 4, 8, 16, 32];
@@ -55,6 +55,8 @@ function destructPress() {
   if (!ds.arm) { ds.arm = true; clearTimeout(ds.tm); ds.tm = setTimeout(() => { ds.arm = false; sim.touch(); }, 4000); sim.touch(); return; }
   ds.arm = false; clearTimeout(ds.tm); const c = current(); destructRound(c ? c.ref.id : null); sim.touch();
 }
+/** the one DCY key: the first decoy tube that is ready */
+export function decoyReady() { const id = readyDecoy(); if (id) decoyPress(CELLS.find((t) => t.id === id)); else tell('sensors', 'No decoy tube is ready, Captain.', 'error'); sim.touch(); }
 function decoyPress(t) { const r = send(t.id, null); if (!r.ok) tell('sensors', `${cellLabel(t)}: ${r.why.toLowerCase()}.`, 'error'); sim.touch(); }
 
 /** the page's actions: the Main display's keys and taps, the bridge's keys and the picture all call these */
@@ -67,6 +69,7 @@ export const tacAct = {
   row(id) { pickCell(id); swDisarm(); sim.touch(); },                 // a rounds row
   swDown, swUp,
   decoy: decoyPress,
+  decoyReady,
   destruct: destructPress,
   destructArmed: () => ds.arm,
 };
@@ -75,14 +78,12 @@ export const tacAct = {
 export function createTacView({ bbtn }) {
   const rangeTxt = el('span', { class: 'rng' });
   const rng = [bbtn('−', () => zoom(1), 'sym'), el('div', { class: 'rngbox' }, el('small', { text: 'RANGE' }), rangeTxt), bbtn('+', () => zoom(-1), 'sym')];
-  const dcyK = DECOYS.map((t) => ({ t, b: bbtn(cellLabel(t), () => decoyPress(t), 'warn') }));
+  const dcyK = bbtn('DCY', decoyReady, 'warn');
   const dsK = bbtn('Destruct round', destructPress, 'warn');
-  const backK = bbtn('Deselect', tacAct.deselect);
   const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, ...rng));
   function side() {
     set(rangeTxt, view.range + ' NM');
-    for (const x of dcyK) { const w = whyNot(x.t.id); set(x.b, `${cellLabel(x.t)} · ${stockOf('decoy')}${w ? ' · ' + w : ''}`); x.b.disabled = !!w; }
-    backK.disabled = !view.sel; set(dsK, ds.arm ? 'CONFIRM' : 'Destruct round'); dsK.disabled = !roundsAway().length; if (dsK.disabled) ds.arm = false;
+    dcyK.disabled = !readyDecoy(); set(dsK, ds.arm ? 'CONFIRM' : 'Destruct round'); dsK.disabled = !roundsAway().length; if (dsK.disabled) ds.arm = false;
   }
-  return { c, v: [...dcyK.map((x) => x.b), dsK, backK], rng, expand: null, side, zoom };
+  return { c, v: [dcyK, dsK], rng, expand: null, side, zoom };
 }

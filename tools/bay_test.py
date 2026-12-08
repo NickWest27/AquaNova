@@ -216,7 +216,7 @@ def main():
                     nb = {h["id"]: h for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
                     tap(nb["tab.tac"]); page.wait_for_timeout(600)
                     tb = {h["id"] for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
-                    check("Main display retro: TAC is a pixel page with its plot, its zoom keys and the decoy keys", page.locator("#station .main-px").count() == 1 and {"tac.plot", "key.RNG+", "key.DCY1", "key.DCY2"} <= tb, sorted(tb))
+                    check("Main display retro: TAC is a pixel page with its plot, its zoom keys and the decoy keys", page.locator("#station .main-px").count() == 1 and {"tac.plot", "key.RNG+", "key.DCY"} <= tb, sorted(tb))
             js("window.__aq.open('bay'); return 1"); page.wait_for_timeout(500)
             js("const A=await import('./js/art.js'); A.setConsoles('hd'); return 1"); page.wait_for_timeout(500)
             check("consoles back to HD: the smooth diagram again", page.locator("#station .bay-cvb canvas.bay-cv").count() == 1)

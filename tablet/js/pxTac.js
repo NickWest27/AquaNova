@@ -5,13 +5,13 @@
 //   x 186-319, y 17-193: the panel in its frame. TACTICAL and the count, the away line, then the contacts by range, or a picked contact's card:
 //     name, type, four values in a row, TMA, the rounds box (a row per cell with its status and rounds left; a tap picks a cell) and the guarded
 //     SEND switch beside it (a tap lifts the cover; a press and hold of 3 s with the cover up sends).
-//   y 196-216: the TAC keys in two banks (pxKeys.js). Top: DCY 1, DCY 2, DESTRUCT, DESELECT. Bottom: RNG - and +.
+//   y 196-216: the TAC keys in two banks (pxKeys.js). Top: LAUNCH (hold), DCY, DESTRUCT. Bottom: RNG - and +. Tapping elsewhere drops the contact.
 import { keyBank } from './pxKeys.js';
 import { sim, toward } from './sim.js';
 import { traffic } from './traffic.js';
 import { depthText } from './sonar.js';
 import { crewStatus } from './crewRescue.js';
-import { def, cellLabel, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo } from './defense.js';
+import { def, CELLS, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, readyDecoy } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
 import { AFF, markShape, tri } from './pxMarks.js';
 import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState } from './tacView.js';
@@ -44,6 +44,7 @@ function cbox(scr, x, y, w, h, cut, t, line, fill) {
 export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: width added to the plot on a wider screen (the bridge's); the panel moves right by it
   const TC = { ...TC0, w: TC0.w + extra };
   const range = view.range, cons = list(), sel = current(), s = sim.s;
+  scr.hit(0, 0, 320, 240, () => tacAct.deselect(), false, 'tac.bg');   // tapping anywhere else drops the contact (every other hit is smaller and wins)
   const cx = TC.x + (TC.w >> 1), cy = TC.y + (TC.h >> 1), hd = (s.heading * Math.PI) / 180;
   const at = (brg, nm) => { const a = (brg * Math.PI) / 180 - hd, k = (nm / range) * R; return { x: cx + Math.sin(a) * k, y: cy - Math.cos(a) * k }; };
   const inS = (x, y) => x >= TC.x && x < TC.x + TC.w && y >= TC.y && y < TC.y + TC.h;
@@ -112,14 +113,14 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
       const dI = Math.hypot(x - h.x, y - h.y); if (dI <= 7 && dI < bd) { best = h; bd = dI; }
       if (h.x2 != null) { const dx = h.x2 - h.x1, dy = h.y2 - h.y1, L = Math.hypot(dx, dy) || 1, t = ((x - h.x1) * dx + (y - h.y1) * dy) / (L * L), dl = Math.hypot(x - (h.x1 + dx * t), y - (h.y1 + dy * t)); if (t > 0 && t <= 1.02 && dl < 5 && dl + 6 < bd) { best = h; bd = dl + 6; } }
     }
-    if (best) tacAct.mark(best.id);
+    if (best) tacAct.mark(best.id); else tacAct.deselect();   // a tap on the plot's empty water drops the contact
   }, false, 'tac.plot');
 
   if (extra) { scr.g.save(); scr.g.translate(extra, 0); }
   cbox(scr, TP.x, TP.y, TP.w, TP.h, [0, CUT, 0, 0], 2, C.line, C.bg);
   panel(scr, cons, sel);
   if (extra) scr.g.restore();
-  if (keys) keyRow(scr, sel);
+  if (keys) keyRow(scr);
 }
 
 /** the rounds and the away line: what is in the water, the decoys and what is coming in */
@@ -174,22 +175,17 @@ function shortStatus(st) {
 }
 
 /** the HLT and VLT names on this page (the cells keep their codes elsewhere) */
-const rowLabel = (cell) => `${cell.kind === 'ctr' ? 'HLT' : 'VLT'} ${cell.n}`;
+const rowLabel = (cell) => (cell.kind === 'decoy' ? 'DCY' : `${cell.kind === 'ctr' ? 'HLT' : 'VLT'} ${cell.n}`);
 
 /** a round in the rack: a bullet, full (amber) or empty (outline) */
 function bullet(scr, x, y, full) { if (full) { scr.rect(x, y + 2, 3, 5, C.amber); scr.px(x + 1, y + 1, C.amber); } else { scr.box(x, y + 2, 3, 5, C.dim); } }
 
-/** the LAUNCH switch: a round button, yellow and black hazard stripes under a red ring (grey when it cannot send; amber when the cover is up) */
-function hazardButton(scr, cx, cy, r, s) {
-  const on = s.enabled || s.armed, A = s.armed ? C.amber : C.yel;
-  for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
-    const d2 = (x - cx) ** 2 + (y - cy) ** 2; if (d2 > r * r) continue;
-    const col = d2 > (r - 1.6) ** 2 ? (on ? C.bad : C.keyHi) : !on ? C.panel : ((x + y) >> 2) & 1 ? A : C.ink;
-    scr.px(x, y, col);
-  }
+/** the decoy row: READY when a decoy tube can fire now, else why not (the count is the pips) */
+function decoyStatus() {
+  if (readyDecoy()) return { bad: false, text: 'READY' };
+  if (!stockOf('decoy')) return { bad: true, text: 'EMPTY' };
+  return { bad: true, text: DECOYS.map((t) => whyNot(t.id)).find(Boolean) || 'WAIT' };
 }
-/** a short word on a dark plate, so it reads over the stripes */
-function textPlate(scr, cx, cy, t) { const w = scr.textW(t) + 4; scr.rect(cx - (w >> 1), cy - 4, w, 9, C.ink); scr.text(t, cx, cy - 2, C.white, 'center'); }
 
 /** the picked contact's card: name, type, four values in a row, the TMA line, the rounds box, and the LAUNCH switch beside it */
 function card(scr, c, X, t, w) {
@@ -204,34 +200,29 @@ function card(scr, c, X, t, w) {
   const cs = crewStatus(c.ref.id), e = c.pos && c.pos.err != null ? c.pos.err : null;
   scr.text(scr.fit(cs || (e == null ? 'TMA SOLUTION NONE' : `TMA +/-${e.toFixed(1)} NM ${e < 0.3 ? 'GOOD' : e < 1 ? 'FAIR' : 'POOR'}`), w), X, t + 37, C.txt);
   // the rounds box: a row per cell, its status and its rounds left (a tap picks the cell); the SEND switch beside it
-  const bx = X, by = t + 47, bw = 92, bh = 58, d = def();
+  const bx = X, by = t + 47, bw = w, bh = 70, d = def();
   cbox(scr, bx, by, bw, bh, [0, 4, 0, 0], 1, C.line, C.panel);
   scr.text('MAKO', bx + 3, by + 2, C.lbl);
-  ROWS.forEach((cell, i) => {
-    const ry = by + 14 + i * 11, st = rowStatus(c, cell), picked = d.cell === cell.id, n = stockOf(cell.kind);
+  [...ROWS, DECOYS[0]].forEach((cell, i) => {   // the four tubes, then one row for the decoys (their count is the pips)
+    const ry = by + 14 + i * 11, st = cell.kind === 'decoy' ? decoyStatus() : rowStatus(c, cell), picked = d.cell === cell.id, n = stockOf(cell.kind);
     if (picked) cbox(scr, bx + 1, ry - 3, bw - 2, 12, [0, 2, 0, 0], 1, C.yel, C.keyHi);
     scr.text(rowLabel(cell), bx + 4, ry, picked ? C.yel : C.white);
     const pill = shortStatus(st), pw = 27, px0 = bx + 41;   // a status box: dark green and bright edge when it can send, dark red when it cannot
     scr.rect(px0, ry - 1, pw, 9, st.bad ? C.fire : '#008751'); scr.box(px0, ry - 1, pw, 9, st.bad ? C.bad : '#3DDC84');
     scr.text(pill, px0 + (pw >> 1), ry, C.white, 'center');
     for (let k = 0; k < MAXR[cell.kind]; k++) bullet(scr, bx + 70 + k * 3, ry - 1, k < n);
-    scr.hit(bx + 1, ry - 2, bw - 2, 9, () => tacAct.row(cell.id), false, 'tac.row.' + cell.id);
+    if (cell.kind !== 'decoy') scr.hit(bx + 1, ry - 2, bw - 2, 9, () => tacAct.row(cell.id), false, 'tac.row.' + cell.id);   // decoys need no pick
   });
-  // the guarded SEND switch: a tap lifts the cover; press and hold 3 s with the cover up
-  const sx = bx + bw + 3, sw = w - bw - 3, s = swState(), cx2 = sx + (sw >> 1), cy2 = by + (bh >> 1), r = 15;
-  hazardButton(scr, cx2, cy2, r, s);
-  if (!d.cell) { textPlate(scr, cx2, cy2 - 4, 'PICK'); textPlate(scr, cx2, cy2 + 4, 'MAKO'); }
-  else if (s.armed) { textPlate(scr, cx2, cy2 - 4, s.holding ? 'HOLD' : 'HOLD'); textPlate(scr, cx2, cy2 + 4, '3 S'); }
-  else textPlate(scr, Math.min(cx2, bx + w - 2 - ((scr.textW('LAUNCH') + 4) >> 1)), cy2, 'LAUNCH');   // kept inside the panel's edge
-  scr.holdHit(cx2 - r, cy2 - r, 2 * r, 2 * r, { down: () => tacAct.swDown(), up: () => tacAct.swUp() }, 'tac.send');
 }
 
-// ---- the TAC keys (pxKeys.js banks). Top: the actions (DCY 1, DCY 2, DESTRUCT, DESELECT). Bottom: the view (RNG - and +) ----
-function keyRow(scr, sel) {
-  const armed = tacAct.destructArmed();
-  const top = [...DECOYS.map((t) => { const w = whyNot(t.id); return { l: cellLabel(t), v: w ? shortStatus({ bad: true, text: w }) : `${stockOf('decoy')} LEFT`, fn: () => tacAct.decoy(t), off: !!w }; }),
-    { l: 'DESTRUCT', v: armed ? 'CONFIRM' : 'MAKO', fn: () => tacAct.destruct(), off: !roundsAway().length, on: armed, warn: true },
-    { l: 'DESELECT', v: null, fn: () => tacAct.deselect(), off: !sel }];
+// ---- the TAC keys (pxKeys.js banks). Top: the actions (LAUNCH, DCY, DESTRUCT). Bottom: the view (RNG - and +) ----
+// LAUNCH is the guarded switch as a hold key: a tap lifts the cover, then press and hold 3 s. DCY is one key: the first decoy tube that is ready.
+function keyRow(scr) {
+  const armed = tacAct.destructArmed(), sw = swState(), cell = CELLS.find((t) => t.id === def().cell);
+  const launch = { l: 'LAUNCH', v: sw.armed ? 'HOLD 3 S' : cell ? rowLabel(cell) : 'PICK', warn: true, on: sw.armed,
+    off: !sw.enabled && !sw.armed, hold: { down: tacAct.swDown, up: tacAct.swUp } };
+  const dcy = { l: 'DCY', v: null, fn: () => tacAct.decoyReady(), off: !readyDecoy() };
+  const top = [launch, dcy, { l: 'DESTRUCT', v: armed ? 'CONFIRM' : 'MAKO', fn: () => tacAct.destruct(), off: !roundsAway().length, on: armed, warn: true }];
   const bottom = [{ l: 'RNG -', fn: () => tacAct.zoom(1) }, { l: 'RNG +', fn: () => tacAct.zoom(-1) }];
   keyBank(scr, [top, bottom], TKY);
 }
