@@ -119,22 +119,44 @@ function pageCtl(scr) {
 }
 
 // ---- CONTACTS (owner, 2026-12-08): four tuning heads, and a box for the conversations on the links ----
+function btn(scr, x, y, w, h, label, fn, id, on = false) {
+  scr.rect(x, y, w, h, on ? C.keyHi : C.key); scr.rect(x, y, w, 1, C.keyHi); scr.text(label, x + Math.floor(w / 2), y + Math.floor((h - 7) / 2), on ? C.yel : C.white, 'center'); scr.hit(x, y, w, h, fn, false, id);
+}
 function pageCon(scr) {
+  // the four heads as cards, as on the links page: tap one to pick it
   V.HEADS.forEach((b, i) => {
-    const h = V.headInfo(b), x = 1 + (i % 2) * 160, y = 19 + Math.floor(i / 2) * 43, w = 158, ht = 41, col = h.on ? C.yel : C.ring;
-    frame(scr, chamfer(x, y, w, ht, [5, 0, 0, 0]), 1, col, C.panel);
-    scr.text(b, x + 8, y + 4, h.on ? C.yel : C.lbl);
-    scr.text(scr.fit(h.open ? (h.who || (h.carrier ? 'CARRIER' : 'OPEN')) : 'ANT DOWN', 112), x + w - 5, y + 4, h.open ? (h.who ? C.ok : C.dim) : C.amber, 'right');
-    scr.text(h.freq, x + 8, y + 14, h.on ? C.yel : C.white, 'left', 2); scr.text(h.unit, x + 8 + h.freq.length * 12 + 3, y + 22, C.dim);
-    for (const [k, lbl, dx] of [['dn', '<', w - 38], ['up', '>', w - 19]]) { scr.rect(x + dx, y + 13, 17, 15, C.key); scr.rect(x + dx, y + 13, 17, 1, C.keyHi); scr.text(lbl, x + dx + 8, y + 17, C.white, 'center'); scr.hit(x + dx, y + 13, 17, 15, () => V.nudgeHead(b, k === 'up' ? 1 : -1), false, `head.${b}.${k}`); }
-    scr.rect(x + 6, y + 34, w - 12, 1, C.dim); for (let t = 0; t <= 10; t++) scr.rect(x + 6 + Math.round(((w - 13) * t) / 10), y + 32, 1, t % 5 ? 2 : 3, C.dim);
-    scr.rect(x + 6 + Math.round((w - 14) * h.frac) - 1, y + 31, 3, 8, h.on ? C.yel : C.lbl);
-    scr.hit(x, y, w, ht, () => V.pickHead(b), false, 'head.' + b);
+    const h = V.headInfo(b), x = 1 + i * 80, y = 19, w = 78, ht = 45, line = h.on ? C.yel : C.ring, st = h.open ? (h.who || (h.carrier ? 'CARRIER' : 'OPEN')) : 'ANT DOWN';
+    frame(scr, chamfer(x, y + 5, w, ht - 5, [8, 0, 0, 0]), 1, line, C.panel);
+    frame(scr, chamfer(x + w - 44, y, 44, 10, [4, 0, 0, 0]), 1, line, C.panel); scr.rect(x + w - 43, y + 9, 42, 1, C.panel);
+    scr.text(`HEAD ${i + 1}`, x + w - 41, y + 2, C.lbl);
+    scr.text(b, x + 5, y + 11, C.lbl); scr.text(h.mode, x + w - 5, y + 11, C.dim, 'right');
+    scr.text(`${h.freq}`, x + 5, y + 19, C.yel); scr.text(h.unit, x + w - 5, y + 19, C.dim, 'right');
+    scr.text(scr.fit(st, 66), x + 5, y + 27, h.open ? (h.who ? C.ok : C.yel) : C.amber);
+    scr.text(scr.fit(h.ant.short, 66), x + 5, y + 35, C.yel);
+    scr.rect(x + 1, y + ht + 1, w - 2, 3, h.open ? C.yel : C.bad);
+    scr.hit(x, y, w, ht + 4, () => V.pickHead(b), false, 'head.' + b);
   });
-  const id = V.viewId(), bx = 1, by = 106, bw = 318, bh = 86;
+  // the picked head: its antenna (raise and lower, or stream and retract) and its tuning
+  { const h = V.headInfo(V.HEADS.includes(cm.band) ? cm.band : 'HF'), b = h.b, A = h.ant, py = 72, ph = 52;
+    panel(scr, 1, py, 318, ph, `${b} HEAD ON ${A.title}`, C.yel, C.yel);
+    scr.text('ANTENNA', 6, py + 8, C.lbl); scr.text(scr.fit(A.txt, 80), 155, py + 8, C.ok, 'right');
+    scr.rect(6, py + 17, 148, 4, C.panel); scr.rect(6, py + 17, Math.round(148 * Math.max(0, Math.min(1, A.frac))), 4, C.ok);
+    scr.text(scr.fit(A.note, 148), 6, py + 24, C.dim);
+    if (A.k === 'hull') scr.text('NOTHING TO RAISE', 6, py + 40, C.dim);
+    else if (A.k === 'buoy') { btn(scr, 6, py + 38, 72, 12, 'RETRACT', () => V.headSet(b, 0), 'ant.retract'); btn(scr, 82, py + 38, 72, 12, 'STREAM', () => V.headSet(b, 1), 'ant.stream'); }
+    else { [['LOWER', () => V.headMove(b, -1)], ['RAISE', () => V.headMove(b, 1)], ['STOW', () => V.headSet(b, 0)], ['MAX', () => V.headSet(b, 1)]].forEach(([l, fn], k) => btn(scr, 6 + k * 38, py + 38, 36, 12, l, fn, 'ant.' + l.toLowerCase())); }
+    scr.rect(159, py + 6, 1, ph - 10, C.ring);
+    scr.text('FREQUENCY', 165, py + 8, C.lbl);
+    scr.text(h.freq, 165, py + 16, C.yel, 'left', 2); scr.text(h.unit, 165 + h.freq.length * 12 + 3, py + 24, C.dim);
+    for (const [k, lbl, dx] of [['dn', '<', 276], ['up', '>', 297]]) btn(scr, dx, py + 12, 17, 15, lbl, () => V.nudgeHead(b, k === 'up' ? 1 : -1), `head.${b}.${k}`);
+    const sx = 165, sw = 148; scr.rect(sx, py + 36, sw, 1, C.dim); for (let t = 0; t <= 10; t++) scr.rect(sx + Math.round(((sw - 1) * t) / 10), py + 34, 1, t % 5 ? 2 : 3, C.dim);
+    scr.rect(sx + Math.round((sw - 2) * h.frac) - 1, py + 32, 3, 7, C.yel);
+    btn(scr, 165, py + 40, 46, 10, 'HAIL', V.doHail, 'hail'); btn(scr, 215, py + 40, 46, 10, V.ui.fine ? 'FINE' : 'COARSE', V.stepToggle, 'step', V.ui.fine); btn(scr, 265, py + 40, 48, 10, 'MONITOR', V.monitorNow, 'monitor');
+  }
+  const id = V.viewId(), bx = 1, by = 128, bw = 318, bh = 64;
   panel(scr, bx, by, bw, bh, V.VIEWS[V.ui.cmode][1]);
   scr.text(`SECURE ${cm.secure ? 'ON' : 'OFF'}`, 313, by - 3, cm.secure ? C.ok : C.dim, 'right'); scr.hit(246, by - 5, 68, 10, V.toggleSecure, false, 'secure');
-  const rows = 8, y0 = by + 6;
+  const rows = 6, y0 = by + 6;
   if (id === 'log') {
     const all = V.transcriptLines(50), ls = all.slice(Math.max(0, all.length - rows));
     if (!ls.length) lines(scr, 'NO CALLS YET. PICK A HEAD, TUNE IT TO A STATION AND HAIL.', 6, y0 + 2, 50, C.dim, 2);
@@ -162,7 +184,7 @@ function pageCon(scr) {
       scr.hit(3, y - 1, 312, 9, () => V.tuneTo(c), false, 'dir.' + c.id);
     });
   }
-  if (V.ui.msg) scr.text(scr.fit(V.ui.msg.toUpperCase(), 304), 6, by + bh - 11, C.amber);
+  if (V.ui.msg) scr.text(scr.fit(V.ui.msg.toUpperCase(), 304), 6, by + bh - 10, C.amber);
 }
 
 // ---- MAIL (owner, 2026-12-08): an email client: folders, the message list, a preview; a letter fills the page, and opens and shuts with the four-frame zoom ----

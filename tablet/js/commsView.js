@@ -161,7 +161,7 @@ export const reportState = () => { const t = canTransmit(); return t.ok ? `READY
 // ---- the contacts page ----
 const D = () => DIAL[cm.band];
 export const dirList = () => (cm.contacts || []).filter((c) => c.kind === ui.kind && isActive(c));
-export const DIR_ROWS = 8;
+export const DIR_ROWS = 6;
 export const dirMore = () => { const n = Math.max(1, Math.ceil(dirList().length / DIR_ROWS)); ui.dirPage = (ui.dirPage + 1) % n; sim.touch(); };
 export const tuneTo = (c) => { tune(c.band, c.mhz); ui.msg = `Tuned to ${c.name}.`; sim.touch(); };
 export const tuneNote = () => {
@@ -177,7 +177,7 @@ export const guardToggle = (id) => { toggleGuard(id); sim.touch(); };
 export const watchRemove = (w) => { removeWatch(w.band, w.mhz); sim.touch(); };
 export const courseToFix = (fx) => { sim.setWpt(sim.newFix({ lat: fx.lat, lon: fx.lon, name: 'FIX' })); ui.msg = 'Course plotted to the fix.'; sim.touch(); };
 export const guardTune = (g) => { tune(g.band, g.mhz); ui.msg = `Tuned to ${g.name}.`; sim.touch(); };
-function doHail() {
+export function doHail() {
   const r = hail(); ui.msg = r.msg || '';
   if (r.ok) { sfx('radioSquelch', 0.7); toast(r.msg); } else if (!r.closed) { sfx('radioSquelch', 0.5); const st = sfxLoop('radioStatic', 0.8); setTimeout(() => st.stop(), 1800); }
   sim.touch();
@@ -187,8 +187,28 @@ export const HEADS = Object.keys(DIAL);
 export function headInfo(b) {
   const d = DIAL[b], mhz = cm.band === b ? cm.mhz : cm.mem[b], here = (cm.contacts || []).find((c) => isActive(c) && c.band === b && Math.abs(c.mhz - mhz) < d.fine * 0.6);
   return { b, mhz, on: cm.band === b, open: bandOpen(b), frac: (mhz - d.min) / (d.max - d.min), freq: b === 'LPI' ? mhz.toFixed(1) : mhz.toFixed(3), unit: b === 'LPI' ? 'KHZ' : 'MHZ',
-    who: here && hailed().includes(here.id) ? here.name.toUpperCase() : null, carrier: !!here && bandOpen(b) && distNm(sim.s, here) <= rangeOf(here) };
+    who: here && hailed().includes(here.id) ? here.name.toUpperCase() : null, carrier: !!here && bandOpen(b) && distNm(sim.s, here) <= rangeOf(here), mode: BANDS.find((x) => x.id === b).mode, ant: headAnt(b) };
 }
+/** a head's antenna: a mast (HF and VHF share it), the comm buoy (UHF) or the hull array (LPI, nothing to raise) */
+export function headAnt(b) {
+  const k = BANDS.find((x) => x.id === b).ant;
+  if (k === 'hull') return { k, label: 'HULL ARRAY', txt: 'ANY DEPTH', frac: 1, note: 'FIXED TO THE HULL. NOTHING TO RAISE.', short: 'HULL ARRAY', title: 'THE HULL ARRAY' };
+  const i = antInfo(k), a = ant(k);
+  return { k, ...i, short: `${k === 'buoy' ? 'BUOY' : 'MAST'} ${Math.round(a.ext)} M`, title: k === 'buoy' ? 'THE COMM BUOY' : 'THE MAST' };
+}
+/** raise / lower a head's antenna one step (the buoy: stream or retract); returns false when there is none */
+export function headMove(b, dir) {
+  const { k } = headAnt(b); if (k === 'hull') return false;
+  if (ANTS[k].tether) return dir > 0 ? deployBuoy() : stowBuoy();
+  setAnt(k, ant(k).set + dir * antStep(k)); return true;
+}
+export function headSet(b, to) {   // 0 = stow, 1 = full out
+  const { k } = headAnt(b); if (k === 'hull') return false;
+  if (ANTS[k].tether) return to ? deployBuoy() : stowBuoy();
+  setAnt(k, to ? ANTS[k].max : 0); return true;
+}
+export const stepToggle = () => { ui.fine = !ui.fine; sim.touch(); };
+export const monitorNow = () => { ui.msg = addWatch(cm.band, cm.mhz) ? 'On the monitor list.' : 'Already watched.'; sim.touch(); };
 export const pickHead = (b) => { if (cm.band !== b) tune(b, cm.mem[b]); ui.msg = ''; sim.touch(); };
 export const nudgeHead = (b, sgn) => { if (cm.band !== b) tune(b, cm.mem[b]); bump(sgn); };
 // What the box under the heads shows: the transcript of the calls, or the directory (BASES, SHIPS, SUBS, ORGS), or the guard watch. The VIEW key steps through them.
@@ -237,8 +257,8 @@ export function commands() {
       key('SOURCE', null, () => { ui.cview = 'src'; sim.touch(); }, ui.cview === 'src'), key('DISH', null, () => { ui.cview = 'dish'; sim.touch(); }, ui.cview === 'dish'), key('EMF', null, () => { ui.cview = 'emf'; sim.touch(); }, ui.cview === 'emf')],
   };
   if (tab === 'con') return {
-    top: [key('HAIL', null, doHail), key('<', null, () => bump(-1)), key('>', null, () => bump(1)), key('STEP', ui.fine ? 'FINE' : 'COARSE', () => { ui.fine = !ui.fine; sim.touch(); }, ui.fine),
-      key('MONITOR', null, () => { ui.msg = addWatch(cm.band, cm.mhz) ? 'On the monitor list.' : 'Already watched.'; sim.touch(); })],
+    top: [key('HAIL', null, doHail), key('<', null, () => bump(-1)), key('>', null, () => bump(1)), key('STEP', ui.fine ? 'FINE' : 'COARSE', stepToggle, ui.fine),
+      key('MONITOR', null, monitorNow)],
     bottom: [...HEADS.map((b) => key(b, null, () => pickHead(b), cm.band === b)), key('VIEW', VIEWS[ui.cmode][1], nextView, viewId() !== 'log')],
   };
   // MAIL
