@@ -132,15 +132,31 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
     const P = (lat, lon, depth) => { const t = toward(craft, { lat, lon }), fwd = t.dy * cosH + t.dx * sinH, side = t.dx * cosH - t.dy * sinH; const f = fwd * M_PER_NM; if (f < 15) return null; return { x: cx + (F * side * M_PER_NM) / f, y: cy + (F * exag(f) * (depth - craft.depth)) / f, nm: t.nm, fwd: fwd }; };
     const shown = (q) => { if (!q || q.x < -40 || q.x > W + 40 || q.nm > range * 1.05) return false; let j = rowD.findIndex((d) => d >= q.fwd); if (j < 1) j = 1; if (j >= ROWS) j = ROWS - 1; const col = Math.round(q.x); return col < 0 || col > W || q.y < snap[j][col] + 0.6; };
     // the floor mesh is fixed to the sea floor (a 100 m lattice, north-south and east-west), so it slides past as the craft moves.
+    // East-west spacing uses the nearest whole degree of latitude: square to within 1%, and the lines only shift when she crosses a degree (60 nm).
     // Perspective does the rest: lines near the window sweep by quickly, far ones barely creep.
     {
-      const GM = 100, STEP = 30, KFIX = 0.809, dLat = GM / (M_PER_NM * NM_PER_DEG), dLon = GM / (M_PER_NM * NM_PER_DEG * KFIX);
+      const GM = 100, STEP = 30, KFIX = Math.cos((Math.round(craft.lat) * Math.PI) / 180), dLat = GM / (M_PER_NM * NM_PER_DEG), dLon = GM / (M_PER_NM * NM_PER_DEG * KFIX);
       const MESH_NM = 1.2, Rm = MESH_NM * M_PER_NM, rLat = Rm / (M_PER_NM * NM_PER_DEG), rLon = Rm / (M_PER_NM * NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180));
       const tanH = Math.tan((FOV / 2) * Math.PI / 180) * 1.3;
+      // the lattice lies on the same surface as the contour lines (2026-12-08): inside the ground mesh a point is placed by the mesh cell it
+      // falls in (its four corners, as the contours are), not by the depth under it. Sampling the true depth every 30 m put the lines up to a
+      // few metres off the contours' surface (tens of pixels with the height stretch) and let the hidden-line test cut them wrongly.
+      const M0 = fmax * (1 / ROWS) ** 1.35;   // the mesh's first row: nearer than this the depth under the point is used
+      const onMesh = (lat, lon) => {
+        const north = (lat - craft.lat) * M_PER_NM * NM_PER_DEG, east = (lon - craft.lon) * M_PER_NM * kx, f = north * cH + east * sH, u = east * cH - north * sH;
+        if (f < M0) return undefined;
+        const j = Math.max(1, Math.ceil((f / fmax) ** (1 / 1.35) * ROWS - 1)); if (j >= ROWS) return null;
+        const i = Math.floor(u / DL) + hc, r0 = pts[j - 1], r1 = pts[j]; if (i < 0 || i >= NC) return null;
+        const a = r0[i], b = r0[i + 1], c = r1[i + 1], d = r1[i]; if (!a || !b || !c || !d) return null;
+        const f0 = fmax * (j / ROWS) ** 1.35, f1 = fmax * ((j + 1) / ROWS) ** 1.35, t = Math.max(0, Math.min(1, (f - f0) / (f1 - f0))), sx = u / DL - (i - hc);
+        const lerp = (k) => (1 - t) * ((1 - sx) * a[k] + sx * b[k]) + t * ((1 - sx) * d[k] + sx * c[k]);
+        return { x: lerp('x'), y: lerp('y'), nm: Math.hypot(f, u) / M_PER_NM, fwd: f / M_PER_NM };
+      };
       const trace = (fn, from, to, stepDeg, rough = false) => {   // fn(v) -> [lat, lon]; draws the visible parts as one path (rough: the not-yet-charted ground, fainter)
         let open = false, a0 = null; g.beginPath();
         for (let v = from; v <= to; v += stepDeg) {
-          const [lat, lon] = fn(v), q = seen(lat, lon) ? (() => { const dd = seafloor.depthAt(lat, lon); return dd == null || dd <= 0 ? null : P(lat, lon, dd); })() : null;
+          const [lat, lon] = fn(v), m = seen(lat, lon) ? onMesh(lat, lon) : null;
+          const q = m !== undefined ? m : (() => { const dd = seafloor.depthAt(lat, lon); return dd == null || dd <= 0 ? null : P(lat, lon, dd); })();
           if (!q || Math.abs(q.x - cx) > W || q.nm > MESH_NM || !shown(q)) { open = false; continue; }   // the lattice only near the craft: far out it packs into a bright band
           if (a0 === null) a0 = q.nm;
           if (!open) { g.moveTo(q.x, q.y); open = true; } else g.lineTo(q.x, q.y);

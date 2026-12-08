@@ -4,6 +4,10 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## Synthetic view: grid on the contours' surface (owner question, 2026-12-08): FIXED (owner to retest)
+- The floor lattice sampled the true depth every 30 m; the contours use the ground mesh (24 m across, rows 45 m out and ~170 m apart by 1 nm). With the 5x height stretch, measured gaps were up to 8-25 view units (25-80 px HD) within 600 m in canyon ground, and the hidden-line test (built from the mesh) could cut lattice lines wrongly. Now `onMesh()` in synth.js places lattice points by their mesh cell (bilinear on the four corners, as the contours); nearer than the first mesh row it still uses the depth under the point.
+- Lattice east-west spacing used a fixed cos 36 deg (93 m squares at Woods Hole); now the nearest whole degree of latitude.
+
 ## NAV picture and position log (owner, 2026-12-08): DONE (owner to test)
 - Bridge main screen and centre display: `mountPxPage(m, 'nav', { picture: true, bare: true })` draws the chart over the whole 320x240 with no tabs or keys (`drawNav(scr, st, act, box, { keys: false })`; `drawNav` now takes its box). The Main display page keeps tabs and keys.
 - **All bridge pages bare (owner, 2026-12-08):** HLM, SNR, VW and SYS also mount with `bare: true` on the bridge. VW fills 320x240 (`drawVw(scr, box)`); HLM and SNR draw translated down 15 px, SYS 3 px, keys off (`drawSnr(scr, { keys: false })`).
