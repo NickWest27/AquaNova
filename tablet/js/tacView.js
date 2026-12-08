@@ -18,7 +18,7 @@ const zoom = (d) => { const i = Math.max(0, Math.min(RANGES.length - 1, RANGES.i
 export const list = () => contactsFor('ship').filter((c) => !c.lost);
 export const current = () => (view.sel ? list().find((c) => c.id === view.sel) || null : null);
 
-/** Fire the picked cell at the picked contact (the card's SEND key and the desk's). */
+/** Launch the picked cell at the picked contact (the card's LAUNCH switch and the desk's). */
 export function sendNow() {
   const d = def(), c = current(); if (!d.cell) { tell('sensors', 'Pick a cell first, Captain.', 'error'); return false; }
   const spec = CELLS.find((t) => t.id === d.cell), r = send(d.cell, spec.kind === 'decoy' ? null : c);

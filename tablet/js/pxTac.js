@@ -11,7 +11,7 @@ import { sim, toward } from './sim.js';
 import { traffic } from './traffic.js';
 import { depthText } from './sonar.js';
 import { crewStatus } from './crewRescue.js';
-import { def, cellLabel, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, CELLS } from './defense.js';
+import { def, cellLabel, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
 import { AFF, markShape, tri } from './pxMarks.js';
 import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState } from './tacView.js';
@@ -125,7 +125,7 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
 /** the rounds and the away line: what is in the water, the decoys and what is coming in */
 function awayLines() {
   const ra = roundsAway(), dx = decoysOut(), inc = incomingNow(), out = [];
-  if (ra.length) out.push(ra.map((r) => { const i = roundInfo(r); return `${rowLabel(CELLS.find((x) => x.id === r.cell))} ${Math.floor(i.left / 60)}:${String(i.left % 60).padStart(2, '0')} ${Math.round(i.pk * 100)}%`; }).join('  '));
+  if (ra.length) out.push(`MAKO AWAY ${ra.map((r) => { const i = roundInfo(r); return `${Math.floor(i.left / 60)}:${String(i.left % 60).padStart(2, '0')} ${Math.round(i.pk * 100)}%`; }).join('  ')}`);
   const b = []; if (dx.length) b.push('DECOY ' + dx.map((x) => Math.ceil(x.left) + 'S').join(' ')); if (inc.length) b.push('INCOMING ' + inc.length);
   if (b.length) out.push(b.join('  '));
   return out;
@@ -138,7 +138,7 @@ function panel(scr, cons, sel) {
   scr.text(`${cons.length} CONTACT${cons.length === 1 ? '' : 'S'}`, right, TC.y + 3, C.txt, 'right');
   const away = awayLines();
   away.slice(0, 2).forEach((t, i) => scr.text(scr.fit(t, w), X, TP.y + 11 + i * 8, i === 0 && roundsAway().length ? C.yel : C.amber));
-  const top = TP.y + 4 + Math.min(2, away.length) * 8 + 2;
+  const top = away.length ? TP.y + 11 + away.length * 8 + 1 : TP.y + 6;   // below the away lines (each 8 px)
   const bottom = TP.y + TP.h - 4;
   if (sel) card(scr, sel, X, top, w);
   else contactList(scr, cons, X, top, bottom, w);
@@ -179,7 +179,7 @@ const rowLabel = (cell) => `${cell.kind === 'ctr' ? 'HLT' : 'VLT'} ${cell.n}`;
 /** a round in the rack: a bullet, full (amber) or empty (outline) */
 function bullet(scr, x, y, full) { if (full) { scr.rect(x, y + 2, 3, 5, C.amber); scr.px(x + 1, y + 1, C.amber); } else { scr.box(x, y + 2, 3, 5, C.dim); } }
 
-/** the SEND switch: a round button, yellow and black hazard stripes under a red ring (grey when it cannot send; amber when the cover is up) */
+/** the LAUNCH switch: a round button, yellow and black hazard stripes under a red ring (grey when it cannot send; amber when the cover is up) */
 function hazardButton(scr, cx, cy, r, s) {
   const on = s.enabled || s.armed, A = s.armed ? C.amber : C.yel;
   for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
@@ -191,7 +191,7 @@ function hazardButton(scr, cx, cy, r, s) {
 /** a short word on a dark plate, so it reads over the stripes */
 function textPlate(scr, cx, cy, t) { const w = scr.textW(t) + 4; scr.rect(cx - (w >> 1), cy - 4, w, 9, C.ink); scr.text(t, cx, cy - 2, C.white, 'center'); }
 
-/** the picked contact's card: name, type, four values in a row, the TMA line, the rounds box, and the SEND switch beside it */
+/** the picked contact's card: name, type, four values in a row, the TMA line, the rounds box, and the LAUNCH switch beside it */
 function card(scr, c, X, t, w) {
   const col = c.pos ? AFF[c.icon.aff] || AFF.unknown : AFF.unknown;
   scr.hit(X - 2, t - 2, w + 4, 100, () => tacAct.deselect(), false, 'tac.card');   // a tap on the card's space drops the contact (the boxes inside are smaller)
@@ -204,7 +204,7 @@ function card(scr, c, X, t, w) {
   const cs = crewStatus(c.ref.id), e = c.pos && c.pos.err != null ? c.pos.err : null;
   scr.text(scr.fit(cs || (e == null ? 'TMA SOLUTION NONE' : `TMA +/-${e.toFixed(1)} NM ${e < 0.3 ? 'GOOD' : e < 1 ? 'FAIR' : 'POOR'}`), w), X, t + 37, C.txt);
   // the rounds box: a row per cell, its status and its rounds left (a tap picks the cell); the SEND switch beside it
-  const bx = X, by = t + 47, bw = 96, bh = 58, d = def();
+  const bx = X, by = t + 47, bw = 92, bh = 58, d = def();
   cbox(scr, bx, by, bw, bh, [0, 4, 0, 0], 1, C.line, C.panel);
   scr.text('MAKO', bx + 3, by + 2, C.lbl);
   ROWS.forEach((cell, i) => {
@@ -214,7 +214,7 @@ function card(scr, c, X, t, w) {
     const pill = shortStatus(st), pw = 27, px0 = bx + 41;   // a status box: dark green and bright edge when it can send, dark red when it cannot
     scr.rect(px0, ry - 1, pw, 9, st.bad ? C.fire : '#008751'); scr.box(px0, ry - 1, pw, 9, st.bad ? C.bad : '#3DDC84');
     scr.text(pill, px0 + (pw >> 1), ry, C.white, 'center');
-    for (let k = 0; k < MAXR[cell.kind]; k++) bullet(scr, bx + 71 + k * 4, ry - 1, k < n);
+    for (let k = 0; k < MAXR[cell.kind]; k++) bullet(scr, bx + 70 + k * 3, ry - 1, k < n);
     scr.hit(bx + 1, ry - 2, bw - 2, 9, () => tacAct.row(cell.id), false, 'tac.row.' + cell.id);
   });
   // the guarded SEND switch: a tap lifts the cover; press and hold 3 s with the cover up
@@ -222,7 +222,7 @@ function card(scr, c, X, t, w) {
   hazardButton(scr, cx2, cy2, r, s);
   if (!d.cell) { textPlate(scr, cx2, cy2 - 4, 'PICK'); textPlate(scr, cx2, cy2 + 4, 'MAKO'); }
   else if (s.armed) { textPlate(scr, cx2, cy2 - 4, s.holding ? 'HOLD' : 'HOLD'); textPlate(scr, cx2, cy2 + 4, '3 S'); }
-  else textPlate(scr, cx2, cy2, 'SEND');
+  else textPlate(scr, Math.min(cx2, bx + w - 2 - ((scr.textW('LAUNCH') + 4) >> 1)), cy2, 'LAUNCH');   // kept inside the panel's edge
   scr.holdHit(cx2 - r, cy2 - r, 2 * r, 2 * r, { down: () => tacAct.swDown(), up: () => tacAct.swUp() }, 'tac.send');
 }
 
