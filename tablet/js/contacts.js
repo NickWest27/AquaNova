@@ -10,9 +10,10 @@ export const contactList = () => {
   const s = sim.s; let n = 0;
   const sites = s.pois.map((p) => { n++; return { id: 'poi:' + p.id, tag: '', name: p.name, label: p.name,   // a charted place has no track letter: S, O and M are for sensor contacts (owner, 2026-12-03)
     lat: p.lat, lon: p.lon, source: 'sonar', type: p.type, poi: p }; });
-  let m = 0;   // surface ships with a usable position (AIS, a fix, or seen by eye): T1, T2, ...
-  return sites.concat(plotted().map((a) => { m++; const nm = shownName(a), t = desigOf('ship:' + a.v.id) || 'T' + m; return { id: 'ship:' + a.v.id, tag: t, name: nm, label: `${t} ${nm}`,   // its sonar track number, as on the SONAR page (owner, 2026-12-03)
-    lat: a.pos.lat, lon: a.pos.lon, hdg: a.pos.hdg, source: 'sonar', type: 'ship', vessel: a.v }; }));
+  // Ships with a usable position that the Aqua Nova holds on a sensor. A ship nothing has detected has no track, and for the player it does not exist (owner, 2026-12-08):
+  // there is no made-up label. The track number and letter are the same as on the SONAR page: S sonar, O optical, A AIS, E ESM, M more than one.
+  return sites.concat(plotted().flatMap((a) => { const t = desigOf('ship:' + a.v.id); if (!t) return []; const nm = shownName(a); return [{ id: 'ship:' + a.v.id, tag: t, name: nm, label: `${t} ${nm}`,
+    lat: a.pos.lat, lon: a.pos.lon, hdg: a.pos.hdg, source: 'sonar', type: 'ship', vessel: a.v }]; }));
 };
 export const selectedContact = () => { const id = sim.s.selContact; return id ? contactList().find((c) => c.id === id) || null : null; };
 /** Select a contact by id; selecting the one already selected clears it. Returns the new selection id (or null). */
