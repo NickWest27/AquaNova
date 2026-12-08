@@ -3,13 +3,13 @@
 // and COMMS (the tab id is mal: every message that comes or goes, one row each; a letter fills the page). It holds what each page says, and the two banks of keys:
 // top = things you do, bottom = what you see. (Ported from the old HTML console, stations/comms*.js.)
 import { tell } from './notify.js';
+import { fixOf, llText } from './guard.js';
 import { fill } from './player.js';
 import { keepFast } from './pxAnim.js';
 import { sim, gameDateText, clockText, timeBase } from './sim.js';
 import { mailZoom, sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
 import { toast } from './util.js';
-import { fixOf } from './guard.js';
 import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth, buoyNeed, BUOY_KT, SOURCES, cm, LINKS, BANDS, linkState, activeLink, canTransmit, bestSource,
   DIAL, loadContacts, isActive, hailed, tune, hail, emf, authCode, bandOpen, distNm } from './commsModel.js';
 import { startReport, transferring, logSent } from './transfer.js';
@@ -184,7 +184,7 @@ export function antButtons(k) {
 // A tap opens the contact (zoom and sound as a message); HAIL tunes to it and calls, and the answer shows on the page. (owner, 2026-12-08)
 export const DIR_ROWS = 8;
 export const dirList = () => {
-  if (ui.kind === 'heard') return cm.heard.slice(0, 40).map((h, i) => ({ key: 'h' + i, id: h.id, name: h.name, kind: 'heard', band: h.band, mhz: h.mhz, heard: h, brg: h.brg, fix: h.emergency ? fixOf(h.id) : null }));
+  if (ui.kind === 'heard') return cm.heard.slice(0, 40).map((h, i) => ({ key: 'h' + i, id: h.id, name: h.name, kind: 'heard', band: h.band, mhz: h.mhz, heard: h, brg: h.brg }));
   return (cm.contacts || []).filter((c) => c.kind === ui.kind && isActive(c)).map((c) => ({ key: c.id, id: c.id, name: c.name, kind: c.kind, band: c.band, mhz: c.mhz, range: c.range, c }));
 };
 /** the directory scrolls (a bar on the page), it does not page (owner, 2026-12-08) */
@@ -193,11 +193,11 @@ export const rangeText = (it) => (it.band === 'LPI' ? 'ACOUSTIC' : it.range > 99
 export const distText = (it) => { const c = it.c || (cm.contacts || []).find((x) => x.id === it.id); return c ? `${Math.round(distNm(sim.s, c))} NM` : it.brg != null ? `BRG ${deg3(it.brg)}` : '--'; };
 export const callLog = (id) => cm.log.find((e) => e.id === id) || null;
 export const callRows = (e) => [['CALL ORIGIN', 'AQN-101-' + new Date(timeBase.epoch).getUTCFullYear()], ['TO STATION', authCode(e.id) + '-' + e.band], ['AUTH CODE', authCode('aqn' + e.id)], ['LINK', e.secure ? 'SECURED' : 'UNSECURED'], ['CALL ROUTE', e.route], ['RANGE', `${e.dist} NM`]];
-export const courseToFix = (fx) => { sim.setWpt(sim.newFix({ lat: fx.lat, lon: fx.lon, name: 'FIX' })); ui.msg = 'Course plotted to the fix.'; sim.touch(); };
 /** what the contact page says: the call's particulars and the answer (or why there was none) */
 export function contactLines(it) {
   const e = callLog(it.id), out = [];
-  if (it.heard) out.push(`HEARD ${clockText(it.heard.at)}, BEARING ${deg3(it.heard.brg)}`, ...wrap(String(it.heard.text).toUpperCase(), 38), '');
+  if (it.heard) out.push(`HEARD ${clockText(it.heard.at)}, BEARING ${deg3(it.heard.brg)}${it.heard.err != null ? ` +/-${it.heard.err} DEG, ${it.heard.q} SIGNAL` : ''}`, ...wrap(String(it.heard.text).toUpperCase(), 38), '');
+  { const fx = it.heard && it.heard.emergency ? fixOf(it.id) : null; if (fx) out.push(`ESM FIX ${llText(fx.lat, fx.lon)}`, `+/- ${fx.err} NM`, ''); }
   if (e) { callRows(e).forEach(([k, v]) => out.push(`${k.padEnd(12)}${v}`)); out.push('', ...wrap(`${e.name}: ${e.text}`.toUpperCase(), 38)); }
   else if (ui.fail && ui.fail.id === it.id) out.push(...wrap(ui.fail.msg.toUpperCase(), 38));
   return out;

@@ -715,3 +715,8 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - General alarm can always be cancelled (`secureAlarm` never refuses; result.casualty). `body.casualty` (steady red frame and light bars, css), desk alarm lamp stays lit steady while `eng.casualty`; ARIA says it stays on; overhead warning notice now FLOODING AFT/BOW, FIRE or DAMAGE.
 - Repairs card = damage-control board (`stations/eng.js` `workList`, `engineering.js` `issues()` / `repairEta()`): tiles, prioritised rows with bar, team pips, state, ETA, tap to assign; scroll bar `workbar`; ids `issue.<key>`.
 - Tests: `tools/eng_test.py` (new damage-control checks, alarm cancel), `bugfix_1129b_test.py` pass.
+
+## 2026-12-08: no magic COURSE button
+- Removed the COURSE button and `courseToFix`. A heard call's page shows the bearing with its error and quality, and the ESM fix as lat/long text; the player plots it on Nav.
+- `guard.js`: `dfError(dist, range)` (3 deg strong to about 30 deg weak), `dfQuality`, per-sample `err` used by `cross()`; `llText`; Alex's fix message and a distressed crew's hail reply carry lat/long.
+- Tests: guard_test (dfError, position in reply), comms_test (no `contact.course`).

@@ -23,6 +23,8 @@ export const GUARD = [
   { id: 'mil', band: 'UHF', mhz: 243.0, name: 'MIL GUARD 243.0', range: 70 },
 ];
 export const DF_NOISE_DEG = 3, DF_EVERY_S = 240, DF_MIN_MOVE_NM = 0.5, FIX_MIN_BASE_NM = 1, FIX_MIN_ANGLE = 12, CHATTER_S = 480, ELT_RANGE_NM = 70;
+/** a position as a crew reads it out: 41 31 N, 070 40 W */
+export const llText = (lat, lon) => { const f = (v, p, n, w) => { const a = Math.abs(v), d = Math.floor(a), m = Math.round((a - d) * 60); return `${String(d).padStart(w, '0')} ${String(m % 60).padStart(2, '0')} ${v >= 0 ? p : n}`; }; return `${f(lat, 'N', 'S', 2)}, ${f(lon, 'E', 'W', 3)}`; };
 const same = (a, b) => Math.abs(a - b) < 0.01;
 const hash = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 100003; return h; };
 
@@ -81,7 +83,11 @@ export function emergencies() {
 const heard = new Map();   // key -> { df: [{lat, lon, brg, at}], fix }
 export const dfOf = (id) => [...heard.entries()].filter(([k]) => k.startsWith(id + ':')).flatMap(([, h]) => h.df);
 export const fixOf = (id) => { for (const [k, h] of heard) if (k.startsWith(id + ':') && h.fix) return h.fix; return null; };
-const noise = (key, at) => (((hash(key + Math.floor(at / DF_EVERY_S)) % 1000) / 1000) * 2 - 1) * DF_NOISE_DEG;
+/** How good the ESM bearing is (owner, 2026-12-08: no magic): a strong signal (near the transmitter, well inside its range) gives about 3 degrees; a weak one (at the edge of its range) is
+ *  guessed to 30 or so. Returns the error in degrees (1 sigma-ish) for a transmitter at dist nm with the range r nm. */
+export const dfError = (dist, r) => { const q = Math.max(0, Math.min(1, 1 - dist / r)); return DF_NOISE_DEG + (1 - q) * (1 - q) * 27; };
+export const dfQuality = (err) => (err <= 6 ? 'GOOD' : err <= 14 ? 'FAIR' : 'WEAK');
+const noise = (key, at, err) => (((hash(key + Math.floor(at / DF_EVERY_S)) % 1000) / 1000) * 2 - 1) * err;
 /** The intersection of two bearing lines in nautical miles from the first ship position, or null. */
 export function cross(a, b) {
   const k = Math.cos((a.lat * Math.PI) / 180), P = (q) => ({ x: (q.lon - a.lon) * 60 * k, y: (q.lat - a.lat) * 60 });
@@ -90,7 +96,7 @@ export function cross(a, b) {
   const t1 = ((p2.x - p1.x) * d2.y - (p2.y - p1.y) * d2.x) / den, t2 = ((p2.x - p1.x) * d1.y - (p2.y - p1.y) * d1.x) / den;
   if (t1 <= 0 || t2 <= 0) return null;
   const ang = Math.abs(((a.brg - b.brg + 540) % 360) - 180);
-  return { lat: a.lat + (p1.y + d1.y * t1) / 60, lon: a.lon + (p1.x + d1.x * t1) / (60 * k), nm: t1, ang, err: Math.max(0.3, ((DF_NOISE_DEG * Math.PI) / 180) * Math.max(t1, t2) * 1.5 / Math.max(0.3, Math.sin((ang * Math.PI) / 180))) };
+  return { lat: a.lat + (p1.y + d1.y * t1) / 60, lon: a.lon + (p1.x + d1.x * t1) / (60 * k), nm: t1, ang, err: Math.max(0.3, (((Math.max(a.err || DF_NOISE_DEG, b.err || DF_NOISE_DEG)) * Math.PI) / 180) * Math.max(t1, t2) * 1.5 / Math.max(0.3, Math.sin((ang * Math.PI) / 180))) };
 }
 const note = (e) => { cm.heard = [e, ...cm.heard].slice(0, 40); };
 const rsHeard = (id) => { const e = traffic.disabled.get(id); if (e && !e.heard) { e.heard = true; gameState.updateProperty('world.disabled', Object.fromEntries(traffic.disabled)); } };
@@ -103,9 +109,9 @@ export function listen() {
     const h = heard.get(src.key) || { df: [], fix: null, said: false }; heard.set(src.key, h);
     const last = h.df[h.df.length - 1], moved = last ? distNm(s, last) : 99;
     if (last && (s.clock - last.at < DF_EVERY_S || moved < DF_MIN_MOVE_NM)) continue;
-    const brg = Math.round((bearing(s, src) + noise(src.key, s.clock) + 360) % 360), d = distNm(s, src);
-    h.df.push({ lat: s.lat, lon: s.lon, brg, at: s.clock });
-    note({ at: s.clock, band: src.band, mhz: src.mhz, name: src.elt ? `ELT (${src.name})` : src.name, text: src.text, brg, emergency: true, id: src.id });
+    const d = distNm(s, src), er = dfError(d, src.range), brg = Math.round((bearing(s, src) + noise(src.key, s.clock, er) + 360) % 360);
+    h.df.push({ lat: s.lat, lon: s.lon, brg, at: s.clock, err: er });
+    note({ at: s.clock, band: src.band, mhz: src.mhz, name: src.elt ? `ELT (${src.name})` : src.name, text: src.text, brg, err: Math.round(er), q: dfQuality(er), emergency: true, id: src.id });
     if (!h.said) { h.said = true; sfx('radioSquelch', 0.7); rsHeard(src.id); sim.emit('guard-call', { id: src.id, mhz: src.mhz, brg, elt: src.elt }); }
     if (!h.fix && h.df.length >= 2) {   // two bearings from places far enough apart cross in a fix
       for (let i = 0; i < h.df.length - 1 && !h.fix; i++) {
@@ -113,7 +119,7 @@ export function listen() {
         const f = cross(a, b); if (!f || f.ang < FIX_MIN_ANGLE) continue;
         h.fix = { lat: f.lat, lon: f.lon, err: +f.err.toFixed(1), at: s.clock };
         const fd = distNm(s, h.fix), fb = Math.round(bearing(s, h.fix));
-        say('sensors', `Captain, two ESM bearings on ${src.name} cross: a fix, ${fd.toFixed(0)} miles at ${String(fb).padStart(3, '0')}, give or take ${h.fix.err} miles. I can plot it as a course.`, 'mission', { notice: 'DF FIX' });
+        say('sensors', `Captain, two ESM bearings on ${src.name} cross: a fix near ${llText(h.fix.lat, h.fix.lon)}, ${fd.toFixed(0)} miles at ${String(fb).padStart(3, '0')}, give or take ${h.fix.err} miles. Plot it on the navigation page if you want to go.`, 'mission', { notice: 'DF FIX' });
         sim.emit('guard-fix', { id: src.id, ...h.fix });
       }
     }
@@ -148,7 +154,7 @@ startGuard();
 cm.hailHook = (band, mhz) => {
   const src = emergencies().find((x) => x.band === band && same(x.mhz, mhz) && distNm(sim.s, x) <= x.range); if (!src) return null;
   if (src.elt) return { ok: false, msg: 'Only the beacon tone. Nobody to talk to: take bearings and find her.' };
-  const e = traffic.disabled.get(src.id), text = `...Aqua Nova, thank God. ${src.name}: ${e.crew} of us, no power, no way to get off. How long?`;
+  const e = traffic.disabled.get(src.id), text = `...Aqua Nova, thank God. ${src.name}: ${e.crew} of us, no power, no way to get off. Our position is ${llText(e.lat, e.lon)}. How long?`;
   rsHeard(src.id);
   const entry = { at: sim.s.clock, id: src.id, name: src.name, text, secure: cm.secure, band, mhz, route: `${band} DIRECT`, dist: Math.round(distNm(sim.s, src)), distress: true };
   cm.log = [entry, ...cm.log].slice(0, 6);

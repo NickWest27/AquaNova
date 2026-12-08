@@ -142,7 +142,7 @@ function dirCards(scr) {
     frame(scr, chamfer(4, y, 300, 19, [4, 0, 0, 0]), 1, edge, C.panel); scr.rect(5, y + 4, 2, 11, edge);
     scr.text(scr.fit((it.heard ? `${V.clockText(it.heard.at)} ` : '') + it.name.toUpperCase(), 190), 11, y + 2, it.heard && it.heard.emergency ? C.bad : C.white);
     scr.text(`${it.band} ${V.freqText(it.band, it.mhz)}`, 11, y + 10, open ? C.lbl : C.dim);
-    scr.text(V.distText(it), 298, y + 2, C.yel, 'right'); scr.text(it.heard ? (it.fix ? 'FIX' : '') : V.rangeText(it), 298, y + 10, it.fix ? C.yel : C.lbl, 'right');
+    scr.text(V.distText(it), 298, y + 2, C.yel, 'right'); scr.text(it.heard ? (it.heard.q || '') : V.rangeText(it), 298, y + 10, C.lbl, 'right');
     scr.hit(4, y, 300, 19, () => V.openContact(it, { x: 4, y, w: 300, h: 19 }), false, 'dir.' + it.key);
   });
   scrollBar(scr, { x: 308, y: 25, h: 164, total: list.length, view: V.DIR_ROWS, pos: top, set: V.dirTo, id: 'dirbar' });
@@ -157,10 +157,7 @@ function contactPage(scr, it) {
   scr.text(V.freqText(it.band, it.mhz).replace(' MHZ', '').replace(' KHZ', ''), XL + 4, 86, C.white); scr.text(V.distText(it), XL + 4, 100, C.yel);
   frame(scr, chamfer(XL, 118, 55, e ? 38 : 74, [12, 0, 0, 0]), 1, C.amber, C.mark);   // HAIL: beige, the top left cut away
   scr.text('HAIL', XL + 27, e ? 133 : 151, C.ink, 'center'); scr.hit(XL, 118, 55, e ? 38 : 74, () => V.hailContact(it), false, 'contact.hail');
-  if (it.fix) {
-    frame(scr, chamfer(XL, 159, 55, 33, [0, 0, 0, 8]), 1, C.amber, C.panel);
-    scr.text('COURSE', XL + 27, 172, C.amber, 'center'); scr.hit(XL, 159, 55, 33, () => V.courseToFix(it.fix), false, 'contact.course');
-  } else if (e) { frame(scr, chamfer(XL, 159, 55, 33, [0, 0, 0, 8]), 1, C.ring, C.panel); scr.text('ANSWERED', XL + 27, 172, C.dim, 'center'); }
+  if (e) { frame(scr, chamfer(XL, 159, 55, 33, [0, 0, 0, 8]), 1, C.ring, C.panel); scr.text('ANSWERED', XL + 27, 172, C.dim, 'center'); }
   frame(scr, chamfer(1, 19, 255, 173, [10, 10, 10, 10]), 1, C.ringOut, C.bg);
   const seal = it.kind === 'heard' ? 'RX' : it.kind.slice(0, 3).toUpperCase();
   frame(scr, chamfer(215, 26, 34, 28, [5, 5, 5, 5]), 1, C.ring, C.panel); scr.text(seal, 232, seal.length > 2 ? 36 : 36, C.yel, 'center', seal.length > 2 ? 1 : 2);

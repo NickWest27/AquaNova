@@ -81,6 +81,7 @@ def main():
         tap("contact.hail"); page.wait_for_timeout(300)
         check("hail answered by Woods Hole and the page shows it", "Woods Hole" in str(ev("return M.cm.log[0] && M.cm.log[0].name")) and any("WOODS HOLE" in l for l in ev("return V.contactLines(V.ui.contact)")), str(ev("return V.contactLines(V.ui.contact)")))
         page.screenshot(path=os.path.join(ROOT, "tools", "shots", "comms_contact_open.png"))
+        check("no COURSE button on a contact page (no magic)", "contact.course" not in IDS(), str(IDS()))
         tap("contact"); page.wait_for_timeout(700)
         check("a tap on the page closes it", ev("return V.ui.contact") is None and first in IDS())
         tap("key.TYPE"); tap("key.TYPE"); tap("key.TYPE"); tap("key.TYPE")

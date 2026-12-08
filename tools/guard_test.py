@@ -48,6 +48,11 @@ with sync_playwright() as p:
     J("const s=sim.s; const c=sim.s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:41.28,lon:-70.1,depth:0}); C.ant('mast').ext=12; await C.loadContacts(); C.cm.heard=[]; sim.s.clock+=1000; for(let i=0;i<10;i++) sim.step(1); return 1")
     r = J("return C.cm.heard.filter(h=>!h.emergency).map(h=>[h.mhz,h.name])")
     check("a station's channel in range is overheard (the watch is always on)", any(x[0] == 156.45 for x in r), r)
+    # no magic: the bearing is only as good as the signal; a crew that is hailed reads out its position
+    r = J("return [G.dfError(5,70), G.dfError(35,70), G.dfError(68,70), G.dfQuality(G.dfError(5,70)), G.dfQuality(G.dfError(68,70))]")
+    check("a strong signal gives a good bearing, a weak one a poor one", r[0] < 4 and r[0] < r[1] < r[2] and r[2] > 20 and r[3] == "GOOD" and r[4] == "WEAK", r)
+    r = J("T.traffic.disabled.clear(); const s=sim.s; T.traffic.disabled.set('x:9',{lat:s.lat+5/60,lon:s.lon,hdg:0,name:'FV Pos',crew:4,fkey:'cargo',sub:false,depth:0,at:s.clock-60,stance:'friendly'}); const x=C.cm.hailHook('VHF',156.8); return x")
+    check("a hailed crew in distress gives its position in the reply", r and r.get("ok") and " N, " in r["entry"]["text"] and " W." in r["entry"]["text"], r)
     # ELT spawner
     r = J("T.traffic.disabled.clear(); const id=G.spawnElt(); const e=T.traffic.disabled.get(id); return id?{id, n:e.crew, elt:e.elt, kind:e.kind}:null")
     check("a ditched aircraft with an ELT can be made", r and r["elt"] and r["n"] >= 2, r)
