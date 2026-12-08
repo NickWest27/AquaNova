@@ -13,7 +13,7 @@ import { listening } from './esmView.js';
 import { scrollBar } from './pxScroll.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838', yel: '#FFE066',
-  ok: '#5CD1D4', bad: '#E04358', ink: '#071324', panel: '#12161F', line: '#2F8EC9', key: '#1D2B53', keyHi: '#263B59', green: '#3DDC84' };
+  ok: '#5CD1D4', bad: '#E04358', ink: '#071324', panel: '#12161F', line: '#2F8EC9', key: '#1D2B53', keyHi: '#263B59', green: '#3DDC84', mark: '#E8B894' };
 export const KY = 196;   // the keys' top row, as the other pages
 const tone = (t) => (t === 'ok' ? C.ok : t === 'warn' ? C.amber : C.bad);
 /** an outlined panel with its title cut into the top edge */
@@ -200,34 +200,39 @@ function pageMail(scr) {
 }
 /** the open message, as the concept art: a big framed screen, the subject large, who and when, a rule, the text, the sender and the state at the foot, a MORE pill */
 function letter(scr, L) {
-  const [, to, date, subj] = L.fields.map((f) => f[1]), m = L.m, from = m.out ? 'AQUA NOVA' : String(m.from).toUpperCase(), X = 68, CX = 190;
-  // the left column, as the concept art: the link's state and code, which link and its cell, and a button (ACCEPT on an offer)
-  const lk = L.link, ls = linkState(lk), ok = ls.up;
-  frame(scr, chamfer(1, 19, 58, 31, [5, 0, 0, 0]), 1, C.amber, C.panel);
-  scr.text(ok ? 'OPRTV' : ls.up === false && ls.fading ? 'FADING' : 'NO LINK', 5, 23, ok ? C.yel : C.bad); scr.text(lk.label, 5, 31, C.yel); scr.text(lk.code, 5, 39, C.amber);
-  frame(scr, chamfer(1, 53, 58, 60, [0, 0, 0, 8]), 1, C.ring, C.panel);
-  scr.text(lk.band.replace('BLUE-GREEN', 'B-G'), 5, 58, C.lbl); scr.text(`LINK ${lk.n}`, 5, 75, C.white);
+  const [, to, date, subj] = L.fields.map((f) => f[1]), m = L.m, from = m.out ? 'AQUA NOVA' : String(m.from).toUpperCase(), X = 70, CX = 192;
+  // the left column, shaped as the concept art's: a notched status box, a body that points at the message where the link is, and the buttons (ACCEPT, DECLINE)
+  const lk = L.link, ls = linkState(lk), ok = ls.up, XR = 56, XP = 61;
+  frame(scr, chamfer(1, 19, XR - 1, 31, [5, 0, 0, 0]), 1, C.amber, C.panel);
+  scr.text(ok ? 'OPRTV' : ls.fading ? 'FADING' : 'NO LINK', 5, 23, ok ? C.yel : C.bad); scr.text(lk.label, 5, 31, C.yel); scr.text(lk.code, 5, 39, C.amber);
+  frame(scr, [[1, 53], [XR, 53], [XR, 74], [XP, 80], [XP, 104], [XR, 110], [XR, 114], [9, 114], [1, 106]], 1, C.ring, C.panel);
+  scr.text(lk.band.replace('BLUE-GREEN', 'B-G'), 5, 58, C.lbl); scr.text(`LINK ${lk.n}`, 5, 78, C.white);
   scr.text('MCELL', 5, 92, C.lbl); scr.text(String(lk.mcell), 5, 100, C.yel);
   const offer = L.mid && L.st === 'new';
-  frame(scr, chamfer(1, 150, 58, 42, [0, 0, 8, 0]), 1, offer ? C.amber : C.ring, offer ? '#3B1C14' : C.panel);
-  if (offer) { scr.text('ACCEPT', 30, 167, C.white, 'center'); scr.hit(1, 150, 58, 42, () => V.acceptLetter(L), false, 'letter.accept'); }
-  else scr.text(L.st ? 'ANSWERED' : '', 30, 167, C.dim, 'center');
+  if (offer) {
+    frame(scr, chamfer(1, 118, XR - 1, L.gen ? 38 : 74, [0, 12, 0, 0]), 1, C.amber, C.mark);   // ACCEPT: beige, the top right cut away (the concept's SEND)
+    scr.text('ACCEPT', 28, L.gen ? 133 : 151, C.ink, 'center'); scr.hit(1, 118, XR - 1, L.gen ? 38 : 74, () => V.acceptLetter(L), false, 'letter.accept');
+    if (L.gen) {
+      frame(scr, chamfer(1, 159, XR - 1, 33, [0, 0, 8, 0]), 1, C.amber, C.panel);
+      scr.text('DECLINE', 28, 172, C.amber, 'center'); scr.hit(1, 159, XR - 1, 33, () => V.declineLetter(L), false, 'letter.decline');
+    }
+  } else { frame(scr, chamfer(1, 118, XR - 1, 74, [0, 12, 8, 0]), 1, C.ring, C.panel); scr.text(L.st ? 'ANSWERED' : '', 28, 151, C.dim, 'center'); }
   // the message
-  frame(scr, chamfer(62, 19, 257, 173, [10, 10, 10, 10]), 1, C.ringOut, C.bg);
+  frame(scr, chamfer(64, 19, 255, 173, [10, 10, 10, 10]), 1, C.ringOut, C.bg);
   const words = String(m.from).replace(/[^A-Za-z. ]/g, '').split(/[ .]+/).filter(Boolean), seal = (m.out ? 'AQN' : /^[A-Z]{2,3}$/.test(words[0] || '') ? words[0] : words.map((w) => w[0]).join('').slice(0, 3) || '?').toUpperCase();
-  frame(scr, chamfer(276, 26, 36, 28, [5, 5, 5, 5]), 1, C.ring, C.panel); scr.text(seal, 294, 36, C.yel, 'center', seal.length > 2 ? 1 : 2);
-  if (subj.length <= 16) scr.text(subj, X, 26, C.white, 'left', 2); else scr.text(scr.fit(subj, 202), X, 30, C.white);
-  scr.text(scr.fit(m.out ? `TO ${to}` : `FROM ${from}`, 202), X, 44, C.txt);
-  scr.text(scr.fit(`${date}  VIA ${L.via}`, 244), X, 53, m.compulsory || m.distress ? C.bad : C.lbl);
-  scr.rect(66, 63, 249, 2, C.ringOut);
+  frame(scr, chamfer(278, 26, 34, 28, [5, 5, 5, 5]), 1, C.ring, C.panel); scr.text(seal, 295, 36, C.yel, 'center', seal.length > 2 ? 1 : 2);
+  if (subj.length <= 16) scr.text(subj, X, 26, C.white, 'left', 2); else scr.text(scr.fit(subj, 204), X, 30, C.white);
+  scr.text(scr.fit(m.out ? `TO ${to}` : `FROM ${from.split(',')[0]}`, 204), X, 44, C.txt);
+  scr.text(scr.fit(`${date}  VIA ${L.via}`, 240), X, 53, m.compulsory || m.distress ? C.bad : C.lbl);
+  scr.rect(68, 63, 247, 2, C.ringOut);
   const top = Math.min(V.ui.top, Math.max(0, L.lines.length - V.LPP));
   L.lines.slice(top, top + V.LPP).forEach((t, i) => scr.text(t, X, 70 + i * 9, C.txt));
   scrollBar(scr, { x: 306, y: 69, h: 84, total: L.lines.length, view: V.LPP, pos: top, set: V.letterTo, id: 'letterbar' });
   scr.text(scr.fit(from, 230), CX, 160, C.white, 'center');
   const st = L.mid ? L.st : null;
-  const [stT, stC] = st ? (st === 'new' ? [m.compulsory ? 'ORDERS: ACCEPT OR DECLINE' : 'OFFER: ACCEPT OR DECLINE', C.bad] : st === 'done' ? ['MISSION COMPLETE', C.ok] : st === 'closed' ? ['THIS OFFER IS CLOSED', C.dim] : ['MISSION ACCEPTED: SEE PED, MISSIONS', C.amber]) : m.out ? [`SENT VIA ${L.via}`, C.ok] : ['', C.dim];
+  const [stT, stC] = st ? (st === 'new' ? [m.compulsory ? 'ORDERS: DECLINING COSTS STANDING' : L.gen ? 'OFFER: ACCEPT OR DECLINE' : 'MISSION: ACCEPT TO BEGIN', C.bad] : st === 'done' ? ['MISSION COMPLETE', C.ok] : st === 'closed' ? ['THIS OFFER IS CLOSED', C.dim] : ['MISSION ACCEPTED: SEE PED, MISSIONS', C.amber]) : m.out ? [`SENT VIA ${L.via}`, C.ok] : ['', C.dim];
   scr.text(scr.fit(stT, 230), CX, 172, stC, 'center');
-  scr.hit(62, 19, 257, 173, V.closeMessage, false, 'letter');   // a tap on the letter puts it away (owner, 2026-11-29)
+  scr.hit(64, 19, 255, 173, V.closeMessage, false, 'letter');   // a tap on the message puts it away (owner, 2026-11-29)
 }
 
 // ---- the transfer bar ----

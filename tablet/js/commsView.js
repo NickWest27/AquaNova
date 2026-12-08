@@ -94,9 +94,10 @@ const FIELD = (m) => (m.out ? [['FROM', 'Aqua Nova'], ['TO', m.to || 'UOA Operat
 export const letter = (id) => {
   const m = messages().find((x) => x.id === id); if (!m) return null;
   const mid = m.missionId || MISSION_OF[m.id], st = mid ? stateOf(mid) : null;
-  return { m, mid, st, fields: FIELD(m).map(([k, v]) => [k, String(v).toUpperCase()]), lines: wrap(String(fill(m.text)).toUpperCase(), 39), via: viaOf(m), link: LINKS.find((x) => x.label === m.via) || activeLink() };
+  return { m, mid, st, fields: FIELD(m).map(([k, v]) => [k, String(v).toUpperCase()]), lines: wrap(String(fill(m.text)).toUpperCase(), 38), gen: !!(mid && isGenerated(mid)), via: viaOf(m), link: LINKS.find((x) => x.label === m.via) || activeLink() };
 };
-/** ACCEPT on an open offer (the key and the button in the letter's left column do the same) */
+/** ACCEPT and DECLINE on an open offer: the two buttons in the letter's left column (owner, 2026-12-08: no keys for them) */
+export function declineLetter(L) { if (!L || !L.gen || L.st !== 'new') return; declineOffer(L.mid); sim.touch(); }
 export function acceptLetter(L) { if (!L || !L.mid || L.st !== 'new') return; if (isGenerated(L.mid) ? acceptOffer(L.mid) : missions.startMission(L.mid)) logAccepted(L.mid); sim.touch(); }
 export const LPP = 9;   // text lines the letter shows at once
 // The 90s window zoom (owner, 2026-11-29; the HD console had it): four outline frames grow from the row to the page, and shrink back. The page below keeps drawing; pxComms.js draws the frames.
@@ -221,11 +222,7 @@ export function commands() {
   // MAIL
   if (ui.reading != null) {
     const L = letter(ui.reading);
-    const offer = L && L.mid && L.st === 'new', gen = L && L.mid && isGenerated(L.mid);
-    return {
-      top: offer ? [key('ACCEPT', null, () => acceptLetter(L)), ...(gen ? [key('DECLINE', L.m.compulsory ? 'COSTS STANDING' : null, () => { declineOffer(L.mid); sim.touch(); })] : [])] : [],
-      bottom: [key('BACK', null, closeMessage), key('UP', null, () => letterBy(-1), false, ui.top <= 0), key('DOWN', null, () => letterBy(1), false, !L || ui.top >= L.lines.length - LPP)],
-    };
+    return { top: [], bottom: [key('UP', null, () => letterBy(-1), false, ui.top <= 0), key('DOWN', null, () => letterBy(1), false, !L || ui.top >= L.lines.length - LPP)] };
   }
   return { top: [key('TRANSMIT', null, transmit, false, !canTransmit().ok || transferring()), ordersKey()], bottom: [key('UP', null, () => mailScroll(-1), false, ui.mailTop <= 0), key('DOWN', null, () => mailScroll(1), false, ui.mailTop >= Math.max(0, messages().length - MAIL_ROWS))] };
 }

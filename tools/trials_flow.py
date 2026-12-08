@@ -44,9 +44,9 @@ def main():
         IDS = lambda: page.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(Boolean)")
         tap = lambda i: (page.mouse.click(*page.evaluate(HB, i)), page.wait_for_timeout(500))
         tap("tab.mal"); tap([i for i in IDS() if i.startswith("mail.")][0])
-        check("message opens and the Accept key shows", "key.ACCEPT" in IDS() and "letter" in IDS(), IDS())
+        check("message opens and the Accept key shows", "letter.accept" in IDS() and "letter" in IDS(), IDS())
         page.screenshot(path=f"{SHOTS}/m-1message.png")
-        tap("key.ACCEPT")
+        tap("letter.accept")
         o = objs(); check("mission started with 9 objectives", len(o) == 9, o)
         check("glow stops once read", "glow" not in (page.locator('.hs[aria-label="COMMS"]').get_attribute("class") or ""))
 

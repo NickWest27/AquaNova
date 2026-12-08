@@ -101,7 +101,7 @@ def main():
         t0 = ev("return V.ui.top"); tap("key.DOWN"); check("the DOWN key scrolls too", ev("return V.ui.top") > t0)
         page.evaluate("(()=>{const cv=document.querySelector('#station canvas.px-screen'); const b=cv.hitBoxes().find(b=>b.id==='letterbar.track'); window.__trk=b;})()")
         tap("letterbar.track"); check("a press on the track moves the thumb", ev("return V.ui.top") >= 0)
-        tap("key.BACK"); page.wait_for_timeout(500)
+        tap("letter"); page.wait_for_timeout(500)
         check("closing it brings the list back", "mail.zz1" in IDS() and ev("return V.ui.reading") is None)
         tap("key.TRANSMIT"); page.wait_for_timeout(300)
         check("what we send is listed too", ev("return V.messages().some(m=>m.out && /report/i.test(m.subject))"), str(ev("return V.messages().slice(0,3).map(m=>m.subject)")))

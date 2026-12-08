@@ -32,7 +32,7 @@ def main():
         tap = lambda i: (page.mouse.click(*page.evaluate(HB, i)), page.wait_for_timeout(500))
         tap("tab.mal")
         tap([i for i in IDS() if i.startswith("mail.")][0])
-        tap("key.ACCEPT")
+        tap("letter.accept")
         e = entries(); new = e[n0:]
         check("accepting writes one mission log", len(new) == 1 and new[0]["type"] == "mission_log" and new[0]["id"].startswith("M.LOG-"), new)
         a = new[0] if new else {}
