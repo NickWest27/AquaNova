@@ -27,9 +27,10 @@ def main():
         st = lambda mid: js(f"return (g.getProperty('mission.objectives')||[]).filter(o=>o.missionId==='{mid}').map(o=>o.id.split('_').pop()+':'+o.status)")
         # finish the trials and the ledge lesson by hand; the checkout starts at the ledge
         r = js("""M.startMission('seaTrials'); for (const o of ['undock','plot','underway','rest','crew','arrive','eng','deep','speed','cruise','surface','report']) M.completeObjective('seaTrials',o); await wait(300);
+                  const early=M.activeMissions.has('navLesson'); const offer=(g.getProperty('mission.incoming')||[]).find(x=>x.msg.id==='oera-trials-done'); M.startMission('navLesson'); await wait(300);   // the Captain accepts UOA's orders (owner, 2026-12-05: the lesson does not start by itself)
                   for (const o of ['plot','open_sensors','aura','sweep','arrive','scan']) M.completeObjective('navLesson',o); await wait(600);
-                  return {trials:M.completedMissions.has('seaTrials'), lesson:M.completedMissions.has('navLesson'), co:M.activeMissions.has('remoraCheckout'), mail:(g.getProperty('mission.incoming')||[]).find(x=>x.msg.id==='oera-trials-done')?.msg.subject}""")
-        check("trials, then the ledge lesson, then Remora Checkout starts by itself", r["trials"] and r["lesson"] and r["co"] and "science" in (r["mail"] or ""), r)
+                  return {early, offered: offer && offer.msg.missionId, trials:M.completedMissions.has('seaTrials'), lesson:M.completedMissions.has('navLesson'), co:M.activeMissions.has('remoraCheckout'), mail:(g.getProperty('mission.incoming')||[]).find(x=>x.msg.id==='oera-trials-done')?.msg.subject}""")
+        check("trials, UOA's orders (accepted), the ledge lesson, then Remora Checkout starts by itself", not r["early"] and r["offered"] == "navLesson" and r["trials"] and r["lesson"] and r["co"] and "science" in (r["mail"] or ""), r)
         # at the ledge: launch through the bay
         r = js("""T.setTimeScale(1); const s=sim.s, l=s.pois.find(p=>p.name==='Vineyard Ledge'); Object.assign(s,{lat:l.lat,lon:l.lon,docked:false,speed:0,throttle:0,depth:5,targetDepth:5,rov:null,auras:[]}); s.bay={op:null,doorDmg:0,base:0,rearm:null,tubes:{},relaunch:{}};
                   const x=B.launchRemora(); for(let i=0;i<120&&!s.rov;i++) sim.step(1); await wait(300); return {ok:x.ok, out:!!s.rov}""")

@@ -84,6 +84,14 @@ export function auraView(w, c) {
   const roll = clamp(m.tr * 4 * Math.min(1, kt / 10), -50, 50) + A * 1.4 * wave(w.n + 2.1, 0.4);   // banks hard into a turn
   return { ...c, pitch, roll };
 }
+/** The four ballast tanks, percent full (forward pair, aft pair), and whether an emergency blow is on. Shared by the HD and pixel HLM pages. */
+export function ballast(m = helmModel()) {
+  const s = sim.s, blow = !!eng().blowing, trim = clamp(-m.pitchCmd / 20, -1, 1);
+  const bal = s.docked ? 0 : clamp(m.dz / 8, -1, 1) * 20;   // all four flood to go down a little, blow to come up (owner, 2026-11-30: small changes are ballast)
+  const surfaced = s.depth < 3 && !s.targetDepth;
+  const lvl = [55 + bal + trim * 30, 55 + bal + trim * 30, 55 + bal - trim * 30, 55 + bal - trim * 30].map((x) => (blow ? 4 : surfaced ? 8 : clamp(x, 5, 95)));
+  return { lvl, blow, word: blow ? 'BLOWING' : surfaced ? 'SURFACED' : 'TRIMMED' };
+}
 export function miniHorizon() {
   const m = helmModel(), W = 150, H = 96, cx = 75, cy = 48, R = 38, k = 2.2;
   const lad = [-10, -5, 5, 10].map((p) => `<line x1="${cx - (p % 10 ? 8 : 14)}" y1="${cy - p * k}" x2="${cx + (p % 10 ? 8 : 14)}" y2="${cy - p * k}" stroke="#D8E6F2" stroke-width="1.2"${p < 0 ? ' stroke-dasharray="3 2"' : ''}/>`).join('');
@@ -189,9 +197,7 @@ export function createHelmDisplay({ compact = false, onHeading } = {}) {
       ...line(80, 'DEPTH', String(Math.round(s.depth)), ord(s.depth, s.targetDepth, 2) != null ? Math.round(s.targetDepth) : null),
       ...line(118, 'HDG', pad3(s.heading), ord(0, Math.abs(dhd), 1) != null ? pad3(s.targetHeading) : null));
     // ballast: four tanks, forward pair and aft pair. Trim moves water forward to dive, aft to climb; an emergency blow empties them all.
-    const e = eng(), blow = !!e.blowing, trim = clamp(-pitchCmd / 20, -1, 1);
-    const bal = s.docked ? 0 : clamp(dz / 8, -1, 1) * 20;   // all four flood to go down a little, blow to come up (owner, 2026-11-30: small changes are ballast)
-    const lvl = [55 + bal + trim * 30, 55 + bal + trim * 30, 55 + bal - trim * 30, 55 + bal - trim * 30].map((x) => (blow ? 4 : s.depth < 3 && !s.targetDepth ? 8 : clamp(x, 5, 95)));
+    const { lvl, blow } = ballast(m);
     tankG.replaceChildren(...lvl.flatMap((p, i) => { const x = 310 + i * 52, y = 42, h = 78; return [
       sv('rect', { x, y, width: 40, height: h, rx: 14, fill: '#0B0F1A', stroke: C.lbl, 'stroke-width': 3 }),
       sv('rect', { x: x + 4, y: y + 4 + (h - 8) * (1 - p / 100), width: 32, height: (h - 8) * (p / 100), rx: 10, fill: blow ? C.bad : '#2F8EC9' }),

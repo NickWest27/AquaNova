@@ -35,3 +35,34 @@ Test for later decisions: does a choice make assets **more consistent** and **ch
 - Pixel size: Engineering, quarters, science and the launch bay are crisp pixel art (an art pixel about 5.6 stage px). Walkway A1, walkway AN-1 and the medbay are soft, noisy paintings. Rebuilding them as pixel art by filter (REPIXEL in the script) and sharpening were both tried on 2026-11-27: the owner found the rebuild smudged, and sharpening only adds noise. They stay as they are until they are redrawn.
 - Retro copies: 320x240, the 64-colour palette, no dithering, then stray single pixels removed (noisy sources used to turn into speckle).
 - For new art: ask for pixel art at 1024x768 with a 3 px pixel grid (about 341x256 art pixels), flat cel shading, cool blue-grey steel with amber and cyan accents, Engineering as the reference. Then put the file in `art_src/rooms/` and run the script.
+
+## Console pages: HD or retro (owner, 2026-12-06)
+The owner likes the **original** portraits, crew sprites and room frames. The pages a console opens get a setting of their own:
+**PED > Settings > Display: consoles**, *HD* (default) or *Retro pixels* (`getConsoles`, `setConsoles`, `retroConsole(name)` in `art.js`).
+Retro console pages are native 320 x 240 screens (`pxcanvas.js`, the 64 palette colours, the AQ Pixel glyphs, whole-device-pixel scaling), as
+the engineering computer. The plan is to draw a retro version of every console page, one at a time, keeping its HD version.
+
+| Console | HD | Retro | Notes |
+|---|---|---|---|
+| Launch bay (port diagram) | yes | yes | `drawBayHD` / `drawBay` in `bayDiagram.js`; the cards and panel around it are still HD |
+| Engineering computer | no | yes | `RETRO_ONLY`: shows retro in both settings until an HD version exists |
+| Ship map (hub wall) | no | yes | `RETRO_ONLY` |
+| Main display | yes | NAV, HLM, SNR | `pxMain.js` (HLM), `pxNav.js` (NAV), `pxSnr.js` (SNR; actions shared with the HD page through `snrAct` in `sonarView.js`), `PX_PAGES`: a page listed there is one pixel screen with the tabs and keys drawn in; TAC, VW, SYS still open HD |
+| Launch bay (panel and cards), Helm, Navigation, Sensors, Comms, AURAs, Remora, Science lab, Systems, Logbook, PED, Manual | yes | to do | add the name to `RETRO_READY` when its retro version lands |
+
+The whole game is one 4:3 picture: 320 x 240 times the biggest whole number n that fits the screen in device pixels, centred (owner, 2026-12-07; the rules are in CLAUDE.md, "Screen and scaling"). On the owner's 11-inch iPad Air n = 6: 1920 x 1440 device pixels, 960 x 720 CSS. Rooms, HD pages and pixel consoles all fill that box; HD is smooth-scaled into it, never given more room. Outside it is the monitor bezel (`#bezel`, drawn by `app.js` with `drawBezel` from `tablet/js/pxFit.js`) or plain dark, and nothing else: every control floats inside the picture.
+
+### Design order (owner, 2026-12-08)
+HD is the standard console look; retro comes later from the same code. Lay a screen out on the 320 x 240 grid (every box, label and tap area in art pixels: the grid is the real limit, about 50 characters across), then judge the look in HD (`createScreen(..., { hd: true })`, 1920 x 1440). The retro version is the same layout drawn in pixels, with hand touches where a pixel version needs them.
+
+### Readability rules for 320 x 240 console pages (first set on the Main display, 2026-12-06)
+- **One screen holds the whole console**: tabs along the top (16 px), the page, the keys along the bottom (rows of 21 px). No HTML chrome around it.
+- **Numbers that matter at 2x** (`scr.text(..., 'right', 2)`: 12 px a digit): speed, depth, heading. Labels, scales and units at 1x.
+- **Short labels**: SPD, DEP, HDG; ordered values in amber (`>150`) beside the actual value in yellow.
+- **Tap targets at least 15 art px high** (about 7 mm on an iPad at 3 device px per art px). `bay_test.py` checks this for the Main display.
+- **One idea per box**, a 1 px frame with its title cut into the top line.
+- **Drop what does not fit** rather than shrink it.
+- **Follow the owner's reference photos** where there is one (HLM: bracket scales with ringed markers, oval tanks and lamps; the triangle was tried and dropped).
+- **Chart labels**: placed last, on a dark backing, clear of every mark; each tries spots round its mark and is left off if none is free (the NAV page).
+- Gauges that move (horizon, compass card) redraw about 20 times a second while the page is open; the rest of the game ticks at 5.
+

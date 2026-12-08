@@ -265,7 +265,8 @@ export function step() {
     const hostile = v.stance === 'hostile' && !traffic.disabled.has(v.id);
     if (hostile && !v.dyn && d < 6) v.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg };
     // 1. AIS: friendly and commercial traffic tells us who and where it is, if the VHF mast is up
-    const ais = v.ais && aisUp && d <= c.ais_nm;
+    if (v.ais && aisUp && d <= c.ais_nm) v.aisUntil = s.clock + 600;   // AIS never blinks out (owner, 2026-12-05): a fix is held for ten minutes after the mast goes under
+    const ais = v.ais && d <= c.ais_nm && (aisUp || (v.aisUntil || 0) > s.clock);
     // 2. sonar: a bearing only, from the ship and from each AURA in range; bigger and faster vessels are heard from further
     const loud = sn.sonar_size_factor[v.size] * (0.8 + Math.min(v.kt, 20) / 50) * (v.quiet || 1) * (traffic.disabled.has(v.id) ? 0.05 : 1);   // a ship put out of action is silent
     const ears = [];

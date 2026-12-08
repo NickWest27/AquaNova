@@ -2,20 +2,22 @@
 // chapters set into fixed pages two at a time, page numbers, and page turns (tap the arrows or the page edges, or swipe). No scrolling.
 // One source: the pages are set from docs/MANUAL.md every time the book opens, so the book never falls behind the game.
 import { el } from '../util.js';
+import { markIcon } from '../pxMarks.js';
 
 let cache = null;
 const load = () => (cache ||= fetch(new URL('../../../docs/MANUAL.md', import.meta.url)).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`)))));
 const HIDE = new Set(['Contents', 'Keeping this manual current']);   // the contents page is set by the book itself; the upkeep note is for us, not the Captain
 const plain = (t) => t.replace(/^\d+\.\s*/, '');
 
-/** Inline markdown: **bold**, *italic*, `code`, [links](#chapter). */
+/** Inline markdown: **bold**, *italic*, `code`, [links](#chapter), and {icon:kind:side}: a retro chart mark drawn by the chart's own code. */
 function inline(t, go) {
-  const out = document.createDocumentFragment(), re = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+  const out = document.createDocumentFragment(), re = /(\{icon:[a-z]+(?::[a-z]+)?\}|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
   let i = 0, m;
   while ((m = re.exec(t))) {
     if (m.index > i) out.append(t.slice(i, m.index));
     const k = m[0];
-    if (k.startsWith('**')) out.append(el('b', { text: k.slice(2, -2) }));
+    if (k.startsWith('{icon:')) { const [, kind, side] = k.slice(1, -1).split(':'); const img = el('img', { class: 'bk-icon', alt: `${side || ''} ${kind}`.trim() }); img.src = markIcon(kind, side).toDataURL(); out.append(img); }   // an image, not the canvas: the pages are cloned to be drawn
+    else if (k.startsWith('**')) out.append(el('b', { text: k.slice(2, -2) }));
     else if (k.startsWith('`')) out.append(el('code', { text: k.slice(1, -1) }));
     else if (k.startsWith('[')) { const [, label, href] = k.match(/\[([^\]]+)\]\(([^)]+)\)/); out.append(href.startsWith('#') ? el('button', { class: 'bk-link', text: label, 'data-to': href.slice(1) }) : label); }   // its tap is bound when the page is drawn
     else out.append(el('i', { text: k.slice(1, -1) }));

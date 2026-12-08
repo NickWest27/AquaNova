@@ -924,7 +924,8 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .bay-top { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0.6rem; }
 .bay-left { min-height: 0; display: flex; flex-direction: column; gap: 0.6rem; overflow-y: auto; }
 .bay-right { min-height: 0; display: flex; flex-direction: column; gap: 0.4rem; border: 2px solid #1E5B91; background: #0B0F1A; padding: 0.4rem; }
-.bay-cvb { flex: 1; min-height: 12rem; position: relative; } .bay-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.bay-cvb { flex: 1; min-height: 12rem; position: relative; overflow: hidden; } .bay-cvb .px-screen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.bay-cvb .bay-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }   /* the HD diagram (Display > Consoles: HD) */
 /* the docking port panel, laid out like the owner's reference screen (2026-12-03): DOCKING / PORT [n] stacked big with the number
    in a filled blue box, plain label/value rows (no box), and an outlined red box with the step (green READY when done) */
 .bay-port { display: flex; flex-direction: column; gap: 1rem; border: 2px solid #1E5B91; background: #0B0F1A; padding: 1rem 1.1rem; }
@@ -1020,36 +1021,6 @@ input.mix { width: 100%; height: 2.4rem; accent-color: var(--cyan); }
 .bright .msc { padding: 10px 10px; gap: 7px; } .bright .msc .rowN { gap: 6px; } .bright .msc .bbtn { font-size: 18px; border-width: 2px; border-radius: 10px; }
 .bright .msc .bbtn.sym { font-size: 34px; flex: 1 1 0; } .bright .msc .rowN .rngbox { flex: 1.2 1 0; } .bright .msc .rngbox .rng { font-size: 22px; } .bright .msc .rngbox small { font-size: 11px; }
 .bctl .bc { padding: 12px 18px; } .bctl .bbtn { border-radius: 12px; }
-/* Engineering computer (stations/eng.js) */
-.eng-top { margin: 0; padding: 0.6rem 0.9rem; display: flex; flex-direction: column; gap: 0.45rem; }
-.eng-title { letter-spacing: 0.12em; color: var(--cyan); margin-right: 0.4rem; }
-.eng-row { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; } .eng-row .gz-k { min-width: 9.5rem; } .eng-row .btn.chip { min-height: 2.4rem; padding: 0 0.8rem; font-size: 0.8rem; margin-left: auto; }
-.eng-2 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.2rem; }
-.eng-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 0.7rem; }
-.eng-list { display: flex; flex-direction: column; gap: 0.3rem; min-height: 0; }
-.eng-sys { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.2rem 0.6rem; border: 1px solid var(--line-soft); border-radius: 8px; background: rgba(92, 209, 212,0.04); color: inherit; text-align: left; font: 700 0.8rem var(--mono); }
-.eng-sys.sel { border-color: var(--amber); background: rgba(255, 184, 56,0.08); } .eng-sys b { letter-spacing: 0.06em; color: #D8E6F2; font-size: 0.78rem; }
-.eng-sys .gz-bar { height: 0.4rem; } .eng-sys .gz-bar i.warn { background: var(--amber); } .eng-sys .gz-bar i.bad { background: var(--red, #E04358); }
-.eng-detail { margin: 0; padding: 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.7rem; min-height: 0; }
-.eng-detail .craft-hd b { letter-spacing: 0.1em; color: var(--cyan); }
-/* Schematics (schematic.js): flow diagrams on the engineering computer */
-.eng-sch { flex: 1; min-height: 0; display: flex; } .sch { width: 100%; height: 100%; }
-.sch-pipe { fill: none; stroke-width: 5; stroke-linejoin: round; opacity: 0.28; }
-.sch-flow { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 8 10; animation: schflow 0.9s linear infinite; }
-@keyframes schflow { to { stroke-dashoffset: -18; } }
-.sch-part { fill: #0C213D; stroke-width: 3; } .sch-part.on { stroke: #3ddc84; } .sch-part.off { stroke: #637387; } .sch-part.alarm { stroke: #E04358; fill: #3B1C14; }
-.sch-imp { fill: #D8E6F2; transform-box: fill-box; transform-origin: center; } .sch-imp.spin { animation: schspin 1.2s linear infinite; } @keyframes schspin { to { transform: rotate(360deg); } }
-.sch-valve { stroke-width: 2; stroke: #071324; } .sch-valve.open { fill: #3ddc84; } .sch-valve.shut { fill: #E04358; }
-.sch-dot { fill: #D8E6F2; } .sch-arm { stroke-width: 4; stroke-linecap: round; } .sch-arm.on { stroke: #3ddc84; } .sch-arm.off { stroke: #E04358; }
-.sch-tank { fill: #071324; stroke: #647E99; stroke-width: 2; } .sch-fill { opacity: 0.75; }
-.sch-unit { fill: #0C213D; stroke-width: 2.5; } .sch-unit.on { stroke: #3ddc84; } .sch-unit.off { stroke: #637387; }
-.sch-door.open { fill: #FFB838; } .sch-door.shut { fill: #3ddc84; } .sch-node.alarm .sch-door { stroke: #E04358; stroke-width: 3; }
-.sch-lever { fill: #3B1C14; stroke: #E04358; stroke-width: 3; } .sch-lever.alarm { fill: #E04358; }
-.sch-flame { fill: #FFB838; animation: pulse2 0.6s ease-in-out infinite; }
-.sch-lbl { fill: #BAC8D9; font: 700 11px var(--mono); letter-spacing: 0.06em; } .sch-end { fill: #8A9BB0; font: 700 12px var(--mono); letter-spacing: 0.06em; }
-.sch-inner { fill: #D8E6F2; font: 800 11px var(--mono); letter-spacing: 0.06em; } .sch-val { fill: #D8E6F2; font: 800 12px var(--mono); }
-.sch-state { fill: #FFE066; font: 800 10px var(--mono); letter-spacing: 0.08em; text-anchor: middle; }
-.sch-hit { fill: transparent; } .sch-node.tap { cursor: pointer; } .sch-node.tap:active .sch-hit { fill: rgba(92, 209, 212,0.18); }
 /* Engineering room, alive: power-core glow, console screens, alarm (scene.js updateEng) */
 .scene.engineering .core { position: absolute; border-radius: 50%; pointer-events: none; mix-blend-mode: screen; }
 .core.on { background: radial-gradient(closest-side, rgba(135, 220, 255,0.75), rgba(41, 173, 255,0.35) 55%, transparent 100%); animation: corepulse 2.4s ease-in-out infinite; }
@@ -1110,6 +1081,7 @@ body.general-alarm .stage .frame.alarm-bars { display: block; animation: gabars 
 .lbscr { font-size: 18px; line-height: 1.12; }   /* six rows (bays 2 and 5 since 2026-12-03) */
 .lock-cv { display: block; width: 10px; height: 20px; image-rendering: pixelated; }   /* the airlock gauge: a few big pixels on the black display (owner, 2026-12-01) */
 .lock-box { pointer-events: none; }
+.map-cv { display: block; width: 16px; height: 18px; image-rendering: pixelated; }   /* the hub's wall map: the room's own pixel size (owner, 2026-12-06) */
 
 /* the quarters screen is low definition: chunky canvas pixels and the pixel font */
 @font-face { font-family: 'AQ Pixel'; src: url('assets/fonts/aqpixel.ttf') format('truetype'); font-display: block; }
@@ -1229,6 +1201,7 @@ body.on-bridge .dock-status { background: rgba(11, 15, 26,.82); border-radius: 0
 .bk-fig { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; min-height: 120px; margin: 0.5rem 0; padding: 0.6rem; border: 2px dashed #C98E68; background: repeating-linear-gradient(45deg, #FFFDF5 0 10px, rgba(232, 184, 148, 0.22) 10px 20px); text-align: center; color: #6E4730; }   /* a picture or diagram to come */
 .bk-fig b { font-family: 'AQ Pixel', monospace; font-size: 15px; letter-spacing: 0.15em; color: #8A1F31; }
 .bk-fig span { font-size: 19px; line-height: 1.1; }
+.bk-icon { width: 1.6em; height: 1.6em; image-rendering: pixelated; vertical-align: -0.3em; margin: 0 0.15em; border-radius: 2px; }   /* a retro chart mark in the text (pxMarks.js) */
 .bk-text p.bk-cont { padding-left: 2rem; }   /* a long list item carried over the page turn */
 .bk-quote { margin: 0.5rem 0.8rem; padding: 0.3rem 0.8rem; border-left: 4px solid #8A1F31; font-size: 21px; color: #3B1C14; }
 .bk-link { background: none; border: none; padding: 0; font: inherit; color: #8A1F31; text-decoration: underline; }
@@ -1272,7 +1245,6 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 
 /* Lab > Upgrades: funds and supplies (owner, 2026-11-30) */
 .card.econ { display: grid; grid-template-columns: auto auto 1fr; gap: .3rem 1.6rem; align-items: center; grid-column: 1 / -1; } .card.econ p { margin: 0; }
-.eng-job { display: grid; grid-template-columns: 1fr auto auto auto; gap: .4rem; align-items: center; padding: .35rem 0; border-bottom: 1px solid var(--line-soft); font-size: .9rem; } .eng-job.dim { opacity: .7; } .eng-job .btn.chip { min-width: 2.6rem; padding: 0 .5rem; } .eng-note { color: var(--dim); font-size: .85rem; margin-top: .5rem; }
 .qs-ledger { display: flex; gap: 24px; } .qs-ledger .qs-col { flex: 0 0 260px; } .qs-ledg { flex: 1; min-width: 0; } .qs-lr { display: grid; grid-template-columns: 90px 130px 1fr; gap: 10px; font-size: 17px; line-height: 1.55; color: var(--dim); white-space: nowrap; } .qs-lr i { font-style: normal; overflow: hidden; text-overflow: ellipsis; } .qs-lr b.in { color: #3ddc84; } .qs-lr b.out { color: #FFB838; }
 .acc-row { display: grid; grid-template-columns: 9rem 8rem 1fr; gap: .8rem; margin-top: .35rem; } .acc-row b.in { color: #3ddc84; } .acc-row b.out { color: #FFB838; }
 
@@ -1360,8 +1332,10 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .rk-pip.full { background: #FFA300; border-color: #FFEC27; }
 .rk-sw { position: relative; min-height: 32px; border: 2px solid #FF004D; background: #5C1622; color: #FFFDF5; font: 700 0.76rem var(--mono); overflow: hidden; padding: 0; }
 .rk-sw:disabled { opacity: 0.4; } .rk-key { position: relative; z-index: 1; }
-.rk-cover { position: absolute; inset: 0; z-index: 2; background: rgba(255, 0, 77, 0.38); border-bottom: 3px solid #FF004D; transition: transform 0.18s ease-out; transform-origin: top; }
-.rk-sw.open .rk-cover { transform: translateY(-85%); } .rk-sw.open { border-color: #FFEC27; background: #8A1F31; }
+/* the guard cover wears yellow and black hazard chevrons, so it is seen at a glance (owner, 2026-12-05) */
+.rk-cover { position: absolute; inset: 0; z-index: 2; background: repeating-linear-gradient(-45deg, #FFEC27 0 7px, #0B0F1A 7px 14px); opacity: 0.8; border-bottom: 3px solid #FFEC27; transition: transform 0.18s ease-out; transform-origin: top; }
+.rk-sw.open .rk-cover { transform: translateY(-85%); }
+.rk-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; z-index: 1; background: #FFEC27; opacity: 0.55; } .rk-sw.holding .rk-fill { width: 100%; transition: width 3s linear; } .rk-sw.open { border-color: #FFEC27; background: #8A1F31; }
 .tc-act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
 .tc-go { background: #5C1622; border-color: #FF004D; color: #FFFDF5; font-size: 1rem; }
 .tac-cells { border: 1px solid #174575; background: #071324; padding: 4px 8px; font: 700 0.75rem var(--mono); letter-spacing: 0.06em; }
@@ -1429,7 +1403,8 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 
 .rk-wrap { display: flex; align-items: center; gap: 8px; } .rk-wrap .rk-box { flex: 1; min-width: 0; }
 .rk-wrap .rk-sw { flex: none; width: 92px; height: 92px; min-height: 0; margin: 0; border-radius: 50%; border-width: 4px; font-size: 0.8rem; line-height: 1.1; }
-.rk-wrap .rk-cover { border-radius: 50%; border-bottom-width: 0; background: rgba(255, 0, 77, 0.45); }
+.rk-wrap .rk-cover { border-radius: 50%; border-bottom-width: 0; }
+.rk-key { z-index: 3 !important; color: #FFFDF5; text-shadow: 0 0 3px #0B0F1A, 0 0 3px #0B0F1A, 0 1px 0 #0B0F1A; }
 .rk-wrap .rk-sw.open .rk-cover { transform: translateY(-92%); }
 .rk-wrap .rk-sw:not(:disabled) { box-shadow: 0 0 0 3px #0B0F1A, 0 0 0 5px #544F63; }
 .bd-tac.compact .rk-wrap .rk-sw { width: 58px; height: 58px; font-size: 0.5rem; } .bd-tac.compact .rk-wrap { gap: 4px; }
@@ -1443,3 +1418,42 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .edit-shield { position: absolute; inset: 0; z-index: 20; display: flex; align-items: flex-start; justify-content: center; padding-top: 4%; background: #0B0F1A; }
 .edit-box { width: 86%; max-height: 70%; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.8rem; background: #12161F; border: 1px solid var(--line); }
 .edit-box textarea { width: 100%; font: 1.1rem/1.4 var(--mono); }
+
+/* Engineering computer: one native 320 x 240 pixel screen (stations/eng.js, pxcanvas.js), 2026-12-06 */
+.eng-px { padding: 0.4rem; background: #0B0F1A; }
+.eng-px .px-wrap { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
+.eng-px .px-screen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.px-screen { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.px-bezel { display: block; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }   /* the monitor case round a pixel screen (pxFit.js, Display > Monitor bezel) */
+.main-px { overflow: hidden; } .main-px .px-screen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+/* PED > Settings rows (owner, 2026-12-07): name and one line of help on the left, the choices on the right */
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid rgba(92, 209, 212, 0.18); }
+.set-row:first-of-type { border-top: 0; }
+.set-name { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.set-name small { color: var(--dim); font-size: 0.85rem; }
+.set-opts { display: flex; gap: 0.4rem; flex: none; }
+.set-opts .btn { min-width: 6.5rem; }
+
+/* The whole game is one picture (CLAUDE.md, owner 2026-12-07; app.js fit() sets --pic-l/t/w/h). The bezel covers everything outside it. */
+#bezel { position: fixed; z-index: 70; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+#bezel[hidden] { display: none; }
+#shell { background: #0B0F1A; }
+#console-line { left: calc(var(--pic-l, 0px) + var(--pic-w, 100vw) / 2); bottom: auto; top: calc(var(--pic-t, 0px) + var(--pic-h, 100vh) - 3.2rem); max-width: calc(var(--pic-w, 100vw) * 0.92); }
+
+/* A pixel console is the whole picture (pxFit.js page mode): no header strip. Back and ? float over the top-left corner, the pin and the
+   PED over the top-right. */
+#station.px-mode .st-head { position: absolute; z-index: 4; left: 4px; top: 4px; right: auto; bottom: auto; padding: 0; border: 0; gap: 4px; pointer-events: none; }
+#station.px-mode .st-head > * { pointer-events: auto; }
+#station.px-mode .st-title, #station.px-mode .st-chips, #station.px-mode .st-where { display: none; }
+#station.px-mode .st-head .btn { width: 40px; min-width: 0; height: 40px; min-height: 0; padding: 0; border-radius: 0; border: 2px solid #526075; background: #1D2330; color: #87DCFF; font-family: 'AQ Pixel', var(--mono); font-size: 1.5rem; line-height: 1; }
+#station.px-mode .st-head .st-help { font-size: 1.2rem; }
+#station.px-mode .st-body { padding: 0; background: #0B0F1A; }
+#station.px-mode .main-st, #station.px-mode .main-view { gap: 0; }
+body.px-station .pin { top: 4px; right: 4px; width: 2.7rem; height: 3.2rem; }
+body.px-station .ped-btn { top: 6px; right: 3.3rem; width: 4.8rem; height: 2.7rem; }
+body.px-station .ped-lbl { font-size: 0.9rem; }
+
+.px-screen.hd { image-rendering: auto; }   /* an HD console screen: 1920 x 1440, smooth (pxcanvas.js { hd: true }) */
+.px-picture .px-screen { pointer-events: none; }   /* a picture of a page (the bridge's screens): the desk works it; a tap goes to what is under it */
+.px-page { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.bd.bd-px { display: flex; background: #0B0F1A; }   /* a page picture on the bridge's main screen or centre display (pxPage.js) */

@@ -27,7 +27,8 @@ import { startSync, syncAtBoot } from './sync.js';
 import { getPlayer, setPlayer, fill } from './player.js';
 import { runIntake } from './intake.js';
 import { startAria } from './aria.js';
-import { applyFit, portrait } from './art.js';
+import { applyFit, portrait, getBezel } from './art.js';
+import { drawBezel } from './pxFit.js';
 import { armAway, catchUp, wakeNow, briefing, onWake, AWAY_CAPS, skipTime, peekAway, note as awayNote } from './away.js';
 import { isCommissioned, excuse, startLocked } from './unlocks.js';
 import { isOpen, visit, LOCKED } from './rooms.js';
@@ -45,6 +46,7 @@ const STATIONS = {
   crew: { title: 'Communicator', icon: 'comms', hidden: true }, // opened from the pin, not the dock
   manual: { title: "Captain's Manual", icon: 'log', hidden: true },   // the book on the bridge desk
   main: { title: 'Main display', icon: 'nav', hidden: true },   // a tap on the bridge desk's centre display (owner, 2026-12-01)
+  shipmap: { title: 'Ship map', icon: 'nav', hidden: true },   // the wall screen in the hub, aft of the Engineering door (owner, 2026-12-06)
 };
 const FILES = { sys: 'systems', main: 'mainDisplay' };
 // The first time a station opens (owner, 2026-12-02: "each station needs its own tutorial"), the crew member who runs it shows its controls
@@ -65,9 +67,10 @@ const BRIEFS = {
     'Switches turn the lights and the big loads on and off.',
     'Repairs, valves and the work list are on the engineering computer, down in Engineering.'] },
   eng: { who: 'engineering', ch: 'Engineering', lines: [
-    'Top row: the fusion drive, the battery, the power draw and the hull.',
-    'The list on the left is every system. Tap one for its diagram, its reading and Repair.',
-    'Work List: repairs come first, then the upgrades to fit at sea, in your order (▲ ▼).',
+    'Seven cards at the bottom: Life support, Ballast, Propulsion, Repairs, Emergency, Reactor, Electronics. Tap one; tabs above pick a system inside it.',
+    'The ship shows that system: its pipes, pumps and valves where they sit in the hull.',
+    'Tap a pump, valve, breaker or door on the ship to switch it. Green is running or open, red is stopped or shut.',
+    'The strip under the ship has the reading, the health and REPAIR. Repairs is the work list: repairs first, then fitting, in your order (▲ ▼).',
     'My teams mend systems, not the hull. The hull is the dry dock\'s work, at Woods Hole.'] },
   sensors: { who: 'sensors', ch: 'Sonar and the sensors', lines: [
     'The scope shows what we hear. Tap a contact for what we know: then ID scan, or Send AURA to look.',
@@ -177,22 +180,38 @@ const syncUI = frameThrottle(() => {
 });
 document.addEventListener('pin-pulse', () => { const pin = $('#pin'); if (pin.hidden) return; pin.classList.remove('ring'); void pin.offsetWidth; pin.classList.add('ring'); });   // a crew line that is not shown: the pin pulses
 
-// ---------- scene scaling: one transform ----------
-const PAGE_W = 1024, PAGE_H = 768;   // station pages: 4:3, the stage's 1920x1440 / 1.875
-let safe = null;
+// ---------- scene scaling: one picture (CLAUDE.md, owner 2026-12-07) ----------
+// The whole game is one 4:3 picture: 320 x 240 art times the biggest whole number n that fits the safe area in device pixels, centred. The
+// room stage (1920 x 1440) and the station pages, PED, communicator and corner buttons (1024 x 768) are all scaled to that box. Everything
+// outside it is the bezel (Display > Monitor bezel) or plain dark; nothing else is drawn there.
+const PAGE_W = 1024, PAGE_H = 768, ART_W = 320, ART_H = 240;
+let safe = null, bezCv = null;
+export const picture = { left: 0, top: 0, w: 0, h: 0, n: 1 };
 function fit() {
-  const wrap = $('#scene-wrap'), stage = $('#stage');
-  if (wrap && stage) {
-    const w = wrap.clientWidth, h = wrap.clientHeight, sh = document.body.classList.contains('stage-4x3') ? 1440 : 1080;
-    if (w) stage.style.transform = document.body.classList.contains('screen-full') && h ? `scale(${w / 1920}, ${h / sh})` : `scale(${w / 1920})`;   // full screen: the room stretches to the screen's shape
-  }
-  // the station page: the largest 4:3 box inside the safe area, centred, scaled by one transform
-  const boxes = ['#station', '#ped-pop', '#comm-pop', '#hud'].map((q) => $(q)).filter(Boolean); if (!boxes.length) return;
   if (!safe) { safe = document.createElement('div'); safe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(safe); }
   const cs = getComputedStyle(safe), T = parseFloat(cs.paddingTop) || 0, R = parseFloat(cs.paddingRight) || 0, B = parseFloat(cs.paddingBottom) || 0, L = parseFloat(cs.paddingLeft) || 0;
-  const W = window.innerWidth - L - R, H = window.innerHeight - T - B, k = Math.min(W / PAGE_W, H / PAGE_H);
-  const tf = `translate(${Math.round(L + (W - PAGE_W * k) / 2)}px, ${Math.round(T + (H - PAGE_H * k) / 2)}px) scale(${k})`;
-  for (const b of boxes) b.style.transform = tf;   // station pages, the PED, the communicator and the corner buttons share one 4:3 box
+  const vw = window.innerWidth, vh = window.innerHeight, W = vw - L - R, H = vh - T - B, dpr = window.devicePixelRatio || 1;
+  if (W <= 0 || H <= 0) return;
+  const n = Math.max(1, Math.floor(Math.min((W * dpr) / ART_W, (H * dpr) / ART_H))), bw = (ART_W * n) / dpr, bh = (ART_H * n) / dpr;
+  const snap = (v) => Math.round(v * dpr) / dpr, left = snap(L + (W - bw) / 2), top = snap(T + (H - bh) / 2);
+  Object.assign(picture, { left, top, w: bw, h: bh, n });
+  const root = document.documentElement.style;
+  root.setProperty('--pic-l', left + 'px'); root.setProperty('--pic-t', top + 'px'); root.setProperty('--pic-w', bw + 'px'); root.setProperty('--pic-h', bh + 'px');
+  const wrap = $('#scene-wrap'), stage = $('#stage');
+  if (wrap) Object.assign(wrap.style, { position: 'absolute', left: left + 'px', top: top + 'px', width: bw + 'px', height: bh + 'px', margin: '0' });
+  if (stage) stage.style.transform = `scale(${bw / 1920})`;
+  const tf = `translate(${left}px, ${top}px) scale(${bw / PAGE_W})`;
+  for (const b of ['#station', '#ped-pop', '#comm-pop', '#hud'].map((q) => $(q)).filter(Boolean)) b.style.transform = tf;
+  drawFrame(vw, vh, left, top, bw / ART_W);
+}
+/** The bezel: a pixel monitor case from the picture's edge to the screen's edge, in art pixels of the picture's size (pxFit.js drawBezel). */
+function drawFrame(vw, vh, left, top, k) {
+  if (!getBezel()) { if (bezCv) bezCv.hidden = true; return; }
+  if (!bezCv) { bezCv = Object.assign(document.createElement('canvas'), { id: 'bezel' }); $('#app').append(bezCv); }
+  const sx = Math.ceil(left / k), sy = Math.ceil(top / k), BW = sx + ART_W + Math.ceil((vw - left - ART_W * k) / k), BH = sy + ART_H + Math.ceil((vh - top - ART_H * k) / k);
+  if (bezCv.width !== BW || bezCv.height !== BH || bezCv._s !== sx + ',' + sy) { bezCv.width = BW; bezCv.height = BH; bezCv._s = sx + ',' + sy; drawBezel(bezCv.getContext('2d'), BW, BH, sx, sy, 'AQUA NOVA'); }
+  Object.assign(bezCv.style, { left: left - sx * k + 'px', top: top - sy * k + 'px', width: BW * k + 'px', height: BH * k + 'px' });
+  bezCv.hidden = false;
 }
 
 // ---------- PED: a pop-up on top of the current screen, not a station ----------
@@ -275,7 +294,7 @@ async function openStation(name) {
   const body = el('div', { class: 'st-body' });
   const brief = BRIEFS[name], toggleBrief = () => { const old = root.querySelector('.st-brief'); if (old) { old.remove(); return; } root.append(briefCard(name, brief, () => root.querySelector('.st-brief')?.remove())); };
   root.replaceChildren(el('header', { class: 'st-head' },
-    el('button', { class: 'btn', text: '‹ ' + (WHERE[scene.where] || 'Back'), onclick: closeStation }), el('div', { class: 'st-title', text: def.title }), chips,
+    el('button', { class: 'btn st-back', 'aria-label': 'Back', onclick: closeStation }, el('span', { class: 'st-arrow', text: '‹' }), el('span', { class: 'st-where', text: ' ' + (WHERE[scene.where] || 'Back') })), el('div', { class: 'st-title', text: def.title }), chips,
     brief ? el('button', { class: 'btn chip st-help', text: '?', 'aria-label': 'How this station works', onclick: toggleBrief }) : null), body);
   root.hidden = false; document.body.classList.add('has-line');
   if (firstTime && brief && !(navigator.webdriver && !/[?&]brief=1/.test(location.search))) setTimeout(() => { if (current && current.name === name && !root.querySelector('.st-brief')) toggleBrief(); }, 500);
@@ -318,7 +337,7 @@ function openScene(name) {
   if (name === 'bridge' && !isOpen('bridge')) name = 'enter-bridge';   // the bridge's doors open it directly: before the pin they are locked (rooms.js)
   if (name.startsWith('enter-')) {   // a door into a room the story may not have opened yet
     const room = name.slice(6);
-    if (!isOpen(room)) { const o = ctx.objectives().find((x) => !x.done), t = o ? o.text.charAt(0).toLowerCase() + o.text.slice(1).replace(/\.?$/, '') : 'carry on with what we are doing'; const line = (LOCKED[room] || 'That door stays shut for now, {captain}. For now, {task}.').replace('{task}', t); if (hush.fn()) return; say('aria', line); return; }   // before the pin the door just stays shut: ARIA has not been met (owner, 2026-12-04)
+    if (!isOpen(room)) { const o = ctx.objectives().find((x) => !x.done), t = o ? o.text.split(/(?<!\bDr)(?<!\bLt)(?<!\bMr)\.\s+(?=[A-Z])/)[0].replace(/[.\s]+$/, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()) : 'carry on with what we are doing'; const line = (LOCKED[room] || 'That door stays shut for now, {captain}. For now I suggest we {task}.').replace('{task}', t); if (hush.fn()) return; say('aria', line); return; }   // before the pin the door just stays shut: ARIA has not been met (owner, 2026-12-04)
     name = room;
   }
   visit(name);   // the people who work here are now on the communicator
@@ -549,8 +568,10 @@ document.addEventListener('grants-paid', (e) => {
 document.addEventListener('mission-notify', (e) => {
   if (!boarded || e.detail.tutorial) return;   // tutorial steps are ticked off in the PED without ARIA announcing them
   if (e.detail.subtitle === 'Objective Complete') {   // ARIA keeps it short: done, and what is next
-    const next = objectives().find((o) => o.status !== 'completed');
-    say('aria', next ? `Objective complete. Next: ${next.description.replace(/[.\s]+$/, '')}.` : 'Objective complete.', 'mission', { hold: false, key: 'objective-done' }); return;   // key: several at once leave only the latest (owner, 2026-12-02)
+    const all = objectives(), next = all.find((o) => o.status !== 'completed'), done = all.find((o) => o.description === e.detail.title && o.status === 'completed');
+    // ARIA is the XO: she reports and proposes, she does not order the Captain about (owner, 2026-12-05). Only the goal is spoken (the first sentence of the task), never the screen directions.
+    const goal = next && next.description.split(/(?<!\bDr)(?<!\bLt)(?<!\bMr)\.\s+(?=[A-Z])/)[0].replace(/[.\s]+$/, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+    say('aria', done && done.doneSay ? done.doneSay : goal ? `That is done, Captain. Next on our list is to ${goal}.` : 'That is done, Captain.', 'mission', { hold: false, key: 'objective-done' }); return;   // key: several at once leave only the latest (owner, 2026-12-02)
   }
   if (e.detail.subtitle !== 'Mission Complete!') return;   // no "New Mission Started" from ARIA
   // ARIA congratulates the Captain once the mission is done. Most missions end with the report to UOA, so she waits a few seconds to come in
@@ -640,7 +661,13 @@ async function boot() {
     $('#splash').hidden = true; $('#shell').hidden = false;
     scene = createScene($('#stage'), { onOpen: openScene });
     const st = buildDock();
-    new ResizeObserver(fit).observe($('#scene-wrap')); window.addEventListener('resize', fit); applyFit(); fit();
+    new ResizeObserver(fit).observe($('#scene-wrap')); window.addEventListener('resize', fit); window.addEventListener('bezel-change', fit); applyFit(); fit();
+    // coming back to the page (owner, 2026-12-08: the game sometimes came back shrunk into the left half until the iPad was turned): iOS can
+    // report the old or a half size for a moment, with no resize after it. Fit again a few times as it settles, and tell every screen to refit.
+    const refit = () => { for (const ms of [0, 120, 400, 1000]) setTimeout(() => { fit(); window.dispatchEvent(new Event('resize')); }, ms); };
+    window.addEventListener('pageshow', refit); window.addEventListener('focus', refit); window.addEventListener('orientationchange', refit);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refit(); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
     boarded = true;
     const awayRep = peekAway();   // the app was closed while the crew had the con: catch up, but ask before waking (owner, 2026-11-28)
     if (awayRep) pendingModals.push(() => stillAsleep(awayRep));
@@ -746,6 +773,7 @@ async function boot() {
       else if (type === 'rov-sample' && data && data.kind === 'rock') flag('cored');
       else if (type === 'remora-aboard') flag('rov_aboard');
       else if (type === 'arrived') { flag('arrived'); say('helm', data && data.held ? `We are at the waypoint, Captain. Holding course and ${Math.round(data.kt)} knots. Give me the word and I will stop her.` : 'Destination reached, Captain.'); }
+      else if (type === 'lnav-off' && !(data && data.quiet)) say('helm', `LNAV off, Captain. Holding ${String(Math.round(sim.s.targetHeading)).padStart(3, '0')}.`, '', { feedback: true, quiet: true, notice: 'LNAV OFF' });   // whatever ended it: a steering key, the compass, an order, a new Route
       else if (type === 'sonar-sweep') flag('swept');
       else if (type === 'aura-found') { const fresh = fileScan(data.poi); say('sensors', fresh ? `${auraName(data.aura)} has finished investigating ${data.poi.name}. Scan filed, Captain.` : `${auraName(data.aura)} re-checked ${data.poi.name}. Nothing new.`, 'mission'); }
       else if (type === 'rov-sample') { say('science', `Remora has a ${SAMPLE_KINDS[data.kind].label.toLowerCase()} sample from ${data.site}, Captain. Storage ${data.stored} of ${data.store}.${data.full ? ' She is full. Bring her home so we can unload her.' : ' Bring her home when you have what you came for, and she will deliver it to the lab.'}`, '', { action: true }); }
@@ -756,8 +784,8 @@ async function boot() {
       else if (type === 'general-alarm-clear') say('aria', 'The casualty is over, Captain. Fire and flooding are clear. Give the order when you want to secure from general alarm.', '');
       else if (type === 'eng-fire') say('engineering', `FIRE in the ${({ fwd: 'forward', mid: 'midships', aft: 'aft' })[data.comp]} compartment, Captain!`, 'error', { notice: 'FIRE' });
       else if (type === 'eng-fire-out') say('engineering', data.auto ? 'Fire suppression has put the fire out, Captain.' : 'Fire is out, Captain.', '');
-      else if (type === 'eng-leak') say('engineering', `We are taking on water in the ${data.comp === 'fwd' ? 'forward' : 'aft'} compartment, Captain! Close that bulkhead.`, 'error', { notice: 'FLOODING' });
-      else if (type === 'eng-bulkhead-auto') say('engineering', `Damage control has closed the ${data.c === 'fwd' ? 'forward' : 'aft'} bulkhead, Captain. The flooding is contained. We need a repair team on the Bulkheads to seal the leak.`, 'error');
+      else if (type === 'eng-leak') say('engineering', `We are taking on water ${data.comp === 'fwd' ? 'in the bow, forward of the bridge bulkhead' : 'aft of the midship bulkhead'}, Captain! Close that bulkhead.`, 'error', { notice: 'FLOODING' });
+      else if (type === 'eng-bulkhead-auto') say('engineering', `Damage control has closed the ${data.c === 'fwd' ? 'forward' : 'midship'} bulkhead, Captain. The flooding is contained. We need a repair team on the Bulkheads to seal the leak.`, 'error');
       else if (type === 'eng-repaired') say('engineering', data.partial != null ? `${data.name} is patched up to ${data.partial}%, Captain. That is as far as we can take it at sea; the rest needs a dock.` : `${data.name} back to full, Captain.${!E.eng().repairs.length && sim.s.hull < 99.5 ? ` That is all my teams can do. The hull is still at ${Math.round(sim.s.hull)}%: that is the dry dock's work, not ours.` : ''}`, data.partial != null ? 'mission' : '');
       else if (type === 'research-done') say('science', `Research complete: ${data.name}, Captain. ${data.where === 'dock' ? `It is unlocked; the yard fits it when we are alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.` : 'It is unlocked and on Chief Doyle\'s work list to fit.'}`, 'mission');
       else if (type === 'eng-cruise-lost') say('engineering', 'The fusion drive is down, Captain. Super cruise is out until it is back.', 'error');

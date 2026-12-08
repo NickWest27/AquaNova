@@ -25,14 +25,33 @@ Each has a **health** (0-100). Below 50 it is DEGRADED, at 0 it is OFFLINE. Each
 | Ballast | A | Fore and aft tanks follow the dive; EMERGENCY BLOW drives her to the surface | Needs the air charge |
 | Air charge | A | High-pressure air bank (250 bar). The compressor recharges it near the surface (shallower than 20 m) | An emergency blow uses 60% |
 
-## Flow diagrams (2026-11-26)
-Each system's page is an interactive diagram (`tablet/js/engDiagrams.js`, drawn by `tablet/js/schematic.js`): pumps (spin while running),
-fans, valves (green open, red shut), breakers, tanks with levels, units, nozzles, watertight doors and the blow lever, joined by pipes and
-wires coloured by what they carry (power yellow, sea blue, fresh water light blue, air white, O2 green, CO2 grey, coolant orange, agent
-red, gas violet). Live lines flow. **Tap a part to switch it.** The components (`PARTS` in `engineering.js`, saved in `eng.parts`) are real:
-a system works only when its chain is complete, and all start on/open, so an untouched ship behaves as before.
+## Ship schematic (2026-12-06, owner; replaced the flow diagrams of 2026-11-26)
+The page is **one native 320 x 240 pixel screen** (`tablet/js/pxcanvas.js`: palette colours, AQ Pixel glyphs from `pxglyphs.js`, taps by hit box,
+scaled by whole device pixels). Layout, top to bottom: a status line; the ship's **top view and side view** from the owner's blueprint
+(`tablet/assets/eng/hull.json`, made by `tools/make_eng_hull.py`; bow to the right, the same scale along the hull in both views); a strip with the
+system's reading, health and REPAIR; a bank of 12 cards (WORK LIST, the ten systems, GENERAL ALARM). Inspired by the layout of a 90s TV
+submarine's engineering screen (stacked views over a button bank); our own ship and art.
+- `tablet/js/engShip.js` places each system's parts in the hull (`SHIP[id]()` returns pipes and parts in view coordinates) and draws them:
+  pumps and fans (green running, red stopped, impeller turns), valves (green open, red shut), breakers (yellow closed, red open), tanks with levels,
+  units, nozzles, watertight doors, buttons. Pipes keep their medium's colour (power yellow, sea blue, fresh water light blue, air white, O2 teal,
+  CO2 grey, coolant orange, agent red) and flow when live. **Tap a part on the ship to switch it**; the strip says what it is now.
+- **Propulsion (owner, 2026-12-06):** two **conformal hydro-jet engines**, built into the join between the underside of each wing and the body. Intake faces forward (the openings in the blueprint's front view), exhaust angled aft; the side view shows the near engine's nacelle under the wing blade. The blade lines up with the top view's wing root, 137-254 m from the stern (owner, 2026-12-06: the blueprint's side view draws the wing about 70 m too far aft). The fusion drive sits between them and heats their water. Geometry: `ENGINE` in `engShip.js`.
+- Layout (owner, 2026-12-06; `docs/SHIP_LAYOUT.md`, `shipLayout.js`): one level. Bulkheads in the walls between rooms, across the pressure hull
+  (`FRAMES`, `COMP_X`, `core` in `engShip.js`): the **midship** bulkhead (key `aft`) at 219, between Engineering and Science; the **forward** one at
+  280, between the bridge and Medical / Quarters. Compartments: aft 40-219 (AURA bay, launch bay, hub, Engineering: propulsion, relays, ballast,
+  air), mid 219-280 (Science, Medical, Quarters, corridor: scrubbers, O2, water, heat, fire, bulkheads), fwd 280-297 (the bridge). A leak floods
+  an end: aft (a hit on an aft system) or the bow (any other). Every page draws the room plan dimly (`HULL.roomLayer`); floods fill and fires flash
+  the compartment's rooms. Engines only on Propulsion and Reactor (`HULL.engines`), the fusion drive only on Propulsion, Reactor and Electronics,
+  bulkheads only on Fire, Bulkheads and during a fire or flood. The reactor (`REACTOR`) sits in Engineering, inboard of the port engine.
+- Casualties show on the ship whatever system is chosen: a fire flashes red through its compartment (both views); flood water rises in the side view.
+- **One quantum fusion drive with twin containment cores** (owner, 2026-12-06: one drive; the Engineering room frame shows two power cores).
+- Work list: shown in place of the ship (▲ ▼ to set the fitting order).
+- **Seven cards (owner, 2026-12-06), shaped like the reference screen's panels, with the AURA page's chamfered border and a bevel:** Life support
+  (scrubbers, O2, water, heat) and Ballast (ballast, air charge) on the left; Propulsion, Repairs (work list), Emergency (fire, bulkheads, GEN ALARM)
+  in the middle; Reactor (fusion drive, coolant pump, battery; health = Propulsion's) and Electronics (relays) on the right. A group with several
+  systems has tabs in the strip. Cards: `CARDS`/`GROUPS` in `stations/eng.js`; the Reactor view is `SHIP.reactor` in `engShip.js`.
 
-| System | Parts (tap) | What the chain does |
+| System | Parts (tap on the ship) | What the chain does |
 |---|---|---|
 | Power relays | fusion drive (online/standby), relays A-D | Loads are live through a closed relay from the main bus |
 | Propulsion | coolant pump, sea intake, port and starboard jet pumps | Each jet is half the thrust; no intake, no thrust; coolant pump off: the fusion drive goes down (no super cruise) |

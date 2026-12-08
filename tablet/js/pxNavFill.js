@@ -1,0 +1,64 @@
+// Retro NAV depth fill (owner, 2026-12-06: the concept art's filled bands, less busy than lines). Each chart pixel gets its depth band's
+// colour, light for shallow water and dark for deep, from the palette's blues. Ground not yet charted has every other row one band darker (soft scan lines),
+// so the fog of war still shows. Built into an off-screen image only when the view moves (sampled every 2 pixels), then copied each frame.
+import { seafloor } from './seafloor.js';
+
+// shallow to deep: [deeper than this many metres -> colour]. Land gets a dark brown under the amber coast line.
+// 120 m is a band edge on purpose: super cruise needs that much water under her.
+export const BANDS = [[2000, '#071324'], [1000, '#0C213D'], [200, '#113259'], [120, '#174575'], [0, '#1E5B91']];   // kept dark: the marks and lines must stand out on it
+const LAND = '#3B1C14', DARK = '#0B0F1A';
+const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const COLS = [...BANDS.map(([, c]) => rgb(c)), rgb(LAND)], DK = rgb(DARK), LANDI = BANDS.length;
+const bandOf = (d) => (d <= 0 ? LANDI : BANDS.findIndex(([m]) => d > m));
+
+const cache = { key: '', cv: null };
+/** Draw the fill into the chart box. toLL(x, y) -> { lat, lon } for a screen pixel. key: changes when the view moves.
+ *  Pixel screen: sampled every 2 pixels. HD screen (2026-12-08): sampled every pixel into an image twice the size (fog lines every other
+ *  row of it), drawn smooth, so band edges are soft curves rather than steps. */
+export function drawFill(scr, box, toLL, key) {
+  if (!seafloor.ready) return;
+  const hd = !!scr.hd, k = key + (hd ? '|hd' : '');
+  if (cache.key !== k || !cache.cv) { cache.cv = hd ? buildHD(box, toLL, cache.cv) : buildPx(box, toLL, cache.cv); cache.key = k; }
+  scr.g.drawImage(cache.cv, box.x, box.y, box.w, box.h);
+}
+const sized = (cv, w, h) => (cv && cv.width === w && cv.height === h ? cv : Object.assign(document.createElement('canvas'), { width: w, height: h }));
+const put = (d, q, c) => { d[q] = c[0]; d[q + 1] = c[1]; d[q + 2] = c[2]; d[q + 3] = 255; };
+function buildPx(box, toLL, old) {   // the pixel look: one sample per 2 x 2 pixels, fog on every other row
+  const { w, h } = box, cv = sized(old, w, h), g = cv.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+    const p = toLL(box.x + x + 1, box.y + y + 1), dep = seafloor.depthAt(p.lat, p.lon);
+    const b = dep == null ? -1 : bandOf(dep), fog = b >= 0 && b !== LANDI && !seafloor.isCharted(p.lat, p.lon);
+    for (let j = 0; j < 2 && y + j < h; j++) for (let i = 0; i < 2 && x + i < w; i++) put(d, ((y + j) * w + x + i) * 4, b < 0 ? DK : fog && (y + j) % 2 ? (b > 0 ? COLS[b - 1] : DK) : COLS[b]);
+  }
+  g.putImageData(img, 0, 0); return cv;
+}
+// HD (2026-12-08): the sea-floor data is coarser than the screen, so the band number and the fog are sampled once per art pixel, softened
+// (two 3 x 3 box blurs; more would close narrow channels. The coarse steps left are the sea-floor grid's own), then read back at 3 times the size and rounded to a band: the band edges and the coast fill come out as curves,
+// in the same colours. Fog: every other row of the big image one band darker.
+const Z = 3;
+function blur(a, w, h, R = 1) {
+  const t = new Float32Array(a.length);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let i = -R; i <= R; i++) { const xx = x + i; if (xx >= 0 && xx < w) { s += a[y * w + xx]; n++; } } t[y * w + x] = s / n; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let j = -R; j <= R; j++) { const yy = y + j; if (yy >= 0 && yy < h) { s += t[yy * w + x]; n++; } } a[y * w + x] = s / n; }
+  }
+}
+function buildHD(box, toLL, old) {
+  const { w, h } = box, B = new Float32Array(w * h), F = new Float32Array(w * h), none = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = toLL(box.x + x + 0.5, box.y + y + 0.5), dep = seafloor.depthAt(p.lat, p.lon), i = y * w + x;
+    if (dep == null) { none[i] = 1; B[i] = 0; continue; }
+    const b = bandOf(dep); B[i] = b; F[i] = b !== LANDI && !seafloor.isCharted(p.lat, p.lon) ? 1 : 0;
+  }
+  blur(B, w, h); blur(F, w, h);
+  const W2 = w * Z, H2 = h * Z, cv = sized(old, W2, H2), g = cv.getContext('2d'), img = g.createImageData(W2, H2), d = img.data;
+  const at = (A, fx, fy) => { const x0 = Math.max(0, Math.min(w - 1, Math.floor(fx))), y0 = Math.max(0, Math.min(h - 1, Math.floor(fy))), x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1), tx = Math.max(0, Math.min(1, fx - x0)), ty = Math.max(0, Math.min(1, fy - y0));
+    return (A[y0 * w + x0] * (1 - tx) + A[y0 * w + x1] * tx) * (1 - ty) + (A[y1 * w + x0] * (1 - tx) + A[y1 * w + x1] * tx) * ty; };
+  for (let Y = 0; Y < H2; Y++) for (let X = 0; X < W2; X++) {
+    const fx = (X + 0.5) / Z - 0.5, fy = (Y + 0.5) / Z - 0.5, q = (Y * W2 + X) * 4;
+    if (none[Math.max(0, Math.min(h - 1, Math.round(fy))) * w + Math.max(0, Math.min(w - 1, Math.round(fx)))]) { put(d, q, DK); continue; }
+    const b = Math.max(0, Math.min(LANDI, Math.round(at(B, fx, fy)))), fog = b !== LANDI && at(F, fx, fy) >= 0.5;
+    put(d, q, fog && Y % 2 ? (b > 0 ? COLS[b - 1] : DK) : COLS[b]);
+  }
+  g.putImageData(img, 0, 0); return cv;
+}

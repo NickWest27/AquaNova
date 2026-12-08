@@ -3,6 +3,7 @@
 // Rules and numbers: bayops.js. AURAs are flown from Sensors, Remora from the Science Lab; the Tern is sent from here.
 // The port diagram (owner, 2026-12-03): the hull seen from above with six docking ports on ladder tracks (bayDiagram.js). Tap a port
 // (on the diagram or its card) to see it on the left: craft, status, the cycle's countdown, the step in progress, and its craft's buttons.
+import { pxFit } from '../pxFit.js';
 import { tell } from '../notify.js';
 import { supplies, money, SUPPLY_PRICE } from '../economy.js';
 import { launchTern } from '../tern.js';
@@ -11,7 +12,9 @@ import { ROV_NAME, rovRange, tetherLen, tetherOut, REMORA_STORE } from '../rov.j
 import { TOOLS } from '../science.js';
 import { el, modal } from '../util.js';
 import { readout } from '../readout.js';
-import { drawBay, portState, PORTS, portOfAura } from '../bayDiagram.js';
+import { drawBay, drawBayHD, portState, PORTS, portOfAura } from '../bayDiagram.js';
+import { retroConsole } from '../art.js';
+import { createScreen, W, H } from '../pxcanvas.js';
 import { gauge, field, lamp, airlock, pctLvl, sampleSlots, mins, linkLamp } from '../instruments.js';
 import { TERN_SAFE_M, launchRemora, recoverRemora, remoraRearm, rearmStep, o2HoursLeft, O2_CHARGE_H, setManning, SHUTTLE_SEATS, SHUTTLE_COCKPIT, bay, busy, tubeBusy, rackBat, shuttle, launchAura, launchText, tooFastToLaunch, opStep, receiveAuraNow, fetchAura, launchShuttle, recoverShuttle, sendShuttle, recallShuttle, fetchRemora, dockList, shuttleRangeNm, shuttleSpeed, SHUTTLE_NAME, BAY_SAFE_KT, DOOR_DAMAGE_KT, SHUTTLE_CHARGE_H, MIN_LAUNCH_PCT, LOW_PCT } from '../bayops.js';
 
@@ -23,17 +26,27 @@ export function mount(body) {
   body.style.flexDirection = 'column'; body.classList.add('bay-pal');   // the launch bay computer: data/palette.json colours only (owner, 2026-12-03)
   const view = el('div', { class: 'bay-v' });
   body.append(view);
-  let sig = '', pick = null, hits = [];
-  // the diagram canvas lives across rebuilds; it is redrawn on every update (about 5 a second) so the craft move smoothly
-  const cv = el('canvas', { class: 'bay-cv' }), cvBox = el('div', { class: 'bay-cvb' }, cv);
-  const portAt = (ev) => { const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = null, bd = 1e9; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < h.r && d < bd) { bd = d; best = h.p; } } return best; };
-  cv.addEventListener('pointerdown', (ev) => { const p = portAt(ev); if (p) { pick = p; sig = ''; update(); } });
+  let sig = '', pick = null, port = 2;
+  // the diagram (Display > Consoles, owner 2026-12-06): retro, a native 320 x 240 pixel screen; HD, a smooth canvas at the screen's resolution.
+  // Both live across rebuilds and are redrawn on every update so the craft move smoothly; the setting can change while the page is open.
+  const scr = createScreen(), cvBox = el('div', { class: 'bay-cvb px-wrap' });
+  const hd = el('canvas', { class: 'bay-cv' }); let hits = [], mode = '';
+  const portAt = (ev) => { const r = hd.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = null, bd = 1e9; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < h.r && d < bd) { bd = d; best = h.p; } } return best; };
+  hd.addEventListener('pointerdown', (ev) => { const p = portAt(ev); if (p) onPick(p); });
+  const pf = pxFit(cvBox, scr.canvas), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
+  function onPick(p) { pick = p; sig = ''; update(); }
+  const draw = () => {
+    const m = retroConsole('bay') ? 'retro' : 'hd';
+    if (m !== mode) { mode = m; cvBox.replaceChildren(m === 'retro' ? scr.canvas : hd); if (m === 'retro') fit(); }
+    if (!cvBox.isConnected) return;
+    if (mode === 'retro') drawBay(scr, port, onPick, draw); else hits = drawBayHD(hd, port);
+  };
   const autoPort = () => { const b = bay(), s = sim.s; if (b.ops.shuttle) return 2; if (b.ops.rov) return 5; const t = Object.values(b.tubes)[0]; if (t) return portOfAura(t.n); if (s.rov && !s.rov.lost) return 5; return 2; };
   function update() {
     const s = sim.s, w = s.auras, r = s.rov, b = bay(), sh = shuttle(), rr = remoraRearm();
     const o2 = sh.o2 == null ? 100 : sh.o2, pilots = sh.pilots == null ? 2 : sh.pilots, pax = sh.pax || 0;
-    const port = pick || autoPort();
-    hits = drawBay(cv, port);
+    port = pick || autoPort();
+    draw();
     const next = JSON.stringify([port, Math.round(supplies()), !!r, r && r.lost, b.tetherBroken, b.tetherFix && Math.round(b.tetherFix.t / 30), !!sh.carry, r && !r.lost && Math.round(tetherOut(r) / 5), r && (r.cargo || []).map((c) => c.kind).join(), r && r.job && Math.ceil((r.job.end - s.clock) / 60), rr && (rr.cargo || []).length, w.map((q) => [q.n, q.mode, !!q.arrived, Math.round(q.bat || 0)]), s.docked, Math.round(s.speed * 2), Object.values(b.ops).map((o) => [o.kind, o.craft, Math.round(o.t)]),
       Object.values(b.tubes).map((t) => [t.n, t.kind, Math.round(t.t)]), Math.round(b.doorDmg), sh.state, sh.mode, sh.dead, Math.round(sh.bat), Math.round(o2), rr && Math.round(rr.t / 10), pilots, pax, sh.ashore,
       [1, 2, 3, 4].map((n) => Math.round(rackBat(n)))]);
@@ -148,8 +161,8 @@ export function mount(body) {
     view.replaceChildren(
       el('div', { class: 'bay-top' }, el('div', { class: 'bay-left' }, panel), el('div', { class: 'bay-right' }, cvBox)),
       el('div', { class: 'bay-cards' }, ...[1, 2, 3, 4, 5, 6].map(portCard)));
-    hits = drawBay(cv, port);
+    draw();
   }
   update();
-  return { update, destroy() { body.classList.remove('bay-pal'); } };
+  return { update, destroy() { pf.destroy(); body.classList.remove('bay-pal'); } };
 }

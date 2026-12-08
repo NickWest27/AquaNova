@@ -15,14 +15,13 @@ import { createHelmKeys } from './helmKeys.js';
 import { el, pad, modal, toast } from './util.js';
 import { createProfile } from './profile.js';
 import { openPlotDialog } from './plot.js';
-import { createSynth } from './synth.js';
-import { createSnow } from './snow.js';
 import { seafloor } from './seafloor.js';
-import { research } from './science.js';
-import { GATES_ON } from './unlocks.js';
 import { tell, ack } from './notify.js';
 import { sfx } from './audio.js';
-import { createSnrView, setSnrRange, onSnrRange } from './sonarView.js';
+import { createSnrView, setSnrRange, onSnrRange, setSnrRangeAll, snrRange } from './sonarView.js';
+import { mountPxPage, setNavPan, getNavPan, navDesk, navPrefs, setNavPref } from './pxPage.js';
+import { vwOpt as vopt, synthOk } from './pxVw.js';
+import { RANGES as NAV_RANGES } from './pxNav.js';
 import { createTacView } from './tacView.js';
 
 const KEY = 'aquaNova_bridgeDisplay';
@@ -36,8 +35,7 @@ const rd = (label, valueNode) => el('div', { class: 'rd' }, el('small', { text: 
 const order = ['nav', 'hlm', 'tac', 'snr', 'vw', 'sys'];   // the left desk panel's six pages
 // VIEW: synthetic vision (a forward window built from the charted sea floor) or the exterior camera picture.
 // With the gates on, synthetic vision comes from the research topic of that name.
-const synthOk = () => !GATES_ON || research.has('synthetic-view');
-const vopt = { mode: 'synth' };   // shared by the large and the medium copy
+// the synthetic view's on/off choice is shared with the VW page (pxVw.js): the desk key, both screens and the Main display agree
 const labels = { nav: 'NAV', hlm: 'HLM', tac: 'TAC', snr: 'SNR', vw: 'VW', sys: 'SYS' };
 
 export function createBridgeConsole({ top, main, display, center, left, right, onExpand, retro = null }) {
@@ -78,41 +76,24 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     const nds = [], show = { ships: true, subs: true, base: true, orgs: true, labels: true }; let sel = null, bigNd = null, panAt = null;
     const syncSel = (p) => { sel = p; nds.forEach((n) => { n.sel = p; n.redraw(); }); refresh(); };
     const rangeTxt = el('span', { class: 'rng' });
-    const make = (compact) => {
-      const m = el('div', { class: 'bd bd-nav' + (compact ? ' compact' : '') });
-      const wrap = el('div', { class: 'nd-stage' }); m.append(wrap);
-      const nd = (retro ? retro.createND : createND)(wrap, { stage: true, units: compact ? 1.25 : 1.7, contours: true, rings: false, onPick: syncSel });   // the centre display shows the same chart as the main screen (owner, 2026-12-01)
-      if (nds[0]) nd.setRange(nds[0].range);
-      nd.sel = sel; nd.show = show; nds.push(nd); if (!compact) bigNd = nd;
-      if (compact) return { m, update() { nd.redraw(); } };
-      const row = (l) => { const v = el('span'); return [el('div', { class: 'nl-r' }, el('small', { text: l }), v), v]; };
-      const [rT, logTime] = row('TIME'), [rP, logCur] = row('POS'), [rA, logPlace] = row('AT'), [rD, logDest] = row('DEST'), [rE, logEta] = row('');
-      m.append(el('div', { class: 'nav-log' }, el('b', { text: 'NAV POSITION LOG' }), rT, rP, rA, rD, rE));
-      return { m, update() {
-        const s = sim.s;
-        set(logTime, clockText());
-        set(logCur, `${deg(s.lat, 'N', 'S', 2)} ${deg(s.lon, 'E', 'W', 3)}`); set(logPlace, s.at ? s.at.name : 'Open water');
-        if (s.wpt) {   // distance along the route still to go (round the land, through the waypoints), at the speed the helm is set to (owner, 2026-11-27)
-          const nm = s.route && s.route.length ? routeLength(s, s.route) : toward(s, s.wpt).nm, kt = s.throttle * sim.maxKt() > 0.5 ? s.throttle * sim.maxKt() : s.speed;
-          set(logDest, s.wpt.name); set(logEta, `${nm.toFixed(1)} nm · ETA ${etaText(nm, kt)}`);
-        } else { set(logDest, 'none'); set(logEta, ''); }
-        nd.redraw();
-      } };
-    };
+    // the main screen and the centre display show the Main display's NAV page (owner, 2026-12-08: one layout everywhere; pxPage.js).
+    // The desk works it: range keys, CTR, N UP, PAN and SHW (the same choices as the page's SHOW menu, saved together).
+    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'nav', { picture: true, bare: true }); return { m, update: pg.update }; };   // the chart alone: the desk pads are its controls (owner, 2026-12-08)
     // Pan moves the chart's centre (north up); panOff puts the ship back in the middle.
     const panBy = (dxNm, dyNm) => {
-      if (!bigNd) return; const s0 = sim.s;
-      if (!panAt) panAt = { lat: s0.lat, lon: s0.lon };
-      panAt = { lat: panAt.lat + dyNm / 60, lon: panAt.lon + dxNm / (60 * Math.cos((panAt.lat * Math.PI) / 180)) }; bigNd.setPan(panAt);
+      const s0 = sim.s;
+      panAt = getNavPan() || { lat: s0.lat, lon: s0.lon };   // the Main display's PAN moves the same centre
+      panAt = { lat: panAt.lat + dyNm / 60, lon: panAt.lon + dxNm / (60 * Math.cos((panAt.lat * Math.PI) / 180)) }; setNavPan(panAt);
     };
-    const panOff = () => { panAt = null; if (bigNd) bigNd.setPan(null); };
-    const zoom = (dir) => { const r = nds[0].zoom(dir); nds.forEach((n) => n.setRange(r)); set(rangeTxt, r + ' nm'); setSnrRange(r); };   // one master range: SNR follows
+    const panOff = () => { panAt = null; setNavPan(null); };
+    const zoom = (dir) => { const i = NAV_RANGES.indexOf(snrRange()), r = NAV_RANGES[Math.max(0, Math.min(NAV_RANGES.length - 1, (i < 0 ? 4 : i) + dir))]; setSnrRangeAll(r); set(rangeTxt, r + ' nm'); return r; };   // one master range: every page follows
     // Controls. Dest, Fix and Route build the Route (s.fixes); Plot turns it into a course.
     const fixDialog = (opts) => openPlotDialog({ preselect: sel, ...opts });
     const helm = (text) => tell('helm', text);
     // Dest: the waypoint dialog; the waypoint becomes the end of the Route (owner, 2026-11-27: no Fix button, Route + adds waypoints)
-    const dest = bbtn('Dest', () => fixDialog({ title: 'Destination', action: 'Done', initial: null, onFix: (f) => { const fx = sim.s.fixes; fx.length ? fx.splice(fx.length - 1, 1, f) : fx.push(f); sim.s.wpt = null; sim.s.plotted = false; sim.touch(); refresh(); } }));
+    const dest = bbtn('Dest', () => fixDialog({ title: 'Destination', action: 'Done', initial: null, onFix: (f) => { const fx = sim.s.fixes; fx.length ? fx.splice(fx.length - 1, 1, f) : fx.push(f); sim.cancelCourse(); sim.s.plotted = false; sim.touch(); refresh(); } }));
     const routeB = bbtn('Route', () => openRoute());
+    navDesk.dest = () => dest.click(); navDesk.route = () => openRoute();
     const plot = bbtn('LNAV', () => {   // LNAV (owner, 2026-12-01): plots the route round the land and steers it; the helm panel's LNAV turns it off
       const s = sim.s;
       if (s.docked) return helm('We are docked, Captain. Undock first, then plot.');
@@ -144,19 +125,21 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
       const up = el('button', { class: 'btn chip sym', text: '▲', 'aria-label': 'Move up', onclick: () => mv(-1) });
       const down = el('button', { class: 'btn chip sym', text: '▼', 'aria-label': 'Move down', onclick: () => mv(1) });
       const edit = el('button', { class: 'btn chip', text: 'Edit', 'aria-label': 'Edit the waypoint', onclick: () => { const f = work[at]; if (!f) return; fixDialog({ title: `Edit ${f.name}`, action: 'Done', initial: f.type === 'waypoint' ? f : null, onFix: (nf) => { work[at] = f.type === 'waypoint' && nf.type === 'waypoint' ? { ...nf, id: f.id, name: f.name } : nf; draw(); } }); } });
-      const done = el('button', { class: 'btn primary', text: 'Done', onclick: () => { sim.s.fixes = work; sim.s.wpt = null; sim.s.route = []; sim.s.plotted = false; sim.touch(); close(); refresh(); } });   // a changed Route is plotted again with Plot
+      const done = el('button', { class: 'btn primary', text: 'Done', onclick: () => { sim.s.fixes = work; sim.cancelCourse(); sim.s.route = []; sim.s.plotted = false; sim.touch(); close(); refresh(); } });   // a changed Route is plotted again with Plot
       const cancel = el('button', { class: 'btn', text: 'Cancel', onclick: () => close() });
       draw();
       close = modal({ title: 'Route', body: el('div', {}, list, el('div', { class: 'row route-btns' }, plus, minus, up, down, edit, done, cancel)), actions: [] });
     }
     // SHW: switches for what the NAV display draws. They replace the controls while SHW is on.
-    const showSw = (key, label) => { const b = bbtn(label, () => { show[key] = !show[key]; nds.forEach((n) => n.redraw()); paint(); }); b.classList.add('tog'); const paint = () => b.classList.toggle('on', !!show[key]); paint(); return b; };
-    const showC = el('div', { class: 'bc shw' }, el('div', { class: 'rowN' }, showSw('ships', 'Ships'), showSw('subs', 'Subs'), showSw('base', 'Base'), showSw('orgs', 'Orgs'), showSw('labels', 'Labels')));
+    // SHW (2026-12-08): the same choices as the NAV page's SHOW menu, saved with them (aquaNova_navView)
+    const SHW_DEF = { log: true, contours: true, fill: false, grid: true, names: true }, shwOn = (k) => { const v = navPrefs()[k]; return v == null ? SHW_DEF[k] : !!v; };
+    const showSw = (key, label) => { const b = bbtn(label, () => { setNavPref(key, !shwOn(key)); paint(); }); b.classList.add('tog'); const paint = () => b.classList.toggle('on', shwOn(key)); paint(); return b; };
+    const showC = el('div', { class: 'bc shw' }, el('div', { class: 'rowN' }, showSw('log', 'Log'), showSw('contours', 'Cntr'), showSw('fill', 'Fill'), showSw('grid', 'Grid'), showSw('names', 'Names')));
     const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, dest, routeB, plot));
     // View settings (right desk): range and PAN here, DSP and SHW added by the console.
     const v = [];   // range is on the yellow desk keys (scene.js); the right desk has PAN and SHW
-    function refresh() { set(rangeTxt, nds[0] ? nds[0].range + ' nm' : ''); plot.classList.toggle('on', !!sim.s.wpt); }
-    return { make, c, v, extra: showC, expand: 'nav', side: refresh, nds, show, zoom, rangeTxt, panBy, panOff, panStep: () => (nds[0] ? nds[0].range * 0.25 : 1) };
+    function refresh() { set(rangeTxt, snrRange() + ' nm'); plot.classList.toggle('on', !!sim.s.wpt); }
+    return { make, c, v, extra: showC, expand: 'nav', side: refresh, nds, show, zoom, rangeTxt, panBy, panOff, panStep: () => snrRange() * 0.25 };
   })();
 
   // ---------- HLM ----------
@@ -202,7 +185,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   }
   views.hlm = (() => {
     const make = (compact) => {
-      if (!retro) return createHelmDisplay({ compact, onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } });   // the ship-control panel (helmDisplay.js; owner, 2026-11-30)
+      if (!retro) { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'hlm', { picture: true, bare: true }); return { m, update: pg.update }; }   // the Main display's HLM page (owner, 2026-12-08: one layout everywhere)
       const m = el('div', { class: 'bd bd-helm' + (compact ? ' compact' : '') });
       const dial = createDial({ onInput: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
       const spd = createTape({ mirror: false, up: true }), dep = createTape({ mirror: true, up: false });
@@ -228,52 +211,21 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
 
   // ---------- SYS ----------
   views.sys = (() => {
-    const all = [['bat', 'BATTERY'], ['pow', 'POWER'], ['o2', 'OXYGEN'], ['co2', 'CO₂'], ['hull', 'HULL'], ['pres', 'PRESSURE']];
-    const sets = [];
-    const make = (compact) => {
-      const m = el('div', { class: 'bd bd-sys' + (compact ? ' compact' : '') }); const bars = {};
-      for (const [k, l] of (compact ? all.filter((d) => ['bat', 'o2', 'hull'].includes(d[0])) : all)) { const fill = el('i'), val = el('b'); bars[k] = { fill, val }; m.append(el('div', { class: 'bar' }, el('small', { text: l }), el('div', { class: 'track' }, fill), val)); }
-      sets.push(bars);
-      return { m, update() { update(); } };
-    };
-    const fillBar = (bars, k, pct, text, bad) => { if (!bars[k]) return; bars[k].fill.style.width = Math.max(0, Math.min(100, pct)) + '%'; bars[k].fill.className = bad ? 'bad' : ''; set(bars[k].val, text); };
-    function update() {
-      const s = sim.s;
-      for (const b of sets) {
-        fillBar(b, 'bat', s.battery, Math.round(s.battery) + '%', s.battery < 25); fillBar(b, 'pow', (s.power / 60) * 100, Math.round(s.power) + ' kW', false);
-        fillBar(b, 'o2', s.oxygen, Math.round(s.oxygen) + '%', s.oxygen < 25); fillBar(b, 'co2', s.co2 * 20, s.co2.toFixed(2) + '%', s.co2 > 1);
-        fillBar(b, 'hull', s.hull, Math.round(s.hull) + '%', s.hull < 60); fillBar(b, 'pres', s.depth / 60, Math.round(s.depth / 10 + 1) + ' bar', s.depth > 4000);
-      }
-    }
-    const sw = (key, label) => { const b = bbtn('', () => { sim.s[key] = !sim.s[key]; paint(); }); b.classList.add('tog'); const paint = () => { b.classList.toggle('on', !!sim.s[key]); }; b.textContent = label; paint(); return b; };
+    // the Main display's SYS page: the hull with health call-outs (owner, 2026-12-08: one layout everywhere)
+    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'sys', { picture: true, bare: true }); return { m, update: pg.update }; };
     const banner = el('div', { class: 'sbanner ok' });
-    const swL = sw('lights', 'Lights'), swS = sw('sonar', 'Sonar');
-    const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, banner, swL, swS));
+    // the SYS pad: the status only (owner, 2026-12-08: lights are on VW, the sonar on SNR; the SYS page has no keys either)
+    const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, banner));
     return { make, c, v: [], expand: 'sys', side() {
       const s = sim.s, bad = s.battery < 15 || s.oxygen < 15 || s.hull < 40, warn = s.battery < 30 || s.oxygen < 30 || s.hull < 80;
       banner.className = 'sbanner ' + (bad ? 'bad' : warn ? 'warn' : 'ok'); set(banner, bad ? 'CRITICAL' : warn ? 'CAUTION' : 'NOMINAL');
-      swL.classList.toggle('on', !!s.lights); swS.classList.toggle('on', !!s.sonar);
     } };
   })();
 
   // ---------- VIEW (outside camera) ----------
   views.vw = (() => {
-    const make = (compact) => {
-      const snow = el('canvas', { class: 'snow' }); createSnow(snow);   // marine snow, lit by daylight and the lamps (snow.js)
-      const syn = el('div', { class: 'bd-synth' }), sy = createSynth(syn, { overlay: true });
-      const m = el('div', { class: 'bd view' + (compact ? ' compact' : '') }, snow, syn);
-      let last = 0;
-      return { m, update() {
-        const s = sim.s, on = vopt.mode === 'synth' && synthOk();
-        m.classList.toggle('synth-on', on);
-        if (on) {
-          if (!m.offsetParent) return;                               // not on screen: do not draw it (the other copy is showing)
-          if (Date.now() - last < 250) return; last = Date.now();   // a few redraws a second is plenty
-          sy.draw(shipView());   // a window (it tilts with the ship's pitch and roll, as the HLM horizon does): fixed field of view and distance, with horizon and speed, heading and depth tapes
-          return;
-        }
-      } };
-    };
+    // the Main display's VW page (owner, 2026-12-08: one layout everywhere): the camera with the synthetic view over it (pxVw.js)
+    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'vw', { picture: true, bare: true }); return { m, update: pg.update }; };
     const lightsB = bbtn('', () => { sim.s.lights = !sim.s.lights; paint(); }); const paint = () => { lightsB.classList.toggle('on', !!sim.s.lights); }; lightsB.textContent = 'Lights'; lightsB.classList.add('tog'); paint();
     const modeB = bbtn('Synthetic', () => { vopt.mode = vopt.mode === 'synth' ? 'camera' : 'synth'; side(); }); modeB.classList.add('tog');
     const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, el('div', { class: 'cap', text: 'FORWARD VIEW' }), lightsB, modeB));
@@ -288,7 +240,8 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   // ---------- TAC: named on the left desk panel and not built yet (SNR is in sonarView.js) ----------
   const stub = (title) => ({ make: () => ({ m: el('div', { class: 'bd bd-stub' }, el('b', { text: title }), el('small', { text: 'NOT INSTALLED' })), update() {} }), c: el('div', { class: 'bc' }, el('div', { class: 'cap', text: 'NO CONTROLS' })), v: [], expand: null, side() {} });
   views.tac = createTacView({ bbtn });   // the tactical display: tacView.js
-  views.snr = createSnrView({ bbtn });   // passive sonar: sonarView.js
+  views.snr = createSnrView({ bbtn });   // passive sonar: sonarView.js (its desk keys)
+  views.snr.make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'snr', { picture: true, bare: true }); return { m, update: pg.update }; };   // the Main display's SNR page (owner, 2026-12-08)
   onSnrRange((r) => { views.nav.nds.forEach((n) => n.setRange(r)); views.nav.side(); });   // and the SNR range buttons move NAV too
 
   // ---------- build: one large and one compact copy of each ----------
@@ -321,7 +274,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   let navUp = ['north', 'hdg', 'trk'].includes(navPref.up) ? navPref.up : 'north', navAhead = !!navPref.ahead;
   const UPS = { north: 'N UP', hdg: 'HDG', trk: 'TRK' };
   const applyNav = () => { views.nav.nds.forEach((n) => { if (n.setUp) n.setUp(navUp); if (n.setAhead) n.setAhead(navAhead); }); ctrB.textContent = navAhead ? 'AHD' : 'CTR'; upB.textContent = UPS[navUp]; ctrB.classList.toggle('on', navAhead); upB.classList.toggle('on', navUp !== 'north');
-    try { localStorage.setItem('aquaNova_navView', JSON.stringify({ up: navUp, ahead: navAhead })); } catch (e) { /* the choice lasts until reload */ } };
+    try { localStorage.setItem('aquaNova_navView', JSON.stringify({ ...JSON.parse(localStorage.getItem('aquaNova_navView') || '{}'), up: navUp, ahead: navAhead })); } catch (e) { /* the choice lasts until reload */ } };
   const ctrB = bbtn('CTR', () => { navAhead = !navAhead; applyNav(); }), upB = bbtn('N UP', () => { navUp = { north: 'hdg', hdg: 'trk', trk: 'north' }[navUp]; applyNav(); });
   const BANK = 5;   // each desk pad is a bank of five in one row (owner, 2026-11-27); a page with fewer buttons leaves blank place holders
   const blank = () => Object.assign(bbtn('', () => {}, 'blank'), { disabled: true, tabIndex: -1 });
@@ -366,7 +319,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     big[mainId].update(); if (current !== mainId) small[current].update(); else small[current].update();
     views[current].side();
     const showProf = mainId === 'nav' && !retro; irWrap.hidden = showProf; profBox.hidden = !showProf;
-    if (showProf) { prof.draw(s, views.nav.nds[0].range); profBox.dataset.warn = prof.warn; }
+    if (showProf) { prof.draw(s, snrRange()); profBox.dataset.warn = prof.warn; }
     set(ilVals.spd, s.speed.toFixed(1)); set(ilVals.dep, String(Math.round(s.depth))); set(ilVals.flr, s.floor == null ? '—' : String(Math.round(s.floor))); set(ilVals.hdg, pad(s.heading) + '°');
     const bar = (k, pct, text, bad) => { irBars[k].fill.style.width = Math.max(0, Math.min(100, pct)) + '%'; irBars[k].fill.className = bad ? 'bad' : ''; set(irBars[k].val, text); };
     bar('pres', (s.depth / 6000) * 100, Math.round(s.depth / 10 + 1) + ' bar', s.depth > 4800); bar('temp', (s.temp / 20) * 100, s.temp.toFixed(1) + '°C', false);

@@ -208,3 +208,8 @@ How it is laid out (owner, 2026-11-29: a game manual, not a reference sheet):
 - **`STORY_BIBLE.md` is kept current** whenever a crew member, the ship's history or a name changes, in the same session.
 
 - 2026-12-05: **no popups** (owner): they break immersion. Crew questions go through the communicator as held lines with answer orders (the approach speed question: Keep slowing / Hold my speed). Buttons follow one convention (fixed label, bright = on, dim = off; see HANDOFF).
+- 2026-12-05: **TAC send**: the guarded switch takes a 3 s press-and-hold after the cover lifts (owner's playtest item 2). A release early cancels. Decoys stay one tap on the DCY keys, because they have no target to guard.
+- 2026-12-05: **Destruct round**: a two-press key (CONFIRM, then 4 s). It destroys the round hunting the picked contact, or else the newest. It counts as spent, with no hit.
+- 2026-12-05: **AIS hold**: AIS stays on the contact list for 10 game-minutes after the VHF mast goes under (item 3). The exact cause of the list shrinking was not reproduced; this is a design hold, not a root-cause fix.
+- 2026-12-05: **One master range**: the Main display's +/- moves the same range as the bridge and SNR (item 9). The two screens are different physical sizes, so the same nm looks bigger on the Main display. That is by design. The scale bar's length is now chosen from the range (the largest step at most half the range), not from the screen width, so both screens label 8 nm with the same bar (owner's second report, 2026-12-05).
+- 2026-12-05: **navLesson waits for acceptance** of UOA's letter; ARIA recommends, does not order (item 8).

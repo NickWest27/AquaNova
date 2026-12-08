@@ -34,7 +34,7 @@ export function daylight(clock) {
 export const ambient = (depth, clock) => daylight(clock) * Math.exp(-Math.max(0, depth) / 60);
 
 /** getCraft() -> { lat, lon, heading, depth, speed (kt), pitch, roll, lights }. The default is the Aqua Nova; the Remora and the AURAs pass their own. */
-export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: sim.s.lights })) {
+export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: sim.s.lights }), { aspect = 0 } = {}) {   // aspect (width / height): drawn off screen by a pixel page (pxVw.js), which calls draw(dt) itself
   const g = canvas.getContext('2d');
   const P = [];
   const spawn = (p, far) => { p.x = (Math.random() * 2 - 1) * X; p.y = (Math.random() * 2 - 1) * Y; p.z = far ? ZF - Math.random() * 2 : ZN + Math.random() * (ZF - ZN); p.w = Math.random() * 6.3; return p; };
@@ -80,7 +80,7 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
   let att = null;   // the ship's attitude on the last frame: heading, pitch, roll (degrees)
   let W = RES, H = 90, last = 0, cost = 0, gap = 0, lamp = getCraft().lights ? 1 : 0, raf = 0;
   const fit = () => { const r = canvas.getBoundingClientRect(); if (!r.width) return; const h = Math.max(40, Math.round(RES * r.height / r.width)); if (canvas.width !== RES || canvas.height !== h) { canvas.width = W = RES; canvas.height = H = h; } };
-  new ResizeObserver(fit).observe(canvas);
+  if (!aspect) new ResizeObserver(fit).observe(canvas);
 
   function frame(now) {
     raf = 0;
@@ -156,7 +156,8 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
     for (const [col, q] of specks) { g.fillStyle = col; g.fill(q); }
     g.restore();
   }
+  if (aspect) { canvas.width = W = RES; canvas.height = H = Math.max(40, Math.round(RES / aspect)); return { draw, canvas }; }
   fit();
   raf = requestAnimationFrame(frame);
-  return { draw };
+  return { draw, canvas };
 }

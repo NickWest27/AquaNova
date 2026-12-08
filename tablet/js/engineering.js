@@ -3,13 +3,15 @@
 import { supplies, installs } from './economy.js';
 import { sim, MAX_KT, TIMESCALE } from './sim.js';
 
+// comp: where the system sits (engShip.js COMP_X): aft = stern to the midship bulkhead (launch bay, hub, Engineering), mid = Science, Medical,
+// Quarters and the corridor, fwd = the bridge
 export const SYSTEMS = [
-  { id: 'relays', name: 'Power relays', comp: 'mid', relay: null },
+  { id: 'relays', name: 'Power relays', comp: 'aft', relay: null },
   { id: 'propulsion', name: 'Propulsion', comp: 'aft', relay: 'A' },
   { id: 'scrubbers', name: 'CO2 scrubbers', comp: 'mid', relay: 'B' },
   { id: 'o2', name: 'O2', comp: 'mid', relay: 'B' },
-  { id: 'water', name: 'Water', comp: 'fwd', relay: 'D' },
-  { id: 'hvac', name: 'Heating/cooling', comp: 'fwd', relay: 'D' },
+  { id: 'water', name: 'Water', comp: 'mid', relay: 'D' },
+  { id: 'hvac', name: 'Heating/cooling', comp: 'mid', relay: 'D' },
   { id: 'fire', name: 'Fire suppression', comp: 'mid', relay: 'C' },
   { id: 'bulkheads', name: 'Bulkheads', comp: 'mid', relay: 'C' },
   { id: 'ballast', name: 'Ballast', comp: 'aft', relay: 'A' },
@@ -123,7 +125,7 @@ function onHit(d) {
   sim.emit('eng-damage', { id: x.id, name: x.name, hp: Math.round(e.health[x.id]) });
   const ready = !!e.general;   // sounded before the casualty: the crew are already at their stations
   if (d >= 15 && !e.fire) { e.fire = { comp: x.comp, t: 0, ready }; sim.emit('eng-fire', { comp: x.comp }); }
-  if (d >= 20) { const c = x.comp === 'fwd' ? 'fwd' : 'aft'; if (!e.leak[c]) { e.leak[c] = true; (e.leakReady ||= {})[c] = ready; e.health.bulkheads = Math.min(e.health.bulkheads, 60); sim.emit('eng-leak', { comp: c }); } }   // a leak damages Bulkheads: repairing it seals the leak
+  if (d >= 20) { const c = x.comp === 'aft' ? 'aft' : 'fwd';   /* the ends flood: aft of the midship bulkhead, or the bow (owner, 2026-12-06: compartments follow the room plan) */ if (!e.leak[c]) { e.leak[c] = true; (e.leakReady ||= {})[c] = ready; e.health.bulkheads = Math.min(e.health.bulkheads, 60); sim.emit('eng-leak', { comp: c }); } }   // a leak damages Bulkheads: repairing it seals the leak
   if (e.fire || e.leak.fwd || e.leak.aft) { e.casualty = true; if (!e.general) soundAlarm('auto'); }
 }
 sim.on((type, data) => { if (type === 'bump' && data && data.damage) onHit(data.damage); });

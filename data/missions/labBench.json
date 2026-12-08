@@ -23,7 +23,7 @@
   "objectives": [
     {
       "id": "analyse",
-      "description": "Analyse the rock core. In the Science Lab tap the lab computer, then Analyse beside the core",
+      "description": "Analyse the rock core. In the Science Lab use the lab computer, then Analyse beside the core",
       "required": true,
       "triggers": [
         {
@@ -53,7 +53,7 @@
         "seconds": 90
       },
       "waitWhile": "lab",
-      "message": "The lab computer is the big console at the back of the lab, {captain}. Analysis lists the samples aboard. Tap Analyse beside the core."
+      "message": "The lab computer is the big console at the back of the lab, {captain}. Its Analysis page lists the samples aboard, and the core is ready to analyse."
     },
     {
       "condition": {
@@ -61,7 +61,7 @@
         "objectiveId": "report",
         "seconds": 120
       },
-      "message": "Findings only count once UOA has them, {captain}. Bring her up to 15 metres, then Comms, Transmit report."
+      "message": "Findings only count once UOA has them, {captain}. We will need to be up at 15 metres, and then Nicole can transmit the report."
     }
   ],
   "onComplete": [

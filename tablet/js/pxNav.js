@@ -1,0 +1,362 @@
+// The Main display's NAV page as native pixels (Display > Consoles: Retro, owner 2026-12-06). docs/RETRO_SKIN_PLAN.md.
+// The same chart as the HD page (nd.js), redrawn for 320 x 240:
+//   chart y 17-216: sea floor contours (coast amber, shelf and deep lines in blues, fine 10 m lines where charted or in the sonar ring),
+//   the area limit hatched red, the Route (amber, dashed), mission boxes, sites (triangles), traffic (affiliation frames), AURAs,
+//   Remora, the Tern, the ship and her one-hour vector, a scale bar; the range top right, the orientation top left.
+//   keys y 196-238, the desk's NAV pads (owner, 2026-12-08): DEST, ROUTE, LNAV, RNG -, RNG + / PAN, SHW, CTR/AHD, N UP/HDG/TRK. A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
+// Readability decisions (owner's rules in pxMain.js): one line of text per contact (its name; the rest is in the box a tap opens),
+// site names only out to 16 nm, labels skipped where they would overlap, numbers in 1x glyphs.
+import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
+const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (as nd.js: not imported)
+import { posText, drawLog } from './pxNavLog.js';
+import { drawFill } from './pxNavFill.js';
+import { AFF, FEATURE, markShape, tri, diamond } from './pxMarks.js';
+import { seafloor } from './seafloor.js';
+import { chartShips, shownName } from './traffic.js';
+import { shuttle } from './bayops.js';
+import { affiliation, placeAffiliation } from './contactIcons.js';
+
+export const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];
+export const TYPES = { reef: 'Reef', wreck: 'Wreck', vent: 'Hydrothermal vent', dock: 'Port', base: 'Base', colony: 'Undersea colony', mine: 'Mine', platform: 'Platform', canyon: 'Canyon', seamount: 'Seamount' };
+/** What a site is, for its shape: port, base, colony, mine, platform, or a plain site (a triangle). */
+const siteKind = (poi) => (poi.type !== 'dock' ? 'site' : ['base', 'colony', 'mine', 'platform'].includes(poi.kind) ? poi.kind : 'port');
+const C = { bg: '#0B0F1A', coast: '#FFA300', shallow: '#C98E68', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
+  yel: '#FFE066', ok: '#5CD1D4', bad: '#E04358', ink: '#071324', key: '#1D2B53', keyHi: '#263B59', panel: '#12161F', line: '#2F8EC9' };
+const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
+export const CH = { x: 0, y: 17, w: 320, h: 177 };   // the chart's box on the screen; two key rows below it from y 196, as the other pages
+
+/** state: { range, up: 'north'|'hdg'|'trk', ahead, picked, sel } kept by mainDisplay; act: { zoom(d), cycleUp(), toggleAhead(), lnav(), pick(x) }
+ *  box: the chart's box (the bridge's screens give the whole screen); keys: false on the bridge's screens, where the desk pads are the controls (owner, 2026-12-08) */
+export function drawNav(scr, st, act, box = CH, { keys: withKeys = true } = {}) {
+  const s = sim.s, W = box.w, H = box.h, ox = box.x, oy = box.y, cx = ox + W / 2, cy = oy + H / 2, R = Math.min(W, H) / 2 - 8;
+  const upDeg = st.up === 'north' ? 0 : st.up === 'trk' ? s.targetHeading : s.heading, hr = (upDeg * Math.PI) / 180, hc = Math.cos(hr), hs = Math.sin(hr);
+  // the centre: the ship, or half a screen ahead of her (look-ahead)
+  let c = { lat: s.lat, lon: s.lon };
+  if (st.pan) c = { lat: st.pan.lat, lon: st.pan.lon };   // the bridge desk's PAN: the chart centred where it was panned to
+  else if (st.ahead) {
+    const sa = ((s.heading - upDeg) * Math.PI) / 180, room = Math.min(Math.abs(Math.sin(sa)) > 1e-3 ? W / 2 / Math.abs(Math.sin(sa)) : 1e9, Math.abs(Math.cos(sa)) > 1e-3 ? H / 2 / Math.abs(Math.cos(sa)) : 1e9);
+    const d = Math.min(st.range * 1.5, ((0.6 * room) / R) * st.range), a = (s.heading * Math.PI) / 180;
+    c = { lat: s.lat + (Math.cos(a) * d) / 60, lon: s.lon + (Math.sin(a) * d) / (60 * Math.cos((s.lat * Math.PI) / 180)) };
+  }
+  const scale = R / st.range, kx = 60 * Math.cos((c.lat * Math.PI) / 180) * scale, ky = 60 * scale;
+  // east/north pixels from the centre -> screen (turned for HDG/TRK up), and back
+  const rot = (e, n) => ({ x: cx + e * hc - n * hs, y: cy - (e * hs + n * hc) });
+  const P = (lon, lat) => rot((lon - c.lon) * kx, (lat - c.lat) * ky);
+  const at = (o) => P(o.lon, o.lat);
+  const unrot = (x, y) => { const e1 = x - cx, n1 = cy - y; return { e: e1 * hc + n1 * hs, n: -e1 * hs + n1 * hc }; };
+  const inChart = (x, y, m = 0) => x >= ox - m && x < ox + W + m && y >= oy - m && y < oy + H + m;
+  const clipPick = (col) => (i, x, y) => (inChart(x, y) ? col : null);
+  scr.rect(ox, oy, W, H, C.bg);
+  const on = (k) => st[k] !== false;   // SHOW menu toggles (contours, fill, grid, names); missing = on, except fill (off until chosen)
+
+  // ---- sea floor ----
+  if (seafloor.ready) {
+    // depth fill (SHOW > FILL): bands from shallow (light) to deep (dark); rebuilt when the view moves, and every 5 s as charting goes on
+    if (st.fill) drawFill(scr, box, (x, y) => { const u = unrot(x, y); return { lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }; }, [c.lat.toFixed(3), c.lon.toFixed(3), st.range, Math.round(upDeg), Math.floor(Date.now() / 5000)].join());
+    const reach = Math.hypot(W, H) / 2 + 4, dLon = reach / kx, dLat = reach / ky;
+    const lines = (levels, colFor, dash, clip) => {
+      for (const lv of levels) {
+        const col = colFor(lv.l); if (!col) continue;
+        for (const ln of lv.lines) {
+          if (ln.x1 < c.lon - dLon || ln.x0 > c.lon + dLon || ln.y1 < c.lat - dLat || ln.y0 > c.lat + dLat) continue;
+          if ((ln.x1 - ln.x0) * kx < 2 && (ln.y1 - ln.y0) * ky < 2) continue;   // a loop smaller than a pixel would only be a speck
+          const a = ln.a, n = a.length / 2; let p0 = P(a[0], a[1]), k = 0;
+          for (let i = 1; i < n; i++) {
+            const p1 = P(a[i * 2], a[i * 2 + 1]);
+            if (Math.abs(p1.x - p0.x) + Math.abs(p1.y - p0.y) < 1 && i < n - 1) continue;   // under a pixel: skip ahead
+            if (inChart(p0.x, p0.y, 2) || inChart(p1.x, p1.y, 2)) k += scr.line(p0.x, p0.y, p1.x, p1.y, col, (j, x, y) => (inChart(x, y) && (!clip || clip(x, y)) && (!dash || ((k + j) % 6) < 3) ? col : null));
+            p0 = p1;
+          }
+        }
+      }
+    };
+    // the coast always; the rough depth lines only with CONTOURS on and FILL off (the fill's band edges are those lines)
+    lines(seafloor.rough, (l) => (l === 0 ? C.coast : !on('contours') || st.fill ? null : l > -100 ? '#1E5B91' : l > -500 ? '#2673AD' : '#2F8EC9'));
+    if (seafloor.c120 && on('contours')) lines(seafloor.c120, () => '#829BB3', true);   // 120 m: super cruise needs this much water
+    // fine contours where charted, and in the live sonar ring (out to 16 nm range: further out they only clutter)
+    if (st.range <= 16) {
+      // what each sonar charts (as nd.js): a site survey's pulses, the ship's mapping ring (8 nm while a full sweep runs), each AURA's own range.
+      // nm: the dashed ring; live: what shows charted right now (a sweep shows what it has reached, not its whole 8 nm)
+      const sw = s.snr && s.snr.sweep, swNow = sw && (sw.src === 'ship' || sw.src == null);
+      const sv = s.survey && (s.pois || []).find((q) => q.id === s.survey.id);
+      const live = [...(sv ? [{ lat: sv.lat, lon: sv.lon, nm: SURVEY_PULSE_NM, live: Math.max(0.2, s.survey.nm || 0) }] : []),
+        ...(s.sonar ? [{ lat: s.lat, lon: s.lon, nm: swNow ? MAP_SWEEP_NM : sim.fineNm(s), live: sim.fineNm(s) }] : []),
+        ...(s.auras || []).filter((q) => !q.dark && !q.dead).map((q) => ({ lat: q.lat, lon: q.lon, nm: auraRingNm(q) }))];
+      const view = seafloor.chartView(c.lat - dLat, c.lat + dLat, c.lon - dLon, c.lon + dLon);
+      const tiles = seafloor.loadTiles([...view.keys, ...live.flatMap((q) => seafloor.tilesNear(q.lat, q.lon, q.nm))], () => {});
+      if (tiles.length) {
+        const rects = view.runs.map((r) => ({ e0: (r.lon0 - c.lon) * kx, e1: (r.lon1 - c.lon) * kx, n0: (r.lat0 - c.lat) * ky, n1: (r.lat1 - c.lat) * ky }));
+        const rings = live.map((q) => ({ e: (q.lon - c.lon) * kx, n: (q.lat - c.lat) * ky, r2: ((q.live || q.nm) * scale) ** 2 }));
+        const clip = (x, y) => { const u = unrot(x, y); return rings.some((g) => (u.e - g.e) ** 2 + (u.n - g.n) ** 2 <= g.r2) || rects.some((r) => u.e >= r.e0 && u.e <= r.e1 && u.n >= r.n0 && u.n <= r.n1); };
+        const [c100, cMin] = st.fill ? ['#4A6582', '#263B59'] : ['#2673AD', '#174575'];   // over the fill: grey-blue, so the lines still show on the bands
+        const fine = (l) => (l === 0 ? null : l >= -20 ? C.shallow : !(l > -200 || (l > -1000 ? l % 20 === 0 : l > -3500 ? l % 50 === 0 : l % 100 === 0)) ? null : l % 100 === 0 ? c100 : cMin);
+        if (on('contours')) for (const t of tiles) lines(t, fine, false, clip);   // the sweep and survey glow below show even with contours off: the sonar at work
+        // the mapping sonar at work (owner, 2026-11-30): contours light as the sound passes over them. A full map sweep: one pulse out to
+        // MAP_SWEEP_NM (yellow); a site survey: a pulse every 4 s out to 3 nm (teal). Lit inside a ring just behind the pulse front.
+        const glow = (gx, gy, r0, r1, col) => {
+          const e0 = (gx - c.lon) * kx, n0 = (gy - c.lat) * ky, a2 = (Math.max(0, r0) * scale) ** 2, b2 = (r1 * scale) ** 2;
+          for (const t of tiles) lines(t, (l) => (fine(l) ? col : null), false, (x, y) => { const u = unrot(x, y), d2 = (u.e - e0) ** 2 + (u.n - n0) ** 2; return d2 >= a2 && d2 <= b2 && clip(x, y); });
+        };
+        if (swNow) { const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM; glow(s.lon, s.lat, r - 1, r - 0.35, '#873B1E'); glow(s.lon, s.lat, r - 0.35, r, '#FFE066'); }
+        if (sv) { const r = ((Date.now() / 4000) % 1) * SURVEY_PULSE_NM; glow(sv.lon, sv.lat, r - 0.5, r - 0.1, '#36B0BA'); glow(sv.lon, sv.lat, r - 0.1, r, '#87DCFF'); }
+      }
+      // the pulse fronts, over the contours
+      if (swNow) circle(scr, at(s), ((Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM) * scale, '#FFE066', inChart);
+      if (sv) circle(scr, at(sv), ((Date.now() / 4000) % 1) * SURVEY_PULSE_NM * scale, '#5CD1D4', inChart);
+      // the sonar's mapping ring: dashed
+      for (const q of live) { const p = at(q), r = q.nm * scale, n = Math.max(24, Math.ceil(r * 6.3)); for (let i = 0; i < n; i++) { if (i % 6 > 2) continue; const t = (i / n) * 6.2832, x = Math.round(p.x + Math.sin(t) * r), y = Math.round(p.y - Math.cos(t) * r); if (inChart(x, y)) scr.px(x, y, '#1C7082'); } }   // dashes: 3 pixels on, 3 off
+    }
+    // the area limit: outside the charted area, hatched red (sampled every 4 px; cached while the view stands still)
+    const key = [c.lat.toFixed(3), c.lon.toFixed(3), st.range, Math.round(upDeg)].join();
+    if (limitCache.key !== key) {
+      const out = []; for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { const u = unrot(ox + x + 2, oy + y + 2); if (!seafloor.inside(c.lat + u.n / ky, c.lon + u.e / kx)) out.push([x, y]); }
+      limitCache.key = key; limitCache.out = out;
+    }
+    for (const [x, y] of limitCache.out) for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if ((x + i + y + j) % 5 === 0) scr.px(ox + x + i, oy + y + j, '#8A1F31');
+  }
+
+  // ---- the latitude and longitude grid (owner's concept art, 2026-12-06): a line every few minutes or degrees, labelled at the chart's edge ----
+  const gridLabels = [];
+  if (on('grid')) {
+    const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200];   // minutes of arc
+    const step = (STEPS.find((m) => (m / 60) * Math.min(kx, ky) >= 58) || 1200) / 60, reach = Math.hypot(W, H) / 2 + 4, dLon = reach / kx, dLat = reach / ky;   // step: a label (about 45 px) fits between two lines
+    const G = '#544F63', clipEnd = (a, b) => {   // the segment a-b cut to the chart box: its two ends
+      const pts = []; for (let i = 0; i <= 64; i++) { const x = a.x + ((b.x - a.x) * i) / 64, y = a.y + ((b.y - a.y) * i) / 64; if (inChart(x, y)) pts.push({ x, y }); }
+      return pts.length ? [pts[0], pts[pts.length - 1]] : null; };
+    for (let lon = Math.ceil((c.lon - dLon) / step) * step; lon <= c.lon + dLon; lon += step) {
+      const a = P(lon, c.lat - dLat), b = P(lon, c.lat + dLat); scr.line(a.x, a.y, b.x, b.y, G, clipPick(G));
+      const e = clipEnd(a, b); if (e) { const hi = e[0].y < e[1].y ? e[0] : e[1]; gridLabels.push([posText(lon, 'lon', step), hi.x + 2, Math.max(oy + 12, hi.y + 12)]); }   // along the top, under the range
+    }
+    for (let lat = Math.ceil((c.lat - dLat) / step) * step; lat <= c.lat + dLat; lat += step) {
+      const a = P(c.lon - dLon, lat), b = P(c.lon + dLon, lat); scr.line(a.x, a.y, b.x, b.y, G, clipPick(G));
+      const e = clipEnd(a, b); if (e) { const lf = e[0].x < e[1].x ? e[0] : e[1]; gridLabels.push([posText(lat, 'lat', step), Math.max(ox + 2, lf.x + 2), lf.y - 9]); }
+    }
+  }
+  // ---- the passive listen sweep: a turning beam from the ship, bright near her and fading out (owner, 2026-11-30) ----
+  const shipAt = at(s);
+  if (s.listen && s.sonar) {
+    const brg = ((s.clock - s.listen.t0) * LISTEN_DPS) % 360, a = ((brg - upDeg) * Math.PI) / 180, L = Math.max(st.range * 1.2, 8) * scale;
+    scr.line(shipAt.x, shipAt.y, shipAt.x + Math.sin(a) * L, shipAt.y - Math.cos(a) * L, null, (j, x, y) => (inChart(x, y) ? (j < L * 0.35 ? '#87DCFF' : j < L * 0.7 ? '#2F8EC9' : '#174575') : null));
+  }
+  // ---- an active ping: its ripple spreading from the ship (all round, or the 40 degree beam), dimming as it goes ----
+  { const rip = sim.rippleNm(s); if (rip != null && rip < st.range * 1.6) {
+    const col = rip < st.range * 0.8 ? '#87DCFF' : '#2F8EC9', rr = rip * scale;
+    if (s.beam == null) circle(scr, shipAt, rr, col, inChart);
+    else for (let d = -20; d <= 20; d += 40 / Math.max(8, rr * 0.7)) { const a = ((s.beam + d - upDeg) * Math.PI) / 180, x = shipAt.x + Math.sin(a) * rr, y = shipAt.y - Math.cos(a) * rr; if (inChart(x, y)) scr.px(x, y, col); }
+  } }
+  // ---- search patterns (owner, 2026-12-02): legs flown dim and solid, legs to fly amber and dashed with a dot at each turn ----
+  const pattern = (from, pts, k) => {
+    if (!pts || pts.length < 2) return;
+    for (let i = 1; i < Math.max(1, k); i++) { const a = at(pts[i - 1]), b = at(pts[i]); scr.line(a.x, a.y, b.x, b.y, '#4A6582', clipPick('#4A6582')); }
+    let p0 = at(from), n = 0;
+    for (const q of pts.slice(Math.max(0, k))) { const p1 = at(q); n += scr.line(p0.x, p0.y, p1.x, p1.y, null, (j, x, y) => (inChart(x, y) && (n + j) % 5 < 3 ? '#FFA300' : null)); if (inChart(p1.x, p1.y)) scr.rect(p1.x - 1, p1.y - 1, 2, 2, '#FFA300'); p0 = p1; }
+  };
+  for (const q of s.auras || []) if (q.mode === 'search' && q.pat && !q.dead) { try { pattern(sim.auraSeen(q), patternPoints(q.pat), q.pat.k - 1); } catch (e) { /* no pattern yet */ } }
+  { const tn = shuttle(); if (tn && tn.state === 'out' && tn.mode === 'search' && tn.pat && tn.pat.wps) pattern(tn, tn.pat.wps, tn.pat.k); }
+  // ---- relay links (owner, 2026-12-02): data pulsing along each link, ship to relay and relay to the craft it reaches for us ----
+  {
+    const t = shuttle(), relays = [...(s.auras || []).filter((q) => (q.mode === 'relay' || q.mode === 'reach') && !q.dead && !q.dark), ...(t && t.state === 'out' && t.mode === 'relay' && !t.dead ? [t] : [])];
+    const off = Math.floor(Date.now() / 120) % 6, link = (A, B) => scr.line(A.x, A.y, B.x, B.y, null, (j, x, y) => (!inChart(x, y) ? null : (j + 6 - off) % 6 === 0 ? '#59C3F7' : '#174575'));
+    for (const r of relays) {
+      if (toward(s, r).nm <= AURA_LINK_NM) link(shipAt, at(r));
+      for (const q of s.auras || []) if (q !== r && !q.dead && !q.dark && !relays.includes(q) && toward(s, q).nm > AURA_LINK_NM && toward(r, q).nm <= AURA_LINK_NM) link(at(r), at(q));
+    }
+  }
+  // ---- the comm buoy: streamed astern on its tether (horizontal reach = tether x sin(lean)), an orange float ----
+  { const b = s.ants && s.ants.buoy;
+    if (b && b.ext > 0.5 && !b.broken) {
+      const lean = Math.atan(Math.max(0, s.speed) / 3), m = b.ext * Math.sin(lean), d = Math.max(6, (m / 1852) * scale), a = ((s.heading + 180 - upDeg) * Math.PI) / 180;
+      const bx = shipAt.x + Math.sin(a) * d, by = shipAt.y - Math.cos(a) * d;
+      scr.line(shipAt.x, shipAt.y, bx, by, '#D8E6F2', clipPick('#D8E6F2')); if (inChart(bx, by)) scr.rect(bx - 1, by - 1, 3, 3, '#FFA300');
+    } }
+  // ---- the Route: amber, dashed; waypoints a cross and a name, turn points a small square ----
+  const ship = at(s), labels = [];
+  // labels are placed last, clear of the markers and of each other: each has a first spot and others round its mark (a site: below, above, right, left);
+  // one that fits neither is left off (tap the mark for its box)
+  const marks = [], queue = [];
+  const reserve = (x, y, r = 4) => marks.push([x - r, y - r, x + r + 1, y + r + 1]);
+  // pri: who wins a crowded spot (owner, 2026-12-06: AURA names were popping on and off as the craft moved): our own craft 3, traffic and
+  // waypoints 2, sites and the one-hour label 1, the grid 0. A label keeps the spot it had last time when that spot is still free.
+  const label = (t, x, y, col, align = 'left', pri = 1) => { if (on('names') || pri !== 1 && pri !== 2) queue.push({ t, x, y, col, align, pri, n: queue.length }); };   // NAMES off: sites and traffic go unnamed; our craft keep their codes
+  const placeLabels = () => {
+    const taken = [...marks], free = (b) => inChart(b[0], b[1]) && inChart(b[2], b[3]) && !taken.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3]);
+    queue.sort((a, b) => b.pri - a.pri || a.n - b.n);
+    for (const q of queue) {
+      const w = scr.textW(q.t), spots = q.align === 'center' ? [[q.x - (w >> 1), q.y], [q.x - (w >> 1), q.y - 18], [q.x + 6, q.y - 9], [q.x - w - 6, q.y - 9]] : q.align === 'right' ? [[q.x - w, q.y]]
+        : [[q.x, q.y], [q.x - w - 10, q.y], [q.x - 5 - (w >> 1), q.y - 9], [q.x - 5 - (w >> 1), q.y + 11]];   // right, left, above, below its mark
+      const last = lastSpot.get(q.t), order = last != null && last < spots.length ? [last, ...spots.keys()].filter((v, i, a) => a.indexOf(v) === i) : [...spots.keys()];
+      for (const k of order) {
+        const [x0, y0] = spots[k];
+        const b = [Math.round(x0) - 1, Math.round(y0) - 1, Math.round(x0) + w + 1, Math.round(y0) + 8];
+        if (!free(b)) continue;
+        taken.push(b); lastSpot.set(q.t, k); scr.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], C.bg); scr.text(q.t, x0, y0, q.col); break;   // a dark backing: lines do not run through the words
+      }
+    }
+  };
+  if (s.fixes.length || s.wpt) {
+    const plotted = !!s.wpt || (!!s.plotted && s.route && s.route.length > 0), pts = plotted ? s.route : s.fixes, col = plotted ? C.amber : '#873B1E';
+    let p0 = ship, k = 0;
+    for (const q of [...pts, ...(s.wpt && s.routeSnapped ? [s.wpt] : [])]) { const p1 = at(q); k += scr.line(p0.x, p0.y, p1.x, p1.y, col, (j, x, y) => (inChart(x, y) && (k + j) % 6 < 4 ? col : null)); p0 = p1; }
+    if (plotted) for (const q of s.route) if (q.tp) { const p = at(q); scr.box(p.x - 2, p.y - 2, 5, 5, C.amber); }
+    for (const f of s.fixes) {
+      if (f.type !== 'waypoint') continue;
+      const p = at(f); reserve(p.x, p.y); scr.line(p.x - 4, p.y, p.x + 4, p.y, C.amber, clipPick(C.amber)); scr.line(p.x, p.y - 4, p.x, p.y + 4, C.amber, clipPick(C.amber));
+      label(f.name.toUpperCase().slice(0, 14), p.x, p.y + 6, C.amber, 'center', 2);
+    }
+  }
+  // ---- mission areas: amber boxes ----
+  const boxes = [...(sim.missionAreas || []), ...(sim.tempAOs || []).map((ao) => { const dLat = ao.radius / 60, dLon = ao.radius / (60 * Math.cos((ao.lat * Math.PI) / 180)), open = s.clock >= ao.from && s.clock <= ao.to;
+    return { name: `PATROL AREA${open ? ' ON STATION' : ''}`, lat0: ao.lat - dLat, lat1: ao.lat + dLat, lon0: ao.lon - dLon, lon1: ao.lon + dLon, dashed: !open }; })];
+  for (const b of boxes) {
+    const q = [P(b.lon0, b.lat1), P(b.lon1, b.lat1), P(b.lon1, b.lat0), P(b.lon0, b.lat0)]; let k = 0;
+    for (let i = 0; i < 4; i++) { const a = q[i], d = q[(i + 1) % 4]; k += scr.line(a.x, a.y, d.x, d.y, C.amber, (j, x, y) => (inChart(x, y) && (!b.dashed || (k + j) % 6 < 3) ? C.amber : null)); }
+    label(String(b.name).toUpperCase().slice(0, 24), Math.max(ox + 2, Math.min(q[0].x, q[3].x) + 2), Math.max(oy + 2, Math.min(q[0].y, q[1].y) - 9), C.amber);
+  }
+
+  // ---- sites: shape by kind (port, base, colony, mine, platform; a natural site a triangle), colour by side (grey: no one's); selected ringed white, the destination amber ----
+  const hits = [];   // things a tap can pick: { x, y, pick }
+  for (const poi of s.pois) {
+    const p = at(poi); if (!inChart(p.x, p.y, 4)) continue;
+    const isSel = st.sel && st.sel.id === poi.id, isW = s.wpt && s.wpt.id === poi.id;
+    const kind = siteKind(poi), col = kind === 'site' && !poi.stance ? FEATURE : AFF[placeAffiliation(poi)];   // shape: what it is; colour: whose (a reef is no one's)
+    if (kind === 'site') scr.rect(p.x - 4, p.y - 4, 9, 8, C.bg);
+    if (kind === 'site') tri(scr, p.x, p.y - 3, p.x + 3, p.y + 2, p.x - 3, p.y + 2, col, inChart); else markShape(scr, p.x, p.y, kind, col, false);
+    if (isSel || isW) ring(scr, p.x, p.y, 6, isW ? C.amber : '#FFFDF5', inChart);
+    hits.push({ x: p.x, y: p.y, pick: poi }); reserve(p.x, p.y);
+    if (st.range <= 16 || isSel || isW) label(poi.name.toUpperCase().slice(0, 16), p.x, p.y + 5, C.txt, 'center');
+  }
+  // ---- traffic: a ship ring, a sub bowl or a ? (what it is) in its side's colour (whose it is), a course vector, the name ----
+  for (const a of chartShips()) {
+    const v = a.v, col = AFF[affiliation(v)] || C.yel;
+    if (!a.pos) {   // bearing only: a dashed line from the listener, the marker and the bearing near its end
+      const ln = a.lines.find((l) => l.src === 'ship') || a.lines[0]; if (!ln) continue;
+      const o = at(ln.from), th = ((ln.brg - upDeg) * Math.PI) / 180, ux = Math.sin(th), uy = -Math.cos(th);
+      let k = R * 0.9; for (const [p0, d, a0, a1] of [[o.x, ux, ox + 8, ox + W - 8], [o.y, uy, oy + 8, oy + H - 8]]) if (d) { const t = ((d > 0 ? a1 : a0) - p0) / d; if (t > 0) k = Math.min(k, t); }
+      const lx = o.x + ux * k, ly = o.y + uy * k;
+      scr.line(o.x, o.y, lx, ly, col, (j, x, y) => (inChart(x, y) && j % 5 < 2 ? col : null));
+      markShape(scr, lx, ly, 'unid', col, false); label(pad3(ln.brg), lx + 5, ly - 3, col, 'left', 2);
+      continue;
+    }
+    const q = at(a.pos); if (!inChart(q.x, q.y, 3)) continue;
+    const fixOnly = !a.ais && a.pos.err > 0.05, aff = affiliation(v), isSel = s.selContact === 'ship:' + v.id;
+    if (a.pos.hdg != null && v.kt > 0.3) { const th = ((a.pos.hdg - upDeg) * Math.PI) / 180, L = 4 + Math.min(10, v.kt * 0.6); scr.line(q.x + Math.sin(th) * 3, q.y - Math.cos(th) * 3, q.x + Math.sin(th) * L, q.y - Math.cos(th) * L, col, clipPick(col)); }
+    markShape(scr, q.x, q.y, !v.ident && fixOnly ? 'unid' : v.sub || v.depth > 15 ? 'sub' : 'ship', col, a.stale || fixOnly);   // a rough fix on a stranger: we cannot tell what it is
+    if (isSel || (st.picked && st.picked.kind === 'ship' && st.picked.a.v.id === v.id)) ring(scr, q.x, q.y, 6, '#FFFDF5', inChart);
+    hits.push({ x: q.x, y: q.y, pick: { kind: 'ship', a } }); reserve(q.x, q.y);
+    if (st.range <= 16) label((v.ident ? v.name : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
+  }
+  // ---- AURAs (dark green diamonds and codes, amber diamond on a task; grey with ? where the link is lost), Remora, the Tern ----
+  for (const q0 of s.auras || []) {
+    const seen = sim.auraSeen(q0), p = at(seen); if (!inChart(p.x, p.y, 3)) continue;
+    const col = !seen.known ? '#A1B1C4' : q0.mode === 'task' || q0.mode === 'trail' ? C.amber : '#008751';   // dark green normally (owner, 2026-12-06)
+    diamond(scr, p.x, p.y, 3, col, inChart); reserve(p.x, p.y); label((AURA_CODES[q0.n - 1] || 'A' + q0.n) + (seen.known ? '' : '?'), p.x + 5, p.y - 3, seen.known ? '#008751' : '#A1B1C4', 'left', 3);   // names in dark green (owner, 2026-12-06)
+  }
+  if (s.rov) {
+    const p = at(s.rov); if (!s.rov.lost) scr.line(ship.x, ship.y, p.x, p.y, '#76879C', clipPick('#76879C'));
+    if (inChart(p.x, p.y, 3)) { scr.box(p.x - 2, p.y - 2, 5, 5, s.rov.lost ? C.bad : '#BAC8D9'); label(s.rov.lost ? 'RM?' : 'RM', p.x + 4, p.y - 3, '#BAC8D9', 'left', 3); }
+  }
+  { const t = shuttle(); if (t && t.state === 'out' && t.lat != null) { const p = at(t); if (inChart(p.x, p.y, 3)) { scr.box(p.x - 2, p.y - 2, 5, 5, t.dead ? C.bad : '#FF004D'); scr.rect(p.x - 1, p.y - 1, 3, 1, '#FF004D'); scr.px(p.x, p.y, '#FF004D'); label('TN', p.x + 4, p.y - 3, '#FF004D', 'left', 3); } } }
+
+  // ---- the ship, and where she will be in an hour at this speed ----
+  const sa = ((s.heading - upDeg) * Math.PI) / 180, ux = Math.sin(sa), uy = -Math.cos(sa);
+  if (s.speed > 0.2) {
+    const L = s.speed * scale, ex = ship.x + ux * L, ey = ship.y + uy * L;
+    scr.line(ship.x + ux * 8, ship.y + uy * 8, ex, ey, C.white, (j, x, y) => (inChart(x, y) && j % 6 < 3 ? C.white : null));
+    if (inChart(ex, ey)) { ring(scr, ex, ey, 2, C.white, inChart); label(`1H ${s.speed.toFixed(1)}NM`, ex + 4, ey - 9, C.txt); }
+  }
+  // her mark: a dart along her heading, white with a dark edge
+  const nx = ship.x + ux * 8, ny = ship.y + uy * 8, bx = ship.x - ux * 5, by = ship.y - uy * 5, wx = -uy * 5, wy = ux * 5;
+  tri(scr, nx, ny, bx + wx, by + wy, ship.x - ux * 1, ship.y - uy * 1, '#FFFDF5', inChart); tri(scr, nx, ny, bx - wx, by - wy, ship.x - ux * 1, ship.y - uy * 1, '#FFFDF5', inChart);
+  scr.px(ship.x, ship.y, C.ok); reserve(ship.x, ship.y, 8);
+  if (st.log) { const b = drawLog(scr, ox + 3, oy + 12, true); marks.push([b.x, b.y, b.x + b.w, b.y + b.h]); }   // names keep clear of the log
+  for (const [t, x, y] of gridLabels) label(t, x, y, '#A1B1C4', 'left', 0);   // after the marks' names: a name wins a crowded spot
+  placeLabels();
+
+  // ---- chrome: orientation top left, range top right, scale bar bottom right, N pointer when turned ----
+  const up = st.up === 'hdg' ? 'HDG UP' : st.up === 'trk' ? 'TRK UP' : 'N UP';
+  scr.rect(ox + 1, oy + 1, scr.textW(up + (st.ahead ? ' AHD' : '')) + 4, 10, C.bg); scr.text(up + (st.ahead ? ' AHD' : ''), ox + 3, oy + 2, C.lbl);
+  const rl = `${st.range} NM`; scr.rect(ox + W - scr.textW(rl) - 5, oy + 1, scr.textW(rl) + 4, 10, C.bg); scr.text(rl, ox + W - 3, oy + 2, C.yel, 'right');
+  if (st.up !== 'north') { const nx2 = ox + 14, ny2 = oy + H - 16, a = (-upDeg * Math.PI) / 180; scr.line(nx2, ny2, nx2 + Math.sin(a) * 6, ny2 - Math.cos(a) * 6, C.amber); scr.text('N', Math.round(nx2 + Math.sin(a) * 10) - 2, Math.round(ny2 - Math.cos(a) * 10) - 4, C.amber); }
+  const nice = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50].filter((v) => v <= st.range / 2).pop() || 0.1, len = Math.round(nice * scale), sx = ox + W - 6 - len, sy = oy + H - 5;
+  scr.rect(sx, sy, len, 1, C.lbl); scr.rect(sx, sy - 2, 1, 3, C.lbl); scr.rect(sx + len - 1, sy - 2, 1, 3, C.lbl); scr.text(nice + ' NM', sx + (len >> 1), sy - 10, C.lbl, 'center');
+
+  // ---- the navigational position log (owner's concept art): toggled with the LOG key ----
+  if (st.log) drawLog(scr, ox + 3, oy + 12);   // top left, under the orientation (owner, 2026-12-08: bottom left it covered the ship)
+  // ---- the information box for a tapped site or ship (tap the box to close it) ----
+  if (st.picked) infoBox(scr, st, act, ox + W - 131, oy + 13);   // top right: the log has the top left
+  // ---- taps on the chart: the nearest site or ship within a finger's reach, else nothing (closes the box) ----
+  scr.hit(ox, oy, W, H, (x, y) => { if (st.panMode && act.panTo) { if (st.menu) { act.toggleMenu(); return; } const u = unrot(x, y); act.panTo({ lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }); return; }   // PAN: a tap centres the chart there
+    let best = null, bd = 12; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h.pick; } } act.pick(best); }, false, 'chart');
+
+  // ---- keys ----
+  // the desk's NAV keys (owner, 2026-12-08: the same controls as the bridge, where they are on the desk pads): the centre pad's DEST, ROUTE
+  // and LNAV with the yellow range keys; the right pad's PAN, SHW (a drop-up menu: the desk's SHW switches), CTR/AHD and N UP/HDG/TRK
+  if (st.menu) showMenu(scr, st, act, box);
+  const UPL = { north: 'N UP', hdg: 'HDG', trk: 'TRK' }, dark = (f) => () => !f;
+  const rows = [
+    [['DEST', act.dest, null, dark(act.dest)], ['ROUTE', act.route, null, dark(act.route)], ['LNAV', act.lnav, () => !!s.wpt], ['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)]],
+    [['PAN', act.togglePan, () => !!st.panMode || !!st.pan], ['SHW', act.toggleMenu, () => !!st.menu], [st.ahead ? 'AHD' : 'CTR', act.toggleAhead, () => !!st.ahead], [UPL[st.up] || 'N UP', act.cycleUp]],
+  ];
+  rows.forEach((row, r) => {
+    const n = row.length, kw = Math.floor((W + 1) / n);
+    row.forEach(([l, fn, lit, off], i) => {
+      const x = i * kw, w = i === n - 1 ? W - x : kw - 1, y = box.y + box.h + 2 + r * 22, dk = off && off(), on = !dk && lit && lit(), amb = l === 'LNAV';
+      scr.rect(x, y, w, 21, dk ? C.panel : on ? (amb ? C.amber : C.ok) : C.key); scr.rect(x, y, w, 1, dk ? C.panel : on ? '#FFE066' : C.keyHi);
+      scr.text(l, x + (w >> 1), y + 7, dk ? C.dim : on ? C.ink : amb ? C.amber : C.white, 'center');
+      scr.hit(x, y, w, 21, dk ? () => {} : fn, false, 'key.' + l.replace(/ /g, ''));
+    });
+  });
+}
+const limitCache = { key: "", out: [] };
+
+// ---- the SHW menu: rises from the SHW key; each row toggles one thing and the menu stays open; SHW or the chart closes it ----
+export const SHOW_ROWS = [   // [id, label, value text(st), lit(st)]: the desk's SHW switches (orientation and CTR/AHD have their own keys)
+  ['log', 'POS LOG', (st) => (st.log ? 'ON' : 'OFF'), (st) => !!st.log],
+  ['contours', 'CONTOURS', (st) => (st.contours !== false ? 'ON' : 'OFF'), (st) => st.contours !== false],
+  ['fill', 'DEPTH FILL', (st) => (st.fill ? 'ON' : 'OFF'), (st) => !!st.fill],
+  ['grid', 'GRID', (st) => (st.grid !== false ? 'ON' : 'OFF'), (st) => st.grid !== false],
+  ['names', 'NAMES', (st) => (st.names !== false ? 'ON' : 'OFF'), (st) => st.names !== false],
+];
+function showMenu(scr, st, act, box) {
+  const RH = 16, MW = 124, kw = Math.floor((box.w + 1) / 4), x = kw + Math.round((kw - MW) / 2), y0 = box.y + box.h - SHOW_ROWS.length * RH - 3;   // above the SHW key
+  scr.rect(x - 2, y0 - 2, MW + 4, SHOW_ROWS.length * RH + 5, C.bg); scr.box(x - 2, y0 - 2, MW + 4, SHOW_ROWS.length * RH + 5, C.lbl);
+  SHOW_ROWS.forEach(([id, l, val, lit], i) => {
+    const y = y0 + i * RH, onNow = lit(st);
+    scr.rect(x, y, MW, RH - 1, C.key); scr.rect(x, y, MW, 1, C.keyHi);
+    scr.text(l, x + 4, y + 4, C.white);
+    const v = val(st), vw = scr.textW(v) + 6;
+    scr.rect(x + MW - vw - 3, y + 2, vw, RH - 5, onNow ? C.ok : '#263B59'); scr.text(v, x + MW - 6, y + 4, onNow ? C.ink : C.txt, 'right');
+    scr.hit(x, y, MW, RH - 1, () => act.show(id), false, 'show.' + id);
+  });
+}
+const lastSpot = new Map();   // label text -> the spot it used last frame (stops labels hopping)
+
+// ---- the information box ----
+function infoBox(scr, st, act, x, y) {
+  const s = sim.s, p = st.picked, rows = [];
+  let name, type;
+  if (p.kind === 'poi') {
+    const t = toward(s, p.p), fl = seafloor.ready ? seafloor.depthAt(p.p.lat, p.p.lon) : null;
+    name = p.p.name; type = TYPES[p.p.type] || p.p.type || '';
+    rows.push(['BRG', pad3(t.brg)], ['RNG', t.nm.toFixed(1) + ' NM'], ['FLOOR', fl != null ? Math.round(fl) + ' M' : '-']);
+  } else {
+    const a = p.a, v = a.v, t = toward(s, a.pos || a);
+    name = shownName(a); type = v.ident ? [v.label, v.factionName].filter(Boolean).join(' ') : 'Surface contact';
+    rows.push(['BRG', pad3(t.brg)], ['RNG', t.nm.toFixed(1) + ' NM'], ['SPEED', v.ident && v.kt != null ? v.kt.toFixed(0) + ' KT' : '-'], ['AIS', a.ais ? 'ON' : 'OFF']);
+  }
+  const notes = p.kind === 'poi' && p.p.text ? wrap(String(p.p.text).toUpperCase(), 20).slice(0, 3) : [];
+  const w = 128, h = 23 + rows.length * 9 + (notes.length ? notes.length * 9 + 3 : 0);
+  scr.rect(x, y, w, h, C.panel); scr.box(x, y, w, h, C.line);
+  scr.text(String(name).toUpperCase().slice(0, 20), x + 4, y + 3, '#FFFDF5');
+  scr.text(String(type).toUpperCase().slice(0, 20), x + 4, y + 12, C.dim);
+  rows.forEach(([k, v], i) => { scr.text(k, x + 4, y + 22 + i * 9, C.lbl); scr.text(v, x + w - 4, y + 22 + i * 9, C.yel, 'right'); });
+  notes.forEach((l, i) => scr.text(l, x + 4, y + 25 + rows.length * 9 + i * 9, C.txt));
+  scr.hit(x, y, w, h, () => act.pick(null), false, 'info');
+}
+const wrap = (t, n) => { const out = []; let line = ''; for (const wd of t.split(/\s+/)) { if ((line + ' ' + wd).trim().length > n) { if (line) out.push(line); line = wd.slice(0, n); } else line = (line + ' ' + wd).trim(); } if (line) out.push(line); return out; };
+
+// ---- small pixel shapes ----
+/** a full circle of radius r round point p, one pixel per step */
+function circle(scr, p, r, c, ok) { if (r < 1) return; const n = Math.max(16, Math.ceil(r * 6.3)); for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, x = Math.round(p.x + Math.sin(a) * r), y = Math.round(p.y - Math.cos(a) * r); if (ok(x, y)) scr.px(x, y, c); } }
+function ring(scr, x, y, r, c, ok) { for (let a = 0; a < 360; a += 6) { const px = Math.round(x + Math.sin((a * Math.PI) / 180) * r), py = Math.round(y - Math.cos((a * Math.PI) / 180) * r); if (ok(px, py)) scr.px(px, py, c); } }
+/** a contact frame at 7 px: friendly a circle, neutral a square, unfriendly or hostile a diamond, unknown a square with cut corners; faint = dotted */

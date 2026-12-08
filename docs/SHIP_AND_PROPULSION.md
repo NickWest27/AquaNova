@@ -28,3 +28,7 @@ Written 2026-11-20. The owner's brief: the Aqua Nova is a **sister ship of the S
 - Engaging super cruise sets full power and **spools up for 8 s** (`SPOOL_S` in `sim.js`): the ship holds jet speed, then the drive bites (helm: "Drive is spooled").
 - Speed **eases** in and out of super cruise: fast while far from the target, gentle as it closes (about 14 to 95 kt in 15 s, 100 to 7 kt in about 20 s).
 - **Any other power setting** (helm lever, Slow, Fast, Stop, a speed order) drops super cruise.
+
+## Decision (owner, 2026-12-06)
+**One quantum fusion drive, with twin containment cores** (the two power cores in the Engineering room). The engineering computer draws it that way. The twin-reactor note above is the source material, not the game.
+**Engines (owner, 2026-12-06):** two **conformal stealth hydro-jet engines**, one on either side, built into the join between the underside of the wing and the body: intakes forward (visible in the blueprint's front view), exhausts angled aft (side view).

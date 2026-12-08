@@ -5,7 +5,7 @@ import { tell } from '../notify.js';
 import { el } from '../util.js';
 import { mountAuraPanel } from './aura.js';
 import { isCommissioned, EXCUSES } from '../unlocks.js';
-import { mountSnr } from '../sonarView.js';
+import { mountPxPage } from '../pxPage.js';
 import { mountEsm } from '../esmView.js';
 
 export function mount(body) {
@@ -18,7 +18,7 @@ export function mount(body) {
   const go = (t) => {
     if (t === 'auras' && !isCommissioned('aura')) { tell('sensors', EXCUSES.aura, 'error'); return; }
     tab = t; if (t === 'auras' && !panel) panel = mountAuraPanel(pageB);
-    if (t === 'snr' && !snrPage) snrPage = mountSnr(pageS);
+    if (t === 'snr' && !snrPage) snrPage = mountPxPage(pageS, 'snr', { title: 'SONAR' });   // the Main display's SNR page (owner, 2026-12-08: one layout everywhere)
     if (t === 'esm' && !esm) esm = mountEsm(pageE);
     tabs.replaceChildren(...[['snr', 'SONAR'], ['auras', 'AURAs'], ['esm', 'ESM']].map(([id, label]) => el('button', { class: 'btn chip' + (tab === id ? ' on' : ''), text: label, onclick: () => go(id) })));
     pageS.hidden = tab !== 'snr'; pageB.hidden = tab !== 'auras'; pageE.hidden = tab !== 'esm'; update();
@@ -30,5 +30,5 @@ export function mount(body) {
     if (panel) panel.update();
   }
   go('snr');
-  return { update, destroy() { if (panel) panel.destroy(); } };
+  return { update, destroy() { if (panel) panel.destroy(); if (snrPage) snrPage.destroy(); } };
 }

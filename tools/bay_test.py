@@ -140,7 +140,7 @@ def main():
             js("window.__aq.open('bay'); return 1"); page.wait_for_timeout(700)
             t = page.inner_text("#station").lower()
             check("bay page shows the docking port panel and the Tern (port 2 by default)", "craft" in t and "status" in t and "docking\nport" in t and "tern" in t and "batt" in t and "o2" in t and "pilots" in t and "pax" in t, t[:300])
-            check("the diagram canvas and six port cards, 1-6 left to right", page.locator("#station canvas.bay-cv").count() == 1 and [page.locator("#station .bpc").nth(i).get_attribute("data-port") for i in range(6)] == ["1","2","3","4","5","6"])
+            check("the diagram canvas and six port cards, 1-6 left to right", page.locator("#station .bay-cvb canvas.bay-cv").count() == 1 and [page.locator("#station .bpc").nth(i).get_attribute("data-port") for i in range(6)] == ["1","2","3","4","5","6"])
             names = page.inner_text("#station .bay-cards").lower()
             check("the cards name the craft: scout, tern, lantern, drifter, remora, sprat", all(n in names for n in ["scout", "tern", "lantern", "drifter", "remora", "sprat"]), names[:200])
             check("no main bay card", "main bay" not in page.inner_text("#station").lower())
@@ -149,6 +149,83 @@ def main():
             check("port 4 shows AURA 3's docking port", "docking\nport" in t and "aura 3" in t and page.locator("#station .wbay").count() == 1, t[:300])
             page.locator('#station .bpc[data-port="5"]').click(); page.wait_for_timeout(400)
             check("port 5 shows Remora", "remora" in page.inner_text("#station").lower())
+            # Display > Consoles (owner, 2026-12-06): HD by default; Retro shows the pixel diagram, live
+            js("const A=await import('./js/art.js'); A.setConsoles('retro'); return 1"); page.wait_for_timeout(500)
+            check("consoles set to retro: the port diagram becomes the pixel screen", page.locator("#station .bay-cvb canvas.px-screen").count() == 1 and page.locator("#station .bay-cvb canvas.bay-cv").count() == 0)
+            # the pixel diagram (owner, 2026-12-06): bow to the right, the Tern's port 2 on top and Remora's port 5 at the bottom; a tap picks a port
+            bx = page.evaluate("document.querySelector('#station .bay-cvb .px-screen').hitBoxes()")
+            num = {h["id"]: h for h in bx if h["id"].startswith("num.")}
+            check("diagram: ports 1-3 left to right along the top, 4-6 along the bottom, bow to the right", num["num.2"]["y"] < 30 and num["num.5"]["y"] > 200 and num["num.1"]["x"] < num["num.2"]["x"] < num["num.3"]["x"] and num["num.4"]["x"] < num["num.5"]["x"] < num["num.6"]["x"] and max(num[f"num.{i}"]["y"] for i in (1, 2, 3)) < 120 < min(num[f"num.{i}"]["y"] for i in (4, 5, 6)), num)
+            rr = page.evaluate("(()=>{const r=document.querySelector('#station .bay-cvb .px-screen').getBoundingClientRect();return [r.left,r.top,r.width/320]})()")
+            h = num["num.3"]; page.mouse.click(rr[0] + (h["x"] + h["w"] / 2) * rr[2], rr[1] + (h["y"] + h["h"] / 2) * rr[2]); page.wait_for_timeout(400)
+            check("diagram: tapping port 3's number shows AURA 2", "aura 2" in page.inner_text("#station .bay-port").lower(), page.inner_text("#station .bay-port")[:120])
+            page.screenshot(path=os.path.join(ROOT, "tools", "shots", "bay_pixel.png"))
+            # the Main display in retro (owner, 2026-12-06): HLM is one pixel screen, tabs and keys included; a tab tap leaves it
+            js("window.__aq.open('main'); return 1"); page.wait_for_timeout(600)
+            ht = {h["id"]: h for h in page.evaluate("(()=>{const c=document.querySelector('#station .main-px .px-screen'); return c ? c.hitBoxes() : []})()")}
+            check("Main display retro: opens on the pixel NAV page", "tab.hlm" in ht and "chart" in ht, sorted(ht))
+            if "tab.hlm" in ht:
+                rr0 = page.evaluate("(()=>{const r=document.querySelector('#station .main-px .px-screen').getBoundingClientRect();return [r.left,r.top,r.width/320]})()")
+                h = ht["tab.hlm"]; page.mouse.click(rr0[0] + (h["x"] + h["w"] / 2) * rr0[2], rr0[1] + (h["y"] + h["h"] / 2) * rr0[2]); page.wait_for_timeout(600)
+            mb = page.evaluate("(()=>{const c=document.querySelector('#station .main-px .px-screen'); return c ? c.hitBoxes() : []})()")
+            mids = {h["id"]: h for h in mb}
+            check("Main display retro: HLM is a pixel screen with six tabs, ten keys, the lamps and the card", all(k in mids for k in ["tab.nav", "tab.sys", "key.PORT", "key.CRUISE", "ann.LNAV", "ann.NOE", "card"]) and all(mids[k]["h"] >= 15 for k in mids if k.startswith(("key.", "ann.", "tab."))), sorted(mids))
+            if "key.FAST" in mids:
+                t0 = js("return sim.s.throttle")
+                rr = page.evaluate("(()=>{const r=document.querySelector('#station .main-px .px-screen').getBoundingClientRect();return [r.left,r.top,r.width/320]})()")
+                tap = lambda h: page.mouse.click(rr[0] + (h["x"] + h["w"] / 2) * rr[2], rr[1] + (h["y"] + h["h"] / 2) * rr[2])
+                tap(mids["key.FAST"]); page.wait_for_timeout(300)
+                check("Main display retro: FAST raises the ordered speed", js("return sim.s.throttle") > t0, str([t0, js("return sim.s.throttle")]))
+                c = mids["card"]; page.mouse.click(rr[0] + (c["x"] + c["w"] / 2) * rr[2], rr[1] + (c["y"] + 3) * rr[2]); page.wait_for_timeout(300)
+                check("Main display retro: a tap on the card's top orders about the present heading", abs(((js("return sim.s.targetHeading") - js("return sim.s.heading") + 540) % 360) - 180) < 15)
+                js("sim.s.targetDepth = sim.s.depth + 60; return 0"); page.wait_for_timeout(400)
+                page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_hlm_pixel.png"))
+                tap(mids["tab.nav"]); page.wait_for_timeout(600)
+                nb = {h["id"]: h for h in page.evaluate("(()=>{const c=document.querySelector('#station .main-px .px-screen'); return c ? c.hitBoxes() : []})()")}
+                check("Main display retro: NAV is a pixel chart with its four keys", all(k in nb for k in ["chart", "key.RNG-", "key.RNG+", "key.SHOW", "key.LNAV"]), sorted(nb))
+                if "key.SHOW" in nb:   # the SHOW drop-up (owner, 2026-12-06): rows toggle display choices and the menu stays open
+                    tap(nb["key.SHOW"]); page.wait_for_timeout(300)
+                    sb = {h["id"]: h for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
+                    rows = ["show.up", "show.ahead", "show.log", "show.contours", "show.fill", "show.grid", "show.names"]
+                    check("Main display retro: SHOW opens its menu, every row a finger's height", all(r in sb and sb[r]["h"] >= 15 for r in rows), sorted(k for k in sb if k.startswith("show.")))
+                    if "show.fill" in sb:
+                        tap(sb["show.fill"]); page.wait_for_timeout(400)
+                        pref = js("return JSON.parse(localStorage.getItem('aquaNova_navView')||'{}')")
+                        sb2 = {h["id"] for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
+                        check("Main display retro: SHOW > DEPTH FILL turns the fill on, kept, and the menu stays open", pref.get("fill") is True and "show.fill" in sb2, str(pref))
+                        page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_nav_show.png"))
+                        tap(sb["show.fill"]); page.wait_for_timeout(200); tap(nb["key.SHOW"]); page.wait_for_timeout(300)
+                if "key.RNG+" in nb:
+                    r0 = js("const V=await import('./js/sonarView.js'); return V.snrRange()")
+                    tap(nb["key.RNG+"]); page.wait_for_timeout(300)
+                    r1 = js("const V=await import('./js/sonarView.js'); return V.snrRange()")
+                    check("Main display retro: RNG + zooms in, and the master range follows", r1 < r0, str([r0, r1]))
+                    page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_nav_pixel.png"))
+                    tap(nb["tab.snr"]); page.wait_for_timeout(700)   # SNR in pixels (owner, 2026-12-07)
+                    sn = {h["id"]: h for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
+                    check("Main display retro: SNR is a pixel scope with its keys (BEAM and LISTEN dark while the sonar is off)", all(k in sn for k in ["scope", "snr.log", "key.MODE", "key.MAP", "key.SOURCE", "key.RNG-", "key.RNG+"]) and all(sn[k]["h"] >= 15 for k in sn if k.startswith("key.")), sorted(sn))
+                    if "key.MODE" in sn:
+                        tap(sn["key.MODE"]); page.wait_for_timeout(300)
+                        sm = {h["id"]: h for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
+                        check("Main display retro: SNR MODE swaps the row for OFF / PASSIVE / ACTIVE / BACK", all(k in sm for k in ["key.OFF", "key.PASSIVE", "key.ACTIVE", "key.BACK"]), sorted(sm))
+                        if "key.ACTIVE" in sm:
+                            tap(sm["key.ACTIVE"]); page.wait_for_timeout(300)
+                            check("Main display retro: SNR ACTIVE puts the sonar active", js("return sim.s.sonarActive") is True)
+                            page.screenshot(path=os.path.join(ROOT, "tools", "shots", "main_snr_pixel.png"))
+                            js("sim.setSonarMode('passive', sim.s); return 1")
+                    nb = {h["id"]: h for h in page.evaluate("document.querySelector('#station .main-px .px-screen').hitBoxes()")}
+                    tap(nb["tab.tac"]); page.wait_for_timeout(600)
+                    check("Main display retro: TAC (not yet redrawn) opens its HD page with the HTML tabs", page.locator("#station .main-px").count() == 0 and page.locator("#station .tabs .btn").count() == 6)
+            js("window.__aq.open('bay'); return 1"); page.wait_for_timeout(500)
+            js("const A=await import('./js/art.js'); A.setConsoles('hd'); return 1"); page.wait_for_timeout(500)
+            check("consoles back to HD: the smooth diagram again", page.locator("#station .bay-cvb canvas.bay-cv").count() == 1)
+            page.screenshot(path=os.path.join(ROOT, "tools", "shots", "bay_hd.png"))
+            # the hub's wall screen opens the ship map (owner, 2026-12-06)
+            page.evaluate("window.__aq.scene('walkway2')"); page.wait_for_timeout(400)
+            page.locator('.scene.walkway2 .hs', has_text='SHIP MAP').dispatch_event('click'); page.wait_for_timeout(900)
+            ids = {h["id"] for h in page.evaluate("document.querySelector('#station .px-screen').hitBoxes()")}
+            check("the hub's wall screen opens the ship map: every room tappable", all(f"room.{k}" in ids for k in ("bridge", "medbay", "science", "engineering", "quarters", "walkway2", "launchbay", "aurabay")), sorted(ids))
+            js("window.__aq.open('bay'); return 1"); page.wait_for_timeout(500)
             r = js("const D=await import('./js/bayDiagram.js'); sim.s.bay.tubes={1:{n:1,kind:'launch',t:40,dur:60}}; const a=D.portState(1); sim.s.bay.tubes={}; return a")
             check("an AURA launch two thirds through: doors open, craft moving out", r["open"] and r["t"] > 0.7 and r["kind"] == "launch", str(r))
             r = js(B + "const s=sim.s; Object.assign(s,{speed:0,throttle:0,rov:null}); s.bay={doorDmg:0,tubes:{}}; s.shuttle={state:'bay',bat:100,o2:100,mode:'follow',pilots:2,pax:0}; s.bay.rearm=null; sim.pause(); const a=B.launchRemora(), t=B.launchShuttle(); const o=B.bay().ops; return [a.ok, t.ok, !!o.rov, !!o.shuttle]")

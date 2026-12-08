@@ -271,7 +271,7 @@ sim.plotSearch = (spec, datum) => {
 };
 sim.clearRoute = () => { const s = sim.s; s.fixes = []; s.wpt = null; s.route = []; s.plotted = false; sim.touch(); };
 sim.stop = () => { if (sim.s.cruise) { sim.s.cruise = false; sim.emit('cruise-off', { why: 'throttle' }); } sim.s.throttle = 0; sim.touch(); };   // speed only: a plotted course stays
-sim.cancelCourse = () => { sim.s.wpt = null; sim.touch(); };   // steering by hand: speed stays and the Route is kept
+sim.cancelCourse = (o = {}) => { const was = !!sim.s.wpt; sim.s.wpt = null; sim.touch(); if (was) sim.emit('lnav-off', { quiet: !!o.quiet }); };   // steering by hand: speed stays and the Route is kept. 'lnav-off': the helm says so (app.js), whatever ended it
 /** AURAs: autonomous remote sensors. They hold a ring formation round the ship (better readings, stereoscopic data),
  *  can be sent to investigate a site, and can be recalled. Launched only from the Sensors station. Up to 4.
  *  Each: { n, lat, lon, mode: 'escort' | 'task' | 'recall', target: poi id | null, busy: game seconds spent investigating } */

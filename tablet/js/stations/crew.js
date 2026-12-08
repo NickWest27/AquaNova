@@ -142,7 +142,7 @@ const ORDERS = {
     if (!atDock()) return no('We need to be at a dock first, Captain.');
     if (sim.canDock()) { setTimeout(() => toggleDock(), 600); return 'Docking. Aligning with the berth.'; }
     // owner, 2026-12-01: Marcus brings her up and slows her himself, then docks (a hook below watches for it)
-    const s = sim.s; if (s.cruise) sim.setCruise(false); if (s.hug) sim.setHug(false); sim.cancelCourse(); sim.setDepth(0); sim.setThrottle(0); s.dockWhenReady = true; sim.touch();
+    const s = sim.s; if (s.cruise) sim.setCruise(false); if (s.hug) sim.setHug(false); sim.cancelCourse({ quiet: true }); sim.setDepth(0); sim.setThrottle(0); s.dockWhenReady = true; sim.touch();
     return `Aye, Captain. Surfacing and slowing${s.depth > 5 ? `, up from ${Math.round(s.depth)} metres` : ''}. I will take her in once we are up and under 1.5 knots.`;
   },
   'Resupply the ship': () => (openQuote({ kind: 'ship' }) ? 'Aye, Captain. The port quote is in front of you.' : 'The port has nothing to quote us, Captain.'),
@@ -153,7 +153,7 @@ const ORDERS = {
     const go = () => {
       const c = sim.safeHeading();
       if (!c || c.clearNm < 1) return no('I cannot find a mile of safe water in any direction, Captain. Better to plot a course ourselves.');
-      sim.setHeading(c.heading); sim.setDepth(0); sim.setThrottle(0.3); sim.s.wpt = null;
+      sim.setHeading(c.heading); sim.setDepth(0); sim.setThrottle(0.3); sim.cancelCourse({ quiet: true });
       return `Heading ${hdgText(c.heading)}, on the surface at about four knots. ${c.clearNm >= 9.9 ? 'Clear water for ten miles' : `${c.clearNm.toFixed(1)} miles of clear water ahead`}. We will go deeper once we are in open water.`;
     };
     if (docked()) { setTimeout(() => toggleDock(() => textOf(go())), 600); return 'Undocking first, Captain. Then I will set a safe course out.'; }   // her course goes in her 'clear of the berth' line
@@ -216,9 +216,9 @@ const ORDERS = {
 // Orders that need a number. Each option runs when picked.
 const PARAM = {
   'Make your depth': () => ({ title: 'Make your depth …', opts: [['Surface', 0], ['30 m', 30], ['100 m', 100], ['300 m', 300], ['500 m', 500], ['1000 m', 1000], ['2000 m', 2000]].map(([l, v]) => [l, () => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.'))]).concat([['Custom depth …', null, (give) => askDepth((v) => give(stage(() => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.')))), 'Make your depth')]]) }),
-  'Come left': () => ({ title: 'Come left …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading - d); sim.s.wpt = null; return `Coming left to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
-  'Come right': () => ({ title: 'Come right …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading + d); sim.s.wpt = null; return `Coming right to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
-  'Make your heading': () => ({ title: 'Make your heading …', opts: HEADINGS.map(([l, v]) => [l, () => { sim.setHeading(v); sim.s.wpt = null; return `Steering ${hdgText(v)}, aye.`; }]) }),
+  'Come left': () => ({ title: 'Come left …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading - d); sim.cancelCourse({ quiet: true }); return `Coming left to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
+  'Come right': () => ({ title: 'Come right …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading + d); sim.cancelCourse({ quiet: true }); return `Coming right to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
+  'Make your heading': () => ({ title: 'Make your heading …', opts: HEADINGS.map(([l, v]) => [l, () => { sim.setHeading(v); sim.cancelCourse({ quiet: true }); return `Steering ${hdgText(v)}, aye.`; }]) }),
   'Make your speed': () => {   // in knots (owner, 2026-11-27). Full is the jets' rating, 14 kt; Flank is the top speed the Sea Trials found, when that is more (owner, 2026-11-29).
     const top = jetTop(), kts = [['All stop', 0], ['5 knots', 5], ['8 knots (bay safe)', 8], ['10 knots', 10], [`Full: ${MAX_KT} knots`, MAX_KT], ...(top > MAX_KT ? [[`Flank: ${top} knots`, top]] : [])];
     return { title: 'Make your speed …', opts: kts.map(([l, kt]) => [l, () => {
@@ -256,7 +256,7 @@ ORDERS['Hail the nearest contact'] = async () => { const C = await import('../co
 ORDERS['Report on the Tern'] = () => ternReport();
 // NAV (owner, 2026-11-30): Plot on the NAV page draws the course; Marcus steers it on this order (or the NAV key). Any other heading order ends it.
 ORDERS['Navigate the route'] = () => { const r = sim.engageNav(); return r.ok ? `LNAV on, aye: navigating the route. ${sim.s.fixes.length} fix${sim.s.fixes.length === 1 ? '' : 'es'} to ${sim.s.wpt.name}.${sim.s.throttle > 0.01 ? '' : ' We are stopped, Captain: give me a speed.'}` : r.why === 'empty' ? no('There is no route, Captain. Give me a course and I will steer it.') : r.why === 'docked' ? no('We are docked, Captain.') : no(`No safe way to ${r.fix.name}, Captain: land or shallows block every way round.`); };
-ORDERS['Steer by hand'] = () => { sim.cancelCourse(); return `LNAV off, aye. Holding ${hdgText(sim.s.targetHeading)}. The route stays plotted.`; };   // plain orders, not menus (they were in PARAM by mistake: Marcus turned but said nothing; owner, 2026-12-01)
+ORDERS['Steer by hand'] = () => { sim.cancelCourse({ quiet: true }); return `LNAV off, aye. Holding ${hdgText(sim.s.targetHeading)}. The route stays plotted.`; };   // plain orders, not menus (they were in PARAM by mistake: Marcus turned but said nothing; owner, 2026-12-01)
 // Remora (owner, 2026-12-01): Dr. Patel runs her; orders for a sample, a core, or home now
 const rovNo = { none: 'Remora is aboard, Captain. Say the word and I will launch her.', lost: 'Remora is out of contact, Captain: her tether parted.', busy: 'She is working a tool now, Captain. It will be done soon.', full: 'Her sample store is full, Captain: three samples. Bring her home to unload.', floor: 'She needs to be within 6 metres of the bottom for that, Captain.', nothing: 'There is nothing here for that tool, Captain.' };
 const rovDo = (tool, want, what) => () => { const r = sim.rovUse(tool, want); return r.ok ? `${what}, aye. About ${Math.round(TOOLS[tool].secs / 60)} minutes, and she holds still while she works.` : { ok: false, text: rovNo[r.why] || 'She cannot do that now, Captain.' }; };

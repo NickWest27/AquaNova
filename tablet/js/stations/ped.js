@@ -3,7 +3,7 @@
 import { funds, supplies, money } from '../economy.js';
 import { fill } from '../player.js';
 import { el, pad, toast } from '../util.js';
-import { getQuality, setQuality, getFit, setFit } from '../art.js';
+import { getQuality, setQuality, getConsoles, setConsoles, getBezel, setBezel, RETRO_READY, RETRO_ONLY } from '../art.js';
 import { devOpen, setDevOpen } from '../unlocks.js';
 import { editOn, setEditOn, clearRewrites, rewriteCount } from '../editText.js';
 import { sim, clockText, TIMESCALE, TIME_SCALES, setTimeScale } from '../sim.js';
@@ -233,17 +233,22 @@ export function mount(body, ctx) {
         el('p', { text: 'Write what you find while you play. Each note keeps the game time, the place and the build. Copy them all and paste them into the chat later.' }),
         bugBox, el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Add note', onclick: addBug }), el('button', { class: 'btn', text: 'Copy all', onclick: copyBugs })), bugList);
 
-      // display: which version of the room pictures to show (the layout never changes).
-      const q = getQuality();
-      const pics = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Display: pictures' }),
-        el('p', { text: q === 'original' ? 'Original: the room pictures as they were made, scaled smoothly.' : 'Retro: 320 x 240 pictures in the 64-color palette, shown in hard pixels.' }),
-        el('div', { class: 'row' }, ...[['original', 'Original (default)'], ['retro', 'Retro pixels']].map(([k, t]) => el('button', { class: 'btn' + (k === q ? ' primary' : ''), text: t, onclick: () => { setQuality(k); render(); } }))),
-        el('p', { text: 'Screens, text and tap areas stay where they are. Rooms with only one picture look the same in both.' }));
-      const f = getFit();
-      const screenFit = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Display: screen' }),
-        el('p', { text: f === 'full' ? 'Full screen: the rooms stretch to fill the whole screen.' : 'Original: the rooms keep their shape, with dark bars at the sides.' }),
-        el('div', { class: 'row' }, ...[['original', 'Original shape'], ['full', 'Full screen']].map(([k, t]) => el('button', { class: 'btn' + (k === f ? ' primary' : ''), text: t, onclick: () => { setFit(k); render(); } }))),
-        el('p', { text: 'Station pages, the PED and the communicator keep their shape.' }));
+      // display (owner, 2026-12-07: "better organize my PED display page"): two cards, Rooms and Consoles; each row is a name, one line on what
+      // it does, and its choices. The chosen one is lit.
+      const choice = (name, hint, opts, cur, set) => el('div', { class: 'set-row' },
+        el('div', { class: 'set-name' }, el('b', { text: name }), el('small', { text: hint })),
+        el('div', { class: 'set-opts' }, ...opts.map(([k, t]) => el('button', { class: 'btn' + (k === cur ? ' primary' : ''), text: t, onclick: () => { set(k); render(); } }))));
+      const CONSOLE_NAMES = { bay: 'launch bay', main: 'Main display (NAV, HLM, SNR)', eng: 'engineering computer', shipmap: 'ship map' };
+      const screen = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Screen' }),
+        choice('Monitor bezel', 'Fill the space round the game picture with a pixel monitor case, or leave it dark.', [[false, 'Off'], [true, 'On']], getBezel(), setBezel),
+        el('p', { text: 'The game is one 4:3 picture, 320 x 240 pixels grown by the biggest whole number your screen fits, so every pixel is the same size.' }));
+      const rooms = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Rooms' }),
+        choice('Pictures', 'The room pictures: as they were painted, or 320 x 240 in the 64 colours.', [['original', 'Original'], ['retro', 'Retro pixels']], getQuality(), setQuality),
+        el('p', { text: 'Tap areas never move.' }));
+      // HD is the standard (owner, 2026-12-08); the retro console pages are parked under Developer until we come back to them
+      const consoles = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Developer: retro consoles (parked)' }),
+        choice('Style', 'For testing the retro work: the pages a console opens in HD (standard) or as 320 x 240 pixel screens.', [['hd', 'HD'], ['retro', 'Retro pixels']], getConsoles(), setConsoles),
+        el('p', { text: `Retro pixel versions so far: ${RETRO_READY.map((k) => CONSOLE_NAMES[k] || k).join(', ')}. Always pixels (no HD version yet): ${RETRO_ONLY.map((k) => CONSOLE_NAMES[k] || k).join(', ')}.` }));
 
       // developer switch (owner, 2026-12-02): every station and room open, for testing on the iPad. Stored on this device only.
       const dev = devOpen();
@@ -260,7 +265,7 @@ export function mount(body, ctx) {
         el('p', { text: 'A rewrite applies to that speaker and that exact sentence. Keep names and numbers as they are. Tap the pencil, type the new wording, Save. It shows on this device at once, and a REWRITE note goes into the bug notes. Copy all and paste it into the chat: the change is then made in the game for everyone.' }));
 
       // sections (owner, 2026-12-02: "settings need child pages: a developer section, one for audio")
-      const SECTIONS = [['general', 'General', [diff, time, sync, version]], ['display', 'Display', [pics, screenFit]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
+      const SECTIONS = [['general', 'General', [diff, time, sync, version]], ['display', 'Display', [screen, rooms]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, consoles, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
       if (!SECTIONS.some(([k]) => k === setTab)) setTab = 'general';
       const nav = el('div', { class: 'row set-tabs' }, ...SECTIONS.map(([k, t]) => el('button', { class: `btn chip ${k === setTab ? 'on' : ''}`, text: t, onclick: () => { setTab = k; render(); } })));
       return [nav, ...SECTIONS.find(([k]) => k === setTab)[2]];

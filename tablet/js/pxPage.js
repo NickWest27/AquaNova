@@ -1,0 +1,46 @@
+// One page, shown anywhere (owner, 2026-12-08: one layout, two looks). The Main display's NAV, HLM and SNR pages (pxMain.js) are also the
+// bridge's main screen and centre display (pictures: the desk keys work them), the Helm station and the Sensors station's SONAR page
+// (touchable, with a title strip in place of the tabs). Drawn in HD at 1920 x 1440 unless the parked retro switch is on.
+import { sim } from './sim.js';
+import { el } from './util.js';
+import { createScreen } from './pxcanvas.js';
+import { pxFit } from './pxFit.js';
+import { drawMain, MAIN_TABS } from './pxMain.js';
+import { retroConsole } from './art.js';
+import { snrRange } from './sonarView.js';
+
+// the bridge desk's NAV view: its PAN centre (null: on the ship). The rest (up, look-ahead, the SHOW choices) is in localStorage
+// aquaNova_navView, shared with the Main display's SHOW menu; the range is the master range (snrRange).
+let navPan = null;
+export const setNavPan = (p) => { navPan = p; };
+export const getNavPan = () => navPan;
+// the desk's Dest and Route dialogs (bridge.js fills these in), so the Main display's NAV keys open the same ones (owner, 2026-12-08: same controls)
+export const navDesk = { dest: null, route: null };
+const NAV_KEY = 'aquaNova_navView';
+export function navPrefs() { try { return JSON.parse(localStorage.getItem(NAV_KEY)) || {}; } catch (e) { return {}; } }
+export function setNavPref(k, v) { try { localStorage.setItem(NAV_KEY, JSON.stringify({ ...navPrefs(), [k]: v })); } catch (e) { /* the choice lasts until reload */ } }
+/** the NAV page's state for a picture: read fresh each time it is drawn, so every screen shows the same chart */
+function navPicture() {
+  const p = navPrefs();
+  const st = { range: snrRange(), up: ['north', 'hdg', 'trk'].includes(p.up) ? p.up : 'north', ahead: !!p.ahead, log: p.log !== false, picked: null, sel: null, menu: false,
+    contours: p.contours !== false, fill: !!p.fill, grid: p.grid !== false, names: p.names !== false, pan: navPan };   // panMode stays off: a picture is not touched
+  const none = () => {};
+  return { st, act: { zoom: none, cycleUp: none, toggleAhead: none, toggleLog: none, toggleMenu: none, show: none, lnav: none, pick: none } };
+}
+
+/** Mount a page in host. tab: 'nav' | 'hlm' | 'snr'. picture: not touchable (the bridge's screens: the desk works them).
+ *  tab may also be 'vw' or 'sys'. page: fill the station picture (pxFit page mode). title: shown in place of the tabs; tabs: show the Main display's tabs (a picture of it). Returns { m, update, destroy }. */
+export function mountPxPage(host, tab, { picture = false, page = false, title = '', tabs = false, bare = false } = {}) {   // bare: the chart alone (pxMain.js)
+  const hd = !retroConsole('main');
+  const scr = createScreen(() => draw(), { hd }), wrap = el('div', { class: 'px-wrap px-page' + (picture ? ' px-picture' : '') });
+  wrap.append(scr.canvas); host.append(wrap);
+  const pf = pxFit(wrap, scr.canvas, { page, bezel: false });
+  const onHeading = (h) => { sim.setHeading(h); sim.cancelCourse(); };
+  const draw = () => { if (wrap.isConnected) drawMain(scr, { tab, tabs: tabs ? MAIN_TABS : null, title, bare, go: () => {}, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
+  let raf = 0, last = 0;
+  const gap = { hlm: 48, snr: 95, vw: 40, sys: 250 }[tab] || 0;   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
+  const loop = (t) => { raf = requestAnimationFrame(loop); if (t - last > gap && wrap.offsetParent) { last = t; draw(); } };
+  if (gap) raf = requestAnimationFrame(loop);
+  draw();
+  return { m: wrap, scr, look: hd ? 'hd' : 'retro', update: draw, destroy() { cancelAnimationFrame(raf); pf.destroy(); } };
+}

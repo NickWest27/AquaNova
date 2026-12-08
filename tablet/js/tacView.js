@@ -10,7 +10,7 @@ import { mapZoom } from './mapZoom.js';
 import { crewStatus } from './crewRescue.js';
 import { contactsFor, desigOf, depthText } from './sonar.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
-import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, restockQuote, send, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, SEEKER_NM } from './defense.js';
+import { CELLS, KINDS, def, cellState, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, restockQuote, send, roundsAway, decoysOut, spentMarks, destructRound, disabledMarks, roundInfo, SEEKER_NM } from './defense.js';
 import { tell, say } from './notify.js';
 import { incomingNow, ordnanceMarks } from './arms.js';
 import { openQuote, quoteItems } from './quote.js';
@@ -53,18 +53,30 @@ export function createTacView({ bbtn }) {
     card.append(cName, cType, cGrid, cTma, cTubes);
     /* Rounds box (owner, 2026-12-03): tap a row to pick a cell; ONE guarded send switch under it: first tap lifts the cover, second sends. */
     const MAXR = { ctr: 6, lrc: 4, decoy: 6 }, rk = new Map(), ROWS = CELLS.filter((t) => t.kind !== 'decoy');
-    const sw = { armed: false, key: '', tm: 0, cover: el('span', { class: 'rk-cover' }), txt: el('span', { class: 'rk-key', text: 'SEND' }) };
-    const disarm = () => { sw.armed = false; clearTimeout(sw.tm); };
+    const sw = { armed: false, key: '', tm: 0, hold: 0, cover: el('span', { class: 'rk-cover' }), fill: el('span', { class: 'rk-fill' }), txt: el('span', { class: 'rk-key', text: 'SEND' }) };
+    const disarm = () => { sw.armed = false; clearTimeout(sw.tm); stopHold(); };
+    const SEND_HOLD_MS = 3000;   /* owner (2026-12-05): with the cover lifted, press and hold 3 seconds to send */
+    const stopHold = () => { clearTimeout(sw.hold); sw.hold = 0; if (sw.btn) sw.btn.classList.remove('holding'); };
+    const startHold = (e) => {
+      if (!sw.armed || sw.btn.disabled || sw.hold) return;
+      e.preventDefault(); clearTimeout(sw.tm); sw.btn.classList.add('holding');   /* the fill runs across the button while the press is held */
+      sw.hold = setTimeout(() => { sw.hold = 0; disarm(); sendNow(); update(); }, SEND_HOLD_MS);
+    };
+    const endHold = () => {
+      if (!sw.hold) return;   /* a release before the 3 seconds cancels; the cover stays up for a few more seconds */
+      stopHold(); if (sw.armed) sw.tm = setTimeout(() => { disarm(); update(); }, 6000); update();
+    };
     for (const t of ROWS) {
       const r = { lab: el('b', { class: 'rk-l', text: cellLabel(t) }), st: el('span', { class: 'rk-st' }), pips: el('span', { class: 'rk-pips' }) };
       for (let i = 0; i < MAXR[t.kind]; i++) r.pips.append(el('i', { class: 'rk-pip ' + t.kind }));
       r.row = el('button', { class: 'rk-row', 'data-cell': t.id, onclick: () => { pickCell(t.id); disarm(); update(); } }, r.lab, r.st, r.pips); rk.set(t.id, r); cTubes.append(r.row);
     }
     sw.btn = el('button', { class: 'rk-sw', 'aria-label': 'Guarded send switch', onclick: () => {
-      if (sw.btn.disabled) return;
-      if (!sw.armed) { sw.armed = true; sw.key = def().cell + '|' + view.sel; clearTimeout(sw.tm); sw.tm = setTimeout(() => { disarm(); update(); }, 6000); update(); return; }   /* first tap: the guard cover lifts */
-      disarm(); sendNow(); update();   /* second tap: send, and the cover drops back */
-    } }, sw.cover, sw.txt);
+      if (sw.btn.disabled || sw.armed) return;   /* armed: the send is the press-and-hold below, not a tap */
+      sw.armed = true; sw.key = def().cell + '|' + view.sel; clearTimeout(sw.tm); sw.tm = setTimeout(() => { disarm(); update(); }, 6000); update();   /* a tap: the guard cover lifts */
+    } }, sw.fill, sw.cover, sw.txt);
+    sw.btn.addEventListener('pointerdown', startHold);
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) sw.btn.addEventListener(ev, endHold);
     const wrap = el('div', { class: 'rk-wrap' }); cTubes.replaceWith(wrap); wrap.append(cTubes, sw.btn);   /* the big round send switch sits right of the cell box */
     card.addEventListener('click', (e) => { if (e.target.closest('.rk-wrap')) return; disarm(); view.sel = null; sim.touch(); update(); });   /* a tap outside the cell box drops the contact and goes back to the list (owner, 2026-12-03) */
     // ---- the cell table ----
@@ -105,7 +117,7 @@ export function createTacView({ bbtn }) {
       const xs = (k, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(-k, -k); ctx.lineTo(k, k); ctx.moveTo(k, -k); ctx.lineTo(-k, k); ctx.stroke(); };
       for (const m of disabledMarks().filter((x) => x.kind !== 'aircraft')) mark(m.lat, m.lon, () => { ctx.fillStyle = '#0B0F1A'; ctx.beginPath(); ctx.arc(0, 0, 13 * u, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#FF004D'; ctx.lineWidth = 2.4; ctx.stroke(); xs(7 * u, '#FF004D', 4 * u); });   // out of action: a red circle and a bold red X
       const letter = (ch, col) => { ctx.fillStyle = col; ctx.font = `700 ${17 * u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch, 0, 1 * u); ctx.textBaseline = 'alphabetic'; };   // a round is a T and a decoy a D: yellow is ours, red comes at us, orange is not known
-      for (const x of decoysOut()) mark(x.lat, x.lon, () => { ctx.strokeStyle = '#FFEC27'; ctx.lineWidth = 1.4 * u; ctx.setLineDash([3 * u, 3 * u]); ctx.beginPath(); ctx.arc(0, 0, (11 + 6 * ((sim.s.clock * 2) % 1)) * u, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.translate(10 * u, -10 * u); letter('D', '#FFEC27'); });   /* beside the ship's own mark, which sits on the decoy */
+      for (const x of decoysOut()) mark(x.lat, x.lon, () => { ctx.strokeStyle = '#FFEC27'; ctx.lineWidth = 1.4 * u; ctx.setLineDash([3 * u, 3 * u]); ctx.beginPath(); ctx.arc(0, 0, (11 + 6 * ((sim.s.clock * 2) % 1)) * u, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.translate(15 * u, -15 * u); ctx.fillStyle = '#0B0F1A'; ctx.beginPath(); ctx.arc(0, 0, 9 * u, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#FFEC27'; ctx.lineWidth = 1.8 * u; ctx.stroke(); letter('D', '#FFEC27'); });   /* the D sits in its own ring beside the ship's mark, which sits on the decoy (the pulsing ring is the decoy's reach, and no longer runs over the letter) */
       for (const r of spentMarks()) mark(r.lat, r.lon, () => xs(6 * u, '#829BB3', 2.6 * u));   // a spent round: a grey X where it sank
       for (const r of ordnanceMarks()) mark(r.dyn.lat, r.dyn.lon, () => xs(6 * u, r.rcol === 'hostile' ? '#FF004D' : '#FFA300', 2.2 * u));   // a spent round of another ship: an X where it ended
       for (const r of roundsAway()) {   // our rounds: a yellow T in a circle, a line back to where it started, and a little beam ahead showing where it is looking (owner, 2026-12-03)
@@ -158,7 +170,7 @@ export function createTacView({ bbtn }) {
           [...r.pips.children].forEach((p, i) => p.classList.toggle('full', i < n)); r.row.classList.toggle('on', d.cell === t.id);
         }
         const ok = canSend(); if (sw.armed && (!ok || sw.key !== d.cell + '|' + view.sel)) disarm();
-        sw.btn.disabled = !ok; sw.btn.classList.toggle('open', sw.armed); set(sw.txt, !d.cell ? 'PICK A ROUND' : sw.armed ? 'SEND NOW' : 'SEND');
+        sw.btn.disabled = !ok; sw.btn.classList.toggle('open', sw.armed); set(sw.txt, !d.cell ? 'PICK A ROUND' : sw.armed ? 'HOLD 3 S' : 'SEND');
       }
       if (sel) { const cs = crewStatus(sel.ref.id), e = sel.pos && sel.pos.err != null ? sel.pos.err : null; if (cs) set(cTma, cs); else set(cTma, e == null ? 'TMA SOLUTION  NONE' : `TMA SOLUTION  ±${e.toFixed(1)} nm · ${e < 0.3 ? 'GOOD' : e < 1 ? 'FAIR' : 'POOR'}`); }
       for (const t of CELLS) { const r = cellRows.get(t.id), st = cellState(t.id); set(r.st, st.state === 'cycling' ? `RELOAD ${cycleLeft(t.id)} S` : st.state.toUpperCase()); r.st.className = 'tt-' + st.state; set(r.rd, String(stockOf(t.kind))); r.row.classList.toggle('on', d.cell === t.id); }
@@ -170,10 +182,16 @@ export function createTacView({ bbtn }) {
   const rng = [bbtn('−', () => zoom(1), 'sym'), el('div', { class: 'rngbox' }, el('small', { text: 'RANGE' }), rangeTxt), bbtn('+', () => zoom(-1), 'sym')];
   /* Decoys: two normal control keys under the frame, in reach on every Tactical screen (owner, 2026-12-03) */
   const dcyK = CELLS.filter((t) => t.kind === 'decoy').map((t) => ({ t, b: bbtn(cellLabel(t), () => { const r = send(t.id, null); if (!r.ok) tell('sensors', `${cellLabel(t)}: ${r.why.toLowerCase()}.`, 'error'); sim.touch(); }, 'warn') }));
+  /* Self-destruct a round (owner, 2026-12-05): two presses, the first asks. It takes the round on the picked contact, else the last one fired. */
+  const dsK = bbtn('Destruct round', () => {
+    if (!roundsAway().length) return;
+    if (!dsK._arm) { dsK._arm = true; clearTimeout(dsK._tm); dsK._tm = setTimeout(() => { dsK._arm = false; sim.touch(); }, 4000); sim.touch(); return; }
+    dsK._arm = false; clearTimeout(dsK._tm); const c = current(); destructRound(c ? c.ref.id : null); sim.touch();
+  }, 'warn');
   const backK = bbtn('Deselect', () => { view.sel = null; sim.touch(); });
   const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, ...rng));
-  function side() { set(rangeTxt, view.range + ' NM'); for (const x of dcyK) { const w = whyNot(x.t.id); set(x.b, `${cellLabel(x.t)} · ${stockOf('decoy')}${w ? ' · ' + w : ''}`); x.b.disabled = !!w; } backK.disabled = !view.sel; }
-  return { make, c, v: [...dcyK.map((x) => x.b), backK], rng, expand: null, side, zoom };
+  function side() { set(rangeTxt, view.range + ' NM'); for (const x of dcyK) { const w = whyNot(x.t.id); set(x.b, `${cellLabel(x.t)} · ${stockOf('decoy')}${w ? ' · ' + w : ''}`); x.b.disabled = !!w; } backK.disabled = !view.sel; set(dsK, dsK._arm ? 'CONFIRM' : 'Destruct round'); dsK.disabled = !roundsAway().length; if (dsK.disabled) dsK._arm = false; }
+  return { make, c, v: [...dcyK.map((x) => x.b), dsK, backK], rng, expand: null, side, zoom };
 }
 
 /** The Main display's TAC page: the display with its range and send keys under it. */

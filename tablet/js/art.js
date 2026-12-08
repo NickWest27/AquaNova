@@ -19,6 +19,28 @@ export function setQuality(q) {
   window.dispatchEvent(new Event('art-change'));
 }
 
+// Display > Consoles (owner, 2026-12-06): the console pages a tap on a console opens, in HD (the default) or retro (native 320 x 240 pixel
+// screens in the 64-colour palette). Every console is to get a retro version; until it has one it shows HD in both. Consoles that exist only
+// as pixel screens so far (no HD version yet) show retro in both.
+const CONSOLE_KEY = 'aquaNova_consoles_dev';   // a new key (2026-12-08): HD is the standard again, so an old 'retro' choice does not carry over
+export const RETRO_READY = ['bay', 'main', 'eng', 'shipmap'];                // consoles with both versions (the launch bay's port diagram)
+export const RETRO_ONLY = [];      // pixel screens with no HD version yet
+export const getConsoles = () => { try { return localStorage.getItem(CONSOLE_KEY) === 'retro' ? 'retro' : 'hd'; } catch (e) { return 'hd'; } };
+export function setConsoles(v) {
+  try { localStorage.setItem(CONSOLE_KEY, v === 'retro' ? 'retro' : 'hd'); } catch (e) { /* the choice then lasts until reload */ }
+  window.dispatchEvent(new Event('console-change'));
+}
+/** whether a console shows its retro version now */
+export const retroConsole = (name) => RETRO_ONLY.includes(name) || (getConsoles() === 'retro' && RETRO_READY.includes(name));
+
+// Display > Monitor bezel (owner, 2026-12-07): a pixel-art monitor case in the space round a console's pixel screen (pxFit.js). Off by default.
+const BEZEL_KEY = 'aquaNova_bezel';
+export const getBezel = () => { try { return localStorage.getItem(BEZEL_KEY) === 'on'; } catch (e) { return false; } };
+export function setBezel(on) {
+  try { localStorage.setItem(BEZEL_KEY, on ? 'on' : 'off'); } catch (e) { /* the choice then lasts until reload */ }
+  window.dispatchEvent(new Event('bezel-change'));
+}
+
 // Display > Screen (owner, 2026-11-30): "original" keeps the picture's shape with black bars at the sides; "full" stretches the rooms to fill the screen.
 // Station pages, the PED and the communicator keep their 4:3 shape either way (stretched text is hard to read).
 const FIT_KEY = 'aquaNova_screen';
@@ -27,7 +49,8 @@ export function setFit(f) {
   try { localStorage.setItem(FIT_KEY, f === 'full' ? 'full' : 'original'); } catch (e) { /* the choice then lasts until reload */ }
   applyFit();
 }
-export function applyFit() { document.body.classList.toggle('screen-full', getFit() === 'full'); window.dispatchEvent(new Event('resize')); }
+// Retired 2026-12-07: the picture is never stretched (CLAUDE.md, screen and scaling). The stored choice is ignored.
+export function applyFit() { document.body.classList.remove('screen-full'); window.dispatchEvent(new Event('resize')); }
 
 /** A frame <img> for a scene that follows the setting live. */
 export function artImg(name) {
