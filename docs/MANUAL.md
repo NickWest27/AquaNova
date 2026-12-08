@@ -668,7 +668,7 @@ Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** lin
 
 ### The Comms console
 Nicole's console is one picture with four tabs: **LINKS, CONTROLS, CONTACTS, MAIL**. The ten keys under the picture change with the tab (top row = actions, bottom row = view).
-- **LINKS:** four link cards, the signal and the bands, a map or spectrum, and a DATA key for the satellite data. Top keys: SATELLITE, LASER, RADIO, BEST. Bottom keys: LINK 1 to 4 and DATA.
+- **LINKS:** four link cards (each with a tab, its status and a coloured bar), the signal and the bands, a scanning grid and a map, and a DATA key for the satellite data. Top keys: SATELLITE, LASER, RADIO, BEST. Bottom keys: LINK 1 to 4 and DATA.
 - **CONTROLS:** bottom keys ANTENNA, SOURCE, DISH, EMF choose what the page shows. ANTENNA: LOWER, RAISE, STOW, MAX (the buoy has FLOAT and REEL IN). SOURCE: pick a source, BEST, TRANSMIT. DISH: aim in steps or AUTO. EMF: the detector.
 - **CONTACTS:** the directory of stations (tap one to tune). Keys: BAND, step down, step up, HAIL, MONITOR; KIND, GUARD, STEP, SECURE, MORE for the guard and watch lists.
 - **MAIL:** inbox on the right, link, outbox and orders on the left. Keys: TRANSMIT (send the report) and ORDERS (REQUEST new orders; with a mission active it shows QUIT, tap again to confirm).

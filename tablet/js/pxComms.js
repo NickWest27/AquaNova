@@ -15,9 +15,9 @@ const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', 
 export const KY = 196;   // the keys' top row, as the other pages
 const tone = (t) => (t === 'ok' ? C.ok : t === 'warn' ? C.amber : C.bad);
 /** an outlined panel with its title cut into the top edge */
-function panel(scr, x, y, w, h, title, col = C.ring) {
+function panel(scr, x, y, w, h, title, col = C.ring, tcol = C.lbl) {
   frame(scr, chamfer(x, y, w, h, [4, 4, 4, 4]), 1, col, C.bg);   // chamfered borders, as every console (owner, 2026-12-08)
-  if (title) { const tw = scr.textW(title) + 4; scr.rect(x + 6, y, tw, 1, C.bg); scr.text(title, x + 8, y - 3, C.lbl); }
+  if (title) { const tw = scr.textW(title) + 4; scr.rect(x + 6, y, tw, 1, C.bg); scr.text(title, x + 8, y - 3, tcol); }
 }
 const lines = (scr, text, x, y, cols, col, max = 9, pitch = 8) => V.wrap(text, cols).slice(0, max).forEach((t, i) => scr.text(t, x, y + i * pitch, col));
 const kv = (scr, k, v, x, y, w, kc = C.dim, vc = C.white) => { scr.text(k, x, y, kc); scr.text(scr.fit(v, Math.max(0, w - k.length * 6 - 6)), x + w, y, vc, 'right'); };
@@ -35,51 +35,53 @@ const LAND = [
 function worldMap(scr, x, y, w, h, st) {
   const s = sim.s, mx = (lon) => x + ((lon + 180) / 360) * w, my = (lat) => y + ((90 - lat) / 180) * h;
   scr.rect(x, y, w, h, C.ink);
-  for (let lo = -150; lo <= 150; lo += 30) scr.rect(Math.round(mx(lo)), y, 1, h, '#12274A');
-  for (let la = -60; la <= 60; la += 30) scr.rect(x, Math.round(my(la)), w, 1, '#12274A');
+  for (let lo = -150; lo <= 150; lo += 30) scr.rect(Math.round(mx(lo)), y, 1, h, '#1D2B53');
+  for (let la = -60; la <= 60; la += 30) scr.rect(x, Math.round(my(la)), w, 1, '#1D2B53');
   for (const poly of LAND) fillPoly(scr, poly.map(([lo, la]) => [mx(lo), my(la)]), C.line);
   const sel = V.ui.link, cur = st[sel - 1], t = cur.tgt, me = [mx(s.lon), my(s.lat)];
   scr.line(me[0], me[1], mx(t.lon), my(t.lat), cur.up ? C.yel : C.amber, (j) => (j % 4 < 2 ? (cur.up ? C.yel : C.amber) : null));
   for (const L of LINKS) { const p = L.relay || L.station, on = L.n === sel; scr.rect(Math.round(mx(p.lon)) - 1, Math.round(my(p.lat)) - 1, 3, 3, on ? C.yel : '#C98E68'); }
   scr.rect(Math.round(me[0]) - 1, Math.round(me[1]) - 1, 3, 3, C.ok);
 }
-function spectrum(scr, x, y, w, h, sts) {
-  const N = 26, bw = Math.floor(w / N), t = Date.now() / 420, live = sts[V.ui.link - 1], chan = Math.min(N - 3, 1 + (V.ui.link - 1) * 7);
-  scr.rect(x, y, w, h, C.ink);
+function spectrum(scr, x, y, w, h, sts) {   // a grid of cells, columns rising and falling (the concept art's SCANNING block)
+  const N = 18, R = 4, cw = Math.floor(w / N), ch = Math.floor(h / R), t = Date.now() / 420, live = sts[V.ui.link - 1], chan = Math.min(N - 3, 1 + (V.ui.link - 1) * 5);
   for (let i = 0; i < N; i++) {
     const lit = i >= chan && i < chan + 3, base = 0.12 + 0.18 * Math.abs(Math.sin(i * 1.7 + t * 0.9)) + 0.1 * Math.abs(Math.sin(i * 0.6 - t));
-    const bh = Math.max(1, Math.round((lit ? (live.up ? 0.55 + 0.4 * Math.abs(Math.sin(t * 2 + i)) : 0.15 + 0.1 * Math.abs(Math.sin(t * 2 + i))) : base) * (h - 4)));
-    scr.rect(x + 1 + i * bw, y + h - 2 - bh, bw - 1, bh, lit ? (live.up ? C.yel : C.amber) : C.line);
+    const lvl = lit ? (live.up ? 0.55 + 0.4 * Math.abs(Math.sin(t * 2 + i)) : 0.15 + 0.1 * Math.abs(Math.sin(t * 2 + i))) : base, rows = Math.max(1, Math.round(lvl * R));
+    for (let r = 0; r < R; r++) scr.rect(x + i * cw, y + (R - 1 - r) * ch, cw - 1, ch - 1, r < rows ? (lit ? (live.up ? C.yel : C.amber) : C.line) : '#1D2B53');
   }
 }
 
 // ---- LINKS ----
 function pageLinks(scr) {
   const d = V.linkData(), sts = LINKS.map((L) => linkState(L, sim.s));
-  // the four link cards as they were: LINK n and TX, the link, its status, MCell, NORPAC code; big cut corners above, small below
+  // the four link cards as in the concept art: one big cut corner (top left), a tab for LINK n (top right), labels blue and values yellow, a bar under each
   LINKS.forEach((L, i) => {
-    const x = 1 + i * 80, y = 19, w = 78, h = 47, s = sts[i], on = L.n === V.ui.link;
-    frame(scr, chamfer(x, y, w, h, [7, 7, 2, 2]), 1, on ? C.yel : C.ring, C.panel);
-    scr.text(`LINK ${L.n}`, x + 8, y + 4, C.lbl); if (V.txSource() === L.n) scr.text('TX', x + w - 8, y + 4, C.yel, 'right');
-    scr.text(L.label === L.band ? L.label : `${L.label} ${L.band.replace('BLUE-GREEN', 'B-G')}`.slice(0, 12), x + 5, y + 13, C.dim);
-    scr.text(s.status, x + 5, y + 21, s.up ? C.ok : s.fading ? C.amber : C.bad);
-    scr.text(`MC ${L.mcell}`, x + 5, y + 29, C.white); scr.text(`NP ${L.code}`, x + 5, y + 36, C.white);
-    scr.hit(x, y, w, h, () => { V.ui.link = L.n; sim.touch(); }, false, 'link.' + L.n);
+    const x = 1 + i * 80, y = 19, w = 78, h = 45, s = sts[i], on = L.n === V.ui.link, line = on ? C.yel : C.ring;
+    frame(scr, chamfer(x, y + 5, w, h - 5, [8, 0, 0, 0]), 1, line, C.panel);
+    frame(scr, chamfer(x + w - 44, y, 44, 10, [4, 0, 0, 0]), 1, line, C.panel); scr.rect(x + w - 43, y + 9, 42, 1, C.panel);   // the tab opens into the body
+    scr.text(`LINK ${L.n}`, x + w - 41, y + 2, C.lbl);
+    scr.text('MC', x + 5, y + 11, C.lbl); scr.text(String(L.mcell), x + 20, y + 11, C.yel); if (V.txSource() === L.n) scr.text('TX', x + w - 5, y + 11, C.amber, 'right');
+    scr.text(s.status, x + 5, y + 19, s.up ? C.yel : s.fading ? C.amber : C.bad);
+    scr.text(L.label === L.band ? L.label : `${L.label} ${L.band.replace('BLUE-GREEN', 'B-G')}`.slice(0, 12), x + 5, y + 27, C.yel);
+    scr.text(L.code, x + 5, y + 35, C.yel);
+    scr.rect(x + 1, y + h + 1, w - 2, 3, s.up ? C.yel : s.fading ? C.amber : C.bad);
+    scr.hit(x, y, w, h + 4, () => { V.ui.link = L.n; sim.touch(); }, false, 'link.' + L.n);
   });
   const my = 70;
   if (!V.ui.data) {
     panel(scr, 1, my, 158, 77, 'SIGNAL');
-    d.sig.forEach(([k, v], i) => kv(scr, k, v, 6, my + 10 + i * 8, 149));
+    d.sig.forEach(([k, v], i) => kv(scr, k, v, 6, my + 10 + i * 8, 149, C.lbl, C.yel));
     scr.text(d.banner[0], 6, my + 62, tone(d.banner[1]));
     panel(scr, 161, my, 158, 77, 'BANDS');
     V.bandRows().forEach((b, i) => { const y = my + 10 + i * 8; scr.rect(166, y + 2, 4, 4, b.ok ? C.ok : C.bad); scr.text(b.id, 173, y, C.white); scr.text(b.fr.toUpperCase(), 207, y, C.dim); scr.text(b.v, 313, y, b.ok ? C.ok : C.amber, 'right'); });
-    panel(scr, 1, 150, 158, 42, 'SPECTRUM'); spectrum(scr, 5, 155, 150, 33, sts);
+    panel(scr, 1, 150, 158, 42, 'SCANNING', C.ring, C.yel); spectrum(scr, 5, 156, 150, 32, sts);
     panel(scr, 161, 150, 158, 42, 'MAP'); worldMap(scr, 190, 155, 100, 33, sts);
   } else {
     panel(scr, 1, my, 158, 122, d.satLabel);
-    d.sat.forEach(([k, v], i) => kv(scr, k, v, 6, my + 10 + i * 8, 149));
+    d.sat.forEach(([k, v], i) => kv(scr, k, v, 6, my + 10 + i * 8, 149, C.lbl, C.yel));
     panel(scr, 161, my, 158, 122, 'SIGNAL');
-    d.sig.forEach(([k, v], i) => kv(scr, k, v, 166, my + 10 + i * 8, 149));
+    d.sig.forEach(([k, v], i) => kv(scr, k, v, 166, my + 10 + i * 8, 149, C.lbl, C.yel));
     scr.text(d.banner[0], 166, my + 62, tone(d.banner[1]));
   }
 }
