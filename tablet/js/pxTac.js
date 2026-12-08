@@ -165,8 +165,8 @@ function shortStatus(st) {
   return t.slice(0, 6);
 }
 
-/** the tube and VLT names on this page (the cells keep their codes elsewhere) */
-const rowLabel = (cell) => `${cell.kind === 'ctr' ? 'TUBE' : 'VLT'} ${cell.n}`;
+/** the HLT and VLT names on this page (the cells keep their codes elsewhere) */
+const rowLabel = (cell) => `${cell.kind === 'ctr' ? 'HLT' : 'VLT'} ${cell.n}`;
 
 /** a round in the rack: a bullet, full (amber) or empty (outline) */
 function bullet(scr, x, y, full) { if (full) { scr.rect(x, y + 2, 3, 5, C.amber); scr.px(x + 1, y + 1, C.amber); } else { scr.box(x, y + 2, 3, 5, C.dim); } }
