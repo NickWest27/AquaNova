@@ -29,6 +29,7 @@ with sync_playwright() as p:
     st = js("const g=gameState.getProperty('mission.gen'); return {offer:!!g.offer, delivered:g.offer&&g.offer.delivered}")
     check("an offer arrives after the request", st["offer"] and st["delivered"], str(st))
     pg.wait_for_timeout(1500); tap([i for i in IDS() if i.startswith("mail.offer")][0])
+    pg.wait_for_timeout(700)
     check("the offer shows Accept and Decline", "letter.accept" in IDS() and "letter.decline" in IDS() and "key.ACCEPT" not in IDS(), str(IDS()))
     pg.screenshot(path=os.path.join(R, "tools/shots/orders_offer.png"))
     tap("letter.decline")

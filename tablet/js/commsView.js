@@ -4,6 +4,7 @@
 // top = things you do, bottom = what you see. (Ported from the old HTML console, stations/comms*.js.)
 import { tell } from './notify.js';
 import { fill } from './player.js';
+import { keepFast } from './pxAnim.js';
 import { sim, gameDateText, clockText, timeBase } from './sim.js';
 import { mailZoom, sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
@@ -18,7 +19,7 @@ import { isGenerated, acceptOffer, declineOffer, pendingOffer, activeDef, quitMi
 
 export const BUOY = BUOY_KT;
 export const COMMS_TABS = [['lnk', 'LINKS'], ['ctl', 'CONTROLS'], ['con', 'CONTACTS'], ['mal', 'COMMS']];
-export const ui = { tab: null, link: 1, data: false, ant: 'mast', kind: 'base', guard: false, fine: false, msg: '', dirPage: 0, mailTop: 0, reading: null, top: 0, quitArmed: 0, zoom: null };
+export const ui = { tab: null, link: 1, data: false, ant: 'mast', kind: 'base', guard: false, fine: false, msg: '', dirTop: 0, heardTop: 0, mailTop: 0, reading: null, top: 0, quitArmed: 0, zoom: null };
 const KINDS = [['base', 'BASES'], ['ship', 'SHIPS'], ['sub', 'SUBS'], ['org', 'ORGS']];
 export const KIND_NAME = Object.fromEntries(KINDS);
 const MISSION_OF = { 'oera-sea-trials': 'seaTrials' };   // older saves stored this message without a mission id
@@ -101,8 +102,8 @@ export function declineLetter(L) { if (!L || !L.gen || L.st !== 'new') return; d
 export function acceptLetter(L) { if (!L || !L.mid || L.st !== 'new') return; if (isGenerated(L.mid) ? acceptOffer(L.mid) : missions.startMission(L.mid)) logAccepted(L.mid); sim.touch(); }
 export const LPP = 9;   // text lines the letter shows at once
 // The 90s window zoom (owner, 2026-11-29; the HD console had it): four outline frames grow from the row to the page, and shrink back. The page below keeps drawing; pxComms.js draws the frames.
-export const ZOOM_MS = 260;
-const animate = (until) => { const iv = setInterval(() => { sim.touch(); if (Date.now() >= until) { clearInterval(iv); sim.touch(); } }, 40); };
+export const ZOOM_MS = 450;
+const animate = (until) => { keepFast(until - Date.now() + 80); sim.touch(); };
 export const ROW = { x: 3, y: 46, w: 312, h: 17 };
 export function openMessage(id, rect = null) {
   const m = messages().find((x) => x.id === id); if (!m) return;
@@ -122,7 +123,7 @@ export const zoomP = () => { const z = ui.zoom; if (!z) return 1; const p = (Dat
 export const letterTo = (n) => { const L = letter(ui.reading); if (!L) return; ui.top = Math.max(0, Math.min(Math.max(0, L.lines.length - LPP), n)); sim.touch(); };
 export const letterBy = (d) => letterTo(ui.top + d * 3);
 export const mailTo = (n) => { ui.mailTop = Math.max(0, Math.min(Math.max(0, messages().length - MAIL_ROWS), n)); sim.touch(); };
-export const MAIL_ROWS = 7;
+export const MAIL_ROWS = 6;
 export const mailScroll = (d) => { ui.mailTop = Math.max(0, Math.min(Math.max(0, messages().length - MAIL_ROWS), ui.mailTop + d)); sim.touch(); };
 
 // ---- the links page ----
@@ -163,6 +164,12 @@ export function antStatus(k) {
   const n = CARRIES[k].filter((id) => bandOpen(id)).length, all = CARRIES[k].length;
   return n === all ? ['OPERATIVE', 'ok'] : n ? ['DEGRADED', 'warn'] : ['INOPERATIVE', 'bad'];
 }
+/** the signal on an antenna: the best of the links that ride it (the mast: laser and HF), in dB, and how strong that is for the link, 0..1 (dB is null with no carrier) */
+export function antSignal(k) {
+  let best = null;
+  for (const L of LINKS) { if (L.ant !== k) continue; const st = linkState(L); if (st.dB != null && (!best || st.dB > best.dB)) best = { dB: st.dB, frac: Math.max(0, Math.min(1, st.dB / L.base)) }; }
+  return best || { dB: null, frac: 0 };
+}
 const antStep = (k) => Math.max(1, Math.round(ANTS[k].max / 8));
 /** an antenna's buttons: [label, action]. The mast: LOWER, RAISE, STOW, MAX. The comm buoy: RETRIEVE, STREAM. The VLF wire: RETRIEVE, STREAM, STOW, MAX. (owner, 2026-12-08) */
 export function antButtons(k) {
@@ -176,7 +183,9 @@ export function antButtons(k) {
 const D = () => DIAL[cm.band];
 export const dirList = () => (cm.contacts || []).filter((c) => c.kind === ui.kind && isActive(c));
 export const DIR_ROWS = 9;
-export const dirMore = () => { const n = Math.max(1, Math.ceil(dirList().length / DIR_ROWS)); ui.dirPage = (ui.dirPage + 1) % n; sim.touch(); };
+/** the directory and the heard list scroll (a bar on the page), they do not page (owner, 2026-12-08) */
+export const dirTo = (n) => { ui.dirTop = Math.max(0, Math.min(Math.max(0, dirList().length - DIR_ROWS), n)); sim.touch(); };
+export const heardTo = (n) => { ui.heardTop = Math.max(0, Math.min(Math.max(0, cm.heard.length - 1), n)); sim.touch(); };
 export const tuneTo = (c) => { tune(c.band, c.mhz); ui.msg = `Tuned to ${c.name}.`; sim.touch(); };
 export const tuneNote = () => {
   const here = (cm.contacts || []).find((c) => isActive(c) && c.band === cm.band && Math.abs(c.mhz - cm.mhz) < D().fine * 0.6);
@@ -186,7 +195,7 @@ export const callLog = () => cm.log[0] || null;
 export const callRows = (e) => [['CALL ORIGIN', 'AQN-101-' + new Date(timeBase.epoch).getUTCFullYear()], ['TO STATION', authCode(e.id) + '-' + e.band], ['AUTH CODE', authCode('aqn' + e.id)], ['LINK', e.secure ? 'SECURED' : 'UNSECURED'], ['CALL ROUTE', e.route], ['RANGE', `${e.dist} NM`]];
 export const guardRows = () => GUARD.map((g) => ({ g, on: guardOn(g.id), open: bandOpen(g.band) }));
 export const watchRows = () => watchList();
-export const heardRows = () => cm.heard.slice(0, 6).map((h) => ({ h, fix: h.emergency ? fixOf(h.id) : null }));
+export const heardRows = () => cm.heard.slice(0, 40).map((h) => ({ h, fix: h.emergency ? fixOf(h.id) : null }));
 export const guardToggle = (id) => { toggleGuard(id); sim.touch(); };
 export const watchRemove = (w) => { removeWatch(w.band, w.mhz); sim.touch(); };
 export const courseToFix = (fx) => { sim.setWpt(sim.newFix({ lat: fx.lat, lon: fx.lon, name: 'FIX' })); ui.msg = 'Course plotted to the fix.'; sim.touch(); };
@@ -197,7 +206,7 @@ function doHail() {
   sim.touch();
 }
 const BAND_DEFAULT = { HF: 10, VHF: 158, UHF: 280, LPI: 20 };
-const nextBand = () => { const ks = Object.keys(DIAL); const b = ks[(ks.indexOf(cm.band) + 1) % ks.length]; tune(b, BAND_DEFAULT[b]); ui.dirPage = 0; sim.touch(); };
+const nextBand = () => { const ks = Object.keys(DIAL); const b = ks[(ks.indexOf(cm.band) + 1) % ks.length]; tune(b, BAND_DEFAULT[b]); ui.dirTop = 0; sim.touch(); };
 const bump = (sgn) => { tune(cm.band, cm.mhz + sgn * (ui.fine ? D().fine : D().coarse)); sim.touch(); };
 
 // ---- the keys ----
@@ -215,9 +224,9 @@ export function commands() {
   };
   if (tab === 'con') return {
     top: [key('BAND', cm.band, nextBand), key('<', null, () => bump(-1)), key('>', null, () => bump(1)), key('HAIL', null, doHail), key('MONITOR', null, () => { ui.msg = addWatch(cm.band, cm.mhz) ? 'On the monitor list.' : 'Already watched.'; sim.touch(); })],
-    bottom: [key('KIND', KIND_NAME[ui.kind], () => { const ks = KINDS.map((q) => q[0]); ui.kind = ks[(ks.indexOf(ui.kind) + 1) % ks.length]; ui.dirPage = 0; ui.guard = false; sim.touch(); }, !ui.guard),
+    bottom: [key('KIND', KIND_NAME[ui.kind], () => { const ks = KINDS.map((q) => q[0]); ui.kind = ks[(ks.indexOf(ui.kind) + 1) % ks.length]; ui.dirTop = 0; ui.guard = false; sim.touch(); }, !ui.guard),
       key('GUARD', null, () => { ui.guard = !ui.guard; sim.touch(); }, ui.guard), key('STEP', ui.fine ? 'FINE' : 'COARSE', () => { ui.fine = !ui.fine; sim.touch(); }, ui.fine),
-      key('SECURE', cm.secure ? 'ON' : 'OFF', () => { cm.secure = !cm.secure; sim.touch(); }, cm.secure), key('MORE', null, dirMore, false, ui.guard || dirList().length <= DIR_ROWS)],
+      key('SECURE', cm.secure ? 'ON' : 'OFF', () => { cm.secure = !cm.secure; sim.touch(); }, cm.secure)],
   };
   // MAIL
   if (ui.reading != null) {

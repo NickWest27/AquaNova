@@ -107,31 +107,22 @@ function chips(scr, ids, x, y) {
     x += w + 3;
   });
 }
-/** the antenna's picture in its box: the mast standing out of the hull, the buoy riding up its tether, the wire trailing behind */
-function antIcon(scr, k, x, y, frac) {
-  scr.rect(x, y, 26, 28, C.ink); scr.rect(x, y, 26, 1, C.ring); scr.rect(x, y + 27, 26, 1, C.ring); scr.rect(x, y, 1, 28, C.ring); scr.rect(x + 25, y, 1, 28, C.ring);
-  const f = Math.max(0, Math.min(1, frac)), hy = y + 20;
-  if (k === 'mast') {
-    const hh = Math.round(3 + f * 15); scr.rect(x + 12, hy - hh, 2, hh, C.yel); scr.rect(x + 8, hy - hh, 10, 1, C.yel); scr.rect(x + 10, hy - hh - 2, 1, 2, C.lbl); scr.rect(x + 15, hy - hh - 2, 1, 2, C.lbl);
-    scr.rect(x + 3, hy, 20, 5, C.ring); scr.rect(x + 3, hy, 20, 1, C.lbl);
-  } else if (k === 'buoy') {
-    const fy = Math.round(hy - 2 - f * 15); scr.rect(x + 3, y + 5, 20, 1, C.ring); for (let i = 0; i < 20; i += 4) scr.rect(x + 3 + i, y + 4, 2, 1, C.ring);
-    scr.rect(x + 13, fy + 3, 1, hy - fy - 3, C.dim); scr.rect(x + 10, fy, 7, 3, C.yel); scr.rect(x + 12, fy - 2, 3, 2, C.amber);
-    scr.rect(x + 3, hy, 20, 5, C.ring); scr.rect(x + 3, hy, 20, 1, C.lbl);
-  } else {
-    scr.rect(x + 3, hy, 20, 5, C.ring); scr.rect(x + 3, hy, 20, 1, C.lbl);
-    const n = Math.round(f * 18); for (let i = 0; i < n; i++) scr.rect(x + 22 - i, hy + 5 + (((i >> 1) & 1) ? 1 : 0), 1, 2, C.yel);
-  }
+/** the signal box: five rising bars and the strength in dB (the best link on this antenna), as the links page's reading */
+function sigBox(scr, k, x, y) {
+  const g = V.antSignal(k), lit = g.dB == null ? 0 : Math.max(1, Math.ceil(g.frac * 5)), col = g.frac > 0.6 ? C.yel : g.frac > 0.3 ? C.amber : C.bad;
+  scr.rect(x, y, 32, 28, C.ink); scr.rect(x, y, 32, 1, C.ring); scr.rect(x, y + 27, 32, 1, C.ring); scr.rect(x, y, 1, 28, C.ring); scr.rect(x + 31, y, 1, 28, C.ring);
+  for (let i = 0; i < 5; i++) { const h = 3 + i * 2; scr.rect(x + 4 + i * 5, y + 16 - h, 4, h, i < lit ? col : '#1D2B53'); }
+  scr.text(g.dB == null ? '--' : `${g.dB}DB`, x + 16, y + 19, g.dB == null ? C.dim : C.white, 'center');
 }
 function pageCtl(scr) {
   Object.keys(ANTS).forEach((k, i) => {
     const a = V.antInfo(k), [st, tn] = V.antStatus(k), col = stCol(tn), x = 1, y = 20 + i * 46, w = 318, h = 42, on = V.ui.ant === k;
     card(scr, x, y, w, h, a.label, on, col);
-    antIcon(scr, k, x + 5, y + 10, a.frac);
-    scr.text(st, x + 36, y + 11, col); scr.text(a.txt, x + w - 5, y + 11, C.yel, 'right');
+    sigBox(scr, k, x + 5, y + 10);
+    scr.text(st, x + 44, y + 11, col); scr.text(a.txt, x + w - 5, y + 11, C.yel, 'right');
     const N = 20, cw = 13, fill = Math.round(Math.max(0, Math.min(1, a.frac)) * N);   // the position as a row of cells
-    for (let c = 0; c < N; c++) scr.rect(x + 36 + c * cw, y + 21, cw - 1, 4, c < fill ? C.ok : '#1D2B53');
-    chips(scr, CARRIES_OF(k), x + 36, y + 29); scr.text(scr.fit(a.note, 130), x + w - 5, y + 30, C.dim, 'right');
+    for (let c = 0; c < N; c++) scr.rect(x + 44 + c * cw, y + 21, cw - 1, 4, c < fill ? C.ok : '#1D2B53');
+    chips(scr, CARRIES_OF(k), x + 44, y + 29); scr.text(scr.fit(a.note, 120), x + w - 5, y + 30, C.dim, 'right');
     scr.hit(x, y, w, h + 4, () => { V.ui.ant = k; sim.touch(); }, false, 'ant.' + k);
   });
   { const x = 1, y = 160, w = 318, h = 30, [st, tn] = V.antStatus('esm'), col = stCol(tn);
@@ -145,17 +136,17 @@ const CARRIES_OF = (k) => V.CARRIES[k];
 function pageCon(scr) {
   const g = V.ui.guard;
   if (!g) {
-    const list = V.dirList(), n = Math.max(1, Math.ceil(list.length / V.DIR_ROWS)), pg = Math.min(V.ui.dirPage, n - 1), D = DIAL[cm.band];
+    const list = V.dirList(), top = Math.min(V.ui.dirTop, Math.max(0, list.length - V.DIR_ROWS)), D = DIAL[cm.band], bar = list.length > V.DIR_ROWS, w = bar ? 136 : 144;
     panel(scr, 1, 19, 152, 173, `${V.KIND_NAME[V.ui.kind]}`);
-    if (n > 1) scr.text(`${pg + 1}/${n}`, 150, 16, C.yel, 'right');
     if (!list.length) scr.text('NO CONTACTS OF THIS KIND.', 6, 28, C.dim);
-    list.slice(pg * V.DIR_ROWS, (pg + 1) * V.DIR_ROWS).forEach((c, i) => {
+    list.slice(top, top + V.DIR_ROWS).forEach((c, i) => {
       const y = 27 + i * 17, on = c.band === cm.band && Math.abs(c.mhz - cm.mhz) < D.fine * 0.6;
-      if (on) scr.rect(3, y - 1, 148, 17, C.keyHi);
-      scr.text(scr.fit(c.name.toUpperCase(), 144), 6, y, on ? C.yel : C.white);
-      scr.text(scr.fit(c.band === 'LPI' ? `LPI ${c.mhz.toFixed(1)} KHZ ACOUSTIC` : `${c.band} ${c.mhz.toFixed(3)} ${c.range > 9999 ? 'VIA SAT' : c.range + ' NM'}`, 144), 6, y + 8, C.dim);
-      scr.hit(3, y - 1, 148, 17, () => V.tuneTo(c), false, 'dir.' + c.id);
+      if (on) scr.rect(3, y - 1, w + 4, 17, C.keyHi);
+      scr.text(scr.fit(c.name.toUpperCase(), w), 6, y, on ? C.yel : C.white);
+      scr.text(scr.fit(c.band === 'LPI' ? `LPI ${c.mhz.toFixed(1)} KHZ ACOUSTIC` : `${c.band} ${c.mhz.toFixed(3)} ${c.range > 9999 ? 'VIA SAT' : c.range + ' NM'}`, w), 6, y + 8, C.dim);
+      scr.hit(3, y - 1, w + 4, 17, () => V.tuneTo(c), false, 'dir.' + c.id);
     });
+    scrollBar(scr, { x: 143, y: 25, h: 164, total: list.length, view: V.DIR_ROWS, pos: top, set: V.dirTo, id: 'dirbar' });
   } else {
     panel(scr, 1, 19, 152, 173, 'GUARD WATCH');
     let y = 28;
@@ -171,9 +162,11 @@ function pageCon(scr) {
     scr.rect(3, y + 1, 148, 1, C.ring); scr.text('HEARD', 6, y + 5, C.lbl); y += 15;
     const rows = V.heardRows();
     if (!rows.length) lines(scr, 'NOTHING HEARD. RAISE THE MAST (VHF) OR FLOAT THE BUOY (UHF).', 6, y, 23, C.dim, 4);
-    rows.slice(0, Math.floor((190 - y) / 17)).forEach(({ h, fix }) => {
-      scr.text(scr.fit(`${V.clockText(h.at)} ${h.name.toUpperCase()}`, 144), 6, y, h.emergency ? C.bad : C.white);
-      scr.text(scr.fit(fix ? `FIX +/-${fix.err} NM: TAP FOR COURSE` : `${String(h.brg).padStart(3, '0')} DEG ${String(h.text).toUpperCase()}`, 144), 6, y + 8, fix ? C.yel : C.dim);
+    const vis = Math.max(1, Math.floor((190 - y) / 17)), htop = Math.min(V.ui.heardTop, Math.max(0, rows.length - vis)), y0 = y;
+    scrollBar(scr, { x: 143, y: y0 - 1, h: 191 - y0, total: rows.length, view: vis, pos: htop, set: V.heardTo, id: 'heardbar' });
+    rows.slice(htop, htop + vis).forEach(({ h, fix }) => {
+      scr.text(scr.fit(`${V.clockText(h.at)} ${h.name.toUpperCase()}`, rows.length > vis ? 134 : 144), 6, y, h.emergency ? C.bad : C.white);
+      scr.text(scr.fit(fix ? `FIX +/-${fix.err} NM: TAP FOR COURSE` : `${String(h.brg).padStart(3, '0')} DEG ${String(h.text).toUpperCase()}`, rows.length > vis ? 134 : 144), 6, y + 8, fix ? C.yel : C.dim);
       if (fix) scr.hit(3, y - 1, 148, 17, () => V.courseToFix(fix), false, 'fix.' + h.id);
       y += 17;
     });
@@ -197,30 +190,34 @@ const BLUE = '#59C3F7';
 /** four outline frames between a row and the page (p 0 = the row, 1 = the page) */
 function zoomFrames(scr, r, p) {
   const to = { x: 1, y: 19, w: 318, h: 173 };
-  [C.lbl, C.ok, C.ring, C.dim].forEach((col, k) => {
-    const q = Math.max(0, Math.min(1, p * 1.5 - k * 0.14)), e = 1 - (1 - q) * (1 - q);
+  const cols = [C.yel, C.lbl, C.ok, C.ring];   // the leading frame is bright, the ones behind it fade; each line is two pixels
+  for (let k = cols.length - 1; k >= 0; k--) {
+    const col = cols[k], q = Math.max(0, Math.min(1, p * 1.6 - k * 0.15)), e = 1 - (1 - q) * (1 - q);
     const x = Math.round(lerp(r.x, to.x, e)), y = Math.round(lerp(r.y, to.y, e)), w = Math.round(lerp(r.w, to.w, e)), h = Math.round(lerp(r.h, to.h, e));
-    scr.rect(x, y, w, 1, col); scr.rect(x, y + h - 1, w, 1, col); scr.rect(x, y, 1, h, col); scr.rect(x + w - 1, y, 1, h, col);
-  });
+    scr.rect(x, y, w, 2, col); scr.rect(x, y + h - 2, w, 2, col); scr.rect(x, y, 2, h, col); scr.rect(x + w - 2, y, 2, h, col);
+  }
 }
+const VIA_COL = { SATELLITE: C.line, LASER: C.green, 'HF RADIO': C.amber, VLF: C.lbl };
 function messageList(scr) {
   const msgs = V.messages(), un = V.unread(), t = canTransmit();
   panel(scr, 1, 19, 318, 173, 'COMMUNICATIONS');
   scr.text(`${msgs.length} MESSAGE${msgs.length === 1 ? '' : 'S'}${un ? `, ${un} NEW` : ''}`, 7, 27, un ? C.yel : C.dim);
   scr.text(t.ok ? `LINK UP ${t.L.label} ${t.st.dB} DB` : `NO LINK: ${t.L.label} ${t.st.status}`, 313, 27, t.ok ? C.ok : C.bad, 'right');
-  [['FROM', 14], ['DATE', 114], ['TIME', 156], ['VIA', 190]].forEach(([l, x]) => scr.text(l, x, 36, C.lbl));
+  [['FROM', 18], ['DATE', 118], ['TIME', 160], ['VIA', 196]].forEach(([l, x]) => scr.text(l, x, 36, C.lbl));
   scr.rect(4, 45, 304, 1, C.ring);
-  if (!msgs.length) scr.text('NO MESSAGES YET.', 14, 52, C.dim);
+  if (!msgs.length) scr.text('NO MESSAGES YET.', 14, 54, C.dim);
   msgs.slice(V.ui.mailTop, V.ui.mailTop + V.MAIL_ROWS).forEach((m, i) => {
-    const y = 48 + i * 19, unread = !m.out && !m.read;
-    if (unread) { scr.rect(7, y + 1, 5, 5, BLUE); scr.rect(8, y, 3, 7, BLUE); }
-    scr.text(scr.fit(m.out ? `TO ${String(m.to || 'UOA').replace(/ operations$/i, '').toUpperCase()}` : String(m.from).toUpperCase(), 16 * 6), 14, y, unread ? C.yel : m.out ? C.lbl : C.white);
-    scr.text(V.dateOf(m), 114, y, C.txt); scr.text(V.timeOf(m), 156, y, C.txt); scr.text(scr.fit(V.viaOf(m), 20 * 6), 190, y, C.txt);
-    scr.text(scr.fit(String(V.fillText(m.subject)).toUpperCase(), 48 * 6), 14, y + 9, unread ? C.white : C.dim);
-    if (i < V.MAIL_ROWS - 1) scr.rect(4, y + 18, 298, 1, '#1D2B53');
-    scr.hit(3, y - 2, 300, 19, () => V.openMessage(m.id, { x: 3, y: y - 2, w: 300, h: 19 }), false, 'mail.' + m.id);
+    const y = 49 + i * 23, unread = !m.out && !m.read, via = V.viaOf(m), edge = unread ? BLUE : m.out ? C.green : C.ring;
+    frame(scr, chamfer(4, y, 300, 21, [5, 0, 0, 0]), 1, edge, C.panel);   // a card for each message: blue outline unread, green sent, dim read
+    scr.rect(5, y + 4, 2, 14, edge);
+    if (unread) { scr.rect(10, y + 4, 5, 5, BLUE); scr.rect(9, y + 5, 7, 3, BLUE); }
+    scr.text(scr.fit(m.out ? `TO ${String(m.to || 'UOA').replace(/ operations$/i, '').toUpperCase()}` : String(m.from).toUpperCase(), 16 * 6), 18, y + 3, unread ? C.yel : m.out ? C.green : C.white);
+    scr.text(V.dateOf(m), 118, y + 3, C.lbl); scr.text(V.timeOf(m), 160, y + 3, C.white);
+    if (via !== '--') { const vw = scr.textW(via) + 6; scr.rect(196, y + 2, vw, 9, VIA_COL[via] || C.lbl); scr.text(via, 199, y + 3, C.ink); }
+    scr.text(scr.fit(String(V.fillText(m.subject)).toUpperCase(), 46 * 6), 18, y + 12, unread ? C.white : C.txt);
+    scr.hit(4, y, 300, 22, () => V.openMessage(m.id, { x: 4, y, w: 300, h: 21 }), false, 'mail.' + m.id);
   });
-  scrollBar(scr, { x: 308, y: 47, h: 134, total: msgs.length, view: V.MAIL_ROWS, pos: V.ui.mailTop, set: V.mailTo, id: 'mailbar' });
+  scrollBar(scr, { x: 308, y: 47, h: 138, total: msgs.length, view: V.MAIL_ROWS, pos: V.ui.mailTop, set: V.mailTo, id: 'mailbar' });
 }
 function pageMail(scr) {
   const z = V.ui.zoom, p = V.zoomP();

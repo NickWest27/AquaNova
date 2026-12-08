@@ -1,6 +1,7 @@
 // One page, shown anywhere (owner, 2026-12-08: one layout, two looks). The Main display's NAV, HLM and SNR pages (pxMain.js) are also the
 // bridge's main screen and centre display (pictures: the desk keys work them), the Helm station and the Sensors station's SONAR page
 // (touchable, with a title strip in place of the tabs). Drawn in HD at 1920 x 1440 unless the parked retro switch is on.
+import { isFast } from './pxAnim.js';
 import { sim } from './sim.js';
 import { el } from './util.js';
 import { createScreen } from './pxcanvas.js';
@@ -41,7 +42,7 @@ export function mountPxPage(host, tab, { picture = false, page = false, title = 
   redraw = draw;
   let raf = 0, last = 0;
   const GAPS = { hlm: 48, tac: 95, snr: 95, vw: 40, sys: 250, aur: 95, esm: 250, lnk: 95, ctl: 190, con: 190, mal: 190 };   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
-  const loop = (t) => { raf = requestAnimationFrame(loop); const gap = GAPS[tab] || 0; if (gap && t - last > gap && wrap.offsetParent) { last = t; draw(); } };
+  const loop = (t) => { raf = requestAnimationFrame(loop); const gap = isFast() ? 16 : GAPS[tab] || 0; if (gap && t - last > gap && wrap.offsetParent) { last = t; draw(); } };
   raf = requestAnimationFrame(loop);
   draw();
   return { m: wrap, scr, look: hd ? 'hd' : 'retro', update: draw, setTab(t) { tab = t; draw(); }, destroy() { cancelAnimationFrame(raf); pf.destroy(); } };
