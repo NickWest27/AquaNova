@@ -88,7 +88,7 @@ export function createScene(stage, { onOpen }) {
     // a press on a silenced warning clears it; with nothing up, it sounds general quarters.
     if (consoleApi.sounding || E.alarmOn()) {
       consoleApi.silence();
-      if (E.alarmOn()) { const r = E.secureAlarm(); if (!r.ok && r.why === 'casualty') say('aria', 'Not yet, {captain}. We still have fire or flooding aboard. The general alarm stays on.', ''); }
+      if (E.alarmOn()) E.secureAlarm();   // always allowed; the red light stays while fire or flooding lasts (app.js: general-alarm event)
     } else if (consoleApi.warning) consoleApi.ackWarnings();
     else E.soundAlarm('captain');
   };
@@ -505,7 +505,7 @@ export function createScene(stage, { onOpen }) {
       if (api.where === 'launchbay') { updateBay(); return; }
       if (api.where !== 'bridge') return;
       const s = sim.s;
-      consoleApi.update(); updateStations(); { const on = consoleApi.warning || E.alarmOn(), st = on && !consoleApi.sounding && !E.alarmOn(); if (alarmLamp.classList.contains('on') !== on) alarmLamp.classList.toggle('on', on); if (alarmLamp.classList.contains('steady') !== st) alarmLamp.classList.toggle('steady', st); }
+      consoleApi.update(); updateStations(); { const on = consoleApi.warning || E.alarmOn() || !!(E.eng().casualty), st = on && !consoleApi.sounding && !E.alarmOn(); if (alarmLamp.classList.contains('on') !== on) alarmLamp.classList.toggle('on', on); if (alarmLamp.classList.contains('steady') !== st) alarmLamp.classList.toggle('steady', st); }
     },
     console: consoleApi,
     quartersScreen: qscreen,

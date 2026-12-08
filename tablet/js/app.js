@@ -759,7 +759,7 @@ async function boot() {
     sim.on((type, data) => {
       if (type === 'tick') {
         const s = sim.s;
-        document.body.classList.toggle('general-alarm', !!(s.eng && s.eng.general)); if (!current || tickN % 10 === 0) scene.update(); /* under a station page the room is hidden: refresh it every 2 s, not 5 times a second (performance, 2026-11-30) */ updateChips(); current && current.api.update(); ped && ped.api.update(); updateHum(s.speed);
+        document.body.classList.toggle('general-alarm', !!(s.eng && s.eng.general)); document.body.classList.toggle('casualty', !!(s.eng && s.eng.casualty)); if (!current || tickN % 10 === 0) scene.update(); /* under a station page the room is hidden: refresh it every 2 s, not 5 times a second (performance, 2026-11-30) */ updateChips(); current && current.api.update(); ped && ped.api.update(); updateHum(s.speed);
         if (++tickN % 5 === 0) { liveNav(); if (sim.s.wpt || sim.s.plotted) flag('plotted'); syncLessonFlags(); if (awardSurveyBonus()) say('science', 'The first survey is done, Captain, and it earns its own grant: $30,000, on top of the grants for each finding. UOA pays it with our next report: Comms, Transmit report.', 'mission'); for (const q of tickLab()) say('science', `Analysis of sample #${q.id} (${SAMPLE_KINDS[q.kind].label.toLowerCase()}) is done: ${q.result} Finding filed. The grant comes when we send our findings to UOA.`, 'mission'); }            // about once a second
         const t = `${s.lat.toFixed(3)}°N ${Math.abs(s.lon).toFixed(3)}°W`;
         if (st.pos.textContent !== t) st.pos.textContent = t;
@@ -779,12 +779,19 @@ async function boot() {
       else if (type === 'rov-arrived') say('science', `Remora is on station at ${data.name}, Captain. Take her down to the floor and take your sample.`, '', { action: true });
       else if (type === 'cruise-spooled') say('helm', 'Drive is spooled. Super cruise, Captain. Hold on to something.', '', { action: true });
       else if (type === 'cruise-off' && data.why === 'throttle') say('helm', 'New power setting: dropping out of super cruise, Captain.', '', { action: true });
-      else if (type === 'general-alarm') { document.body.classList.toggle('general-alarm', data.on); if (data.on && data.by === 'auto') say('aria', 'General alarm, Captain. All hands to emergency stations. Damage control teams are closing up.', 'error'); }
+      else if (type === 'general-alarm') { document.body.classList.toggle('general-alarm', data.on); if (!data.on && data.casualty) say('aria', 'General alarm cancelled, Captain. Damage control is still on the fire or flooding, so the red light stays on until it is over.', ''); if (data.on && data.by === 'auto') say('aria', 'General alarm, Captain. All hands to emergency stations. Damage control teams are closing up.', 'error'); }
       else if (type === 'general-alarm-clear') say('aria', 'The casualty is over, Captain. Fire and flooding are clear. Give the order when you want to secure from general alarm.', '');
-      else if (type === 'eng-fire') say('engineering', `FIRE in the ${({ fwd: 'forward', mid: 'midships', aft: 'aft' })[data.comp]} compartment, Captain!`, 'error', { notice: 'FIRE' });
+      else if (type === 'eng-report') {   // one report from Chief Doyle: what hit us, what is hurt, what he is doing about it (owner, 2026-12-08)
+        const CN = { fwd: 'bow', mid: 'midships', aft: 'aft' }, LK = { fwd: 'bow, forward of the bridge bulkhead', aft: 'aft compartments, behind the midship bulkhead' }, BK = { fwd: 'bridge bulkhead', aft: 'midship bulkhead' };
+        const p = [`We just ${data.kind === 'shoal' ? 'ran aground' : 'touched bottom'} there, Captain. Hull damage ${Math.round(data.damage)}%, and the ${data.system} took the worst of it: ${data.hp}% left.`];
+        if (data.fire) p.push(`We have a fire ${data.fire === 'mid' ? 'midships' : data.fire === 'aft' ? 'aft' : 'forward'}. ${E.eng().armed ? 'Suppression is on it.' : 'Suppression is off: discharge it by hand.'}`);
+        if (data.leak) p.push(`We have flooding in the ${LK[data.leak]}. I am securing the ${BK[data.leak]} and ${data.team ? `sending ${data.took ? `the ${(E.SYSTEMS.find((x) => x.id === data.took) || {}).name || 'other'} team` : 'a crew'} to patch the leak, about ${Math.round(E.PATCH_S / 60)} minutes` : 'we have no spares left to patch it with: we need supplies'}.`);
+        say('engineering', p.join(' '), 'error', { notice: data.leak ? `FLOODING ${data.leak === 'fwd' ? 'BOW' : 'AFT'}` : data.fire ? 'FIRE' : 'DAMAGE' });
+      }
+      else if (type === 'eng-sealed') say('engineering', `The leak is plugged, Captain. ${data.rest ? 'The team is moving on to the other one.' : 'The pumps are clearing the water and the team stays on the Bulkheads to finish the repair.'}`, '');
+      else if (type === 'casualty-over') say('engineering', 'Fire and flooding are all clear, Captain. The red light is off.', '');
       else if (type === 'eng-fire-out') say('engineering', data.auto ? 'Fire suppression has put the fire out, Captain.' : 'Fire is out, Captain.', '');
-      else if (type === 'eng-leak') say('engineering', `We are taking on water ${data.comp === 'fwd' ? 'in the bow, forward of the bridge bulkhead' : 'aft of the midship bulkhead'}, Captain! Close that bulkhead.`, 'error', { notice: 'FLOODING' });
-      else if (type === 'eng-bulkhead-auto') say('engineering', `Damage control has closed the ${data.c === 'fwd' ? 'forward' : 'midship'} bulkhead, Captain. The flooding is contained. We need a repair team on the Bulkheads to seal the leak.`, 'error');
+      else if (type === 'eng-bulkhead-auto') say('engineering', `The ${data.c === 'fwd' ? 'bridge' : 'midship'} bulkhead is shut, Captain. The flooding is contained and the bilge pump is holding it.`, '');
       else if (type === 'eng-repaired') say('engineering', data.partial != null ? `${data.name} is patched up to ${data.partial}%, Captain. That is as far as we can take it at sea; the rest needs a dock.` : `${data.name} back to full, Captain.${!E.eng().repairs.length && sim.s.hull < 99.5 ? ` That is all my teams can do. The hull is still at ${Math.round(sim.s.hull)}%: that is the dry dock's work, not ours.` : ''}`, data.partial != null ? 'mission' : '');
       else if (type === 'research-done') say('science', `Research complete: ${data.name}, Captain. ${data.where === 'dock' ? `It is unlocked; the yard fits it when we are alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.` : 'It is unlocked and on Chief Doyle\'s work list to fit.'}`, 'mission');
       else if (type === 'eng-cruise-lost') say('engineering', 'The fusion drive is down, Captain. Super cruise is out until it is back.', 'error');
@@ -875,7 +882,7 @@ async function boot() {
         const k = data.kind;
         if (k === 'edge') say('helm', 'That is the limit of our Area of Operations, Captain. We are not cleared to go further. All stop.', 'error');
         else if (k === 'ao-near') say('helm', `Captain, the limit of our Area of Operations is about ${Math.max(1, Math.round(data.nm))} miles ahead. We are not cleared to cross it.`, 'error');
-        else say('engineering', `${k === 'shoal' ? 'We have run aground' : 'We touched bottom'}! Hull damage ${Math.round(data.damage)}%.`, 'error');
+        else if (!data.damage) say('engineering', `${k === 'shoal' ? 'We have run aground' : 'We touched bottom'}, Captain. No damage.`, '');   // a hit with damage is reported by eng-report
       }
     });
     // A new game starts in the Launch Bay (the Captain arrives by the Tern) with the arrival form. Saves from before the form keep their PED and get no name.

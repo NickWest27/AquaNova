@@ -10,7 +10,8 @@ import { retroConsole } from '../art.js';
 import { installs, supplies, reorder, yardWork } from '../economy.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { loadHull, loadHullHD, drawShip, SHIP, C, fillPoly } from '../engShip.js';
-import { repairCap, teamPlan, SYSTEMS, COMPS, TEAMS, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, repair, standDown } from '../engineering.js';
+import { scrollBar } from '../pxScroll.js';
+import { issues, discharge, repairCap, teamPlan, SYSTEMS, COMPS, TEAMS, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, repair, standDown } from '../engineering.js';
 
 const NAME = { relays: 'POWER RELAYS', propulsion: 'PROPULSION', reactor: 'REACTOR', scrubbers: 'CO2 SCRUBBERS', o2: 'O2', water: 'WATER', hvac: 'HEATING/COOLING', fire: 'FIRE SUPPRESSION', bulkheads: 'BULKHEADS', ballast: 'BALLAST', air: 'AIR CHARGE' };
 const TAB = { scrubbers: 'CO2', o2: 'O2', water: 'WATER', hvac: 'HEAT', ballast: 'BALLAST', air: 'AIR', fire: 'FIRE', bulkheads: 'BULKHEADS' };
@@ -65,8 +66,9 @@ export function mount(body) {
     const e = eng(), s = sim.s, y = STRIP_Y;
     scr.rect(0, y - 2, W, 1, C.deck);
     if (sel === 'work') {
-      scr.text('REPAIRS: WORK LIST', 3, y + 1, C.text); scr.text(`SUPPLIES ${Math.round(supplies())}%`, 3, y + 10, C.cyan);
-      const m = msg && msg.until > performance.now() ? msg : null; scr.text(m ? m.s : 'REPAIRS FIRST, THEN FITTING, IN YOUR ORDER', 3, y + 19, m ? m.c : C.faint);
+      const n = issues().length, m = msg && msg.until > performance.now() ? msg : null;
+      scr.text('DAMAGE CONTROL', 3, y + 1, C.text); scr.text(`${n} ISSUE${n === 1 ? '' : 'S'}`, 3, y + 10, n ? C.warn : C.ok);
+      scr.text(m ? m.s : '', 3, y + 19, m ? m.c : C.faint);
       return;
     }
     const sid = sysOf(sel), x = SYSTEMS.find((q) => q.id === sid), h = e.health[sid], st = ST[status(sid)], team = e.repairs.some((r) => r.id === sid), g = GROUPS[grp];
@@ -80,7 +82,7 @@ export function mount(body) {
       if (grp === 'emergency') {   // the general alarm lives with the emergency systems
         const lit = alarmOn(), t = lit ? 'SECURE ALARM' : 'GEN ALARM', w = scr.textW(t) + 6;
         scr.rect(tx, y, w, 10, lit && (f >> 2) % 2 ? '#8A1F31' : '#5C1622'); scr.box(tx, y, w, 10, C.bad); scr.text(t, tx + 3, y + 1, C.white);
-        scr.hit(tx, y, w, 10, () => { if (alarmOn()) { const r = secureAlarm(); flash(r.ok ? 'Secured from general alarm' : 'Not while there is fire or flooding', !r.ok); } else { soundAlarm('captain'); flash('General alarm sounding'); } }, false, 'alarm');
+        scr.hit(tx, y, w, 10, () => { if (alarmOn()) { const r = secureAlarm(); flash(r.ok ? (r.casualty ? 'Alarm cancelled: the casualty goes on' : 'Secured from general alarm') : 'No alarm sounding', !r.ok); } else { soundAlarm('captain'); flash('General alarm sounding'); } }, false, 'alarm');
         tx += w + 2;
       }
     } else tx = scr.text(NAME[sel], 3, y + 1, C.text) + 6;
@@ -139,7 +141,7 @@ export function mount(body) {
         sys.forEach((id, i) => { const bx = tx + i * (bw + 3), h = e.health[id]; scr.rect(bx, r.y + 20, bw, 4, C.bg); scr.rect(bx, r.y + 20, Math.round(bw * h / 100), 4, hcol(h)); if (e.repairs.some((q) => q.id === id)) scr.rect(bx + bw - 3, r.y + 20, 3, 4, blink ? C.amber : C.bg); });
       } else if (r.id === 'repairs') {
         const nJobs = e.repairs.length + installs().filter((j) => j.where === 'sea').length, yw = yardWork();
-        const t = nJobs ? `${nJobs} JOB${nJobs > 1 ? 'S' : ''}` : yw.here && yw.left > 0 ? 'YARD' : s.hull < 99.5 ? 'HULL' : 'CLEAR';
+        const t = issues().some((q) => q.sev === 'crit') ? 'ALERT' : nJobs ? `${nJobs} JOB${nJobs > 1 ? 'S' : ''}` : yw.here && yw.left > 0 ? 'YARD' : s.hull < 99.5 ? 'HULL' : 'CLEAR';
         scr.text(g.name, r.x + r.w / 2, r.y + 2, C.text, 'center'); scr.text(t, r.x + r.w / 2, r.y + 10, nJobs || s.hull < 99.5 ? C.amber : C.ok, 'center');
       } else {   // the centre column: name, lamp under it (Emergency's lamp is red, like the reference's emergency light)
         const top = r.id === 'emergency' ? r.y + 4 : r.y + 3;
@@ -150,27 +152,54 @@ export function mount(body) {
     }
   }
 
+  // The damage-control board (owner, 2026-12-08): status tiles on top, then what is wrong, most urgent first, each with its state, the teams on it and the repair ETA.
+  // A tap on a row sends a team to it (or stands it down). Fitting and yard work follow the repairs. A long list has a scroll bar.
+  const SEV = { crit: C.bad, high: C.warn, med: '#FFEC27', low: C.cyan };
+  const eta = (sec) => (sec == null ? '' : sec < 90 ? `${Math.max(1, Math.round(sec))} S` : sec < 5400 ? `${Math.round(sec / 60)} MIN` : `${Math.floor(sec / 3600)} H ${String(Math.round((sec % 3600) / 60)).padStart(2, '0')} M`);
+  let workTop = 0;
+  const WROWS = 5, WY = 42, WH = 19;
+  function boardRows() {
+    const e = eng(), pl = teamPlan(), jobs = installs(), sea = jobs.filter((j) => j.where === 'sea'), yw = yardWork(), rows = [];
+    for (const it of issues()) rows.push({ ...it, key: it.kind === 'sys' ? it.id : it.kind + (it.title.includes('AFT') ? '-aft' : it.title.includes('BOW') ? '-bow' : ''),
+      pips: it.kind === 'fire' ? 0 : Math.max(it.teams, 0), act: it.kind === 'fire' ? 'fire' : it.kind === 'flood' ? 'bulkheads' : it.id });
+    sea.forEach((j, i) => rows.push({ kind: 'job', sev: 'low', key: j.id, title: `FIT ${j.name.toUpperCase()}`, state: i ? 'WAITING' : j.paused ? 'TEAMS ON REPAIRS' : j.stalled ? 'NO SUPPLIES' : 'FITTING', frac: null, teams: i ? 0 : pl.fit, pips: i ? 0 : pl.fit, eta: j.paused || j.stalled || i ? null : Math.ceil(j.left / Math.max(1, pl.fit)), note: j.sup != null ? `${j.sup}% SUPPLIES` : '', job: j, i, n: sea.length }));
+    if (yw.here && yw.left > 0) rows.push({ kind: 'yard', sev: 'low', key: 'yard', title: 'DRY DOCK YARD', state: 'WORKING', frac: null, teams: 0, pips: 0, eta: yw.left, note: `${yw.jobs.length} JOB${yw.jobs.length > 1 ? 'S' : ''}` });
+    else if (sim.s.hull < 99.5) rows.push({ kind: 'yard', sev: 'low', key: 'hull', title: `HULL ${Math.round(sim.s.hull)}%`, state: 'DRY DOCK ONLY', frac: sim.s.hull / 100, teams: 0, pips: 0, eta: null, note: `YARD NEEDS ${eta((100 - sim.s.hull) / HULL_YARD_PH * 3600)}` });
+    return rows;
+  }
+  function tile(x, w, label, fill) {
+    scr.rect(x, 15, w, 24, C.dark); scr.box(x, 15, w, 24, C.faint); scr.text(label, x + 3, 17, C.dim); fill(x + 3, 26, w - 6);
+  }
   function workList() {
-    const e = eng(), jobs = installs(), sea = jobs.filter((j) => j.where === 'sea'), yard = jobs.filter((j) => j.where === 'dock'), hrs = (x) => `${Math.max(1, Math.ceil(x / 3600))} H`, pl = teamPlan();
-    const rows = [];   // [title, detail, colour, buttons]
-    const yw = yardWork();
-    if (yw.here && yw.left > 0) rows.push(['DRY DOCK: YARD WORKING', `${yw.jobs.length} JOB${yw.jobs.length > 1 ? 'S' : ''} · DONE IN ${hrs(yw.left)} (${clockText(sim.s.clock + yw.left)})`, C.amber]);
-    e.repairs.forEach((r, i) => rows.push([`REPAIR: ${NAME[r.id]}`, `${Math.round(e.health[r.id])}% → ${repairCap(r.id)}% · ${pl.repair[i]} TEAM${pl.repair[i] > 1 ? 'S' : ''}`, C.text]));
-    sea.forEach((j, i) => rows.push([`FIT: ${j.name.toUpperCase()}`, i ? `WAITING, ${hrs(j.left)}` : j.paused ? `BOTH TEAMS ON REPAIRS, ${hrs(j.left)} LEFT` : j.stalled ? 'STOPPED: NO SUPPLIES' : `${pl.fit} TEAM${pl.fit > 1 ? 'S' : ''}: ${hrs(j.left / Math.max(1, pl.fit))} LEFT · ${j.sup}% SUPPLIES`, C.text, [i > 0 && (() => reorder('installs', j.id, -1)), i < sea.length - 1 && (() => reorder('installs', j.id, 1))], j.id]));
-    yard.forEach((j) => rows.push([`YARD: ${j.name.toUpperCase()}`, `${hrs(j.left)} IN THE DRY DOCK`, C.dim]));
-    if (sim.s.hull < 99.5) rows.push([`YARD: HULL ${Math.round(sim.s.hull)}%`, `${hrs((100 - sim.s.hull) / HULL_YARD_PH * 3600)} IN THE DRY DOCK AT ${((sim.dockPoi() || {}).name || 'the UOA base').toUpperCase()}`, C.dim]);
-    let y = 14;
-    scr.rect(0, 11, W, 133, C.bg);
-    if (!rows.length) { scr.text('NOTHING TO DO.', 6, 20, C.ok); scr.text('REPAIRS COME FIRST. UPGRADES UNLOCKED IN THE LAB', 6, 34, C.dim); scr.text('COME HERE TO BE FITTED AT SEA, OR GO TO THE YARD.', 6, 43, C.dim); }
-    for (const [t, d, c, btns, jid] of rows.slice(0, 6)) {
-      scr.text(scr.fit(t, 266), 6, y, c); scr.text(scr.fit(d, 266), 6, y + 9, C.dim);
-      if (btns) [['▲', 280, btns[0]], ['▼', 300, btns[1]]].forEach(([s, bx, fn]) => {
-        scr.rect(bx, y, 18, 17, C.dark); scr.box(bx, y, 18, 17, fn ? C.cyan : C.faint); scr.text(s, bx + 9, y + 5, fn ? C.text : C.faint, 'center');
-        if (fn) scr.hit(bx, y, 18, 17, fn, false, `${s === '▲' ? 'up' : 'down'}.${jid}`);
+    const e = eng(), s = sim.s, pl = teamPlan(), onRep = pl.repair.reduce((a, b) => a + b, 0), free = Math.max(0, TEAMS - onRep - pl.fit), blink = (f >> 2) % 2 === 0;
+    scr.rect(0, 11, W, 134, C.bg);
+    const all = boardRows(), crit = all.filter((r) => r.sev === 'crit');
+    tile(4, 74, 'TEAMS', (x, y) => { for (let i = 0; i < TEAMS; i++) { const busy = i < onRep + pl.fit; scr.rect(x + i * 11, y, 9, 9, busy ? C.amber : C.cyan); scr.box(x + i * 11, y, 9, 9, C.white); } scr.text(`${free} FREE`, x + 26, y + 1, free ? C.cyan : C.amber); });
+    tile(82, 74, 'SUPPLIES', (x, y, w) => { const v = Math.round(supplies()); scr.box(x, y + 1, 36, 7, C.faint); scr.rect(x + 1, y + 2, Math.round(34 * v / 100), 5, v < 25 ? C.bad : C.cyan); scr.text(`${v}%`, x + 40, y + 1, C.text); });
+    tile(160, 74, 'HULL', (x, y) => { const v = Math.round(s.hull); scr.box(x, y + 1, 36, 7, C.faint); scr.rect(x + 1, y + 2, Math.round(34 * v / 100), 5, v < 50 ? C.bad : v < 80 ? C.warn : C.ok); scr.text(`${v}%`, x + 40, y + 1, C.text); });
+    tile(238, 78, 'SHIP', (x, y, w) => { const t = crit.length ? crit[0].title : all.length ? `${all.length} ISSUE${all.length > 1 ? 'S' : ''}` : 'ALL CLEAR'; scr.text(scr.fit(t, w), x, y + 1, crit.length ? (blink ? C.bad : '#8A1F31') : all.length ? C.warn : C.ok); });
+    const top = Math.min(workTop, Math.max(0, all.length - WROWS)), bar = all.length > WROWS, RW = bar ? 300 : 312;
+    if (!all.length) { scr.rect(4, WY, 312, 40, C.dark); scr.box(4, WY, 312, 40, C.ok); scr.text('NOTHING TO REPAIR', 160, WY + 15, C.ok, 'center'); }
+    all.slice(top, top + WROWS).forEach((r, i) => {
+      const y = WY + i * (WH + 1), c = SEV[r.sev], hot = r.sev === 'crit' && blink;
+      scr.rect(4, y, RW, WH, hot ? '#5C1622' : C.dark); scr.box(4, y, RW, WH, c);
+      scr.rect(6, y + 2, 12, WH - 4, c); scr.text(String(top + i + 1), 12, y + 6, C.bg, 'center');
+      scr.text(scr.fit(r.title, 124), 22, y + 2, C.white);
+      for (let k = 0; k < TEAMS; k++) { const on = k < r.pips; scr.rect(150 + k * 9, y + 2, 7, 7, on ? ((f >> 2) % 2 ? C.amber : '#D66B27') : C.bg); scr.box(150 + k * 9, y + 2, 7, 7, on ? C.amber : C.faint); }
+      scr.text(scr.fit(r.state, 80), 172, y + 2, c);
+      if (r.eta != null) scr.text(`ETA ${eta(r.eta)}`, 4 + RW - 4, y + 2, '#FFEC27', 'right');
+      if (r.frac != null) { scr.box(22, y + 10, 74, 6, C.faint); scr.rect(23, y + 11, Math.max(0, Math.round(72 * r.frac)), 4, r.kind === 'flood' ? C.cyan : hcol(r.frac * 100)); }
+      scr.text(scr.fit(r.note, 4 + RW - (r.frac != null ? 102 : 24)), r.frac != null ? 102 : 22, y + 10, C.dim);
+      if (r.kind === 'job' && r.n > 1) [['▲', r.i > 0 && (() => reorder('installs', r.job.id, -1)), 'up'], ['▼', r.i < r.n - 1 && (() => reorder('installs', r.job.id, 1)), 'down']].forEach(([g, fn, nm], k) => {
+        const bx = 4 + RW - 38 + k * 18; scr.box(bx, y + 10, 16, 8, fn ? C.cyan : C.faint); scr.text(g, bx + 8, y + 10, fn ? C.text : C.faint, 'center'); if (fn) scr.hit(bx, y + 10, 16, 8, fn, false, `${nm}.${r.job.id}`);
       });
-      y += 21; scr.rect(4, y - 3, 312, 1, C.deck);
-    }
-    scr.text('AT SEA: PROPULSION TO 70%, RELAYS AND BULKHEADS', 6, 126, C.faint); scr.text('85%, BALLAST 80%, AIR 90%. A DOCK DOES THE REST.', 6, 135, C.faint);
+      if (r.act) scr.hit(4, y, RW, WH, () => {
+        if (r.act === 'fire') { const d = discharge(); flash(d.ok ? 'Fire suppression discharged' : d.why === 'agent' ? 'No agent left' : 'Cannot discharge', !d.ok); return; }
+        if (r.pips) { standDown(r.act); flash('Team stood down'); return; }
+        const q = repair(r.act); if (q.ok) flash(`Team sent to ${NAME[r.act]}`); else flash(why[q.why] || 'Cannot repair', true);
+      }, false, 'issue.' + r.key);
+    });
+    scrollBar(scr, { x: 306, y: WY, h: WROWS * (WH + 1) - 1, total: all.length, view: WROWS, pos: top, set: (n) => { workTop = Math.max(0, Math.min(Math.max(0, all.length - WROWS), n)); }, id: 'workbar' });
   }
 
   function draw() {

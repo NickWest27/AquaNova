@@ -26,6 +26,8 @@ export const repairCap = (id) => (sim.s.docked ? 100 : SEA_CAP[id] ?? 100);
 export const AUTO_CLOSE_S = 60, TEAMS = 2, REPAIR_PER_H = 25, DOCK_REPAIR_PER_H = 100, FIRE_AUTO_S = 20, FIRE_AGENT = 25, BLOW_AIR = 60;
 // General alarm: a crew already at emergency stations when a fire or leak starts answer it much faster.
 export const READY_FIRE_S = 8, READY_CLOSE_S = 15;
+// Patching a leak (owner, 2026-12-08: two teams could not stop the flooding): a team on the Bulkheads plugs the leak in 4 minutes of game time (two teams, 2); the structural repair of the Bulkheads is slower and comes after.
+export const PATCH_S = 240, SEALED_IN = 2, PUMP_OUT = 10;   // flooding per minute: through a sealed bulkhead, and what a bilge pump clears
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** The components drawn on each system's flow diagram (true = running / open). A system works only when its chain is complete. */
@@ -65,6 +67,7 @@ export function eng() {
   e.bulk ||= { fwd: true, aft: true };   // true = open
   e.flood ||= { fwd: 0, aft: 0 };        // 0-100 in each compartment
   e.leak ||= { fwd: false, aft: false };
+  e.patch ||= { fwd: 0, aft: 0 };         // seconds of patching done on each leak
   e.repairs ||= [];                      // [{ id }]: a team on a system
   if (e.next == null) e.next = 0;        // whose turn it is to take damage
   if (e.general == null) e.general = false;   // the general alarm is sounding (red lighting throughout the ship)
@@ -73,8 +76,9 @@ export function eng() {
 export const alarmOn = () => !!eng().general;
 /** Sound the general alarm. by: 'captain' or 'auto' (the crew sound it themselves when a casualty starts). */
 export function soundAlarm(by = 'captain') { const e = eng(); if (e.general) return { ok: false, why: 'on' }; e.general = true; sim.emit('general-alarm', { on: true, by }); return { ok: true }; }
-/** Secure from general alarm: only once there is no fire and no leak. */
-export function secureAlarm() { const e = eng(); if (!e.general) return { ok: false, why: 'off' }; if (e.fire || e.leak.fwd || e.leak.aft) return { ok: false, why: 'casualty' }; e.general = false; e.casualty = false; sim.emit('general-alarm', { on: false }); return { ok: true }; }
+/** Secure from general alarm (owner, 2026-12-08: it can always be cancelled): the klaxon and the flashing stop, the crew stay at damage control. While a fire or leak lasts the
+ *  casualty stays on record (body class and the overhead panel keep saying so): result.casualty is true. */
+export function secureAlarm() { const e = eng(); if (!e.general) return { ok: false, why: 'off' }; e.general = false; const cas = !!(e.fire || e.leak.fwd || e.leak.aft); if (!cas) e.casualty = false; sim.emit('general-alarm', { on: false, casualty: cas }); return { ok: true, casualty: cas }; }
 export const hp = (id) => eng().health[id];
 /** A system works when its relay is closed, the relay system itself is alive, and it has health left. */
 export const powered = (id) => { const e = eng(), x = SYSTEMS.find((q) => q.id === id); return !x.relay || (e.relays[x.relay] && e.health.relays > 0); };
@@ -114,21 +118,33 @@ export function repair(id) {
   if (e.health[id] >= repairCap(id)) return { ok: false, why: 'cap', cap: repairCap(id) };   // as far as it goes at sea
   if (e.repairs.length >= TEAMS) return { ok: false, why: 'teams' };
   if (!sim.s.docked && supplies() <= 0) return { ok: false, why: 'supplies' };   // no spares left (owner, 2026-11-30)
-  e.repairs.push({ id }); sim.touch(); return { ok: true };
+  if (id === 'bulkheads' && (e.leak.fwd || e.leak.aft)) e.repairs.unshift({ id }); else e.repairs.push({ id });   // a leak comes first: it gets the spare team
+  sim.touch(); return { ok: true };
 }
 export function standDown(id) { const e = eng(); e.repairs = e.repairs.filter((r) => r.id !== id); sim.touch(); }
 
-/** Damage a system (in turn round the list): twice the hull damage. Big hits start a fire; bigger ones open a leak. */
-function onHit(d) {
+/** The damage-control crew go to the leak at once: a team on the Bulkheads (taken from other repairs if both teams are busy). Returns what happened. */
+function teamToLeak() {
+  const e = eng(); let took = null;
+  if (!sim.s.docked && supplies() <= 0 && !e.repairs.some((r) => r.id === 'bulkheads')) return { team: false, why: 'supplies' };
+  const have = e.repairs.findIndex((r) => r.id === 'bulkheads');
+  if (have > 0) e.repairs.unshift(e.repairs.splice(have, 1)[0]);
+  else if (have < 0) { if (e.repairs.length >= TEAMS) took = e.repairs.pop().id; e.repairs.unshift({ id: 'bulkheads' }); }
+  return { team: true, took };
+}
+/** Damage a system (in turn round the list): twice the hull damage. Big hits start a fire; bigger ones open a leak. One report, 'eng-report', says what happened and what the crew are doing. */
+function onHit(d, kind) {
   const e = eng(), x = SYSTEMS[e.next % SYSTEMS.length]; e.next++;
   e.health[x.id] = clamp(e.health[x.id] - d * 2, 0, 100);
   sim.emit('eng-damage', { id: x.id, name: x.name, hp: Math.round(e.health[x.id]) });
   const ready = !!e.general;   // sounded before the casualty: the crew are already at their stations
-  if (d >= 15 && !e.fire) { e.fire = { comp: x.comp, t: 0, ready }; sim.emit('eng-fire', { comp: x.comp }); }
-  if (d >= 20) { const c = x.comp === 'aft' ? 'aft' : 'fwd';   /* the ends flood: aft of the midship bulkhead, or the bow (owner, 2026-12-06: compartments follow the room plan) */ if (!e.leak[c]) { e.leak[c] = true; (e.leakReady ||= {})[c] = ready; e.health.bulkheads = Math.min(e.health.bulkheads, 60); sim.emit('eng-leak', { comp: c }); } }   // a leak damages Bulkheads: repairing it seals the leak
+  const rep = { kind, damage: d, system: x.name, hp: Math.round(e.health[x.id]), fire: null, leak: null, team: false, took: null };
+  if (d >= 15 && !e.fire) { e.fire = { comp: x.comp, t: 0, ready }; rep.fire = x.comp; sim.emit('eng-fire', { comp: x.comp }); }
+  if (d >= 20) { const c = x.comp === 'aft' ? 'aft' : 'fwd';   /* the ends flood: aft of the midship bulkhead, or the bow (owner, 2026-12-06: compartments follow the room plan) */ if (!e.leak[c]) { e.leak[c] = true; e.patch[c] = 0; (e.leakReady ||= {})[c] = ready; e.health.bulkheads = Math.min(e.health.bulkheads, 60); rep.leak = c; const t = teamToLeak(); rep.team = t.team; rep.took = t.took; sim.emit('eng-leak', { comp: c }); } }   // a leak damages Bulkheads: a team patches it
   if (e.fire || e.leak.fwd || e.leak.aft) { e.casualty = true; if (!e.general) soundAlarm('auto'); }
+  sim.emit('eng-report', rep);
 }
-sim.on((type, data) => { if (type === 'bump' && data && data.damage) onHit(data.damage); });
+sim.on((type, data) => { if (type === 'bump' && data && data.damage) onHit(data.damage, data.kind); });
 
 // speed and super cruise follow the hydro-jets and the fusion drive
 sim.speedCaps.push(Object.assign(() => { const f = jetFactor(); return f >= 1 ? null : MAX_KT * f; }, { why: 'jets' }));
@@ -175,15 +191,18 @@ sim.hooks.push((dt) => {
     for (const x of SYSTEMS) if (x.comp === e.fire.comp) e.health[x.id] = clamp(e.health[x.id] - 2 * g / 60, 0, 100);
     if (e.armed && working('fire') && part('fire.main') && e.fire.t >= (e.fire.ready ? READY_FIRE_S : FIRE_AUTO_S) && e.agent >= FIRE_AGENT) { e.agent -= FIRE_AGENT; const comp = e.fire.comp; e.fire = null; sim.emit('eng-fire-out', { comp, auto: true }); }
   }
-  // flooding: a leak floods its compartment; with the bulkhead open it costs hull, closed it is contained and the pumps clear it
+  // flooding: a leak floods its compartment. Open, the water spreads and costs hull. Closed, it is contained: only a trickle comes through and the bilge pump
+  // beats it, so the level falls while the team patches the leak (owner, 2026-12-08). Once the leak is plugged the pump clears the rest.
   for (const c of ['fwd', 'aft']) {
+    const pump = part('bulk.pump.' + c);
     if (e.leak[c] && !s.docked) {
-      e.flood[c] = clamp(e.flood[c] + 10 * g / 60, 0, 100); if (e.bulk[c]) s.damage = Math.min(100, s.damage + 1 * g / 60);
+      if (e.bulk[c]) { e.flood[c] = clamp(e.flood[c] + 10 * g / 60, 0, 100); s.damage = Math.min(100, s.damage + 1 * g / 60); }
+      else e.flood[c] = clamp(e.flood[c] + (SEALED_IN - (pump ? PUMP_OUT : 0)) * g / 60, 0, 100);
       e.leakT ||= {}; e.leakT[c] = (e.leakT[c] || 0) + g;   // the damage-control crew close a flooding compartment themselves after a minute
       if (e.bulk[c] && e.leakT[c] >= (e.leakReady?.[c] ? READY_CLOSE_S : AUTO_CLOSE_S) && !e.autoClosed?.[c]) { e.bulk[c] = false; (e.autoClosed ||= {})[c] = true; sim.emit('eng-bulkhead-auto', { c }); }
     } else {
       if (e.leakT) { e.leakT[c] = 0; if (e.autoClosed) e.autoClosed[c] = false; }
-      if (e.flood[c] > 0 && part('bulk.pump.' + c)) e.flood[c] = clamp(e.flood[c] - (100 / 10) * g / 60, 0, 100);   // sealed: its bilge pump clears it in 10 minutes
+      if (e.flood[c] > 0 && pump) e.flood[c] = clamp(e.flood[c] - (PUMP_OUT) * g / 60, 0, 100);   // sealed: its bilge pump clears it in 10 minutes
     }
     if (e.leak[c] && !e.bulk[c] && e.flood[c] >= 100) e.flood[c] = 100;
   }
@@ -195,6 +214,38 @@ sim.hooks.push((dt) => {
     e.health[r.id] = clamp(e.health[r.id] + rate * (plan.repair[i] || 1), 0, Math.max(e.health[r.id], repairCap(r.id)));   // two teams: twice as fast
     if (r.id === 'bulkheads' && e.health.bulkheads >= repairCap('bulkheads')) { e.leak.fwd = e.leak.aft = false; }   // patched at sea seals the leak
   }
-  if (e.general && e.casualty && !e.fire && !e.leak.fwd && !e.leak.aft) { e.casualty = false; sim.emit('general-alarm-clear', {}); }   // the XO suggests securing
+  const bi = e.repairs.findIndex((r) => r.id === 'bulkheads');   // a team on the Bulkheads plugs the leaks one at a time, the worse flooded first
+  if (bi >= 0 && (e.leak.fwd || e.leak.aft)) {
+    const c = e.leak.fwd && e.leak.aft ? (e.flood.fwd > e.flood.aft ? 'fwd' : 'aft') : e.leak.fwd ? 'fwd' : 'aft';
+    e.patch[c] += g * (plan.repair[bi] || 1);
+    if (e.patch[c] >= PATCH_S) { e.leak[c] = false; e.patch[c] = 0; sim.emit('eng-sealed', { c, rest: e.leak.fwd || e.leak.aft }); }
+  }
+  if (e.casualty && !e.fire && !e.leak.fwd && !e.leak.aft) { e.casualty = false; if (e.general) sim.emit('general-alarm-clear', {}); else sim.emit('casualty-over', {}); }   // the XO suggests securing
   const done = e.repairs.filter((r) => e.health[r.id] >= repairCap(r.id)); if (done.length) { e.repairs = e.repairs.filter((r) => e.health[r.id] < repairCap(r.id)); done.forEach((r) => sim.emit('eng-repaired', { id: r.id, name: SYSTEMS.find((x) => x.id === r.id).name, partial: e.health[r.id] < 99.5 ? Math.floor(e.health[r.id]) : null })); }
 });
+
+// ---- the damage-control board (owner, 2026-12-08): what is wrong, most urgent first, and how long the repair takes ----
+/** Game seconds a repair of this system takes with n teams (null: at sea it cannot go further) */
+export function repairEta(id, n = 1) { const e = eng(), cap = repairCap(id), h = e.health[id]; if (h >= cap) return null; return Math.ceil((cap - h) / ((sim.s.docked ? DOCK_REPAIR_PER_H : REPAIR_PER_H) * Math.max(1, n)) * 3600); }
+/** Everything wrong, most urgent first: { kind: 'fire' | 'flood' | 'sys', sev: 'crit' | 'high' | 'med' | 'low', title, state, frac, teams, eta (game s or null), note } */
+export function issues() {
+  const e = eng(), pl = teamPlan(), out = [], bi = e.repairs.findIndex((r) => r.id === 'bulkheads'), bt = bi >= 0 ? pl.repair[bi] : 0;
+  if (e.fire) {
+    const left = e.armed && working('fire') && part('fire.main') && e.agent >= FIRE_AGENT ? Math.max(1, Math.ceil((e.fire.ready ? READY_FIRE_S : FIRE_AUTO_S) - e.fire.t)) : null;
+    out.push({ kind: 'fire', sev: 'crit', title: `FIRE ${COMPS[e.fire.comp].toUpperCase()}`, state: 'BURNING', frac: null, teams: 0, eta: left, note: left ? 'SUPPRESSION AUTO' : 'DISCHARGE BY HAND' });
+  }
+  for (const c of ['aft', 'fwd']) {
+    if (!e.leak[c] && !(e.flood[c] > 0)) continue;
+    const name = c === 'aft' ? 'AFT' : 'BOW', pump = part('bulk.pump.' + c), lvl = Math.round(e.flood[c]);
+    if (e.leak[c]) out.push({ kind: 'flood', sev: 'crit', title: `LEAK ${name}`, state: e.bulk[c] ? 'BULKHEAD OPEN' : 'SEALED OFF', frac: e.flood[c] / 100, teams: bt, eta: bt ? Math.ceil((PATCH_S - e.patch[c]) / bt) : null,
+      note: `WATER ${lvl}% · ${e.bulk[c] ? 'SPREADING' : pump ? 'PUMP HOLDING' : 'PUMP OFF'}${bt ? '' : ' · NO TEAM'}` });
+    else out.push({ kind: 'flood', sev: 'high', title: `FLOODED ${name}`, state: 'PLUGGED', frac: e.flood[c] / 100, teams: 0, eta: pump ? Math.ceil(e.flood[c] / PUMP_OUT * 60) : null, note: pump ? `PUMPING OUT, ${lvl}%` : 'PUMP OFF' });
+  }
+  for (const x of SYSTEMS) {
+    const h = e.health[x.id]; if (h >= 99.5) continue;
+    const st = status(x.id), i = e.repairs.findIndex((r) => r.id === x.id), t = i >= 0 ? pl.repair[i] : 0, cap = repairCap(x.id);
+    out.push({ kind: 'sys', id: x.id, sev: st === 'offline' || st === 'fire' ? 'high' : h < 50 ? 'med' : 'low', title: x.name.toUpperCase(), state: st === 'ok' ? 'MINOR DAMAGE' : st.toUpperCase(), frac: h / 100, teams: t, eta: repairEta(x.id, t || 1), cap, health: Math.floor(h), note: h >= cap ? `AT SEA TOP: ${cap}%. DOCK TO FINISH` : '' });
+  }
+  const R = { crit: 0, high: 1, med: 2, low: 3 };
+  return out.sort((a, b) => R[a.sev] - R[b.sev] || (a.frac ?? 0) - (b.frac ?? 0));
+}

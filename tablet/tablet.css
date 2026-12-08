@@ -1045,6 +1045,8 @@ body.general-alarm #station::after { content: ''; position: absolute; inset: 0; 
 @keyframes genalarm { 0%, 100% { opacity: 0.08; } 45% { opacity: 0.7; } }
 /* the overhead light bars turn red (tools/alarm_lights.py), flashing with the whoops, then steady */
 .stage .frame.alarm-bars { display: none; }
+body.casualty:not(.general-alarm) .stage .frame.alarm-bars { display: block; opacity: 0.55; filter: drop-shadow(0 0 6px rgba(255, 0, 77, 0.7)); }   /* the alarm is cancelled but fire or flooding goes on: the red light stays, steady (owner, 2026-12-08) */
+body.casualty:not(.general-alarm) { --line: rgba(224, 67, 88, 0.45); --line-soft: rgba(224, 67, 88, 0.25); }
 body.general-alarm .stage .frame.alarm-bars { display: block; animation: gabars 1.15s ease-in-out 3; filter: drop-shadow(0 0 10px rgba(255, 0, 77, 0.9)); }
 @keyframes gabars { 0%, 100% { opacity: 0.2; } 45% { opacity: 1; } }
 .gen-alarm-btn { margin-left: auto; color: var(--red); border-color: var(--red); }

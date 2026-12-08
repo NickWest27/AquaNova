@@ -708,3 +708,10 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - Removed keys: BAND, <, >, HAIL (now on the page), MONITOR, GUARD, STEP (coarse/fine was the size of the tuning step), SECURE (`cm.secure` stays false; calls show UNSECURED).
 - Guard watch is always on: `guard.js` `watching()` is always true, no `comms.watch` state, chatter comes from every active contact in range; heard list keeps 40. Heard needs the mast (VHF) or buoy (UHF) up.
 - Tests: `tools/comms_test.py` (contacts section), `tools/guard_test.py` updated.
+
+## 2026-12-08: damage control
+- Hit report: `engineering.js` `onHit(d, kind)` emits ONE `eng-report`; `app.js` turns it into Doyle's message (what hit, system hurt, fire, flooding, bulkhead being secured, team sent). Old separate bump/fire/leak lines removed (a hit with no damage still gets a short line).
+- Flooding fix: the cause was repair speed (25 %/h real time). A leak is now patched by a team on Bulkheads in `PATCH_S` = 240 game s (2 teams: 120 s); `teamToLeak()` sends one automatically (taking from another repair if both busy). A closed bulkhead lets only `SEALED_IN` 2 %/min through and the pump takes out `PUMP_OUT` 10 %/min, so the level falls. Events `eng-sealed`, `casualty-over`.
+- General alarm can always be cancelled (`secureAlarm` never refuses; result.casualty). `body.casualty` (steady red frame and light bars, css), desk alarm lamp stays lit steady while `eng.casualty`; ARIA says it stays on; overhead warning notice now FLOODING AFT/BOW, FIRE or DAMAGE.
+- Repairs card = damage-control board (`stations/eng.js` `workList`, `engineering.js` `issues()` / `repairEta()`): tiles, prioritised rows with bar, team pips, state, ETA, tap to assign; scroll bar `workbar`; ids `issue.<key>`.
+- Tests: `tools/eng_test.py` (new damage-control checks, alarm cancel), `bugfix_1129b_test.py` pass.

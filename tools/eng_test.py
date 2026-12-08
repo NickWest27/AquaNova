@@ -47,19 +47,25 @@ def main():
         r = js(fresh + "for(let i=0;i<31;i++) sim.step(1); E.setArmed(false); sim.hurt(10,'test'); for(let i=0;i<60;i++) sim.step(1); const burning=!!E.eng().fire; const x=E.discharge(); return {burning, ok:x.ok, out:!E.eng().fire}")
         check("disarmed: the fire burns until the Captain discharges", r["burning"] and r["ok"] and r["out"], r)
         # flooding and bulkheads
-        r = js(fresh + "for(let i=0;i<31;i++) sim.step(1); E.setArmed(true); sim.hurt(14,'test'); for(let i=0;i<30;i++) sim.step(1); const e=E.eng(), c=e.leak.fwd?'fwd':'aft'; const d0=s.damage; for(let i=0;i<20;i++) sim.step(1); const d1=s.damage; for(let i=0;i<45;i++) sim.step(1); const auto=!e.bulk[c]; const d2=s.damage; for(let i=0;i<3;i++) sim.step(60); const d3=s.damage; return {leak:e.leak[c], c, d0, d1, d2, d3, auto, bh:e.health.bulkheads}")
+        r = js(fresh + "for(let i=0;i<31;i++) sim.step(1); E.setArmed(true); sim.hurt(14,'test'); E.standDown('bulkheads'); for(let i=0;i<30;i++) sim.step(1); const e=E.eng(), c=e.leak.fwd?'fwd':'aft'; const d0=s.damage; for(let i=0;i<20;i++) sim.step(1); const d1=s.damage; for(let i=0;i<45;i++) sim.step(1); const auto=!e.bulk[c]; const d2=s.damage; for(let i=0;i<3;i++) sim.step(60); const d3=s.damage; return {leak:e.leak[c], c, d0, d1, d2, d3, auto, bh:e.health.bulkheads}")
         check("a very hard hit opens a leak; with the bulkhead open the hull suffers", r["leak"] and r["d1"] > r["d0"], r)
         check("left open, the damage-control crew close the bulkhead after a minute", r["auto"], r)
         check("closed, the flooding is contained (no more hull loss)", abs(r["d3"] - r["d2"]) < 0.01, r)
         r = js("const e=E.eng(); const x=E.repair('bulkheads'); for(let i=0;i<120;i++) sim.step(60); return {ok:x.ok, leak:e.leak.fwd||e.leak.aft, flood:Math.max(e.flood.fwd,e.flood.aft), hp:e.health.bulkheads}")
         check("repairing Bulkheads seals the leak and the pumps clear the water", r["ok"] and not r["leak"] and r["flood"] == 0 and r["hp"] >= 85, r)   # at sea it is patched to 85% (owner, 2026-11-30); a dock does the rest
+        # damage control (owner, 2026-12-08): a team goes to the leak by itself, the sealed compartment is held by the pump, the leak is plugged in minutes, one report
+        r = js(fresh + "for(let i=0;i<31;i++) sim.step(1); window.__reps=[]; sim.on((t,d)=>{ if(t==='eng-report') window.__reps.push(d); }); const e=E.eng(); e.health.water=40; sim.hurt(14,'test'); sim.step(1); const c=e.leak.fwd?'fwd':'aft'; const first=e.repairs[0]&&e.repairs[0].id; const iss=E.issues(); const rep=window.__reps.length; for(let i=0;i<70;i++) sim.step(1); const fl1=e.flood[c]; for(let i=0;i<30;i++) sim.step(1); const fl2=e.flood[c]; const open=e.leak[c]; for(let i=0;i<200;i++) sim.step(1); return {first, top:iss[0].kind, rep, closed:!e.bulk[c], fl1, fl2, open, leak:e.leak[c], flood:e.flood[c], list:E.issues().map(x=>x.title)}")
+        check("a leak: a team goes to the Bulkheads by itself and the board puts flooding first", r["first"] == "bulkheads" and r["top"] in ("flood", "fire"), r)
+        check("one damage report, not three", r["rep"] == 1, r)
+        check("sealed off, the flooding falls while the leak is still open", r["closed"] and r["fl2"] < r["fl1"] and r["open"], r)
+        check("the team plugs the leak within about four minutes and the pump clears the water", not r["leak"] and r["flood"] < 5, r)
         # general alarm: sounded before the casualty, the crew answer faster; not sounded, the crew sound it themselves
         r = js(fresh + "for(let i=0;i<31;i++) sim.step(1); const a=E.soundAlarm('captain'); const red=document.body.classList.contains('general-alarm'); sim.hurt(10,'test'); for(let i=0;i<9;i++) sim.step(1); return {ok:a.ok, red, out:!E.eng().fire}")
         check("general alarm sounded: red lighting, and a fire is out in 8 s (not 20)", r["ok"] and r["red"] and r["out"], r)
         r = js("const x=E.secureAlarm(); for(let i=0;i<31;i++) sim.step(1); E.eng().casualty=false; const red=document.body.classList.contains('general-alarm'); sim.hurt(10,'test'); for(let i=0;i<9;i++) sim.step(1); return {ok:x.ok, red, on:E.alarmOn(), burning:!!E.eng().fire}")
         check("secured: normal lighting; a new fire sounds the alarm by itself but burns longer", r["ok"] and not r["red"] and r["on"] and r["burning"], r)
-        r = js("const x=E.secureAlarm(); return {why:x.why}")
-        check("cannot secure while there is fire", r["why"] == "casualty", r)
+        r = js("const e=E.eng(); e.fire={comp:'aft',t:0}; e.casualty=true; E.soundAlarm('captain'); const x=E.secureAlarm(); sim.emit('tick',{}); return {ok:x.ok, cas:x.casualty, on:E.alarmOn(), still:!!e.casualty}")
+        check("the alarm can be cancelled during a fire; the casualty stays on record", r["ok"] and r["cas"] and not r["on"] and r["still"], r)
         r = js(fresh + "for(let i=0;i<31;i++) sim.step(1); E.soundAlarm(); sim.hurt(14,'test'); for(let i=0;i<30;i++) sim.step(1); const e=E.eng(), c=e.leak.fwd?'fwd':'aft'; for(let i=0;i<16;i++) sim.step(1); return {leak:e.leak[c], closed:!e.bulk[c]}")
         check("alarm already sounding: damage control close a flooding bulkhead in 15 s", r["leak"] and r["closed"], r)
         # repairs: two teams, 25 an hour
