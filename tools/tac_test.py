@@ -29,7 +29,7 @@ with sync_playwright() as p:
     pg.mouse.click(*pg.evaluate(HB, "tab.tac")); pg.wait_for_timeout(700)
     ids = pg.evaluate(IDS)
     n = js("return V.list().length")
-    check("the TAC tab opens: the plot, the zoom keys and the two decoy keys are on the page (Destruct and Deselect are dark until used)", "tac.plot" in ids and "tac.zoomIn" in ids and "key.DCY1" in ids and "key.DCY2" in ids, str(ids))
+    check("the TAC tab opens: the plot, the zoom keys and the two decoy keys are on the page (Destruct and Deselect are dark until used)", "tac.plot" in ids and "key.RNG+" in ids and "key.DCY1" in ids and "key.DCY2" in ids, str(ids))
     check("the list has a row for every contact", sum(1 for i in ids if i.startswith("tac.list.")) == n and n >= 2, f"{n} contacts")
     check("six cells, all ready, on a fresh start", js("return Object.values(D.def().cells).length") == 6 and js("return Object.values(D.def().cells).every(c=>c.state==='ready')"))
     pg.mouse.click(*pg.evaluate(HB, [i for i in ids if i.startswith("tac.list.")][0])); pg.wait_for_timeout(400)

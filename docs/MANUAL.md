@@ -329,7 +329,7 @@ Three pads, **five buttons each**:
 |---|---|---|
 | **NAV** | Dest, Route, LNAV | PAN, SHW, CTR/AHD, N UP/HDG/TRK |
 | **HLM** | Port, Stbd, Stop, Slow, Fast | Up, Dn, Srfc, NOE, Cruise (LNAV and NOE are also on the panel: tap them) |
-| **TAC** | DCY 1, DCY 2, Destruct and Deselect (the bridge desk also has the range − and +). On the Main display the − and + sit on the plot, top right | The tactical display |
+| **TAC** | RNG − and RNG + (bottom row), DCY 1, DCY 2, Destruct and Deselect. Contact tags show the designation only | The tactical display |
 | **SNR** | Mode, Beam, Passive sweep, Mapping, Source | ID scan, Send AURA, Deselect (aim the beam by tapping the scope) |
 | **VW** | Lights and Synthetic. Each is bright when on and dim when off. Synthetic is greyed out until the research is done (the same choices as LIGHTS and SYNTH on the VW page) | |
 | **SYS** | status | |

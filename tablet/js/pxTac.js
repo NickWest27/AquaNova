@@ -51,12 +51,11 @@ export function drawTac(scr, { keys = true } = {}) {
 
   // ---- the plot: its frame, rings, the cross lines, the labels ----
   cbox(scr, TC.x, TC.y, TC.w, TC.h, [CUT, CUT, CUT, CUT], 2, C.line, C.bg);
-  for (let i = 1; i <= 4; i++) ringAt(cx, cy, (R * i) / 4, i === 4 ? C.ringOut : C.ring, i === 4 ? 0 : 4);
+  for (let i = 1; i <= 4; i++) ringAt(cx, cy, (R * i) / 4, C.ring);   // solid rings, all one colour
   for (let i = 1; i < 4; i++) scr.text(`${+((range * i) / 4).toFixed(2)}`, cx + 2, cy - (R * i) / 4 + 2, C.dim);
   scr.line(cx, cy - R, cx, cy + R, C.line); scr.line(cx - R, cy, cx + R, cy, C.line);
-  // the map's range keys, top right: the range, then - and +
+  // the range, top right (its keys are in the bottom rows)
   scr.text(`${range} NM`, 140, TC.y + 6, C.yel, 'right');
-  btn(146, TC.y + 4, 9, 9, '-', () => tacAct.zoom(1), 'tac.zoomOut'); btn(157, TC.y + 4, 9, 9, '+', () => tacAct.zoom(-1), 'tac.zoomIn');
 
   // ---- the marks on the plot: out of action, decoys, spent rounds, the rounds in flight ----
   for (const m of disabledMarks().filter((x) => x.kind !== 'aircraft')) mark(m.lat, m.lon, (x, y) => { ringAt(x, y, 4, C.bad); xs(x, y, 2, C.bad); });
@@ -86,7 +85,7 @@ export function drawTac(scr, { keys = true } = {}) {
     const inside = c.range <= range, p = at(c.bearing, inside ? c.range : range);
     if (picked) ringAt(p.x, p.y, 7, C.yel);
     markShape(scr, p.x, p.y, KIND[c.icon.type] || 'unid', AFF[c.icon.aff] || AFF.unknown, c.lost || !inside);
-    tags.push({ t: `${c.desig || ''} ${c.range.toFixed(1)}`.trim(), x: p.x, y: p.y, col: C.white });
+    tags.push({ t: `${c.desig || ''}`.trim(), x: p.x, y: p.y, col: C.white });
     hits.push({ id: c.id, x: p.x, y: p.y });
   }
   // tags: to the right of the mark, or the left near the right edge; a tag that would cover another is left off
@@ -224,9 +223,15 @@ function keyRow(scr, sel) {
   const items = [...DECOYS.map((t) => { const w = whyNot(t.id); return { l: cellLabel(t), v: w ? shortStatus({ bad: true, text: w }) : `${stockOf('decoy')} LEFT`, fn: () => tacAct.decoy(t), off: !!w }; }),
     { l: 'DESTRUCT', v: armed ? 'CONFIRM' : 'PUMPKIN', fn: () => tacAct.destruct(), off: !roundsAway().length, lit: armed, warn: true },
     { l: 'DESELECT', v: null, fn: () => tacAct.deselect(), off: !sel }];
-  const kw = 80;
+  const zoomKeys = [{ l: 'RNG -', fn: () => tacAct.zoom(1) }, { l: 'RNG +', fn: () => tacAct.zoom(-1) }];
+  drawKeys(scr, items, TKY, 80);
+  drawKeys(scr, zoomKeys, TKY + 22, 160);
+}
+
+/** one row of keys across the screen: kw art pixels each; a dark key cannot be tapped */
+function drawKeys(scr, items, y0, kw) {
   items.forEach((k, i) => {
-    const x = i * kw, w = kw - 1, h = 21, dark = k.off, lit = !dark && k.lit, y = TKY;
+    const x = i * kw, w = kw - 1, h = 21, dark = k.off, lit = !dark && k.lit, y = y0;
     scr.rect(x, y, w, h, dark ? C.panel : lit ? (k.warn ? C.amber : C.on) : C.key); scr.rect(x, y, w, 1, dark ? C.panel : lit ? C.yel : C.keyHi);
     const tc = dark ? C.dim : lit ? C.ink : C.white;
     if (k.v == null) scr.text(k.l, x + (w >> 1), y + 7, tc, 'center');
