@@ -9,6 +9,7 @@ import { fillPoly, chamfer, frame } from './pxFrame.js';
 import { xferInfo, transferring } from './transfer.js';
 import { canTransmit } from './commsModel.js';
 import * as V from './commsView.js';
+import { listening } from './esmView.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838', yel: '#FFE066',
   ok: '#5CD1D4', bad: '#E04358', ink: '#071324', panel: '#12161F', line: '#2F8EC9', key: '#1D2B53', keyHi: '#263B59', green: '#3DDC84' };
@@ -86,20 +87,24 @@ function pageLinks(scr) {
   }
 }
 
-// ---- CONTROLS (owner, 2026-12-08): three antennas, nothing else; Nicole picks the link and aims the dish ----
+// ---- CONTROLS (owner, 2026-12-08): the three antennas and the ESM that listens through them; Nicole picks the link and aims the dish ----
 function pageCtl(scr) {
+  const statusTxt = (k, x, y) => { const [t, tn] = V.antStatus(k); scr.text(t, x, y, tone(tn), 'right'); };
   Object.keys(ANTS).forEach((k, i) => {
-    const a = V.antInfo(k), y = 24 + i * 56, on = V.ui.ant === k;
-    panel(scr, 1, y, 318, 52, a.label, on ? C.yel : C.ring, on ? C.yel : C.lbl);
-    scr.text(a.txt, 6, y + 8, C.ok);
-    scr.rect(6, y + 19, 306, 4, C.panel); scr.rect(6, y + 19, Math.round(306 * Math.max(0, Math.min(1, a.frac))), 4, C.ok);
-    scr.text(scr.fit(a.note, 306), 6, y + 27, C.dim);
-    scr.text(scr.fit(V.antGives(k), 190), 6, y + 38, C.yel);
-    scr.hit(2, y, 316, 52, () => { V.ui.ant = k; sim.touch(); }, false, 'ant.' + k);
+    const a = V.antInfo(k), y = 22 + i * 44, on = V.ui.ant === k;
+    panel(scr, 1, y, 318, 42, `${a.label}: ${V.carriesText(k)}`, on ? C.yel : C.ring, on ? C.yel : C.lbl);
+    scr.text(a.txt, 6, y + 7, C.ok); statusTxt(k, 313, y + 7);
+    scr.rect(6, y + 16, 306, 3, C.panel); scr.rect(6, y + 16, Math.round(306 * Math.max(0, Math.min(1, a.frac))), 3, C.ok);
+    scr.text(scr.fit(a.note, 306), 6, y + 21, C.dim);
+    scr.hit(2, y, 316, 42, () => { V.ui.ant = k; sim.touch(); }, false, 'ant.' + k);
     V.antButtons(k).forEach(([l, fn], j) => {
-      const x = 196 + j * 60, by = y + 34; scr.rect(x, by, 58, 13, C.key); scr.rect(x, by, 58, 1, C.keyHi); scr.text(l, x + 29, by + 3, C.white, 'center'); scr.hit(x, by, 58, 13, fn, false, `ant.${k}.${j ? 'out' : 'in'}`);
+      const x = 6 + j * 62, by = y + 31; scr.rect(x, by, 60, 9, C.key); scr.rect(x, by, 60, 1, C.keyHi); scr.text(l, x + 30, by + 1, C.white, 'center'); scr.hit(x, by, 60, 9, fn, false, `ant.${k}.${l.toLowerCase()}`);
     });
   });
+  { const y = 154, hear = listening(); panel(scr, 1, y, 318, 28, `ESM: ${V.carriesText('esm')}`);
+    statusTxt('esm', 313, y + 7);
+    scr.text(hear.length ? `LISTENING ON ${hear.join(' ')}` : 'NO ANTENNA UP: NOT LISTENING', 6, y + 7, hear.length ? C.ok : C.amber);
+    scr.text('SWEEPS ARE ON THE SENSORS STATION', 6, y + 17, C.dim); }
 }
 
 // ---- CONTACTS ----

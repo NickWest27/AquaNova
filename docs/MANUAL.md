@@ -669,7 +669,7 @@ Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** lin
 ### The Comms console
 Nicole's console is one picture with four tabs: **LINKS, CONTROLS, CONTACTS, MAIL**. The ten keys under the picture change with the tab (top row = actions, bottom row = view).
 - **LINKS:** four link cards (each with a tab, its status and a coloured bar), the signal and the bands, a scanning grid and a map, and a DATA key for the satellite data. Top keys: SATELLITE, LASER, RADIO, BEST. Bottom keys: LINK 1 to 4 and DATA.
-- **CONTROLS:** three rows, one for each antenna: the **mast** (HF, VHF, AM and the laser), the **comm buoy** (the satellite) and the **VLF wire** (VLF and ELF, receive only). Each row shows how far it is out, why, and what it is giving you now. The mast has **LOWER** and **RAISE**; the buoy and the wire have **RETRIEVE** and **STREAM**. Nicole picks the best link to send on and keeps the dish on target; there is nothing to set. (The sonar link, LPI, is in the hull and needs no antenna.)
+- **CONTROLS:** a row for each antenna: the **mast** (HF, VHF, AM and the laser), the **comm buoy** (the satellite) and the **VLF wire** (VLF and ELF, receive only). Each row shows how far it is out and its **status**: **OPERATIVE** (everything it carries works at this depth), **DEGRADED** (some of it) or **INOPERATIVE** (none). The mast has **LOWER, RAISE, STOW, MAX**; the buoy has **RETRIEVE, STREAM**; the wire has **RETRIEVE, STREAM, STOW, MAX**. A fourth row shows the **ESM**, which listens through the same antennas (its sweeps are on the Sensors station). Nicole picks the best link to send on and keeps the dish on target; there is nothing to set. (The sonar link, LPI, is in the hull and needs no antenna.)
 - **CONTACTS:** the directory of stations (tap one to tune). Keys: BAND, step down, step up, HAIL, MONITOR; KIND, GUARD, STEP, SECURE, MORE for the guard and watch lists.
 - **MAIL:** inbox on the right, link, outbox and orders on the left. Keys: TRANSMIT (send the report) and ORDERS (REQUEST new orders; with a mission active it shows QUIT, tap again to confirm).
 - A report upload shows as a progress bar along the foot of the picture, on every tab.
@@ -725,6 +725,10 @@ The **Guard watch** panel on the Comms Contacts page keeps all three on while th
 The page is laid out like the SONAR page. On the left is a **track-up scope**: a line runs from your ship along each emitter's bearing, and its dot sits nearer the centre the stronger the signal (a strong signal is usually a near one, but not always). Yellow dots are ships, blue are shore stations and organisations, red is a distress signal. Only named emitters are labelled, and the one you pick. On the right is the list of emitters, strongest first. Tap a dot, a line or a row to open its detail: type, band, frequency, bearing, signal and age.
 
 [Picture: The ESM page: scope, emitter list and controls.]
+
+**EMF (Sensors → EMF).** Not the same as ESM. EMF is a **magnetometer**: wrecks and power cables bend the ship's magnetic field. The page shows the field strength in microtesla, a bar, and a needle that points at the strongest source relative to the bow. It gives no range: the field grows as you close. **DETECTOR** switches it on and off.
+
+[Picture: The EMF page.]
 
 - Keys, top row (things you do): **SWEEP** (listens on every band at once and fills the list; a ship it finds becomes an **E** track on the sonar plot), **AUTO** (sweeps by itself every 30 game seconds, ON or OFF) and **TUNE** (with an emitter picked: sets the Comms dial to that carrier, so Nicole can hail it from Comms).
 - Keys, bottom row (what you see): **BAND** (All, HF, VHF or UHF, to show one band only), **LISTEN** (shows the bands the antennas can hear: with the mast down HF and VHF are not heard; with the buoy down UHF is not; it is a display, not a switch) and **DESELECT** (drops the pick). Tap a row in the list, or an emitter's line on the scope, to pick it.

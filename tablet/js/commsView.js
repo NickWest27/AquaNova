@@ -122,17 +122,20 @@ export function antInfo(k) {
   return { label: D.label.toUpperCase(), frac: a.ext / D.max, txt: `${a.ext.toFixed(0)} / ${D.max} M${Math.abs(a.set - a.ext) > 0.3 ? (a.set > a.ext ? ' ▲' : ' ▼') : ''}`,
     note: `ANTENNA DEPTH ${antDepth(k, s).toFixed(0)} M${s.speed > D.kt ? ` · TOO FAST (OVER ${D.kt} KT)` : ''}` };
 }
-/** What an antenna gives you now: the links it carries that can be used at this depth (owner, 2026-12-08: Controls is just three antennas) */
-const GIVES = { mast: ['HF', 'VHF', 'AM', 'LASER'], buoy: ['UHF'], wire: ['VLF', 'ELF'] };
-export function antGives(k) {
-  const open = GIVES[k].filter((id) => bandOpen(id)).map((id) => (id === 'UHF' ? 'SATELLITE' : id));
-  return open.length ? `GIVING ${open.join(' ')}` : 'GIVING NOTHING AT THIS DEPTH';
+/** The links an antenna carries, and its state: OPERATIVE (all of them can be used at this depth), DEGRADED (some) or INOPERATIVE (none). The ESM reads the same antennas. */
+export const CARRIES = { mast: ['HF', 'VHF', 'AM', 'LASER'], buoy: ['UHF'], wire: ['VLF', 'ELF'], esm: ['HF', 'VHF', 'UHF'] };
+export const carriesText = (k) => CARRIES[k].map((id) => (id === 'UHF' && k === 'buoy' ? 'SATELLITE' : id)).join(' ');
+export function antStatus(k) {
+  const n = CARRIES[k].filter((id) => bandOpen(id)).length, all = CARRIES[k].length;
+  return n === all ? ['OPERATIVE', 'ok'] : n ? ['DEGRADED', 'warn'] : ['INOPERATIVE', 'bad'];
 }
-/** the two buttons of an antenna: [label, action] for in and out (the mast raises and lowers; the buoy and the wire stream and retrieve) */
+const antStep = (k) => Math.max(1, Math.round(ANTS[k].max / 8));
+/** an antenna's buttons: [label, action]. The mast: LOWER, RAISE, STOW, MAX. The comm buoy: RETRIEVE, STREAM. The VLF wire: RETRIEVE, STREAM, STOW, MAX. (owner, 2026-12-08) */
 export function antButtons(k) {
-  const D1 = ANTS[k], out = () => (D1.tether ? deployBuoy() : setAnt(k, D1.max)), back = () => (D1.tether ? stowBuoy() : setAnt(k, 0));
-  const w = k === 'mast' ? ['LOWER', 'RAISE'] : ['RETRIEVE', 'STREAM'];
-  return [[w[0], () => { ui.ant = k; back(); sim.touch(); }], [w[1], () => { ui.ant = k; out(); sim.touch(); }]];
+  const D1 = ANTS[k], a = ant(k), st = antStep(k), pick = (fn) => () => { ui.ant = k; fn(); sim.touch(); };
+  if (D1.tether) return [['RETRIEVE', pick(stowBuoy)], ['STREAM', pick(deployBuoy)]];
+  const names = k === 'mast' ? ['LOWER', 'RAISE'] : ['RETRIEVE', 'STREAM'];
+  return [[names[0], pick(() => setAnt(k, ant(k).set - st))], [names[1], pick(() => setAnt(k, ant(k).set + st))], ['STOW', pick(() => setAnt(k, 0))], ['MAX', pick(() => setAnt(k, D1.max))]];
 }
 
 // ---- the contacts page ----
@@ -165,7 +168,7 @@ const bump = (sgn) => { tune(cm.band, cm.mhz + sgn * (ui.fine ? D().fine : D().c
 
 // ---- the keys ----
 const key = (l, v, fn, on, off, extra = {}) => ({ l, v, fn, on, off, ...extra });
-const antKeys = () => { const [back, out] = antButtons(ui.ant); return [key(back[0], null, back[1]), key(out[0], null, out[1])]; };
+const antKeys = () => antButtons(ui.ant).map(([l, fn]) => key(l, null, fn));
 export function commands() {
   const tab = ui.tab;
   if (tab === 'lnk') return {
