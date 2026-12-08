@@ -15,13 +15,17 @@ let MONO = null;
 const monoFont = () => MONO || (MONO = (getComputedStyle(document.documentElement).getPropertyValue('--mono') || 'monospace').trim());
 export function createScreen(onTap, { hd = false } = {}) {
   const S = hd ? HD_SCALE : 1;
+  let aw = W, ah = H;   // the screen's size in art pixels: 320 x 240, unless resize() makes it fit a wider or taller box (the bridge's NAV screens)
   const cv = document.createElement('canvas');
-  cv.width = W * S; cv.height = H * S; cv.className = 'px-screen' + (hd ? ' hd' : '');
+  cv.width = aw * S; cv.height = ah * S; cv._aw = aw; cv._ah = ah; cv.className = 'px-screen' + (hd ? ' hd' : '');
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = hd; if (hd) g.setTransform(S, 0, 0, S, 0, 0);
   let hits = [], holds = [];
   const api = {
     canvas: cv, g, hd, S,
-    clear(c) { hits = []; holds = []; g.fillStyle = c; g.fillRect(0, 0, W, H); },
+    get w() { return aw; }, get h() { return ah; },
+    /** change the screen's size in art pixels (clears it: draw again) */
+    resize(w, h) { if (w === aw && h === ah) return false; aw = w; ah = h; cv._aw = w; cv._ah = h; cv.width = w * S; cv.height = h * S; g.imageSmoothingEnabled = hd; if (hd) g.setTransform(S, 0, 0, S, 0, 0); return true; },
+    clear(c) { hits = []; holds = []; g.fillStyle = c; g.fillRect(0, 0, aw, ah); },
     px(x, y, c) { g.fillStyle = c; g.fillRect(x | 0, y | 0, 1, 1); },
     rect(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(x | 0, y | 0, w | 0, h | 0); },
     box(x, y, w, h, c) { api.rect(x, y, w, 1, c); api.rect(x, y + h - 1, w, 1, c); api.rect(x, y, 1, h, c); api.rect(x + w - 1, y, 1, h, c); },
@@ -77,11 +81,11 @@ export function createScreen(onTap, { hd = false } = {}) {
   };
   cv.hitBoxes = () => [...hits.map(({ x, y, w, h, near, id }) => ({ x, y, w, h, near, id })), ...holds.map(({ x, y, w, h, id }) => ({ x, y, w, h, near: false, id, hold: true }))];   // for the tests: where each tap area is (hold: a press-and-hold area)
   // a tap: client point -> art pixel (the canvas is shown with object-fit: contain)
-  const toArt = (ev) => { const r = cv.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H), ox = r.left + (r.width - W * s) / 2, oy = r.top + (r.height - H * s) / 2; return [(ev.clientX - ox) / s, (ev.clientY - oy) / s]; };
+  const toArt = (ev) => { const r = cv.getBoundingClientRect(), s = Math.min(r.width / aw, r.height / ah), ox = r.left + (r.width - aw * s) / 2, oy = r.top + (r.height - ah * s) / 2; return [(ev.clientX - ox) / s, (ev.clientY - oy) / s]; };
   const inBox = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
   let held = null;
   cv.addEventListener('pointerdown', (ev) => {
-    const [x, y] = toArt(ev); if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const [x, y] = toArt(ev); if (x < 0 || y < 0 || x >= aw || y >= ah) return;
     const b = holds.find((h) => inBox(h, x, y)); if (!b) return;
     ev.stopPropagation(); held = b; b.down(x, y); if (onTap) onTap();
   });
@@ -89,7 +93,7 @@ export function createScreen(onTap, { hd = false } = {}) {
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('pointerleave', release);
   cv.addEventListener('click', (ev) => {
     const [x, y] = toArt(ev);
-    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    if (x < 0 || y < 0 || x >= aw || y >= ah) return;
     if (holds.some((h) => inBox(h, x, y))) return;   // a hold area: its press did the work
     const inside = hits.filter((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h).sort((a, b) => a.w * a.h - b.w * b.h);
     let pick = inside.find((h) => h.near) || inside[0];
@@ -100,5 +104,6 @@ export function createScreen(onTap, { hd = false } = {}) {
     }
     if (pick) { ev.stopPropagation(); pick.fn(x, y); if (onTap) onTap(); }
   });
+  cv._resize = api.resize;   // for pxFit (a flex screen)
   return api;
 }

@@ -4,6 +4,10 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## Bridge NAV screens fill their boxes (owner, 2026-12-08): DONE (owner to test on the iPad)
+- The bridge's main screen and centre display are wider than 4:3, so the NAV picture left bars either side. Now the NAV picture takes the box's shape: `createScreen(...).resize(w, h)` changes the art size, and `pxFit(..., { flex: true, onResize })` picks it (short side 240 art px, the long side to match). Only bridge NAV (picture + bare) uses it; `scr.w` / `scr.h` give the size.
+- Not done: HLM, SNR, TAC, VW and SYS on the bridge are still 4:3 pictures with bars. VW could follow (it already draws into a box).
+
 ## Key banks on every pixel page (owner, 2026-12-08): DONE (owner to test on the iPad)
 - Every key row is a bank of five, all 64 x 21 art px (pxKeys.js `keyBank`). A short row gets dark placeholders, no label, no tap.
 - Top row = actions, bottom row = the view or display.

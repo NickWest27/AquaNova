@@ -12,7 +12,7 @@ import { GLYPHS } from './pxglyphs.js';
 const P = { case: '#343E52', hi: '#526075', lo: '#1D2330', rimHi: '#424E63', rim: '#12161F', glass: '#0B0F1A', vent: '#283040', led: '#3DDC84', ledLo: '#008751', plate: '#424E63', plateHi: '#637387', ink: '#12161F' };
 
 /** Keep the screen canvas cv fitted inside wrap. Returns { fit, destroy }. */
-export function pxFit(wrap, cv, { page = false, bezel = true } = {}) {
+export function pxFit(wrap, cv, { page = false, bezel = true, flex = false, onResize = null } = {}) {   // flex: the screen takes the box's shape (320 x 240 or wider or taller) and fills it; onResize: draw again
   let bez = null;
   const station = () => wrap.closest('#station');
   const mode = (on) => { if (!page) return; const st = station(); if (st) st.classList.toggle('px-mode', on); document.body.classList.toggle('px-station', on); };
@@ -20,14 +20,19 @@ export function pxFit(wrap, cv, { page = false, bezel = true } = {}) {
     if (cv.parentNode !== wrap || !wrap.isConnected) { if (bez) bez.remove(); mode(false); return; }
     mode(true);   // the screen is not showing (the launch bay in HD): no case either
     const cw = wrap.clientWidth, ch = wrap.clientHeight; if (!cw || !ch) return;
+    if (flex && cv._resize) {   // the art size that matches the box's shape: the short side stays 240 or 320 art pixels
+      const wide = cw / ch >= W / H, nw = wide ? Math.round((H * cw) / ch) : W, nh = wide ? H : Math.round((W * ch) / cw);
+      if (cv._resize(nw, nh) && onResize) onResize();
+    }
+    const aw = cv._aw || W, ah = cv._ah || H;
     const zoom = (wrap.getBoundingClientRect().width / cw) * (window.devicePixelRatio || 1);   // device pixels per CSS pixel (the station may sit in a scaled stage)
     const hd = cv.classList.contains('hd');   // an HD screen is smooth-scaled to fill (CLAUDE.md); whole steps are for pixel art
-    const n = hd ? Math.min(cw / W, ch / H) * zoom : Math.max(1, Math.floor(Math.min(cw / W, ch / H) * zoom)), k = n / zoom;          // n device pixels per art pixel; k CSS pixels per art pixel
+    const n = hd ? Math.min(cw / aw, ch / ah) * zoom : Math.max(1, Math.floor(Math.min(cw / aw, ch / ah) * zoom)), k = n / zoom;          // n device pixels per art pixel; k CSS pixels per art pixel
     const snap = (v) => Math.round(v * zoom) / zoom;                                           // a CSS length that lands on a whole device pixel
-    Object.assign(cv.style, { width: `${W * k}px`, height: `${H * k}px`, transform: 'none', position: 'absolute' });
+    Object.assign(cv.style, { width: `${aw * k}px`, height: `${ah * k}px`, transform: 'none', position: 'absolute' });
     if (page || !bezel || !getBezel()) {
       if (bez) { bez.remove(); bez = null; }
-      Object.assign(cv.style, { left: `${snap((cw - W * k) / 2)}px`, top: `${snap((ch - H * k) / 2)}px` });
+      Object.assign(cv.style, { left: `${snap((cw - aw * k) / 2)}px`, top: `${snap((ch - ah * k) / 2)}px` });
       return;
     }
     const BW = Math.max(W, Math.floor(cw / k)), BH = Math.max(H, Math.floor(ch / k)), sx = (BW - W) >> 1, sy = (BH - H) >> 1, left = snap((cw - BW * k) / 2), top = snap((ch - BH * k) / 2);

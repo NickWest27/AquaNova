@@ -34,9 +34,11 @@ export function mountPxPage(host, tab, { picture = false, page = false, title = 
   const hd = !retroConsole('main');
   const scr = createScreen(() => draw(), { hd }), wrap = el('div', { class: 'px-wrap px-page' + (picture ? ' px-picture' : '') });
   wrap.append(scr.canvas); host.append(wrap);
-  const pf = pxFit(wrap, scr.canvas, { page, bezel: false });
+  let redraw = () => {};
+  const pf = pxFit(wrap, scr.canvas, { page, bezel: false, flex: picture && bare && tab === 'nav', onResize: () => redraw() });   // the bridge's NAV screens fill their boxes whatever their shape
   const onHeading = (h) => { sim.setHeading(h); sim.cancelCourse(); };
   const draw = () => { if (wrap.isConnected) drawMain(scr, { tab, tabs: tabs ? MAIN_TABS : null, title, bare, go: () => {}, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
+  redraw = draw;
   let raf = 0, last = 0;
   const gap = { hlm: 48, tac: 95, snr: 95, vw: 40, sys: 250 }[tab] || 0;   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
   const loop = (t) => { raf = requestAnimationFrame(loop); if (t - last > gap && wrap.offsetParent) { last = t; draw(); } };
