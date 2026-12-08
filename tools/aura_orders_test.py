@@ -34,7 +34,7 @@ def main():
             tap("tab.aur"); page.wait_for_timeout(300)
             ids = IDS(); t1, t2 = V("return V.tile(1)"), V("return V.tile(2)")
             txt = " ".join(r["t"] + " " + r.get("right", "") for r in t1["rows"] + t2["rows"]) + t1["name"] + t2["name"]
-            check("AURAs tab shows the status of each AURA", t1["name"] == "SCOUT" and t2["name"] == "LANTERN" and "BAT" in txt and "LNK" in txt and "chart" in ids, txt[:200])
+            check("AURAs tab shows the status of each AURA", t1["name"] == "SCOUT" and t2["name"] == "LANTERN" and "BAT" in txt and "LINK" in txt and "chart" in ids, txt[:200])
             if gated:
                 tap("tile.1")
                 check("gated: orders locked until researched", "key.MANUAL" not in IDS())
