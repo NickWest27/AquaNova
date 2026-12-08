@@ -66,10 +66,10 @@ export function tile(n) {
   const q = out(n), name = auraName(q || { n }).toUpperCase(), tl = tubeLine(n);
   if (!q) return { n, name, dead: false, dark: false, rows: [{ t: tl || bayText(n), warn: !!tl }, { t: perk(n) }], stack: null };
   const c = auraCraft(q), m = auraMinutes(q), bat = Math.round(q.bat == null ? 100 : q.bat), lk = sim.auraLink(q);
-  if (q.dark) { const k = sim.auraSeen(q); return { n, name, dead: !!q.dead, dark: true, rows: [{ t: `${latc(k.lat)} ${lonc(k.lon)}` }, { t: `NO TELEMETRY ${darkMin(q)} MIN`, warn: true }, { t: expect(q), warn: true }], stack: [`LAST ${hhmm(k.at)}`] }; }
+  if (q.dark) { const k = sim.auraSeen(q); return { n, name, dead: !!q.dead, dark: true, rows: [{ t: `NO TELEMETRY ${darkMin(q)} MIN`, warn: true }, { t: expect(q), warn: true }], stack: [`LAST ${hhmm(k.at)}`] }; }
   return { n, name, dead: !!q.dead, dark: false,
-    rows: [{ t: `${latc(q.lat)} ${lonc(q.lon)}` }, { t: tl || orderText(q), warn: !!tl },
-      { t: `BAT ${bat}% ${hmShort(m.empty)}`, bad: bat <= AURA_LOW_PCT, right: lk.raw ? `LNK ${lk.nm.toFixed(1)}` : lk.via === 'lpi' ? 'LPI' : lk.via === 'surface' ? 'SURF' : 'NO LINK', rightWarn: !lk.raw }],
+    rows: [{ t: tl || orderText(q), warn: !!tl },
+      { t: `BAT ${bat}% ${hmShort(m.empty)}`, bad: bat <= AURA_LOW_PCT }, { t: linkShort(q), warn: !lk.raw }],
     stack: [`SPD ${(c.kt || 0).toFixed(1)}`, `DEP ${Math.round(c.depth || 0)}`, `HDG ${pad3(c.heading)}`] };
 }
 /** the picked AURA's cut-out: name, order, link, battery */

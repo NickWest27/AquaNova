@@ -20,7 +20,7 @@ const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', 
 export const KY = 196;   // the keys' top row, as the other pages
 const FR = { x: 2, y: 19, w: 316, h: 173 };   // the frame of the picked AURA's view
 const CHART = { x: 2, y: 19, w: 146, h: 173 };   // the chart with every AURA
-const TILE = { x: 151, y: 30, w: 167, h: 39, gap: 2 };
+const TILE = { x: 151, y: 28, w: 167, h: 36, gap: 4 };   // the four tiles run between the chart frame's two chamfers (y 27 to 184), as TAC's panel does
 const NOTCH = 40;   // the cut-out: 45 degrees, this deep
 
 const navAll = { range: 1, up: 'hdg', grid: false }, navOne = { range: 2, up: 'hdg', grid: false };   // no grid or grid labels: the boxes are small
@@ -55,15 +55,15 @@ function tiles(scr) {
     const T = V.tile(n), y = TILE.y + (n - 1) * (TILE.h + TILE.gap), x = TILE.x, w = TILE.w, sel = V.ui.sel === n;
     scr.rect(x, y, w, TILE.h, sel ? C.yel : C.ring); scr.rect(x + 1, y + 1, w - 2, TILE.h - 2, C.panel);
     const q = V.outAura(n), col = T.dark ? '#A1B1C4' : q ? (q.mode === 'task' || q.mode === 'trail' ? C.amber : '#008751') : C.dim;
-    badge(scr, n, x + 11, y + 19, 8, col);
+    badge(scr, n, x + 11, y + 18, 8, col);
     const tx = x + 22;
-    scr.text(T.name, tx, y + 3, T.dead ? C.bad : C.ok);
+    scr.text(T.name, tx, y + 2, T.dead ? C.bad : C.ok);
     T.rows.forEach((r, i) => {
-      const ry = y + 12 + i * 9, room = T.stack && i < 2 ? 100 : 141;
+      const ry = y + 10 + i * 8, room = T.stack && i < 2 ? 100 : 141;
       scr.text(scr.fit(r.t, r.right ? 96 : room), tx, ry, lineCol(r));
       if (r.right) scr.text(r.right, x + w - 3, ry, r.rightWarn ? C.amber : C.ok, 'right');
     });
-    if (T.stack) T.stack.forEach((s, i) => scr.text(s, x + w - 3, y + 3 + i * 9, T.dark ? C.amber : C.ok, 'right'));
+    if (T.stack) T.stack.forEach((s, i) => scr.text(s, x + w - 3, y + 2 + i * 8, T.dark ? C.amber : C.ok, 'right'));
     scr.hit(x, y, w, TILE.h, () => V.toggle(n), false, 'tile.' + n);
   }
 }
@@ -110,7 +110,7 @@ function drawOne(scr, w, n) {
       scr.text(V.tile(n).name, cx, 90, C.ok, 'center'); scr.text(V.bayLine(n), cx, 104, C.white, 'center'); V.tile(n).rows.slice(1).forEach((r, i) => scr.text(r.t, cx, 118 + i * 9, C.txt, 'center'));
     });
   } else {
-    const craft = V.cur() && !w.dark ? auraView(w, auraCraft(w)) : null, L = layersFor(scr, box), g = scr.g, now = performance.now();
+    const craft0 = V.cur() && !w.dark ? auraView(w, auraCraft(w)) : null, tg = craft0 ? V.targetNow() : null, craft = craft0 && tg ? { ...craft0, tgtBrg: toward(craft0, tg).brg } : craft0, L = layersFor(scr, box), g = scr.g, now = performance.now();
     clipTo(scr, inner, () => {
       if (mapView) {
         const c = w.dark ? sim.auraSeen(w) : craft, st = navOne; st.range = V.ui.mrange; st.upDeg = w.dark ? 0 : c.heading; st.pan = { lat: c.lat, lon: c.lon };

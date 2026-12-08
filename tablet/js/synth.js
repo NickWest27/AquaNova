@@ -220,6 +220,10 @@ export function instruments(g, W, H, craft, st, { reticle = true } = {}) {
     g.fillStyle = PAL.box; g.fillRect(cx - 22, hy + 8, 44, 17); g.strokeRect(cx - 22, hy + 8, 44, 17);
     g.fillStyle = INK; g.fillText(String(Math.round(hdg) % 360).padStart(3, '0'), cx, hy + 21);
     g.beginPath(); g.moveTo(cx, hy - 1); g.lineTo(cx - 5, hy - 9); g.lineTo(cx + 5, hy - 9); g.closePath(); g.fill();
+    if (craft.tgtBrg != null) {   // the target's bearing: a yellow caret on the tape (held at the tape's end when it is off the tape)
+      const d = ((craft.tgtBrg - hdg + 540) % 360) - 180, tx = Math.max(cx - hw, Math.min(cx + hw, cx + d * 6.4));
+      g.fillStyle = PAL.site; g.beginPath(); g.moveTo(tx, hy - 1); g.lineTo(tx - 5, hy - 9); g.lineTo(tx + 5, hy - 9); g.closePath(); g.fill(); g.fillStyle = INK;
+    }
     // a vertical tape: value scrolls past a fixed box. side -1 = labels on the right of the line (left tape), +1 = labels on the left (right tape)
     // ord: the ordered value (an amber caret on the tape and its number above it); rate: units a second (a white trend line: where it will be in 10 s)
     const vtape = (x, side, value, pxPerUnit, minor, major, fmt, boxText, unit, inv = false, ord = null, rate = 0, ground = null) => {
