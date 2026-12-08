@@ -5,7 +5,7 @@ import { sim } from './sim.js';
 import { clockText } from './sim.js';
 import { cm, LINKS, ANTS, linkState, DIAL, hailed } from './commsModel.js';
 import { keyBank } from './pxKeys.js';
-import { fillPoly } from './pxFrame.js';
+import { fillPoly, chamfer, frame } from './pxFrame.js';
 import { xferInfo, transferring } from './transfer.js';
 import { canTransmit } from './commsModel.js';
 import * as V from './commsView.js';
@@ -16,8 +16,8 @@ export const KY = 196;   // the keys' top row, as the other pages
 const tone = (t) => (t === 'ok' ? C.ok : t === 'warn' ? C.amber : C.bad);
 /** an outlined panel with its title cut into the top edge */
 function panel(scr, x, y, w, h, title, col = C.ring) {
-  scr.box(x, y, w, h, col);
-  if (title) { const tw = scr.textW(title) + 4; scr.rect(x + 4, y, tw, 1, C.bg); scr.text(title, x + 6, y - 3, C.lbl); }
+  frame(scr, chamfer(x, y, w, h, [4, 4, 4, 4]), 1, col, C.bg);   // chamfered borders, as every console (owner, 2026-12-08)
+  if (title) { const tw = scr.textW(title) + 4; scr.rect(x + 6, y, tw, 1, C.bg); scr.text(title, x + 8, y - 3, C.lbl); }
 }
 const lines = (scr, text, x, y, cols, col, max = 9, pitch = 8) => V.wrap(text, cols).slice(0, max).forEach((t, i) => scr.text(t, x, y + i * pitch, col));
 const kv = (scr, k, v, x, y, w, kc = C.dim, vc = C.white) => { scr.text(k, x, y, kc); scr.text(scr.fit(v, Math.max(0, w - k.length * 6 - 6)), x + w, y, vc, 'right'); };
@@ -56,24 +56,31 @@ function spectrum(scr, x, y, w, h, sts) {
 // ---- LINKS ----
 function pageLinks(scr) {
   const d = V.linkData(), sts = LINKS.map((L) => linkState(L, sim.s));
+  // the four link cards as they were: LINK n and TX, the link, its status, MCell, NORPAC code; big cut corners above, small below
   LINKS.forEach((L, i) => {
-    const x = 1 + i * 80, y = 19, w = 78, h = 29, s = sts[i], on = L.n === V.ui.link;
-    scr.rect(x, y, w, h, on ? C.yel : C.ring); scr.rect(x + 1, y + 1, w - 2, h - 2, C.panel);
-    scr.text(`${L.n} ${L.label}`, x + 4, y + 3, C.lbl); if (V.txSource() === L.n) scr.text('TX', x + w - 4, y + 3, C.yel, 'right');
-    scr.text(s.status, x + 4, y + 12, s.up ? C.ok : s.fading ? C.amber : C.bad); scr.text(L.band.replace('BLUE-GREEN', 'B-G'), x + 4, y + 20, C.dim);
+    const x = 1 + i * 80, y = 19, w = 78, h = 47, s = sts[i], on = L.n === V.ui.link;
+    frame(scr, chamfer(x, y, w, h, [7, 7, 2, 2]), 1, on ? C.yel : C.ring, C.panel);
+    scr.text(`LINK ${L.n}`, x + 8, y + 4, C.lbl); if (V.txSource() === L.n) scr.text('TX', x + w - 8, y + 4, C.yel, 'right');
+    scr.text(L.label === L.band ? L.label : `${L.label} ${L.band.replace('BLUE-GREEN', 'B-G')}`.slice(0, 12), x + 5, y + 13, C.dim);
+    scr.text(s.status, x + 5, y + 21, s.up ? C.ok : s.fading ? C.amber : C.bad);
+    scr.text(`MC ${L.mcell}`, x + 5, y + 29, C.white); scr.text(`NP ${L.code}`, x + 5, y + 36, C.white);
     scr.hit(x, y, w, h, () => { V.ui.link = L.n; sim.touch(); }, false, 'link.' + L.n);
   });
-  panel(scr, 1, 52, 158, 68, 'SIGNAL');
-  d.sig.forEach(([k, v], i) => kv(scr, k, v, 5, 62 + i * 8, 150));
-  scr.text(d.banner[0], 5, 111, tone(d.banner[1]));
-  panel(scr, 161, 52, 158, 77, 'BANDS');
-  V.bandRows().forEach((b, i) => { const y = 62 + i * 8; scr.rect(165, y + 2, 4, 4, b.ok ? C.ok : C.bad); scr.text(b.id, 172, y, C.white); scr.text(b.fr.toUpperCase(), 206, y, C.dim); scr.text(b.v, 316, y, b.ok ? C.ok : C.amber, 'right'); });
+  const my = 70;
   if (!V.ui.data) {
-    panel(scr, 1, 132, 158, 60, 'MAP'); worldMap(scr, 22, 136, 116, 54, sts);
-    panel(scr, 161, 132, 158, 60, 'SPECTRUM'); spectrum(scr, 163, 136, 154, 54, sts);
+    panel(scr, 1, my, 158, 77, 'SIGNAL');
+    d.sig.forEach(([k, v], i) => kv(scr, k, v, 6, my + 10 + i * 8, 149));
+    scr.text(d.banner[0], 6, my + 62, tone(d.banner[1]));
+    panel(scr, 161, my, 158, 77, 'BANDS');
+    V.bandRows().forEach((b, i) => { const y = my + 10 + i * 8; scr.rect(166, y + 2, 4, 4, b.ok ? C.ok : C.bad); scr.text(b.id, 173, y, C.white); scr.text(b.fr.toUpperCase(), 207, y, C.dim); scr.text(b.v, 313, y, b.ok ? C.ok : C.amber, 'right'); });
+    panel(scr, 1, 150, 158, 42, 'SPECTRUM'); spectrum(scr, 5, 155, 150, 33, sts);
+    panel(scr, 161, 150, 158, 42, 'MAP'); worldMap(scr, 190, 155, 100, 33, sts);
   } else {
-    panel(scr, 1, 132, 318, 60, d.satLabel);
-    d.sat.forEach(([k, v], i) => { const col = i < 6 ? 0 : 1, y = 137 + (i % 6) * 8, x = col ? 164 : 5; kv(scr, k, v, x, y, 152); });
+    panel(scr, 1, my, 158, 122, d.satLabel);
+    d.sat.forEach(([k, v], i) => kv(scr, k, v, 6, my + 10 + i * 8, 149));
+    panel(scr, 161, my, 158, 122, 'SIGNAL');
+    d.sig.forEach(([k, v], i) => kv(scr, k, v, 166, my + 10 + i * 8, 149));
+    scr.text(d.banner[0], 166, my + 62, tone(d.banner[1]));
   }
 }
 
