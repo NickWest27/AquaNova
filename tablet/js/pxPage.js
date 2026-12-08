@@ -13,6 +13,9 @@ import { snrRange } from './sonarView.js';
 // aquaNova_navView, shared with the Main display's SHOW menu; the range is the master range (snrRange).
 let navPan = null;
 export const setNavPan = (p) => { navPan = p; };
+export const getNavPan = () => navPan;
+// the desk's Dest and Route dialogs (bridge.js fills these in), so the Main display's NAV keys open the same ones (owner, 2026-12-08: same controls)
+export const navDesk = { dest: null, route: null };
 const NAV_KEY = 'aquaNova_navView';
 export function navPrefs() { try { return JSON.parse(localStorage.getItem(NAV_KEY)) || {}; } catch (e) { return {}; } }
 export function setNavPref(k, v) { try { localStorage.setItem(NAV_KEY, JSON.stringify({ ...navPrefs(), [k]: v })); } catch (e) { /* the choice lasts until reload */ } }
@@ -20,7 +23,7 @@ export function setNavPref(k, v) { try { localStorage.setItem(NAV_KEY, JSON.stri
 function navPicture() {
   const p = navPrefs();
   const st = { range: snrRange(), up: ['north', 'hdg', 'trk'].includes(p.up) ? p.up : 'north', ahead: !!p.ahead, log: p.log !== false, picked: null, sel: null, menu: false,
-    contours: p.contours !== false, fill: !!p.fill, grid: p.grid !== false, names: p.names !== false, pan: navPan };
+    contours: p.contours !== false, fill: !!p.fill, grid: p.grid !== false, names: p.names !== false, pan: navPan };   // panMode stays off: a picture is not touched
   const none = () => {};
   return { st, act: { zoom: none, cycleUp: none, toggleAhead: none, toggleLog: none, toggleMenu: none, show: none, lnav: none, pick: none } };
 }

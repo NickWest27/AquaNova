@@ -4,14 +4,13 @@
 //   y 54-149  the ship's top view (the engineering computer's hull, engShip.js), rooms dim; a fire fills its compartment red, a flood blue
 //   y 158-179 four call-outs: BALLAST, LAUNCH BAY, POWER, EMERGENCY. Each call-out has a leader to where the system sits in the hull.
 //   y 184-215 six gauges: BATT, POWER, O2, CO2, HULL, PRESS
-//   y 218     keys: LIGHTS, SONAR, BAY OVR (the speed-limit override, live only while the outer doors are open)
-// Read-only apart from the keys: the engineering computer in the hub is where systems are switched and repaired.
+// No keys (owner, 2026-12-08): lights are on VW, the sonar on SNR, the bay override is an order to Marcus. The page only shows; the
+// engineering computer in the hub is where systems are switched and repaired.
 import { sim } from './sim.js';
 import { loadHull, loadHullHD, drawHull, roomPath, TOP, C } from './engShip.js';
 import { eng, status, fusionOk } from './engineering.js';
-import { bay, bayDoorsOpen, setBayOverride, BAY_SAFE_KT } from './bayops.js';
+import { bay, bayDoorsOpen, BAY_SAFE_KT } from './bayops.js';
 
-export const SYS_KEY_Y = 218;
 const DY = 42;   // the top view sits 42 px lower than on the engineering screen (TOP.y 12 -> 54)
 const ST = { ok: ['OK', C.ok], degraded: ['DEGRADED', C.warn], offline: ['OFFLINE', C.bad], fire: ['FIRE', C.bad] };
 const RANK = { ok: 0, degraded: 1, offline: 2, fire: 3 };
@@ -105,12 +104,4 @@ export function drawSys(scr) {
     ['CO2', s.co2.toFixed(2) + '%', s.co2 / 5, s.co2 > 1],
     ['HULL', Math.round(s.hull) + '%', s.hull / 100, s.hull < 60],
     ['PRESS', Math.round(s.depth / 10 + 1) + 'BAR', s.depth / 6000, s.depth > 4000]].forEach(([l, v, f, bad], i) => gauge(scr, i * GW + (i > 2 ? 1 : 0), GW, l, v, f, bad));
-  scr.rect(0, 216, 320, 1, C.frame);
 }
-
-/** the SYS keys: [label, action, lit?, dark?] */
-export const sysKeys = () => [[
-  ['LIGHTS', () => { sim.s.lights = !sim.s.lights; }, () => !!sim.s.lights],
-  ['SONAR', () => { sim.s.sonar = !sim.s.sonar; }, () => !!sim.s.sonar],
-  ['BAY OVR', () => setBayOverride(!bay().override), () => !!bay().override, () => !bayDoorsOpen()],
-]];

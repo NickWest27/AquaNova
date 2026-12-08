@@ -3,7 +3,7 @@
 //   chart y 17-216: sea floor contours (coast amber, shelf and deep lines in blues, fine 10 m lines where charted or in the sonar ring),
 //   the area limit hatched red, the Route (amber, dashed), mission boxes, sites (triangles), traffic (affiliation frames), AURAs,
 //   Remora, the Tern, the ship and her one-hour vector, a scale bar; the range top right, the orientation top left.
-//   keys y 218-238: RNG -, RNG +, CTR (lit = centred, dark = look ahead), N UP/HDG/TRK, LOG, LNAV. A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
+//   keys y 196-238, the desk's NAV pads (owner, 2026-12-08): DEST, ROUTE, LNAV, RNG -, RNG + / PAN, SHW, CTR/AHD, N UP/HDG/TRK. A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
 // Readability decisions (owner's rules in pxMain.js): one line of text per contact (its name; the rest is in the box a tap opens),
 // site names only out to 16 nm, labels skipped where they would overlap, numbers in 1x glyphs.
 import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
@@ -23,7 +23,7 @@ const siteKind = (poi) => (poi.type !== 'dock' ? 'site' : ['base', 'colony', 'mi
 const C = { bg: '#0B0F1A', coast: '#FFA300', shallow: '#C98E68', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
   yel: '#FFE066', ok: '#5CD1D4', bad: '#E04358', ink: '#071324', key: '#1D2B53', keyHi: '#263B59', panel: '#12161F', line: '#2F8EC9' };
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
-export const CH = { x: 0, y: 17, w: 320, h: 200 };   // the chart's box on the screen
+export const CH = { x: 0, y: 17, w: 320, h: 177 };   // the chart's box on the screen; two key rows below it from y 196, as the other pages
 
 /** state: { range, up: 'north'|'hdg'|'trk', ahead, picked, sel } kept by mainDisplay; act: { zoom(d), cycleUp(), toggleAhead(), lnav(), pick(x) }
  *  box: the chart's box (the bridge's screens give the whole screen); keys: false on the bridge's screens, where the desk pads are the controls (owner, 2026-12-08) */
@@ -285,40 +285,46 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true } = {}) 
   // ---- the information box for a tapped site or ship (tap the box to close it) ----
   if (st.picked) infoBox(scr, st, act, ox + W - 131, oy + 13);   // top right: the log has the top left
   // ---- taps on the chart: the nearest site or ship within a finger's reach, else nothing (closes the box) ----
-  scr.hit(ox, oy, W, H, (x, y) => { let best = null, bd = 12; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h.pick; } } act.pick(best); }, false, 'chart');
+  scr.hit(ox, oy, W, H, (x, y) => { if (st.panMode && act.panTo) { if (st.menu) { act.toggleMenu(); return; } const u = unrot(x, y); act.panTo({ lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }); return; }   // PAN: a tap centres the chart there
+    let best = null, bd = 12; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h.pick; } } act.pick(best); }, false, 'chart');
 
   // ---- keys ----
-  // RNG -, RNG +, SHOW (a drop-up menu of display choices, owner 2026-12-06), LNAV
-  if (!withKeys) return;
-  if (st.menu) showMenu(scr, st, act, up, box);
-  const KY = box.y + box.h + 1, keys = [['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)], ['SHOW', act.toggleMenu, () => !!st.menu], ['LNAV', act.lnav, () => !!s.wpt]];
-  const kw = Math.floor(W / keys.length); keys.forEach(([l, fn, lit], i) => {
-    const x = i * kw, w = i === keys.length - 1 ? W - x : kw - 1, on = lit && lit(), y = KY;
-    scr.rect(x, y, w, 22, on ? (l === 'LNAV' ? C.amber : C.ok) : C.key); scr.rect(x, y, w, 1, on ? '#FFE066' : C.keyHi);
-    scr.text(l, x + (w >> 1), y + 7, on ? C.ink : l === 'LNAV' ? C.amber : C.white, 'center');
-    scr.hit(x, y, w, 22, fn, false, 'key.' + l.replace(/ /g, ''));
+  // the desk's NAV keys (owner, 2026-12-08: the same controls as the bridge, where they are on the desk pads): the centre pad's DEST, ROUTE
+  // and LNAV with the yellow range keys; the right pad's PAN, SHW (a drop-up menu: the desk's SHW switches), CTR/AHD and N UP/HDG/TRK
+  if (st.menu) showMenu(scr, st, act, box);
+  const UPL = { north: 'N UP', hdg: 'HDG', trk: 'TRK' }, dark = (f) => () => !f;
+  const rows = [
+    [['DEST', act.dest, null, dark(act.dest)], ['ROUTE', act.route, null, dark(act.route)], ['LNAV', act.lnav, () => !!s.wpt], ['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)]],
+    [['PAN', act.togglePan, () => !!st.panMode || !!st.pan], ['SHW', act.toggleMenu, () => !!st.menu], [st.ahead ? 'AHD' : 'CTR', act.toggleAhead, () => !!st.ahead], [UPL[st.up] || 'N UP', act.cycleUp]],
+  ];
+  rows.forEach((row, r) => {
+    const n = row.length, kw = Math.floor((W + 1) / n);
+    row.forEach(([l, fn, lit, off], i) => {
+      const x = i * kw, w = i === n - 1 ? W - x : kw - 1, y = box.y + box.h + 2 + r * 22, dk = off && off(), on = !dk && lit && lit(), amb = l === 'LNAV';
+      scr.rect(x, y, w, 21, dk ? C.panel : on ? (amb ? C.amber : C.ok) : C.key); scr.rect(x, y, w, 1, dk ? C.panel : on ? '#FFE066' : C.keyHi);
+      scr.text(l, x + (w >> 1), y + 7, dk ? C.dim : on ? C.ink : amb ? C.amber : C.white, 'center');
+      scr.hit(x, y, w, 21, dk ? () => {} : fn, false, 'key.' + l.replace(/ /g, ''));
+    });
   });
 }
 const limitCache = { key: "", out: [] };
 
-// ---- the SHOW menu: rises from the SHOW key; each row toggles one thing and the menu stays open; SHOW or the chart closes it ----
-export const SHOW_ROWS = [   // [id, label, value text(st, up), lit(st)]
-  ['up', 'ORIENT', (st, up) => up, () => true],
-  ['ahead', 'SHIP', (st) => (st.ahead ? 'AHEAD' : 'CENTRE'), (st) => !st.ahead],
+// ---- the SHW menu: rises from the SHW key; each row toggles one thing and the menu stays open; SHW or the chart closes it ----
+export const SHOW_ROWS = [   // [id, label, value text(st), lit(st)]: the desk's SHW switches (orientation and CTR/AHD have their own keys)
   ['log', 'POS LOG', (st) => (st.log ? 'ON' : 'OFF'), (st) => !!st.log],
   ['contours', 'CONTOURS', (st) => (st.contours !== false ? 'ON' : 'OFF'), (st) => st.contours !== false],
   ['fill', 'DEPTH FILL', (st) => (st.fill ? 'ON' : 'OFF'), (st) => !!st.fill],
   ['grid', 'GRID', (st) => (st.grid !== false ? 'ON' : 'OFF'), (st) => st.grid !== false],
   ['names', 'NAMES', (st) => (st.names !== false ? 'ON' : 'OFF'), (st) => st.names !== false],
 ];
-function showMenu(scr, st, act, up, box) {
-  const RH = 16, MW = 124, kw = Math.floor(box.w / 4), x = 2 * kw + Math.round((kw - MW) / 2), y0 = box.y + box.h - SHOW_ROWS.length * RH - 3;
+function showMenu(scr, st, act, box) {
+  const RH = 16, MW = 124, kw = Math.floor((box.w + 1) / 4), x = kw + Math.round((kw - MW) / 2), y0 = box.y + box.h - SHOW_ROWS.length * RH - 3;   // above the SHW key
   scr.rect(x - 2, y0 - 2, MW + 4, SHOW_ROWS.length * RH + 5, C.bg); scr.box(x - 2, y0 - 2, MW + 4, SHOW_ROWS.length * RH + 5, C.lbl);
   SHOW_ROWS.forEach(([id, l, val, lit], i) => {
     const y = y0 + i * RH, onNow = lit(st);
     scr.rect(x, y, MW, RH - 1, C.key); scr.rect(x, y, MW, 1, C.keyHi);
     scr.text(l, x + 4, y + 4, C.white);
-    const v = val(st, up), vw = scr.textW(v) + 6;
+    const v = val(st), vw = scr.textW(v) + 6;
     scr.rect(x + MW - vw - 3, y + 2, vw, RH - 5, onNow ? C.ok : '#263B59'); scr.text(v, x + MW - 6, y + 4, onNow ? C.ink : C.txt, 'right');
     scr.hit(x, y, MW, RH - 1, () => act.show(id), false, 'show.' + id);
   });

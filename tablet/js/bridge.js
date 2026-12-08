@@ -19,7 +19,7 @@ import { seafloor } from './seafloor.js';
 import { tell, ack } from './notify.js';
 import { sfx } from './audio.js';
 import { createSnrView, setSnrRange, onSnrRange, setSnrRangeAll, snrRange } from './sonarView.js';
-import { mountPxPage, setNavPan, navPrefs, setNavPref } from './pxPage.js';
+import { mountPxPage, setNavPan, getNavPan, navDesk, navPrefs, setNavPref } from './pxPage.js';
 import { vwOpt as vopt, synthOk } from './pxVw.js';
 import { RANGES as NAV_RANGES } from './pxNav.js';
 import { createTacView } from './tacView.js';
@@ -82,7 +82,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     // Pan moves the chart's centre (north up); panOff puts the ship back in the middle.
     const panBy = (dxNm, dyNm) => {
       const s0 = sim.s;
-      if (!panAt) panAt = { lat: s0.lat, lon: s0.lon };
+      panAt = getNavPan() || { lat: s0.lat, lon: s0.lon };   // the Main display's PAN moves the same centre
       panAt = { lat: panAt.lat + dyNm / 60, lon: panAt.lon + dxNm / (60 * Math.cos((panAt.lat * Math.PI) / 180)) }; setNavPan(panAt);
     };
     const panOff = () => { panAt = null; setNavPan(null); };
@@ -91,8 +91,9 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     const fixDialog = (opts) => openPlotDialog({ preselect: sel, ...opts });
     const helm = (text) => tell('helm', text);
     // Dest: the waypoint dialog; the waypoint becomes the end of the Route (owner, 2026-11-27: no Fix button, Route + adds waypoints)
-    const dest = bbtn('Dest', () => fixDialog({ title: 'Destination', action: 'Done', initial: null, onFix: (f) => { const fx = sim.s.fixes; fx.length ? fx.splice(fx.length - 1, 1, f) : fx.push(f); sim.s.wpt = null; sim.s.plotted = false; sim.touch(); refresh(); } }));
+    const dest = bbtn('Dest', () => fixDialog({ title: 'Destination', action: 'Done', initial: null, onFix: (f) => { const fx = sim.s.fixes; fx.length ? fx.splice(fx.length - 1, 1, f) : fx.push(f); sim.cancelCourse(); sim.s.plotted = false; sim.touch(); refresh(); } }));
     const routeB = bbtn('Route', () => openRoute());
+    navDesk.dest = () => dest.click(); navDesk.route = () => openRoute();
     const plot = bbtn('LNAV', () => {   // LNAV (owner, 2026-12-01): plots the route round the land and steers it; the helm panel's LNAV turns it off
       const s = sim.s;
       if (s.docked) return helm('We are docked, Captain. Undock first, then plot.');
@@ -124,7 +125,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
       const up = el('button', { class: 'btn chip sym', text: '▲', 'aria-label': 'Move up', onclick: () => mv(-1) });
       const down = el('button', { class: 'btn chip sym', text: '▼', 'aria-label': 'Move down', onclick: () => mv(1) });
       const edit = el('button', { class: 'btn chip', text: 'Edit', 'aria-label': 'Edit the waypoint', onclick: () => { const f = work[at]; if (!f) return; fixDialog({ title: `Edit ${f.name}`, action: 'Done', initial: f.type === 'waypoint' ? f : null, onFix: (nf) => { work[at] = f.type === 'waypoint' && nf.type === 'waypoint' ? { ...nf, id: f.id, name: f.name } : nf; draw(); } }); } });
-      const done = el('button', { class: 'btn primary', text: 'Done', onclick: () => { sim.s.fixes = work; sim.s.wpt = null; sim.s.route = []; sim.s.plotted = false; sim.touch(); close(); refresh(); } });   // a changed Route is plotted again with Plot
+      const done = el('button', { class: 'btn primary', text: 'Done', onclick: () => { sim.s.fixes = work; sim.cancelCourse(); sim.s.route = []; sim.s.plotted = false; sim.touch(); close(); refresh(); } });   // a changed Route is plotted again with Plot
       const cancel = el('button', { class: 'btn', text: 'Cancel', onclick: () => close() });
       draw();
       close = modal({ title: 'Route', body: el('div', {}, list, el('div', { class: 'row route-btns' }, plus, minus, up, down, edit, done, cancel)), actions: [] });
@@ -212,14 +213,12 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   views.sys = (() => {
     // the Main display's SYS page: the hull with health call-outs (owner, 2026-12-08: one layout everywhere)
     const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'sys', { picture: true, bare: true }); return { m, update: pg.update }; };
-    const sw = (key, label) => { const b = bbtn('', () => { sim.s[key] = !sim.s[key]; paint(); }); b.classList.add('tog'); const paint = () => { b.classList.toggle('on', !!sim.s[key]); }; b.textContent = label; paint(); return b; };
     const banner = el('div', { class: 'sbanner ok' });
-    const swL = sw('lights', 'Lights'), swS = sw('sonar', 'Sonar');
-    const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, banner, swL, swS));
+    // the SYS pad: the status only (owner, 2026-12-08: lights are on VW, the sonar on SNR; the SYS page has no keys either)
+    const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, banner));
     return { make, c, v: [], expand: 'sys', side() {
       const s = sim.s, bad = s.battery < 15 || s.oxygen < 15 || s.hull < 40, warn = s.battery < 30 || s.oxygen < 30 || s.hull < 80;
       banner.className = 'sbanner ' + (bad ? 'bad' : warn ? 'warn' : 'ok'); set(banner, bad ? 'CRITICAL' : warn ? 'CAUTION' : 'NOMINAL');
-      swL.classList.toggle('on', !!s.lights); swS.classList.toggle('on', !!s.sonar);
     } };
   })();
 

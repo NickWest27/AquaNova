@@ -661,6 +661,12 @@ async function boot() {
     scene = createScene($('#stage'), { onOpen: openScene });
     const st = buildDock();
     new ResizeObserver(fit).observe($('#scene-wrap')); window.addEventListener('resize', fit); window.addEventListener('bezel-change', fit); applyFit(); fit();
+    // coming back to the page (owner, 2026-12-08: the game sometimes came back shrunk into the left half until the iPad was turned): iOS can
+    // report the old or a half size for a moment, with no resize after it. Fit again a few times as it settles, and tell every screen to refit.
+    const refit = () => { for (const ms of [0, 120, 400, 1000]) setTimeout(() => { fit(); window.dispatchEvent(new Event('resize')); }, ms); };
+    window.addEventListener('pageshow', refit); window.addEventListener('focus', refit); window.addEventListener('orientationchange', refit);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refit(); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
     boarded = true;
     const awayRep = peekAway();   // the app was closed while the crew had the con: catch up, but ask before waking (owner, 2026-11-28)
     if (awayRep) pendingModals.push(() => stillAsleep(awayRep));
@@ -766,6 +772,7 @@ async function boot() {
       else if (type === 'rov-sample' && data && data.kind === 'rock') flag('cored');
       else if (type === 'remora-aboard') flag('rov_aboard');
       else if (type === 'arrived') { flag('arrived'); say('helm', data && data.held ? `We are at the waypoint, Captain. Holding course and ${Math.round(data.kt)} knots. Give me the word and I will stop her.` : 'Destination reached, Captain.'); }
+      else if (type === 'lnav-off' && !(data && data.quiet)) say('helm', `LNAV off, Captain. Holding ${String(Math.round(sim.s.targetHeading)).padStart(3, '0')}.`, '', { feedback: true, quiet: true, notice: 'LNAV OFF' });   // whatever ended it: a steering key, the compass, an order, a new Route
       else if (type === 'sonar-sweep') flag('swept');
       else if (type === 'aura-found') { const fresh = fileScan(data.poi); say('sensors', fresh ? `${auraName(data.aura)} has finished investigating ${data.poi.name}. Scan filed, Captain.` : `${auraName(data.aura)} re-checked ${data.poi.name}. Nothing new.`, 'mission'); }
       else if (type === 'rov-sample') { say('science', `Remora has a ${SAMPLE_KINDS[data.kind].label.toLowerCase()} sample from ${data.site}, Captain. Storage ${data.stored} of ${data.store}.${data.full ? ' She is full. Bring her home so we can unload her.' : ' Bring her home when you have what you came for, and she will deliver it to the lab.'}`, '', { action: true }); }

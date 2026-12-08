@@ -19,6 +19,8 @@ import { retroConsole } from '../art.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { drawMain, PX_PAGES } from '../pxMain.js';
 import { RANGES, TYPES } from '../pxNav.js';
+import { getNavPan, setNavPan, navDesk } from '../pxPage.js';
+import { toggleNav } from '../helmKeys.js';
 
 export { MAIN_TABS } from '../pxMain.js';
 import { MAIN_TABS } from '../pxMain.js';
@@ -135,7 +137,8 @@ let picked = null;   // { kind: 'poi', p } | { kind: 'ship', a }
 function pxNavState(redraw) {
   let pref = {}; try { pref = JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; } catch (e) { /* optional */ }
   const st = { range: snrRange(), up: ['north', 'hdg', 'trk'].includes(pref.up) ? pref.up : 'north', ahead: !!pref.ahead, log: pref.log !== false, picked: null, sel: null, menu: false,
-    contours: pref.contours !== false, fill: !!pref.fill, grid: pref.grid !== false, names: pref.names !== false };   // SHOW menu choices (owner, 2026-12-06)
+    contours: pref.contours !== false, fill: !!pref.fill, grid: pref.grid !== false, names: pref.names !== false,   // SHOW menu choices (owner, 2026-12-06)
+    panMode: false, get pan() { return getNavPan(); } };   // PAN: shared with the bridge desk's PAN (pxPage.js)
   const save = () => { try { localStorage.setItem('aquaNova_navView', JSON.stringify({ ...JSON.parse(localStorage.getItem('aquaNova_navView') || '{}'), up: st.up, ahead: st.ahead, log: st.log, contours: st.contours, fill: st.fill, grid: st.grid, names: st.names })); } catch (e) { /* lasts until reload */ } };
   liveRange = (r) => { st.range = r; redraw(); };
   const keyOf = (x) => (!x ? '' : x.kind === 'ship' ? 'ship:' + x.a.v.id : 'poi:' + x.p.id);
@@ -146,11 +149,10 @@ function pxNavState(redraw) {
     toggleLog() { st.log = !st.log; save(); },
     toggleMenu() { st.menu = !st.menu; },
     show(id) { if (id === 'up') st.up = { north: 'hdg', hdg: 'trk', trk: 'north' }[st.up]; else st[id] = !st[id]; save(); },   // a SHOW row: the menu stays open
-    lnav() {
-      const s = sim.s; if (s.docked) return tell('helm', 'We are docked, Captain. Undock first, then plot.');
-      if (s.wpt) { sim.cancelCourse && sim.cancelCourse(); return; }
-      const r = sim.engageNav(); if (!r.ok) tell('helm', r.why === 'empty' ? 'The route is empty, Captain. Set a destination on the NAV console first.' : 'No safe way there, Captain: land or shallows block every way round.');
-    },
+    lnav() { if (sim.s.docked) return tell('helm', 'We are docked, Captain. Undock first, then plot.'); toggleNav(); },   // the HLM panel's LNAV: on and off, with the helm's notice
+    dest: navDesk.dest ? () => navDesk.dest() : null, route: navDesk.route ? () => navDesk.route() : null,   // the desk's dialogs
+    togglePan() { st.panMode = !st.panMode && !getNavPan(); if (!st.panMode) setNavPan(null); st.menu = false; },   // on: tap the chart to centre it there; off: back to the ship
+    panTo(p) { setNavPan(p); },
     pick(x) { if (st.menu) { st.menu = false; return; }   // the SHOW menu open: a chart tap only closes it
       // a second tap on the same one, or a tap on empty chart, closes the box
       const got = x ? (x.kind === 'ship' ? x : { kind: 'poi', p: x }) : null;

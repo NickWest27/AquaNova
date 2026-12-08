@@ -16,7 +16,7 @@ import { profileSamples } from './profile.js';
 import { drawNav } from './pxNav.js';
 import { drawSnr } from './pxSnr.js';
 import { drawVw, vwKeys, VW_KEY_Y } from './pxVw.js';
-import { drawSys, sysKeys, SYS_KEY_Y } from './pxSys.js';
+import { drawSys } from './pxSys.js';
 import { diveRate } from './sim.js';
 
 export const PX_PAGES = ['nav', 'hlm', 'snr', 'vw', 'sys'];
@@ -55,7 +55,7 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
   if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act);
   if (tab === 'snr') drawSnr(scr);
   if (tab === 'vw') { drawVw(scr); keys(scr, vwKeys(), VW_KEY_Y); }
-  if (tab === 'sys') { drawSys(scr); keys(scr, sysKeys(), SYS_KEY_Y); }
+  if (tab === 'sys') { const g = scr.g; g.save(); g.translate(0, 11); drawSys(scr); g.restore(); }   // no keys (owner, 2026-12-08): centred in the page
 }
 
 // ---- the keys along the bottom: rows of [label, action, lit?, dark?] (a dark key cannot be used now) ----
