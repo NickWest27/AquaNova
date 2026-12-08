@@ -127,11 +127,11 @@ function awayLines() {
 // ---- the panel: the header, the away line, then the list or the picked contact's card ----
 function panel(scr, cons, sel) {
   const X = TP.x + 3, w = TP.w - 6, right = X + w;
-  scr.text('TACTICAL', X, TP.y + 3, C.yel);
-  scr.text(`${cons.length} CONTACT${cons.length === 1 ? '' : 'S'}`, right - 12, TP.y + 3, C.txt, 'right');   // clear of the top-right chamfer
+  scr.text('TACTICAL', X, TC.y + 3, C.yel);   // above the box, as the HD page's title
+  scr.text(`${cons.length} CONTACT${cons.length === 1 ? '' : 'S'}`, right, TC.y + 3, C.txt, 'right');
   const away = awayLines();
   away.slice(0, 2).forEach((t, i) => scr.text(scr.fit(t, w), X, TP.y + 11 + i * 8, i === 0 && roundsAway().length ? C.yel : C.amber));
-  const top = TP.y + 12 + Math.min(2, away.length) * 8 + 2;
+  const top = TP.y + 4 + Math.min(2, away.length) * 8 + 2;
   const quote = tacAct.portQuote();
   const bottom = TP.y + TP.h - 4 - (quote ? 14 : 0);
   if (sel) card(scr, sel, X, top, w);
