@@ -44,7 +44,7 @@ function gauge(scr, x, w, label, val, frac, bad) {
   if (f > 0) scr.rect(x + 5, y + 24, f, 3, col);
 }
 
-export function drawSys(scr) {
+export function drawSys(scr, { extra = 0 } = {}) {   // extra: width added on a wider screen (the bridge's): the banner reaches both edges
   load(scr);
   const s = sim.s, e = eng(), g = scr.g, b = bay(), doors = bayDoorsOpen();
   const flood = { fwd: e.flood.fwd > 0 || e.leak.fwd, aft: e.flood.aft > 0 || e.leak.aft };
@@ -60,7 +60,7 @@ export function drawSys(scr) {
   else if (s.battery < 30 || s.oxygen < 30 || s.hull < 80 || sysWarn) { msg = 'CAUTION: CHECK SYSTEMS'; lvl = 'warn'; }
   else { msg = 'ALL SYSTEMS NOMINAL'; lvl = 'ok'; }
   const bc = lvl === 'bad' ? C.bad : lvl === 'warn' ? C.warn : C.ok;
-  scr.rect(0, 18, 320, 10, lvl === 'ok' ? '#0F3B2C' : lvl === 'warn' ? '#5E2A19' : FIRE_FILL);
+  scr.rect(-(extra >> 1), 18, 320 + extra, 10, lvl === 'ok' ? '#0F3B2C' : lvl === 'warn' ? '#5E2A19' : FIRE_FILL);
   scr.text(msg, 160, 19, bc, 'center');
 
   // ---- the ship: hull, rooms, casualties ----

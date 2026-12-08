@@ -38,8 +38,13 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
   // (2026-12-08, owner: "do the same for the other bridge pages"): VW fills the screen too; HLM, SNR and SYS keep their layout, centred where the tabs and keys were
   if (bare) {
     if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act, { x: 0, y: 0, w: scr.w || W, h: scr.h || 240 }, { keys: false });   // the whole screen, whatever its shape
-    else if (tab === 'vw') drawVw(scr, { x: 0, y: 0, w: W, h: 240 });
-    else { const g = scr.g; g.save(); g.translate(0, tab === 'sys' ? 3 : 15); if (tab === 'hlm') drawHelm(scr, onHeading); if (tab === 'tac') drawTac(scr, { keys: false }); if (tab === 'snr') drawSnr(scr, { keys: false }); if (tab === 'sys') drawSys(scr); g.restore(); }
+    else if (tab === 'vw') drawVw(scr, { x: 0, y: 0, w: scr.w || W, h: scr.h || 240 });
+    else {   // the rest keep their 320 x 240 layout, with the extra width (a wider box) shared out: the plot or scope grows, the HLM groups spread, SYS centres
+      const g = scr.g, ex = Math.max(0, (scr.w || W) - W), ey = Math.max(0, ((scr.h || 240) - 240) >> 1);
+      g.save(); g.translate(tab === 'sys' ? ex >> 1 : 0, (tab === 'sys' ? 3 : 15) + ey);
+      if (tab === 'hlm') drawHelm(scr, onHeading, ex); if (tab === 'tac') drawTac(scr, { keys: false, extra: ex }); if (tab === 'snr') drawSnr(scr, { keys: false, extra: ex }); if (tab === 'sys') drawSys(scr, { extra: ex });
+      g.restore();
+    }
     return;
   }
   // ---- tabs (or, on a station that shows one page, its title: the helm, the sensors station) ----
@@ -95,8 +100,8 @@ function brackets(scr, x, y, w, h, c) {
 // ---- HLM: the ship-control panel, laid out after the owner's reference photo ----
 // left: SPD / DEP / HDG in brackets, BOW PLANES (P, S), the LNAV and NOE lamps, THRUST
 // centre: BALLAST (four tanks) over the horizon and compass ring (the triangle was tried and dropped, owner 2026-12-06)       right: AFT STEERING (1-4), the vertical profile
-function drawHelm(scr, onHeading) {
-  const s = sim.s, m = helmModel(), PB = KEY_Y - 4;   // PB: the page's bottom line
+function drawHelm(scr, onHeading, dx = 0) {   // dx: extra width on a wider screen (the bridge's): the centre moves half of it, the right group all of it
+  const g = scr.g, s = sim.s, m = helmModel(), PB = KEY_Y - 4;   // PB: the page's bottom line
   // read-outs: what she is doing (2x, yellow) and, when it differs, what is ordered (amber)
   brackets(scr, 1, 19, 103, 60, C.lbl);
   const oSpd = s.throttle * sim.maxKt();
@@ -132,6 +137,7 @@ function drawHelm(scr, onHeading) {
     });
   }
 
+  g.save(); g.translate(dx >> 1, 0);
   // ---- ballast: four oval tanks over the horizon ----
   const b = ballast(m);
   scr.text('BALLAST', 162, 19, C.lbl, 'center');
@@ -181,11 +187,13 @@ function drawHelm(scr, onHeading) {
     if (onHeading) onHeading(Math.round((s.heading + (Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360));
   }, false, 'card');
 
+  g.restore(); g.save(); g.translate(dx, 0);
   // ---- aft steering ----
   scr.text('AFT STEERING', 271, 19, C.lbl, 'center');
   m.aft.forEach((d, i) => scale(scr, 226 + i * 24, 29, 18, 62, d, String(i + 1)));
   // ---- the vertical profile (in place of the reference's video window) ----
   profile(scr, 222, 98, 97, PB - 98 + 1);
+  g.restore();
 }
 
 // ---- the vertical profile along the heading, 4 nm ahead: the floor, the ship, her path and the ordered depth ----

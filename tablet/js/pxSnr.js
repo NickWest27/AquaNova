@@ -22,10 +22,12 @@ const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', 
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
 const ageText = (s) => (s < 90 ? `${Math.round(s)} S` : `${Math.floor(s / 60)} MIN`);
 const KIND = { surface: 'ship', sub: 'sub', installation: 'port' };
-export const SC = { x: 0, y: 17, w: 184, h: 177 }, PN = { x: 186, y: 17, w: 134, h: 177 }, KY = 196;
+const SC0 = { x: 0, y: 17, w: 184, h: 177 };
+export const SC = SC0, PN = { x: 186, y: 17, w: 134, h: 177 }, KY = 196;
 const ui = { row: null, log: false };   // which key row shows (null, 'mode', 'map', 'src'); the track log in the side panel
 
-export function drawSnr(scr, { keys = true } = {}) {   // keys: false on the bridge's screens (the desk pads are the controls)
+export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false on the bridge's screens (the desk pads are the controls); extra: width added to the scope on a wider screen
+  const SC = { ...SC0, w: SC0.w + extra };
   const src = source(), cons = contactsFor(src.id), st = snr(), E = snrAct.ear(src.id), range = snrRange();
   const cx = SC.x + (SC.w >> 1), cy = SC.y + (SC.h >> 1) + 1, R = (SC.h >> 1) - 12, hd = src.heading || 0;
   const at = (brg, nm) => { const a = ((brg - hd) * Math.PI) / 180, k = (nm / range) * R; return { x: cx + Math.sin(a) * k, y: cy - Math.cos(a) * k }; };
@@ -114,7 +116,9 @@ export function drawSnr(scr, { keys = true } = {}) {   // keys: false on the bri
   }, false, 'scope');
 
   scr.rect(SC.x + SC.w + 1, SC.y, 1, SC.h, C.sep);
+  if (extra) { scr.g.save(); scr.g.translate(extra, 0); }
   panel(scr, src, cons, st, E);
+  if (extra) scr.g.restore();
   if (keys) keyRows(scr, src, st, E);
 }
 

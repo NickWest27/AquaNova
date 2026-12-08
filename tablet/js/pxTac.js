@@ -23,7 +23,8 @@ const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0')
 const KIND = { surface: 'ship', sub: 'sub', installation: 'port' };
 const CUT = 14;   // the frames' chamfers: big, as on the HD page
 // the plot's octagon, and the panel beside it: its left edge is the plot's right edge, its top and bottom start where the plot's chamfers end
-export const TC = { x: 0, y: 17, w: 184, h: 177 }, TP = { x: 184, y: 17 + CUT, w: 135, h: 193 - CUT - (17 + CUT) }, TKY = 196;
+const TC0 = { x: 0, y: 17, w: 184, h: 177 };
+export const TC = TC0,  TP = { x: 184, y: 17 + CUT, w: 135, h: 193 - CUT - (17 + CUT) }, TKY = 196;
 const R = 84;   // the range ring's radius in art pixels: the biggest ring that fits whole in the plot (it is the set range)
 
 /** the corner points of a box with cut corners; cut = [top-left, top-right, bottom-right, bottom-left] in art pixels */
@@ -40,7 +41,8 @@ function cbox(scr, x, y, w, h, cut, t, line, fill) {
 }
 
 /** the page: plot and panel. keys: the desk's TAC keys along the bottom (not on the bridge's pictures). */
-export function drawTac(scr, { keys = true } = {}) {
+export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: width added to the plot on a wider screen (the bridge's); the panel moves right by it
+  const TC = { ...TC0, w: TC0.w + extra };
   const range = view.range, cons = list(), sel = current(), s = sim.s;
   const cx = TC.x + (TC.w >> 1), cy = TC.y + (TC.h >> 1), hd = (s.heading * Math.PI) / 180;
   const at = (brg, nm) => { const a = (brg * Math.PI) / 180 - hd, k = (nm / range) * R; return { x: cx + Math.sin(a) * k, y: cy - Math.cos(a) * k }; };
@@ -113,8 +115,10 @@ export function drawTac(scr, { keys = true } = {}) {
     if (best) tacAct.mark(best.id);
   }, false, 'tac.plot');
 
+  if (extra) { scr.g.save(); scr.g.translate(extra, 0); }
   cbox(scr, TP.x, TP.y, TP.w, TP.h, [0, CUT, 0, 0], 2, C.line, C.bg);
   panel(scr, cons, sel);
+  if (extra) scr.g.restore();
   if (keys) keyRow(scr, sel);
 }
 

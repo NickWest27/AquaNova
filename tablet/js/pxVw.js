@@ -18,12 +18,12 @@ export const toggleSynth = () => { if (synthOk()) vwOpt.mode = vwOpt.mode === 's
 const layers = new WeakMap();
 function layersFor(scr, box) {
   let L = layers.get(scr);
-  if (L) return L;
+  if (L && L.bw === box.w && L.bh === box.h) return L;   // a screen that changes size (the bridge's) gets new layers
   const a = box.w / box.h, snow = createSnow(document.createElement('canvas'), undefined, { aspect: a });
   // the synthetic view: its view units (at least 400 across) scaled to the box's real pixels (1920 across in HD)
   const vw = Math.round(Math.max(400, 360 * a)), host = document.createElement('div');
   const syn = createSynth(host, { overlay: true, scale: (box.w * (scr.hd ? scr.S : 1)) / vw }); syn.setAspect(a);
-  L = { snow, syn, t: 0, synAt: 0 };
+  L = { snow, syn, t: 0, synAt: 0, bw: box.w, bh: box.h };
   layers.set(scr, L);
   return L;
 }

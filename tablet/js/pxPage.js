@@ -35,7 +35,7 @@ export function mountPxPage(host, tab, { picture = false, page = false, title = 
   const scr = createScreen(() => draw(), { hd }), wrap = el('div', { class: 'px-wrap px-page' + (picture ? ' px-picture' : '') });
   wrap.append(scr.canvas); host.append(wrap);
   let redraw = () => {};
-  const pf = pxFit(wrap, scr.canvas, { page, bezel: false, flex: picture && bare && tab === 'nav', onResize: () => redraw() });   // the bridge's NAV screens fill their boxes whatever their shape
+  const pf = pxFit(wrap, scr.canvas, { page, bezel: false, flex: picture && bare, onResize: () => redraw() });   // the bridge's NAV screens fill their boxes whatever their shape
   const onHeading = (h) => { sim.setHeading(h); sim.cancelCourse(); };
   const draw = () => { if (wrap.isConnected) drawMain(scr, { tab, tabs: tabs ? MAIN_TABS : null, title, bare, go: () => {}, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
   redraw = draw;
