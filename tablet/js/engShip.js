@@ -103,6 +103,56 @@ export async function loadHull() {
   HULL.roomLayer = rcv;
   return HULL;
 }
+// ---------- HD (owner, 2026-12-08): the hull traced from the blueprint at 6 x (tools/make_eng_hull.py -> hull_hd.json) ----------
+// Drawn on 1920 x 1440 layers in the same colours: the hull, a fine bright edge and a soft glow outside it. Room outlines are smooth paths.
+const ZH = 6;
+let HULLHD = null, hdLoading = null;
+export function loadHullHD() {
+  if (HULLHD) return Promise.resolve(HULLHD);
+  return (hdLoading ||= (async () => {
+    await loadHull();
+    const d = await (await fetch(new URL('../assets/eng/hull_hd.json', import.meta.url))).json();
+    const layer = (v, at, add = []) => {
+      const w = v.w, h = v.h, m = new Uint8Array(w * h);
+      v.runs.forEach((r, y) => { for (let i = 0; i < r.length; i += 2) m.fill(1, y * w + r[i], y * w + r[i] + r[i + 1]); });
+      if (add.length) {   // shapes the blueprint mask misses (the engine nacelle), filled smooth at the same scale
+        const pc = Object.assign(document.createElement('canvas'), { width: w, height: h }), pg = pc.getContext('2d');
+        pg.fillStyle = '#fff'; for (const poly of add) { pg.beginPath(); poly.forEach(([x, y], i) => pg[i ? 'lineTo' : 'moveTo']((x + 0.5) * ZH, (y + 0.5) * ZH)); pg.closePath(); pg.fill(); }
+        const a = pg.getImageData(0, 0, w, h).data; for (let i = 0; i < w * h; i++) if (a[i * 4 + 3] > 127) m[i] = 1;
+      }
+      const inM = (x, y) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x] === 1, R = 3;
+      const cv = Object.assign(document.createElement('canvas'), { width: 320 * ZH, height: 240 * ZH }), g = cv.getContext('2d');
+      const img = g.createImageData(w + 2 * R, h + 2 * R), px = img.data, rgb = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+      const HUL = rgb(C.hull), EDG = rgb(C.edge), GLO = rgb(C.glow);
+      for (let y = -R; y < h + R; y++) for (let x = -R; x < w + R; x++) {
+        const i = m[y * w + x] === 1 && inM(x, y), near = inM(x + R, y) || inM(x - R, y) || inM(x, y + R) || inM(x, y - R) || inM(x + 2, y + 2) || inM(x - 2, y - 2) || inM(x + 2, y - 2) || inM(x - 2, y + 2);
+        const far = !inM(x + R, y) || !inM(x - R, y) || !inM(x, y + R) || !inM(x, y - R) || !inM(x + 2, y + 2) || !inM(x - 2, y - 2) || !inM(x + 2, y - 2) || !inM(x - 2, y + 2);
+        const c = i ? (far ? EDG : HUL) : near ? GLO : null; if (!c) continue;
+        const q = ((y + R) * (w + 2 * R) + x + R) * 4; px[q] = c[0]; px[q + 1] = c[1]; px[q + 2] = c[2]; px[q + 3] = 255;
+      }
+      g.putImageData(img, at.x * ZH - R, at.y * ZH - R);
+      return cv;
+    };
+    HULLHD = { top: layer(d.top, TOP), side: layer(d.side, SIDE, [ENGINE.nacelle]) };
+    const sg = HULLHD.side.getContext('2d'), [b0, b1, by] = ENGINE.blade; sg.fillStyle = C.edge; sg.fillRect((SIDE.x + b0) * ZH, (SIDE.y + by) * ZH + 2, (b1 - b0 + 1) * ZH, 2);   // the wing edge-on
+    return HULLHD;
+  })());
+}
+/** the hull's two views on a screen: the HD layers on an HD screen once loaded, else the pixel ones */
+export function drawHull(scr, h = HULL) {
+  if (scr.hd && HULLHD) { scr.g.drawImage(HULLHD.top, 0, 0, 320, 240); scr.g.drawImage(HULLHD.side, 0, 0, 320, 240); return; }
+  if (h) { drawLayer(scr, h.top.cv); drawLayer(scr, h.side.cv); }
+}
+/** a room's outline as a smooth path (HD): through the middle of its edge pixels, small steps along the hull's curve smoothed out */
+export function roomPath(g, cols, ox, oy) {
+  // each point averaged with up to 3 neighbours a side while they stay within 2 pixels of it (a curve), so real corners stay sharp
+  const n = cols.length, sm = (k) => cols.map((c, i) => { if (i === 0 || i === n - 1) return c[k]; let s = c[k], w = 1; for (let d = 1; d <= 3; d++) for (const j of [i - d, i + d]) if (j > 0 && j < n - 1 && Math.abs(cols[j][k] - c[k]) <= 2) { s += cols[j][k]; w++; } return s / w; });
+  const top = sm(1), bot = sm(2);
+  g.beginPath(); g.moveTo(ox + cols[0][0] + 0.5, oy + bot[0] + 0.5);
+  for (let i = 0; i < n; i++) g.lineTo(ox + cols[i][0] + 0.5, oy + top[i] + 0.5);
+  for (let i = n - 1; i >= 0; i--) g.lineTo(ox + cols[i][0] + 0.5, oy + bot[i] + 0.5);
+  g.closePath();
+}
 /** top and bottom of the hull at x in a view (for doors and flood levels) */
 export function span(view, x) {
   const h = HULL && HULL[view]; if (!h) return [0, 0];
@@ -142,13 +192,23 @@ function drawNode(scr, n, f, sel) {
   let bw = 7, bh = 7;
   switch (n.kind) {
     case 'pump': case 'fan': {
+      if (scr.hd) {   // a ring with a turning impeller (pump: a triangle, fan: a cross)
+        const g = scr.g, cx = X + 0.5, cy = Y + 0.5, c = on ? C.white : C.faint, a = on ? f * 0.35 : 0;
+        g.lineWidth = 0.7; g.strokeStyle = on ? C.ok : C.bad; g.beginPath(); g.arc(cx, cy, 3, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = c; g.strokeStyle = c; g.beginPath();
+        if (n.kind === 'pump') { for (let k = 0; k < 3; k++) { const t = a + (k * Math.PI * 2) / 3 - Math.PI / 2; g[k ? 'lineTo' : 'moveTo'](cx + Math.cos(t) * 1.7, cy + Math.sin(t) * 1.7); } g.closePath(); g.fill(); }
+        else { for (let k = 0; k < 2; k++) { const t = a + (k * Math.PI) / 2; g.moveTo(cx - Math.cos(t) * 1.8, cy - Math.sin(t) * 1.8); g.lineTo(cx + Math.cos(t) * 1.8, cy + Math.sin(t) * 1.8); } g.lineWidth = 0.6; g.stroke(); }
+        break;
+      }
       sprite(scr, SPRITE.ring, X - 3, Y - 3, on ? C.ok : C.bad);
       const c = on ? C.white : C.faint, ph = on ? (f >> 1) % 2 : 0;
       if (n.kind === 'pump') { if (ph) { scr.px(X, Y - 1, c); scr.px(X - 1, Y + 1, c); scr.px(X + 1, Y + 1, c); scr.px(X, Y, c); } else { scr.px(X, Y + 1, c); scr.px(X - 1, Y - 1, c); scr.px(X + 1, Y - 1, c); scr.px(X, Y, c); } }
       else if (ph) { scr.rect(X - 1, Y, 3, 1, c); scr.rect(X, Y - 1, 1, 3, c); } else { scr.px(X - 1, Y - 1, c); scr.px(X + 1, Y + 1, c); scr.px(X + 1, Y - 1, c); scr.px(X - 1, Y + 1, c); scr.px(X, Y, c); }
       break;
     }
-    case 'valve': bh = 5; sprite(scr, SPRITE.valve, X - 3, Y - 2, on ? C.ok : C.bad); break;
+    case 'valve': bh = 5;
+      if (scr.hd) { const g = scr.g, cx = X + 0.5, cy = Y + 0.5; g.fillStyle = on ? C.ok : C.bad; g.beginPath(); g.moveTo(cx - 3, cy - 2.5); g.lineTo(cx, cy); g.lineTo(cx - 3, cy + 2.5); g.closePath(); g.moveTo(cx + 3, cy - 2.5); g.lineTo(cx, cy); g.lineTo(cx + 3, cy + 2.5); g.closePath(); g.fill(); break; }
+      sprite(scr, SPRITE.valve, X - 3, Y - 2, on ? C.ok : C.bad); break;
     case 'breaker': {   // two contacts and an arm: closed = level and yellow, open = lifted and red
       bw = 11; bh = 7;
       scr.rect(X - 5, Y, 2, 2, C.dim); scr.rect(X + 4, Y, 2, 2, C.dim);
@@ -359,10 +419,11 @@ export const SHIP = {
 /** Draw the ship (both views), the casualties on it, and the chosen system. Returns the tappable parts (for the strip's last-tapped line). */
 export function drawShip(scr, id, f, sel, onPart) {
   if (!HULL) return;
-  drawLayer(scr, HULL.top.cv); drawLayer(scr, HULL.side.cv);
+  drawHull(scr);
   const e = eng(), blink = (f >> 2) % 2 === 0, casualty = !!e.fire || e.flood.aft > 0 || e.flood.fwd > 0;
   // the engines (dashed) only on the systems they belong to; the bulkheads only where the compartments matter (owner, 2026-12-06)
-  drawLayer(scr, HULL.roomLayer);   // the rooms, dim, under every system
+  if (scr.hd) { const g = scr.g; g.strokeStyle = C.frame; g.lineWidth = 0.5; g.lineJoin = 'round'; for (const q of HULL.rooms) { g.setLineDash(q.r.unused ? [1, 1] : []); roomPath(g, q.cols, TOP.x, TOP.y); g.stroke(); } g.setLineDash([]); }
+  else drawLayer(scr, HULL.roomLayer);   // the rooms, dim, under every system
   if (id === 'propulsion' || id === 'reactor') drawLayer(scr, HULL.engines);
   // the floor of the one level in the side view
   for (let x = 40; x < 290; x += 2) { const [a, b] = span('side', x); if (a >= 0 && FLOOR > a + 1 && FLOOR < b) scr.px(SIDE.x + x, SIDE.y + FLOOR, C.deck); }

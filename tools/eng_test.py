@@ -85,6 +85,8 @@ def main():
         ids = {h["id"] for h in page.evaluate("document.querySelector('#station .px-screen').hitBoxes()")}
         check("the Engineering console opens the pixel engineering computer: seven group cards",
               all(f"card.{k}" in ids for k in ("life", "ballast", "propulsion", "repairs", "emergency", "reactor", "electronics")), sorted(ids))
+        hd = page.evaluate("(()=>{const c=document.querySelector('#station .px-screen'); return [c.width, c.height, c.classList.contains('hd')]})()")
+        check("HD is the standard: the engineering computer draws on a 1920x1440 canvas", hd == [1920, 1440, True], hd)
         # the whole game is one picture (CLAUDE.md, owner 2026-12-07): 1180x820 at 2x -> n = 6, 960x720 CSS, centred; the console fills it
         pic = page.evaluate("(()=>{const c=document.querySelector('#station .px-screen').getBoundingClientRect(); return [c.left, c.top, c.width, c.height]})()")
         check("the picture is 320x240 times 6 device pixels (960x720), centred, and the console fills it", [round(v) for v in pic] == [110, 50, 960, 720], pic)

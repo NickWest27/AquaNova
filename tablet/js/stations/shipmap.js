@@ -4,9 +4,8 @@
 import { pxFit } from '../pxFit.js';
 import { el } from '../util.js';
 import { retroConsole } from '../art.js';
-import { drawLayer } from '../pxScale.js';
 import { createScreen, W, H } from '../pxcanvas.js';
-import { loadHull, TOP, SIDE, C, core } from '../engShip.js';
+import { loadHull, loadHullHD, drawHull, roomPath, TOP, SIDE, C, core } from '../engShip.js';
 import { ROOMS, HATCH, AURA_RING, rows } from '../shipLayout.js';
 
 const HERE = 'walkway2', LIT = '#FFE066', SEL_FILL = '#263B59';
@@ -27,7 +26,7 @@ export function mount(body) {
     const x0 = cols[0][0], x1 = cols[cols.length - 1][0], y0 = Math.min(...cols.map((c) => c[1])), y1 = Math.max(...cols.map((c) => c[2]));
     return { cols, edge, cx: Math.round(sx / n), cy: Math.round(sy / n), box: [x0, y0, x1 - x0 + 1, y1 - y0 + 1] };
   };
-  loadHull().then((h) => { hull = h; shapes = Object.fromEntries(ROOMS.map((r) => [r.id, shape(r)])); draw(); });
+  (scr.hd ? loadHullHD().then(() => loadHull()) : loadHull()).then((h) => { hull = h; shapes = Object.fromEntries(ROOMS.map((r) => [r.id, shape(r)])); draw(); });
   const dashed = (x, y, w, h, c) => { for (let i = 0; i < w; i += 2) { scr.px(x + i, y, c); scr.px(x + i, y + h - 1, c); } for (let i = 0; i < h; i += 2) { scr.px(x, y + i, c); scr.px(x + w - 1, y + i, c); } };
   const choose = (id) => { pick = pick === id ? null : id; };
 
@@ -35,14 +34,16 @@ export function mount(body) {
     if (dead) return;
     const blink = (f >> 2) % 2 === 0;
     scr.clear(C.bg);
-    scr.text('AQUA NOVA', 3, 1, C.cyan); scr.text('SHIP PLAN · ONE LEVEL', 66, 1, C.dim); scr.text('BOW ▸', 317, 1, C.dim, 'right');
+    scr.text('AQUA NOVA', 32, 1, C.cyan); scr.text('SHIP PLAN · ONE LEVEL', 95, 1, C.dim); scr.text('BOW ▸', 276, 1, C.dim, 'right');   // clear of the corner buttons (back left, PED and pin right)
     scr.rect(0, 10, W, 1, C.frame);
-    if (hull) { drawLayer(scr, hull.top.cv); drawLayer(scr, hull.side.cv); }
+    drawHull(scr, hull);
     // the plan: every room a white outline round the floor it fills (unused rooms dotted), its number in the middle; the picked room lit
     if (shapes) for (const r of ROOMS) {
       const sh = shapes[r.id], on = pick === r.id, c = on ? LIT : r.unused ? C.faint : C.white;
-      if (on) for (const [x, a, b] of sh.cols) scr.rect(TOP.x + x, TOP.y + a, 1, b - a + 1, SEL_FILL);
-      for (const [x, y] of sh.edge) if (!r.unused || (x + y) % 2 === 0) scr.px(TOP.x + x, TOP.y + y, c);
+      if (on && scr.hd) { scr.g.fillStyle = SEL_FILL; roomPath(scr.g, sh.cols, TOP.x, TOP.y); scr.g.fill(); }
+      else if (on) for (const [x, a, b] of sh.cols) scr.rect(TOP.x + x, TOP.y + a, 1, b - a + 1, SEL_FILL);
+      if (scr.hd) { const g = scr.g; g.strokeStyle = c; g.lineWidth = 0.8; g.lineJoin = 'round'; g.setLineDash(r.unused ? [1, 1] : []); roomPath(g, sh.cols, TOP.x, TOP.y); g.stroke(); g.setLineDash([]); }   // HD: a smooth outline
+      else for (const [x, y] of sh.edge) if (!r.unused || (x + y) % 2 === 0) scr.px(TOP.x + x, TOP.y + y, c);
       if (r.n) { const tx = TOP.x + sh.cx - 2, ty = TOP.y + sh.cy - 4; if (sh.box[3] < 9) scr.rect(tx - 2, ty, 9, 8, on ? SEL_FILL : C.bg); scr.text(String(r.n), tx, ty, on ? LIT : C.text); }   // the narrow walkway: the number on a patch
       const [bx, by, bw, bh] = sh.box; scr.hit(TOP.x + bx, TOP.y + by, bw, bh, () => choose(r.id), false, 'room.' + r.id);
     }

@@ -9,7 +9,7 @@ import { el } from '../util.js';
 import { retroConsole } from '../art.js';
 import { installs, supplies, reorder, yardWork } from '../economy.js';
 import { createScreen, W, H } from '../pxcanvas.js';
-import { loadHull, drawShip, SHIP, C, fillPoly } from '../engShip.js';
+import { loadHull, loadHullHD, drawShip, SHIP, C, fillPoly } from '../engShip.js';
 import { repairCap, teamPlan, SYSTEMS, COMPS, TEAMS, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, repair, standDown } from '../engineering.js';
 
 const NAME = { relays: 'POWER RELAYS', propulsion: 'PROPULSION', reactor: 'REACTOR', scrubbers: 'CO2 SCRUBBERS', o2: 'O2', water: 'WATER', hvac: 'HEATING/COOLING', fire: 'FIRE SUPPRESSION', bulkheads: 'BULKHEADS', ballast: 'BALLAST', air: 'AIR CHARGE' };
@@ -44,19 +44,20 @@ export function mount(body) {
   const scr = createScreen(() => draw(), { hd: !retroConsole('eng') });   // HD is the standard (owner, 2026-12-08); the same layout in pixels with the parked retro switch
   const wrap = el('div', { class: 'px-wrap' }); wrap.append(scr.canvas); body.append(wrap);
   const pf = pxFit(wrap, scr.canvas, { page: true }), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
-  loadHull().then(() => draw());
+  (scr.hd ? loadHullHD() : loadHull()).then(() => draw());
 
   const why = { teams: 'Both teams are busy', supplies: 'No supplies for repairs: resupply first', cap: 'That is as far as it goes at sea. The rest needs a dock.' };
 
   function header() {
     const s = sim.s, e = eng(), blink = (f >> 2) % 2 === 0, pl = teamPlan(), onRep = pl.repair.reduce((a, b) => a + b, 0), free = TEAMS - onRep - pl.fit;
     const fu = fusionOk() ? ['ONLINE', C.ok] : e.on.fusion ? ['FAULT', C.bad] : ['STANDBY', C.amber];
-    let x = scr.text('FUSION ', 3, 1, C.dim); scr.text(fu[0], x + 1, 1, fu[1]);
-    scr.text(`BATT ${Math.round(s.battery)}%`, 90, 1, s.battery < 25 ? C.bad : C.text);
-    scr.text(`HULL ${Math.round(s.hull)}%`, 150, 1, s.hull < 50 ? C.bad : C.text);
+    // the line runs between the corner buttons (art x 30 to 276: back and ? on the left, the PED and pin on the right; owner, 2026-12-08)
+    let x = scr.text('FUSION ', 30, 1, C.dim); scr.text(fu[0], x + 1, 1, fu[1]);
+    scr.text(`BATT ${Math.round(s.battery)}%`, 114, 1, s.battery < 25 ? C.bad : C.text);
+    scr.text(`HULL ${Math.round(s.hull)}%`, 174, 1, s.hull < 50 ? C.bad : C.text);
     const flood = e.flood.fwd > 0 || e.flood.aft > 0 || e.leak.fwd || e.leak.aft;
-    if ((e.fire || flood) && blink) scr.text(e.fire ? 'FIRE' : 'FLOOD', 213, 1, C.bad);
-    scr.text(`TEAMS ${free} FREE`, 317, 1, free ? C.dim : C.amber, 'right');
+    if ((e.fire || flood) && blink) scr.text(e.fire ? 'FIRE' : 'FLOOD', 276, 1, C.bad, 'right');   // a casualty flashes where the teams are
+    else scr.text(`TEAMS ${free}`, 276, 1, free ? C.dim : C.amber, 'right');   // free damage-control teams
     scr.rect(0, 10, W, 1, C.deck);
   }
 
@@ -126,8 +127,9 @@ export function mount(body) {
       if (r.id === 'electronics' && worst === 'ok' && Object.values(e.relays).some((v) => !v)) worst = 'degraded';
       const alarm = r.id === 'emergency' && (alarmOn() || e.fire || e.leak.fwd || e.leak.aft);
       // the bezel: bright border, a dark bevel line, then the face
-      fillPoly(put, shape(r, 0), on ? C.white : BEZEL.edge); fillPoly(put, shape(r, 2), BEZEL.bevel);
-      fillPoly(put, shape(r, 3), alarm && blink ? '#5C1622' : on ? BEZEL.selFill : BEZEL.fill);
+      const poly = (pts, c) => { if (!scr.hd) return fillPoly(put, pts, c); const gg = scr.g; gg.fillStyle = c; gg.beginPath(); pts.forEach(([x, y], i) => gg[i ? 'lineTo' : 'moveTo'](x, y)); gg.closePath(); gg.fill(); };   // HD: clean angled corners
+      poly(shape(r, 0), on ? C.white : BEZEL.edge); poly(shape(r, 2), BEZEL.bevel);
+      poly(shape(r, 3), alarm && blink ? '#5C1622' : on ? BEZEL.selFill : BEZEL.fill);
       const lc = worst === 'ok' ? C.ok : blink ? ST[worst][1] : C.dark;
       if (r.w > 100) {   // a wide wedge: name, lamp on the outer side, one health bar per system
         const left = r.x < 160, tx = r.x + (left ? 8 : 14);

@@ -52,6 +52,9 @@ the engineering computer. The plan is to draw a retro version of every console p
 
 The whole game is one 4:3 picture: 320 x 240 times the biggest whole number n that fits the screen in device pixels, centred (owner, 2026-12-07; the rules are in CLAUDE.md, "Screen and scaling"). On the owner's 11-inch iPad Air n = 6: 1920 x 1440 device pixels, 960 x 720 CSS. Rooms, HD pages and pixel consoles all fill that box; HD is smooth-scaled into it, never given more room. Outside it is the monitor bezel (`#bezel`, drawn by `app.js` with `drawBezel` from `tablet/js/pxFit.js`) or plain dark, and nothing else: every control floats inside the picture.
 
+### Design order (owner, 2026-12-08)
+HD is the standard console look; retro comes later from the same code. Lay a screen out on the 320 x 240 grid (every box, label and tap area in art pixels: the grid is the real limit, about 50 characters across), then judge the look in HD (`createScreen(..., { hd: true })`, 1920 x 1440). The retro version is the same layout drawn in pixels, with hand touches where a pixel version needs them.
+
 ### Readability rules for 320 x 240 console pages (first set on the Main display, 2026-12-06)
 - **One screen holds the whole console**: tabs along the top (16 px), the page, the keys along the bottom (rows of 21 px). No HTML chrome around it.
 - **Numbers that matter at 2x** (`scr.text(..., 'right', 2)`: 12 px a digit): speed, depth, heading. Labels, scales and units at 1x.
