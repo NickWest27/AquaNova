@@ -12,7 +12,7 @@ import { say } from './notify.js';
 import { contactsFor } from './sonar.js';
 import { applyOutcome, groupOf } from './reputation.js';
 
-export const KINDS = { ctr: { label: 'COUNTER', short: 'CTR', reload: 45 }, lrc: { label: 'LONG RANGE', short: 'LRC', reload: 90 }, decoy: { label: 'DECOY', short: 'DCY', reload: 30 } };
+export const KINDS = { ctr: { label: 'MAKO', short: 'MAKO', reload: 45 }, lrc: { label: 'MAKO-V', short: 'MAKO-V', reload: 90 }, decoy: { label: 'DECOY', short: 'DCY', reload: 30 } };
 export const CELLS = [{ id: 'C1', kind: 'ctr', n: 1 }, { id: 'C2', kind: 'ctr', n: 2 }, { id: 'L1', kind: 'lrc', n: 1 }, { id: 'L2', kind: 'lrc', n: 2 }, { id: 'D1', kind: 'decoy', n: 1 }, { id: 'D2', kind: 'decoy', n: 2 }];
 export const STOCK_MAX = { ctr: 6, lrc: 4, decoy: 6 };
 export const ROUND_PRICE = { ctr: 40000, lrc: 90000, decoy: 8000 };   // $ per round, at a friendly pier
@@ -73,7 +73,7 @@ export function whyTrack(c, kind = 'ctr') {
   if (!c) return 'PICK A CONTACT';
   if (c.kind !== 'ship' || !c.ref) return 'NOT A SHIP';
   if (c.ref.kind === 'decoy') return 'NOT A TARGET';
-  if (c.ref.kind === 'round' && kind === 'lrc') return 'COUNTER-ROUND ONLY';   // a round in the water is met by a counter-round
+  if (c.ref.kind === 'round' && kind === 'lrc') return 'MAKO ONLY';   // a round in the water is met by a counter-round
   if (c.ref.state && c.ref.state !== 'run') return 'ALREADY GONE';
   if (traffic.disabled.has(c.ref.id)) return 'ALREADY OUT OF ACTION';
   if (!c.pos || c.range == null) return 'NO FIX';
@@ -122,7 +122,7 @@ function launchRound(cell, c, kind) {
     if (x.stance !== 'hostile' || traffic.disabled.has(x.id) || nmBetween(s, posAt(x, s.clock)) > NOISE_NM) continue;
     if (!x.dyn) { const p = posAt(x, s.clock); x.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg }; } x.drawn = true;
   }
-  say('sensors', `${kind === 'lrc' ? 'Long range round' : 'Round'} away at ${des}, bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, ${c.range.toFixed(1)} miles. Hit chance ${Math.round(hitChance(v, r.aim.err, r.air) * 100)} percent. It is very loud: everyone out there will hear it.`);
+  say('sensors', `${kind === 'lrc' ? 'MAKO-V' : 'MAKO'} away at ${des}, bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, ${c.range.toFixed(1)} miles. Hit chance ${Math.round(hitChance(v, r.aim.err, r.air) * 100)} percent. It is very loud: everyone out there will hear it.`);
   sim.emit('round-away', { id: r.id, cell });
 }
 
@@ -172,11 +172,11 @@ function step() {
 const contactsNow = () => contactsFor('ship');
 function splash(r, v) {
   r.air = false; r.depth = SURFACE_M; r.tdepth = v ? tdep(v) : SURFACE_M;
-  say('sensors', `Long range round in the water at ${r.name}, Captain. It has ${Math.floor(r.left / 60)}:${String(Math.round(r.left % 60)).padStart(2, '0')} of battery left and runs as a normal round.`); sim.emit('round-splash', { id: r.id });
+  say('sensors', `MAKO-V in the water at ${r.name}, Captain. It has ${Math.floor(r.left / 60)}:${String(Math.round(r.left % 60)).padStart(2, '0')} of battery left and runs as a normal round.`); sim.emit('round-splash', { id: r.id });
 }
 function spend(r, why) {
   r.state = 'dead'; r.at = sim.s.clock; r.why = why;
-  say('sensors', why === 'battery' ? `The round at ${r.name} has run out of battery, Captain. It is disabled and sinking.` : `The round missed ${r.name}, Captain. It is spent and sinking.`);
+  say('sensors', why === 'battery' ? `The MAKO at ${r.name} has run out of battery, Captain. It is disabled and sinking.` : `The MAKO missed ${r.name}, Captain. It is spent and sinking.`);
   sim.emit('round-spent', { id: r.id, why });
 }
 /** Self-destruct a round we fired (owner, 2026-12-05): the one hunting the given ship (vid), else the one fired last. Returns the round, or null if none is away. */
@@ -218,7 +218,7 @@ export function disable(v, r, by = null, byUs = by == null) {
   const p = posAt(v, sim.s.clock), byUs_ = byUs;
   traffic.disabled.set(v.id, { lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), hdg: Math.round(p.hdg || 0), name: v.name, label: v.label, faction: v.factionName, size: v.size, stance: v.stance, at: sim.s.clock, crew: Math.max(2, (sizeOf(v) + 1) * 4), fkey: v.faction, sub: !!v.sub, depth: Math.round(v.depth || 0), byUs: !!byUs_ });
   gameState.updateProperty('world.disabled', Object.fromEntries(traffic.disabled)); v.dyn = null;
-  say('sensors', by ? `${v.name || v.label} is out of action, Captain: hit by a round from ${by}. Dead in the water and silent. There will be crew aboard.` : `${r.name} is out of action, Captain: dead in the water and silent. There will be crew aboard.`, 'mission', { notice: 'CONTACT OUT OF ACTION' });
+  say('sensors', by ? `${v.name || v.label} is out of action, Captain: hit by a MAKO from ${by}. Dead in the water and silent. There will be crew aboard.` : `${r.name} is out of action, Captain: dead in the water and silent. There will be crew aboard.`, 'mission', { notice: 'CONTACT OUT OF ACTION' });
   sim.emit('contact-disabled', { id: v.id, name: v.name, byUs });
   if (byUs) standing(v);   // we did it: how the factions take it
 }
@@ -231,7 +231,7 @@ export function roundInfo(r) { const v = findV(r.vid); return { left: Math.max(0
 
 
 sim.afterStep.push(step);
-/** What filling the racks would take: the cheapest rounds first (decoys, then counter-rounds, then long range), as far as `budget` goes. { items: [{ kind, n, cost }], rounds, cost, short }. */
+/** What filling the racks would take: the cheapest rounds first (decoys, then MAKO, then MAKO-V), as far as `budget` goes. { items: [{ kind, n, cost }], rounds, cost, short }. */
 export function restockQuote(budget = Infinity) {
   const d = def(), items = []; let left = budget, rounds = 0, cost = 0, short = false;
   for (const k of ['decoy', 'ctr', 'lrc']) {

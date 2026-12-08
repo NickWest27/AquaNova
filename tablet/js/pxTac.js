@@ -162,12 +162,12 @@ function contactList(scr, cons, X, top, bottom, w) {
   }
 }
 
-/** short status for a rounds row (fits the box): RDY, RLD 45, RANGE, CTR, SURF */
+/** short status for a rounds row (fits the box): RDY, RLD 45, RANGE, MAKO, SURF */
 function shortStatus(st) {
   if (!st.bad) return 'RDY';
   const t = st.text;
   if (t.startsWith('RELOAD')) return 'RLD';
-  if (t.startsWith('CTR')) return 'CTR';
+  if (t.startsWith('MAKO')) return 'MAKO';
   if (t.startsWith('RANGE')) return 'RANGE';
   if (t.startsWith('SURFACE')) return 'SURF';
   return t.slice(0, 6);
@@ -206,7 +206,7 @@ function card(scr, c, X, t, w) {
   // the rounds box: a row per cell, its status and its rounds left (a tap picks the cell); the SEND switch beside it
   const bx = X, by = t + 47, bw = 96, bh = 58, d = def();
   cbox(scr, bx, by, bw, bh, [0, 4, 0, 0], 1, C.line, C.panel);
-  scr.text('PUMPKINS', bx + 3, by + 2, C.lbl);
+  scr.text('MAKO', bx + 3, by + 2, C.lbl);
   ROWS.forEach((cell, i) => {
     const ry = by + 14 + i * 11, st = rowStatus(c, cell), picked = d.cell === cell.id, n = stockOf(cell.kind);
     if (picked) cbox(scr, bx + 1, ry - 3, bw - 2, 12, [0, 2, 0, 0], 1, C.yel, C.keyHi);
@@ -220,7 +220,7 @@ function card(scr, c, X, t, w) {
   // the guarded SEND switch: a tap lifts the cover; press and hold 3 s with the cover up
   const sx = bx + bw + 3, sw = w - bw - 3, s = swState(), cx2 = sx + (sw >> 1), cy2 = by + (bh >> 1), r = 15;
   hazardButton(scr, cx2, cy2, r, s);
-  if (!d.cell) { textPlate(scr, cx2, cy2 - 4, 'PICK'); textPlate(scr, cx2, cy2 + 4, 'PUMPKIN'); }
+  if (!d.cell) { textPlate(scr, cx2, cy2 - 4, 'PICK'); textPlate(scr, cx2, cy2 + 4, 'MAKO'); }
   else if (s.armed) { textPlate(scr, cx2, cy2 - 4, s.holding ? 'HOLD' : 'HOLD'); textPlate(scr, cx2, cy2 + 4, '3 S'); }
   else textPlate(scr, cx2, cy2, 'SEND');
   scr.holdHit(cx2 - r, cy2 - r, 2 * r, 2 * r, { down: () => tacAct.swDown(), up: () => tacAct.swUp() }, 'tac.send');
@@ -230,7 +230,7 @@ function card(scr, c, X, t, w) {
 function keyRow(scr, sel) {
   const armed = tacAct.destructArmed();
   const top = [...DECOYS.map((t) => { const w = whyNot(t.id); return { l: cellLabel(t), v: w ? shortStatus({ bad: true, text: w }) : `${stockOf('decoy')} LEFT`, fn: () => tacAct.decoy(t), off: !!w }; }),
-    { l: 'DESTRUCT', v: armed ? 'CONFIRM' : 'PUMPKIN', fn: () => tacAct.destruct(), off: !roundsAway().length, on: armed, warn: true },
+    { l: 'DESTRUCT', v: armed ? 'CONFIRM' : 'MAKO', fn: () => tacAct.destruct(), off: !roundsAway().length, on: armed, warn: true },
     { l: 'DESELECT', v: null, fn: () => tacAct.deselect(), off: !sel }];
   const bottom = [{ l: 'RNG -', fn: () => tacAct.zoom(1) }, { l: 'RNG +', fn: () => tacAct.zoom(-1) }];
   keyBank(scr, [top, bottom], TKY);

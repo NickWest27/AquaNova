@@ -12,7 +12,7 @@ import { restockQuote, addRounds, ROUND_PRICE } from './defense.js';
 import { enemyDock } from './reputation.js';
 
 export const HULL_PRICE = 1000;   // $ for each % of hull the yard mends (contract workers)
-const NAME = { decoy: ['decoy', 'decoys'], ctr: ['Counter-round', 'Counter-rounds'], lrc: ['Long range round', 'Long range rounds'] };
+const NAME = { decoy: ['decoy', 'decoys'], ctr: ['MAKO', 'MAKOs'], lrc: ['MAKO-V', 'MAKO-Vs'] };
 const ORDER = { sup: 0, 'rk-decoy': 1, 'rk-ctr': 2, 'rk-lrc': 3, hull: 4 };
 
 /** The items a port can quote now. kind: 'ship' (the Aqua Nova alongside) or 'tern' (the Tern at the pier: supplies and rounds only). */
@@ -42,7 +42,7 @@ export function acceptQuote(items, off, { where = 'the pier', kind = 'ship' } = 
   const lines = [], cargo = { sup: 0, rounds: {} };
   for (const i of on) {
     if (i.id === 'sup') { if (kind === 'tern') cargo.sup += i.n; else addSupplies(i.n); lines.push(`${i.n}% supplies`); }
-    else if (i.id.startsWith('rk-')) { if (kind === 'tern') cargo.rounds[i.kind] = (cargo.rounds[i.kind] || 0) + i.n; else addRounds(i.kind, i.n); lines.push(`${i.n} ${i.kind === 'decoy' ? 'decoy' : NAME[i.kind][0].toLowerCase()}${i.n === 1 ? '' : 's'}`); }
+    else if (i.id.startsWith('rk-')) { if (kind === 'tern') cargo.rounds[i.kind] = (cargo.rounds[i.kind] || 0) + i.n; else addRounds(i.kind, i.n); lines.push(`${i.n} ${i.kind === 'decoy' ? 'decoy' : NAME[i.kind][0]}${i.n === 1 ? '' : 's'}`); }
     else if (i.id === 'hull') { sim.s.yardHull = true; sim.touch(); lines.push(`hull repair (${i.n}%)`); }
   }
   if (kind === 'tern' && (cargo.sup || Object.keys(cargo.rounds).length)) sim.s.cargo = cargo;
@@ -53,7 +53,7 @@ export function acceptQuote(items, off, { where = 'the pier', kind = 'ship' } = 
 export function takeCargo() {
   const c = sim.s.cargo; if (!c) return null; sim.s.cargo = null;
   const lines = []; if (c.sup) { addSupplies(c.sup); lines.push(`${c.sup}% supplies`); }
-  for (const [k, n] of Object.entries(c.rounds || {})) { addRounds(k, n); lines.push(`${n} ${k === 'decoy' ? 'decoy' : NAME[k][0].toLowerCase()}${n === 1 ? '' : 's'}`); }
+  for (const [k, n] of Object.entries(c.rounds || {})) { addRounds(k, n); lines.push(`${n} ${k === 'decoy' ? 'decoy' : NAME[k][0]}${n === 1 ? '' : 's'}`); }
   sim.touch(); return lines;
 }
 

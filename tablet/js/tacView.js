@@ -29,7 +29,7 @@ export const canSend = () => { const d = def(); if (!d.cell) return false; const
 /** a rounds row's status: READY, RELOAD n S, or why not (red) */
 export function rowStatus(c, t) {
   const why = whyNot(t.id) || whyTrack(c, t.kind);
-  return { text: why ? (why.startsWith('RELOADING') ? 'RELOAD ' + cycleLeft(t.id) + ' S' : why.replace('ALREADY ', '').replace('COUNTER-ROUND ONLY', 'CTR ONLY').replace('OUT OF RANGE', 'RANGE')) : 'READY', bad: !!why };
+  return { text: why ? (why.startsWith('RELOADING') ? 'RELOAD ' + cycleLeft(t.id) + ' S' : why.replace('ALREADY ', '').replace('MAKO ONLY', 'MAKO ONLY').replace('OUT OF RANGE', 'RANGE')) : 'READY', bad: !!why };
 }
 
 // ---- the guarded SEND switch: a tap lifts the cover; with it up, a press and hold of 3 s sends; a release early drops nothing ----

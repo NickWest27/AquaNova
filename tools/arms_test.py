@@ -41,7 +41,7 @@ with sync_playwright() as p:
     check("a round is a sonar contact drawn as a red T", len(r) >= 1 and r[0][0] == "round" and r[0][1] == "hostile", r)
     # ---- an intercept: a counter-round sent at the incoming round meets it
     r = js("const c=S.contactsFor('ship').filter(x=>x.ref&&x.ref.kind==='round'&&x.pos&&x.ref.target==='ship')[0]; if(!c) return {why:'no contact with a fix'}; D.rng.f=()=>0; const w=D.send('C1',c); return {w, why:D.whyTrack(c,'lrc')}")
-    check("a counter-round can be sent at an incoming round; a long range round cannot", r.get("w", {}).get("ok") and r["why"] == "COUNTER-ROUND ONLY", r)
+    check("a MAKO can be sent at an incoming round; a MAKO-V cannot", r.get("w", {}).get("ok") and r["why"] == "MAKO ONLY", r)
     run(30)
     r = js("return {shot:D.def().npc.filter(x=>x.why==='shot').length, dmg:sim.s.damage}")
     check("it met the round and shot it down", r["shot"] >= 1, r)

@@ -176,7 +176,7 @@ export function mount(body, ctx) {
       const diff = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Difficulty: enemy weapons' }),
         el('p', { text: DIFFICULTY[dif].note }),
         el('div', { class: 'row' }, ...Object.entries(DIFFICULTY).map(([k, d]) => el('button', { class: 'btn' + (k === dif ? ' primary' : ''), text: d.label + (k === 'normal' ? ' (default)' : ''), onclick: () => { setDifficulty(k); render(); } }))),
-        el('p', { text: 'It sets the quality of rounds that other ships send at the Aqua Nova. Decoys, damage and your own rounds do not change.' }));
+        el('p', { text: 'It sets the quality of MAKOs that other ships send at the Aqua Nova. Decoys, damage and your own MAKOs do not change.' }));
 
       // sound mixer: Master scales everything. A slider plays its sound when you let go.
       const snd = getSound();
