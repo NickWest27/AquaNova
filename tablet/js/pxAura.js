@@ -32,7 +32,7 @@ const layers = new WeakMap();
 function layersFor(scr, box) {
   let L = layers.get(scr);
   if (L && L.bw === box.w && L.bh === box.h && L.hd === !!scr.hd) return L;
-  const a = box.w / box.h, craft = () => { const w = V.cur(), c = w ? auraCraft(w) : null; return c ? { ...c, speed: c.kt || 0, lights: true } : { lat: 0, lon: 0, heading: 0, depth: 0, speed: 0, lights: false }; };
+  const a = box.w / box.h, craft = () => { const w = V.cur(), c = w ? auraCraft(w) : null; return c ? { ...c, speed: Math.min(c.kt || 0, 20), lights: true } : { lat: 0, lon: 0, heading: 0, depth: 0, speed: 0, lights: false }; };
   const snow = createSnow(document.createElement('canvas'), craft, { aspect: a });
   const vw = Math.round(Math.max(400, 360 * a)), vh = Math.round(vw / a), k = (box.w * (scr.hd ? scr.S : 1)) / vw;
   const syn = createSynth(document.createElement('div'), { overlay: true, scale: k }); syn.setAspect(a);
