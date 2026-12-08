@@ -16,7 +16,8 @@ import { profileSamples } from './profile.js';
 import { drawNav } from './pxNav.js';
 import { drawSnr } from './pxSnr.js';
 import { drawTac } from './pxTac.js';
-import { drawVw, vwKeys, VW_KEY_Y } from './pxVw.js';
+import { drawVw, vwKeys } from './pxVw.js';
+import { keyBank } from './pxKeys.js';
 import { drawSys } from './pxSys.js';
 import { diveRate } from './sim.js';
 
@@ -52,26 +53,12 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
     scr.hit(x, 0, w, TAB_H, () => go(id), false, 'tab.' + id);
   });
   scr.rect(0, TAB_H, W, 1, C.line);
-  if (tab === 'hlm') { drawHelm(scr, onHeading); keys(scr, HELM_KEYS); }
+  if (tab === 'hlm') { drawHelm(scr, onHeading); keyBank(scr, HELM_KEYS.map((row) => row.map(([l, fn, on, off]) => ({ l, fn, on, off, stop: l === 'STOP' }))), KEY_Y); }
   if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act);
   if (tab === 'tac') drawTac(scr);
   if (tab === 'snr') drawSnr(scr);
-  if (tab === 'vw') { drawVw(scr); keys(scr, vwKeys(), VW_KEY_Y); }
+  if (tab === 'vw') { drawVw(scr, { x: 0, y: 17, w: W, h: 177 }); keyBank(scr, vwKeys(), KEY_Y); }   // the view stops above the key banks
   if (tab === 'sys') { const g = scr.g; g.save(); g.translate(0, 11); drawSys(scr); g.restore(); }   // no keys (owner, 2026-12-08): centred in the page
-}
-
-// ---- the keys along the bottom: rows of [label, action, lit?, dark?] (a dark key cannot be used now) ----
-function keys(scr, rows, y0 = KEY_Y) {
-  rows.forEach((row, r) => {
-    const n = row.length, kw = Math.floor((W + 1) / n);
-    row.forEach(([l, fn, lit, off], i) => {
-      const x = i * kw, w = i === n - 1 ? W - x : kw - 1, y = y0 + r * 22, dark = off && off(), on = !dark && lit && lit(), stop = l === 'STOP';
-      scr.rect(x, y, w, 21, dark ? C.panel : on ? C.ok : stop ? '#5C1622' : C.key);
-      scr.rect(x, y, w, 1, dark ? C.panel : on ? '#87DCFF' : stop ? '#8A1F31' : C.keyHi);   // a lit top edge: a key, not a box
-      scr.text(l, x + (w >> 1), y + 7, dark ? C.dim : on ? C.ink : stop ? '#FFB838' : C.white, 'center');
-      scr.hit(x, y, w, 21, dark ? () => {} : fn, false, 'key.' + l);
-    });
-  });
 }
 
 // ---- small parts ----

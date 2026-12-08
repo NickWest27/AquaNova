@@ -5,10 +5,11 @@
 //     With a fix its mark (pxMarks.js: shape = what, colour = whose) sits at its place; without one a ? sits where the line meets the outer ring.
 //   x 186-319: the sonar's state, then the contacts by range (a row: mark, track number and name, bearing and range); a picked contact's card in
 //     their place; LOG shows the track log instead.
-//   y 196-239: two rows of keys. Top: MODE, BEAM, LISTEN, MAP, SOURCE (MODE, MAP and SOURCE swap the row for their choices, as on the HD desk).
+//   y 196-239: two banks of five keys (pxKeys.js). Top, the actions: MODE, BEAM, LISTEN, ID SCAN, SEND AURA. Bottom, the view: MAP, SOURCE, DESELECT, RNG.
 //     Bottom: ID SCAN, SEND AURA, DESELECT, RNG -, RNG +.
 // Taps: a mark or near a line picks the contact (with a focused beam it also turns the beam onto it); an AURA's diamond makes it the Source;
 // with a focused beam, a tap on open water aims the beam there.
+import { keyBank } from './pxKeys.js';
 import { sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, MAP_SWEEP_NM, AURA_CODES, clockText } from './sim.js';
 import { sources, source, setSource, contactsFor, selected, snr, canScan, canInvestigate, trackLog } from './sonar.js';
 import { snrAct, snrRange } from './sonarView.js';
@@ -173,34 +174,29 @@ function card(scr, c, X, y, w) {
   scr.hit(PN.x, y, PN.w, PN.y + PN.h - y, () => snrAct.deselect(), false, 'snr.card');
 }
 
-// ---- the keys: two rows of five. A key: [label, value or null, action, lit, disabled] ----
+// ---- the keys: two banks of five (pxKeys.js). Top: the actions (MODE, BEAM, LISTEN, ID SCAN, SEND AURA). Bottom: the view (MAP, SOURCE, DESELECT, RNG).
+// MODE's choices take the top row; MAP's and SOURCE's take the bottom row, where their keys are. ----
 function keyRows(scr, src, st, E) {
-  const s = sim.s, m = sonarMode(E), sel = selected(), ship = src.id === 'ship', back = ['BACK', null, () => { ui.row = null; }];
-  let top;
-  if (ui.row === 'mode') top = [['OFF', null, () => { snrAct.setMode('off'); ui.row = null; }, m === 'off'], ['PASSIVE', null, () => { snrAct.setMode('passive'); ui.row = null; }, m === 'passive'], ['ACTIVE', null, () => { snrAct.setMode('active'); ui.row = null; }, m === 'active'], back];
+  const s = sim.s, m = sonarMode(E), sel = selected(), ship = src.id === 'ship';
+  const k = (l, v, fn, on, off) => ({ l, v, fn, on, off, warn: l === 'MODE' && v === 'ACTIVE' });
+  const back = k('BACK', null, () => { ui.row = null; });
+  let top = [k('MODE', { off: 'OFF', passive: 'PASSIVE', active: 'ACTIVE' }[m], () => { ui.row = 'mode'; }, m === 'active'),
+    k('BEAM', E.beam == null ? '360' : pad3(E.beam), () => snrAct.beam(), E.sonar && E.beam != null, !E.sonar),
+    k('LISTEN', E.listen ? 'SWEEP' : 'OFF', () => snrAct.listen(), !!E.listen, !E.sonar || E.sonarActive),
+    k('ID SCAN', null, () => snrAct.scan(), !!st.scan, !canScan()),
+    k(sel && sel.inv.length ? 'RECALL' : 'SEND AURA', null, () => snrAct.invest(), !!(sel && sel.inv.length), !canInvestigate())];
+  let bottom = [k('MAP', st.sweep ? 'SWEEP' : s.mapping === false || !s.sonar ? 'OFF' : 'ON', () => { ui.row = 'map'; }, !!st.sweep),
+    k('SOURCE', ship ? 'SHIP' : String(src.name || '').toUpperCase().slice(0, 9), () => { ui.row = 'src'; }),
+    k('DESELECT', null, () => snrAct.deselect(), false, !sel),
+    k('RNG -', null, () => snrAct.zoom(1)), k('RNG +', null, () => snrAct.zoom(-1))];
+  if (ui.row === 'mode') top = [k('OFF', null, () => { snrAct.setMode('off'); ui.row = null; }, m === 'off'), k('PASSIVE', null, () => { snrAct.setMode('passive'); ui.row = null; }, m === 'passive'),
+    k('ACTIVE', null, () => { snrAct.setMode('active'); ui.row = null; }, m === 'active'), back];
   else if (ui.row === 'map') {
     const sv = surveying();
-    top = [['MAPPING', s.mapping !== false && s.sonar ? 'ON' : 'OFF', () => snrAct.mapping(), s.mapping !== false && s.sonar, !s.sonar || !ship],
-      ['MAP SWEEP', st.sweep ? 'STOP' : null, () => snrAct.sweep(), !!st.sweep, (!src.ok || (ship && !s.sonar)) && !st.sweep],
-      ...(snrAct.atSite() ? [['SITE SCAN', null, () => snrAct.siteScan()]] : []),
-      ...(sv || surveySite() ? [['SURVEY', sv ? `${Math.max(1, Math.ceil((sv.end - s.clock) / 60))} MIN` : null, () => snrAct.survey(), !!sv]] : []), back];
-  } else if (ui.row === 'src') top = sources().slice(0, 5).map((x) => [String(x.name).toUpperCase().slice(0, 9), x.ok ? null : 'NO LINK', () => { setSource(x.id); ui.row = null; sim.touch(); }, x.id === (st.src || 'ship'), !x.ok]);
-  else top = [['MODE', { off: 'OFF', passive: 'PASSIVE', active: 'ACTIVE' }[m], () => { ui.row = 'mode'; }, m === 'active'],
-    ['BEAM', E.beam == null ? '360' : pad3(E.beam), () => snrAct.beam(), E.sonar && E.beam != null, !E.sonar],
-    ['LISTEN', E.listen ? 'SWEEP' : 'OFF', () => snrAct.listen(), !!E.listen, !E.sonar || E.sonarActive],
-    ['MAP', st.sweep ? 'SWEEP' : s.mapping === false || !s.sonar ? 'OFF' : 'ON', () => { ui.row = 'map'; }, !!st.sweep],
-    ['SOURCE', ship ? 'SHIP' : String(src.name || '').toUpperCase().slice(0, 9), () => { ui.row = 'src'; }]];
-  const bottom = [['ID SCAN', null, () => snrAct.scan(), !!st.scan, !canScan()], [sel && sel.inv.length ? 'RECALL' : 'SEND AURA', null, () => snrAct.invest(), !!(sel && sel.inv.length), !canInvestigate()],
-    ['DESELECT', null, () => snrAct.deselect(), false, !sel], ['RNG -', null, () => snrAct.zoom(1)], ['RNG +', null, () => snrAct.zoom(-1)]];
-  [top, bottom].forEach((row, r) => {
-    const kw = Math.floor(320 / 5), y = KY + r * 22;
-    row.forEach(([l, v, fn, lit, off], i) => {
-      const x = i * kw, w = kw - 1, h = 21, warn = l === 'MODE' && v === 'ACTIVE';
-      scr.rect(x, y, w, h, off ? C.panel : lit ? (warn ? C.amber : C.on) : C.key); scr.rect(x, y, w, 1, off ? C.panel : lit ? C.yel : C.keyHi);
-      const tc = off ? C.dim : lit ? C.ink : C.white;
-      if (v == null) scr.text(l, x + (w >> 1), y + 7, tc, 'center');
-      else { scr.text(l, x + (w >> 1), y + 3, off ? C.dim : lit ? C.ink : C.lbl, 'center'); scr.text(scr.fit(v, w - 2), x + (w >> 1), y + 12, tc, 'center'); }
-      if (!off) scr.hit(x, y, w, h, fn, false, 'key.' + l.replace(/ /g, ''));
-    });
-  });
+    bottom = [k('MAPPING', s.mapping !== false && s.sonar ? 'ON' : 'OFF', () => snrAct.mapping(), s.mapping !== false && s.sonar, !s.sonar || !ship),
+      k('MAP SWEEP', st.sweep ? 'STOP' : null, () => snrAct.sweep(), !!st.sweep, (!src.ok || (ship && !s.sonar)) && !st.sweep),
+      ...(snrAct.atSite() ? [k('SITE SCAN', null, () => snrAct.siteScan())] : []),
+      ...(sv || surveySite() ? [k('SURVEY', sv ? `${Math.max(1, Math.ceil((sv.end - s.clock) / 60))} MIN` : null, () => snrAct.survey(), !!sv)] : []), back];
+  } else if (ui.row === 'src') bottom = sources().slice(0, 5).map((x) => k(String(x.name).toUpperCase().slice(0, 9), x.ok ? null : 'NO LINK', () => { setSource(x.id); ui.row = null; sim.touch(); }, x.id === (st.src || 'ship'), !x.ok));
+  keyBank(scr, [top, bottom], KY);
 }

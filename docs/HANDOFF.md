@@ -4,6 +4,16 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## Key banks on every pixel page (owner, 2026-12-08): DONE (owner to test on the iPad)
+- Every key row is a bank of five, all 64 x 21 art px (pxKeys.js `keyBank`). A short row gets dark placeholders, no label, no tap.
+- Top row = actions, bottom row = the view or display.
+- NAV: top DEST, ROUTE, LNAV, PAN; bottom RNG -, RNG +, SHW, CTR/AHD, N UP. The chart stops above the keys.
+- SNR: top MODE, BEAM, LISTEN, ID SCAN, SEND AURA; bottom MAP, SOURCE, DESELECT, RNG -, RNG +. MODE's choices take the top row; MAP's and SOURCE's take the bottom row.
+- TAC: top DCY 1, DCY 2, DESTRUCT, DESELECT; bottom RNG -, RNG +.
+- VW: top LIGHTS; bottom SYNTH. The view stops above the keys.
+- HLM unchanged: both rows are helm controls (top PORT, STBD, STOP, FAST, UP; bottom SRFC, NOE, CRUISE, SLOW, DN), so none is a view key.
+- Open: the NAV keys no longer match the bridge desk's pad layout (the same keys, moved). Owner to say if the desk should follow.
+
 ## TAC page as a 320 x 240 picture (owner, 2026-12-08): DONE (owner to test on the iPad)
 - The TAC page is a pixel page now (pxTac.js), on the Main display and as the bridge's picture (bare, like SNR). It follows the HD layout in the same places: the octagon plot on the left with the range top left; the panel on the right with TACTICAL above its box, the away line, the list or the card (four values in a row, TMA, the PUMPKINS box with the SEND switch beside it); two key rows: DCY 1, DCY 2, Destruct pumpkin, Deselect; then RNG - and RNG + (as on SNR). The bridge desk keeps its yellow range keys.
 - Labels (page words only; the codes in defense.js are unchanged): ROUNDS is PUMPKINS, CTR is HLT, LRC is VLT, READY is RDY. HEADING UP and the range label are gone, and so are the FWD / AFT / P / S marks.

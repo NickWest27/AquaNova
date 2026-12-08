@@ -9,7 +9,7 @@ import { shipView } from './helmDisplay.js';
 import { research } from './science.js';
 import { GATES_ON } from './unlocks.js';
 
-export const VIEW_BOX = { x: 0, y: 17, w: 320, h: 199 }, VW_KEY_Y = 218;
+export const VIEW_BOX = { x: 0, y: 17, w: 320, h: 199 };
 export const vwOpt = { mode: 'synth' };   // the synthetic view on or off: one choice for the desk, the bridge screens and the Main display
 export const synthOk = () => !GATES_ON || research.has('synthetic-view');
 export const synthOn = () => vwOpt.mode === 'synth' && synthOk();
@@ -41,8 +41,8 @@ export function drawVw(scr, VIEW = VIEW_BOX) {
   if (!sim.s.lights && !synthOn()) scr.text('LIGHTS OFF', VIEW.x + VIEW.w / 2, VIEW.y + 6, '#4A6582', 'center');
 }
 
-/** the VW keys: [label, action, lit?, dark?] */
-export const vwKeys = () => [[
-  ['LIGHTS', () => { sim.s.lights = !sim.s.lights; }, () => !!sim.s.lights],
-  ['SYNTH', toggleSynth, synthOn, () => !synthOk()],
-]];
+/** the VW keys: two banks' rows. Top: LIGHTS (an action). Bottom: SYNTH (the view). */
+export const vwKeys = () => [
+  [{ l: 'LIGHTS', fn: () => { sim.s.lights = !sim.s.lights; }, on: () => !!sim.s.lights }],
+  [{ l: 'SYNTH', fn: toggleSynth, on: synthOn, unusable: () => !synthOk() }],
+];

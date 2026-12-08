@@ -5,7 +5,8 @@
 //   x 186-319, y 17-193: the panel in its frame. TACTICAL and the count, the away line, then the contacts by range, or a picked contact's card:
 //     name, type, four values in a row, TMA, the rounds box (a row per cell with its status and rounds left; a tap picks a cell) and the guarded
 //     SEND switch beside it (a tap lifts the cover; a press and hold of 3 s with the cover up sends). PORT QUOTE at the foot when docked.
-//   y 196-216: the desk's TAC keys: DCY 1, DCY 2, DESTRUCT ROUND, DESELECT.
+//   y 196-216: the TAC keys in two banks (pxKeys.js). Top: DCY 1, DCY 2, DESTRUCT, DESELECT. Bottom: RNG - and +.
+import { keyBank } from './pxKeys.js';
 import { sim, toward } from './sim.js';
 import { traffic } from './traffic.js';
 import { depthText } from './sonar.js';
@@ -219,25 +220,12 @@ function card(scr, c, X, t, w) {
   scr.holdHit(cx2 - r, cy2 - r, 2 * r, 2 * r, { down: () => tacAct.swDown(), up: () => tacAct.swUp() }, 'tac.send');
 }
 
-// ---- the desk's TAC keys, one row as on the HD page: two decoys, Destruct round, Deselect ----
+// ---- the TAC keys (pxKeys.js banks). Top: the actions (DCY 1, DCY 2, DESTRUCT, DESELECT). Bottom: the view (RNG - and +) ----
 function keyRow(scr, sel) {
   const armed = tacAct.destructArmed();
-  const items = [...DECOYS.map((t) => { const w = whyNot(t.id); return { l: cellLabel(t), v: w ? shortStatus({ bad: true, text: w }) : `${stockOf('decoy')} LEFT`, fn: () => tacAct.decoy(t), off: !!w }; }),
-    { l: 'DESTRUCT', v: armed ? 'CONFIRM' : 'PUMPKIN', fn: () => tacAct.destruct(), off: !roundsAway().length, lit: armed, warn: true },
+  const top = [...DECOYS.map((t) => { const w = whyNot(t.id); return { l: cellLabel(t), v: w ? shortStatus({ bad: true, text: w }) : `${stockOf('decoy')} LEFT`, fn: () => tacAct.decoy(t), off: !!w }; }),
+    { l: 'DESTRUCT', v: armed ? 'CONFIRM' : 'PUMPKIN', fn: () => tacAct.destruct(), off: !roundsAway().length, on: armed, warn: true },
     { l: 'DESELECT', v: null, fn: () => tacAct.deselect(), off: !sel }];
-  const zoomKeys = [{ l: 'RNG -', fn: () => tacAct.zoom(1) }, { l: 'RNG +', fn: () => tacAct.zoom(-1) }];
-  drawKeys(scr, items, TKY, 80);
-  drawKeys(scr, zoomKeys, TKY + 22, 160);
-}
-
-/** one row of keys across the screen: kw art pixels each; a dark key cannot be tapped */
-function drawKeys(scr, items, y0, kw) {
-  items.forEach((k, i) => {
-    const x = i * kw, w = kw - 1, h = 21, dark = k.off, lit = !dark && k.lit, y = y0;
-    scr.rect(x, y, w, h, dark ? C.panel : lit ? (k.warn ? C.amber : C.on) : C.key); scr.rect(x, y, w, 1, dark ? C.panel : lit ? C.yel : C.keyHi);
-    const tc = dark ? C.dim : lit ? C.ink : C.white;
-    if (k.v == null) scr.text(k.l, x + (w >> 1), y + 7, tc, 'center');
-    else { scr.text(k.l, x + (w >> 1), y + 3, dark ? C.dim : lit ? C.ink : C.lbl, 'center'); scr.text(scr.fit(k.v, w - 2), x + (w >> 1), y + 12, tc, 'center'); }
-    if (!dark) scr.hit(x, y, w, h, k.fn, false, 'key.' + k.l.replace(/ /g, ''));
-  });
+  const bottom = [{ l: 'RNG -', fn: () => tacAct.zoom(1) }, { l: 'RNG +', fn: () => tacAct.zoom(-1) }];
+  keyBank(scr, [top, bottom], TKY);
 }

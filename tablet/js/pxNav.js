@@ -3,7 +3,7 @@
 //   chart y 17-216: sea floor contours (coast amber, shelf and deep lines in blues, fine 10 m lines where charted or in the sonar ring),
 //   the area limit hatched red, the Route (amber, dashed), mission boxes, sites (triangles), traffic (affiliation frames), AURAs,
 //   Remora, the Tern, the ship and her one-hour vector, a scale bar; the range top right, the orientation top left.
-//   keys y 196-238, the desk's NAV pads (owner, 2026-12-08): DEST, ROUTE, LNAV, RNG -, RNG + / PAN, SHW, CTR/AHD, N UP/HDG/TRK. A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
+//   keys y 196-238 in two banks (pxKeys.js): top DEST, ROUTE, LNAV, PAN (the actions); bottom RNG -, RNG +, SHW, CTR/AHD, N UP/HDG/TRK (the view). A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
 // Readability decisions (owner's rules in pxMain.js): one line of text per contact (its name; the rest is in the box a tap opens),
 // site names only out to 16 nm, labels skipped where they would overlap, numbers in 1x glyphs.
 import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
@@ -15,6 +15,7 @@ import { seafloor } from './seafloor.js';
 import { chartShips, shownName } from './traffic.js';
 import { shuttle } from './bayops.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
+import { keyBank } from './pxKeys.js';
 
 export const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];
 export const TYPES = { reef: 'Reef', wreck: 'Wreck', vent: 'Hydrothermal vent', dock: 'Port', base: 'Base', colony: 'Undersea colony', mine: 'Mine', platform: 'Platform', canyon: 'Canyon', seamount: 'Seamount' };
@@ -292,20 +293,12 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true } = {}) 
   // the desk's NAV keys (owner, 2026-12-08: the same controls as the bridge, where they are on the desk pads): the centre pad's DEST, ROUTE
   // and LNAV with the yellow range keys; the right pad's PAN, SHW (a drop-up menu: the desk's SHW switches), CTR/AHD and N UP/HDG/TRK
   if (st.menu) showMenu(scr, st, act, box);
-  const UPL = { north: 'N UP', hdg: 'HDG', trk: 'TRK' }, dark = (f) => () => !f;
-  const rows = [
-    [['DEST', act.dest, null, dark(act.dest)], ['ROUTE', act.route, null, dark(act.route)], ['LNAV', act.lnav, () => !!s.wpt], ['RNG -', () => act.zoom(1)], ['RNG +', () => act.zoom(-1)]],
-    [['PAN', act.togglePan, () => !!st.panMode || !!st.pan], ['SHW', act.toggleMenu, () => !!st.menu], [st.ahead ? 'AHD' : 'CTR', act.toggleAhead, () => !!st.ahead], [UPL[st.up] || 'N UP', act.cycleUp]],
-  ];
-  rows.forEach((row, r) => {
-    const n = row.length, kw = Math.floor((W + 1) / n);
-    row.forEach(([l, fn, lit, off], i) => {
-      const x = i * kw, w = i === n - 1 ? W - x : kw - 1, y = box.y + box.h + 2 + r * 22, dk = off && off(), on = !dk && lit && lit(), amb = l === 'LNAV';
-      scr.rect(x, y, w, 21, dk ? C.panel : on ? (amb ? C.amber : C.ok) : C.key); scr.rect(x, y, w, 1, dk ? C.panel : on ? '#FFE066' : C.keyHi);
-      scr.text(l, x + (w >> 1), y + 7, dk ? C.dim : on ? C.ink : amb ? C.amber : C.white, 'center');
-      scr.hit(x, y, w, 21, dk ? () => {} : fn, false, 'key.' + l.replace(/ /g, ''));
-    });
-  });
+  // top: the actions (DEST, ROUTE, LNAV, PAN); bottom: the view (RNG, SHW, CTR/AHD, N UP). Shared key banks (pxKeys.js)
+  const UPL = { north: 'N UP', hdg: 'HDG', trk: 'TRK' };
+  if (withKeys) keyBank(scr, [
+    [{ l: 'DEST', fn: act.dest, unusable: () => !act.dest }, { l: 'ROUTE', fn: act.route, unusable: () => !act.route }, { l: 'LNAV', fn: act.lnav, on: () => !!s.wpt, warn: true }, { l: 'PAN', fn: act.togglePan, on: () => !!st.panMode || !!st.pan }],
+    [{ l: 'RNG -', fn: () => act.zoom(1) }, { l: 'RNG +', fn: () => act.zoom(-1) }, { l: 'SHW', fn: act.toggleMenu, on: () => !!st.menu }, { l: st.ahead ? 'AHD' : 'CTR', fn: act.toggleAhead, on: () => !!st.ahead }, { l: UPL[st.up] || 'N UP', fn: act.cycleUp }],
+  ], box.y + box.h + 2);
 }
 const limitCache = { key: "", out: [] };
 
