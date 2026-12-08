@@ -11,7 +11,7 @@ import { sim, toward } from './sim.js';
 import { traffic } from './traffic.js';
 import { depthText } from './sonar.js';
 import { crewStatus } from './crewRescue.js';
-import { def, cellLabel, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo } from './defense.js';
+import { def, cellLabel, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, CELLS } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
 import { AFF, markShape, tri } from './pxMarks.js';
 import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState } from './tacView.js';
@@ -125,7 +125,7 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
 /** the rounds and the away line: what is in the water, the decoys and what is coming in */
 function awayLines() {
   const ra = roundsAway(), dx = decoysOut(), inc = incomingNow(), out = [];
-  if (ra.length) out.push(ra.map((r) => { const i = roundInfo(r); return `${r.cell} ${Math.floor(i.left / 60)}:${String(i.left % 60).padStart(2, '0')} ${Math.round(i.pk * 100)}%`; }).join('  '));
+  if (ra.length) out.push(ra.map((r) => { const i = roundInfo(r); return `${rowLabel(CELLS.find((x) => x.id === r.cell))} ${Math.floor(i.left / 60)}:${String(i.left % 60).padStart(2, '0')} ${Math.round(i.pk * 100)}%`; }).join('  '));
   const b = []; if (dx.length) b.push('DECOY ' + dx.map((x) => Math.ceil(x.left) + 'S').join(' ')); if (inc.length) b.push('INCOMING ' + inc.length);
   if (b.length) out.push(b.join('  '));
   return out;

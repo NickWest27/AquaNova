@@ -6,6 +6,7 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 ## Rounds are MAKO and MAKO-V (owner, 2026-12-08): DONE (owner to check on the iPad)
 - Player words: counter-round = **MAKO**, long range round = **MAKO-V**. TAC: the box title (was PUMPKINS), the SEND plate and DESTRUCT key (was PUMPKIN), the card's pill (CTR → MAKO), the ROUND INCOMING alarm text. Also: `defense.js` KINDS labels and messages, `quote.js` names, `arms.js` (other ships' rounds, the contact label), `sonar.js` noise text, PED difficulty text, MANUAL.md defence section.
+- Launch cells: MAKOs from the HLT cells (`ctr`, C1 and C2 in code), MAKO-Vs from the VLT cells (`lrc`, L1 and L2 in code). The TAC away line now names the cell as HLT 1 / VLT 2 (was C1 / L2).
 - Kept: the cell codes HLT / VLT / DCY on the TAC rows and keys, and the code names (`ctr`, `lrc`, `round`) and comments.
 - Seen, not fixed: on the TAC card, the ROUND AWAY line (the `C1 12:00 49%` text) is drawn over the contact's name when a MAKO is in the water (`pxTac.js`, the away line at the list's top).
 - Tests: `arms_test` expects "MAKO ONLY" now. `tern_test` still fails at the Tern menu step (as before).
