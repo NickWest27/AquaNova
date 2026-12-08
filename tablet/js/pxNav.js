@@ -31,7 +31,8 @@ export function drawNav(scr, st, act) {
   const upDeg = st.up === 'north' ? 0 : st.up === 'trk' ? s.targetHeading : s.heading, hr = (upDeg * Math.PI) / 180, hc = Math.cos(hr), hs = Math.sin(hr);
   // the centre: the ship, or half a screen ahead of her (look-ahead)
   let c = { lat: s.lat, lon: s.lon };
-  if (st.ahead) {
+  if (st.pan) c = { lat: st.pan.lat, lon: st.pan.lon };   // the bridge desk's PAN: the chart centred where it was panned to
+  else if (st.ahead) {
     const sa = ((s.heading - upDeg) * Math.PI) / 180, room = Math.min(Math.abs(Math.sin(sa)) > 1e-3 ? W / 2 / Math.abs(Math.sin(sa)) : 1e9, Math.abs(Math.cos(sa)) > 1e-3 ? H / 2 / Math.abs(Math.cos(sa)) : 1e9);
     const d = Math.min(st.range * 1.5, ((0.6 * room) / R) * st.range), a = (s.heading * Math.PI) / 180;
     c = { lat: s.lat + (Math.cos(a) * d) / 60, lon: s.lon + (Math.sin(a) * d) / (60 * Math.cos((s.lat * Math.PI) / 180)) };

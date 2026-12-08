@@ -21,7 +21,8 @@ import { createScreen, W, H } from '../pxcanvas.js';
 import { drawMain, PX_PAGES } from '../pxMain.js';
 import { RANGES, TYPES } from '../pxNav.js';
 
-export const MAIN_TABS = [['nav', 'NAV'], ['hlm', 'HLM'], ['tac', 'TAC'], ['snr', 'SNR'], ['vw', 'VW'], ['sys', 'SYS']];
+export { MAIN_TABS } from '../pxMain.js';
+import { MAIN_TABS } from '../pxMain.js';
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
 
 let liveRange = null;   // the Main display on screen now: its range follows the master range
@@ -35,10 +36,15 @@ export function mount(body, ctx = {}) {
   body.append(tabs, view);
   // Display > Consoles: Retro (owner, 2026-12-06): the pages in PX_PAGES are one 320 x 240 pixel screen, tabs and keys included (pxMain.js);
   // the others still open their HD page, with the HTML tabs, until they are redrawn
-  const pixel = (t) => retroConsole('main') && PX_PAGES.includes(t);
+  // one layout, two looks (owner, 2026-12-08): NAV, HLM and SNR are always the 320 x 240 layout (pxMain.js), drawn in HD at 1920 x 1440
+  // unless the parked retro switch (PED > Settings > Developer) is on. The old HTML pages for them are no longer used here.
+  const pixel = (t) => PX_PAGES.includes(t);
+  const look = () => (retroConsole('main') ? 'retro' : 'hd');
+  let lookNow = look();
   let px = null;
   function pxPage() {
-    const scr = createScreen(() => draw()), wrap = el('div', { class: 'main-fill px-wrap main-px' }); wrap.append(scr.canvas); view.append(wrap);
+    lookNow = look();
+    const scr = createScreen(() => draw(), { hd: lookNow === 'hd' }), wrap = el('div', { class: 'main-fill px-wrap main-px' }); wrap.append(scr.canvas); view.append(wrap);
     const pf = pxFit(wrap, scr.canvas, { page: true }), fit = pf.fit;   // whole device pixels per art pixel, centred; Display > Monitor bezel fills the rest (pxFit.js)
     const nav = tab === 'nav' ? pxNavState(() => draw()) : null;
     const draw = () => drawMain(scr, { tab, tabs: MAIN_TABS, go, nav, onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
@@ -67,7 +73,7 @@ export function mount(body, ctx = {}) {
     return null;
   }
   go(tab);
-  return { update() { if (pixel(tab) !== px) return go(tab); if (page && page.update) page.update(); if (ctl) ctl.paint(); }, destroy() { if (page && page.destroy) page.destroy(); } };
+  return { update() { if (pixel(tab) !== px || (px && look() !== lookNow)) return go(tab); if (page && page.update) page.update(); if (ctl) ctl.paint(); }, destroy() { if (page && page.destroy) page.destroy(); } };
 }
 
 // ---- the controls under a page (owner, 2026-12-03: "my main display doesn't have controls at the bottom for most of its child pages") ----

@@ -12,7 +12,7 @@ import { GLYPHS } from './pxglyphs.js';
 const P = { case: '#343E52', hi: '#526075', lo: '#1D2330', rimHi: '#424E63', rim: '#12161F', glass: '#0B0F1A', vent: '#283040', led: '#3DDC84', ledLo: '#008751', plate: '#424E63', plateHi: '#637387', ink: '#12161F' };
 
 /** Keep the screen canvas cv fitted inside wrap. Returns { fit, destroy }. */
-export function pxFit(wrap, cv, { page = false } = {}) {
+export function pxFit(wrap, cv, { page = false, bezel = true } = {}) {
   let bez = null;
   const station = () => wrap.closest('#station');
   const mode = (on) => { if (!page) return; const st = station(); if (st) st.classList.toggle('px-mode', on); document.body.classList.toggle('px-station', on); };
@@ -21,10 +21,11 @@ export function pxFit(wrap, cv, { page = false } = {}) {
     mode(true);   // the screen is not showing (the launch bay in HD): no case either
     const cw = wrap.clientWidth, ch = wrap.clientHeight; if (!cw || !ch) return;
     const zoom = (wrap.getBoundingClientRect().width / cw) * (window.devicePixelRatio || 1);   // device pixels per CSS pixel (the station may sit in a scaled stage)
-    const n = Math.max(1, Math.floor(Math.min(cw / W, ch / H) * zoom)), k = n / zoom;          // n device pixels per art pixel; k CSS pixels per art pixel
+    const hd = cv.classList.contains('hd');   // an HD screen is smooth-scaled to fill (CLAUDE.md); whole steps are for pixel art
+    const n = hd ? Math.min(cw / W, ch / H) * zoom : Math.max(1, Math.floor(Math.min(cw / W, ch / H) * zoom)), k = n / zoom;          // n device pixels per art pixel; k CSS pixels per art pixel
     const snap = (v) => Math.round(v * zoom) / zoom;                                           // a CSS length that lands on a whole device pixel
     Object.assign(cv.style, { width: `${W * k}px`, height: `${H * k}px`, transform: 'none', position: 'absolute' });
-    if (page || !getBezel()) {
+    if (page || !bezel || !getBezel()) {
       if (bez) { bez.remove(); bez = null; }
       Object.assign(cv.style, { left: `${snap((cw - W * k) / 2)}px`, top: `${snap((ch - H * k) / 2)}px` });
       return;

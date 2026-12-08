@@ -22,7 +22,9 @@ import { research } from './science.js';
 import { GATES_ON } from './unlocks.js';
 import { tell, ack } from './notify.js';
 import { sfx } from './audio.js';
-import { createSnrView, setSnrRange, onSnrRange } from './sonarView.js';
+import { createSnrView, setSnrRange, onSnrRange, setSnrRangeAll, snrRange } from './sonarView.js';
+import { mountPxPage, setNavPan, navPrefs, setNavPref } from './pxPage.js';
+import { RANGES as NAV_RANGES } from './pxNav.js';
 import { createTacView } from './tacView.js';
 
 const KEY = 'aquaNova_bridgeDisplay';
@@ -78,35 +80,17 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     const nds = [], show = { ships: true, subs: true, base: true, orgs: true, labels: true }; let sel = null, bigNd = null, panAt = null;
     const syncSel = (p) => { sel = p; nds.forEach((n) => { n.sel = p; n.redraw(); }); refresh(); };
     const rangeTxt = el('span', { class: 'rng' });
-    const make = (compact) => {
-      const m = el('div', { class: 'bd bd-nav' + (compact ? ' compact' : '') });
-      const wrap = el('div', { class: 'nd-stage' }); m.append(wrap);
-      const nd = (retro ? retro.createND : createND)(wrap, { stage: true, units: compact ? 1.25 : 1.7, contours: true, rings: false, onPick: syncSel });   // the centre display shows the same chart as the main screen (owner, 2026-12-01)
-      if (nds[0]) nd.setRange(nds[0].range);
-      nd.sel = sel; nd.show = show; nds.push(nd); if (!compact) bigNd = nd;
-      if (compact) return { m, update() { nd.redraw(); } };
-      const row = (l) => { const v = el('span'); return [el('div', { class: 'nl-r' }, el('small', { text: l }), v), v]; };
-      const [rT, logTime] = row('TIME'), [rP, logCur] = row('POS'), [rA, logPlace] = row('AT'), [rD, logDest] = row('DEST'), [rE, logEta] = row('');
-      m.append(el('div', { class: 'nav-log' }, el('b', { text: 'NAV POSITION LOG' }), rT, rP, rA, rD, rE));
-      return { m, update() {
-        const s = sim.s;
-        set(logTime, clockText());
-        set(logCur, `${deg(s.lat, 'N', 'S', 2)} ${deg(s.lon, 'E', 'W', 3)}`); set(logPlace, s.at ? s.at.name : 'Open water');
-        if (s.wpt) {   // distance along the route still to go (round the land, through the waypoints), at the speed the helm is set to (owner, 2026-11-27)
-          const nm = s.route && s.route.length ? routeLength(s, s.route) : toward(s, s.wpt).nm, kt = s.throttle * sim.maxKt() > 0.5 ? s.throttle * sim.maxKt() : s.speed;
-          set(logDest, s.wpt.name); set(logEta, `${nm.toFixed(1)} nm · ETA ${etaText(nm, kt)}`);
-        } else { set(logDest, 'none'); set(logEta, ''); }
-        nd.redraw();
-      } };
-    };
+    // the main screen and the centre display show the Main display's NAV page (owner, 2026-12-08: one layout everywhere; pxPage.js).
+    // The desk works it: range keys, CTR, N UP, PAN and SHW (the same choices as the page's SHOW menu, saved together).
+    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'nav', { picture: true, tabs: true }); return { m, update: pg.update }; };
     // Pan moves the chart's centre (north up); panOff puts the ship back in the middle.
     const panBy = (dxNm, dyNm) => {
-      if (!bigNd) return; const s0 = sim.s;
+      const s0 = sim.s;
       if (!panAt) panAt = { lat: s0.lat, lon: s0.lon };
-      panAt = { lat: panAt.lat + dyNm / 60, lon: panAt.lon + dxNm / (60 * Math.cos((panAt.lat * Math.PI) / 180)) }; bigNd.setPan(panAt);
+      panAt = { lat: panAt.lat + dyNm / 60, lon: panAt.lon + dxNm / (60 * Math.cos((panAt.lat * Math.PI) / 180)) }; setNavPan(panAt);
     };
-    const panOff = () => { panAt = null; if (bigNd) bigNd.setPan(null); };
-    const zoom = (dir) => { const r = nds[0].zoom(dir); nds.forEach((n) => n.setRange(r)); set(rangeTxt, r + ' nm'); setSnrRange(r); };   // one master range: SNR follows
+    const panOff = () => { panAt = null; setNavPan(null); };
+    const zoom = (dir) => { const i = NAV_RANGES.indexOf(snrRange()), r = NAV_RANGES[Math.max(0, Math.min(NAV_RANGES.length - 1, (i < 0 ? 4 : i) + dir))]; setSnrRangeAll(r); set(rangeTxt, r + ' nm'); return r; };   // one master range: every page follows
     // Controls. Dest, Fix and Route build the Route (s.fixes); Plot turns it into a course.
     const fixDialog = (opts) => openPlotDialog({ preselect: sel, ...opts });
     const helm = (text) => tell('helm', text);
@@ -150,13 +134,15 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
       close = modal({ title: 'Route', body: el('div', {}, list, el('div', { class: 'row route-btns' }, plus, minus, up, down, edit, done, cancel)), actions: [] });
     }
     // SHW: switches for what the NAV display draws. They replace the controls while SHW is on.
-    const showSw = (key, label) => { const b = bbtn(label, () => { show[key] = !show[key]; nds.forEach((n) => n.redraw()); paint(); }); b.classList.add('tog'); const paint = () => b.classList.toggle('on', !!show[key]); paint(); return b; };
-    const showC = el('div', { class: 'bc shw' }, el('div', { class: 'rowN' }, showSw('ships', 'Ships'), showSw('subs', 'Subs'), showSw('base', 'Base'), showSw('orgs', 'Orgs'), showSw('labels', 'Labels')));
+    // SHW (2026-12-08): the same choices as the NAV page's SHOW menu, saved with them (aquaNova_navView)
+    const SHW_DEF = { log: true, contours: true, fill: false, grid: true, names: true }, shwOn = (k) => { const v = navPrefs()[k]; return v == null ? SHW_DEF[k] : !!v; };
+    const showSw = (key, label) => { const b = bbtn(label, () => { setNavPref(key, !shwOn(key)); paint(); }); b.classList.add('tog'); const paint = () => b.classList.toggle('on', shwOn(key)); paint(); return b; };
+    const showC = el('div', { class: 'bc shw' }, el('div', { class: 'rowN' }, showSw('log', 'Log'), showSw('contours', 'Cntr'), showSw('fill', 'Fill'), showSw('grid', 'Grid'), showSw('names', 'Names')));
     const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, dest, routeB, plot));
     // View settings (right desk): range and PAN here, DSP and SHW added by the console.
     const v = [];   // range is on the yellow desk keys (scene.js); the right desk has PAN and SHW
-    function refresh() { set(rangeTxt, nds[0] ? nds[0].range + ' nm' : ''); plot.classList.toggle('on', !!sim.s.wpt); }
-    return { make, c, v, extra: showC, expand: 'nav', side: refresh, nds, show, zoom, rangeTxt, panBy, panOff, panStep: () => (nds[0] ? nds[0].range * 0.25 : 1) };
+    function refresh() { set(rangeTxt, snrRange() + ' nm'); plot.classList.toggle('on', !!sim.s.wpt); }
+    return { make, c, v, extra: showC, expand: 'nav', side: refresh, nds, show, zoom, rangeTxt, panBy, panOff, panStep: () => snrRange() * 0.25 };
   })();
 
   // ---------- HLM ----------
@@ -202,7 +188,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   }
   views.hlm = (() => {
     const make = (compact) => {
-      if (!retro) return createHelmDisplay({ compact, onHeading: (h) => { sim.setHeading(h); sim.cancelCourse(); } });   // the ship-control panel (helmDisplay.js; owner, 2026-11-30)
+      if (!retro) { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'hlm', { picture: true, tabs: true }); return { m, update: pg.update }; }   // the Main display's HLM page (owner, 2026-12-08: one layout everywhere)
       const m = el('div', { class: 'bd bd-helm' + (compact ? ' compact' : '') });
       const dial = createDial({ onInput: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
       const spd = createTape({ mirror: false, up: true }), dep = createTape({ mirror: true, up: false });
@@ -288,7 +274,8 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   // ---------- TAC: named on the left desk panel and not built yet (SNR is in sonarView.js) ----------
   const stub = (title) => ({ make: () => ({ m: el('div', { class: 'bd bd-stub' }, el('b', { text: title }), el('small', { text: 'NOT INSTALLED' })), update() {} }), c: el('div', { class: 'bc' }, el('div', { class: 'cap', text: 'NO CONTROLS' })), v: [], expand: null, side() {} });
   views.tac = createTacView({ bbtn });   // the tactical display: tacView.js
-  views.snr = createSnrView({ bbtn });   // passive sonar: sonarView.js
+  views.snr = createSnrView({ bbtn });   // passive sonar: sonarView.js (its desk keys)
+  views.snr.make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'snr', { picture: true, tabs: true }); return { m, update: pg.update }; };   // the Main display's SNR page (owner, 2026-12-08)
   onSnrRange((r) => { views.nav.nds.forEach((n) => n.setRange(r)); views.nav.side(); });   // and the SNR range buttons move NAV too
 
   // ---------- build: one large and one compact copy of each ----------
@@ -366,7 +353,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     big[mainId].update(); if (current !== mainId) small[current].update(); else small[current].update();
     views[current].side();
     const showProf = mainId === 'nav' && !retro; irWrap.hidden = showProf; profBox.hidden = !showProf;
-    if (showProf) { prof.draw(s, views.nav.nds[0].range); profBox.dataset.warn = prof.warn; }
+    if (showProf) { prof.draw(s, snrRange()); profBox.dataset.warn = prof.warn; }
     set(ilVals.spd, s.speed.toFixed(1)); set(ilVals.dep, String(Math.round(s.depth))); set(ilVals.flr, s.floor == null ? '—' : String(Math.round(s.floor))); set(ilVals.hdg, pad(s.heading) + '°');
     const bar = (k, pct, text, bad) => { irBars[k].fill.style.width = Math.max(0, Math.min(100, pct)) + '%'; irBars[k].fill.className = bad ? 'bad' : ''; set(irBars[k].val, text); };
     bar('pres', (s.depth / 6000) * 100, Math.round(s.depth / 10 + 1) + ' bar', s.depth > 4800); bar('temp', (s.temp / 20) * 100, s.temp.toFixed(1) + '°C', false);

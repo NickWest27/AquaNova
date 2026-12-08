@@ -18,6 +18,7 @@ import { drawSnr } from './pxSnr.js';
 import { diveRate } from './sim.js';
 
 export const PX_PAGES = ['nav', 'hlm', 'snr'];
+export const MAIN_TABS = [['nav', 'NAV'], ['hlm', 'HLM'], ['tac', 'TAC'], ['snr', 'SNR'], ['vw', 'VW'], ['sys', 'SYS']];   // the Main display's tabs
 // palette (data/palette.json)
 const C = { bg: '#0B0F1A', panel: '#12161F', line: '#2F8EC9', lbl: '#87DCFF', val: '#FFE066', ord: '#FFB838', dim: '#4A6582', ok: '#5CD1D4',
   sky: '#2673AD', sea: '#174575', bad: '#E04358', mark: '#E8B894', jet: '#3DDC84', white: '#D8E6F2', ink: '#071324', key: '#1D2B53', keyHi: '#263B59' };
@@ -27,11 +28,12 @@ const MAX_DEFL = 30;
 export const TAB_H = 16, KEY_Y = 196;
 
 /** Draw the whole screen: tabs, the page, the keys. tabs: [[id, label]]; go(id) changes tab; onHeading(h) orders a heading. */
-export function drawMain(scr, { tab, tabs, go, onHeading, nav }) {
+export function drawMain(scr, { tab, tabs, go, onHeading, nav, title }) {
   scr.clear(C.bg);
-  // ---- tabs ----
-  const tw = Math.floor(W / tabs.length);
-  tabs.forEach(([id, l], i) => {
+  // ---- tabs (or, on a station that shows one page, its title: the helm, the sensors station) ----
+  if (!tabs) scr.text(title || '', 36, 4, C.lbl);   // clear of the corner buttons
+  const tw = tabs ? Math.floor(W / tabs.length) : 0;
+  (tabs || []).forEach(([id, l], i) => {
     const x = i * tw, w = i === tabs.length - 1 ? W - x : tw - 1, on = id === tab;
     scr.rect(x, 0, w, TAB_H - 1, on ? C.line : C.key);
     scr.text(l, x + (w >> 1), 4, on ? C.ink : C.lbl, 'center');

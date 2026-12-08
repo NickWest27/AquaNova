@@ -16,9 +16,21 @@ const SHAPES = {
   mine: [...[-3, -2, -1, 0, 1, 2, 3].map((k) => [k, -2]), [-2, -1], [2, -1], [-1, 0], [1, 0], [-1, 1], [1, 1], [0, 2], [0, -1]],   // mine: a point digging down
   platform: [[0, -3], ...[-3, -2, -1, 0, 1, 2, 3].map((k) => [k, -1]), [-2, 0], [2, 0], [-2, 1], [2, 1], [-2, 2], [2, 2], [-3, 3], [3, 3]],   // platform: a deck on legs
 };
+// HD (owner, 2026-12-08): the same marks as clean strokes, in the same 7 x 7 box round the pixel centre
+const HD_SHAPE = {
+  ship: (g) => { g.arc(0, 0, 3, 0, Math.PI * 2); g.moveTo(0.35, 0); g.arc(0, 0, 0.35, 0, Math.PI * 2); },
+  sub: (g) => { g.moveTo(-3, -2.5); g.lineTo(-3, 0); g.quadraticCurveTo(-3, 3, 0, 3); g.quadraticCurveTo(3, 3, 3, 0); g.lineTo(3, -2.5); g.moveTo(0.35, -1); g.arc(0, -1, 0.35, 0, Math.PI * 2); },
+  unid: (g) => { for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.moveTo(3 * sx, 1.5 * sy); g.lineTo(3 * sx, 3 * sy); g.lineTo(1.5 * sx, 3 * sy); } g.moveTo(-1, -1.6); g.quadraticCurveTo(0, -2.8, 1, -1.6); g.quadraticCurveTo(1.2, -0.6, 0, 0); g.lineTo(0, 0.6); g.moveTo(0.3, 2); g.arc(0, 2, 0.3, 0, Math.PI * 2); },
+  port: (g) => { g.rect(-2, -2, 4, 4); g.moveTo(0.35, 0); g.arc(0, 0, 0.35, 0, Math.PI * 2); },
+  base: (g) => { g.rect(-3, -3, 6, 6); g.moveTo(-1.2, -1.2); g.lineTo(1.2, 1.2); g.moveTo(1.2, -1.2); g.lineTo(-1.2, 1.2); },
+  colony: (g) => { g.moveTo(-3, 2); g.lineTo(-3, 0); g.arc(0, 0, 3, Math.PI, 0); g.lineTo(3, 2); g.closePath(); g.moveTo(0.35, 0); g.arc(0, 0, 0.35, 0, Math.PI * 2); },
+  mine: (g) => { g.moveTo(-3, -2); g.lineTo(3, -2); g.lineTo(0, 2.5); g.closePath(); g.moveTo(0, -2); g.lineTo(0, 0); },
+  platform: (g) => { g.moveTo(0, -3); g.lineTo(0, -1); g.moveTo(-3, -1); g.lineTo(3, -1); g.moveTo(-2, -1); g.lineTo(-3, 3); g.moveTo(2, -1); g.lineTo(3, 3); },
+};
 export function markShape(scr, x, y, kind, c, faint) {
   x = Math.round(x); y = Math.round(y);
   scr.rect(x - 4, y - 4, 9, 9, BG);   // a dark backing: the mark reads on any fill or line
+  if (scr.hd) { const g = scr.g; g.save(); g.translate(x + 0.5, y + 0.5); g.strokeStyle = c; g.lineWidth = 0.75; g.lineJoin = 'round'; g.lineCap = 'round'; if (faint) g.setLineDash([0.8, 0.8]); g.beginPath(); (HD_SHAPE[kind] || HD_SHAPE.unid)(g); g.stroke(); g.restore(); return; }
   (SHAPES[kind] || SHAPES.unid).forEach(([dx, dy], i) => { if (!faint || i % 2 === 0) scr.px(x + dx, y + dy, c); });
 }
 
@@ -26,12 +38,14 @@ export function tri(scr, x0, y0, x1, y1, x2, y2, c, ok) {
   const xa = Math.floor(Math.min(x0, x1, x2)), xb = Math.ceil(Math.max(x0, x1, x2)), ya = Math.floor(Math.min(y0, y1, y2)), yb = Math.ceil(Math.max(y0, y1, y2));
   const e = (ax, ay, bx, by, px, py) => (bx - ax) * (py - ay) - (by - ay) * (px - ax), area = e(x0, y0, x1, y1, x2, y2);
   if (!area) return;
+  if (scr.hd) { if (!ok(Math.round((x0 + x1 + x2) / 3), Math.round((y0 + y1 + y2) / 3))) return; const g = scr.g; g.fillStyle = c; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineTo(x2, y2); g.closePath(); g.fill(); return; }
   for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
     const px = x + 0.5, py = y + 0.5, a = e(x0, y0, x1, y1, px, py) / area, b = e(x1, y1, x2, y2, px, py) / area, g = e(x2, y2, x0, y0, px, py) / area;
     if (a >= 0 && b >= 0 && g >= 0 && ok(x, y)) scr.px(x, y, c);
   }
 }
-export function diamond(scr, x, y, r, c, ok) { x = Math.round(x); y = Math.round(y); for (let j = -r; j <= r; j++) { const w = r - Math.abs(j); for (let i = -w; i <= w; i++) if (ok(x + i, y + j)) scr.px(x + i, y + j, c); } }
+export function diamond(scr, x, y, r, c, ok) { x = Math.round(x); y = Math.round(y);
+  if (scr.hd) { if (!ok(x, y)) return; const g = scr.g, cx = x + 0.5, cy = y + 0.5, q = r + 0.5; g.fillStyle = c; g.beginPath(); g.moveTo(cx, cy - q); g.lineTo(cx + q, cy); g.lineTo(cx, cy + q); g.lineTo(cx - q, cy); g.closePath(); g.fill(); return; } for (let j = -r; j <= r; j++) { const w = r - Math.abs(j); for (let i = -w; i <= w; i++) if (ok(x + i, y + j)) scr.px(x + i, y + j, c); } }
 
 /** One mark as a small pixel canvas (17 x 17) for the manual. kind: a SHAPES name, or site, aura, rm, tn, own; side: an AFF name, stale (dotted), or task / lost for an AURA. */
 export function markIcon(kind, side) {
