@@ -16,7 +16,8 @@ import { portrait, scenePic, SCENE_BOX } from '../art.js';
 import { startReport } from '../transfer.js';
 import { topicsFor, askTopic } from '../topics.js';
 import { askDepth } from '../depthPad.js';
-import { openSearchDialog } from '../searchDialog.js';
+import { SIZE_IDS, SIZES, KIND_IDS, startSearch, planText, contactDatum } from '../searchPlan.js';
+import { KINDS } from '../searchPattern.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
 import { TERN_SAFE_M, BAY_SAFE_KT, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, bay as bayState } from '../bayops.js';
 import { toggleDock } from '../dock.js';
@@ -235,6 +236,9 @@ PARAM['Focus the sonar'] = () => ({ title: 'Focus the sonar on …', opts: [
 // The Tern: by radio through Nicole when she is out, through Security when she is in the bay.
 const destOpts = (run) => destinations().map((d) => [`Go to ${d.name}`, () => run(d)]);
 const auraPick = (go) => { const A = sim.s.auras || []; if (!A.length) return 'All the AURAs are aboard, Captain.'; return { title: 'Fetch which AURA?', opts: A.map((w) => [`AURA ${w.n} (${w.dead ? 'no power' : Math.round(w.bat) + '%'})`, () => go(w.n)]) }; };
+// A search in two taps and no dialog (owner, 2026-12-08): the pattern, then its size; it runs round the craft's own position.
+const searchMenu = (craft) => ({ title: 'Search pattern …', opts: KIND_IDS.map((k) => [KINDS[k].name, () => ({ title: `${KINDS[k].name}: how big?`, opts: SIZE_IDS.map((z) => [SIZES[z].name[0] + SIZES[z].name.slice(1).toLowerCase(), () => startSearch(craft, k, z).text]).concat(contactDatum() ? [['Small, round the picked contact', () => startSearch(craft, k, 'small', 'contact').text], ['Medium, round the picked contact', () => startSearch(craft, k, 'medium', 'contact').text]] : []) })]) });
+PARAM['Plot a search pattern'] = () => searchMenu('ship');
 PARAM['Order the Tern to'] = () => ({ title: 'Order the Tern to …', opts: [
   ['Hold position', () => orderTern({ kind: 'hold' })],
   ['Surface', () => orderTern({ kind: 'surface' })],
@@ -245,7 +249,7 @@ PARAM['Order the Tern to'] = () => ({ title: 'Order the Tern to …', opts: [
   ['Make heading …', () => ({ title: 'Make heading …', opts: HEADINGS.map(([l, v]) => [l, () => orderTern({ kind: 'heading', deg: v })]) })],
   ['Make speed …', () => ({ title: 'Make speed …', opts: [['All stop', 0], ['5 knots', 5], ['10 knots', 10], ['15 knots', 15], ['20 knots', 20]].map(([l, kt]) => [l, () => orderTern({ kind: 'speed', kt })]) })],
   ['Go to …', () => ({ title: 'Go to …', opts: destOpts((d) => orderTern({ kind: 'goto', dest: d })) })],
-  ['Run a search pattern …', () => { openSearchDialog({ craft: 'tern' }); return 'Set the pattern and the datum, Captain. I will pass it to her.'; }]] });
+  ['Run a search pattern …', () => searchMenu('tern')]] });
 PARAM['Launch the Tern to'] = () => ({ title: 'Launch the Tern to …', opts: [
   ['Supply run: closest dock', () => launchTern({ kind: 'supply' })],
   ['Search and rescue', () => launchTern({ kind: 'sar' })],
@@ -277,7 +281,7 @@ const SAY = {
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
   'Resupply the ship': 'Open the port quote.', 'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
-  'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
+  'Plot a search pattern': 'Plot a search pattern …', 'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
   'Open the bulkheads': 'Open the bulkheads.', 'Engage super cruise': 'Super cruise.', 'Disengage super cruise': 'Out of super cruise.',
 };
@@ -315,7 +319,7 @@ const TREE = {
     F('Heading', O('Navigate the route', () => underway() && !sim.s.wpt && sim.s.fixes.length > 0), O('Steer by hand', () => !!sim.s.wpt), O('Make your heading', underway), O('Come left', underway), O('Come right', underway)),
     F('Speed', O('Keep slowing', () => !!sim.s.speedAsk), O('Hold my speed', () => !!sim.s.speedAsk), O('Make your speed', underway), O('All stop', () => underway() && (sim.s.speed > 0.1 || sim.s.throttle > 0)), O('Override the bay speed limit', () => bayDoorsOpen() && !bayState().override), O('Restore the bay speed limit', () => bayDoorsOpen() && !!bayState().override), O('Engage super cruise', () => underway() && !sim.s.cruise), O('Disengage super cruise', () => !!sim.s.cruise)),
     F('Docking', O('Undock', docked), O("Let's take her to sea", canSail), O('Dock', () => underway() && atDock())),
-    F('Navigation', O("Let's go home", () => underway() && !!sim.dockPoi() && !atDock())),
+    F('Navigation', O("Let's go home", () => underway() && !!sim.dockPoi() && !atDock()), O('Plot a search pattern', underway)),
     F('Ship', O('Status report')),
   ],
   sensors: () => [

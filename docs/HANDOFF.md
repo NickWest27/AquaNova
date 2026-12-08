@@ -4,13 +4,19 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## Search simplified: no dialog (owner, 2026-12-08): DONE (owner to test on the iPad)
+- `searchDialog.js` is now `searchPlan.js` (logic only). Three choices: pattern, size (`SIZES`), datum (here or picked contact). `startSearch(craft, kind, size, at)`, `planText`.
+- AURA page: SEARCH turns the key bank into SQUARE/SECTOR/PARALLEL/CREEPING/START and SIZE/DATUM/CANCEL (`auraView.ui.search`, `searchKeys()`). Marcus: Navigation > Plot a search pattern. Tern: Order the Tern to > Run a search pattern (nested menus in `stations/crew.js`, `searchMenu`). The Navigation station's Search button is gone.
+- Dropped: lat/long and place/bearing datums, free numbers, the preview chart. Manual, SEARCH_PATTERNS.md, AURAS.md, TERN_ORDERS.md updated.
+- Tests: `searchpattern_test`, `aura_page_test` updated. `tern_test` still fails at the "Order the Tern to" step (it did before; the Tern menu path itself is not covered).
+
 ## Nicole's Comms console as a 320 x 240 picture (owner, 2026-12-08): DONE (owner to test on the iPad)
 - `stations/comms.js` is one pixel page (`mountPxPage(..., {page:true, tabs})`), tabs LINKS/CONTROLS/CONTACTS/MAIL (`MAIL (n)` shows unread). Logic is `commsView.js` (`ui`, `commands()` returns `{top,bottom}` per tab, mail, contacts, guard lists); drawing is `pxComms.js` (`drawComms`). Old HTML `commsLinks.js` and `commsPanels.js` are deleted.
 - Letters open as an in-picture page (hit id `letter`, tap puts it away; PAGE UP/DOWN, BACK, ACCEPT/DECLINE keys). Transfer bar is drawn from `xferInfo()` (transfer.js) at the foot of every tab.
 - Dropped detail: the "log of earlier calls" under CALL. Controls are split by sub-view (ANTENNA/SOURCE/DISH/EMF) so ten keys cover everything.
 - TAC's PORT QUOTE button is gone. Port rounds live on the normal port quote.
 - Tests updated: `comms_test`, `mail_test`, `orders_ui_test`, `missionlog_test`. `transfer_test` fails the same 6 checks at the previous commit (Nicole's report order no longer starts a job through the communicator); not fixed. `trials_flow.py` was already stale (old Helm Dock button); its mail steps now use the pixel page.
-- Next: simplify the AURA SEARCH (still `openSearchDialog`, a modal).
+- Next: see the Search section above.
 
 ## Alex's Sensors console as a 320 x 240 picture (owner, 2026-12-08): DONE (owner to test on the iPad)
 - `stations/sensors.js` is one pixel picture (`mountPxPage(body, 'snr', { page: true, tabs: SENS_TABS, go })`); the tabs SONAR, AURA, ESM are drawn on it (`SENS_TABS` in pxMain.js; `page.setTab`). SONAR was already the pixel SNR page. AURA stays locked until commissioned (the old excuse via `tell`).

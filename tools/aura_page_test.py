@@ -60,7 +60,7 @@ def main():
         tap("tile.2"); tap("key.MANUAL")
         check("manual command applies to the selected AURA only", js("return sim.s.auras.filter(w=>w.mode==='manual').map(w=>w.n)").__len__() == 1 and all(k in IDS() for k in ["key.PORT", "key.STBD", "key.FASTER", "key.SLOWER"]))
         tap("cutout")
-        tap("key.SEARCH"); page.wait_for_timeout(400); page.locator(".pc.sp .btn", has_text="Start search").tap(); page.wait_for_timeout(400)
+        tap("key.SEARCH"); page.wait_for_timeout(400); tap("key.START"); page.wait_for_timeout(400)
         check("with none selected, search applies to all (manual one too)", js("return sim.s.auras.filter(w=>w.mode==='search').length") >= 1)
         # a bay cycling shows on its tile (owner, 2026-12-02)
         n_in = js("const B=await import('./js/bayops.js'); const inBay=[1,2,3,4].find(n=>!sim.s.auras.some(w=>w.n===n)); if(!inBay) return null; Object.assign(sim.s,{speed:0,throttle:0,docked:false}); B.bay().tubes[inBay]={t:5,dur:60,air:0,kind:'launch',craft:'aura',n:inBay}; return inBay")

@@ -8,13 +8,13 @@ import { launchAura, launchAllAuras, launchText, tooFastToLaunch, rackBat, tubeB
 import { GATES_ON } from './unlocks.js';
 import { research } from './science.js';
 import { desigOf } from './sonar.js';
-import { openSearchDialog } from './searchDialog.js';
+import { SIZES, SIZE_IDS, KIND_IDS, startSearch, planText, contactDatum } from './searchPlan.js';
 
 export const ordersOk = () => !GATES_ON || research.has('aura-orders');
 export const CODES = ['Sc', 'La', 'Dr', 'Sp'];
 export const RANGES = [1, 2, 4, 8, 16, 32, 64];                      // the chart with every AURA
 export const MAP_RANGES = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64];        // the picked AURA's nav map
-export const ui = { sel: null, range: null, mrange: 2, mode: 'synth', tgt: null, orders: false, held: '', fitKey: null };   // kept while the page is closed and opened again
+export const ui = { sel: null, range: null, mrange: 2, mode: 'synth', tgt: null, orders: false, held: '', fitKey: null, search: null };   // kept while the page is closed and opened again
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const say = (t) => tell('sensors', t);
 const out = (n) => sim.s.auras.find((q) => q.n === n);
@@ -39,7 +39,7 @@ export const zoom = (d) => {
   else ui.range = RANGES[clamp(RANGES.indexOf(ui.range) + d, 0, RANGES.length - 1)];
   sim.touch();
 };
-export const toggle = (n) => { ui.sel = ui.sel === n ? null : n; ui.orders = false; sim.touch(); };
+export const toggle = (n) => { ui.sel = ui.sel === n ? null : n; ui.orders = false; ui.search = null; sim.touch(); };
 export const toggleView = () => { ui.mode = ui.mode === 'map' ? 'synth' : 'map'; sim.touch(); };
 export const VIEW_LBL = { synth: 'VIEW: SYNTHETIC VISION', map: 'VIEW: NAV MAP' };
 
@@ -109,7 +109,23 @@ export function nextTarget() {
 
 // ---- the keys: two banks of five. Top, the actions (orders). Bottom, the view (the chart's range, the picked AURA's view) and the way back. ----
 const key = (l, v, fn, on, off, extra = {}) => ({ l, v, fn, on, off, ...extra });
+
+// ---- the search: three short choices on the keys (owner, 2026-12-08: no dialog). Top: the four patterns and START. Bottom: SIZE, DATUM, CANCEL. ----
+const openSearch = (craft) => { ui.search = { craft, kind: 'square', size: 'medium', at: 'here' }; say(planText('square', 'medium')); sim.touch(); };
+function searchKeys() {
+  const q = ui.search, c = contactDatum(), upd = () => { say(planText(q.kind, q.size, q.at)); sim.touch(); };
+  const short = { square: 'SQUARE', sector: 'SECTOR', parallel: 'PARALLEL', creeping: 'CREEPING' };
+  return {
+    top: [...KIND_IDS.map((k) => key(short[k], null, () => { q.kind = k; upd(); }, q.kind === k)),
+      key('START', null, () => { const r = startSearch(q.craft, q.kind, q.size, q.at); say(r.text); if (r.ok) ui.search = null; sim.touch(); }, false, false, { warn: true })],
+    bottom: [key('SIZE', SIZES[q.size].name, () => { q.size = SIZE_IDS[(SIZE_IDS.indexOf(q.size) + 1) % SIZE_IDS.length]; upd(); }),
+      key('DATUM', q.at === 'contact' ? 'CONTACT' : 'HERE', () => { q.at = q.at === 'here' && c ? 'contact' : 'here'; upd(); }, q.at === 'contact', !c && q.at === 'here'),
+      null, null,
+      key('CANCEL', null, () => { ui.search = null; say('Search cancelled'); sim.touch(); })],
+  };
+}
 export function commands() {
+  if (ui.search) return searchKeys();
   const s = sim.s, ok = ordersOk(), w = cur(), c = selectedContact(), sel = ui.sel;
   const rng = [key('RNG -', null, () => zoom(1), false, !!sel && ui.mode !== 'map'), key('RNG +', null, () => zoom(-1), false, !!sel && ui.mode !== 'map')];
   if (!sel) {
@@ -119,7 +135,7 @@ export function commands() {
       top: [key('DEPLOY', 'ALL', deployAll, false, s.docked || s.auras.length >= 4 || noBay()),
         key('RECALL', 'ALL', () => { sim.recallAuras(); say('AURAs recalled'); }, false, !s.auras.length),
         key('FORMATION', allEsc ? 'IN' : 'REJOIN', () => { live.forEach((q) => sim.orderAura(q.n, 'escort')); say('All AURAs rejoining formation'); }, allEsc, !ok || !live.length || allEsc),
-        key('SEARCH', null, () => openSearchDialog({ craft: 'wall' }), false, !ok || !live.length),
+        key('SEARCH', null, () => openSearch('wall'), false, !ok || !live.length),
         key('RELAY', 'SET UP', () => { const r = sim.setupRelay(); say(r.ok ? `${auraName(r.aura)} going up as a relay` : r.why === 'already' ? 'A relay is already up' : r.why === 'none' ? 'No AURAs are out' : 'Every AURA is busy'); }, false, !ok || !s.auras.length)],
       bottom: [key('AUTO', s.auraAuto === false ? 'OFF' : 'ON', () => { sim.setAuraAuto(s.auraAuto === false); say(sim.s.auraAuto ? 'Screen will intercept unidentified contacts' : 'Auto-intercept off'); }, s.auraAuto !== false),
         key('SCREEN', s.auraForm === 'tight' ? 'NARROW' : 'WIDE', () => { const tight = s.auraForm !== 'tight'; sim.setAuraForm(tight ? 'tight' : 'loose'); say(tight ? 'Formation tight' : 'Formation loose'); }, false, !ok),
@@ -149,7 +165,7 @@ export function commands() {
   return {
     top: [key('FORMATION', w.mode === 'escort' ? 'IN' : 'REJOIN', () => { sim.orderAura(w.n, 'escort'); say(`${auraName(w)} rejoining formation`); }, w.mode === 'escort', off || w.dark || w.mode === 'escort'),
       key('MANUAL', null, () => { if (w.mode === 'manual') { ui.orders = false; sim.touch(); return; } sim.orderAura(w.n, 'manual'); ui.orders = false; say(`${auraName(w)} is yours, Captain`); }, w.mode === 'manual', off),
-      key('SEARCH', null, () => openSearchDialog({ craft: 'w' + w.n }), w.mode === 'search', off),
+      key('SEARCH', null, () => openSearch('w' + w.n), w.mode === 'search', off),
       key('RELAY', null, () => { sim.orderAura(w.n, 'relay'); say(`${auraName(w)} going up as a relay`); }, w.mode === 'relay', off),
       key('INVEST', lowHome ? 'LOW CHARGE' : poi ? String(c.label).toUpperCase() : 'TAP A SITE', () => { const r = sim.taskAura(poi, w.n); say(r ? `${auraName(w)} sent to ${poi.name}` : `${auraName(w)} cannot take that now`); }, w.mode === 'task' && !!poi && w.target === poi.id, off || !poi || lowHome)],   // a low-charge AURA is on its way home to charge: no new task (owner, 2026-12-01)
     bottom: [view, ...rng, key('RECALL', null, () => { sim.recallAura(w.n); say(`${auraName(w)} recalled`); }, w.mode === 'recall', w.dead || w.arrived), back],

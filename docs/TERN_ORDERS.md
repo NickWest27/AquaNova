@@ -14,7 +14,7 @@ Built 2026-11-20 (owner request). **This doc supersedes `LAUNCH_BAY_AND_SHUTTLE.
 - Six seats: two pilots and **four passengers** (`SHUTTLE_SEATS`, `pax`). Air scales with people aboard.
 
 ## Search patterns (built 2026-11-24)
-The Captain picks a pattern (expanding square, sector, parallel track, creeping line) and a datum in the planner. Nicole passes `orderTern({ kind: 'search', spec, datum })`. She flies the waypoints at 10 knots (a waypoint counts within 0.05 nm), at her held depth. **Refused** when under two points are open water, or when the pattern plus the trip home needs more hours than battery and air allow. At the end she holds station (`shuttle-search-done`, "Search pattern finished"). Low battery or air sends her home. **Return to mission** resumes at the same waypoint. State is saved (`sh.pat`). Full details: `SEARCH_PATTERNS.md`.
+The Captain picks a pattern (expanding square, sector, parallel track, creeping line) and a size from the communicator menu (round the Tern's own position, or the picked contact). Nicole passes `orderTern({ kind: 'search', spec, datum })`. She flies the waypoints at 10 knots (a waypoint counts within 0.05 nm), at her held depth. **Refused** when under two points are open water, or when the pattern plus the trip home needs more hours than battery and air allow. At the end she holds station (`shuttle-search-done`, "Search pattern finished"). Low battery or air sends her home. **Return to mission** resumes at the same waypoint. State is saved (`sh.pat`). Full details: `SEARCH_PATTERNS.md`.
 
 ## Rescuing people (built 2026-11-23, owner rules)
 Generated distress missions (`MISSION_GENERATOR.md`) use the Tern to take survivors off a casualty and ferry them home.

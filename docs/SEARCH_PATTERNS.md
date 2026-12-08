@@ -1,7 +1,7 @@
 # Search patterns
 
 Built 2026-11-24 (owner request: one search pattern the AURAs, the Aqua Nova and the Tern can all use). Part of the document set listed in `DEVELOPMENT.md`.
-Code: `tablet/js/searchPattern.js` (pure generator), `searchDialog.js` (planner and assignment), `sim.js` (`orderAura`, `patternPoints`, `plotSearch`), `bayops.js` and `tern.js` (Tern `search` mode). Test: `tools/searchpattern_test.py`. Screenshot: `tools/shots/search_dialog.png`.
+Code: `tablet/js/searchPattern.js` (pure generator), `searchPlan.js` (sizes, quick plan and assignment; there is no dialog), `sim.js` (`orderAura`, `patternPoints`, `plotSearch`), `bayops.js` and `tern.js` (Tern `search` mode). Test: `tools/searchpattern_test.py`. Screenshot: `tools/shots/search_dialog.png`.
 
 ## The generator
 `build(spec, datum)` returns up to 80 waypoints `{lat, lon}`. It knows nothing about craft. Bearings are degrees true, distances nautical miles, turns to starboard unless `side: 'left'`.
@@ -20,9 +20,9 @@ Other helpers: `normalize` (holds every number inside its limits; unknown kind b
 - **Aqua Nova** (`sim.plotSearch(spec, datum)`): the points become the Route as fixes SP1, SP2, … and `plotRoute` steers round land. Points on land or outside the Area of Operations are dropped. Fails with `empty` or `blocked`.
 - **Tern** (`orderTern({ kind: 'search', spec, datum, depth? })`): mode `search`, `sh.pat = { spec, lat, lon, k, wps }` (saved). Flies at 10 knots (`TERN_SEARCH_KT`, or the ordered speed), a waypoint counts within 0.05 nm. Refused when fewer than two points are open water, or when the pattern plus the trip home needs more hours than her battery and air give. At the end she holds station and says so (`shuttle-search-done`). On low battery or air she heads home like a trip. **Return to mission** resumes the pattern at the waypoint she had reached. Her report says "searching, waypoint 3 of 12". It still goes by radio: out of contact the order waits like any other.
 
-## The planner
-`openSearchDialog({ craft })`. Craft chips: Aqua Nova, each live AURA, All AURAs (two or more out), The Tern (when out). Datum: **Here**, **Lat / Long**, or **Place / Bearing** (same entry as Plot a course, `plotmath.resolveTarget`). Then the pattern chips and its numbers. The preview line (pattern, waypoint count, length) and Start search stay pinned at the bottom.
-- Entry points: Navigation station (**Search pattern** button), AURA page (**Pattern…**, for one AURA or all), Communicator → Commands → Order the Tern to → **Run a search pattern …**.
+## The planner (simplified 2026-12-08: no dialog)
+Three choices: the pattern, a size (`SIZES`: small, medium, large, each a full set of numbers), the datum (here, or the picked sonar contact). `startSearch(craft, kind, size, at)` builds the spec (`presetSpec`, first leg on the craft's heading) and calls `assignPattern`. `planText()` is the one-line preview.
+- Entry points: AURA page **SEARCH** key (the keys become SQUARE, SECTOR, PARALLEL, CREEPING, START / SIZE, DATUM, CANCEL; state in `auraView.ui.search`), Communicator → Marcus → Navigation → **Plot a search pattern** (the ship), Communicator → Commands → Order the Tern to → **Run a search pattern …** (pattern, then size). The old Navigation-station button, the dialog, lat/long entry and the chart preview are gone.
 - **All AURAs** shares the work: squares and sectors start 360/n degrees apart; tracks share the width, each on its own strip (`splitSpec`).
 
 ## Not built / ideas

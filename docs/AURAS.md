@@ -10,7 +10,7 @@ Sensors → **AURAs** tab (`stations/aura.js`). Three areas:
 - **Left half: navigation chart** (`nd.js` options `trackUp`, `bigAura`, `focus`, `onAura`). **Aqua Nova track up**: the ship points up and the contours turn with her heading. AURAs show as diamonds with their two-letter code; the selected one has a ring. Zoom − and + (1 to 16 nm). Tapping a diamond selects that AURA.
 - **Right half: tiles.** Nothing selected: one tile per slot (four), each with the diamond, `AURA #n: NAME`, position, order, battery % and time left, link state. A racked AURA shows its charge in the bay and time to full. **Tap a tile to select.**
 - **Selected:** the chart **centres on that AURA** (Aqua Nova still track up, shown where she is) and the right side becomes **one big tile**: perk text, the AURA's synthetic view with the two readouts, then position, bearing and range from Aqua Nova, order, depth, speed, heading, link, battery, when it recalls itself, cell life, and a note (out of range, relay, task). **Tap the big tile again to deselect.**
-- **Bottom: commands.** Nothing selected = **ALL AURAS**: Deploy all (launches every racked AURA, one a minute), Recall all, Hold formation, Search pattern, **Pattern…**, Set up a relay, formation Loose/Tight, depth Auto/Shallow/Deep. One selected = **that AURA**: Hold formation, Manual control (adds Turn left, Turn right, Slower, Faster, Stop, Super cruise), Search pattern, **Pattern…**, Relay, **Investigate <selected contact>** (`sim.taskAura(poi, n)`), Recall. A racked slot shows Launch. Orders need the research "AURA formations and orders" when gates are on (Recall and Launch always work).
+- **Bottom: commands.** Nothing selected = **ALL AURAS**: Deploy all (launches every racked AURA, one a minute), Recall all, Hold formation, Search (opens the search keys), Set up a relay, formation Loose/Tight, depth Auto/Shallow/Deep. One selected = **that AURA**: Hold formation, Manual control (adds Turn left, Turn right, Slower, Faster, Stop, Super cruise), Search (opens the search keys), Relay, **Investigate <selected contact>** (`sim.taskAura(poi, n)`), Recall. A racked slot shows Launch. Orders need the research "AURA formations and orders" when gates are on (Recall and Launch always work).
 - Not built here: dragging the chart, tapping contacts on this chart.
 
 ## Speed and battery (owner, 2026-11-19)
@@ -51,7 +51,7 @@ Sensors → **AURAs** tab (`stations/aura.js`). Three areas:
 
 ## Search patterns (rebuilt 2026-11-24)
 - The **Search pattern** button is unchanged: an expanding square about the AURA's position, 0.45 nm legs, 14 legs, then it rejoins.
-- **Pattern…** opens the shared planner (`searchDialog.js`): expanding square, sector search, parallel track or creeping line, from a datum (here, lat/long, or a place and bearing). For **All AURAs** the work is shared: squares and sectors start 360/n degrees apart, tracks share the width.
+- **SEARCH** turns the keys into the shared planner (`searchPlan.js`, no dialog): pick expanding square, sector search, parallel track or creeping line, a size, and the datum (here or the picked contact), then START. For **All AURAs** the work is shared: squares and sectors start 360/n degrees apart, tracks share the width.
 - `sim.orderAura(n, 'search', { spec, datum })`. `w.pat = { lat, lon, k, t, spec }`; `patternPoints(pat)` builds the waypoints once. Next waypoint on arrival or after 30 game minutes; `aura-search-done` at the end. Same generator as the Aqua Nova and the Tern: `SEARCH_PATTERNS.md`.
 
 ## Saved state
