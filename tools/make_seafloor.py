@@ -8,7 +8,7 @@ Writes data/seafloor/:
   index.json        bounds, grids, contour tiles
   depth.bin         DETAIL grid: Uint16 little-endian, decimetres of depth (0 = land, 65535 = no data), 0.005 degree cells, row 0 = north edge
   depth_wide.bin    WIDE grid over the whole map, same format, 0.02 degree cells, built from the 100 / 500 / 1000 m lines only
-  rough.json        coastline + 100 m (shelf) + 500 m (deep) contours for the whole map
+  rough.json        coastline (replace it with the finer OpenStreetMap one afterwards: tools/make_coast.py) + 100 m (shelf) + 500 m (deep) contours for the whole map
   fine/<ix>_<iy>.json  contour tiles (0.5 degree), loaded only near the ship and AURAS: 10 m lines inside the detail box (the deep
                     canyon and the home waters), 100 m lines shallower than 500 m elsewhere
 Contour lines are quantised to 1e-4 degree, delta-encoded. The tile and chart grids start at the north-west corner (west, north), so

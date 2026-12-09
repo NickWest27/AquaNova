@@ -446,7 +446,8 @@ sim.trailing = (kind, id) => sim.s.auras.filter((w) => w.mode === 'trail' && w.t
 sim.recallAuras = () => { const hear = sim.s.auras.filter((w) => !w.dark); hear.forEach((w) => { w.mode = 'recall'; w.target = null; w.route = null; }); sim.touch(); return hear.length; };   // an AURA with no link does not hear the recall
 const auraPassable = (lat, lon) => (seafloor.depthAt(lat, lon) ?? 0) >= 3;
 /** A move from a to b that crosses the drawn coast line (owner, 2026-12-09: the grid is coarser than the line, so a thin strip of land could be crossed). Within the harbour at the dock the line runs over the pier: allowed. */
-const cutsCoast = (a, b) => { const d = sim.dockPoi(); return seafloor.ready && !(d && toward(a, d).nm < HARBOR_NM) && seafloor.crossesCoast(a, b, 0); };
+const nearDock = (p) => { const h = sim.dockPoi(); return !!((h && toward(p, h).nm < HARBOR_NM) || (sim.s.pois || []).some((q) => q.type === 'dock' && toward(p, q).nm < 1)); };   // a dock's position can sit a few metres inside the finer coast line
+const cutsCoast = (a, b) => seafloor.ready && !nearDock(a) && seafloor.crossesCoast(a, b, 0);
 /** Nearest point of water (at least 3 m deep) within about 1.5 nm, searching outward in rings. */
 function nearestWater(lat, lon) {
   for (let r = 0.02; r <= 1.5; r += 0.02) for (let a = 0; a < 360; a += 20) {
@@ -801,7 +802,7 @@ const stepOnce = (dt) => {
       sim.aoNear = out;
     }
     if (!seafloor.inside(s.lat, s.lon)) hit = nm > 0 ? 'edge' : null;
-    else if (nm > 0 && !harbor && seafloor.crossesCoast({ lat: prevLat, lon: prevLon }, s, 0)) hit = 'shoal';   // across the drawn coast line where the grid shows water: aground, as on a shoal
+    else if (nm > 0 && !harbor && !nearDock({ lat: prevLat, lon: prevLon }) && seafloor.crossesCoast({ lat: prevLat, lon: prevLon }, s, 0)) hit = 'shoal';   // across the drawn coast line where the grid shows water: aground, as on a shoal
     else {
       const fl = seafloor.depthAt(s.lat, s.lon), keel = harbor ? HARBOR_CLEAR : KEEL;
       if (!harbor && fl < KEEL) hit = nm > 0 ? 'shoal' : null;   // a ship that is not moving cannot run aground
