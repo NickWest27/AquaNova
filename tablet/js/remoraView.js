@@ -9,9 +9,11 @@ import { TOOLS, pickKind } from './science.js';
 import { selectedContact, contactList, targetOf } from './contacts.js';
 import { seafloor } from './seafloor.js';
 import { mins } from './instruments.js';
+import { targetChoices } from './pxTargetMenu.js';
 
-export const RANGES = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64];
-export const ui = { page: 'drive', mode: 'synth', range: 0.5, tgt: null, goPick: false };   // kept while the page is closed and opened again
+export const RANGES = [0.05, 0.1, 0.25, 0.5, 1, 2];   // she is on a 500 m tether: the map goes in much closer (owner, 2026-12-09)
+export const TARGET_NM = 1;   // targets listed within 1 nm of her
+export const ui = { page: 'drive', mode: 'synth', range: 0.25, tgt: null, goPick: false, tmenu: false, tTop: 0 };   // kept while the page is closed and opened again
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const say = (t, kind = '') => tell('science', t, kind);
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360) % 360).padStart(3, '0');
@@ -83,10 +85,9 @@ export function targetNow() {
   const t = targetOf(selectedContact());
   return t ? { ...t, name: String(t.name || 'TARGET').toUpperCase() } : null;
 }
-export function nextTarget() {
-  const ids = ['ship', ...contactList().map((c) => c.id)], i = ui.tgt ? ids.indexOf(ui.tgt) : -1;
-  ui.tgt = i + 1 < ids.length ? ids[i + 1] : null; sim.touch();
-}
+/** the target menu (pxTargetMenu.js): tap the target box to open it */
+export const targetMenu = () => ({ open: ui.tmenu, items: ui.tmenu && craftNow() ? targetChoices(craftNow(), TARGET_NM) : [], sel: ui.tgt, top: ui.tTop, setTop: (n) => { ui.tTop = n; }, pick: (id) => { ui.tgt = id; sim.touch(); }, close: () => { ui.tmenu = false; sim.touch(); } });
+export function toggleTargetMenu() { ui.tmenu = !ui.tmenu; ui.tTop = 0; sim.touch(); }
 
 // ---- the keys ----
 const key = (l, v, fn, on, off, extra = {}) => ({ l, v, fn, on, off, ...extra });
@@ -101,6 +102,10 @@ export function sites() {
   return sim.s.pois.filter((p) => p.type !== 'dock').map((p) => ({ p, ...toward(r, p) })).filter((x) => toward(sim.s, x.p).nm <= rovRange()).sort((x, y) => x.nm - y.nm).slice(0, 4);
 }
 const TL = { collector: ['COLLECT', 'SAMPLE'], drill: ['DRILL', 'CORE'], magnetometer: ['MAGNET', 'SCAN'] };
+// UP and DOWN change her depth order by 1 m a push (owner, 2026-12-09), and keep going, faster, while held
+let rep = null;
+const stopRep = () => { if (rep) { clearTimeout(rep.t); clearInterval(rep.i); rep = null; } };
+const push = (l, d, v, off) => ({ l, v, off, hold: { down: () => { stopRep(); sim.rovDepth(d); sim.touch(); rep = { t: setTimeout(() => { rep.i = setInterval(() => { sim.rovDepth(d); sim.touch(); }, 140); }, 450) }; }, up: stopRep } });
 const NEXT = { drive: 'tools', tools: 'ship', ship: 'drive' }, NEXT_L = { drive: 'TOOLS', tools: 'SHIP', ship: 'DRIVE' };
 export function commands() {
   const s = sim.s, st = state(), { r, op, lost, fix, rr } = st;
@@ -122,7 +127,7 @@ export function commands() {
   if (page === 'drive') {
     return {
       top: [tap('SLOWER', () => sim.rovSpeed(-0.25)), tap('FASTER', () => sim.rovSpeed(0.25)), tap('YAW L', () => sim.rovYaw(-10)), tap('YAW R', () => sim.rovYaw(10)), tap('STOP', () => sim.rovStop(), null, { stop: true })],
-      bottom: [tap('UP', () => sim.rovDepth(-10), `${Math.round(r.depth)}M`), tap('DOWN', () => sim.rovDepth(10)),
+      bottom: [push('UP', -1, `${Math.round(r.depTo != null ? r.depTo : r.depth)}M`, busy), push('DOWN', 1, null, busy),
         tap('TO FLOOR', () => { if (sim.rovToFloor() == null) say('No sea floor chart here.', 'error'); }), tap('GO TO', () => { ui.goPick = true; }), more],
     };
   }

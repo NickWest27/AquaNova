@@ -4,6 +4,13 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## Owner's notes, second round, 2026-12-09: DONE (owner to test)
+1. Launch Bay: cards use short words (LAUNCH, RECOVER, CHARGE, FAST, JAMMED, DMG 25%); the lamp colour carries the fault; the panel's long values go on their own line; the step box wraps to two lines.
+2. Site survey rings now radiate from the ship (`pxNav.js`, `nd.js`); the chart they light is still the site's.
+3. Remora map ranges 0.05 to 2 nm (default 0.25).
+4. Target menu (`pxTargetMenu.js`): tap the target box for a drop-up, nearest first, 1 nm for Remora, 50 nm for AURAs; row AUTO restores the page's own choice. Replaces the old tap-to-cycle on both pages.
+5. Remora Up / Down are holds: 1 m a push, repeating (450 ms, then every 140 ms) while held.
+
 ## Owner's notes of 2026-12-09, eight items: DONE (owner to test on the iPad)
 1. AURA link talk is Alex's, not Nicole's (`app.js` auraComms, role `sensors`). LPI / manual-control-lost notices: none during super cruise, at most one per 10 game minutes, three wordings, all affected AURAs named.
 2. Hub wall map (`scene.js`) turned a quarter turn: bow to the right like the full ship map.

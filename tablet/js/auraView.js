@@ -5,6 +5,7 @@ import { tell } from './notify.js';
 import { sim, auraName, auraCraft, auraMinutes, AURA_PERKS, AURA_DEPTHS, AURA_LOST_MIN, AURA_LOW_PCT, AURA_CHARGE_H, toward } from './sim.js';
 import { selectedContact, contactList, targetOf } from './contacts.js';
 import { launchAura, launchAllAuras, launchText, tooFastToLaunch, rackBat, tubeBusy, tubeStatus, MIN_LAUNCH_PCT, BAY_SAFE_KT } from './bayops.js';
+import { targetChoices } from './pxTargetMenu.js';
 import { GATES_ON } from './unlocks.js';
 import { research } from './science.js';
 import { desigOf } from './sonar.js';
@@ -14,7 +15,7 @@ export const ordersOk = () => !GATES_ON || research.has('aura-orders');
 export const CODES = ['Sc', 'La', 'Dr', 'Sp'];
 export const RANGES = [1, 2, 4, 8, 16, 32, 64];                      // the chart with every AURA
 export const MAP_RANGES = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64];        // the picked AURA's nav map
-export const ui = { sel: null, range: null, mrange: 2, mode: 'synth', tgt: null, orders: false, held: '', fitKey: null, search: null };   // kept while the page is closed and opened again
+export const ui = { tmenu: false, tTop: 0, sel: null, range: null, mrange: 2, mode: 'synth', tgt: null, orders: false, held: '', fitKey: null, search: null };   // kept while the page is closed and opened again
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const say = (t) => tell('sensors', t);
 const out = (n) => sim.s.auras.find((q) => q.n === n);
@@ -39,7 +40,7 @@ export const zoom = (d) => {
   else ui.range = RANGES[clamp(RANGES.indexOf(ui.range) + d, 0, RANGES.length - 1)];
   sim.touch();
 };
-export const toggle = (n) => { ui.sel = ui.sel === n ? null : n; ui.orders = false; ui.search = null; sim.touch(); };
+export const toggle = (n) => { ui.sel = ui.sel === n ? null : n; ui.tmenu = false; ui.orders = false; ui.search = null; sim.touch(); };
 export const toggleView = () => { ui.mode = ui.mode === 'map' ? 'synth' : 'map'; sim.touch(); };
 export const VIEW_LBL = { synth: 'VIEW: SYNTHETIC VISION', map: 'VIEW: NAV MAP' };
 
@@ -102,10 +103,10 @@ export function targetNow() {
   return t ? { ...t, name: String(t.name || 'TARGET').toUpperCase() } : null;
 }
 /** a tap on the target box: the next known contact, Aqua Nova first, then none */
-export function nextTarget() {
-  const ids = ['ship', ...contactList().map((c) => c.id)], i = ui.tgt ? ids.indexOf(ui.tgt) : -1;
-  ui.tgt = i + 1 < ids.length ? ids[i + 1] : null; sim.touch();
-}
+export const TARGET_NM = 50;   // targets listed within 50 nm of the AURA (owner, 2026-12-09)
+export const targetMenu = () => { const w = cur(), c = w && !w.dark ? auraCraft(w) : null;
+  return { open: ui.tmenu, items: ui.tmenu && c ? targetChoices(c, TARGET_NM) : [], sel: ui.tgt, top: ui.tTop, setTop: (n) => { ui.tTop = n; }, pick: (id) => { ui.tgt = id; sim.touch(); }, close: () => { ui.tmenu = false; sim.touch(); } }; };
+export function toggleTargetMenu() { ui.tmenu = !ui.tmenu; ui.tTop = 0; sim.touch(); }
 
 // ---- the keys: two banks of five. Top, the actions (orders). Bottom, the view (the chart's range, the picked AURA's view) and the way back. ----
 const key = (l, v, fn, on, off, extra = {}) => ({ l, v, fn, on, off, ...extra });

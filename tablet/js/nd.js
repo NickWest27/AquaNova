@@ -142,7 +142,8 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       }
       let svR = null, svX = 0, svY = 0;
       if (sv) {   // survey: a pulse every 4 seconds out to 3 nm; the contours it has charted light as it passes
-        svX = p.x(sv.lon); svY = p.y(sv.lat); svR = ((Date.now() / 4000) % 1) * SURVEY_PULSE_NM;
+        svX = p.x(sh.lon); svY = p.y(sh.lat);   // the pulses ring out from the ship (owner, 2026-12-09), the chart they light is the site's
+        svR = ((Date.now() / 4000) % 1) * SURVEY_PULSE_NM;
         const ringAt = (r0, r1) => { const g = new Path2D(); g.arc(svX, svY, Math.max(0, r1) * scale, 0, 6.2832); if (r0 > 0) { g.moveTo(svX + r0 * scale, svY); g.arc(svX, svY, r0 * scale, 0, 6.2832); } return g; };
         glow(ringAt(svR - 0.5, svR - 0.1), '#36B0BA', 1.2); glow(ringAt(svR - 0.1, svR), '#87DCFF', 1.8);
       }

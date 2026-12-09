@@ -11,6 +11,7 @@ import { createSnow } from './snow.js';
 import { createSynth, instruments } from './synth.js';
 import { fmtNm } from './readout.js';
 import * as V from './remoraView.js';
+import { drawTargetMenu } from './pxTargetMenu.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838', yel: '#FFE066',
   ok: '#5CD1D4', bad: '#E04358', ink: '#071324', panel: '#12161F', line: '#2F8EC9', green: '#3DDC84', key: '#1D2B53' };
@@ -61,7 +62,8 @@ function targetBox(scr, craft) {
     fillPoly(scr, [[ax + s * 8, ay + c * 8], [ax - s * 5 + px * 5, ay - c * 5 + py * 5], [ax - s * 2, ay - c * 2], [ax - s * 5 - px * 5, ay - c * 5 - py * 5]], C.yel);
     scr.text(`${fmtNm(b.nm)}NM`, x + w - 3, y + 32, C.yel, 'right');
   }
-  scr.hit(x, y, w, h, V.nextTarget, false, 'target');
+  scr.hit(x, y, w, h, V.toggleTargetMenu, false, 'target');
+  drawTargetMenu(scr, V.targetMenu(), { x, y, w });
 }
 /** her readings (bottom left) and her sample slots, over the picture on a dark plate */
 function readings(scr) {

@@ -68,6 +68,9 @@ def main():
         # the survey mission: a sample counts when Remora brings it home
         r = js("const m=(await import('../game/systems/missionManager.js')).default; const g=(await import('./js/persist.js')).gameState; const reef=sim.s.pois.find(p=>p.type==='reef'); const s=sim.s; s.rov.lat=reef.lat; s.rov.lon=reef.lon; s.rov.depth=5; s.lat=reef.lat+0.002; s.lon=reef.lon; sim.rovUse('collector'); let n=0; while(s.rov.job&&n<999){sim.step(1);n++} const before=(g.getProperty('mission.science.stats')||{}).water_mystic_reef||0; s.rov.lat=s.lat; s.rov.lon=s.lon; sim.recoverRov(); return {before, after:(g.getProperty('mission.science.stats')||{}).water_mystic_reef||0}")
         check("a reef water sample counts for the survey once she is home", r["after"] == r["before"] + 1, r)
+        r = js(setup + "s.rov.depth=30; s.rov.depTo=null; const V=await import('./js/remoraView.js'); const T=await import('./js/pxTargetMenu.js'); const l=T.targetChoices(V.craftNow(), V.TARGET_NM); const k=V.commands(); V.ui.page='drive'; const b=V.commands().bottom[0]; b.hold.down(); b.hold.up(); return {sorted:l.every((x,i)=>!i||l[i-1].nm<=x.nm), far:l.some(x=>x.nm>1), depTo:s.rov.depTo, rng:V.RANGES[0]}")
+        check("Remora's target list is nearest first and nothing over 1 nm", r["sorted"] and not r["far"], r)
+        check("Up is a push of 1 m (30 m to 29 m); the nav map zooms in to 0.05 nm", r["depTo"] == 29 and r["rng"] == 0.05, r)
         check("no page errors", not errors, errors)
         browser.close()
     server.shutdown()

@@ -99,11 +99,11 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
           for (const t of tiles) lines(t, (l) => (fine(l) ? col : null), false, (x, y) => { const u = unrot(x, y), d2 = (u.e - e0) ** 2 + (u.n - n0) ** 2; return d2 >= a2 && d2 <= b2 && clip(x, y); });
         };
         if (swNow) { const r = (Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM; glow(s.lon, s.lat, r - 1, r - 0.35, '#873B1E'); glow(s.lon, s.lat, r - 0.35, r, '#FFE066'); }
-        if (sv) { const r = ((Date.now() / 4000) % 1) * SURVEY_PULSE_NM; glow(sv.lon, sv.lat, r - 0.5, r - 0.1, '#36B0BA'); glow(sv.lon, sv.lat, r - 0.1, r, '#87DCFF'); }
+        if (sv) { const r = ((Date.now() / 4000) % 1) * SURVEY_PULSE_NM; glow(s.lon, s.lat, r - 0.5, r - 0.1, '#36B0BA'); glow(s.lon, s.lat, r - 0.1, r, '#87DCFF'); }   // from the ship (owner, 2026-12-09)
       }
       // the pulse fronts, over the contours
       if (swNow) circle(scr, at(s), ((Math.min(360, sw.az || 0) / 360) * MAP_SWEEP_NM) * scale, '#FFE066', inChart);
-      if (sv) circle(scr, at(sv), ((Date.now() / 4000) % 1) * SURVEY_PULSE_NM * scale, '#5CD1D4', inChart);
+      if (sv) circle(scr, at(s), ((Date.now() / 4000) % 1) * SURVEY_PULSE_NM * scale, '#5CD1D4', inChart);
       // the sonar's mapping ring: dashed
       for (const q of live) { const p = at(q), r = q.nm * scale, n = Math.max(24, Math.ceil(r * 6.3)); for (let i = 0; i < n; i++) { if (i % 6 > 2) continue; const t = (i / n) * 6.2832, x = Math.round(p.x + Math.sin(t) * r), y = Math.round(p.y - Math.cos(t) * r); if (inChart(x, y)) scr.px(x, y, '#1C7082'); } }   // dashes: 3 pixels on, 3 off
     }
