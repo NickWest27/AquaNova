@@ -32,8 +32,8 @@
  {
   "name": "St. George's Harbour, Bermuda",
   "type": "dock",
-  "lat": 32.38,
-  "lon": -64.68,
+  "lat": 32.3798,
+  "lon": -64.6784,
   "text": "A small, busy mid-ocean port. Last fuel and fresh water for a long way.",
   "faction": "civil",
   "kind": "port",
@@ -42,8 +42,8 @@
  {
   "name": "Horta, Faial (Azores)",
   "type": "dock",
-  "lat": 38.53,
-  "lon": -28.63,
+  "lat": 38.5305,
+  "lon": -28.626,
   "text": "A yacht harbour and the Atlantic's crossroads. Every ocean sailor stops here.",
   "faction": "civil",
   "kind": "port",
