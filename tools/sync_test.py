@@ -86,9 +86,10 @@ def main():
         ipad.goto(base + "tablet/"); ipad.wait_for_function("!document.getElementById('board-btn').disabled", timeout=15000)
         ipad.tap("#board-btn"); ipad.wait_for_timeout(800); ipad.is_visible(".modal .btn") and ipad.tap(".modal .btn")
         ipad.evaluate("window.__aq.open('ped')"); ipad.wait_for_timeout(500); ipad.tap('button.chip:text-is("Settings")'); ipad.wait_for_timeout(300)
+        ipad.evaluate("window.__notes=[]; document.addEventListener('notice',e=>window.__notes.push(e.detail.text))")   # errors are a notice now, not a box on screen
         ipad.fill('input[placeholder^="GitHub token"]', "bad-token"); ipad.fill('input[placeholder^="Passphrase"]', "correct horse battery")
         ipad.tap('button:text-is("Connect")'); ipad.wait_for_timeout(800)
-        check("bad token is reported", ipad.is_visible("text=GitHub rejected"))
+        check("bad token is reported", any("GitHub rejected" in n for n in ipad.evaluate("window.__notes")))
         check("bad token made no gist", G["id"] is None)
         ipad.fill('input[placeholder^="GitHub token"]', "good-token"); ipad.tap('button:text-is("Connect")'); ipad.wait_for_timeout(2500)
         check("iPad made a secret gist with meta, active, logbook, status",

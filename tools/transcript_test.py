@@ -20,7 +20,7 @@ def main():
         page.tap("#board-btn"); page.wait_for_timeout(1500)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
         page.evaluate("(async()=>{const m=(await import('../game/systems/missionManager.js')).default; m.forceCompleteMission('meetTheCrew'); window.__aq.scene('bridge')})()"); page.wait_for_timeout(600)
-        page.evaluate("(async()=>{const N=await import('./js/notify.js'); N.say('helm','Test running note one'); N.say('helm','Test running note two')})()")
+        page.evaluate("(async()=>{const N=await import('./js/notify.js'); N.say('helm','Test running note one','',{action:true}); N.say('helm','Test running note two','',{action:true})   /* routine ticks go straight to the transcript; other lines wait as messages */})()")
         page.wait_for_timeout(300)
         n = page.evaluate("import('./js/notify.js').then(N=>N.transcript('helm').map(l=>l.text))")
         check("running notes are in the helm transcript", "Test running note one" in n and "Test running note two" in n, str(n))
@@ -36,7 +36,7 @@ def main():
           N.takeHeld('communications');   // reading it must not make her vanish
           m.completeObjective('shipTour','bridge'); return {before, afterSay, stays:ids().includes('communications'), sensors:ids().includes('sensors'), security:ids().includes('security')}})()""")
         check("comms officer stays reachable once she has called in", k["afterSay"] and k["stays"], str(k))
-        check("bridge crew reachable after the bridge visit", k["sensors"] and k["security"], str(k))
+        check("sensors reachable after the bridge visit", k["sensors"], str(k))   # Washington is not bridge crew: he is met in the launch bay
         check("no errors", not errors, str(errors))
     server.shutdown()
     print("\nAll checks passed." if not fails else f"\n{len(fails)} failed")
