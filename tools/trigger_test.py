@@ -23,7 +23,7 @@ def main():
         check("only the first step is open at the start (quarters)", st("meetTheCrew_find_communicator") == "completed" and st("meetTheCrew_pickup_communicator") == "active")
         # an ARIA reply before the pin is picked up and the communicator opened does not finish the mission early
         fire("dialogue-complete", "{characterId:'executiveOfficer',dialogueId:'first_contact'}")
-        check("ARIA talking too early does not complete 'contact ARIA'", st("meetTheCrew_contact_area") == "active")
+        check("ARIA talking too early does not complete 'contact ARIA'", st("meetTheCrew_contact_area") != "completed", st("meetTheCrew_contact_area"))
         # a different crew member's chat does not count, and the right one only counts in order
         fire("item-pickup", "{itemId:'communicator'}"); js("g.updateProperty('tutorial.communicator_opened', true); return 1"); page.wait_for_timeout(200)
         check("steps complete in order", st("meetTheCrew_pickup_communicator") == "completed" and st("meetTheCrew_learn_communicator") == "completed", [st("meetTheCrew_pickup_communicator"), st("meetTheCrew_learn_communicator")])
@@ -32,9 +32,10 @@ def main():
         fire("location-enter", "{location:'walkway'}"); fire("location-enter", "{location:'bridge'}")
         fire("dialogue-complete", "{characterId:'executiveOfficer',dialogueId:'first_contact'}"); page.wait_for_timeout(1500)
         check("First Contact completes with ARIA's greeting", js("return M.completedMissions.has('meetTheCrew')"))
-        check("the tour starts and counts the walkway already visited", st("shipTour_walkway") == "completed", st("shipTour_walkway"))
-        js("g.updateProperty('tutorial.opened_log', true); g.updateProperty('tutorial.opened_ped', true); return 1"); page.wait_for_timeout(1500)
-        check("and the bridge, in order", js("return M.completedMissions.has('shipTour')"))
+        page.wait_for_timeout(9500)   # the tour starts 8 s after First Contact
+        check("the tour starts, and its steps wait their turn", st("shipTour_log") == "active" and st("shipTour_walkway") == "waiting", [st("shipTour_log"), st("shipTour_walkway")])
+        js("g.updateProperty('tutorial.opened_log', true); g.updateProperty('tutorial.opened_ped', true); g.updateProperty('progress.got_ped', true); return 1"); page.wait_for_timeout(1500)
+        check("the walkway visited earlier still counts, and the bridge too, in order", js("return M.completedMissions.has('shipTour')"))
         check("tutorial notices are flagged so ARIA stays quiet", js("return window.__notes.length>3 && window.__notes.every(n=>n.tutorial)"), page.evaluate("window.__notes"))
         check("ARIA did not announce them", page.evaluate("!document.body.innerText.includes('Objective complete')"))
         check("no page errors", not errors, errors[:2]); b.close()

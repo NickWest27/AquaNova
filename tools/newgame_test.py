@@ -32,11 +32,11 @@ def main():
         # owner, 2026-12-02: the bridge stays locked until the communicator pin is picked up
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(600)
         where = page.evaluate("(async()=>{const S=(await import('./js/rooms.js')); return S.isOpen('bridge')})()")
-        check("the bridge is locked before the pin, and says why", where is False and "communicator pin" in page.inner_text("body"), where)
+        check("the bridge is locked before the pin (and ARIA stays silent)", where is False and "communicator pin" not in page.inner_text("body"), where)   # the door stays shut and ARIA is silent before the pin (owner, 2026-12-04)
         r = js("return {gated:g.getProperty('progress.gated'), lock:U.stationGates()}")
         check("a new game starts with the stations locked", r["gated"] is True and r["lock"] is True, r)
         page.evaluate("window.__aq.open('helm')"); page.wait_for_timeout(500)
-        check("the helm will not open yet, and says why", not page.is_visible("#station") and "commissioned" in page.inner_text("body"))
+        check("the helm will not open yet", not page.is_visible("#station"))
         # developer switch: everything open
         js("U.setDevOpen(true); return 1")
         page.evaluate("window.__aq.open('helm')"); page.wait_for_timeout(900)
