@@ -33,7 +33,8 @@ def main():
         check("Marcus answers in the reply", "125" in page.inner_text(".comm-reply") or "metres" in page.inner_text(".comm-reply"), page.inner_text(".comm-reply"))
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)
         page.evaluate("window.__aq.open('helm')"); page.wait_for_timeout(500)
-        page.locator('#station button:text-is("Dn")').tap(); page.wait_for_timeout(300)   # the Helm page has the console's keys (owner, 2026-11-30): Dn is 50 m deeper
+        HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
+        page.mouse.click(*page.evaluate(HB, "key.DN")); page.wait_for_timeout(300)   # the Helm page has the console's keys (owner, 2026-11-30): Dn is 50 m deeper
         check("helm station Dn key orders 50 m deeper (to the next 10 m)", js("return sim.s.targetDepth") == 180, str(js("return sim.s.targetDepth")))
         check("no page errors", not errs, str(errs))
     server.shutdown()

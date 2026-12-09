@@ -52,8 +52,9 @@ def main():
         r = js(setup + "Object.assign(sh,{state:'out',mode:'follow',lat:s.lat,lon:s.lon,depth:0}); N.orderTern({kind:'relay'}); for(let i=0;i<5;i++) sim.step(1); s.depth=200; return {relay: sim.relayUp(), mode: sh.mode}")
         check("a Tern relay up at the surface gives us comms at depth", r["mode"] == "relay" and r["relay"], r)
         # 9b. the same orders from the communicator: Nicole for a Tern that is out, Security for one in the bay
-        js("const m=(await import('../game/systems/missionManager.js')).default; m.forceCompleteMission('meetTheCrew'); return 1")
+        js("const m=(await import('../game/systems/missionManager.js')).default; m.forceCompleteMission('meetTheCrew'); const g=(await import('./js/persist.js')).gameState; for (const id of ['helm','communications','sensors','engineering','science','security']) g.updateProperty('contacts.crew.'+id+'.known', true); return 1")   # the crew are met by visiting their rooms
         js(setup + "Object.assign(sh,{state:'out',mode:'follow',lat:s.lat,lon:s.lon,depth:0}); return 1")
+        js("(await import('./js/quote.js')).closeQuote(); return 1")   # the port quote opened by an earlier step covers the screen
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         who = lambda n: page.locator(".comm-tile", has_text=n).first.tap()

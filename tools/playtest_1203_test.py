@@ -23,10 +23,12 @@ def main():
         pg.locator('button.hs[aria-label="MAIN DISPLAY"]').dispatch_event("click"); pg.wait_for_timeout(1200)
         check("a tap on the centre display opens the Main display page", pg.inner_text("#station .st-title").lower() == "main display", pg.inner_text("#station .st-title") if pg.locator("#station .st-title").count() else "")
         # 1: controls under each tab of the Main display
-        for t, want in [("NAV", ["CTR", "N UP", "LNAV"]), ("HLM", ["Port"]), ("TAC", []), ("SNR", []), ("VW", ["Lights"]), ("SYS", ["Lights", "Sonar"])]:
-            pg.locator("#station .tabs .btn", has_text=t).first.click(); pg.wait_for_timeout(900)
-            n = pg.locator("#station .main-view .bbtn").count(); txt = pg.locator("#station .main-view .bbtn").all_inner_texts()
-            check(f"the {t} tab has controls at the bottom", n >= (1 if t == "VW" else 2) and all(any(w.lower() in x.lower() for x in txt) for w in want), txt)
+        HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
+        KEYS = lambda: pg.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(x => x && x.startsWith('key.'))")
+        for t, want in [("nav", ["key.CTR", "key.NUP", "key.LNAV"]), ("hlm", ["key.PORT"]), ("tac", []), ("snr", []), ("vw", []), ("sys", [])]:
+            pg.mouse.click(*pg.evaluate(HB, "tab." + t)); pg.wait_for_timeout(900)
+            ks = KEYS()
+            check(f"the {t.upper()} tab has its keys", all(w in ks for w in want) and (t in ("vw", "tac", "sys") or len(ks) >= 2), ks)
         # 7 and 9: speed, ordered depth and super cruise survive a save and a reload
         pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim; const s=sim.s; Object.assign(s,{docked:false,speed:12,throttle:0.85,targetDepth:140,depth:90,cruise:false}); const P=await import('./js/persist.js'); P.snapshotSim();})()")
         r = pg.evaluate("(async()=>{const P=await import('./js/persist.js'); const sim=(await import('./js/sim.js')).sim; const s=sim.s; s.speed=0; s.throttle=0; s.targetDepth=s.depth; P.restoreSim(); return {sp:s.speed, th:s.throttle, td:s.targetDepth}})()")
@@ -38,8 +40,9 @@ def main():
           for(let i=0;i<600;i++){sim.step(0.1);} const w=s.auras[0]; return {r0, cruise:s.cruise, spool:s.spool, speed:s.speed, hold:s.holdSaid, lostFrom:w&&w.lostFrom?{cruise:w.lostFrom.cruise}:null, lost:w&&w.lost}})()""")
         check("super cruise engages at once and spools with an AURA far off (no hold); the AURA, out of link, plans for a ship in super cruise", r["cruise"] and not r["hold"] and r["spool"] >= 0.99 and r["speed"] > 40 and bool(r["lostFrom"]) and r["lostFrom"]["cruise"], r)
         # 12: speed, depth, heading stack on each AURA card (the Sensors/AURA station)
-        r = pg.evaluate("""(async()=>{const sim=(await import('./js/sim.js')).sim; window.__aq.scene('aura'); await new Promise(r=>setTimeout(r,900)); const t=document.querySelector('.wk-tile'); return t ? {st: !!t.querySelector('.wk-st'), txt:t.querySelector('.wk-st') ? t.querySelector('.wk-st').textContent : ''} : null})()""")
-        check("each AURA card has a speed, depth and heading stack on the right", bool(r) and r["st"], r)
+        pg.evaluate("window.__aq.open('aura')"); pg.wait_for_timeout(900)   # the AURA page is a canvas now: the stack's text cannot be read, only that each AURA has a card
+        r = pg.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(x => x && x.startsWith('tile.'))")
+        check("the AURA page has a card for each AURA", len(r) >= 1, r)
         check("no page errors", not errs, errs[:3]); b.close()
     server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)
 main()

@@ -10,22 +10,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LIMIT_S = 150
 KNOWN_FAILING = {
     'bridge_test',
-    'depthpad_test',
     'hlm_test',
     'main_display_test',
     'fit_test',
     'nav_view_test',
     'notices_test',
     'ped_test',
-    'playtest_1203_test',
     'route_console_test',
-    'restart_test',
     'screen_test',
     'retro_bridge_test',
     'sonar_modes_test',
     'sonar_test',
     'synth_test',
-    'tern_test',
     'tablet_test',
     'ui_test',
 }

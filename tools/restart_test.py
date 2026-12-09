@@ -28,9 +28,10 @@ def main():
         page.wait_for_timeout(800)
         page.evaluate("document.querySelector('.signin') && document.querySelector('.signin').remove()")
         page.evaluate("window.__aq.open('log')"); page.wait_for_timeout(600)
-        page.evaluate("document.querySelector('#modal-root').replaceChildren()"); page.locator("#station button", has_text="Restart from the beginning").first.dispatch_event("click"); page.wait_for_timeout(300)
+        page.evaluate("document.querySelector('#modal-root').replaceChildren()"); page.locator("#station button", has_text="Restart from the beginning").first.dispatch_event("click"); page.wait_for_timeout(900)   # a pop-up ignores taps for 700 ms (TAP_GUARD_MS)
         page.locator(".modal .btn", has_text="Restart").last.dispatch_event("click"); page.wait_for_timeout(3000)
-        page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=15000); page.tap("#board-btn"); page.wait_for_timeout(1500)
+        page.wait_for_timeout(1500)
+        if page.is_visible("#board-btn"): page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=15000); page.tap("#board-btn"); page.wait_for_timeout(1500)   # a restart may board straight away
         check("after the restart: the arrival form again", page.is_visible(".signin"))
         check("in the Launch Bay", page.locator(".scene.bay:not([hidden])").count() == 1)
         r = js("return {ped:g.getProperty('progress.got_ped'), player:g.getProperty('progress.player'), objs:(g.getProperty('mission.objectives')||[]).map(o=>o.id+':'+o.status), done:[...m.completedMissions]}")
