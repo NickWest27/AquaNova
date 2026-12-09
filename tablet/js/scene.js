@@ -254,7 +254,10 @@ export function createScene(stage, { onOpen }) {
     security_vest: [[122, 266, 63], [106, 266, 54], [170, 266, 76], [120, 266, 65], [112, 266, 60], [162, 260, 82], [156, 248, 77], [152, 250, 77], [126, 254, 60], [150, 252, 74]],
     science: [[86, 224, 44], [84, 222, 42], [110, 224, 44], [84, 224, 44], [100, 224, 47], [130, 220, 65], [128, 148, 66], [86, 220, 41], [86, 222, 44], [128, 220, 58]] };
   const WALK_STRIDE = 0.58, WALK_SPEED = 0.55;   // a stride (two steps) as a share of her height, measured on the sheet; walking speed in heights a second
-  const WALK = { science: [[76, 220, 50], [70, 222, 51], [78, 220, 50], [98, 222, 61], [72, 222, 45], [70, 220, 43], [74, 220, 50]] };   // tools/patel_walk.py: [w, h, body x]
+  // Walk cycles are OFF (owner, 2026-12-09: the generated sheets do not have the right order of movements). With no entry a crew member just moves to the next spot.
+  // To bring Dr. Patel's walk back, put this line back in: WALK = { science: [...frames below...] }.
+  const WALK_SAVED = { science: [[76, 220, 50], [70, 222, 51], [78, 220, 50], [98, 222, 61], [72, 222, 45], [70, 220, 43], [74, 220, 50]] };   // tools/patel_walk.py: [w, h, body x]
+  const WALK = {};
   const POSES = [0, 1, 3, 4, 6, 7, 8];   // the open-hand (2) and pointing (9) poses are for talking to someone; the walking pose (5) looked odd standing still (owner, 2026-11-30)
   // floor spots: feet x, feet y on the stage; heights follow the room's perspective (horizon y, and a height at a reference y)
   const ROOMS_FLOOR = {

@@ -67,16 +67,11 @@ def main():
         page.evaluate("(async()=>{clearInterval(window.__fake); const T=(await import('./js/traffic.js')).traffic; T.active=T.active.filter(a=>a.nm!==8);})()"); page.wait_for_timeout(2600)
         a2 = src()
         check("an identified hostile within 12 nm puts Washington in his vest, and out of it when it is gone", "security_vest" not in a0 and "security_vest" in a1 and "security_vest" not in a2, (a0, a1, a2))
-        # Dr. Patel's walk (owner, 2026-12-01): walk frames on the way, her new pose on arrival
+        # Walk cycles are off (owner, 2026-12-09): she moves to the next spot without walking frames
         page.evaluate("window.__aq.scene('science')"); page.wait_for_timeout(500)
         page.evaluate("(()=>{const s=window.__crewSprites.science; s.paused=true; s.setFor({pose:0, spot:[700,1335], flip:false}); s.walkTo({pose:4, spot:[1650,1335], flip:false});})()"); page.wait_for_timeout(400)
-        mid = page.evaluate("({w: window.__crewSprites.science.walking(), src: window.__crewSprites.science.querySelector('img').src})")
-        seen = page.evaluate("(async()=>{const im=window.__crewSprites.science.querySelector('img'), got=new Set(); for(let i=0;i<20;i++){ got.add(im.getAttribute('src')); await new Promise(r=>setTimeout(r,60)); } return [...got].filter(x=>x.includes('_walk_')).length})()")
-        check("her legs move: several walk frames shown while she walks", seen >= 4, seen)
-        check("Dr. Patel walks to her next place, with the walk frames", mid["w"] and "science_walk_" in mid["src"], mid)
-        page.wait_for_timeout(6000)
         end = page.evaluate("({w: window.__crewSprites.science.walking(), src: window.__crewSprites.science.querySelector('img').src})")
-        check("she arrives and takes her new pose", not end["w"] and end["src"].split("/")[-1].startswith("science_4."), end)
+        check("no walk frames while walking is off, and she is in her new pose", not end["w"] and "_walk_" not in end["src"] and end["src"].split("/")[-1].startswith("science_4."), end)
         # owner, 2026-12-01: she only walks sideways or forward (no sheet for walking away), round the island table, not through it
         r = page.evaluate("(()=>{const s=window.__crewSprites.science; return {back: s.route([700,1364],[737,1092]), round: s.route([825,1204],[1655,1340]), side: s.route([694,1364],[1600,1335])}})()")
         check("she never walks away from us", r["back"] is None, r)
