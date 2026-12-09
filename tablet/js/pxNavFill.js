@@ -17,20 +17,59 @@ const cache = { key: '', cv: null };
 /** Draw the fill into the chart box. toLL(x, y) -> { lat, lon } for a screen pixel. key: changes when the view moves.
  *  Pixel screen: sampled every 2 pixels. HD screen (2026-12-08): sampled every pixel into an image twice the size (fog lines every other
  *  row of it), drawn smooth, so band edges are soft curves rather than steps. */
-export function drawFill(scr, box, toLL, key, landOnly = false) {   // landOnly: just the land, green, with the sea left as it is (SHOW > FILL off)
+/** The land from the coast line itself (owner, 2026-12-09: the fill must meet the orange line pixel for pixel). coast() gives the segments the chart draws
+ *  as the line (Int32Array of screen art-pixel x0, y0, x1, y1). They are drawn again here, at S times the size and through the pixel centres as the HD stroke is,
+ *  as a wall; the sea is flooded from places the depth grid is sure are deep water; whatever the sea does not reach, and the wall itself, is land.
+ *  Returns { st, W, H } (st: 0 free, 1 wall, 2 sea) or null when there is no coast in view (then the grid decides). */
+export function landMask(box, toLL, coast, S) {
+  const segs = coast && coast(); if (!segs || !segs.length) return null;
+  const { w, h } = box, W = w * S, H = h * S, st = new Uint8Array(W * H);
+  const sx = (x) => Math.floor((x - box.x + 0.5) * S), sy = (y) => Math.floor((y - box.y + 0.5) * S);
+  for (let i = 0; i < segs.length; i += 4) {
+    let x0 = sx(segs[i]), y0 = sy(segs[i + 1]); const x1 = sx(segs[i + 2]), y1 = sy(segs[i + 3]);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), stx = x0 < x1 ? 1 : -1, sty = y0 < y1 ? 1 : -1; let e = dx + dy;
+    for (;;) {
+      if (x0 >= 0 && x0 < W && y0 >= 0 && y0 < H) st[y0 * W + x0] = 1;
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += stx; } if (e2 <= dx) { e += dx; y0 += sty; }
+    }
+  }
+  const q = new Int32Array(W * H); let head = 0, tail = 0, R2 = S * 2;
+  const nearWall = (x, y) => { for (let j = Math.max(0, y - R2); j <= Math.min(H - 1, y + R2); j++) for (let i = Math.max(0, x - R2); i <= Math.min(W - 1, x + R2); i++) if (st[j * W + i] === 1) return true; return false; };   // a seed within 2 pixels of the line could sit on its land side where the grid and the line differ by a pixel: it would flood the island
+  const step = Math.max(2, S * 2);
+  for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
+    if (st[y * W + x]) continue;
+    const p = toLL(box.x + (x + 0.5) / S, box.y + (y + 0.5) / S), dep = seafloor.depthAt(p.lat, p.lon);
+    if (dep != null && dep > SEA_SEED_M && !nearWall(x, y)) { st[y * W + x] = 2; q[tail++] = y * W + x; }
+  }
+  while (head < tail) {   // four-way flood: an eight-way line of wall pixels cannot be crossed
+    const i = q[head++], x = i % W, y = (i / W) | 0;
+    if (x > 0 && !st[i - 1]) { st[i - 1] = 2; q[tail++] = i - 1; }
+    if (x < W - 1 && !st[i + 1]) { st[i + 1] = 2; q[tail++] = i + 1; }
+    if (y > 0 && !st[i - W]) { st[i - W] = 2; q[tail++] = i - W; }
+    if (y < H - 1 && !st[i + W]) { st[i + W] = 2; q[tail++] = i + W; }
+  }
+  return { st, W, H };
+}
+const SEA_SEED_M = 10;   // the grid is sure of open water this deep, wherever the coast line runs
+export function drawFill(scr, box, toLL, key, landOnly = false, coast = null) {   // landOnly: just the land, green, with the sea left as it is (SHOW > FILL off)
   if (!seafloor.ready) return;
   const hd = !!scr.hd, k = key + (hd ? '|hd' : '') + (landOnly ? '|land' : '');
-  if (cache.key !== k || !cache.cv) { cache.cv = hd ? buildHD(box, toLL, cache.cv, landOnly) : buildPx(box, toLL, cache.cv, landOnly); cache.key = k; }
+  if (cache.key !== k || !cache.cv) { cache.cv = hd ? buildHD(box, toLL, cache.cv, landOnly, coast) : buildPx(box, toLL, cache.cv, landOnly, coast); cache.key = k; }
   scr.g.drawImage(cache.cv, box.x, box.y, box.w, box.h);
 }
 const sized = (cv, w, h) => (cv && cv.width === w && cv.height === h ? cv : Object.assign(document.createElement('canvas'), { width: w, height: h }));
 const put = (d, q, c) => { d[q] = c[0]; d[q + 1] = c[1]; d[q + 2] = c[2]; d[q + 3] = 255; };
-function buildPx(box, toLL, old, landOnly) {   // the pixel look: one sample per 2 x 2 pixels, fog on every other row
-  const { w, h } = box, cv = sized(old, w, h), g = cv.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+function buildPx(box, toLL, old, landOnly, coast) {   // the pixel look: one sample per 2 x 2 pixels, fog on every other row
+  const { w, h } = box, cv = sized(old, w, h), g = cv.getContext('2d'), img = g.createImageData(w, h), d = img.data, M = landMask(box, toLL, coast, 1);
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
     const p = toLL(box.x + x + 1, box.y + y + 1), dep = seafloor.depthAt(p.lat, p.lon);
-    const b = dep == null ? -1 : bandOf(dep), fog = b >= 0 && b !== LANDI && !seafloor.isCharted(p.lat, p.lon);
-    for (let j = 0; j < 2 && y + j < h; j++) for (let i = 0; i < 2 && x + i < w; i++) { if (landOnly && b !== LANDI) continue; put(d, ((y + j) * w + x + i) * 4, b < 0 ? DK : fog && (y + j) % 2 ? (b > 0 ? COLS[b - 1] : DK) : COLS[b]); }
+    const g0 = dep == null ? -1 : bandOf(dep), sea = M ? Math.min(g0, LANDI - 1) : g0, fog = g0 >= 0 && !(M ? false : g0 === LANDI) && !seafloor.isCharted(p.lat, p.lon);   // with the coast line's mask, the sea band is never the land one
+    for (let j = 0; j < 2 && y + j < h; j++) for (let i = 0; i < 2 && x + i < w; i++) {
+      const land = g0 < 0 ? false : M ? M.st[(y + j) * w + x + i] !== 2 : g0 === LANDI, b = land ? LANDI : sea;
+      if (landOnly && !land) continue;
+      put(d, ((y + j) * w + x + i) * 4, b < 0 ? DK : !land && fog && (y + j) % 2 ? (b > 0 ? COLS[b - 1] : DK) : COLS[b]);
+    }
   }
   g.putImageData(img, 0, 0); return cv;
 }
@@ -45,8 +84,8 @@ function blur(a, w, h, R = 1) {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let j = -R; j <= R; j++) { const yy = y + j; if (yy >= 0 && yy < h) { s += t[yy * w + x]; n++; } } a[y * w + x] = s / n; }
   }
 }
-function buildHD(box, toLL, old, landOnly) {
-  const { w, h } = box, B = new Float32Array(w * h), F = new Float32Array(w * h), L = new Float32Array(w * h), none = new Uint8Array(w * h);
+function buildHD(box, toLL, old, landOnly, coast) {
+  const M = landMask(box, toLL, coast, Z), { w, h } = box, B = new Float32Array(w * h), F = new Float32Array(w * h), L = new Float32Array(w * h), none = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const p = toLL(box.x + x + 0.5, box.y + y + 0.5), dep = seafloor.depthAt(p.lat, p.lon), i = y * w + x;
     if (dep == null) { none[i] = 1; B[i] = 0; continue; }
@@ -59,7 +98,8 @@ function buildHD(box, toLL, old, landOnly) {
   for (let Y = 0; Y < H2; Y++) for (let X = 0; X < W2; X++) {
     const fx = (X + 0.5) / Z - 0.5, fy = (Y + 0.5) / Z - 0.5, q = (Y * W2 + X) * 4;
     if (none[Math.max(0, Math.min(h - 1, Math.round(fy))) * w + Math.max(0, Math.min(w - 1, Math.round(fx)))]) { if (!landOnly) put(d, q, DK); continue; }
-    const b = at(L, fx, fy) >= 0.5 ? LANDI : Math.max(0, Math.min(LANDI - 1, Math.round(at(B, fx, fy)))); if (landOnly && b !== LANDI) continue;
+    const land = M ? M.st[Y * M.W + X] !== 2 : at(L, fx, fy) >= 0.5;   // the coast line's own mask, at the HD size, else the grid
+    const b = land ? LANDI : Math.max(0, Math.min(LANDI - 1, Math.round(at(B, fx, fy)))); if (landOnly && b !== LANDI) continue;
     const fog = b !== LANDI && at(F, fx, fy) >= 0.5;
     put(d, q, fog && Y % 2 ? (b > 0 ? COLS[b - 1] : DK) : COLS[b]);
   }

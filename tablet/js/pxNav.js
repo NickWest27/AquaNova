@@ -53,22 +53,28 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   // ---- sea floor ----
   if (seafloor.ready) {
     // depth fill (SHOW > FILL): bands from shallow (light) to deep (dark); rebuilt when the view moves, and every 5 s as charting goes on
-    drawFill(scr, box, (x, y) => { const u = unrot(x, y); return { lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }; }, [c.lat.toFixed(3), c.lon.toFixed(3), st.range, Math.round(upDeg), st.fill ? Math.floor(Date.now() / 5000) : 0].join(), !st.fill);
     const reach = Math.hypot(W, H) / 2 + 4, dLon = reach / kx, dLat = reach / ky;
+    // the segments of a contour level as the chart draws them; the land fill walks the same ones (pxNavFill.js), so the green meets the orange line exactly
+    const forSegs = (lv, fn) => {
+      for (const ln of lv.lines) {
+        if (ln.x1 < c.lon - dLon || ln.x0 > c.lon + dLon || ln.y1 < c.lat - dLat || ln.y0 > c.lat + dLat) continue;
+        if ((ln.x1 - ln.x0) * kx < 2 && (ln.y1 - ln.y0) * ky < 2) continue;   // a loop smaller than a pixel would only be a speck
+        const a = ln.a, n = a.length / 2; let p0 = P(a[0], a[1]), first = true;
+        for (let i = 1; i < n; i++) {
+          const p1 = P(a[i * 2], a[i * 2 + 1]);
+          if (Math.abs(p1.x - p0.x) + Math.abs(p1.y - p0.y) < 1 && i < n - 1) continue;   // under a pixel: skip ahead
+          if (inChart(p0.x, p0.y, 2) || inChart(p1.x, p1.y, 2)) { fn(p0, p1, first); first = false; }
+          p0 = p1;
+        }
+      }
+    };
+    const coastSegs = () => { const lv = seafloor.rough.find((l) => l.l === 0), out = []; if (lv) forSegs(lv, (p0, p1) => out.push(p0.x | 0, p0.y | 0, p1.x | 0, p1.y | 0)); return Int32Array.from(out); };
+    drawFill(scr, box, (x, y) => { const u = unrot(x, y); return { lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }; }, [c.lat.toFixed(3), c.lon.toFixed(3), st.range, Math.round(upDeg), st.fill ? Math.floor(Date.now() / 5000) : 0].join(), !st.fill, coastSegs);
     const lines = (levels, colFor, dash, clip) => {
       for (const lv of levels) {
         const col = colFor(lv.l); if (!col) continue;
-        for (const ln of lv.lines) {
-          if (ln.x1 < c.lon - dLon || ln.x0 > c.lon + dLon || ln.y1 < c.lat - dLat || ln.y0 > c.lat + dLat) continue;
-          if ((ln.x1 - ln.x0) * kx < 2 && (ln.y1 - ln.y0) * ky < 2) continue;   // a loop smaller than a pixel would only be a speck
-          const a = ln.a, n = a.length / 2; let p0 = P(a[0], a[1]), k = 0;
-          for (let i = 1; i < n; i++) {
-            const p1 = P(a[i * 2], a[i * 2 + 1]);
-            if (Math.abs(p1.x - p0.x) + Math.abs(p1.y - p0.y) < 1 && i < n - 1) continue;   // under a pixel: skip ahead
-            if (inChart(p0.x, p0.y, 2) || inChart(p1.x, p1.y, 2)) k += scr.line(p0.x, p0.y, p1.x, p1.y, col, (j, x, y) => (inChart(x, y) && (!clip || clip(x, y)) && (!dash || ((k + j) % 6) < 3) ? col : null));
-            p0 = p1;
-          }
-        }
+        let k = 0;
+        forSegs(lv, (p0, p1, first) => { if (first) k = 0; k += scr.line(p0.x, p0.y, p1.x, p1.y, col, (j, x, y) => (inChart(x, y) && (!clip || clip(x, y)) && (!dash || ((k + j) % 6) < 3) ? col : null)); });
       }
     };
     // the coast always; the rough depth lines only with CONTOURS on and FILL off (the fill's band edges are those lines)
