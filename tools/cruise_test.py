@@ -59,12 +59,13 @@ def main():
         r = js(place + "sim.setThrottle(0); for(let i=0;i<3;i++) sim.deployAura(); for(let i=0;i<600;i++) sim.step(0.1); const before=s.auras.map(w=>({lat:w.lat,lon:w.lon})); sim.setThrottle(1); sim.setCruise(true); sim.setHeading(200); let top=0, sup=0; for(let i=0;i<900;i++){ sim.step(0.1); for(const w of s.auras){ if(w.super) sup++; } } const d=s.auras.map(w=>T.toward(s,w).nm); return {sup, d, n:s.auras.length, bat:s.auras.map(w=>w.bat)}")
         check("AURAs use super cruise and keep up with the ship", r["sup"] > 100 and r["n"] == 3 and max(r["d"]) < 14, r)
         # buttons
-        page.mouse.click(15, 400); page.wait_for_timeout(500)
+        page.evaluate("window.__aq.open('ped')"); page.wait_for_timeout(500)   # a second tap on PED closes it
         js(place + "return 1"); page.wait_for_timeout(300)
         js("window.__aq.open('helm'); return 1"); page.wait_for_timeout(500)
-        page.locator("#station .helm-keys .btn", has_text="Cruise").dispatch_event("click"); page.wait_for_timeout(400)
+        HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
+        page.mouse.click(*page.evaluate(HB, "key.CRUISE")); page.wait_for_timeout(400)
         check("Helm Super cruise button toggles it on", js("return sim.s.cruise") is True)
-        page.locator("#station .helm-keys .btn", has_text="Cruise").dispatch_event("click"); page.wait_for_timeout(300)
+        page.mouse.click(*page.evaluate(HB, "key.CRUISE")); page.wait_for_timeout(300)
         check("and off", js("return sim.s.cruise") is False)
         check("no page errors", not errors, errors[:3])
         browser.close()

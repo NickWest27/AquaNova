@@ -28,10 +28,10 @@ def main():
         title = lambda: page.inner_text(".qs-title")
         check("the screen shows a page when the Captain walks in", title() == "NAVIGATION", title())
         seen = [title()]
-        for _ in range(4):
+        for _ in range(5):
             page.locator(".qs-tap").tap(); page.wait_for_timeout(900)
             seen.append(title()); page.screenshot(path=os.path.join(ROOT, "tools", "shots", "qs_" + title().split()[0].lower() + ".png"))
-        check("a tap shows the next page: all five pages", seen == ["NAVIGATION", "SYNTHETIC VISION", "SONAR", "AURAS", "SHIP STATUS"], seen)
+        check("a tap shows the next page: all six pages", seen == ["NAVIGATION", "SYNTHETIC VISION", "SONAR", "AURAS", "SHIP STATUS", "ACCOUNTS"], seen)
         page.locator(".qs-tap").tap(); page.wait_for_timeout(500)
         check("and round again", title() == "NAVIGATION", title())
         page.wait_for_timeout(10800)

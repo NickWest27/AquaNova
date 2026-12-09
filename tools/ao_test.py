@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Area of Operations limit: Helm warns before the limit, the ship stops at it with no damage, and a plot beyond it is refused."""
-import importlib.util, sys
+import importlib.util, sys, os
 from playwright.sync_api import sync_playwright
-ROOT = '/home/claude/aquanova'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("smoke", ROOT + "/tools/smoke.py"); smoke = importlib.util.module_from_spec(spec); spec.loader.exec_module(smoke)
 server, site = smoke.start_server(); base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/"
 bad = []

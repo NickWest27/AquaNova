@@ -29,10 +29,11 @@ def main():
         check("at a site, holding station, a survey can start", r["block"] is None, r)
         # the SONAR page offers it
         page.evaluate("window.__aq.open('sensors')"); page.wait_for_timeout(1200)
-        page.locator('#station .bbtn:visible[data-k="MAPPING"]').first.dispatch_event("click"); page.wait_for_timeout(300)   # the survey key is in the MAPPING row
-        btn = page.locator('#station .bc:visible button:text-is("Active survey")')
-        check("the SONAR page shows Active survey", btn.count() > 0 and btn.first.is_visible())
-        if btn.count(): btn.first.tap(); page.wait_for_timeout(400)
+        HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
+        IDS = lambda: page.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(Boolean)")
+        page.mouse.click(*page.evaluate(HB, "key.MAP")); page.wait_for_timeout(400)   # the survey key is in the MAP row (pixel SONAR page)
+        check("the SONAR page shows the survey key", "key.SURVEY" in IDS(), IDS())
+        if "key.SURVEY" in IDS(): page.mouse.click(*page.evaluate(HB, "key.SURVEY")); page.wait_for_timeout(400)
         r = js("const v=V.surveying(); return v && {mins:(v.end-v.start)/60}")
         check("Active survey starts a 30 minute survey", r and r["mins"] == 30, r)
         r = js("const s=sim.s; for(let i=0;i<1700;i++) sim.step(1); const mid=!!V.surveying(); for(let i=0;i<200;i++) sim.step(1); const p=window.__p; return {mid, done:!V.surveying(), count:V.surveyCount(p), finding:(g.getProperty('mission.discoveries')||[]).some(f=>f.id==='survey-'+p.id), chart:sf.isCharted(p.lat+2/60, p.lon)}")

@@ -37,6 +37,7 @@ def main():
             page.locator(".comm-tile", has_text=who).first.tap(timeout=5000); tap()
             if page.locator(".comm-line", has_text="I need something").count(): page.locator(".comm-line", has_text="I need something").first.tap(); tap()
             page.locator(".comm-line", has_text="Orders").first.tap(); tap()
+            if page.locator(".comm-line", has_text="Ship …").count(): page.locator(".comm-line", has_text="Ship …").first.tap(); tap()   # Ship is a folder for the station crew
             page.locator(".comm-line", has_text=label).first.tap(); tap()
             t = page.locator(".comm-reply").first.inner_text()
             page.evaluate("document.querySelector('.comm-line:last-child') && 0")
@@ -45,7 +46,7 @@ def main():
         check("ARIA gives a full report", all(k in t for k in ("Battery", "Links:", "Crew are healthy")), t)
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
-        for who, key, ask in (("Helmsman", "Helm report", "How are things at the helm"), ("Nicole", "Communications report", "Any traffic"), ("Torres", "Sensors report", "Anything out there")):
+        for who, key, ask in (("Marcus", "Helm report", "How are things at the helm"), ("Nicole", "Communications report", "Any traffic"), ("Torres", "Sensors report", "Anything out there")):
             page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
             t = report(who, ask)
             check(f"{who} gives a station report", key in t, t)

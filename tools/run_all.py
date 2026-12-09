@@ -9,9 +9,7 @@ import subprocess, sys, glob, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIMIT_S = 150
 KNOWN_FAILING = {
-    'ao_test',
     'bridge_test',
-    'cruise_test',
     'depthpad_test',
     'hlm_test',
     'main_display_test',
@@ -19,18 +17,14 @@ KNOWN_FAILING = {
     'nav_view_test',
     'notices_test',
     'ped_test',
-    'quarters_screen_test',
     'playtest_1203_test',
-    'round_test',
     'route_console_test',
     'restart_test',
     'screen_test',
     'retro_bridge_test',
     'sonar_modes_test',
-    'site_survey_test',
     'sonar_test',
     'synth_test',
-    'status_course_test',
     'tern_test',
     'tablet_test',
     'ui_test',
