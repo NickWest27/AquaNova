@@ -65,7 +65,7 @@ export function readings() {
   if (site) out.push({ k: 'SITE', t: site.name.toUpperCase(), ok: true });
   else { const n = s.pois.filter((p) => p.type !== 'dock').map((p) => ({ p, ...toward(r, p) })).sort((x, y) => x.nm - y.nm)[0]; out.push({ k: 'SITE', t: n ? `NONE · ${n.p.name.toUpperCase()} ${n.nm.toFixed(2)}NM ${pad3(n.brg)}` : 'NONE' }); }
   out.push({ k: 'FLOOR', t: alt == null ? 'NO CHART' : `${Math.round(alt)} M BELOW${near ? ' REACH' : ''}`, ok: near });
-  if (r.job) { const tl = TOOLS[r.job.tool], left = Math.max(0, r.job.end - s.clock); out.push({ k: 'WORKING', t: `${tl.name.toUpperCase()} ${mins(left / 60).toUpperCase()}`, warn: true, f: 1 - left / tl.secs }); }
+  if (r.job) { const tl = TOOLS[r.job.tool], left = Math.max(0, Math.ceil(r.job.end - s.clock)), w = { collector: 'SAMPLE', drill: 'CORE', magnetometer: 'MAG' }[r.job.tool] || tl.name.toUpperCase().slice(0, 6); out.push({ k: 'WORK', t: `${w} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, warn: true, f: 1 - left / tl.secs }); }   // a countdown in m:ss (owner, 2026-12-09)
   return out;
 }
 export const SHORT = { water: 'WATER', sediment: 'SEDIM', rock: 'CORE', bio: 'BIO', magnetic: 'MAG' };

@@ -13,6 +13,7 @@ import { depthText } from './sonar.js';
 import { crewStatus } from './crewRescue.js';
 import { def, CELLS, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, readyDecoy } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
+import { drawCoast } from './pxCoast.js';
 import { AFF, markShape, tri, weapon, ownShip } from './pxMarks.js';
 import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState, destructTarget } from './tacView.js';
 
@@ -33,7 +34,7 @@ function corners(x, y, w, h, [tl, tr, br, bl]) {
   return [[x + tl, y], [x2 - tr, y], [x2, y + tr], [x2, y2 - br], [x2 - br, y2], [x + bl, y2], [x, y2 - bl], [x, y + tl]];
 }
 /** a box with cut corners, a line t px wide, and a fill inside. Both shapes are polygons, so the frame and any small box inside it join at the corners. */
-function cbox(scr, x, y, w, h, cut, t, line, fill) {
+export function cbox(scr, x, y, w, h, cut, t, line, fill) {
   const g = scr.g, inner = cut.map((c) => Math.max(0, c - t));
   for (const [pts, col] of [[corners(x, y, w, h, cut), line], [corners(x + t, y + t, w - 2 * t, h - 2 * t, inner), fill]]) {
     g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill();
@@ -59,6 +60,7 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
   // too big to see whole: the plot's chamfered edge cuts them off (inPlot), so they never cross the frame.
   const m = 3, x0 = TC.x + m, x1 = TC.x + TC.w - m, y0 = TC.y + m, y1 = TC.y + TC.h - m, cut = CUT + m;
   const inPlot = (x, y) => x >= x0 && x < x1 && y >= y0 && y < y1 && (x - x0) + (y - y0) >= cut && (x1 - x) + (y - y0) >= cut && (x - x0) + (y1 - y) >= cut && (x1 - x) + (y1 - y) >= cut;
+  drawCoast(scr, { lat: s.lat, lon: s.lon, hd: s.heading, cx, cy, ppn: R / range, ext: 100, ok: inPlot });   // the land, under the rings and marks
   for (let i = 1; i <= 8; i++) ringAt(cx, cy, (R * i) / 4, C.ring, 6, inPlot);
   for (let i = 1; i <= 4; i++) scr.text(`${+((range * i) / 4).toFixed(2)}`, cx + 2, cy - (R * i) / 4 + 2, i === 4 ? C.yel : C.dim);
   // the cross lines run to the inner edge of the frame (fwd, aft, port, stbd)

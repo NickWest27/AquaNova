@@ -14,6 +14,8 @@ import { sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, MAP_SWEEP_NM, AURA_CODES
 import { sources, source, setSource, contactsFor, selected, snr, canScan, canInvestigate, trackLog } from './sonar.js';
 import { snrAct, snrRange } from './sonarView.js';
 import { surveying, surveySite, passiveRunning } from './survey.js';
+import { drawCoast } from './pxCoast.js';
+import { cbox } from './pxTac.js';
 import { AFF, markShape, diamond, tri, ownShip } from './pxMarks.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
@@ -33,7 +35,8 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
   const at = (brg, nm) => { const a = ((brg - hd) * Math.PI) / 180, k = (nm / range) * R; return { x: cx + Math.sin(a) * k, y: cy - Math.cos(a) * k }; };
   const inS = (x, y) => x >= SC.x && x < SC.x + SC.w && y >= SC.y && y < SC.y + SC.h;
   const angOf = (x, y) => (((Math.atan2(x - cx, cy - y) * 180) / Math.PI + hd) % 360 + 360) % 360;   // the bearing of a screen point from the centre
-  scr.rect(SC.x, SC.y, SC.w, SC.h, C.bg);
+  cbox(scr, SC.x, SC.y, SC.w, SC.h, [14, 14, 14, 14], 2, '#2F8EC9', C.bg);   // the same octagon frame as the TAC plot (owner, 2026-12-09)
+  drawCoast(scr, { lat: src.lat, lon: src.lon, hd, cx, cy, ppn: R / range, ext: R, ok: (x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= R * R });   // and the land, as on TAC
 
   // ---- the beam wedge (focused or directed), the listen sweep's swept sector: sparse dots so lines and marks stay clear ----
   const inArc = (b, a0, a1) => ((b - a0 + 360) % 360) <= ((a1 - a0 + 360) % 360);
@@ -47,7 +50,7 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
 
   // ---- range rings (labelled) and the bearing scale ----
   const circ = (r, col, dash = 0) => { const n = Math.max(24, Math.ceil(r * 6.3)); for (let i = 0; i < n; i++) { if (dash && i % dash >= dash / 2) continue; const a = (i / n) * 6.2832; scr.px(Math.round(cx + Math.sin(a) * r), Math.round(cy - Math.cos(a) * r), col); } };
-  for (let i = 1; i <= 4; i++) circ((R * i) / 4, i === 4 ? C.ringOut : C.ring, i === 4 ? 0 : 4);
+  for (let i = 1; i <= 4; i++) circ((R * i) / 4, i === 4 ? C.ringOut : C.ring, i === 4 ? 0 : 6);
   for (let i = 1; i < 4; i++) { const t = `${+((range * i) / 4).toFixed(2)}`; scr.text(t, cx + 2, cy - (R * i) / 4 + 2, C.dim); }
   for (let b = 0; b < 360; b += 10) {
     const a = ((b - hd) * Math.PI) / 180, major = b % 30 === 0, r0 = R - (major ? 4 : 2);

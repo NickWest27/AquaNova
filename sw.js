@@ -2,7 +2,7 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = 'c4d0abb4cf';
+const VERSION = '86f1dd707e';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -251,6 +251,7 @@ const ASSETS = [
  "tablet/js/pxAnim.js",
  "tablet/js/pxAura.js",
  "tablet/js/pxBay.js",
+ "tablet/js/pxCoast.js",
  "tablet/js/pxComms.js",
  "tablet/js/pxEsm.js",
  "tablet/js/pxFit.js",

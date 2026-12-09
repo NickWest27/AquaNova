@@ -8,6 +8,12 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - RELAY on a picked AURA, and RELAY SET UP for all, now toggle: tap again and the relay stands down and rejoins. The all key reads STAND DOWN while a relay is up.
 - TAC no longer draws the two pulsing rings that ran out from the ship (they were decoration, and looked like survey rings).
 
+## Owner's notes 2026-12-09, round 3: DONE (owner to test; full test sweep was still running at commit)
+- **Land blocks detection** (`traffic.js` `landBetween`): a listener whose line to a contact crosses the coast does not hear it, see it or get its AIS. A crossing within 0.3 nm of either end is ignored (ships at piers).
+- **Coast outlines** on the TAC and SNR plots (`pxCoast.js`, amber); SNR has TAC's chamfered frame. Not done: the sonar map-sweep pulse is not blocked by land (it only charts).
+- **Remora WORK countdown** reads `SAMPLE 4:59` (m:ss) on the readings plate.
+- **Remora: come home now** now ends with her taken aboard (`bayops.js` `takeHomeRemora`); Marcus is told if the ship is too fast.
+
 ## The manual gets real pictures with callouts (owner, 2026-12-09): PART DONE (owner to read on the iPad)
 - **Pictures.** `python3 tools/manual_shots.py` takes the game's own screens (HD, 640 x 480) and draws numbered red callouts on them into `docs/manual/*.png`. Callout spots are art-pixel coordinates in the `SHOTS` table; the legend is a numbered list under the picture in `docs/MANUAL.md` (`![caption](manual/x.png)`). `manual.js` shows the picture and styles the list numbers red.
 - **Done (10 pictures):** Launch Bay, Remora page, Remora target menu, AURA page (all and one picked), SNR, Helm, Engineering computer, Comms contacts, ESM. The text of the bay, Remora page and target menu is rewritten in the manual's game voice; the AURA target box, ESM and the survey ring wording are brought up to date.

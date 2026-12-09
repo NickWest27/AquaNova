@@ -135,7 +135,7 @@ sim.rovToFloor = () => { const r = rv(), fl = rovFloor(); if (!r || fl == null) 
 sim.rovGo = (poi) => { const r = rv(); if (!r) return { ok: false, why: 'none' }; const nm = toward(r, poi).nm; r.go = { lat: poi.lat, lon: poi.lon, name: poi.name || 'the mark' }; r.goal = { ...r.go }; if (poi.id != null) sim.s.selContact = 'poi:' + poi.id; r.thrSet = 0; sim.touch(); return { ok: true, nm, minutes: nm / ROV_KT * 60 }; };   // goal: stays her target after she arrives or stops (owner, 2026-12-02: the readout went back to the old pick)
 /** Automatic return: she drives back to the ship at her own slow speed and rises to the ship's depth. Then she waits alongside to be taken aboard. */
 /** Bring her home now (owner, 2026-12-01: an emergency order to Dr. Patel): any tool job is abandoned, then auto return. */
-sim.rovHomeNow = () => { const r = sim.s.rov; if (!r) return { ok: false, why: 'none' }; if (r.lost) return { ok: false, why: 'lost' }; const dropped = !!r.job; r.job = null; const x = sim.rovAuto(); return { ...x, dropped }; };
+sim.rovHomeNow = () => { const r = sim.s.rov; if (!r) return { ok: false, why: 'none' }; if (r.lost) return { ok: false, why: 'lost' }; const dropped = !!r.job; r.job = null; const x = sim.rovAuto(); if (x.ok) { r.recoverOnHome = true; r.fastSaid = false; } return { ...x, dropped }; };
 sim.rovAuto = () => {
   const r = sim.s.rov; if (!r) return { ok: false, why: 'none' }; if (r.lost) return { ok: false, why: 'lost' };
   if (r.job) return { ok: false, why: 'busy' };

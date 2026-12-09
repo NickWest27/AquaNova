@@ -9,6 +9,8 @@ import { sim, toward, ACTIVE_GAIN } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { gameState } from './persist.js';
 import { say } from './notify.js';
+/** Land between a listener and a contact (owner, 2026-12-09): the coast blocks sound, sight and AIS. A ship at a pier sits on the coastline, so a crossing within 0.3 nm of either end does not count. */
+const landBetween = (a, b) => seafloor.ready && seafloor.crossesCoast(a, b, 0.3) && seafloor.crossesCoast(b, a, 0.3);
 
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
@@ -266,7 +268,7 @@ export function step() {
     if (hostile && !v.dyn && d < 6) v.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg };
     // 1. AIS: friendly and commercial traffic tells us who and where it is, if the VHF mast is up
     if (v.ais && aisUp && d <= c.ais_nm) v.aisUntil = s.clock + 600;   // AIS never blinks out (owner, 2026-12-05): a fix is held for ten minutes after the mast goes under
-    const ais = v.ais && d <= c.ais_nm && (aisUp || (v.aisUntil || 0) > s.clock);
+    const ais = v.ais && d <= c.ais_nm && (aisUp || (v.aisUntil || 0) > s.clock) && !landBetween(s, p);   // AIS is line of sight too: land hides it
     // 2. sonar: a bearing only, from the ship and from each AURA in range; bigger and faster vessels are heard from further
     const loud = sn.sonar_size_factor[v.size] * (0.8 + Math.min(v.kt, 20) / 50) * (v.quiet || 1) * (traffic.disabled.has(v.id) ? 0.05 : 1);   // a ship put out of action is silent
     const ears = [];
@@ -286,10 +288,12 @@ export function step() {
       const ka = !e ? 1 : !e.sonar ? 0 : e.sonarActive ? (dw <= sim.activeReach(e) ? (e.beam == null ? ACTIVE_GAIN : inW ? DIRECTED_GAIN : 1) : 1) : (e.beam == null ? 1 : inW ? FOCUS_IN : FOCUS_OUT) * (sim.listenPassed(bw, e) ? 2 : 1);
       if (dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * hide * gain(w.n, w) * mask(w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
     const seenBy = obs.find((w) => dist(w, p) <= sn.aura_camera_nm);   // and its camera sees it: a contact and an optical position, even a silent ship
+    // land blocks sound and sight (owner, 2026-12-09): a listener whose line to the contact crosses the coast hears nothing from it. A ship at a pier sits on the coastline, so a crossing within 0.3 nm of either end does not count
+    for (let i = ears.length - 1; i >= 0; i--) if (landBetween(ears[i].from, p)) ears.splice(i, 1);
     // 3. a fix: two bearings from different places that cross at a good angle
     const fix = ais ? null : triangulate(ears);
     // 4. identity: AIS, inside 4 nm, an AURA within 2 nm, a hail answered on VHF, or a sensor sweep (started from Sensors, ship inside 8 nm)
-    const vis = s.depth <= sn.visual_max_depth_m && (v.depth || 0) <= sn.sub_visual_max_depth_m && d <= sn.visual_nm[v.size];   // a submarine below 15 m is not seen
+    const vis = s.depth <= sn.visual_max_depth_m && (v.depth || 0) <= sn.sub_visual_max_depth_m && d <= sn.visual_nm[v.size] && !landBetween(s, p);   // a submarine below 15 m is not seen
     const b = toward(s, p), heard = ears.length > 0 || vis || !!seenBy, shown = ais || heard || (v.esmUntil || 0) > s.clock;   // ESM: a carrier found by a comms scan (owner, 2026-12-03)
     // the name belongs to the track: picked up again after track_hold_s without contact, it is only a probable match
     if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const m = matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }

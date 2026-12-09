@@ -15,7 +15,7 @@ import { planRoute } from './route.js';
 import { SHUTTLE_NAME } from './topics.js';
 import { research, samples } from './science.js';
 import { TETHER_REPAIR_S } from './rov.js';
-import { retire } from './notify.js';
+import { retire, say } from './notify.js';
 
 export { SHUTTLE_NAME };
 export const BAY_SAFE_KT = 8, DOOR_DAMAGE_KT = 10, LAUNCH_S = 60, AIRLOCK_S = 10;
@@ -386,7 +386,17 @@ function stepShuttle(g) {
   else if ((sh.bat <= LOW_PCT || sh.o2 <= LOW_PCT) && (sh.mode === 'going' || sh.mode === 'search' || sh.mode === 'fetch')) { sh.mode = 'returning'; sh.route = null; sim.emit(sh.o2 <= LOW_PCT ? 'shuttle-o2-low' : 'shuttle-low', sh); }
 }
 
+/** "Remora: come home now" (owner, 2026-12-09: she came home but was not taken aboard): once she is alongside the bay takes her in, as soon as the ship is slow enough. */
+function takeHomeRemora() {
+  const r = sim.s.rov; if (!r || !r.recoverOnHome) return;
+  if (r.lost) { r.recoverOnHome = false; return; }
+  if (!r.home || busy('rov')) return;
+  const x = recoverRemora();
+  if (x.ok) { r.recoverOnHome = false; say('science', `Remora is alongside. Bringing her aboard, Captain. About ${Math.round(x.secs)} seconds.`); }
+  else if (x.why === 'fast' && !r.fastSaid) { r.fastSaid = true; say('science', 'Remora is alongside, Captain, but the ship is too fast to take her in. Slow to 8 knots and I will bring her aboard.'); }
+}
 sim.hooks.push((dt) => {
+  takeHomeRemora();
   const g = dt * TIMESCALE, b = bay(), held = b.slow;
   b.slow = false; stepOp(g); stepTubes(g); receive(); pumpLaunches(); chargeRack(g); stepShuttle(g); bringIn(shuttle());
   if (b.slow && !held) sim.emit('bay-slowing', { kt: BAY_SAFE_KT });   // Marcus slows us for the bay
