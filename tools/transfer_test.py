@@ -23,6 +23,7 @@ def main():
         r = js("const s=sim.s; Object.assign(s,{docked:false,speed:0,depth:300,targetDepth:300}); const r=tr.startReport(); return {ok:r.ok, why:r.why}")
         check("deep: no link, refused", r["ok"] is False and r["why"] == "link", str(r))
         # 2. Nicole's order via the communicator
+        js("const g=(await import('./js/persist.js')).gameState; g.updateProperty('mission.discoveries', [{id:'test-find', name:'Test find'}]); return 1")   # Nicole offers a science report only when there is a finding to send
         js(surf + "return 1")
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
@@ -30,8 +31,8 @@ def main():
         page.locator(".comm-tile", has_text="Nicole").first.tap(); tap()
         if page.locator(".comm-line", has_text="I need something").count(): page.locator(".comm-line", has_text="I need something").first.tap(); tap()
         page.locator(".comm-line", has_text="Orders").first.tap(); tap()
-        check("Nicole has a Send our science report order", page.locator(".comm-line", has_text="Send our science report").count() == 1)
-        page.locator(".comm-line", has_text="Send our science report").first.tap(); tap()
+        check("Nicole has a Send a science report order", page.locator(".comm-line", has_text="Send a science report").count() == 1)
+        page.locator(".comm-line", has_text="Send a science report").first.tap(); tap()
         # orders are queued and run when the communicator closes: Nicole answers "Aye" first, then does it and says how long it will take
         page.evaluate("document.querySelector('#comm-pop') && document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)   # the order runs once the communicator closes
         txt = ""

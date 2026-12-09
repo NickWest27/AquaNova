@@ -7,6 +7,7 @@ import { sim, HULL_YARD_PH, DOOR_YARD_PH, clockText } from './sim.js';
 import { getPlayer } from './player.js';
 import { el, TAP_GUARD_MS } from './util.js';
 import { say } from './notify.js';
+import { gameState } from './persist.js';
 import { funds, supplies, earn, money, addSupplies, atDryDock, installs, SUPPLY_PRICE } from './economy.js';
 import { restockQuote, addRounds, ROUND_PRICE } from './defense.js';
 import { enemyDock } from './reputation.js';
@@ -25,10 +26,11 @@ export function quoteItems(kind = 'ship') {
     items.push({ id: 'rk-' + it.kind, label: nm, detail: `${it.n} × ${money(ROUND_PRICE[it.kind])}`, amount: it.cost, kind: it.kind, n: it.n });
   }
   if (kind === 'ship' && atDryDock()) {
+    const free = !gameState.getProperty('progress.dockBillPaid'), uoa = free ? ' · UOA pays this first visit' : '';   // the Directorate pays the first yard bill (owner, 2026-12-09)
     const pct = s.hull < 99.5 && !s.yardHull ? Math.ceil(100 - s.hull) : 0;
-    if (pct) items.push({ id: 'hull', label: 'Dry dock: hull repair', detail: `${pct}% by contract workers · about ${Math.max(1, Math.ceil(pct / HULL_YARD_PH))} h`, amount: pct * HULL_PRICE, n: pct });
+    if (pct) items.push({ id: 'hull', label: 'Dry dock: hull repair', detail: `${pct}% by contract workers · about ${Math.max(1, Math.ceil(pct / HULL_YARD_PH))} h${uoa}`, amount: free ? 0 : pct * HULL_PRICE, n: pct, uoa: free });
     const dd = (s.bay && s.bay.broken) ? 100 : Math.ceil((s.bay && s.bay.doorDmg) || 0);   // wrecked doors are a full job
-    if (dd && !s.yardDoors) items.push({ id: 'doors', label: 'Dry dock: bay doors', detail: `${dd}% damage · about ${Math.max(1, Math.ceil(dd / DOOR_YARD_PH))} h`, amount: dd * DOOR_PRICE, n: dd });
+    if (dd && !s.yardDoors) items.push({ id: 'doors', label: 'Dry dock: bay doors', detail: `${dd}% damage · about ${Math.max(1, Math.ceil(dd / DOOR_YARD_PH))} h${uoa}`, amount: free ? 0 : dd * DOOR_PRICE, n: dd, uoa: free });
     for (const j of installs().filter((q) => q.where === 'dock')) items.push({ id: 'yard-' + j.id, label: `Yard fit: ${j.name}`, detail: `Already funded · ${Math.ceil(j.left / 3600)} h`, amount: 0, locked: true });
   }
   return items.sort((a, b) => (ORDER[a.id] ?? 9) - (ORDER[b.id] ?? 9));
@@ -41,7 +43,8 @@ export function acceptQuote(items, off, { where = 'the pier', kind = 'ship' } = 
   const on = items.filter((i) => !i.locked && !off.has(i.id)), total = totalOf(items, off);
   if (!on.length) return { ok: false, why: 'nothing' };
   if (total > funds()) return { ok: false, why: 'funds', total };
-  earn(-total, `${where}: ${on.map((i) => i.label.toLowerCase()).join(', ')}`);
+  if (total) earn(-total, `${where}: ${on.map((i) => i.label.toLowerCase()).join(', ')}`);
+  if (on.some((i) => i.uoa)) gameState.updateProperty('progress.dockBillPaid', true);   // the first yard visit is on the UOA, once
   const lines = [], cargo = { sup: 0, rounds: {} };
   for (const i of on) {
     if (i.id === 'sup') { if (kind === 'tern') cargo.sup += i.n; else addSupplies(i.n); lines.push(`${i.n}% supplies`); }

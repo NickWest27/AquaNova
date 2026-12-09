@@ -64,5 +64,13 @@ function actionReport(link) {
   return { subject: 'Action report', text: out.join('\n') };
 }
 
+/** Is there anything to say in this report? (owner, 2026-12-09: no offering a report of things that never happened.) Position always; science needs findings not yet sent; action needs damage, a hostile contact or an engagement. */
+export function reportReady(kind) {
+  if (kind === 'position') return true;
+  if (kind === 'science') return unreported().length > 0;
+  const s = sim.s, h = eng().health || {};
+  return s.hull < 99.5 || SYSTEMS.some((x) => (h[x.id] ?? 100) < 100) || contactsFor('ship').some((c) => c.icon && c.icon.aff === 'hostile' && !c.lost) || roundsAway().length > 0 || disabledMarks().length > 0;
+}
+
 /** { subject, text, ids? } for one kind of report, sent over the link named */
 export function buildReport(kind, link) { return (kind === 'position' ? positionReport : kind === 'action' ? actionReport : scienceReport)(link); }

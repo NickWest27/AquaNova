@@ -81,7 +81,7 @@ Tabs: **Links**, **Controls**, **Contacts**, **Mail**. It opens on Mail when the
 - Link strength falls with antenna depth: full strength down to each link's limit (UHF and laser 15 m, HF 5 m, VLF 40 m), weak up to 1.5 times that, then no carrier. Limits are in `LINKS` and `BANDS`.
 - **Transmit source**: Satellite, Laser, Radio (HF). **Best signal** picks the strongest usable one.
 - **Dish aim** (satellite and laser only): **Auto track** (default) or manual with 1° and 10° nudges. Misaim lowers the signal (satellite tolerance 15°, laser 4°) and past a point there is no lock.
-- **Transmit report** (also on the Mail tab, and Nicole's order "Transmit a report"): starts a **timed transfer** whose speed follows the link and its signal strength, with a progress bar and sounds. Needs the active source up. Full rules in `REPORT_TRANSFER.md` (newer: no wait for UOA and no reply download).
+- **Transmit report** (also on the Mail tab, and Nicole's order "Send a science report"): starts a **timed transfer** whose speed follows the link and its signal strength, with a progress bar and sounds. Needs the active source up. Full rules in `REPORT_TRANSFER.md` (newer: no wait for UOA and no reply download).
 - **EMF detector**: field in µT, a needle relative to the bow, and a label. Wrecks (strong) and docks (power cable) disturb the field out to 4 nm; the source is named within 0.4 nm.
 
 **Contacts**:

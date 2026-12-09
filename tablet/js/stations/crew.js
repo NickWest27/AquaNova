@@ -22,6 +22,7 @@ import { orderTern, callBackTern, ternReport, launchTern, destinations } from '.
 import { TERN_SAFE_M, BAY_SAFE_KT, crewDoors, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, bay as bayState } from '../bayops.js';
 import { toggleDock, splashGate, splashTake, splashPending } from '../dock.js';
 import { supplies, pendingGrants } from '../economy.js';
+import { reportReady } from '../reports.js';
 import { openQuote } from '../quote.js';
 import { incomingNow } from '../arms.js';
 import { send as sendRound, readyDecoy, decoysOut } from '../defense.js';
@@ -211,7 +212,7 @@ const ORDERS = {
   'Splash now': () => { const p = splashTake(); if (!p) return no('Nothing is waiting on the yard, Captain.'); setTimeout(() => toggleDock(p.onChange, true), 6000); return "Aye, Captain. I'll tell the yard foreman to put a patch on it and get her splashed. Give us a minute, wicked quick, would ya?"; },
   'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${auraName(r.aura)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
   'Send a repair crew': () => (crewDoors() ? `Aye, Captain. A repair crew is going to the doors. ${bayDoorsOpen() ? 'They cannot work while the doors are open: they start as soon as the doors close.' : ''} ${bayState().broken ? 'They are jammed open, so the crew can only take them so far: the dry dock does the rest.' : 'About two to three hours for a bad one, and they will be good as new.'}` : no('The doors need nothing, Captain, or the crew are on them already.')),
-  'Transmit a report': () => sendReport('science'),
+  'Send a science report': () => sendReport('science'),
   'Send a position report': () => sendReport('position'),
   'Send an action report': () => sendReport('action'),
   'Listen all round': () => { if (!sim.s.sonar) return no('The sonar is off, Captain.'); sim.setBeam(null); return 'Listening all round, Captain.'; },
@@ -293,7 +294,7 @@ const SAY = {
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
   'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all AURAs': 'Launch the AURAs.', 'Recall all AURAs': 'Bring the AURAs home.',
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
-  'Resupply the ship': 'Open the port quote.', 'Send a repair crew': 'Repair the bay doors.', 'Transmit a report': 'Send our science report to UOA.', 'Send a position report': 'Tell UOA where we are and how the ship is.', 'Send an action report': 'Tell UOA about hostile contacts and our defence.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
+  'Resupply the ship': 'Open the port quote.', 'Send a repair crew': 'Repair the bay doors.', 'Send a science report': 'Send a science report.', 'Send a position report': 'Send a position report.', 'Send an action report': 'Send an action report.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Plot a search pattern': 'Plot a search pattern …', 'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
@@ -320,7 +321,7 @@ const canSail = () => docked() || nearBerth();
 const CONTEXT = {
   helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...(s.speedAsk ? ['Keep slowing', 'Hold my speed'] : []), ...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
   sensors: () => (!sim.s.docked && !sim.s.sonar ? ['Go passive', 'Go active'] : []),
-  communications: () => (pendingGrants() > 0 ? ['Transmit a report'] : []),
+  communications: () => (pendingGrants() > 0 ? ['Send a science report'] : []),
   science: () => (sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home ? ['Remora: come home now'] : []),
 };
 const TREE = {
@@ -345,7 +346,7 @@ const TREE = {
   engineering: () => [F('Dry dock', O('Finish the dock work', splashPending), O('Splash now', splashPending)), F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
   science: () => [F('Remora', O('Remora: take a water sample', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: drill a core', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: come home now', () => !!(sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home))), F('Ship', O('Status report'), O('Crew health report'))],
   communications: () => [
-    F('Radio', O('Hail the nearest contact'), O('Transmit a report'), O('Send a position report'), O('Send an action report'), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),
+    F('Radio', O('Hail the nearest contact'), O('Send a science report', () => reportReady('science')), O('Send a position report'), O('Send an action report', () => reportReady('action')), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),
     F('The Tern', O('Order the Tern to', ternOut), O('Call back the Tern', ternOut), O('Report on the Tern', ternOut)),
     F('Ship', O('Status report')),
   ],
@@ -393,7 +394,7 @@ export function mount(body, ctx, opts = {}) {
   };
   // What fits the moment (owner, 2026-12-02: "are dialogues context sensitive?"): the orders this crew member would expect now, and decisions
   // they are waiting on. When they open the line only these are offered; when the Captain does, they come first.
-  const contextLeaves = (extra = []) => {
+  const contextLeaves = (extra = [], onlyExtra = false) => {   // onlyExtra: they called with something to say, so only the orders that answer it (owner, 2026-12-09: Nicole's "incoming message" offered a report)
     const id = cur && cur.id, top = [];
     const ro = id === 'sensors' && sim.reachOffer ? sim.reachOffer() : null;   // Alex's offer to send a relay toward a lost AURA: the Captain decides (owner, 2026-11-30)
     if (ro) {
@@ -402,7 +403,7 @@ export function mount(body, ctx, opts = {}) {
         { label: `Keep ${h} in formation`, cls: 'decide', run: () => { sim.declineReach(); say(`Keep ${h} in formation.`, `Aye, Captain. ${h} stays with us. ${l} will have to find its own way back.`); } });
     }
     const shown = new Set((TREE[id] ? TREE[id]() : []).flatMap((f) => f.items.filter((i) => i.show()).map((i) => i.text)));   // only orders that make sense now
-    const want = [...new Set([...extra, ...(CONTEXT[id] ? CONTEXT[id]() : [])])].filter((t) => (t in ORDERS || t in PARAM) && shown.has(t));
+    const want = [...new Set([...extra, ...(!onlyExtra && CONTEXT[id] ? CONTEXT[id]() : [])])].filter((t) => (t in ORDERS || t in PARAM) && shown.has(t));
     return [...top, ...swapQueued(want).map((t) => ({ ...orderLeaf(t), cls: 'context' }))];
   };
   const cats = () => {
@@ -530,8 +531,8 @@ export function mount(body, ctx, opts = {}) {
         withFace(el('div', { class: 'comm-reply' + (reply.stub ? ' stub' : '') }, el('small', { text: cur.name }), el('p', { text: rewrite(reply.text, first(cur)) }), editOn() && !reply.stub && el('button', { class: 'comm-pencil', text: '✎', 'aria-label': 'Rewrite this line', onclick: () => editLine(reply.text) }))),
         nextLine(),
         ...(reply.held && reply.called
-          ? [...contextLeaves(reply.answers || []).map((k) => line(k.label, k.run, k.cls || '')), line('That is all.', () => ctx.closeComm(), 'back')]   // they called: only what answers them
-          : [...((reply.held || sim.s.speedAsk) ? contextLeaves(reply.answers || []).map((k) => line(k.label, k.run, k.cls || '')) : []),   // a question is waiting (held, or Marcus's speed question): its answers come first (owner, 2026-12-05)
+          ? [...contextLeaves(reply.answers || [], true).map((k) => line(k.label, k.run, k.cls || '')), line('That is all.', () => ctx.closeComm(), 'back')]   // they called: only what answers them
+          : [...((reply.held || sim.s.speedAsk) ? contextLeaves(reply.answers || [], !!reply.held).map((k) => line(k.label, k.run, k.cls || '')) : []),   // a question is waiting (held, or Marcus's speed question): its answers come first (owner, 2026-12-05)
             line(`${first(cur)}, I need something`, () => { page = 'cat'; render(); }, 'back'),
             !opts.face && line('Ask someone else …', () => { page = 'crew'; render(); }, 'back'),   // face to face before the pin: nobody else to call
             line('That is all.', () => ctx.closeComm(), 'back')])];

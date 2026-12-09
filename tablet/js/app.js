@@ -553,7 +553,7 @@ document.addEventListener('comms-message', (e) => {
   const inbox = gameState.getProperty('mission.inbox') || [], m = inbox[inbox.length - 1], id = m && m.id;
   const unread = () => { const x = (gameState.getProperty('mission.inbox') || []).find((q) => q.id === id); return !!x && !x.read; };
   const mayday = /MAYDAY|distress/i.test(String(e.detail.subject || ''));   // a distress call may interrupt; ordinary mail waits its turn
-  if (boarded) say('comms', mayday ? 'Captain, sorry to interrupt: a MAYDAY has come in.' : 'Captain, we have an incoming message.', 'mission', { urgent: mayday, notice: mayday ? 'MAYDAY' : 'INCOMING MESSAGE', key: 'mail-' + id, valid: id ? unread : undefined, keep: mayday ? `A MAYDAY has come in from ${e.detail.from}. Nicole has it at her console.` : `We have an incoming message from ${e.detail.from}. Nicole is holding it at her console.` });
+  if (boarded) say('comms', mayday ? 'Captain, sorry to interrupt: a MAYDAY has come in.' : 'Captain, we have an incoming message.', 'mission', { urgent: mayday, notice: mayday ? 'MAYDAY' : 'INCOMING MESSAGE', key: 'mail-' + id, valid: id ? unread : undefined, keep: mayday ? `A MAYDAY has come in from ${e.detail.from}. I have it at my console.` : `We have an incoming message from ${e.detail.from}. I am holding it at my console.` });
   syncUI();
 });
 // Sea Trials' optional "meet your crew" step: a line opened to anyone but ARIA
