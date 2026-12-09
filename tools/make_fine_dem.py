@@ -13,11 +13,14 @@ neighbour block, so two kept blocks join without a seam.
 Depth is quantised (0.5 m steps to 50 m, then 1 % steps), delta-coded along rows, zigzag, uint16, and the whole tile is deflated (raw
 deflate, read in the browser with DecompressionStream). Tile file fine/<ix>_<iy>.dem:
     u16 count, then count x (u8 bx, u8 by), then count x 16 x 16 uint16 zigzag deltas       (all little-endian, deflated as one stream)
+Nodes on the drawn coast's land are 0 and water nodes are at least 3 m (5 m a kilometre out), see coastmask.py.
 Writes the key list into data/seafloor/index.json ("dem") and a report of where the fine data and the grid differ (docs/MAPPING_ERRORS.md).
 """
 import sys, os, json, zlib, struct, argparse
 import numpy as np
 from scipy.ndimage import map_coordinates, uniform_filter
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from coastmask import CoastMask, shore_floor
 ap = argparse.ArgumentParser(); ap.add_argument('crm1'); ap.add_argument('crm2')
 ap.add_argument('--slope', type=float, default=0.05); ap.add_argument('--report', default='docs/MAPPING_ERRORS.md')
 a = ap.parse_args()
@@ -42,9 +45,12 @@ sm = uniform_filter(depth, 3, mode='nearest')
 def quant(d):
     d = np.asarray(d, np.float64)
     return np.where(d < 50, np.round(d * 2), 100 + np.round(np.log(np.maximum(d, 50) / 50) / np.log(1.01))).astype(np.int32)
+cm = CoastMask(idx)      # the drawn coast: nodes on land are 0, water nodes at least 3 to 5 m (same rule as fit_to_coast.py)
 tiles = {}
 for by, bx in zip(*np.nonzero(sel)):
     node = sm[by * BLK:by * BLK + BLK + 1:2, bx * BLK:bx * BLK + BLK + 1:2]
+    lon = W + (bx * BLK + 2 * np.arange(NODE)) * STEP; lat = N - (by * BLK + 2 * np.arange(NODE)) * STEP; LON, LAT = np.meshgrid(lon, lat)
+    node = np.where(cm.land(LON, LAT), 0, np.maximum(node, shore_floor(cm.dist_deg(LON, LAT))))
     q = quant(node); dd = np.diff(q, axis=1, prepend=0)
     tiles.setdefault((bx // TILE_B, by // TILE_B), []).append((bx % TILE_B, by % TILE_B, ((dd << 1) ^ (dd >> 31)).astype(np.uint16)))
 os.makedirs(os.path.join(D, 'fine'), exist_ok=True)
