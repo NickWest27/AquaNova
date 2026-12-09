@@ -35,7 +35,7 @@ Sensors → **AURAs** tab (`stations/aura.js`). Three areas:
 - A **relay** extends the range only if it is near the far AURA. A relay follows the ship, so today it adds almost nothing.
 
 ## Craft view readouts and contact selection (owner, 2026-11-19)
-- **Readouts** over the AURA synthetic view (`craftview.js`, option `readouts`; option `only:'synth'` shows just the synthetic view, used on the AURA page), each stacked **arrow, name, BRG, RNG**: bottom left **AQUA NOVA** (green arrow), bottom right the **selected contact** (yellow arrow, "NO CONTACT" when none). Arrows are relative to the AURA's heading (up = dead ahead). Remora does not use them yet.
+- **Readouts** over the AURA synthetic view (`pxAura.js` and `auraView.js` (the old `craftview.js` was removed 2026-12-09)), each stacked **arrow, name, BRG, RNG**: bottom left **AQUA NOVA** (green arrow), bottom right the **selected contact** (yellow arrow, "NO CONTACT" when none). Arrows are relative to the AURA's heading (up = dead ahead). Remora does not use them yet.
 - **Contact selection** (`contacts.js`): `contactList()` builds one list from all sources, each entry `{ id, tag, name, label, lat, lon, source, type }`. Today the only source is sonar (charted points of interest), tagged **S1, S2, …** in chart order, label like `S1 Canyon Head`. Later sources (radar, comms, AURAs) add their own tags to the same list. `selectContact(id)` toggles; the selection lives in `sim.s.selContact` and is saved as `navigation.selContact`. On **Sensors → Sonar and contacts** every row has a **Select** button. The AURA readout and the **Investigate** command follow the selection.
 
 ## Owner's rules (earlier 2026-11-19)
