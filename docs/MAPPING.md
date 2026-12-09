@@ -20,6 +20,19 @@ Owner's words and decisions, 2026-12-09. Work on branch `mapping` (off `tablet`)
 - Ship rules (`sim.js`): keel 8 m, so water under 8 m is a shoal; `shipPassable` uses the grid. Route planning (`tablet/js/route.js`) uses 0.3 nm cells widened by one cell, snaps a destination to the nearest safe cell (up to 8 cells), arrival radius 0.3 nm (`POI_RADIUS_NM`). Narrow harbours (Horta's marina is about 100 m wide) are smaller than one cell: ships stop near the entrance.
 - Route check on 2026-12-09: routes plan to Woods Hole, New York, Newport, Bermuda, Horta, Ponta Delgada and Funchal (some snapped). Boston could not be tested (no passable start point 3 nm out). Final approach and docking were not tested.
 
+## Mapping session log (branch `mapping`, 2026-12-09)
+- **Step 1 done for the US East Coast (37 to 42.4 N, -74.63 to -69 W).** NOAA Coastal Relief Model volumes 1 and 2 (about 90 m) over OPeNDAP, host `www.ngdc.noaa.gov` (`tools/fetch_crm.py`, resumable; NOAA answers 503 at times, just rerun). `tools/make_fine_dem.py` keeps 0.025 degree blocks where the CRM slope is over 0.05 (about 3 degrees) or the grid is off by more than max(25 m, 10 %): 9,432 of 28,573 water blocks, 98 tiles, **0.82 MB deflated** in `data/seafloor/fine/<ix>_<iy>.dem` (index key `dem`). Game side: `seafloor.js` (`loadDem`, `demAt`), loaded with the contour tiles near the ship and blended into the grid at the edge of a kept block. A random check against the CRM: p90 error 15 m with the layer against 36 m with the grid alone (only part of the layer was loaded in that check). Test: `tools/fine_dem_test.py`. Where fine and grid differ by more than 8 m: `docs/MAPPING_ERRORS.md` (32 % of water cells differ by more than 8 m; 2.7 % by more than 100 m).
+- Needs `scipy` for the tools (`pip install scipy`).
+- Pipeline order now: `make_seafloor.py`, `make_coast.py`, `make_fine_dem.py` (it rewrites `index.json`, so run it last; `make_seafloor.py` drops the `dem` key).
+- Contour spacing by slope is **not done**: the 10 m lines stay as they are.
+- Not done yet: Bermuda and the Azores/Madeira (EMODnet WCS at `ows.emodnet-bathymetry.eu` answers, no download tried yet); marking GEBCO-only areas as less certain.
+- Seam check: the worst CRM-versus-grid blocks include 40.004 N, -69.006 (the volume 1 / volume 2 join at 40.0 N and the box corner). Look at it by eye.
+- The fine layer needs `DecompressionStream('deflate-raw')` (Safari 16.4 and later). Without it the game uses the grid alone.
+
+## Needs the owner
+- Hosts blocked for this session: `www.ncei.noaa.gov`, `gis.ngdc.noaa.gov`, `coastwatch.pfeg.noaa.gov` (NOAA harbour surveys and ERDDAP). Allow them if you want those sources.
+- Is the 0.82 MB for the US coast fine? Adding EMODnet (Azores, Madeira) will add a little more.
+
 ## To do, in this order
 1. **Better bathymetry by slope.** Sources: **NOAA NCEI Coastal Relief Model** (about 90 m; US East Coast down the slope: Hudson Canyon, the shelf break, Cape Cod, Boston, New York, Newport), **NOAA harbour surveys / chart soundings**, **EMODnet Bathymetry** (about 115 m: Azores, Madeira; the host `erddap.emodnet.eu` or `ows.emodnet-bathymetry.eu` may need adding by the owner). Bermuda and the open Atlantic stay on GEBCO and should be marked as less certain. First find out which download services this session can reach (test with `curl -I`; do not try to bypass the proxy; if a host is blocked, say so and ask the owner to allow it).
    - Compute slope and roughness from the current grid to find the steep ground. Fine cells there, coarse elsewhere; load fine tiles only near the ship (the game already loads fine tiles on demand). Quantise (about 0.5 m near the shore, coarser deep), delta-encode.
