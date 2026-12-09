@@ -52,7 +52,7 @@ function ease(key, target) {
   doorPos[key] = nv; if (nv !== target) moving = true;
   return nv * nv * (3 - 2 * nv);   // smooth start and stop
 }
-const CX = 160, CY = 120, R = 96, U = R / 200;   // the ring's centre and radius in art pixels; U: one unit of the old diagram
+let CX = 160, CY = 120, R = 96, U = R / 200;   // the ring's centre and radius in art pixels; U: one unit of the old diagram
 /** a point at angle a (degrees clockwise from the bow) and radius r; the bow is to the right */
 const P = (a, r) => { const t = ((a + 90) * Math.PI) / 180; return [Math.round(CX + Math.sin(t) * r), Math.round(CY - Math.cos(t) * r)]; };
 const ring = (scr, r, c, gap) => {   // a circle of pixels, open for gap degrees round the bow and the stern
@@ -61,9 +61,10 @@ const ring = (scr, r, c, gap) => {   // a circle of pixels, open for gap degrees
 const thick = (scr, x0, y0, x1, y1, c) => { scr.line(x0, y0, x1, y1, c); scr.line(x0 + 1, y0, x1 + 1, y1, c); scr.line(x0, y0 + 1, x1, y1 + 1, c); };
 
 /** Draw the diagram on the pixel screen; onPick(p) when a port is tapped; redraw() is called for the next frame while a door swings. */
-export function drawBay(scr, sel, onPick, redraw) {
+export function drawBay(scr, sel, onPick, redraw, geom = null) {   // geom: { cx, cy, r } the ring's place and size (the Launch Bay page's left half), and the screen is not cleared
+  if (geom) { CX = geom.cx; CY = geom.cy; R = geom.r; } else { CX = 160; CY = 120; R = 96; } U = R / 200;
   { const now = Date.now(); frameDt = doorT && now - doorT < 1000 ? (now - doorT) / 1000 : 0.016; doorT = now; moving = false; }
-  scr.clear(C.bg);
+  if (!geom) scr.clear(C.bg);
   // the hull: a double ring, open at the bow and the stern, and a scatter of radial ticks outside
   for (let a = 0; a < 360; a += 15) { if ([0, 180, ...Object.values(ANG)].includes(a)) continue; const [x1, y1] = P(a, R + 4), [x2, y2] = P(a, R + (a % 45 ? 7 : 12)); scr.line(x1, y1, x2, y2, C.dim); }
   for (const r of [R, R - 1, R - 2]) ring(scr, r, C.hull, 16);

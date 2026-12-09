@@ -18,6 +18,8 @@ import { drawSnr } from './pxSnr.js';
 import { drawTac } from './pxTac.js';
 import { drawEsm } from './pxEsm.js';
 import { drawAura } from './pxAura.js';
+import { drawRemora } from './pxRemora.js';
+import { drawBayPage } from './pxBay.js';
 import { drawComms } from './pxComms.js';
 import { drawVw, vwKeys } from './pxVw.js';
 import { keyBank } from './pxKeys.js';
@@ -68,6 +70,8 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
   if (tab === 'snr') drawSnr(scr);
   if (tab === 'esm') drawEsm(scr);
   if (tab === 'aur') drawAura(scr);
+  if (tab === 'rem') drawRemora(scr);
+  if (tab === 'bay') drawBayPage(scr, () => scr.again && scr.again());
   if (tab === 'lnk' || tab === 'ctl' || tab === 'con' || tab === 'mal') drawComms(scr);
   if (tab === 'vw') { drawVw(scr, { x: 0, y: 17, w: W, h: 177 }); keyBank(scr, vwKeys(), KEY_Y); }   // the view stops above the key banks
   if (tab === 'sys') { const g = scr.g; g.save(); g.translate(0, 11); drawSys(scr); g.restore(); }   // no keys (owner, 2026-12-08): centred in the page

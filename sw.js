@@ -2,7 +2,7 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = '56d0960b44';
+const VERSION = '6b25c97228';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -202,6 +202,7 @@ const ASSETS = [
  "tablet/js/auraView.js",
  "tablet/js/away.js",
  "tablet/js/bayDiagram.js",
+ "tablet/js/bayView.js",
  "tablet/js/bayops.js",
  "tablet/js/bridge.js",
  "tablet/js/chat.js",
@@ -239,6 +240,7 @@ const ASSETS = [
  "tablet/js/profile.js",
  "tablet/js/pxAnim.js",
  "tablet/js/pxAura.js",
+ "tablet/js/pxBay.js",
  "tablet/js/pxComms.js",
  "tablet/js/pxEsm.js",
  "tablet/js/pxFit.js",
@@ -250,6 +252,7 @@ const ASSETS = [
  "tablet/js/pxNavFill.js",
  "tablet/js/pxNavLog.js",
  "tablet/js/pxPage.js",
+ "tablet/js/pxRemora.js",
  "tablet/js/pxScale.js",
  "tablet/js/pxScroll.js",
  "tablet/js/pxSnr.js",
@@ -261,6 +264,7 @@ const ASSETS = [
  "tablet/js/quartersScreen.js",
  "tablet/js/quote.js",
  "tablet/js/readout.js",
+ "tablet/js/remoraView.js",
  "tablet/js/reputation.js",
  "tablet/js/rooms.js",
  "tablet/js/route.js",

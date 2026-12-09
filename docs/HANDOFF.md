@@ -4,6 +4,13 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## Remora and Launch Bay as 320 x 240 pictures (owner, 2026-12-09): DONE (owner to test on the iPad)
+- **Remora** (`stations/remora.js` -> `pxRemora.js` + `remoraView.js`): the AURA page's picked layout (notch cut-out, synth view or nav map, target box), her SITE / FLOOR / samples bottom left. Three pages of keys (DRIVE, TOOLS, SHIP) cycled by PAGE; GO TO turns the keys into her four nearest sites (no dialog). Aboard: the frame says what the bay is doing with her.
+- **Launch Bay** (`stations/bay.js` -> `pxBay.js` + `bayView.js`): the port diagram on the left (smaller: `drawBay(..., geom)`), the six-port list with lamps and the picked port's panel on the right, the craft's actions as keys. Fetch AURA / Send Tern are rows of keys, not dialogs. HD and retro are the same code (`createScreen({hd})`); `drawBayHD` is now unused.
+- Old HTML pages saved nowhere (git history). Tests updated: bay_test, remora_test, launch_fast_test (hit ids and `bayView.js` / `remoraView.js`). fit_test and science_test still stop early at the old AURA tab DOM (before this change); science_test also has three older failures (analysis grant, Lantern lead).
+- Also: the communicator picker heading reads "Who would you like to reach out to?".
+- Next: owner to look at both on the iPad; a better home for RECOVER / AUTO RTN than the SHIP page if wanted.
+
 ## Other ships use MAKO and MAKO-V (owner, 2026-12-08): DONE (owner to check)
 - The game has no torpedoes. Other ships' weapons are called **MAKO** (short range, 100 kt in the water) and **MAKO-V** (long range, 600 kt in the air), the same names as ours.
 - Text changed: `arms.js` (contact label, launch, hit and miss messages, ARIA nudge, difficulty notes; the message names MAKO or MAKO-V from the round's kind), `defense.js` (disable message), `sonar.js` (noise text), `ped.js` (difficulty text), `sfx.js` (launch tube label), MANUAL.md.
