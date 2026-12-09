@@ -95,7 +95,8 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
   if (src.id === 'ship') dart(cx, cy, 0, C.teal);
   else {
     diamond(scr, cx, cy, 4, C.aura, inS); scr.text(String(src.name || '').toUpperCase().slice(0, 10), cx, cy + 7, C.aura, 'center');
-    const t = toward(src, sim.s); if (t.nm <= range) { const p = at(t.brg, t.nm); dart(p.x, p.y, ((sim.s.heading - hd) * Math.PI) / 180, C.teal); tags.push({ t: 'AQUA NOVA', x: p.x, y: p.y, col: C.teal }); }
+    hits.push({ aura: src.id, x: cx, y: cy, x1: cx, y1: cy, x2: cx, y2: cy });   // tap the Source AURA again: back to the ship (owner, 2026-12-09)
+    const t = toward(src, sim.s); if (t.nm <= range) { const p = at(t.brg, t.nm); dart(p.x, p.y, ((sim.s.heading - hd) * Math.PI) / 180, C.teal); tags.push({ t: 'AQUA NOVA', x: p.x, y: p.y, col: C.teal }); hits.push({ ship: true, x: p.x, y: p.y, x1: p.x, y1: p.y, x2: p.x, y2: p.y }); }   // tap the ship's mark: she is the Source
   }
   // tags: to the right of the mark, or the left near the right edge; skipped where one would cover another
   const taken = [];
@@ -114,7 +115,8 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
       const dx = h.x2 - h.x1, dy = h.y2 - h.y1, L = Math.hypot(dx, dy) || 1, t = ((x - h.x1) * dx + (y - h.y1) * dy) / (L * L), dl = Math.hypot(x - (h.x1 + dx * t), y - (h.y1 + dy * t));
       if (L > 1 && t > 0 && t <= 1.02 && dl < 5 && dl + 6 < bd) { best = h; bd = dl + 6; }
     }
-    if (best && best.aura) { setSource(best.aura); sim.touch(); return; }
+    if (best && best.ship) { setSource('ship'); sim.touch(); return; }
+    if (best && best.aura) { setSource(String(best.aura) === String(src.id) ? 'ship' : best.aura); sim.touch(); return; }
     if (!best && E.sonar && E.beam != null) { snrAct.aim(angOf(x, y)); return; }
     if (best) snrAct.pick(best.id); else if (st.sel) snrAct.deselect();
   }, false, 'scope');

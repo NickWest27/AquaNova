@@ -9,7 +9,9 @@ export const BANDS = [[2000, '#071324'], [1000, '#0C213D'], [200, '#113259'], [1
 const LAND = '#008751', DARK = '#0B0F1A';
 const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const COLS = [...BANDS.map(([, c]) => rgb(c)), rgb(LAND)], DK = rgb(DARK), LANDI = BANDS.length;
-const bandOf = (d) => (d <= 0 ? LANDI : BANDS.findIndex(([m]) => d > m));
+// The drawn coast line (the 0 contour) lies where the depth grid reads about 2 m (median 1.9 m along it), so land is 2 m or less (owner bug 1, 2026-12-09: the green was inset from the coast line and small islands had no fill)
+export const LAND_M = 2;
+const bandOf = (d) => (d <= LAND_M ? LANDI : BANDS.findIndex(([m]) => d > m));
 
 const cache = { key: '', cv: null };
 /** Draw the fill into the chart box. toLL(x, y) -> { lat, lon } for a screen pixel. key: changes when the view moves.
@@ -44,20 +46,20 @@ function blur(a, w, h, R = 1) {
   }
 }
 function buildHD(box, toLL, old, landOnly) {
-  const { w, h } = box, B = new Float32Array(w * h), F = new Float32Array(w * h), none = new Uint8Array(w * h);
+  const { w, h } = box, B = new Float32Array(w * h), F = new Float32Array(w * h), L = new Float32Array(w * h), none = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const p = toLL(box.x + x + 0.5, box.y + y + 0.5), dep = seafloor.depthAt(p.lat, p.lon), i = y * w + x;
     if (dep == null) { none[i] = 1; B[i] = 0; continue; }
-    const b = bandOf(dep); B[i] = b; F[i] = b !== LANDI && !seafloor.isCharted(p.lat, p.lon) ? 1 : 0;
+    const b = bandOf(dep); L[i] = b === LANDI ? 1 : 0; B[i] = b === LANDI ? LANDI - 1 : b; F[i] = b !== LANDI && !seafloor.isCharted(p.lat, p.lon) ? 1 : 0;   // land is its own mask: blurring band numbers moved its edge and lost small islands
   }
-  blur(B, w, h); blur(F, w, h);
+  blur(B, w, h); blur(F, w, h); blur(L, w, h, 1);
   const W2 = w * Z, H2 = h * Z, cv = sized(old, W2, H2), g = cv.getContext('2d'), img = g.createImageData(W2, H2), d = img.data;
   const at = (A, fx, fy) => { const x0 = Math.max(0, Math.min(w - 1, Math.floor(fx))), y0 = Math.max(0, Math.min(h - 1, Math.floor(fy))), x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1), tx = Math.max(0, Math.min(1, fx - x0)), ty = Math.max(0, Math.min(1, fy - y0));
     return (A[y0 * w + x0] * (1 - tx) + A[y0 * w + x1] * tx) * (1 - ty) + (A[y1 * w + x0] * (1 - tx) + A[y1 * w + x1] * tx) * ty; };
   for (let Y = 0; Y < H2; Y++) for (let X = 0; X < W2; X++) {
     const fx = (X + 0.5) / Z - 0.5, fy = (Y + 0.5) / Z - 0.5, q = (Y * W2 + X) * 4;
     if (none[Math.max(0, Math.min(h - 1, Math.round(fy))) * w + Math.max(0, Math.min(w - 1, Math.round(fx)))]) { if (!landOnly) put(d, q, DK); continue; }
-    const b = Math.max(0, Math.min(LANDI, Math.round(at(B, fx, fy)))); if (landOnly && b !== LANDI) continue;
+    const b = at(L, fx, fy) >= 0.5 ? LANDI : Math.max(0, Math.min(LANDI - 1, Math.round(at(B, fx, fy)))); if (landOnly && b !== LANDI) continue;
     const fog = b !== LANDI && at(F, fx, fy) >= 0.5;
     put(d, q, fog && Y % 2 ? (b > 0 ? COLS[b - 1] : DK) : COLS[b]);
   }

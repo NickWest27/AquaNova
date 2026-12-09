@@ -35,6 +35,17 @@ Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The
 - `cruise_test` failed once in a full `run_all.py` (2026-12-09, after the dead-code cleanup) and passes alone and in `run_all.py cruise`: a timing flake under load, not a break. If it fails twice in a row, look.
 - `ao_test.py` has a hard-coded `/home/claude/aquanova/tools/smoke.py` path.
 
+## Owner's 14 bug reports (2026-12-09): all done, please test on the iPad; items that need you
+Done: dry dock out of the water + Doyle's splash warning (1: 10, 13, 14); Nicole/comms wording and report menus, first dock bill paid by UOA (3, 7, 8, 9, 12); bay "readying" lines first time only, Remora hold-on-release, AURA recovery sound (4, 5, 6); tap the Aqua Nova or the Source AURA on the SONAR scope (2); standing sprites no longer jump in view (11); green land fill lined up with the coast line (1).
+Needs your eye or a decision:
+- **Land fill (report 1):** the fill now treats 2 m or less on the depth grid as land, which is where the drawn coast line sits, and the land edge is no longer blurred. Small islands thinner than a grid cell (the outlined ones south-west of Mystic Reef) are still not filled. A real fix needs the coast line drawn as filled polygons (closed rings only, to avoid filling inland ponds). Say if you want that.
+- **Dry dock rule:** "dry dock" is only the UOA base berth (`atDryDock()`); other piers are afloat, so sonar works there. Tell me if you want every dock treated as out of the water.
+- **Yard foreman:** Doyle's "Splash now" reply says "the yard foreman" (no named character). Give a name if you want one.
+- **Free first bill:** UOA pays the hull and bay-door yard work once (`progress.dockBillPaid`). Supplies and rounds are still paid. Old saves that already paid keep paying.
+- **Comms lines:** the trials mail now reads "...the Directorate will pay for this first visit. Do not get used to it: next time the bill is yours." Rewrite it if you like. Held mail lines are now first person ("I am holding it at my console").
+- **SITREP:** military reports follow fixed formats set by the receiving organisation; there is no single public standard. The three plain names are in the game; SITREP could be flavour text in the manual only.
+- **Remora UP/DOWN:** on release she holds her depth plus 1 m in the direction of travel. The requested-depth figure on the UP key is gone.
+
 ## Needs the owner (decisions only you can make; nothing is blocked on them)
 - Delete the unused `tablet/retro/` prototype? (Its two tests are already deleted.)
 - `temp_backup/` (45 MB) and `art_src/` (40 MB) are in the repo. Keep them, or move them out? (Check first that the Pages workflow does not need `art_src/`.)

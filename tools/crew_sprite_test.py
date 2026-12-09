@@ -71,7 +71,9 @@ def main():
         page.evaluate("window.__aq.scene('science')"); page.wait_for_timeout(500)
         page.evaluate("(()=>{const s=window.__crewSprites.science; s.paused=true; s.setFor({pose:0, spot:[700,1335], flip:false}); s.walkTo({pose:4, spot:[1650,1335], flip:false});})()"); page.wait_for_timeout(400)
         end = page.evaluate("({w: window.__crewSprites.science.walking(), src: window.__crewSprites.science.querySelector('img').src})")
-        check("no walk frames while walking is off, and she is in her new pose", not end["w"] and "_walk_" not in end["src"] and end["src"].split("/")[-1].startswith("science_4."), end)
+        check("no walk frames while walking is off, and she does not jump while the Captain watches (owner, 2026-12-09)", not end["w"] and "_walk_" not in end["src"] and end["src"].split("/")[-1].startswith("science_0."), end)
+        end = page.evaluate("(()=>{const s=window.__crewSprites.science; const moved=s.applyPending(); return {moved, src: s.querySelector('img').src}})()")
+        check("the move she had planned happens once she is out of sight", end["moved"] and end["src"].split("/")[-1].startswith("science_4."), end)
         # owner, 2026-12-01: she only walks sideways or forward (no sheet for walking away), round the island table, not through it
         r = page.evaluate("(()=>{const s=window.__crewSprites.science; return {back: s.route([700,1364],[737,1092]), round: s.route([825,1204],[1655,1340]), side: s.route([694,1364],[1600,1335])}})()")
         check("she never walks away from us", r["back"] is None, r)

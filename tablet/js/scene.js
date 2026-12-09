@@ -322,7 +322,7 @@ export function createScene(stage, { onOpen }) {
     const stopWalk = () => { if (walking) { cancelAnimationFrame(walking.raf); walking = null; } };
     // next: { pose, spot, flip }; via: points to pass on the way (round a table); done: called on arrival
     box.walkTo = (next, via = [], done = null) => {
-      stopWalk(); if (!walkF) { cur = next; draw(); if (done) done(); return; }
+      stopWalk(); if (!walkF) { box.pending = next; if (done) done(); return; }   // no walk drawn (2026-12-09): she must not jump while the Captain watches. The move waits until the room is covered (patel.tick), as place() does
       const q = getQuality(); if (walkF.preQ !== q) { walkF.preQ = q; walkF.pre = walkF.map((_, n) => { const i = new Image(); i.src = walkSrc(n); if (i.decode) i.decode().catch(() => {}); return i; }); }   // decoded before the first step
       const pts = [cur.spot, ...via, next.spot], t0 = performance.now(); let leg = 0, dist = 0, last = t0, phase = 0, px0 = null;
       const step = (now) => {
@@ -349,8 +349,9 @@ export function createScene(stage, { onOpen }) {
     };
     box.cur = () => cur;
     box.walking = () => !!walking;
+    box.applyPending = () => { if (box.pending) { cur = box.pending; box.pending = null; draw(); return true; } return false; };   // a move that waited until the Captain could not see it
     box.place = () => {
-      stopWalk();
+      stopWalk(); box.pending = null;
       const ruled = box.placeRule && box.placeRule(pick); if (ruled) { cur = ruled; draw(); return; }   // the room's own rule (the lab: at the ROV station while Remora is out)
       const spots = floor.spots.filter((p) => p !== cur.spot), pose = pick(floor.poses || POSES), atp = floor.at && floor.at[pose], at = Array.isArray(atp) ? pick(atp) : atp;
       cur = at ? { pose, spot: at.spot, flip: at.flip } : { pose, spot: pick(spots), flip: Math.random() < 0.5 }; draw();   // a pose tied to a place (at a console) goes there
@@ -391,6 +392,7 @@ export function createScene(stage, { onOpen }) {
       const now = Date.now(), c = patel.cur();
       if (science.hidden || patel.paused) { due = 0; return; }   // paused: tests drive her by hand
       if (rovOut() && c.spot !== ROV_AT.spot && !patel.walking() && (covered() || document.hidden)) { patel.setFor({ ...ROV_AT }); return; }   // to her console, unseen
+      if ((document.hidden || covered()) && patel.applyPending()) return;   // the move she was going to make, now unseen
       if (document.hidden || covered() || patel.walking()) return;
       if (!due) { rest(4000, 9000); return; }
       if (now < due || rovOut()) return;
