@@ -207,6 +207,16 @@ function finishOp(op) {
 }
 
 /** The Captain overrides (or restores) the speed limit while the outer doors are open. It lapses when the doors close. */
+/** What has the outer doors open, for Washington's warning: { what, why } or null. */
+export function bayWhy() {
+  const b = bay(), sh = b.ops.shuttle, rv = b.ops.rov;
+  if (sh) return `the ${SHUTTLE_NAME} is being ${sh.kind === 'recover' ? 'brought aboard' : 'launched'}`;
+  if (rv) return `Remora is being ${rv.kind === 'recover' ? 'brought aboard' : 'launched'}`;
+  if (sim.s.rov && !sim.s.rov.lost) return 'Remora is out and her tether holds the outer doors open';
+  return null;
+}
+/** Doyle's crew shore up the doors: the damage rate halves until the doors close (owner, 2026-12-09). */
+export function braceDoors() { if (!bayDoorsOpen()) return false; bay().braced = true; sim.touch(); return true; }
 export const bayDoorsOpen = () => !!(bay().ops.rov || bay().ops.shuttle || (sim.s.rov && !sim.s.rov.lost));
 export function setBayOverride(on) { const b = bay(); if (!bayDoorsOpen()) return false; b.override = !!on; sim.touch(); if (on) sim.emit('speed-override', {}); return true; }
 // two separate reasons, so Marcus tells the truth about the doors (owner, 2026-12-09: he said they were open; they were shut): a docking port cycling, and Remora out on her tether (it holds port 5's outer doors open)
@@ -223,15 +233,15 @@ function stepOp(g) {
     }
     if (b.rearm.t >= b.rearm.dur) { b.rearm = null; sim.emit('remora-ready'); } }
   if (b.tetherFix) { b.tetherFix.t += g; if (b.tetherFix.t >= b.tetherFix.dur) { b.tetherFix = null; sim.emit('tether-repaired'); } }
-  if (!ops.length && !(s.rov && !s.rov.lost)) { b.warned = b.doorSaid = false; if (!Object.keys(b.tubes).length) b.override = false; return; }
+  if (!ops.length && !(s.rov && !s.rov.lost)) { b.warned = b.doorSaid = b.braced = false; if (!Object.keys(b.tubes).length) b.override = false; return; }
   if (kt <= BAY_SAFE_KT) b.warned = b.doorSaid = false;
   if (kt > BAY_SAFE_KT) {
     if (!b.warned) { b.warned = true; sim.emit('bay-warn', { kt }); }
-    const ex = kt - BAY_SAFE_KT;   // the rate climbs with speed
-    s.damage = Math.min(100, s.damage + ex * (1 + ex / 6) * HULL_PER_KT_S * g);
+    const ex = kt - BAY_SAFE_KT, k = b.braced ? 0.5 : 1;   // the rate climbs with speed; a repair crew on the doors halves it
+    s.damage = Math.min(100, s.damage + ex * (1 + ex / 6) * HULL_PER_KT_S * g * k);
   }
   if (kt > DOOR_DAMAGE_KT) {
-    b.doorDmg = Math.min(100, b.doorDmg + (kt - DOOR_DAMAGE_KT) * DOOR_PER_KT_S * g);
+    b.doorDmg = Math.min(100, b.doorDmg + (kt - DOOR_DAMAGE_KT) * DOOR_PER_KT_S * g * (b.braced ? 0.5 : 1));
     if (s.cruise) sim.setCruise(false);   // the damaged doors cannot take super cruise
     if (!b.doorSaid) { b.doorSaid = true; sim.emit('bay-door-damage', { kt, pct: b.doorDmg }); }
   }

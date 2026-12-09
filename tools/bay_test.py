@@ -61,6 +61,13 @@ def main():
             page.wait_for_timeout(1500)
             r = js("const s=sim.s; const v={dmg:s.bay.doorDmg, yard:s.yardDoors}; s.docked=false; s.yardDoors=false; s.bay.doorDmg=0; return v")
             check("at the dry dock a paid yard job mends the doors", r["dmg"] < 20, str(r))
+            # Washington warns when the speed is over 8 with the doors open; Doyle speaks when damage starts (owner, 2026-12-09)
+            js("const s=sim.s; s.docked=false; s.bay={op:null,doorDmg:0}; s.auras=[]; s.shuttle={state:'bay',bat:100,mode:'follow'}; s.speed=0; s.throttle=0; return 1")
+            r = js(B + "const r=B.launchShuttle(); sim.emit('speed-cap',{why:'baycycle',kt:8}); B.bay().override=true; sim.s.speed=12; sim.emit('bay-warn',{kt:12}); const n=await import('./js/notify.js'); n.hush.fn=()=>false; const o=[]; for (const id of ['security','engineering','executiveOfficer']) o.push(...n.transcript(id).map(m=>m.text), ...n.takeHeld(id).map(m=>m.text||m)); return o.join(' | ')")   # read at once: the launch is over in half a second at this pace
+            check("Washington warns about the outer doors above 8 kt", "the Tern is being launched" in r and "could damage" in r, r[:300])
+            check("Doyle says the doors are taking a beating", "taking a beating" in r, r[-500:])
+            r = js(B + "const ok=B.braceDoors(); return {ok, braced: B.bay().braced}")
+            check("a repair crew shores up the doors", r["ok"] and r["braced"], str(r))
             js("const s=sim.s; s.bay.op=null; s.shuttle={state:'bay',bat:100,mode:'follow'}; s.speed=0; s.throttle=0; return 1")   # the Tern back in the bay for the checks below
             js("const s=sim.s; s.throttle=0; s.speed=0; s.damage=0; s.bay={op:null,doorDmg:0}; s.auras=[]; return 1"); page.wait_for_timeout(1500)
             r = js(B + "const d0=sim.s.damage; B.launchAura(); return d0")

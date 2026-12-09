@@ -16,7 +16,7 @@ import './survey.js';   // site surveys run on the sim clock
 import * as E from './engineering.js';   // the ship's systems, damage and repairs
 import './trials.js';   // pushing the trials in the Trials AO: records, and a risk of light damage
 import './rov.js';
-import { SHUTTLE_NAME, BAY_SAFE_KT, bay, opPlan } from './bayops.js';
+import { SHUTTLE_NAME, BAY_SAFE_KT, bay, opPlan, bayWhy, bayDoorsOpen } from './bayops.js';
 import './tern.js';
 import './commsModel.js';
 import './transfer.js';   // report replies wait in its incoming queue and download over the link
@@ -859,15 +859,16 @@ async function boot() {
       else if (type === 'speed-cap') {   // each limit has its own reason (owner, 2026-12-02)
         if (data.why === 'jets') say('helm', `Captain, ${E.jetWhy()}. The best she can make is ${Math.round(data.kt)} knots. Chief Doyle can put it right in Engineering.`, 'mission');
         else if (data.why === 'doordmg') say('helm', `Captain, the outer doors are damaged. I can give you ${Math.round(data.kt)} knots at most, and no super cruise, until the dry dock mends them.`);
+        else if (data.why === 'baycycle' && bayDoorsOpen()) say('security', `Captain, ${bayWhy()}, and the outer doors are open. Anything above ${BAY_SAFE_KT} knots could damage them. Please keep her at ${BAY_SAFE_KT} or under: Marcus is holding us there until the doors close, unless you override.`, 'mission');
         else if (data.why === 'baycycle') say('helm', `Captain, a docking port is cycling. I am holding us at ${data.kt} knots until the doors are done, to protect the ship and the doors. Tell me to override the limit if you want more.`, 'mission');
-        else if (data.why === 'rovtether') say('helm', `Captain, Remora is out and her tether holds her outer doors open. I am holding us at ${data.kt} knots to protect the ship, the doors and the tether. Bring her home, or tell me to override the limit.`, 'mission');
+        else if (data.why === 'rovtether') say('security', `Captain, ${bayWhy()}. Anything above ${BAY_SAFE_KT} knots could damage them, and the tether. Please keep her at ${BAY_SAFE_KT} or under: Marcus is holding us there until Remora is home, unless you override.`, 'mission');
         else if (data.why === 'bay') say('helm', `Captain, the outer doors are open. I am holding us at ${data.kt} knots to protect the ship and the doors. Tell me to override the limit, or use Systems, if you want more.`, 'mission');
       }
       else if (type === 'speed-ask') {   // an order for more speed while she eases down to stop at the waypoint: Marcus asks on the communicator (owner, 2026-12-05)
         if (!data.quiet) say('helm', sim.approachQuestion(data), 'mission', { key: 'approach', valid: () => !!sim.s.speedAsk, choices: ['Keep slowing', 'Hold my speed'] });
       }
       else if (type === 'speed-override') say('helm', 'Limit overridden, Captain. Speed is yours until the doors close. Watch the bay.');
-      else if (type === 'bay-warn') say('engineering', `Captain, the outer doors are open and she is taking a beating at ${Math.round(data.kt)} knots. Come below ${BAY_SAFE_KT}, if ya please.`, 'mission');
+      else if (type === 'bay-warn') say('engineering', `Captain, the bay doors are taking a beating at ${Math.round(data.kt)} knots. I don't think they can handle much more of this. Come below ${BAY_SAFE_KT}, if ya please.`, 'mission', { key: 'doorbrace', valid: () => bayDoorsOpen() && !bay().braced && sim.s.speed > BAY_SAFE_KT, choices: ['Send a repair crew'] });
       else if (type === 'bay-door-damage') say('engineering', `Captain, ya killing the outer doors at this speed! I recommend we slow down. They are ${Math.round(data.pct)} percent gone, and only a dry dock fixes that.`, 'mission');
       else if (type === 'remora-aboard') say('science', `Remora is aboard. The team are unloading ${data.load} sample${data.load === 1 ? '' : 's'} and re-equipping her: about ${Math.ceil(data.dur / 60)} minutes.`, '', { action: true });
       else if (type === 'remora-ready') say('science', 'Remora is unloaded and re-equipped, Captain. She is ready to launch.', '', { action: true });
