@@ -195,6 +195,7 @@ The crew work in their rooms: Chief Doyle in Engineering, Lt. Washington in the 
 - **Waiting messages stay short:** a newer report on the same thing (an AURA's contact, say) replaces the older one, ordinary lines more than 10 minutes old are dropped once a newer one comes, and at most three wait.
 - **UOA Finance writes one letter** for payments that come together: the grants for every finding in a report, and any contract paid at the same time, each in its own section, with your balance at the end.
 - **Replies take time.** People at UOA read your report before they answer. A reply (or a payment letter) comes about **20 minutes** of game time later, and then it **downloads over the link** like anything else: the bar on the Communications console reads **INCOMING**. With no link (too deep, mast down), it waits until you have one.
+- **Swipe to scroll.** Drag up or down in a list or a letter to scroll it, as well as using the bar; a drag is never a tap.
 - **Long letters fit the screen.** When a list or page on a ship's screen is longer than its window (the inbox, a long letter in small print, the radio Directory, the logbook, the PED's pages), a **scroll bar** shows on the right: tap ▲ / ▼, tap the track, or drag the block. Crew talk has no bar. The Outbox keeps no list of the reports you sent: the replies come back in the inbox.
 - The **overhead panel** on the bridge carries only short ship messages (DAMAGE, MAST PULLED IN, ARIA NEEDS A DECISION), never the crew talking.
 - **Warnings on the panel:** red for damage and errors (it flashes), amber for cautions.
@@ -498,7 +499,7 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
   - **Active, directed:** each ping goes only down the beam, so its ripple is drawn as an arc in the beam, not a full ring. It reaches **three times** as far in that sector, and only ships inside the beam hear it.
 - **Passive sweep:** one 360° listen (passive only). It shows *Off* until you tap it, then *Sweeping* while the beam turns.
 - **Mapping** (On, Off or Sweeping): opens **Mapping (bright = on, dim = off) / Active map sweep / Passive scan / Active survey / Back**. With mapping on, the sonar charts everything inside its **4 nm** ring (the dashed ring round the ship on the nav chart) as you go; what it has charted stays on the chart. A **listen sweep** shows as a turning **cyan** line. (The coast and the main depth lines are on the chart from the start: they come from the published charts, not your sonar. The fine contours are the ones the sonar draws.)
-  - **Passive scan** (at a site you have not scanned): Alex **listens and looks**, with no pings and nothing touched, and files what he observes: the depth and temperature at the floor, what he hears (shrimp on a reef, metal echoes on a wreck, current over a canyon), and what to do next. The observations are in **PED → Findings**.
+  - **Passive scan** (at a site you have not scanned): Alex **listens and looks**, with no pings and nothing touched, and files what he observes: the depth and temperature at the floor, what he hears (shrimp on a reef, metal echoes on a wreck, current over a canyon), and what to do next. The observations are in **PED → Findings**. **It takes 5 minutes** and the ship has to hold station at the site (leave, or go over 2 kt, and it stops); the results are filed when it finishes, and the **Site scan** key counts the minutes down.
   - **Active survey** (at a site): the sonar **pings the site** for half an hour. On the chart **pulses ring out from the site to 3 nm** every few seconds, lighting the contours as they pass, and the charted area grows as the survey goes on. Hold station within 0.5 nm at 2 kt or less for **30 minutes**. The sea floor is charted in detail for 3 nm round it and a survey finding is filed.
   - **Three steps at a site:** a **passive scan** to listen and look, an **active survey** to chart it, then **Remora** for the hands-on work: samples and drilling.
 - **Source** (Ship or the AURA's name): listen with the ship or an AURA. The scope is centred on the listener: the ship's green arrow, or the AURA's amber diamond with its name (the ship then shows as a green arrow where she is, if she is on the scope).
@@ -530,7 +531,7 @@ Every new contact gets a **track number** in **one track file that the Aqua Nova
 - **S** (sonar): heard only, by the ship or an AURA.
 - **O** (optical): seen only, by an AURA's camera (about 2 nm) or by your own eyes near the surface.
 - **A** (AIS): known only from the ship's own AIS broadcast (VHF, so only with the mast up).
-- **E** (ESM): only a radio carrier, found by a **Sweep** on the **ESM page of the Sensors station**. Alex's ESM gear reports the bearings and fixes. A carrier counts for 10 minutes after the scan.
+- **E** (ESM): only a radio carrier, found by a **Sweep** on the **ESM page of the Sensors station**. A sweep **takes time**: about 30 seconds across all bands, 12 for one band, with SWEEPING and a percentage in the panel; the list is filed when it finishes. The emitters then **fade**: they dim after about 90 seconds and drop off the scope after 3 minutes, so sweep again. Alex's ESM gear reports the bearings and fixes. A carrier counts for 10 minutes after the scan.
 - **R** (radar): not fitted yet.
 - **M** (multi-sensor): held by more than one of these (for example heard and seen, or heard with AIS).
 
@@ -649,7 +650,7 @@ As soon as the AURA has a link again, the protocol ends and it **picks up its or
 - It cannot hear orders, including a recall.
 - Its camera still works. Anything it identifies is reported when its telemetry is back.
 - **Nicole (Comms)** reports the loss: the last contact, what the AURA was doing, and the protocol; then Alex offers a relay. At 10 minutes and at 20 minutes she tells you there is still no telemetry and what it will be falling back to.
-- When the AURA **re-establishes a telemetry link**, Nicole tells you how it got through (control link, LPI or the surface) and what it is returning to. She then passes on its report: what it was doing when it lost the link and why, what it found (for example a contact identified by camera), and what it tried before it got through.
+- **Alex** (not Nicole) reports the AURAs' links. Going on LPI, or losing manual control, is routine: he says nothing while the ship is in super cruise (the drive noise cuts the link, as expected) and otherwise at most once every ten minutes, in different words each time, naming every AURA that is affected. When the AURA **re-establishes a telemetry link**, Alex tells you how it got through (control link, LPI or the surface) and what it is returning to. She then passes on its report: what it was doing when it lost the link and why, what it found (for example a contact identified by camera), and what it tried before it got through.
 
 [Diagram: the four steps of the lost-telemetry protocol, from quiet to noisy, with the 10, 25 and 40 nm rings]
 

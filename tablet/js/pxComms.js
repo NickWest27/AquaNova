@@ -258,7 +258,7 @@ function letter(scr, L) {
   scr.rect(68, 63, 247, 2, C.ringOut);
   const top = Math.min(V.ui.top, Math.max(0, L.lines.length - V.LPP));
   L.lines.slice(top, top + V.LPP).forEach((t, i) => scr.text(t, X, 70 + i * 9, C.txt));
-  scrollBar(scr, { x: 306, y: 69, h: 84, total: L.lines.length, view: V.LPP, pos: top, set: V.letterTo, id: 'letterbar' });
+  scrollBar(scr, { x: 306, y: 69, h: 84, total: L.lines.length, view: V.LPP, pos: top, set: V.letterTo, id: 'letterbar', from: 68 });
   scr.text(scr.fit(from, 230), CX, 160, C.white, 'center');
   const st = L.mid ? L.st : null;
   const [stT, stC] = st ? (st === 'new' ? [m.compulsory ? 'ORDERS: DECLINING COSTS STANDING' : L.gen ? 'OFFER: ACCEPT OR DECLINE' : 'MISSION: ACCEPT TO BEGIN', C.bad] : st === 'done' ? ['MISSION COMPLETE', C.ok] : st === 'closed' ? ['THIS OFFER IS CLOSED', C.dim] : ['MISSION ACCEPTED: SEE PED, MISSIONS', C.amber]) : m.out ? [`SENT VIA ${L.via}`, C.ok] : ['', C.dim];

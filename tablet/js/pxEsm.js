@@ -7,7 +7,7 @@
 //   Keys: top (actions) SWEEP, AUTO, TUNE; bottom (view) BAND, LISTEN (what the antennas hear: not a key), DESELECT.
 import { sim, clockText } from './sim.js';
 import { keyBank } from './pxKeys.js';
-import { esmState, esmAct, emitters, picked, sweepAt, closedBands, listening, BANDS } from './esmView.js';
+import { esmState, esmAct, emitters, picked, sweepAt, closedBands, listening, BANDS, staleness, sweepProgress } from './esmView.js';
 import { ESM_BANDS } from './commsModel.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
@@ -15,7 +15,7 @@ const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', 
 const COL = { ship: C.yel, sub: C.yel, base: C.lbl, org: C.lbl, aircraft: C.green, other: C.lbl };
 const KIND = { ship: 'SHIP', sub: 'SUBMARINE', base: 'SHORE STATION', org: 'ORGANISATION', aircraft: 'AIRCRAFT', other: 'EMITTER' };
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
-const colOf = (r) => (r.distress ? C.bad : COL[r.kind] || C.lbl);
+const colOf = (r) => (staleness() > 0.5 ? C.dim : r.distress ? C.bad : COL[r.kind] || C.lbl);   // dim once the sweep is stale (they fade off the scope)
 const SC = { x: 0, y: 17, w: 184, h: 177 }, PN = { x: 186, y: 17, w: 134, h: 177 }, KY = 196;
 const rr = (r, R) => R * (0.12 + 0.88 * Math.max(0, Math.min(1, (46 - r.dB) / 40)));   // signal level to radius
 
@@ -74,11 +74,12 @@ function panel(scr, list, sel) {
   scr.text('ESM', X, y + 3, C.teal);
   scr.text(closed.length === ESM_BANDS.length ? 'NO ANTENNA' : 'AQUA NOVA', right, y + 3, closed.length === ESM_BANDS.length ? C.bad : C.white, 'right');
   scr.text(`${list.length} EMITTER${list.length === 1 ? '' : 'S'}`, X, y + 14, C.txt);
-  scr.text(at == null ? 'NO SWEEP' : `SWEEP ${clockText(at).slice(-5)}`, right, y + 14, C.dim, 'right');
+  const sp = sweepProgress();
+  scr.text(sp != null ? `SWEEPING ${Math.round(sp * 100)}%` : at == null ? 'NO SWEEP' : `SWEEP ${clockText(at).slice(-5)}`, right, y + 14, sp != null ? C.amber : C.dim, 'right');
   scr.rect(x, y + 24, w, 1, C.keyHi);
   const top = y + 27, bottom = y + PN.h - 1;
   if (sel) return card(scr, sel, X, top, w - 4);
-  if (!list.length) { scr.text(at == null ? 'NO SWEEP YET' : 'NO EMITTERS', X, top + 4, C.dim); return; }
+  if (!list.length) { scr.text(sp != null ? 'SWEEPING…' : at == null ? 'NO SWEEP YET' : staleness() >= 1 ? 'SWEEP AGAIN' : 'NO EMITTERS', X, top + 4, C.dim); return; }
   let yy = top;
   for (const r of list) {
     if (yy + 18 > bottom) break;

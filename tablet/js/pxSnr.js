@@ -13,8 +13,8 @@ import { keyBank } from './pxKeys.js';
 import { sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, MAP_SWEEP_NM, AURA_CODES, clockText } from './sim.js';
 import { sources, source, setSource, contactsFor, selected, snr, canScan, canInvestigate, trackLog } from './sonar.js';
 import { snrAct, snrRange } from './sonarView.js';
-import { surveying, surveySite } from './survey.js';
-import { AFF, markShape, diamond, tri } from './pxMarks.js';
+import { surveying, surveySite, passiveRunning } from './survey.js';
+import { AFF, markShape, diamond, tri, ownShip } from './pxMarks.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
   yel: '#FFE066', teal: '#5CD1D4', line: '#637387', lost: '#424E63', aura: '#008751', grey: '#A1B1C4', bad: '#E04358', key: '#1D2B53', keyHi: '#263B59',
@@ -87,7 +87,7 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
     hits.push({ aura: w.n, x: p.x, y: p.y, x1: p.x, y1: p.y, x2: p.x, y2: p.y });
   }
   // ---- the listener in the middle: the ship's dart, or the Source AURA's diamond and name (the ship then where she is) ----
-  const dart = (x, y, a, col) => { const ux = Math.sin(a), uy = -Math.cos(a), wx = -uy * 4, wy = ux * 4; tri(scr, x + ux * 6, y + uy * 6, x - ux * 4 + wx, y - uy * 4 + wy, x, y, col, inS); tri(scr, x + ux * 6, y + uy * 6, x - ux * 4 - wx, y - uy * 4 - wy, x, y, col, inS); };
+  const dart = (x, y, a) => ownShip(scr, x, y, a, inS);
   if (src.id === 'ship') dart(cx, cy, 0, C.teal);
   else {
     diamond(scr, cx, cy, 4, C.aura, inS); scr.text(String(src.name || '').toUpperCase().slice(0, 10), cx, cy + 7, C.aura, 'center');
@@ -199,7 +199,7 @@ function keyRows(scr, src, st, E) {
     const sv = surveying();
     bottom = [k('MAPPING', s.mapping !== false && s.sonar ? 'ON' : 'OFF', () => snrAct.mapping(), s.mapping !== false && s.sonar, !s.sonar || !ship),
       k('MAP SWEEP', st.sweep ? 'STOP' : null, () => snrAct.sweep(), !!st.sweep, (!src.ok || (ship && !s.sonar)) && !st.sweep),
-      ...(snrAct.atSite() ? [k('SITE SCAN', null, () => snrAct.siteScan())] : []),
+      ...(snrAct.atSite() ? [k('SITE SCAN', passiveRunning() ? `${Math.max(1, Math.ceil((passiveRunning().end - s.clock) / 60))} MIN` : null, () => snrAct.siteScan(), !!passiveRunning())] : []),
       ...(sv || surveySite() ? [k('SURVEY', sv ? `${Math.max(1, Math.ceil((sv.end - s.clock) / 60))} MIN` : null, () => snrAct.survey(), !!sv)] : []), back];
   } else if (ui.row === 'src') bottom = sources().slice(0, 5).map((x) => k(String(x.name).toUpperCase().slice(0, 9), x.ok ? null : 'NO LINK', () => { setSource(x.id); ui.row = null; sim.touch(); }, x.id === (st.src || 'ship'), !x.ok));
   keyBank(scr, [top, bottom], KY);

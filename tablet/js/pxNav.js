@@ -10,7 +10,7 @@ import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LIN
 const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (as nd.js: not imported)
 import { posText, drawLog } from './pxNavLog.js';
 import { drawFill } from './pxNavFill.js';
-import { AFF, FEATURE, markShape, tri, diamond } from './pxMarks.js';
+import { AFF, FEATURE, markShape, tri, diamond, ownShip } from './pxMarks.js';
 import { seafloor } from './seafloor.js';
 import { chartShips, shownName } from './traffic.js';
 import { shuttle } from './bayops.js';
@@ -266,10 +266,9 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     scr.line(ship.x + ux * 8, ship.y + uy * 8, ex, ey, C.white, (j, x, y) => (inChart(x, y) && j % 6 < 3 ? C.white : null));
     if (inChart(ex, ey)) { ring(scr, ex, ey, 2, C.white, inChart); label(`1H ${s.speed.toFixed(1)}NM`, ex + 4, ey - 9, C.txt); }
   }
-  // her mark: a dart along her heading, white with a dark edge
-  const nx = ship.x + ux * 8, ny = ship.y + uy * 8, bx = ship.x - ux * 5, by = ship.y - uy * 5, wx = -uy * 5, wy = ux * 5;
-  tri(scr, nx, ny, bx + wx, by + wy, ship.x - ux * 1, ship.y - uy * 1, '#FFFDF5', inChart); tri(scr, nx, ny, bx - wx, by - wy, ship.x - ux * 1, ship.y - uy * 1, '#FFFDF5', inChart);
-  scr.px(ship.x, ship.y, C.ok); reserve(ship.x, ship.y, 8);
+  // her mark: the shared Aqua Nova dart (pxMarks.js ownShip)
+  ownShip(scr, ship.x, ship.y, sa, inChart);
+  reserve(ship.x, ship.y, 8);
   if (st.log) { const b = drawLog(scr, ox + 3, oy + 12, true); marks.push([b.x, b.y, b.x + b.w, b.y + b.h]); }   // names keep clear of the log
   for (const [t, x, y] of gridLabels) label(t, x, y, '#A1B1C4', 'left', 0);   // after the marks' names: a name wins a crowded spot
   placeLabels();

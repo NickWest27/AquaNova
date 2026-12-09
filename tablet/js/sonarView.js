@@ -8,7 +8,7 @@ import { MAP_SWEEP_NM, sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText,
 import { el } from './util.js';
 import { mapZoom } from './mapZoom.js';
 import { scanned, fileScan, observe } from './findings.js';
-import { surveySite, surveying, startSurvey, stopSurvey, SURVEY_KT } from './survey.js';
+import { surveySite, surveying, startSurvey, stopSurvey, SURVEY_KT, startPassive, passiveRunning } from './survey.js';
 import { tell } from './notify.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
 import { sources, source, setSource, contactsFor, selected, select, snr, sweeping, startSweep, stopSweep, startScan, canScan, toggleInvestigate, canInvestigate, SCAN_NM, trackLog } from './sonar.js';
@@ -41,7 +41,7 @@ export const snrAct = {
   listen() { const E = ear(); if (E.listen) { E.listen = null; sim.touch(); } else sim.startListen(E); },
   mapping() { sim.setMapping(sim.s.mapping === false); },
   sweep() { if (sweeping()) stopSweep(); else startSweep(); },
-  siteScan() { const a = atSite(); if (a && fileScan(a)) { const o = observe(a); tell('sensors', `Passive scan of ${a.name} filed, Captain: ${o.length} observations, in PED, Findings. ${o[0]}.`, 'mission'); } },   // listen and look (owner, 2026-12-02)
+  siteScan() { const a = atSite(); if (!a || passiveRunning()) return; const r = startPassive(a); tell('sensors', r.ok ? `Listening and looking at ${a.name}, Captain. ${r.mins} minutes, and we have to hold station.` : 'We need to slow down to scan the site.', r.ok ? '' : 'error'); },   // listen and look (owner, 2026-12-02)
   survey() {   // hold station at a site for 30 minutes: a detailed chart and a survey finding (survey.js)
     if (surveying()) { stopSurvey('captain'); return; }
     const x = startSurvey(); tell('sensors', x.ok ? `Surveying ${surveySite().name}, Captain: sonar pulses out to 3 miles, charting the floor in detail. Thirty minutes. Hold station.` : x.why === 'fast' ? `Slow to ${SURVEY_KT} knots or less to survey` : 'Bring the ship to a site first', x.ok ? 'mission' : 'error'); },

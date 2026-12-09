@@ -1425,7 +1425,7 @@ body.show-labels .crew-sprite .tag { opacity: 1; }
 .eng-px { padding: 0.4rem; background: #0B0F1A; }
 .eng-px .px-wrap { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
 .eng-px .px-screen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-.px-screen { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.px-screen { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .px-bezel { display: block; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }   /* the monitor case round a pixel screen (pxFit.js, Display > Monitor bezel) */
 .main-px { overflow: hidden; } .main-px .px-screen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 /* PED > Settings rows (owner, 2026-12-07): name and one line of help on the left, the choices on the right */

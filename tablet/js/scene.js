@@ -168,14 +168,15 @@ export function createScene(stage, { onOpen }) {
   // aft of it the ship map (the right end door and the near left door are not used yet). The floor at the bottom goes back to A1.
   const walkway2 = el('div', { class: 'scene walkway2', hidden: true });
   // the wall screen aft of the Engineering door (owner, 2026-12-06): a ship map at the room's own pixel size (art 245-261 x 90-109; its glass is
-  // 16 x 18 art pixels), the ship bow up with a blinking dot at the hub. A tap opens the full ship map (stations/shipmap.js).
+  // 16 x 18 art pixels), the ship bow to the right with a blinking dot at the hub. A tap opens the full ship map (stations/shipmap.js).
   const mapCv = el('canvas', { class: 'map-cv', width: 16, height: 18 }), mapG = mapCv.getContext('2d');
-  const MAP_SHIP = ['...#...', '..###..', '..###..', '.#####.', '#######', '#######', '.#####.', '..###..', '...#...', '...#...', '...#...', '...#...', '..###..', '.#.#.#.'];
+  const MAP_UP = ['...#...', '..###..', '..###..', '.#####.', '#######', '#######', '.#####.', '..###..', '...#...', '...#...', '...#...', '...#...', '..###..', '.#.#.#.'];
+  const MAP_SHIP = Array.from({ length: 7 }, (_, y) => Array.from({ length: 14 }, (_, x) => MAP_UP[13 - x][y]).join(''));   // a quarter turn: the bow to the right, as the full ship map and every ship picture (owner, 2026-12-09)
   const drawMap = (dot) => {
     mapG.fillStyle = '#0B0F1A'; mapG.fillRect(0, 0, 16, 18);
     mapG.fillStyle = '#263B59'; mapG.fillRect(0, 0, 16, 1); mapG.fillRect(0, 17, 16, 1); mapG.fillRect(0, 0, 1, 18); mapG.fillRect(15, 0, 1, 18);
-    MAP_SHIP.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '#') return; const edge = x === 0 || x === 6 || row[x - 1] !== '#' || row[x + 1] !== '#' || !MAP_SHIP[y - 1] || MAP_SHIP[y - 1][x] !== '#' || !MAP_SHIP[y + 1] || MAP_SHIP[y + 1][x] !== '#'; mapG.fillStyle = edge ? '#FFFDF5' : '#1D2B53'; mapG.fillRect(4 + x, 2 + y, 1, 1); }));
-    if (dot) { mapG.fillStyle = '#FFE066'; mapG.fillRect(7, 9, 1, 1); }   // the hub: about 40 % of the way back from the bow
+    MAP_SHIP.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '#') return; const edge = x === 0 || x === 13 || row[x - 1] !== '#' || row[x + 1] !== '#' || !MAP_SHIP[y - 1] || MAP_SHIP[y - 1][x] !== '#' || !MAP_SHIP[y + 1] || MAP_SHIP[y + 1][x] !== '#'; mapG.fillStyle = edge ? '#FFFDF5' : '#1D2B53'; mapG.fillRect(1 + x, 5 + y, 1, 1); }));
+    if (dot) { mapG.fillStyle = '#FFE066'; mapG.fillRect(7, 8, 1, 1); }   // the hub: about 40 % of the way back from the bow
   };
   drawMap(true);
   let mapDot = true; setInterval(() => { if (walkway2.hidden) return; mapDot = !mapDot; drawMap(mapDot); }, 600);

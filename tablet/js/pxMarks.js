@@ -51,6 +51,13 @@ export function tri(scr, x0, y0, x1, y1, x2, y2, c, ok) {
     if (a >= 0 && b >= 0 && g >= 0 && ok(x, y)) scr.px(x, y, c);
   }
 }
+/** The Aqua Nova's mark on every chart, scope and plot (owner, 2026-12-09: every page had its own): a white dart along her heading with a green dot.
+ *  ang: radians clockwise from the top of the screen; ok(x, y): where it may draw. */
+export function ownShip(scr, x, y, ang, ok) {
+  const ux = Math.sin(ang), uy = -Math.cos(ang), bx = x - ux * 5, by = y - uy * 5, wx = -uy * 5, wy = ux * 5, nx = x + ux * 8, ny = y + uy * 8;
+  tri(scr, nx, ny, bx + wx, by + wy, x - ux, y - uy, '#FFFDF5', ok); tri(scr, nx, ny, bx - wx, by - wy, x - ux, y - uy, '#FFFDF5', ok);
+  scr.px(x, y, '#3DDC84');
+}
 export function diamond(scr, x, y, r, c, ok) { x = Math.round(x); y = Math.round(y);
   if (scr.hd) { if (!ok(x, y)) return; const g = scr.g, cx = x + 0.5, cy = y + 0.5, q = r + 0.5; g.fillStyle = c; g.beginPath(); g.moveTo(cx, cy - q); g.lineTo(cx + q, cy); g.lineTo(cx, cy + q); g.lineTo(cx - q, cy); g.closePath(); g.fill(); return; } for (let j = -r; j <= r; j++) { const w = r - Math.abs(j); for (let i = -w; i <= w; i++) if (ok(x + i, y + j)) scr.px(x + i, y + j, c); } }
 

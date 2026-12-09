@@ -4,10 +4,11 @@
 const C = { edge: '#5CD1D4', ink: '#071324', hatch: '#1D2B53', btn: '#1C7082', btnHi: '#36B0BA', tri: '#D8E6F2', thumb: '#36B0BA', hi: '#87DCFF', lo: '#1C7082' };
 let drag = null;   // the thumb being dragged: { id, off }
 /** scr: the screen. { x, y, h }: left, top and height (the bar is 7 wide). total lines, view lines shown, pos the first line shown, set(n) moves to line n. id names the tap areas. */
-export function scrollBar(scr, { x, y, h, total, view, pos, set, id = 'scroll' }) {
+export function scrollBar(scr, { x, y, h, total, view, pos, set, id = 'scroll', from = 2 }) {   // from: the left of the content a swipe scrolls (it runs to the bar)
   if (total <= view) return false;
   const W = 7, B = 8, ty = y + B, th = h - 2 * B, max = total - view, kh = Math.max(8, Math.round((th * view) / total)), at = Math.round(((th - kh) * pos) / max), page = Math.max(1, Math.round(view * 0.8));
   const go = (n) => set(Math.max(0, Math.min(max, n)));
+  scr.swipe(from, y, x - from, h, { rowPx: Math.max(4, (h - 2) / view), pos: () => pos, set: go });
   scr.rect(x, y, W, h, C.edge); scr.rect(x + 1, y + 1, W - 2, h - 2, C.ink);
   for (let r = 0; r < th; r += 2) scr.rect(x + 1, ty + r, W - 2, 1, C.hatch);   // the hatched track
   scr.rect(x + 1, ty + at, W - 2, kh, C.thumb); scr.rect(x + 1, ty + at, W - 2, 1, C.hi); scr.rect(x + 1, ty + at, 1, kh, C.hi); scr.rect(x + 1, ty + at + kh - 1, W - 2, 1, C.lo); scr.rect(x + W - 2, ty + at, 1, kh, C.lo);

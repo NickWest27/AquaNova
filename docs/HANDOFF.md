@@ -4,6 +4,16 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## Owner's notes of 2026-12-09, eight items: DONE (owner to test on the iPad)
+1. AURA link talk is Alex's, not Nicole's (`app.js` auraComms, role `sensors`). LPI / manual-control-lost notices: none during super cruise, at most one per 10 game minutes, three wordings, all affected AURAs named.
+2. Hub wall map (`scene.js`) turned a quarter turn: bow to the right like the full ship map.
+3. Keyboard shrinking the PED: `fit()` in `app.js` ignores size changes while an input or textarea has focus, and refits when it loses it (350 ms later).
+4. ESM sweep takes time (30 s all bands, 12 s one band; `esmView.js`); 6. its emitters dim after 90 s and vanish after 180 s (`staleness()`).
+5. Passive (site) scan takes 5 game minutes and needs the ship to hold station (`survey.js` startPassive; key shows the countdown). No radiating rings for it (the survey has them): not done.
+7. One own-ship mark everywhere: `ownShip()` in `pxMarks.js` (the NAV dart: white with a green dot) on NAV, TAC, SNR and the AURA/Remora maps. The HD craft-view maps (`nd.js`) still draw the blueprint silhouette: left as is.
+8. Swipe to scroll: `scr.swipe()` in `pxcanvas.js`, wired through `scrollBar({ from })`; `.px-screen` is now `touch-action: none`. Works on Comms lists and letters and the Engineering repair list.
+- Tests: esm_test has sweep-time and fade checks. aura_speed_test fails with or without these changes.
+
 ## Remora and Launch Bay as 320 x 240 pictures (owner, 2026-12-09): DONE (owner to test on the iPad)
 - **Remora** (`stations/remora.js` -> `pxRemora.js` + `remoraView.js`): the AURA page's picked layout (notch cut-out, synth view or nav map, target box), her SITE / FLOOR / samples bottom left. Three pages of keys (DRIVE, TOOLS, SHIP) cycled by PAGE; GO TO turns the keys into her four nearest sites (no dialog). Aboard: the frame says what the bay is doing with her.
 - **Launch Bay** (`stations/bay.js` -> `pxBay.js` + `bayView.js`): the OLD page's layout (owner liked it) on the 320 x 240 grid: the port panel top left, the diagram top right (smaller: `drawBay(..., geom)`), six port cards along the foot, the craft's actions as keys. Fetch AURA / Send Tern are rows of keys, not dialogs. HD and retro are the same code (`createScreen({hd})`); `drawBayHD` is now unused.

@@ -7,8 +7,15 @@ import { cm, esmSweep, ESM_BANDS, bandOpen, tune } from './commsModel.js';
 import { sfx } from './audio.js';
 
 export const BANDS = ['ALL', ...ESM_BANDS], AUTO_S = 30;   // game seconds between automatic sweeps
-export const esmState = { sel: null, auto: false, band: 'ALL' };   // kept while the station is closed and opened again
-export const emitters = () => ((cm.esm && cm.esm.list) || []).filter((r) => esmState.band === 'ALL' || r.band === esmState.band);
+export const SWEEP_ALL_S = 30, SWEEP_BAND_S = 12;   // a sweep takes time (owner, 2026-12-09: all bands came back at once): the whole spectrum longer than one band
+export const FADE_S = 180;   // game seconds: a sweep's emitters dim, then drop off the scope (the picture is stale; sweep again)
+export const esmState = { sel: null, auto: false, band: 'ALL', sweeping: null };   // sweeping: { from, dur } while a sweep runs   // kept while the station is closed and opened again
+/** how stale the last sweep is, 0 (just now) to 1 (gone) */
+export const staleness = () => (cm.esm && sim.s ? Math.min(1, Math.max(0, (sim.s.clock - cm.esm.at) / FADE_S)) : 1);
+export const emitters = () => (staleness() >= 1 ? [] : ((cm.esm && cm.esm.list) || []).filter((r) => esmState.band === 'ALL' || r.band === esmState.band));
+/** progress of a sweep in 0..1, or null when none runs */
+export const sweepProgress = () => (esmState.sweeping && sim.s ? Math.min(1, (sim.s.clock - esmState.sweeping.from) / esmState.sweeping.dur) : null);
+function startSweep() { if (esmState.sweeping || !sim.s) return; esmState.sweeping = { from: sim.s.clock, dur: esmState.band === 'ALL' ? SWEEP_ALL_S : SWEEP_BAND_S }; sfx('radioSquelch', 0.3); }
 export const sweepAt = () => (cm.esm ? cm.esm.at : null);
 export const closedBands = () => ESM_BANDS.filter((b) => !bandOpen(b));
 export const listening = () => ESM_BANDS.filter((b) => bandOpen(b));
@@ -16,7 +23,7 @@ export const picked = () => emitters().find((r) => r.id === esmState.sel) || nul
 
 /** the page's actions: the keys and the taps on the scope and the list all call these */
 export const esmAct = {
-  sweep() { esmSweep(); sfx('radioSquelch', 0.3); sim.touch(); },
+  sweep() { startSweep(); sim.touch(); },
   auto() { esmState.auto = !esmState.auto; sim.touch(); },
   band() { esmState.band = BANDS[(BANDS.indexOf(esmState.band) + 1) % BANDS.length]; esmState.sel = null; sim.touch(); },
   pick(id) { esmState.sel = esmState.sel === id ? null : id; sim.touch(); },
@@ -26,6 +33,9 @@ export const esmAct = {
   tick() {
     if (esmState.sel && !picked()) esmState.sel = null;
     const at = sweepAt();
-    if (esmState.auto && sim.s && sim.s.clock - (at == null ? -1e9 : at) >= AUTO_S) esmSweep();
+    if (esmState.sweeping && sim.s.clock - esmState.sweeping.from >= esmState.sweeping.dur) { esmState.sweeping = null; esmSweep(); sim.touch(); }
+    else if (esmState.auto && !esmState.sweeping && sim.s && sim.s.clock - (at == null ? -1e9 : at) >= AUTO_S) startSweep();
   },
 };
+
+sim.on((type) => { if (type === 'tick' && esmState.sweeping) esmAct.tick(); });   // a sweep finishes even with the page closed

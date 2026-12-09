@@ -7,7 +7,7 @@ import './arms.js';   // other ships' rounds and decoys (owner, 2026-12-03)
 import { openQuote, takeCargo } from './quote.js';   // the port quote pop-up (owner, 2026-12-03)
 import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
-import { sim, clockText, toward, auraName, AURA_LOST_MIN, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
+import { sim, clockText, toward, auraName, shipCruising, AURA_LOST_MIN, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
 import { createScene } from './scene.js';
 import { say, hush, unreadCount, waitingCallers, openCrewId, callChirp, inPerson as crewHere, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
@@ -188,6 +188,8 @@ const PAGE_W = 1024, PAGE_H = 768, ART_W = 320, ART_H = 240;
 let safe = null, bezCv = null;
 export const picture = { left: 0, top: 0, w: 0, h: 0, n: 1 };
 function fit() {
+  const ae = document.activeElement;   // the iPad keyboard shrinks the visible area: keep the picture as it is while a text field has the keyboard (owner, 2026-12-09)
+  if (picture.w && ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return;
   if (!safe) { safe = document.createElement('div'); safe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(safe); }
   const cs = getComputedStyle(safe), T = parseFloat(cs.paddingTop) || 0, R = parseFloat(cs.paddingRight) || 0, B = parseFloat(cs.paddingBottom) || 0, L = parseFloat(cs.paddingLeft) || 0;
   const vw = window.innerWidth, vh = window.innerHeight, W = vw - L - R, H = vh - T - B, dpr = window.devicePixelRatio || 1;
@@ -421,16 +423,25 @@ function offerReach(w) {
 // when the link went, what the protocol says the AURA should be doing by now, and, when it is back, the AURA's own account. ----
 function auraComms({ aura: w, kind, via, loss }) {
   const n = auraName(w), hhmm = (t) => clockText(t).slice(-5);
-  if (kind === 'manual-lost') { say('comms', `Captain, ${n} has lost the control link: no manual control${loss ? ', and its super cruise has dropped out' : ''}. It has stopped and holds where it is. Bring the ship closer, or slow out of super cruise, and the link comes back.`, 'mission'); return; }
-  if (kind === 'lpi') { say('comms', `Captain, ${n} is past the ${sim.auraLink(w).max}-mile control link. Its telemetry is coming over LPI: it takes orders, but no manual control. It carries on ${auraDoing(w)}.`); return; }
+  // Alex reports the control link (owner, 2026-12-09: not Nicole). Routine link changes are not worth a call each: none while the ship is in super cruise
+  // (the flow noise drowns the link, it is expected), and the rest at most one every ten minutes, in different words each time.
+  if (kind === 'manual-lost' || kind === 'lpi') {
+    const now = sim.s.clock;
+    if (shipCruising() && !loss) return;
+    if (now - (auraComms.at || -1e9) < 600) return;
+    auraComms.at = now; auraComms.n = ((auraComms.n || 0) + 1) % 3;
+    const out = sim.s.auras.filter((q) => !sim.auraLink(q).raw).map((q) => auraName(q)), who = out.length > 1 ? `${out.slice(0, -1).join(', ')} and ${out[out.length - 1]}` : n;
+    if (kind === 'lpi') { say('sensors', [`${who} ${out.length > 1 ? 'are' : 'is'} past the control link, Captain. On LPI: orders only, no manual flying.`, `Captain, ${who} drifted out of the ${sim.auraLink(w).max}-mile link. Still with us over LPI.`, `${who}: LPI only now, Captain. It will keep ${auraDoing(w)}.`][auraComms.n]); return; }
+    say('sensors', [`Captain, ${n} has lost the control link: no manual control${loss ? ', and its super cruise has dropped out' : ''}. It holds where it is until we are closer.`, `${n} dropped off the control link and has stopped, Captain. Slow down or close the range and I will get it back.`, `Lost the link to ${n}, Captain. It is holding position.`][auraComms.n], 'mission'); return;
+  }
   if (kind === 'lost') {
     noteLoss(w); const f = w.loss || {}, k = f.from ? toward(sim.s, f.from) : null;
-    say('comms', `Captain, we have lost telemetry with ${n}. Last contact ${f.from ? `at ${hhmm(f.from.at)}, bearing ${pad3b(k.brg)}, ${k.nm.toFixed(1)} miles` : 'just now'}, ${auraDoing(f)}. Its protocol is to try LPI, then quietly try to return to us on an intercept of our course. If it has not checked in within ${AURA_LOST_MIN} minutes it will surface and call. I will let you know as soon as we re-establish telemetry.`, 'mission', { notice: `${n.toUpperCase()}: NO TELEMETRY` });
+    say('sensors', `Captain, we have lost telemetry with ${n}. Last contact ${f.from ? `at ${hhmm(f.from.at)}, bearing ${pad3b(k.brg)}, ${k.nm.toFixed(1)} miles` : 'just now'}, ${auraDoing(f)}. Its protocol is to try LPI, then quietly try to return to us on an intercept of our course. If it has not checked in within ${AURA_LOST_MIN} minutes it will surface and call. I will let you know as soon as we re-establish telemetry.`, 'mission', { notice: `${n.toUpperCase()}: NO TELEMETRY` });
     offerReach(w);
     return;
   }
-  if (kind === 'overdue-surface') { say('comms', `Still no telemetry from ${n}, Captain, and it has been ${AURA_LOST_MIN} minutes. It will be falling back to the surface to call us, and we only hear that at periscope depth or with a relay up. I will let you know when we re-establish telemetry.`, 'mission'); return; }
-  if (kind === 'overdue-ping') { say('comms', `${2 * AURA_LOST_MIN} minutes and still nothing from ${n}, Captain. It will be falling back to a single ping every ${AURA_LOST_MIN} minutes as it heads our way. A ping only tells us where it is; it is not a link. Alex is listening for it. I will let you know when we re-establish telemetry.`, 'mission'); return; }
+  if (kind === 'overdue-surface') { say('sensors', `Still no telemetry from ${n}, Captain, and it has been ${AURA_LOST_MIN} minutes. It will be falling back to the surface to call us, and we only hear that at periscope depth or with a relay up. I will let you know when we re-establish telemetry.`, 'mission'); return; }
+  if (kind === 'overdue-ping') { say('sensors', `${2 * AURA_LOST_MIN} minutes and still nothing from ${n}, Captain. It will be falling back to a single ping every ${AURA_LOST_MIN} minutes as it heads our way. A ping only tells us where it is; it is not a link. Alex is listening for it. I will let you know when we re-establish telemetry.`, 'mission'); return; }
   if (kind === 'relinked') {
     const f = loss || {}, st = f.steps || [];
     const means = { link: 'on the control link', lpi: 'via LPI', surface: 'on the surface' }[via] || '';
@@ -448,7 +459,7 @@ function auraComms({ aura: w, kind, via, loss }) {
     const what = c && (c.desig != null || c.id != null) ? `investigating a contact we detected${c.brg != null ? ` at bearing ${pad3b(c.brg)}°` : ''}${c.desig ? ` (${c.desig})` : ''}` : c && c.site ? `investigating ${c.site}${c.brg != null ? `, bearing ${pad3b(c.brg)}°` : ''}` : auraDoing(f);
     if (w.mode === 'trail' && f.contact && (f.saw || {})[f.contact.id]) { w.mode = 'escort'; w.trail = null; w.route = null; }   // its look is done: back to the screen
     const now = w.mode === 'recall' ? `is now coming home${w.low ? ' on a low battery' : ''}` : `is now returning to ${auraDoing(w)}`;
-    say('comms', `Captain, ${n} has re-established a telemetry link ${means} and ${now}. ${n} lost its link while it was ${what}: ${f.why || 'it fell outside our link range'}.${found}${triedTxt}${via === 'lpi' ? ' It is on LPI, so no manual control until it is inside the control link.' : via === 'surface' ? ' It is talking from the surface, so stay shallow or keep a relay up.' : ''}`, 'mission', { notice: `${n.toUpperCase()}: TELEMETRY BACK` });
+    say('sensors', `Captain, ${n} has re-established a telemetry link ${means} and ${now}. ${n} lost its link while it was ${what}: ${f.why || 'it fell outside our link range'}.${found}${triedTxt}${via === 'lpi' ? ' It is on LPI, so no manual control until it is inside the control link.' : via === 'surface' ? ' It is talking from the surface, so stay shallow or keep a relay up.' : ''}`, 'mission', { notice: `${n.toUpperCase()}: TELEMETRY BACK` });
   }
 }
 
@@ -667,6 +678,7 @@ async function boot() {
     window.addEventListener('pageshow', refit); window.addEventListener('focus', refit); window.addEventListener('orientationchange', refit);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refit(); });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+    document.addEventListener('focusout', () => setTimeout(() => { if (!/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) { fit(); window.dispatchEvent(new Event('resize')); } }, 350));   // the keyboard is down: fit again
     boarded = true;
     const awayRep = peekAway();   // the app was closed while the crew had the con: catch up, but ask before waking (owner, 2026-11-28)
     if (awayRep) pendingModals.push(() => stillAsleep(awayRep));

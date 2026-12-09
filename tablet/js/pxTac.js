@@ -13,7 +13,7 @@ import { depthText } from './sonar.js';
 import { crewStatus } from './crewRescue.js';
 import { def, CELLS, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, readyDecoy } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
-import { AFF, markShape, tri, weapon } from './pxMarks.js';
+import { AFF, markShape, tri, weapon, ownShip } from './pxMarks.js';
 import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState, destructTarget } from './tacView.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
@@ -106,7 +106,7 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
     if (b[0] < TC.x + 2 || b[2] > TC.x + TC.w - 2 || b[1] < TC.y + 14 || b[3] > TC.y + TC.h - 2 || taken.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3])) continue;
     taken.push(b); scr.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], C.bg); scr.text(g.t, x0, y0, g.col);
   }
-  tri(scr, cx, cy - 5, cx - 4, cy + 4, cx + 4, cy + 4, C.teal, inS);   // the ship: a teal arrowhead in the middle
+  ownShip(scr, cx, cy, 0, inS);   // the ship: the shared Aqua Nova dart, in the middle
   // a tap on the plot: the nearest mark, or a bearing line it is near (the smaller boxes above win)
   scr.hit(TC.x, TC.y, TC.w, TC.h, (x, y) => {
     let best = null, bd = 1e9;

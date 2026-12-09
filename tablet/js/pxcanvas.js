@@ -19,13 +19,13 @@ export function createScreen(onTap, { hd = false } = {}) {
   const cv = document.createElement('canvas');
   cv.width = aw * S; cv.height = ah * S; cv._aw = aw; cv._ah = ah; cv.className = 'px-screen' + (hd ? ' hd' : '');
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = hd; if (hd) g.setTransform(S, 0, 0, S, 0, 0);
-  let hits = [], holds = [];
+  let hits = [], holds = [], swipes = [];
   const api = {
     canvas: cv, g, hd, S,
     get w() { return aw; }, get h() { return ah; },
     /** change the screen's size in art pixels (clears it: draw again) */
     resize(w, h) { if (w === aw && h === ah) return false; aw = w; ah = h; cv._aw = w; cv._ah = h; cv.width = w * S; cv.height = h * S; g.imageSmoothingEnabled = hd; if (hd) g.setTransform(S, 0, 0, S, 0, 0); return true; },
-    clear(c) { hits = []; holds = []; g.fillStyle = c; g.fillRect(0, 0, aw, ah); },
+    clear(c) { hits = []; holds = []; swipes = []; g.fillStyle = c; g.fillRect(0, 0, aw, ah); },
     px(x, y, c) { g.fillStyle = c; g.fillRect(x | 0, y | 0, 1, 1); },
     rect(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(x | 0, y | 0, w | 0, h | 0); },
     box(x, y, w, h, c) { api.rect(x, y, w, 1, c); api.rect(x, y + h - 1, w, 1, c); api.rect(x, y, 1, h, c); api.rect(x + w - 1, y, 1, h, c); },
@@ -77,6 +77,9 @@ export function createScreen(onTap, { hd = false } = {}) {
     /** a tap area in art pixels. near: also hit by a tap within 10 px (small parts). fn(x, y) gets the tap in art pixels */
     hit(x, y, w, h, fn, near = false, id = '') { hits.push({ x, y, w, h, fn, near, id }); },
     /** a press-and-hold area (the guarded SEND switch): down(x, y) on the press, up() when it lifts. A tap alone runs nothing else here. */
+    /** a swipe area (owner, 2026-12-09: lists scroll by a swipe in the content, not only on the bar): dragging up or down in the box calls set(pos at the touch - rows moved);
+     *  rowPx: art pixels a line or row is high. A swipe is not a tap. */
+    swipe(x, y, w, h, { rowPx, pos, set }) { swipes.push({ x, y, w, h, rowPx, pos, set }); },
     holdHit(x, y, w, h, { down, up, move }, id = '') { holds.push({ x, y, w, h, down, up, move, id }); },
   };
   cv.hitBoxes = () => [...hits.map(({ x, y, w, h, near, id }) => ({ x, y, w, h, near, id })), ...holds.map(({ x, y, w, h, id }) => ({ x, y, w, h, near: false, id, hold: true }))];   // for the tests: where each tap area is (hold: a press-and-hold area)
@@ -90,9 +93,14 @@ export function createScreen(onTap, { hd = false } = {}) {
     ev.stopPropagation(); held = b; if (b.move) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } } b.down(x, y); if (onTap) onTap();
   });
   cv.addEventListener('pointermove', (ev) => { if (!held || !held.move) return; const [x, y] = toArt(ev); held.move(x, y); if (onTap) onTap(); });   // a drag (the scroll bar's thumb)
+  let sw = null, swiped = false;
+  cv.addEventListener('pointerdown', (ev) => { swiped = false; const [x, y] = toArt(ev), b = swipes.find((q) => inBox(q, x, y)); sw = b ? { b, y0: y, pos0: b.pos() } : null; });
+  cv.addEventListener('pointermove', (ev) => { if (!sw) return; const dy = toArt(ev)[1] - sw.y0; if (!swiped && Math.abs(dy) < 3) return; swiped = true; sw.b.set(sw.pos0 - Math.round(dy / sw.b.rowPx)); if (onTap) onTap(); });
+  cv.addEventListener('pointerup', () => { sw = null; }); cv.addEventListener('pointercancel', () => { sw = null; });
   const release = () => { if (!held) return; const b = held; held = null; b.up(); if (onTap) onTap(); };
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('pointerleave', release);
   cv.addEventListener('click', (ev) => {
+    if (swiped) { swiped = false; return; }   // the finger moved: a swipe, not a tap
     const [x, y] = toArt(ev);
     if (x < 0 || y < 0 || x >= aw || y >= ah) return;
     if (holds.some((h) => inBox(h, x, y))) return;   // a hold area: its press did the work

@@ -5,7 +5,8 @@
 import { sim, toward } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { gameState } from './persist.js';
-import { findings } from './findings.js';
+import { findings, scanned, fileScan, observe } from './findings.js';
+import { tell } from './notify.js';
 
 export const SURVEY_S = 1800, SURVEY_NM = 0.5, SURVEY_KT = 2, SURVEY_CHART_NM = 3;
 
@@ -42,4 +43,23 @@ sim.hooks.push(() => {
   if (s.clock >= v.end) { finish(v); return; }
   const nm = Math.round(SURVEY_CHART_NM * Math.min(1, (s.clock - v.start) / (v.end - v.start)) * 10) / 10;   // the detailed chart grows as the pulses go out (owner, 2026-12-02)
   if (nm > (v.nm || 0)) { v.nm = nm; seafloor.mark('survey-' + p.id, p.lat, p.lon, nm); }
+});
+
+// Passive scan of a site (owner, 2026-12-09: it filed its results at once): the ship holds station and listens and looks for 5 game minutes, then files the scan
+// (PED > Findings). State: sim.s.passive = { id, name, start, end }. Moving off or speeding up stops it.
+export const PASSIVE_S = 300;
+export const passiveRunning = () => sim.s.passive || null;
+export function startPassive(a) {
+  const s = sim.s; if (s.passive || !a || scanned(a) || s.speed > SURVEY_KT) return { ok: false };
+  s.passive = { id: a.id, name: a.name, start: s.clock, end: s.clock + PASSIVE_S }; sim.touch(); return { ok: true, mins: PASSIVE_S / 60 };
+}
+export function stopPassive() { if (sim.s.passive) { sim.s.passive = null; sim.touch(); } }
+sim.hooks.push(() => {
+  const s = sim.s, v = s.passive; if (!v) return;
+  const p = s.pois.find((q) => q.id === v.id);
+  if (!p || s.docked || toward(s, p).nm > SURVEY_NM || s.speed > SURVEY_KT + 1) { s.passive = null; sim.touch(); tell('sensors', `Passive scan of ${v.name} stopped: we left the site.`, 'error'); return; }
+  if (s.clock < v.end) return;
+  s.passive = null;
+  if (fileScan(p)) { const o = observe(p); tell('sensors', `Passive scan of ${p.name} filed, Captain: ${o.length} observations, in PED, Findings. ${o[0]}.`, 'mission'); }
+  sim.touch();
 });
