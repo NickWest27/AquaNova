@@ -481,7 +481,7 @@ export function mount(body, ctx, opts = {}) {
     let kids;
     if (!crew.length) kids = [el('div', { class: 'comm-head', text: 'No one else seems to be available right now…' })];
     else if (page === 'crew') {
-      kids = [el('div', { class: 'comm-head pick-head', text: 'Who do you want to reach?' }),
+      kids = [el('div', { class: 'comm-head pick-head', text: 'Who would you like to reach out to?' }),
         unreadCount() > 0 && el('div', { class: 'comm-waiting', text: 'You have messages waiting.' }),
         (() => { const last = crew.map((c) => ({ c, l: lastLine(c.id) })).filter((x) => x.l).sort((a, b) => b.l.at - a.l.at)[0];   // the latest message from anyone
           return last && line(`Repeat the last message (${first(last.c)})`, () => { cur = last.c; cat = null; readTo = 0; sayAgain(); }, 'back'); })(),
