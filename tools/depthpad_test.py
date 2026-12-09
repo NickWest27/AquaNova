@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Custom depth: touch keypad from the communicator and the Helm station.  python3 tools/depthpad_test.py"""
-import os, importlib.util, sys
+import importlib.util, sys
 from playwright.sync_api import sync_playwright
 spec = importlib.util.spec_from_file_location("smoke", __file__.replace("depthpad_test.py", "smoke.py")); smoke = importlib.util.module_from_spec(spec); spec.loader.exec_module(smoke)
 fails = []
@@ -25,13 +25,16 @@ def main():
         if page.locator(".comm-reply", has_text="Marcus Chen").count(): page.locator(".comm-line", has_text="I need something").first.tap(); tap()
         for t in ["Orders", "Depth", "Take us to", "Custom depth"]: page.locator(".comm-line", has_text=t).first.tap(); tap()
         for k in ["1", "2", "0"]: page.locator(".dp-key", has_text=k).first.tap()
-        page.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "shots", "depthpad.png"))
         check("keypad shows what was typed", "120" in page.inner_text(".dp-read"), page.inner_text(".dp-read"))
         page.locator(".dp-key", has_text="⌫").tap(); page.locator(".dp-key", has_text="5").tap()
         check("backspace works", "125" in page.inner_text(".dp-read"), page.inner_text(".dp-read"))
-        page.locator(".comm-line", has_text="Set depth").first.tap(); tap()
+        page.locator(".modal .btn.primary").tap(); tap()
         check("communicator order sets the depth", js("(await import('./js/stations/crew.js')).flushOrders(); return sim.s.targetDepth") == 125, str(js("return sim.s.targetDepth")))
         check("Marcus answers in the reply", "125" in page.inner_text(".comm-reply") or "metres" in page.inner_text(".comm-reply"), page.inner_text(".comm-reply"))
+        page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)
+        page.evaluate("window.__aq.open('helm')"); page.wait_for_timeout(500)
+        page.locator('#station button:text-is("Dn")').tap(); page.wait_for_timeout(300)   # the Helm page has the console's keys (owner, 2026-11-30): Dn is 50 m deeper
+        check("helm station Dn key orders 50 m deeper (to the next 10 m)", js("return sim.s.targetDepth") == 180, str(js("return sim.s.targetDepth")))
         check("no page errors", not errs, str(errs))
     server.shutdown()
     print("\nAll checks passed." if not fails else f"\n{len(fails)} failed"); sys.exit(1 if fails else 0)

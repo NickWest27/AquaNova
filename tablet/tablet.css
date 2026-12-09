@@ -1481,10 +1481,3 @@ body.px-station .ped-lbl { font-size: 0.9rem; }
 .comm-tile.gap { visibility: hidden; }
 .comm-tile b { font-size: 1.05rem; } .comm-tile small { font-size: 0.85rem; }
 .comm-menu .comm-page:has(.comm-tiles) { padding-top: 0.6rem; padding-bottom: 0.6rem; }
-
-/* the depth keypad inside the communicator (owner, 2026-12-05: no popups): four keys across, in the dialogue box */
-.comm-page .dp-read, .rd-box .dp-read { font-size: 1.7rem; text-align: center; line-height: 1.1; }
-.comm-page .dp-note, .rd-box .dp-note { font-size: 0.7rem; min-height: 0; }
-.kp-pad { width: 100%; align-self: stretch; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; margin: 0.2rem 0; }
-.kp-pad .kp-key { height: auto; min-height: 2.3rem; padding: 0.3rem 0; width: 100%; box-sizing: border-box; border: 1px solid var(--line, #2a5a66); border-radius: 6px; text-align: center; font-size: 1.05rem; font-weight: 700; width: auto; }
-.rd-box .kp-pad .kp-key, .comm-page .kp-pad .kp-key { text-align: center; justify-content: center; display: flex; align-items: center; }

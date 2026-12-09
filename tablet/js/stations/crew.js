@@ -15,7 +15,7 @@ import { crewIcon } from '../icons.js';
 import { portrait, scenePic, SCENE_BOX } from '../art.js';
 import { startReport } from '../transfer.js';
 import { topicsFor, askTopic } from '../topics.js';
-import { KEYS as DEPTH_KEYS, pressKey, depthNote } from '../depthPad.js';
+import { askDepth } from '../depthPad.js';
 import { SIZE_IDS, SIZES, KIND_IDS, startSearch, planText, contactDatum } from '../searchPlan.js';
 import { KINDS } from '../searchPattern.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
@@ -226,7 +226,7 @@ const ORDERS = {
 };
 // Orders that need a number. Each option runs when picked.
 const PARAM = {
-  'Make your depth': () => ({ title: 'Make your depth …', opts: [['Surface', 0], ['30 m', 30], ['100 m', 100], ['300 m', 300], ['500 m', 500], ['1000 m', 1000], ['2000 m', 2000]].map(([l, v]) => [l, () => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.'))]).concat([['Custom depth …', null, (give) => ({ keypad: (v) => give(stage(() => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.')))), title: 'Make your depth' })]]) }),
+  'Make your depth': () => ({ title: 'Make your depth …', opts: [['Surface', 0], ['30 m', 30], ['100 m', 100], ['300 m', 300], ['500 m', 500], ['1000 m', 1000], ['2000 m', 2000]].map(([l, v]) => [l, () => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.'))]).concat([['Custom depth …', null, (give) => askDepth((v) => give(stage(() => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.')))), 'Make your depth')]]) }),
   'Come left': () => ({ title: 'Come left …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading - d); sim.cancelCourse({ quiet: true }); return `Coming left to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
   'Come right': () => ({ title: 'Come right …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading + d); sim.cancelCourse({ quiet: true }); return `Coming right to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
   'Make your heading': () => ({ title: 'Make your heading …', opts: HEADINGS.map(([l, v]) => [l, () => { sim.setHeading(v); sim.cancelCourse({ quiet: true }); return `Steering ${hdgText(v)}, aye.`; }]) }),
@@ -358,7 +358,7 @@ const EMERGENCY = {
 export function mount(body, ctx, opts = {}) {
   body.classList.add('comm-menu');
   const crew = knownCrew();
-  let page = 'crew', cur = null, cat = null, reply = null, greeted = false, param = null, kp = null;   // kp: the depth keypad's page { txt, onSet, title }
+  let page = 'crew', cur = null, cat = null, reply = null, greeted = false, param = null;
   // What the Captain is reading stays on screen; anything said meanwhile waits behind "Continue" (owner, 2026-11-27: a new line hijacked ARIA's introduction)
   let readTo = 0;
   const markRead = () => { readTo = cur ? transcript(cur.id).length : 0; };
@@ -513,15 +513,9 @@ export function mount(body, ctx, opts = {}) {
       kids = [withFace(el('div', { class: 'comm-reply' }, el('small', { text: cur.name }), el('p', { text: fill(d.text) }))),
         ...d.options.map((o) => line(o.label, () => { say(o.label, decide(d.id, o.id)); }, 'decide')),
         line('Not yet', () => { page = 'crew'; render(); }, 'back')];
-    } else if (page === 'keypad') {   // a depth typed on a keypad made of tappable lines, in the conversation
-      kids = [el('div', { class: 'comm-head', text: kp.title }),
-        el('div', { class: 'dp-read', text: `${kp.txt || '0'} m` }), el('div', { class: 'dp-note', text: depthNote(kp.txt) }),
-        el('div', { class: 'kp-pad' }, ...DEPTH_KEYS.map((k) => el('button', { class: 'comm-line kp-key dp-key', text: k, onclick: () => { kp.txt = pressKey(kp.txt, k); render(); } }))),
-        line('Set depth', () => { const v = Number(kp.txt || 0), set = kp.onSet; kp = null; page = 'lines'; set(v); }, 'decide'),
-        line('Back', () => { kp = null; page = 'param'; render(); }, 'back')];
     } else if (page === 'param') {
       kids = [el('div', { class: 'comm-head', text: param.title }),
-        el('div', { class: 'comm-chips' }, ...param.opts.map(([l, fn, custom]) => line(l, () => { if (custom) { const k = custom((text) => say(`${param.said}: ${l.replace(/ …$/, '').replace(/^Custom /, '')}`, text)); if (k && k.keypad) { kp = { txt: '', onSet: k.keypad, title: k.title }; page = 'keypad'; return render(); } return k; } const r = STAGED_ORDERS.has(param.key) ? textOf(stage(() => fn(ctx))) : fn.length === 0 && /Tern|Focus the sonar/.test(param.key) && !/^Make |^Go to …|^Run a search/.test(l) && !/…$/.test(l) ? enqueue(cur.id, `${param.key}: ${l}`, param.key, fn) : fn(ctx); if (r && typeof r === 'object') { param = { said: `${param.said}: ${l.replace(/ …$/, '')}`, key: param.key, ...r }; render(); } else say(`${param.said}: ${l}`, r); }, 'chip'))),
+        el('div', { class: 'comm-chips' }, ...param.opts.map(([l, fn, custom]) => line(l, () => { if (custom) return custom((text) => say(`${param.said}: ${l.replace(/ …$/, '').replace(/^Custom /, '')}`, text)); const r = STAGED_ORDERS.has(param.key) ? textOf(stage(() => fn(ctx))) : fn.length === 0 && /Tern|Focus the sonar/.test(param.key) && !/^Make |^Go to …|^Run a search/.test(l) && !/…$/.test(l) ? enqueue(cur.id, `${param.key}: ${l}`, param.key, fn) : fn(ctx); if (r && typeof r === 'object') { param = { said: `${param.said}: ${l.replace(/ …$/, '')}`, key: param.key, ...r }; render(); } else say(`${param.said}: ${l}`, r); }, 'chip'))),
         line('Back', () => { page = 'lines'; render(); }, 'back')];
     } else {
       kids = [!reply.stub && logView(8, true),
