@@ -17,6 +17,7 @@ import { SHUTTLE_NAME } from './topics.js';
 import { research, samples } from './science.js';
 import { TETHER_REPAIR_S } from './rov.js';
 import { retire, say } from './notify.js';
+import { gameState } from './persist.js';
 
 export { SHUTTLE_NAME };
 export const BAY_SAFE_KT = 8, DOOR_DAMAGE_KT = 15, LAUNCH_S = 60, AIRLOCK_S = 10;
@@ -422,5 +423,11 @@ sim.hooks.push((dt) => {
 });
 
 /** What to tell the Captain about the result of launchAura(). */
+/** The crew say "being readied" only the first time for each kind of craft (owner, 2026-12-09); a refusal is always told. Returns true when this launch result should be spoken. */
+export function bayToldOk(kind, r) {
+  if (!r || !r.ok) return true;
+  const l = gameState.getProperty('progress.bayTold') || []; if (l.includes(kind)) return false;
+  gameState.updateProperty('progress.bayTold', [...l, kind]); return true;
+}
 export const launchText = (r) => r.ok ? `${auraName({ n: r.n })} is cycling out of its docking port. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: `We are at ${Math.round(sim.s.speed)} knots, Captain: too fast to open a launch bay. ${BAY_SAFE_KT} knots or less. Ask Marcus to slow us if you want it out`, full: 'All four AURAs are out', busy: 'Its launch bay is still cycling', doors: 'The outer doors are too damaged to open: dry dock needed', charge: `${auraName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
 

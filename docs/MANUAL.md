@@ -795,6 +795,8 @@ Everything that leaves the ship leaves through one of its **six docking ports**,
 5. **The keys.** They belong to the craft you picked.
 
 ### The bay computer
+The crew tell you a craft **is being readied** only the first time you launch each kind (an AURA, the Remora, the Tern). After that the bay works quietly; a refusal (too fast, doors damaged, still re-equipping) is always told. An AURA coming home to its tube makes its own sounds: water draining, then the clamps latching.
+
 Launch Bay Control is the console in the bay. It is one screen. Read it like this, Captain.
 
 **The hull (right).** The ship from above, bow to the right, with six docking ports round her: **1 2 3** along the top, **4 5 6** along the bottom. The Tern lives at 2, Remora at 5, the four AURAs in the corners (1 Scout, 3 Lantern, 4 Drifter, 6 Sprat). Each port is a ladder of four rungs from the middle of the ship out to the sea. A craft sits at the inner end while it is aboard, rides out along the ladder as it launches, and leaves the picture while it is away. A dashed line out of port 5 is Remora's tether. AURAs are yellow-edged diamonds with their two letters, the Tern a red **T**, Remora a grey **RM**: the same marks as on the charts.
@@ -837,7 +839,7 @@ The Remora station is in the science lab. Her page is built like an AURA's: her 
 3. **The tapes.** Speed on the left, depth and the sea floor on the right.
 4. **The readings plate.** The site she is over, her height off the floor, her three sample slots and, while she works, **WORK** with a countdown in minutes and seconds.
 5. **The target box.** Yellow. Tap it to choose a target.
-6. **Up and Down.** Each push changes her ordered depth by **1 m**. Hold the key and it keeps going, faster.
+6. **Up and Down.** Each push changes her ordered depth by **1 m**. Hold the key and it keeps going, faster. **Let go and she holds the depth she has reached**, carried on by 1 m as if she had weight to stop. The keys show no depth figure; read it from the depth tape.
 7. **PAGE.** The keys come in three pages: **DRIVE**, **TOOLS** and **SHIP**.
 
 **DRIVE:** Slower, Faster, Yaw L, Yaw R, Stop; Up, Down, To floor, Go to. **TOOLS:** Collect, Drill, Magnet, and View, Rng -, Rng + (the map zooms from 2 nm in to 0.05 nm; at the closest she and her tether fill the screen). **SHIP:** Launch or Recover, Auto return. **Go to** turns the keys into her four nearest sites within the tether, with a Cancel. Aboard, the frame says what the bay is doing with her.

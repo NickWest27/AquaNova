@@ -4,7 +4,7 @@
 import { tell } from './notify.js';
 import { sim, auraName, auraCraft, auraMinutes, AURA_PERKS, AURA_DEPTHS, AURA_LOST_MIN, AURA_LOW_PCT, AURA_CHARGE_H, toward } from './sim.js';
 import { selectedContact, contactList, targetOf } from './contacts.js';
-import { launchAura, launchAllAuras, launchText, tooFastToLaunch, rackBat, tubeBusy, tubeStatus, MIN_LAUNCH_PCT, BAY_SAFE_KT } from './bayops.js';
+import { launchAura, launchAllAuras, launchText, bayToldOk, tooFastToLaunch, rackBat, tubeBusy, tubeStatus, MIN_LAUNCH_PCT, BAY_SAFE_KT } from './bayops.js';
 import { asTarget, targetMenuFor, toggleMenu } from './craftTarget.js';
 import { GATES_ON } from './unlocks.js';
 import { research } from './science.js';
@@ -138,7 +138,7 @@ export function commands() {
   const back = key('BACK', null, () => toggle(sel));
   if (!w) {   // in the bay: Launch sends only this one (owner, 2026-11-30)
     const b = rackBat(sel), fast = tooFastToLaunch();
-    return { top: [key('LAUNCH', fast ? 'TOO FAST' : null, () => say(launchText(fast ? { ok: false, why: 'fast' } : launchAura(sel))), false, s.docked || s.auras.length >= 4 || tubeBusy(sel) || b < MIN_LAUNCH_PCT)], bottom: [key('VIEW', null, () => {}, false, true), ...rng.map((k) => ({ ...k, off: true })), back] };
+    return { top: [key('LAUNCH', fast ? 'TOO FAST' : null, () => { const r = fast ? { ok: false, why: 'fast' } : launchAura(sel); if (bayToldOk('aura', r)) say(launchText(r)); }, false, s.docked || s.auras.length >= 4 || tubeBusy(sel) || b < MIN_LAUNCH_PCT)], bottom: [key('VIEW', null, () => {}, false, true), ...rng.map((k) => ({ ...k, off: true })), back] };
   }
   const view = key('VIEW', ui.mode === 'map' ? 'NAV MAP' : 'SYNTH', () => toggleView());
   if (w.dark) {   // a lost AURA hears nothing; the one thing we can do is send another out as a relay (Alex offers it too)

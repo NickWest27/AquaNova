@@ -723,6 +723,7 @@ async function boot() {
       else if (type === 'docked-resupply') { if (!sim.away) setTimeout(() => openQuote({ where: data.where, kind: 'ship' }), 1500); }   // the quote waits for the lines to be made fast
       else if (type === 'decoy-away') play('decoyLaunch', 0.9);   // the decoy is meant to be heard from anywhere in the ship
       else if (type === 'bay-launched') play(data && data.craft === 'aura' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // an AURA leaves its tube; the Tern or Remora clears the bay
+      else if (type === 'aura-recovered') { play('bubbles', 0.8, 'launchbay'); setTimeout(() => play('dockClamps', 0.7, 'launchbay'), 1200); }   // an AURA is back in its tube: the water drains, the clamps latch (owner, 2026-12-09)
     });
     // diving and surfacing, and the hull at depth
     let wasDeep = null, nextCreak = 0;

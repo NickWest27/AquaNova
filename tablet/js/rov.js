@@ -129,6 +129,8 @@ sim.rovStop = () => { const r = sim.s.rov; if (!r) return; r.thrSet = 0; r.go = 
 sim.rovYaw = (deg) => { const r = rv(); if (!r) return null; r.go = null; const from = r.hdgTo != null ? r.hdgTo : r.heading; r.hdgTo = (from + deg + 360) % 360; sim.touch(); return r.hdgTo; };
 sim.rovDepth = (deg) => { const r = rv(); if (!r) return null; r.floorHold = null; const from = r.depTo != null ? r.depTo : r.depth; r.depTo = Math.max(0, Math.min(MAX_ROV_DEPTH, from + deg)); sim.touch(); return r.depTo; };
 // To floor (owner, 2026-12-02: arm's reach): she holds FLOOR_HOLD_M off the bottom and follows it as she moves, until a depth order
+/** UP or DOWN released (owner, 2026-12-09): she holds the depth she has reached, carried 1 m further in the direction she was going, like inertia. dir -1 up, 1 down. */
+sim.rovHoldDepth = (dir) => { const r = rv(); if (!r) return null; r.floorHold = null; r.depTo = Math.max(0, Math.min(MAX_ROV_DEPTH, r.depth + dir)); sim.touch(); return r.depTo; };
 sim.rovToFloor = () => { const r = rv(), fl = rovFloor(); if (!r || fl == null) return null; r.floorHold = FLOOR_HOLD_M; r.depTo = Math.max(0, fl - FLOOR_HOLD_M); sim.touch(); return r.depTo; };
 /** Drive to a point and stop there. */
 sim.rovGo = (poi) => { const r = rv(); if (!r) return { ok: false, why: 'none' }; const nm = toward(r, poi).nm; r.go = { lat: poi.lat, lon: poi.lon, name: poi.name || 'the mark' }; r.goal = { ...r.go }; if (poi.id != null) sim.s.selContact = 'poi:' + poi.id; r.thrSet = 0; sim.touch(); return { ok: true, nm, minutes: nm / ROV_KT * 60 }; };   // goal: stays her target after she arrives or stops (owner, 2026-12-02: the readout went back to the old pick)

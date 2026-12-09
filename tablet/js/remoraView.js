@@ -3,7 +3,7 @@
 // Three pages of keys: DRIVE (speed, heading, depth, go to a site), TOOLS (the sampling tools, the view) and SHIP (launch, recover, auto return).
 import { tell } from './notify.js';
 import { sim, toward } from './sim.js';
-import { launchRemora, recoverRemora, remoraRearm, rearmStep, bay, opStep } from './bayops.js';
+import { launchRemora, recoverRemora, remoraRearm, rearmStep, bay, opStep, bayToldOk } from './bayops.js';
 import { ROV_NAME, rovRange, tetherLen, tetherOut, rovSite, rovFloor, rovCargo, REMORA_STORE } from './rov.js';
 import { TOOLS, pickKind } from './science.js';
 import { selectedContact, targetOf } from './contacts.js';
@@ -86,7 +86,7 @@ export const toggleTargetMenu = () => toggleMenu(ui);
 // ---- the keys ----
 const key = (l, v, fn, on, off, extra = {}) => ({ l, v, fn, on, off, ...extra });
 const LAUNCH_WHY = { docked: 'Undock first', fast: 'Slow below 8 kt first', out: 'Already out', busy: 'The bay is busy with another craft', doors: 'The bay doors are too damaged to open', lost: 'Remora is lost. Send the Tern to fetch her' };
-const launch = () => { const r = launchRemora(); tell('science', r.ok ? `${ROV_NAME} is being readied in the bay. About ${Math.round(r.secs)} seconds.` : r.why === 'rearm' ? `The team are still unloading and re-equipping her: about ${r.mins} min` : r.why === 'tetherfix' ? `Engineering are splicing a new tether: about ${r.mins} min` : LAUNCH_WHY[r.why] || 'Cannot launch now', r.ok ? 'mission' : 'error', { key: 'bay' }); };
+const launch = () => { const r = launchRemora(); if (!bayToldOk('rov', r)) return; tell('science', r.ok ? `${ROV_NAME} is being readied in the bay. About ${Math.round(r.secs)} seconds.` : r.why === 'rearm' ? `The team are still unloading and re-equipping her: about ${r.mins} min` : r.why === 'tetherfix' ? `Engineering are splicing a new tether: about ${r.mins} min` : LAUNCH_WHY[r.why] || 'Cannot launch now', r.ok ? 'mission' : 'error', { key: 'bay' }); };
 const recover = () => { const r = recoverRemora(); tell('science', r.ok ? `Bringing ${ROV_NAME} aboard. About ${Math.round(r.secs)} seconds.` : r.why === 'busy' ? 'The bay is busy' : 'Bring her close alongside first, Captain (Auto return does): within about 50 m and level with us', r.ok ? 'mission' : 'error', { key: 'bay' }); };
 const auto = () => { const r = sim.rovAuto(); say(r.ok ? (r.nm < 0.03 ? 'She is alongside. Matching your depth, then she is ready to come aboard.' : `${ROV_NAME} is driving home on her own, about ${Math.max(1, Math.round(r.hours * 60))} minutes at her speed. Take her aboard when she arrives.`) : r.why === 'busy' ? 'She is working a tool. Wait for it to finish.' : 'No ROV out.'); };
 
@@ -96,10 +96,10 @@ export function sites() {
   return sim.s.pois.filter((p) => p.type !== 'dock').map((p) => ({ p, ...toward(r, p) })).filter((x) => toward(sim.s, x.p).nm <= rovRange()).sort((x, y) => x.nm - y.nm).slice(0, 4);
 }
 const TL = { collector: ['COLLECT', 'SAMPLE'], drill: ['DRILL', 'CORE'], magnetometer: ['MAGNET', 'SCAN'] };
-// UP and DOWN change her depth order by 1 m a push (owner, 2026-12-09), and keep going, faster, while held
+// UP and DOWN change her depth order by 1 m a push (owner, 2026-12-09), and keep going, faster, while held; let go and she holds the depth she has reached, 1 m on (sim.rovHoldDepth)
 let rep = null;
 const stopRep = () => { if (rep) { clearTimeout(rep.t); clearInterval(rep.i); rep = null; } };
-const push = (l, d, v, off) => ({ l, v, off, hold: { down: () => { stopRep(); sim.rovDepth(d); sim.touch(); rep = { t: setTimeout(() => { rep.i = setInterval(() => { sim.rovDepth(d); sim.touch(); }, 140); }, 450) }; }, up: stopRep } });
+const push = (l, d, v, off) => ({ l, v, off, hold: { down: () => { stopRep(); sim.rovDepth(d); sim.touch(); rep = { t: setTimeout(() => { rep.i = setInterval(() => { sim.rovDepth(d); sim.touch(); }, 140); }, 450) }; }, up: () => { stopRep(); sim.rovHoldDepth(d); sim.touch(); } } });
 const NEXT = { drive: 'tools', tools: 'ship', ship: 'drive' }, NEXT_L = { drive: 'TOOLS', tools: 'SHIP', ship: 'DRIVE' };
 export function commands() {
   const s = sim.s, st = state(), { r, op, lost, fix, rr } = st;
@@ -121,7 +121,7 @@ export function commands() {
   if (page === 'drive') {
     return {
       top: [tap('SLOWER', () => sim.rovSpeed(-0.25)), tap('FASTER', () => sim.rovSpeed(0.25)), tap('YAW L', () => sim.rovYaw(-10)), tap('YAW R', () => sim.rovYaw(10)), tap('STOP', () => sim.rovStop(), null, { stop: true })],
-      bottom: [push('UP', -1, `${Math.round(r.depTo != null ? r.depTo : r.depth)}M`, busy), push('DOWN', 1, null, busy),
+      bottom: [push('UP', -1, null, busy), push('DOWN', 1, null, busy),
         tap('TO FLOOR', () => { if (sim.rovToFloor() == null) say('No sea floor chart here.', 'error'); }), tap('GO TO', () => { ui.goPick = true; }), more],
     };
   }
