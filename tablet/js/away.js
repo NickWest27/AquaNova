@@ -33,7 +33,6 @@ const wake = new Set();
 /** Called with the briefing when the Captain comes back. */
 export const onWake = (fn) => { wake.add(fn); return () => wake.delete(fn); };
 
-export const isAway = () => !!sim.away;
 
 // ---------- the forecast (also sent to the phone) ----------
 const near = (s) => { const p = s.pois.map((q) => ({ q, nm: toward(s, q).nm })).sort((a, b) => a.nm - b.nm)[0]; return p && p.nm < 3 ? p.q.name : null; };

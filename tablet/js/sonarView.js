@@ -11,7 +11,7 @@ import { scanned, fileScan, observe } from './findings.js';
 import { surveySite, surveying, startSurvey, stopSurvey, SURVEY_KT, startPassive, passiveRunning } from './survey.js';
 import { tell } from './notify.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
-import { sources, source, setSource, contactsFor, selected, select, snr, sweeping, startSweep, stopSweep, startScan, canScan, toggleInvestigate, canInvestigate, SCAN_NM, trackLog } from './sonar.js';
+import { sources, source, setSource, contactsFor, selected, select, snr, sweeping, startMapSweep, stopSweep, startScan, canScan, toggleInvestigate, canInvestigate, SCAN_NM, trackLog } from './sonar.js';
 
 const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];   // the same steps as the NAV chart: one master range for the whole console
 const set = (node, v) => { if (node._v !== v) { node._v = v; node.textContent = v; } };
@@ -40,7 +40,7 @@ export const snrAct = {
   beam() { const E = ear(); if (E.beam == null) { const sel = selected(); sim.setBeam(sel ? sel.bearing : source().heading, E); } else sim.setBeam(null, E); },   // no speech (owner, 2026-12-03): the wedge on the scope says it
   listen() { const E = ear(); if (E.listen) { E.listen = null; sim.touch(); } else sim.startListen(E); },
   mapping() { sim.setMapping(sim.s.mapping === false); },
-  sweep() { if (sweeping()) stopSweep(); else startSweep(); },
+  sweep() { if (sweeping()) stopSweep(); else startMapSweep(); },
   siteScan() { const a = atSite(); if (!a || passiveRunning()) return; const r = startPassive(a); tell('sensors', r.ok ? `Listening and looking at ${a.name}, Captain. ${r.mins} minutes, and we have to hold station.` : 'We need to slow down to scan the site.', r.ok ? '' : 'error'); },   // listen and look (owner, 2026-12-02)
   survey() {   // hold station at a site for 30 minutes: a detailed chart and a survey finding (survey.js)
     if (surveying()) { stopSurvey('captain'); return; }
@@ -253,7 +253,7 @@ export function createSnrView({ bbtn }) {
   const listenB = bbtn('Listen', () => { snrAct.listen(); side(); });
   const mapB = bbtn('Map', () => { row = row === 'map' ? null : 'map'; side(); });
   const mapOnB = bbtn('Mapping', () => { snrAct.mapping(); side(); });
-  const sweepB = bbtn('Active map sweep', () => { if (sweeping()) stopSweep(); else if (!startSweep()) return; side(); });
+  const sweepB = bbtn('Active map sweep', () => { if (sweeping()) stopSweep(); else if (!startMapSweep()) return; side(); });
   const srcB = bbtn('Source', () => { row = row === 'src' ? null : 'src'; side(); });
   const backB = () => bbtn('Back', () => { row = null; side(); }, 'back');
   const siteB = bbtn('Passive scan', () => { snrAct.siteScan(); side(); });

@@ -43,7 +43,7 @@ with sync_playwright() as p:
     # the loud map sweep
     js("sim.setSonarMode('passive'); sim.setBeam(null); return 1")
     js(SHIP % ("0", "20", "poacher", "hostile"))
-    r = js("T.traffic.cand[0].spooked=false; sf.clearChart(); S.setSource('ship'); S.startSweep(); const c0=sf.chartedCount(); for(let i=0;i<9;i++) sim.step(1); const c1=sf.chartedCount(); for(let i=0;i<60;i++) sim.step(1); return {sp: !!T.traffic.cand[0].spooked, c0, c1, c2: sf.chartedCount(), sweep: !!S.snr().sweep}")
+    r = js("T.traffic.cand[0].spooked=false; sf.clearChart(); S.setSource('ship'); S.startMapSweep(); const c0=sf.chartedCount(); for(let i=0;i<9;i++) sim.step(1); const c1=sf.chartedCount(); for(let i=0;i<60;i++) sim.step(1); return {sp: !!T.traffic.cand[0].spooked, c0, c1, c2: sf.chartedCount(), sweep: !!S.snr().sweep}")
     check("a full map sweep is loud: a poacher 20 nm off runs", r["sp"] is True, r)
     check("the map sweep charts outward as its pulse radiates (a quarter of the way charts much less than the whole)", r["c0"] < r["c1"] < r["c2"] * 0.5 and not r["sweep"], r)
     js("S.stopSweep(); return 1")

@@ -42,15 +42,6 @@ export const viewProbe = { fn: () => false };
 
 /** The console line: one docked readout at the bottom edge (no floating cards). In a station it stays until replaced; elsewhere it fades after a few seconds. */
 let lineTimer = null;
-export function consoleLine(text, kind = '', speaker = '', face = null) {
-  const box = document.getElementById('console-line');
-  if (!box) return;
-  const words = Object.assign(document.createElement('span'), { className: 'cl-text' });
-  words.append(...(speaker ? [Object.assign(document.createElement('span'), { className: 'cl-who', textContent: speaker.toUpperCase() + ':' })] : []), document.createTextNode(text));
-  box.replaceChildren(...(face ? [face] : []), words); box.className = `on ${kind}${face ? ' has-face' : ''}`;
-  clearTimeout(lineTimer);
-  lineTimer = setTimeout(() => { box.classList.add('old'); box.classList.remove('on'); }, Math.max(7000, Math.min(20000, 2500 + text.length * 70)));   // long lines stay up long enough to read
-}
 export function toast(text, kind = '') {
   document.dispatchEvent(new CustomEvent('notice', { detail: { text, kind } }));   // the bridge's upper display shows it
   if (kind === 'error') console.warn('notice:', text);   // no box at the foot of the screen (owner, 2026-12-04: it breaks immersion); real faults go to the log panel

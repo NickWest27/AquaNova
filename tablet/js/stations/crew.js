@@ -2,7 +2,7 @@
 import { pendingDecisions, decide } from '../aria.js';
 import { fill } from '../player.js';
 import { reply as chatReply, statusReport } from '../chat.js';
-import { startSweep, setSource, selected as snrSelected } from '../sonar.js';
+import { startMapSweep, setSource, selected as snrSelected } from '../sonar.js';
 const snrSelBearing = () => { try { const c = snrSelected(); return c && c.bearing != null ? c.bearing : null; } catch (e) { return null; } };
 import { sim, toward, auraName, HUG_ALT, HUG_MIN_FLOOR, PERISCOPE_M, cruiseWhy, MAX_KT } from '../sim.js';
 import { jetTop } from '../trials.js';
@@ -95,7 +95,6 @@ export function flushOrders() {
   if (dropCruise) sim.emit('cruise-off', { why: 'throttle' });
   sim.touch();
 }
-export const ordersWaiting = () => !!staged || queue.length > 0;
 /** Read the ship as already ordered (the menu offers Stop hugging the floor once Hug the floor is ordered). */
 // Every other order works the same way (owner, 2026-11-29: like ordering from a menu). The crew member acknowledges at once; the order goes
 // when the communicator closes. Picking the opposite of a waiting order (Disengage after Engage) cancels both. After the close an order
@@ -189,7 +188,7 @@ const ORDERS = {
   'Close the bulkheads': () => { E.setBulkhead('fwd', false); E.setBulkhead('aft', false); return 'Bulkheads closed fore and aft, Captain. Any flooding is contained.'; },
   'Open the bulkheads': () => { E.setBulkhead('fwd', true); E.setBulkhead('aft', true); return 'Bulkheads open, Captain.'; },
   'Emergency dive': () => { if (docked()) return no('We are docked, Captain.'); return dive(500, 'Diving!'); },
-  'Full sensor sweep': () => { setSource('ship'); return startSweep() ? 'Full map sweep, Captain. About forty seconds to go round. It draws a lot of power and it is loud: anyone near will hear it. The chart fills in out to eight miles.' : no(sim.s.sonar ? 'We cannot sweep right now, Captain.' : 'The sonar is off, Captain. Bring it up first.'); },
+  'Full sensor sweep': () => { setSource('ship'); return startMapSweep() ? 'Full map sweep, Captain. About forty seconds to go round. It draws a lot of power and it is loud: anyone near will hear it. The chart fills in out to eight miles.' : no(sim.s.sonar ? 'We cannot sweep right now, Captain.' : 'The sonar is off, Captain. Bring it up first.'); },
   'Launch all AURAs': () => {
     const r = launchAllAuras();
     if (r.ok) return `Launching ${r.count === 1 ? 'the last AURA' : `all ${r.count} AURAs`}, aye. The bay takes a minute each, so they go out one after another.`;
@@ -354,6 +353,9 @@ const EMERGENCY = {
   helm: () => (underway() ? ['All stop', 'All ahead flank', 'Emergency dive'] : []),
   engineering: () => { const e = E.eng(); return [...(bayState().doorDmg > 0 && !bayState().crew && !(bayState().broken && bayState().doorDmg <= 40) ? ['Send a repair crew'] : []), ...(underway() && sim.s.depth > 1 ? ['Emergency blow'] : []), ...(e.fire ? ['Discharge fire suppression'] : []), ...(e.bulk.fwd || e.bulk.aft ? ['Close the bulkheads'] : [])]; },
 };
+
+/** The order tables, for tools/crew_orders_test.py: every order the menus, the context and the emergency lists name must be one the crew can do (ORDERS or PARAM) and have a line to say. */
+export const orderTables = () => ({ ORDERS, PARAM, SAY, TREE, CONTEXT, EMERGENCY });
 
 export function mount(body, ctx, opts = {}) {
   body.classList.add('comm-menu');

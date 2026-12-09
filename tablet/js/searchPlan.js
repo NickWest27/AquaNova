@@ -9,14 +9,6 @@ import { orderTern } from './tern.js';
 import { KINDS, DEFAULTS, normalize, build, project, lengthNm, describe } from './searchPattern.js';
 
 
-/** The craft a pattern can be given to now: [{ id, name }]. */
-export function craftChoices() {
-  const s = sim.s, live = s.auras.filter((w) => !w.dead), out = [{ id: 'ship', name: 'Aqua Nova' }];
-  for (const w of live) out.push({ id: 'w' + w.n, name: auraName(w) });
-  if (live.length > 1) out.push({ id: 'wall', name: 'All AURAs' });
-  const sh = shuttle(); if (sh && sh.state === 'out') out.push({ id: 'tern', name: 'The Tern' });
-  return out;
-}
 /** Split one pattern among several AURAs so they do not search the same water. Squares and sectors turn; tracks share the width. */
 export function splitSpec(spec, datum, i, n) {
   const o = normalize(spec);

@@ -118,6 +118,4 @@ export function xferInfo() {
   const note = j.stalled ? 'Signal lost. Holding.' : j.phase === 'wait' ? 'Report delivered. Waiting for an answer…' : j.phase === 'done' ? 'Report sent.' : j.phase === 'fail' ? j.why : `${pct}% · ${j.dB} dB · ${secs(eta)} left`;
   return { phase: j.phase, stalled: !!j.stalled, p: j.phase === 'wait' ? 1 : j.p, title, note };
 }
-/** The progress bar. The Communications console mounts it, so it is part of the console and never a pop-up over other scenes. */
-export const xferBar = () => (xfer.job && bar ? bar : null);
 export const transferring = () => !!xfer.job && xfer.job.phase !== 'done' && xfer.job.phase !== 'fail';

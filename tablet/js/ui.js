@@ -1,40 +1,6 @@
 // Touch controls: vertical lever, heading dial, meters.
 import { el, clamp, drag, pad, norm360 } from './util.js';
 
-/** Vertical lever. value 0..1 (1 at top). */
-export function createLever({ ticks = [], onInput, format }) {
-  const fill = el('div', { class: 'lever-fill' });
-  const act = el('div', { class: 'lever-act' });
-  const thumb = el('div', { class: 'lever-thumb' });
-  const track = el('div', { class: 'lever-track' }, fill, act, thumb);
-  const scale = el('div', { class: 'lever-scale' }, ticks.map((t) => el('span', { text: t.label, 'data-v': t.v })));
-  const root = el('div', { class: 'lever' }, scale, track);
-  let value = 0;
-  const THUMB = 0.0; // set after layout
-  function place(el_, v, centre) {
-    const H = track.clientHeight; const th = centre ? 0 : thumb.offsetHeight;
-    el_.style.top = (1 - v) * (H - th) + 'px';
-  }
-  function layout() {
-    place(thumb, value);
-    fill.style.top = thumb.offsetTop + thumb.offsetHeight / 2 + 'px'; fill.style.bottom = '0';
-    scale.querySelectorAll('span').forEach((s) => { s.style.top = (1 - +s.dataset.v) * (track.clientHeight - thumb.offsetHeight) + thumb.offsetHeight / 2 + 'px'; });
-  }
-  const setFromPointer = (e) => {
-    const r = track.getBoundingClientRect(); const th = thumb.offsetHeight * (r.height / (track.offsetHeight || r.height));   // in screen px (the page may be scaled)
-    const v = 1 - (e.clientY - r.top - th / 2) / (r.height - th);
-    value = clamp(v, 0, 1); layout(); onInput && onInput(value);
-  };
-  drag(root, { start: setFromPointer, move: setFromPointer });
-  const api = {
-    root,
-    set(v) { value = clamp(v, 0, 1); layout(); },
-    setActual(v) { act.style.top = (1 - clamp(v, 0, 1)) * track.clientHeight - 2 + 'px'; },
-    layout,
-  };
-  new ResizeObserver(layout).observe(track);
-  return api;
-}
 
 /** Heading dial as one SVG. Drag anywhere on it to set a heading. */
 export function createDial({ onInput }) {

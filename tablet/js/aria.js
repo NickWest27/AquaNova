@@ -20,7 +20,6 @@ const save = (d) => gameState.updateProperty('progress.decisions', d);
 const changed = () => document.dispatchEvent(new CustomEvent('inbox-change'));
 
 export const pendingDecisions = () => store().pending;
-export const decisionMade = (id) => store().made[id] || null;
 
 /** def: { id, text, options: [{ id, label, reply, actions }] } */
 export function offerDecision(def) {
@@ -32,8 +31,6 @@ export function offerDecision(def) {
   changed();
   return true;
 }
-/** Take back questions that no longer apply (ids starting with prefix), unanswered. */
-export function withdrawDecisions(prefix) { const d = store(); if (!d.pending.some((p) => p.id.startsWith(prefix))) return; save({ ...d, pending: d.pending.filter((p) => !p.id.startsWith(prefix)) }); changed(); }
 /** The Captain's answer. Returns ARIA's reply. */
 export function decide(id, optionId) {
   const d = store(), def = d.pending.find((p) => p.id === id), opt = def && def.options.find((o) => o.id === optionId);

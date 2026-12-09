@@ -110,7 +110,7 @@ with sync_playwright() as p:
     check("chart memory: a contact that drops out stays on the chart, faded, then goes after a minute", r["heard"] and r["midStale"] and r["gone"], r)
     # the full sweep is a mapping sweep (owner, 2026-11-27): a big power draw, the chart filled in to 12 nm, done in about 36 s; it does not help hearing
     r = js("""const s=sim.s; s.at=null; S.setSource('ship'); S.stopSweep(); sim.setSonarMode('passive'); sim.step(1); const p0=s.power, f0=sim.fineNm();
-      S.startSweep(); sim.step(1); const p1=s.power, f1=sim.fineNm(); const t0=s.clock; for(let i=0;i<120&&S.snr().sweep;i++) sim.step(1);
+      S.startMapSweep(); sim.step(1); const p1=s.power, f1=sim.fineNm(); const t0=s.clock; for(let i=0;i<120&&S.snr().sweep;i++) sim.step(1);
       const took=s.clock-t0; for(let i=0;i<10;i++) sim.step(1); return {p0,p1,f0,f1,took,f2:sim.fineNm()}""")
     check("full sweep: a big power draw while it runs", r["p1"] - r["p0"] >= 25, r)
     check("full map sweep: the live mapping ring stays 4 nm (the sweep charts out to 8 nm wedge by wedge: sonar_modes_test)", r["f0"] == 4 and r["f1"] == 4 and r["f2"] == 4, r)

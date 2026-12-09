@@ -22,7 +22,6 @@ export const rovCargo = () => (sim.s.rov && sim.s.rov.cargo) || [];
  *  (2% slack). Her link is then lost: no control and no telemetry. The outer door closes, the Tern can launch and fetch her (bayops fetchRemora),
  *  and once she is back aboard Engineering need TETHER_REPAIR_S (2 h) to fit a new tether before she can be used again. */
 export const TETHER_SNAP = 1.02, TETHER_REPAIR_S = 2 * 3600;
-export const rovLost = () => !!(sim.s.rov && sim.s.rov.lost);
 export const rovTethered = () => !!(sim.s.rov && !sim.s.rov.lost);
 const GO_ARRIVE_NM = 0.03;
 const HOME_NM = 0.03;   // about 55 m: alongside
@@ -156,15 +155,3 @@ function autoReturn(r, dt) {
   sim.dirty = true;
 }
 
-/** A progress bar for how much tether is out: her distance from the ship against the tether's length. Build a fresh one on each repaint, or call refresh(). */
-export function tetherBar() {
-  const txt = el('span'), fill = el('div', { class: 'tt-fill' });
-  const box = el('div', { class: 'tether' }, el('div', { class: 'tt-head' }, el('span', { text: 'TETHER' }), txt), el('div', { class: 'tt-track' }, fill));
-  box.refresh = () => {
-    const r = sim.s.rov; box.hidden = !r || !!r.lost; if (!r || r.lost) return;   // no tether: it parted
-    const out = tetherOut(r), max = tetherLen(), f = Math.min(1, out / max);
-    fill.style.width = `${Math.round(f * 100)}%`; box.className = `tether${f >= 0.98 ? ' taut' : f >= 0.8 ? ' long' : ''}`;
-    txt.textContent = `${Math.round(out)} of ${max} m out${f >= 0.98 ? ' · taut' : ''}`;
-  };
-  box.refresh(); return box;
-}

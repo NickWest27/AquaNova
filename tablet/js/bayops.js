@@ -45,8 +45,6 @@ function withOps(b) {
   return b;
 }
 export const bay = () => { const b = sim.s.bay || (sim.s.bay = { doorDmg: 0, base: 0, rearm: null, relaunch: {}, launchAll: false }); if (!b.tubes) b.tubes = {}; return withOps(b); };
-/** The op running in the Tern's or Remora's launch bay, or null. */
-export const opOf = (craft) => bay().ops[craft] || null;
 export const rack = () => sim.s.rack || (sim.s.rack = {});
 export const shuttle = () => sim.s.shuttle || (sim.s.shuttle = { state: 'bay', bat: 100, mode: 'follow' });
 const mannedDefaults = (sh) => { if (sh.depth == null) sh.depth = 0; if (sh.o2 == null) sh.o2 = 100; if (sh.pilots == null) sh.pilots = SHUTTLE_COCKPIT; if (sh.pax == null) sh.pax = 0; if (sh.ashore == null) sh.ashore = 0; return sh; };
@@ -311,8 +309,6 @@ function aim(sh, goal) {
 }
 /** Her speed: what the Captain ordered, never more than 7 knots while she is on the surface. */
 const spd = (sh) => Math.min(sh.ordKt == null ? (sh.mode === 'search' ? TERN_SEARCH_KT : SHUTTLE_KT) : sh.ordKt, (sh.depth || 0) < SURFACE_M ? SURFACE_KT : SHUTTLE_KT);
-/** The Tern's speed now, for readouts: alongside she keeps the ship's speed; holding, moored or in the airlock she is stopped. */
-export const shuttleSpeed = (sh) => (sh.state !== 'out' || sh.dead ? 0 : sh.mode === 'follow' ? sim.s.speed : ['station', 'moored', 'exchange', 'relay', 'recovering'].includes(sh.mode) ? 0 : spd(sh));
 /** Where she wants to be: ordered depth, the surface for a relay, the dock, or a check-in. 3 m a second. */
 function tickDepth(sh, g) {
   if (sh.mode === 'follow' && !sh.standoff) { sh.depth = sim.s.depth; return; }

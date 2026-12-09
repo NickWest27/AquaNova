@@ -19,16 +19,16 @@ Ranked by what it costs the owner if left alone.
 
 ## B. Dead code
 - `tablet/js/craftview.js` (about 200 lines): nothing imports it. Docs (`AURAS.md`, `DEVELOPMENT.md`) still describe it. It also holds a `modal()` popup. The AURA and Remora pages replaced it (`pxAura.js`, `pxRemora.js`).
-- 38 exports used nowhere, for example: `util.consoleLine`, `ui.createLever`, `art.getFit/setFit`, `rooms.openRoom`, `transfer.xferBar`, `rov.tetherBar/rovLost/rovTethered`, `quote.quoteOpen/quoteState`, `trials.skipWait`, `away.isAway`, `crew.runOrder/ordersWaiting`. Full list: re-run the scan in this report's method.
+- ~~38 exports used nowhere~~ (27 dead ones deleted 2026-12-09; the scan found no more), for example: `util.consoleLine`, `ui.createLever`, `art.getFit/setFit`, `rooms.openRoom`, `transfer.xferBar`, `rov.tetherBar/rovLost/rovTethered`, `quote.quoteOpen/quoteState`, `trials.skipWait`, `away.isAway`, `crew.runOrder/ordersWaiting`. Full list: re-run the scan in this report's method.
 - `nd.js` still has a `'trk'` up-mode and `pxSnr.js` still draws "TRK UP". The Main display and bridge no longer offer it.
 
 ## C. Duplication (each one is a bug waiting to repeat)
 - **AURA vs Remora:** `pxAura.js`/`pxRemora.js` both define `cutOut`, `notchPoly`, `layersFor`, `targetBox`. `auraView.js`/`remoraView.js` both define `asTarget`, `toggleTargetMenu`. About 600 lines doing two jobs of one shape.
 - `pad3` is defined in 16 files, `clamp` in 6 (`util.js` exports one). `fillPoly` in two files.
 - **Thresholds written out in many places:** hull "bad" is 40, 50, 60 or 80 depending on the file (`pxSys.js`, `bridge.js`, `eng.js`, `sim.js`, `away.js`). One `status.js` with named levels would stop two screens disagreeing.
-- **Crew orders:** one order is named in the `ORDERS` table, the description table, the per-crew lists and the "what fits the moment" function in `stations/crew.js`. Adding one touches four places (I did this today).
-- `localStorage` view prefs: 10 reads of `aquaNova_navView` spread over `mainDisplay.js`, with try/catch each time.
-- `startSweep` exists in both `sonar.js` and `esmView.js` with different meanings.
+- **Crew orders (2026-12-09: kept as four tables; `tools/crew_orders_test.py` now fails when an order is named in a menu, context, emergency or SAY list but cannot be done):** one order is named in the `ORDERS` table, the description table, the per-crew lists and the "what fits the moment" function in `stations/crew.js`. Adding one touches four places (I did this today).
+- ~~`localStorage` view prefs~~ (done 2026-12-09: `navPrefs`/`setNavPrefs` in `pxPage.js`): 10 reads of `aquaNova_navView` spread over `mainDisplay.js`, with try/catch each time.
+- ~~`startSweep`~~ (renamed 2026-12-09: `startMapSweep` in `sonar.js`, `startEsmSweep` in `esmView.js`): it existed in both `sonar.js` and `esmView.js` with different meanings.
 
 ## D. Rule check (CLAUDE.md)
 - Absolute paths: none found. `console.log`: none found. Hover-only controls: none found.

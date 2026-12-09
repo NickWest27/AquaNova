@@ -13,7 +13,6 @@ const ALL_OPEN = /[?&]open=1/.test(location.search);
 const pinOn = () => { const o = (gameState.getProperty('mission.objectives') || []).find((x) => x.id === 'meetTheCrew_pickup_communicator'); return !o || o.status === 'completed'; };
 const bridgeOk = () => pinOn() || (navigator.webdriver && !/[?&]play=1/.test(location.search));
 export const isOpen = (room) => ALL_OPEN || devOpen() || (room === 'bridge' ? bridgeOk() : START_ROOMS.includes(room)) || (gameState.getProperty('progress.roomsOpen') || []).includes(room);
-export function openRoom(room) { const l = gameState.getProperty('progress.roomsOpen') || []; if (!l.includes(room)) gameState.updateProperty('progress.roomsOpen', [...l, room]); }
 
 // who works in each room: visiting it puts them on the communicator
 export const ROOM_CREW = { bridge: ['helm', 'communications', 'sensors'], launchbay: ['security'], science: ['science'], medbay: ['science'], engineering: ['engineering'] };

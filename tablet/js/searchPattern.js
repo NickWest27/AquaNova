@@ -78,8 +78,6 @@ export function lengthNm(wps, from) {
   for (const q of wps) { nm += dist(p, q); p = q; }
   return nm;
 }
-/** Furthest any waypoint lies from the datum (to draw the area or to check a range). */
-export function extentNm(wps, datum) { return wps.reduce((m, q) => Math.max(m, dist(datum, q)), 0); }
 /** Keep the waypoints a craft can use. ok(lat, lon) says whether a point is open water inside the Area of Operations. */
 export function clip(wps, ok) { return wps.filter((p) => ok(p.lat, p.lon)); }
 /** Hours at `kt` knots to run the whole pattern from `from`. */

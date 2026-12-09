@@ -13,7 +13,6 @@ const CHECKIN_S = 3600, SURF_S = 120, SURF_LINK_NM = SHUTTLE_LINK_NM * 2;
 const out = (sh) => sh.state === 'out';
 const pad = (n) => String(n).padStart(2, '0');
 const clk = (c) => { const m = Math.floor((c % 86400) / 60); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
-export const ternClock = clk;
 
 /** Can the Tern hear us right now? Alongside, in range of the ship, or in range of a dock. */
 export function ternLinked(sh = shuttle()) {

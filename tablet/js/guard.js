@@ -31,8 +31,6 @@ const hash = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.ch
 // ---- what is being watched ----
 // Nicole and Aria listen to every channel all the time (owner, 2026-12-08): nothing to switch on, no list to keep. Only an antenna that is down stops them.
 export const watching = () => true;
-/** Why the guard cannot hear (antenna down) or null. */
-export const guardWhy = (band) => (bandOpen(band) ? null : bandWhy(band));
 
 // ---- ditched aircraft (ELT) ----
 const ELT_KEY = 'world.eltNext';

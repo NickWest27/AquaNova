@@ -15,7 +15,6 @@ import { SYSTEMS, eng } from './engineering.js';
 
 const NM = 60;
 export const IN_PK = 0.7, IN_DAMAGE = 15, IN_FIX_NM = 0.3, RUN_S_NPC = 480, SYS_HIT = [25, 50];   // a hit also takes SYS_HIT[0]..[1] health off one system
-export const ROUND_COL = { hostile: '#FF004D', ours: '#FFEC27', unknown: '#FFA300' };   // palette: red, yellow, orange
 
 const cfg = () => traffic.cfg || { loadouts: {}, fire: {} };
 const K = (lat) => Math.cos((lat * Math.PI) / 180);
@@ -237,5 +236,3 @@ function shoot(v, byName) {
 hooks.kill = (v) => shoot(v, null);
 
 sim.afterStep.push(step);
-/** After a load: the flying things come back into the traffic list. */
-export const resumeOrdnance = () => { last = null; syncList(); };

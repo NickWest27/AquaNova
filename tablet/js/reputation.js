@@ -14,7 +14,6 @@ export async function loadReputation() {
   cfg = await fetch(new URL('../../data/world/reputation.json', import.meta.url)).then((r) => r.json());
   return cfg;
 }
-export const config = () => cfg;
 const state = () => {
   let st = gameState.getProperty(KEY);
   if (!st || !st.v) { st = { v: { ...(cfg ? cfg.start : {}) }, log: [] }; gameState.updateProperty(KEY, st); }

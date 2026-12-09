@@ -19,7 +19,8 @@ export const getNavPan = () => navPan;
 export const navDesk = { dest: null, route: null };
 const NAV_KEY = 'aquaNova_navView';
 export function navPrefs() { try { return JSON.parse(localStorage.getItem(NAV_KEY)) || {}; } catch (e) { return {}; } }
-export function setNavPref(k, v) { try { localStorage.setItem(NAV_KEY, JSON.stringify({ ...navPrefs(), [k]: v })); } catch (e) { /* the choice lasts until reload */ } }
+export function setNavPrefs(obj) { try { localStorage.setItem(NAV_KEY, JSON.stringify({ ...navPrefs(), ...obj })); } catch (e) { /* the choice lasts until reload */ } }
+export const setNavPref = (k, v) => setNavPrefs({ [k]: v });
 /** the NAV page's state for a picture: read fresh each time it is drawn, so every screen shows the same chart */
 function navPicture() {
   const p = navPrefs();

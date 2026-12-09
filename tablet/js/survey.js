@@ -53,7 +53,6 @@ export function startPassive(a) {
   const s = sim.s; if (s.passive || !a || scanned(a) || s.speed > SURVEY_KT) return { ok: false };
   s.passive = { id: a.id, name: a.name, start: s.clock, end: s.clock + PASSIVE_S }; sim.touch(); return { ok: true, mins: PASSIVE_S / 60 };
 }
-export function stopPassive() { if (sim.s.passive) { sim.s.passive = null; sim.touch(); } }
 sim.hooks.push(() => {
   const s = sim.s, v = s.passive; if (!v) return;
   const p = s.pois.find((q) => q.id === v.id);

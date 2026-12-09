@@ -160,7 +160,6 @@ export function antInfo(k) {
 }
 /** The links an antenna carries, and its state: OPERATIVE (all of them can be used at this depth), DEGRADED (some) or INOPERATIVE (none). The ESM reads the same antennas. */
 export const CARRIES = { mast: ['HF', 'VHF', 'AM', 'LASER'], buoy: ['UHF'], wire: ['VLF', 'ELF'], esm: ['HF', 'VHF', 'UHF'] };
-export const carriesText = (k) => CARRIES[k].map((id) => (id === 'UHF' && k === 'buoy' ? 'SATELLITE' : id)).join(' ');
 export function antStatus(k) {
   const n = CARRIES[k].filter((id) => bandOpen(id)).length, all = CARRIES[k].length;
   return n === all ? ['OPERATIVE', 'ok'] : n ? ['DEGRADED', 'warn'] : ['INOPERATIVE', 'bad'];

@@ -20,7 +20,7 @@ import { seafloor } from './seafloor.js';
 import { tell, ack } from './notify.js';
 import { sfx } from './audio.js';
 import { createSnrView, setSnrRange, onSnrRange, setSnrRangeAll, snrRange } from './sonarView.js';
-import { mountPxPage, setNavPan, getNavPan, navDesk, navPrefs, setNavPref } from './pxPage.js';
+import { mountPxPage, setNavPan, getNavPan, navDesk, navPrefs, setNavPref, setNavPrefs } from './pxPage.js';
 import { vwOpt as vopt, synthOk } from './pxVw.js';
 import { RANGES as NAV_RANGES } from './pxNav.js';
 import { createTacView } from './tacView.js';
@@ -272,11 +272,11 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   const flip = (which) => { if (which === 'dsp') dspOn = !dspOn; else if (which === 'pan') { panOn = !panOn; shwOn = false; if (!panOn) views.nav.panOff(); } else { shwOn = !shwOn; panOn = false; views.nav.panOff(); } paint(); update(); };
   // NAV view (owner, 2026-11-30): CTR / AHD puts the ship in the middle or back from it (look-ahead: more chart ahead; the ship does not
   // move); N UP / HDG / TRK turns the chart north up, heading up, or track up (the course she is steering). Remembered on this device.
-  const navPref = (() => { try { return JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; } catch (e) { return {}; } })();
+  const navPref = navPrefs();
   let navUp = (['north', 'hdg'].includes(navPref.up) ? navPref.up : navPref.up === 'trk' ? 'hdg' : 'north'), navAhead = !!navPref.ahead;
   const UPS = { north: 'N UP', hdg: 'HDG', trk: 'TRK' };
   const applyNav = () => { views.nav.nds.forEach((n) => { if (n.setUp) n.setUp(navUp); if (n.setAhead) n.setAhead(navAhead); }); ctrB.textContent = navAhead ? 'AHD' : 'CTR'; upB.textContent = UPS[navUp]; ctrB.classList.toggle('on', navAhead); upB.classList.toggle('on', navUp !== 'north');
-    try { localStorage.setItem('aquaNova_navView', JSON.stringify({ ...JSON.parse(localStorage.getItem('aquaNova_navView') || '{}'), up: navUp, ahead: navAhead })); } catch (e) { /* the choice lasts until reload */ } };
+    setNavPrefs({ up: navUp, ahead: navAhead }); };
   const ctrB = bbtn('CTR', () => { navAhead = !navAhead; applyNav(); }), upB = bbtn('N UP', () => { navUp = { north: 'hdg', hdg: 'north', trk: 'north' }[navUp]; applyNav(); });
   const BANK = 5;   // each desk pad is a bank of five in one row (owner, 2026-11-27); a page with fewer buttons leaves blank place holders
   const blank = () => Object.assign(bbtn('', () => {}, 'blank'), { disabled: true, tabIndex: -1 });

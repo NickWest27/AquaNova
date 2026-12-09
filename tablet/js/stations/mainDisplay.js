@@ -18,7 +18,7 @@ import { retroConsole } from '../art.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { drawMain, PX_PAGES } from '../pxMain.js';
 import { RANGES, TYPES } from '../pxNav.js';
-import { getNavPan, setNavPan, navDesk } from '../pxPage.js';
+import { getNavPan, setNavPan, navDesk, navPrefs, setNavPrefs } from '../pxPage.js';
 import { toggleNav } from '../helmKeys.js';
 
 export { MAIN_TABS } from '../pxMain.js';
@@ -80,9 +80,9 @@ const bar = (...kids) => el('div', { class: 'rowN', style: 'flex:none;height:64p
 function controlsFor(t, page) {
   if (t === 'hlm') { const k = createHelmKeys(bbtn); return { el: el('div', { class: 'msc', style: 'flex:none;display:flex;flex-direction:column;gap:6px' }, bar(...k.c), bar(...k.v)), paint: () => k.paint() }; }
   if (t === 'nav' && page && page.nd) {
-    const nd = page.nd, UPS = { north: 'N UP', hdg: 'HDG', trk: 'TRK' }; let pref = {}; try { pref = JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; } catch (e) { /* optional */ }
+    const nd = page.nd, UPS = { north: 'N UP', hdg: 'HDG', trk: 'TRK' }; const pref = navPrefs();
     let up = pref.up === 'trk' ? 'hdg' : UPS[pref.up] ? pref.up : 'north', ahead = !!pref.ahead;
-    const save = () => { try { localStorage.setItem('aquaNova_navView', JSON.stringify({ ...JSON.parse(localStorage.getItem('aquaNova_navView') || '{}'), up, ahead })); } catch (e) { /* lasts until reload */ } };
+    const save = () => setNavPrefs({ up, ahead });
     const ctrB = bbtn('CTR', () => { ahead = !ahead; nd.setAhead && nd.setAhead(ahead); save(); paint(); }), upB = bbtn('N UP', () => { up = { north: 'hdg', hdg: 'north', trk: 'north' }[up]; nd.setUp && nd.setUp(up); save(); paint(); });
     const lnav = bbtn('LNAV', () => {
       const s = sim.s; if (s.docked) return tell('helm', 'We are docked, Captain. Undock first, then plot.');
@@ -106,7 +106,7 @@ let picked = null;   // { kind: 'poi', p } | { kind: 'ship', a }
     picked = !got || keyOf(got) === keyOf(picked) ? null : got;   // a second tap on the same one closes the box
     nd.sel = picked && picked.kind === 'poi' ? picked.p : null; fill(); nd.draw();
   } });
-  try { const pref = JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; if (nd.setUp && pref.up) nd.setUp(pref.up); if (nd.setAhead) nd.setAhead(!!pref.ahead); } catch (e) { /* the desk's view settings are optional */ }
+  { const pref = navPrefs(); if (nd.setUp && pref.up) nd.setUp(pref.up); if (nd.setAhead) nd.setAhead(!!pref.ahead); }
   // one master range with the bridge and SNR (owner, 2026-12-05): +/- here moves them, and theirs move this
   nd.setRange(snrRange());
   const z = mapZoom((d) => { nd.zoom(d); setSnrRangeAll(nd.range); }); z.label.textContent = `${nd.range} nm`;
@@ -133,11 +133,11 @@ let picked = null;   // { kind: 'poi', p } | { kind: 'ship', a }
 
 // ---- the pixel NAV page's state (pxNav.js draws it): range shared with the bridge and SNR, the desk's view settings, the tapped thing ----
 function pxNavState(redraw) {
-  let pref = {}; try { pref = JSON.parse(localStorage.getItem('aquaNova_navView')) || {}; } catch (e) { /* optional */ }
+  const pref = navPrefs();
   const st = { range: snrRange(), up: (['north', 'hdg'].includes(pref.up) ? pref.up : pref.up === 'trk' ? 'hdg' : 'north'), ahead: !!pref.ahead, log: pref.log !== false, picked: null, sel: null, menu: false,
     contours: pref.contours !== false, fill: !!pref.fill, grid: pref.grid !== false, names: pref.names !== false,   // SHOW menu choices (owner, 2026-12-06)
     panMode: false, get pan() { return getNavPan(); } };   // PAN: shared with the bridge desk's PAN (pxPage.js)
-  const save = () => { try { localStorage.setItem('aquaNova_navView', JSON.stringify({ ...JSON.parse(localStorage.getItem('aquaNova_navView') || '{}'), up: st.up, ahead: st.ahead, log: st.log, contours: st.contours, fill: st.fill, grid: st.grid, names: st.names })); } catch (e) { /* lasts until reload */ } };
+  const save = () => setNavPrefs({ up: st.up, ahead: st.ahead, log: st.log, contours: st.contours, fill: st.fill, grid: st.grid, names: st.names });
   liveRange = (r) => { st.range = r; redraw(); };
   const keyOf = (x) => (!x ? '' : x.kind === 'ship' ? 'ship:' + x.a.v.id : 'poi:' + x.p.id);
   const act = {

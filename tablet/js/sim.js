@@ -919,4 +919,3 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) sim.p
 const _start = sim.start;
 sim.start = () => { sim.wanted = true; _start(); };
 
-export const MAX_SPEED = MAX_KT;

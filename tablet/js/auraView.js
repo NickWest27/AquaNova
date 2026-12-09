@@ -12,7 +12,6 @@ import { desigOf } from './sonar.js';
 import { SIZES, SIZE_IDS, KIND_IDS, startSearch, planText, contactDatum } from './searchPlan.js';
 
 export const ordersOk = () => !GATES_ON || research.has('aura-orders');
-export const CODES = ['Sc', 'La', 'Dr', 'Sp'];
 export const RANGES = [1, 2, 4, 8, 16, 32, 64];                      // the chart with every AURA
 export const MAP_RANGES = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64];        // the picked AURA's nav map
 export const ui = { tmenu: false, tTop: 0, sel: null, range: null, mrange: 2, mode: 'synth', tgt: null, orders: false, held: '', fitKey: null, search: null };   // kept while the page is closed and opened again

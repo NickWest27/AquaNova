@@ -18,7 +18,7 @@ export const emitters = () => ((cm.esm && cm.esm.list) || []).filter((r) => fade
 /** progress of a sweep in 0..1, or null when none runs */
 export const sweepProgress = () => (esmState.sweeping && sim.s ? Math.min(1, (sim.s.clock - esmState.sweeping.from) / esmState.sweeping.dur) : null);
 /** a sweep listens only on the chosen band (bands), or on all of them */
-function startSweep() { if (esmState.sweeping || !sim.s) return; const bands = esmState.band === 'ALL' ? ESM_BANDS : [esmState.band]; esmState.sweeping = { from: sim.s.clock, dur: esmState.band === 'ALL' ? SWEEP_ALL_S : SWEEP_BAND_S, bands }; sfx('radioSquelch', 0.3); }
+function startEsmSweep() { if (esmState.sweeping || !sim.s) return; const bands = esmState.band === 'ALL' ? ESM_BANDS : [esmState.band]; esmState.sweeping = { from: sim.s.clock, dur: esmState.band === 'ALL' ? SWEEP_ALL_S : SWEEP_BAND_S, bands }; sfx('radioSquelch', 0.3); }
 export const sweepAt = () => (cm.esm ? cm.esm.at : null);
 export const closedBands = () => ESM_BANDS.filter((b) => !bandOpen(b));
 export const listening = () => ESM_BANDS.filter((b) => bandOpen(b));
@@ -26,7 +26,7 @@ export const picked = () => emitters().find((r) => r.id === esmState.sel) || nul
 
 /** the page's actions: the keys and the taps on the scope and the list all call these */
 export const esmAct = {
-  sweep() { startSweep(); sim.touch(); },
+  sweep() { startEsmSweep(); sim.touch(); },
   auto() { esmState.auto = !esmState.auto; sim.touch(); },
   band() { esmState.band = BANDS[(BANDS.indexOf(esmState.band) + 1) % BANDS.length]; esmState.sel = null; sim.touch(); },
   pick(id) { esmState.sel = esmState.sel === id ? null : id; sim.touch(); },
@@ -38,7 +38,7 @@ export const esmAct = {
     if (esmState.sel && !picked()) esmState.sel = null;
     const at = sweepAt();
     if (esmState.sweeping && sim.s.clock - esmState.sweeping.from >= esmState.sweeping.dur) { const b = esmState.sweeping.bands; esmState.sweeping = null; esmSweep(b); sim.touch(); }
-    else if (esmState.auto && !esmState.sweeping && sim.s && sim.s.clock - (at == null ? -1e9 : at) >= AUTO_S) startSweep();
+    else if (esmState.auto && !esmState.sweeping && sim.s && sim.s.clock - (at == null ? -1e9 : at) >= AUTO_S) startEsmSweep();
   },
 };
 

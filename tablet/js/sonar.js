@@ -183,7 +183,7 @@ export function toggleInvestigate() {
 export function sweeping() { return !!snr().sweep; }
 // A full sweep (owner, 2026-11-27: a mapping sweep with the ship's survey sensors, not the sonar) turns once round (360 / SWEEP_DPS = 36 s).
 // While it runs it draws a lot of power (sim.js) and the chart is filled in out to MAP_SWEEP_NM as one pulse radiates out (owner, 2026-11-30), as the beam turns (seafloor.markWedge). Hearing ships is the sonar's job.
-export function startSweep() { const st = snr(), src = source(); if (!src.ok) return false; if (src.id === 'ship') { if (!sim.s.sonar) return false; sim.emit('map-sweep', {}); }   // the full map sweep is loud: everyone near hears it (traffic.js)
+export function startMapSweep() { const st = snr(), src = source(); if (!src.ok) return false; if (src.id === 'ship') { if (!sim.s.sonar) return false; sim.emit('map-sweep', {}); }   // the full map sweep is loud: everyone near hears it (traffic.js)
   seafloor.forget('sweep'); st.sweep = { src: src.id, az: 0, t: sim.s.clock, pause: 0, seen: new Set(), found: 0 }; sim.s.sweepUntil = sim.s.clock + 360 / SWEEP_DPS + 60; sim.emit('sonar-sweep', {}); sim.touch(); return true; }
 export function stopSweep() { snr().sweep = null; sim.s.sweepUntil = sim.s.clock; sim.touch(); }
 export function canScan() { const c = selected(); return !!c && !c.lost && !snr().scan; }
