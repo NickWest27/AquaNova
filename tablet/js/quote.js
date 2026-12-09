@@ -3,7 +3,7 @@
 //   ACCEPT pays the total, a cha-ching plays, the supplies and rounds come aboard and the repair timers start. DECLINE buys nothing.
 // What can be on it: supplies (food, science equipment, mail, engineering stock), rounds and decoys, and, alongside the dry dock at the UOA base, the hull repair by contract workers.
 //   Work the yard already holds (funded upgrades) is listed but is not for sale again.
-import { sim, HULL_YARD_PH, clockText } from './sim.js';
+import { sim, HULL_YARD_PH, DOOR_YARD_PH, clockText } from './sim.js';
 import { getPlayer } from './player.js';
 import { el, TAP_GUARD_MS } from './util.js';
 import { say } from './notify.js';
@@ -11,9 +11,10 @@ import { funds, supplies, earn, money, addSupplies, atDryDock, installs, SUPPLY_
 import { restockQuote, addRounds, ROUND_PRICE } from './defense.js';
 import { enemyDock } from './reputation.js';
 
+export const DOOR_PRICE = 500;   // $ for each % of door damage the yard mends
 export const HULL_PRICE = 1000;   // $ for each % of hull the yard mends (contract workers)
 const NAME = { decoy: ['decoy', 'decoys'], ctr: ['MAKO', 'MAKOs'], lrc: ['MAKO-V', 'MAKO-Vs'] };
-const ORDER = { sup: 0, 'rk-decoy': 1, 'rk-ctr': 2, 'rk-lrc': 3, hull: 4 };
+const ORDER = { sup: 0, 'rk-decoy': 1, 'rk-ctr': 2, 'rk-lrc': 3, hull: 4, doors: 5 };
 
 /** The items a port can quote now. kind: 'ship' (the Aqua Nova alongside) or 'tern' (the Tern at the pier: supplies and rounds only). */
 export function quoteItems(kind = 'ship') {
@@ -26,6 +27,8 @@ export function quoteItems(kind = 'ship') {
   if (kind === 'ship' && atDryDock()) {
     const pct = s.hull < 99.5 && !s.yardHull ? Math.ceil(100 - s.hull) : 0;
     if (pct) items.push({ id: 'hull', label: 'Dry dock: hull repair', detail: `${pct}% by contract workers · about ${Math.max(1, Math.ceil(pct / HULL_YARD_PH))} h`, amount: pct * HULL_PRICE, n: pct });
+    const dd = Math.ceil((s.bay && s.bay.doorDmg) || 0);
+    if (dd && !s.yardDoors) items.push({ id: 'doors', label: 'Dry dock: bay doors', detail: `${dd}% damage · about ${Math.max(1, Math.ceil(dd / DOOR_YARD_PH))} h`, amount: dd * DOOR_PRICE, n: dd });
     for (const j of installs().filter((q) => q.where === 'dock')) items.push({ id: 'yard-' + j.id, label: `Yard fit: ${j.name}`, detail: `Already funded · ${Math.ceil(j.left / 3600)} h`, amount: 0, locked: true });
   }
   return items.sort((a, b) => (ORDER[a.id] ?? 9) - (ORDER[b.id] ?? 9));
@@ -43,6 +46,7 @@ export function acceptQuote(items, off, { where = 'the pier', kind = 'ship' } = 
   for (const i of on) {
     if (i.id === 'sup') { if (kind === 'tern') cargo.sup += i.n; else addSupplies(i.n); lines.push(`${i.n}% supplies`); }
     else if (i.id.startsWith('rk-')) { if (kind === 'tern') cargo.rounds[i.kind] = (cargo.rounds[i.kind] || 0) + i.n; else addRounds(i.kind, i.n); lines.push(`${i.n} ${i.kind === 'decoy' ? 'decoy' : NAME[i.kind][0]}${i.n === 1 ? '' : 's'}`); }
+    else if (i.id === 'doors') { sim.s.yardDoors = true; sim.touch(); lines.push(`bay doors (${i.n}%)`); }
     else if (i.id === 'hull') { sim.s.yardHull = true; sim.touch(); lines.push(`hull repair (${i.n}%)`); }
   }
   if (kind === 'tern' && (cargo.sup || Object.keys(cargo.rounds).length)) sim.s.cargo = cargo;
@@ -134,4 +138,4 @@ export function closeQuote() { if (open) open.close(); }
 /** For tests: the live state. */
 export const quoteState = () => (open ? { items: open.items, off: [...open.off], total: totalOf(open.items, open.off) } : null);
 
-sim.on((type) => { if (type === 'undocked') { sim.s.yardHull = false; closeQuote(); } });   // the hull repair stops when we leave the dry dock; a quote left open goes
+sim.on((type) => { if (type === 'undocked') { sim.s.yardHull = false; sim.s.yardDoors = false; closeQuote(); } });   // the hull repair stops when we leave the dry dock; a quote left open goes

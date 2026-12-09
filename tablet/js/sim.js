@@ -93,7 +93,7 @@ sim.jetTop = sim.jetTop || (() => MAX_KT);   // the jets' top speed found in the
 sim.maxKt = () => { const od = sim.s.overdrive; return sim.s.cruise ? SUPER_KT : od && od.kind === 'speed' ? MAX_KT * od.f : sim.jetTop(); };   // overdrive: a trials push past the top speed (trials.js)
 /** Engage or drop super cruise. Needs deep water under and ahead of the ship, and not docked. */
 /** Why super cruise was refused, as the helm says it. */
-export const cruiseWhy = (why) => ({ docked: 'We are docked, Captain.', power: 'We have no power for super cruise, Captain.', fusion: 'The fusion drive is down, Captain. Engineering can bring it back.', commission: 'Super cruise has not been commissioned yet, Captain. UOA wants it tested in the trials area first.', surface: `She needs ${CRUISE_MIN_DEPTH} metres of water over her for super cruise, Captain. Take her down first.` })[why] || 'Not enough deep water ahead, Captain. Super cruise needs 120 m under us for the next 9 miles.';
+export const cruiseWhy = (why) => ({ docked: 'We are docked, Captain.', power: 'We have no power for super cruise, Captain.', fusion: 'The fusion drive is down, Captain. Engineering can bring it back.', commission: 'Super cruise has not been commissioned yet, Captain. UOA wants it tested in the trials area first.', doors: 'The outer doors are damaged, Captain. No super cruise until the dry dock mends them.', surface: `She needs ${CRUISE_MIN_DEPTH} metres of water over her for super cruise, Captain. Take her down first.` })[why] || 'Not enough deep water ahead, Captain. Super cruise needs 120 m under us for the next 9 miles.';
 sim.setCruise = (on) => {
   const s = sim.s;
   if (!on) { if (s.cruise) { s.cruise = false; sim.touch(); } return { ok: true }; }
@@ -654,6 +654,7 @@ sim.safeHeading = (maxNm = 10) => {
 /** Deepest depth we can safely hold here: the floor minus the keel and a 5 m margin (null if unknown). */
 sim.deepest = () => { const fl = seafloor.ready ? seafloor.depthAt(sim.s.lat, sim.s.lon) : null; return fl == null ? null : Math.max(0, Math.floor(fl - KEEL - 5)); };
 
+export const DOOR_YARD_PH = 10;   // % of door damage the yard mends an hour
 export const HULL_YARD_PH = 6;   // % of hull the yard mends an hour (dry dock at the UOA base only)
 export const BATTERY_CHARGE_PH = 16, BATTERY_HOTEL_PER_KW_H = 0.25;   // % an hour from the plant; % an hour per kW of hotel load on the battery (20 kW: 5%/h)
 /** Is the fusion plant (or shore power) carrying the ship? engineering.js replaces plantOk with its own check. */
@@ -829,6 +830,7 @@ const stepOnce = (dt) => {
   }
   s.co2 = clamp(0.04 + (100 - (s.scrubbers == null ? 100 : s.scrubbers)) * 0.012 + (100 - s.oxygen) * 0.012 + ((s.eng && s.eng.co2x) || 0), 0, 5);   // co2x: scrubbers off or out (engineering.js)
   s.temp = clamp(20 - Math.sqrt(s.depth) * 0.28, 1.5, 20);
+  if (s.docked && s.yardDoors && s.bay && s.bay.doorDmg > 0 && s.at && sim.dockPoi() && s.at.id === sim.dockPoi().id) { s.bay.doorDmg = Math.max(0, s.bay.doorDmg - DOOR_YARD_PH * (dt * TIMESCALE) / 3600); if (s.bay.doorDmg <= 0) { s.yardDoors = false; sim.emit('yard-done', {}); } }   // the doors are the yard's too
   if (s.docked && s.yardHull && s.at && sim.dockPoi() && s.at.id === sim.dockPoi().id) s.damage = Math.max(0, s.damage - HULL_YARD_PH * (dt * TIMESCALE) / 3600);   // the hull is the yard's work: only in the dry dock at the UOA base, about 6% an hour (owner, 2026-11-30)
   s.hull = clamp(100 - s.damage - Math.max(0, s.depth - CRUSH_M * 0.8) / 30, 0, 100);   // pressure strain starts at 80% of crush depth
   // arrival at POI

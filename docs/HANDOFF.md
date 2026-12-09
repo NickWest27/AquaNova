@@ -779,3 +779,8 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - Marcus gives the real reason for a speed hold (bay cycling, Remora tether, doors). ARIA holds for hull only while it is still falling. Land is filled green (`pxNavFill.js` landOnly). Main display NAV: PAN arrows; TRK removed (always equalled HDG).
 - VLF/ELF wire: receive only; extending it changes link status and the via stamp, nothing else.
 - Tests: comms_test/trials_flow/transfer_test updated for the TRANSMIT sub-keys. transfer_test still has its 6 older failures.
+
+## 2026-12-09: audit and bay doors
+- `docs/AUDIT.md` (read-only audit). `tablet/js/craftview.js` removed (dead). `tools/run_all.py` runs every test one at a time; `KNOWN_FAILING` (46 old tests, most stale) is the baseline: a new failure shows as FAIL.
+- Bay doors (owner rule): hull damage above 8 kt, rate rising with speed; above 15 kt the doors break (`bayops.js` `DOOR_DAMAGE_KT`): speed cap 14 kt (`why:'doordmg'`), super cruise off (`cruiseGate` 'doors'), dry dock only: quote item 'doors' (`quote.js`, $500/%), `s.yardDoors`, `DOOR_YARD_PH` 10%/h in `sim.js`. `bay_test` updated.
+- Next from the audit: shared hull/battery/air levels, merge AURA/Remora px duplicates, replace depth pad and plot popups with communicator orders, split HANDOFF.

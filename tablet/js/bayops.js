@@ -1,6 +1,7 @@
 // The launch bay: how AURAs and the away boat (the shuttle, Tern) leave and return, and what the bay costs the ship.
 //  - A launch takes 1 minute with the doors open; so does taking a craft aboard (+10 s to cycle the shuttle's airlock).
-//  - Doors open above 8 kt: the ship takes damage at a rate. Above 10 kt: the doors themselves are permanently damaged
+//  - Doors open above 8 kt: the ship takes damage, faster the faster she goes (owner, 2026-12-09).
+//    Above 15 kt the doors are damaged (dry dock only): speed is held to normal full power or 15 kt, and super cruise is off. Old note: Above 10 kt: the doors themselves are permanently damaged
 //    (dry dock repair only, no dry dock built yet; `repairDoors()` is the hook) and slower to work.
 //  - Remora uses the bay too: one minute out, then its tether keeps the doors open (speed rules apply the whole time) and blocks every other
 //    launch and recovery until it is back. It needs no charge, but the science team unload its samples and re-equip it (5 min + 2 min a sample).
@@ -8,7 +9,7 @@
 //  - Shuttle: 20 kt, 6 h on a full charge, airlocks 10 s. It carries crew and supplies between the ship and a dock, and away teams:
 //    2 cockpit seats and 6 passenger seats. Two pilots is usual; one pilot and a radio link (ship or shore within 20 nm) is enough.
 //    It has navigation and radio but no scanning gear.
-import { sim, toward, auraName, TIMESCALE, SURFACE_M, SURFACE_KT, AURA_CHARGE_H, AURA_LOW_PCT } from './sim.js';
+import { sim, toward, auraName, MAX_KT, TIMESCALE, SURFACE_M, SURFACE_KT, AURA_CHARGE_H, AURA_LOW_PCT } from './sim.js';
 import { enemyDock } from './reputation.js';
 import { seafloor } from './seafloor.js';
 import { planRoute } from './route.js';
@@ -18,7 +19,7 @@ import { TETHER_REPAIR_S } from './rov.js';
 import { retire, say } from './notify.js';
 
 export { SHUTTLE_NAME };
-export const BAY_SAFE_KT = 8, DOOR_DAMAGE_KT = 10, LAUNCH_S = 60, AIRLOCK_S = 10;
+export const BAY_SAFE_KT = 8, DOOR_DAMAGE_KT = 15, LAUNCH_S = 60, AIRLOCK_S = 10;
 export const FETCH_RECOVER_S = 300;   // minutes on scene bringing a craft aboard the Tern
 export const SHUTTLE_SEATS = 6, SHUTTLE_COCKPIT = 2, SHUTTLE_LINK_NM = 20, SHUTTLE_KT = 20, SHUTTLE_CHARGE_H = 2, MIN_LAUNCH_PCT = 20, LOW_PCT = 15;
 export const TERN_SAFE_M = 800, TERN_CRUSH_M = 1000, TERN_HOLD_M = 600, TERN_STANDOFF_NM = 0.25, TERN_CRUISE_M = 20;   // the Tern is a shuttle, not a deep sea vehicle
@@ -226,10 +227,12 @@ function stepOp(g) {
   if (kt <= BAY_SAFE_KT) b.warned = b.doorSaid = false;
   if (kt > BAY_SAFE_KT) {
     if (!b.warned) { b.warned = true; sim.emit('bay-warn', { kt }); }
-    s.damage = Math.min(100, s.damage + (kt - BAY_SAFE_KT) * HULL_PER_KT_S * g);
+    const ex = kt - BAY_SAFE_KT;   // the rate climbs with speed
+    s.damage = Math.min(100, s.damage + ex * (1 + ex / 6) * HULL_PER_KT_S * g);
   }
   if (kt > DOOR_DAMAGE_KT) {
     b.doorDmg = Math.min(100, b.doorDmg + (kt - DOOR_DAMAGE_KT) * DOOR_PER_KT_S * g);
+    if (s.cruise) sim.setCruise(false);   // the damaged doors cannot take super cruise
     if (!b.doorSaid) { b.doorSaid = true; sim.emit('bay-door-damage', { kt, pct: b.doorDmg }); }
   }
   for (const op of ops) { op.t += g; if (op.t >= op.dur + (op.air || 0)) finishOp(op); }
@@ -250,6 +253,8 @@ function receive() {
 
 /** While the crew have the con a bay job waits on speed, Marcus holds the ship at bay speed until it is done. The standing speed comes back after. */
 const crewSlows = () => { bay().slow = true; };
+sim.speedCaps.push(Object.assign(() => (bay().doorDmg > 0 ? Math.min(MAX_KT, DOOR_DAMAGE_KT) : null), { why: 'doordmg' }));   // damaged doors: no super cruise, 15 kt at most, until the dry dock mends them
+(sim.cruiseGate ||= []).push(() => (bay().doorDmg > 0 ? 'doors' : null));
 sim.speedCaps.push(Object.assign(() => (bay().slow ? BAY_SAFE_KT : null), { why: 'slow' }));
 /** AURAs that go out by themselves: the ones recalled for low charge, once they are full again, and all of them after "launch all". */
 function pumpLaunches() {

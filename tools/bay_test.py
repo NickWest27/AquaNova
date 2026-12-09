@@ -52,7 +52,15 @@ def main():
             r = js(B + "const s=sim.s; s.speed=15; s.throttle=1; const d0=s.damage; B.launchShuttle(); return {d0}"); page.wait_for_timeout(1000)   # the main bay (an AURA uses its own launch bay: no outer door)
             r = js("const s=sim.s, b=s.bay; return {kt:s.speed, dmg:s.damage, door:b.doorDmg}")
             check("bay open above 8 kt damages the ship", r["kt"] > 8 and r["dmg"] > 0, str(r))
-            check("bay open above 10 kt damages the doors for good", r["kt"] > 10 and r["door"] > 0, str(r))
+            check("bay open at 13 kt does not damage the doors (they break above 15 kt)", r["kt"] > 10 and r["door"] == 0, str(r))
+            # damaged doors (owner, 2026-12-09): no super cruise, speed held to 14 kt
+            r = js("const s=sim.s; s.bay.doorDmg=20; s.cruise=false; const c=sim.setCruise(true); const caps=sim.speedCaps.map(f=>f(s)).filter(x=>x!=null); s.bay.doorDmg=0; return {c, caps}")
+            check("damaged doors: no super cruise", not r["c"]["ok"] and r["c"].get("why") == "doors", str(r))
+            check("damaged doors: speed held to 14 kt (normal full power or 15, whichever is lower)", 14 in r["caps"], str(r))
+            r = js("const s=sim.s, d=sim.dockPoi(); s.docked=true; s.at=d; s.bay.doorDmg=20; s.yardDoors=true; return d? 1:0"); 
+            page.wait_for_timeout(1500)
+            r = js("const s=sim.s; const v={dmg:s.bay.doorDmg, yard:s.yardDoors}; s.docked=false; s.yardDoors=false; s.bay.doorDmg=0; return v")
+            check("at the dry dock a paid yard job mends the doors", r["dmg"] < 20, str(r))
             js("const s=sim.s; s.bay.op=null; s.shuttle={state:'bay',bat:100,mode:'follow'}; s.speed=0; s.throttle=0; return 1")   # the Tern back in the bay for the checks below
             js("const s=sim.s; s.throttle=0; s.speed=0; s.damage=0; s.bay={op:null,doorDmg:0}; s.auras=[]; return 1"); page.wait_for_timeout(1500)
             r = js(B + "const d0=sim.s.damage; B.launchAura(); return d0")
@@ -119,8 +127,8 @@ def main():
             page.wait_for_timeout(1500)
             check("then she is out", js("return !!sim.s.rov") is True)
             r = js(B + "const w=B.launchAura(), t=B.launchShuttle(); const b=B.bay(); const both=!!(b.ops.shuttle && Object.keys(b.tubes).length); b.ops={}; b.tubes={}; sim.s.shuttle={state:'bay',bat:100,mode:'follow'}; return [w.ok, t.ok, both]"); check("six launch bays: with Remora out the Tern and an AURA still launch (owner, 2026-12-03)", r == [True, True, True], str(r))
-            js("window.__ev=[]; sim.on((t,d)=>window.__ev.push(t)); const s=sim.s; s.bay.override=true; s.speed=12; s.throttle=1; return 1"); page.wait_for_timeout(800)
-            r = js("const s=sim.s; return {door:s.bay.doorDmg, dmg:s.damage}"); check("doors open for the tether: speed over 10 kt damages them with no operation running", r["door"] > 0 and r["dmg"] > 0, str(r))
+            js("window.__ev=[]; sim.on((t,d)=>window.__ev.push(t)); const s=sim.s; s.bay.override=true; s.throttle=1; window.__push=setInterval(()=>{sim.s.speed=20},50); return 1"); page.wait_for_timeout(800); js("clearInterval(window.__push); return 1")
+            r = js("const s=sim.s; return {door:s.bay.doorDmg, dmg:s.damage}"); check("doors open for the tether: speed over 15 kt breaks them with no operation running", r["door"] > 0 and r["dmg"] > 0, str(r))
             ev = page.evaluate("window.__ev"); check("Engineering is told (bay-warn, bay-door-damage)", "bay-warn" in ev and "bay-door-damage" in ev, str(ev))
             js("const s=sim.s; s.throttle=0; s.speed=0; s.bay.doorDmg=0; Object.assign(s.rov,{lat:s.lat,lon:s.lon,depth:s.depth,lost:false}); s.bay.tetherBroken=false; return 1"); page.wait_for_timeout(400)   # the 12 kt run drags her past the 500 m tether: bring her back alongside, still tethered (this part tests the doors)
             js("const m=await import('./js/science.js'); m.addSample('water',null,'bottle'); return 1") if False else None
