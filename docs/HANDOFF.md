@@ -8,6 +8,11 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 - RELAY on a picked AURA, and RELAY SET UP for all, now toggle: tap again and the relay stands down and rejoins. The all key reads STAND DOWN while a relay is up.
 - TAC no longer draws the two pulsing rings that ran out from the ship (they were decoration, and looked like survey rings).
 
+## Owner's notes 2026-12-09, round 4: DONE (owner to test)
+- NAV position log shows TOTAL route distance and ETA (time to go at present speed).
+- The nameless 'undefined' UOA messages were a second outbox entry written when a report finished (`transfer.js`); removed, and old saves' nameless entries are hidden in `commsView.js`.
+- Pre-existing: `tools/transfer_test.py` fails 6 checks (was 7 before this change).
+
 ## Owner's notes 2026-12-09, round 3: DONE (owner to test; full test sweep was still running at commit)
 - **Land blocks detection** (`traffic.js` `landBetween`): a listener whose line to a contact crosses the coast does not hear it, see it or get its AIS. A crossing within 0.3 nm of either end is ignored (ships at piers).
 - **Coast outlines** on the TAC and SNR plots (`pxCoast.js`, amber); SNR has TAC's chamfered frame. Not done: the sonar map-sweep pulse is not blocked by land (it only charts).

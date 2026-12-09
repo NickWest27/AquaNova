@@ -87,7 +87,7 @@ export const timeOf = (m) => dayTime(m)[1];
 /** every message, what came and what went, newest first (a sent one has out: true) */
 export const messages = () => {
   const key = (m) => m.at || Date.parse(m.receivedAt) || 0;
-  return [...inbox().map((m, i) => ({ m, i, k: key(m) })), ...(gameState.getProperty('mission.outbox') || []).map((m, i) => ({ m: { ...m, out: true }, i: 1e6 + i, k: key(m) }))]
+  return [...inbox().map((m, i) => ({ m, i, k: key(m) })), ...(gameState.getProperty('mission.outbox') || []).filter((m) => m.subject).map((m, i) => ({ m: { ...m, out: true }, i: 1e6 + i, k: key(m) }))]
     .sort((x, y) => (y.k - x.k) || (y.i - x.i)).map((x) => x.m);
 };
 const FIELD = (m) => (m.out ? [['FROM', 'Aqua Nova'], ['TO', m.to || 'UOA Operations'], ['DATE', stamp(m)], ['SUBJECT', fill(m.subject)]]

@@ -34,7 +34,6 @@ function hideSoon(ms) { clearTimeout(hideTimer); hideTimer = setTimeout(() => { 
 
 function finishUp(j) {
   const t = j.text;
-  gameState.updateProperty('mission.outbox', [...(gameState.getProperty('mission.outbox') || []), { at: new Date().toISOString(), text: t }]);
   document.dispatchEvent(new CustomEvent('report-sent'));
   j.phase = 'done'; j.p = 1; dataDone(true); paint(); emit(); hideSoon(3000);   // no read receipt: UOA answers only when it has something to say
   say('comms', 'Report is out, Captain.');

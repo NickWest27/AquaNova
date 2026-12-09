@@ -31,10 +31,14 @@ export function drawLog(scr, x, y, measure = false) {
   // where she is going
   const fixes = s.fixes || [], dest = fixes.length ? fixes[fixes.length - 1] : s.wpt || null;
   if (dest) {
-    const tw = toward(s, dest), hrs = s.speed > 0.3 ? tw.nm / s.speed : null;
+    const tw = toward(s, dest);
     rows.push([['DEST POS ', C.key], [pos(dest.lat, dest.lon), C.val]]);
     rows.push([['         ', C.key], [String(dest.name || 'WAYPOINT').toUpperCase(), C.val]]);
-    rows.push([['         ', C.key], [`${pad(tw.brg, 3)} ${tw.nm.toFixed(1)}NM${hrs != null ? ` ${pad(hrs)}:${pad((hrs * 60) % 60)}` : ''}`, C.dim]]);
+    rows.push([['         ', C.key], [`${pad(tw.brg, 3)} ${tw.nm.toFixed(1)}NM`, C.dim]]);
+    // the whole way (owner, 2026-12-09): along the route's steering points when there are some, else the fixes in order, and the time at this speed
+    let tot = 0, from = s; for (const q of (s.route && s.route.length ? s.route : fixes.length ? fixes : [dest])) { tot += toward(from, q).nm; from = q; }
+    const th = s.speed > 0.3 ? tot / s.speed : null;
+    rows.push([['TOTAL ', C.key], [`${tot.toFixed(1)}NM`, C.val], [' ETA ', C.key], [th != null ? `${pad(th)}:${pad((th * 60) % 60)}` : '--:--', C.time]]);
   } else rows.push([['DEST POS ', C.key], ['NONE', C.dim]]);
   const lineW = (r) => r.reduce((w, [t2]) => w + t2.length * 6, 0) - 1;
   const w = Math.min(230, Math.max(...rows.map(lineW)) + 10), h = rows.length * 9 + 7;
