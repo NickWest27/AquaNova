@@ -5,7 +5,7 @@ import { tell } from './notify.js';
 import { sim, auraName, auraCraft, auraMinutes, AURA_PERKS, AURA_DEPTHS, AURA_LOST_MIN, AURA_LOW_PCT, AURA_CHARGE_H, toward } from './sim.js';
 import { selectedContact, contactList, targetOf } from './contacts.js';
 import { launchAura, launchAllAuras, launchText, tooFastToLaunch, rackBat, tubeBusy, tubeStatus, MIN_LAUNCH_PCT, BAY_SAFE_KT } from './bayops.js';
-import { targetChoices } from './pxTargetMenu.js';
+import { asTarget, targetMenuFor, toggleMenu } from './craftTarget.js';
 import { GATES_ON } from './unlocks.js';
 import { research } from './science.js';
 import { desigOf } from './sonar.js';
@@ -91,12 +91,6 @@ export const taskContact = (w) => {   // what an AURA is working on, as a contac
   const c = id ? contactList().find((x) => x.id === id) : null; if (c) return c;
   return w.mode === 'trail' && w.trail && w.trail.last ? { label: 'CONTACT ON TRAIL', lat: w.trail.last.lat, lon: w.trail.last.lon } : null;
 };
-function asTarget(id) {   // a known contact (or Aqua Nova) as a view target: { name, lat, lon, kt, depth, hdg }
-  const s = sim.s;
-  if (id === 'ship') return { name: 'AQUA NOVA', lat: s.lat, lon: s.lon, kt: s.speed, depth: s.depth, hdg: s.heading };
-  const c = contactList().find((x) => x.id === id); if (!c) return null;
-  const t = targetOf(c); return { ...t, name: String(c.label).toUpperCase(), hdg: c.vessel && c.vessel.ident && c.hdg != null ? c.hdg : null };
-}
 export function targetNow() {
   if (ui.tgt) return asTarget(ui.tgt);
   const t = targetOf(taskContact(cur()) || selectedContact());
@@ -104,9 +98,8 @@ export function targetNow() {
 }
 /** a tap on the target box: the next known contact, Aqua Nova first, then none */
 export const TARGET_NM = 50;   // targets listed within 50 nm of the AURA (owner, 2026-12-09)
-export const targetMenu = () => { const w = cur(), c = w && !w.dark ? auraCraft(w) : null;
-  return { open: ui.tmenu, items: ui.tmenu && c ? targetChoices(c, TARGET_NM) : [], sel: ui.tgt, top: ui.tTop, setTop: (n) => { ui.tTop = n; }, pick: (id) => { ui.tgt = id; sim.touch(); }, close: () => { ui.tmenu = false; sim.touch(); } }; };
-export function toggleTargetMenu() { ui.tmenu = !ui.tmenu; ui.tTop = 0; sim.touch(); }
+export const targetMenu = () => { const w = cur(); return targetMenuFor(ui, w && !w.dark ? auraCraft(w) : null, TARGET_NM); };
+export const toggleTargetMenu = () => toggleMenu(ui);
 
 // ---- the keys: two banks of five. Top, the actions (orders). Bottom, the view (the chart's range, the picked AURA's view) and the way back. ----
 const key = (l, v, fn, on, off, extra = {}) => ({ l, v, fn, on, off, ...extra });

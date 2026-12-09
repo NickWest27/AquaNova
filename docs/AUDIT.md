@@ -52,6 +52,6 @@ Ranked by what it costs the owner if left alone.
 1. `run_all.py` with a known-failing list. This is cheap and makes everything after safe.
 2. Decide on the `bay_test` damage question. It may be a real gameplay bug.
 3. Delete `craftview.js` and the unused exports.
-4. Merge the AURA/Remora duplicates and one shared `status.js` with the hull/battery/air levels.
+4. ~~Merge the AURA/Remora duplicates and shared hull/battery/air levels~~: done 2026-12-09 (`pxCraft.js`, `craftTarget.js`, `levels.js`).
 5. ~~Replace the depth pad and plot popups~~: owner decided on 2026-12-09 to keep them as they are.
 6. Split HANDOFF and fix the stale docs.

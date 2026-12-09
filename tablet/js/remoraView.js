@@ -6,10 +6,10 @@ import { sim, toward } from './sim.js';
 import { launchRemora, recoverRemora, remoraRearm, rearmStep, bay, opStep } from './bayops.js';
 import { ROV_NAME, rovRange, tetherLen, tetherOut, rovSite, rovFloor, rovCargo, REMORA_STORE } from './rov.js';
 import { TOOLS, pickKind } from './science.js';
-import { selectedContact, contactList, targetOf } from './contacts.js';
+import { selectedContact, targetOf } from './contacts.js';
 import { seafloor } from './seafloor.js';
 import { mins } from './instruments.js';
-import { targetChoices } from './pxTargetMenu.js';
+import { asTarget, targetMenuFor, toggleMenu } from './craftTarget.js';
 
 export const RANGES = [0.05, 0.1, 0.25, 0.5, 1, 2];   // she is on a 500 m tether: the map goes in much closer (owner, 2026-12-09)
 export const TARGET_NM = 1;   // targets listed within 1 nm of her
@@ -72,12 +72,6 @@ export const SHORT = { water: 'WATER', sediment: 'SEDIM', rock: 'CORE', bio: 'BI
 export const slots = () => Array.from({ length: REMORA_STORE }, (_, i) => { const c = rovCargo()[i]; return c ? SHORT[c.kind] || String(c.kind).slice(0, 4).toUpperCase() : null; });
 
 // ---- the target box, as the AURA page's ----
-function asTarget(id) {
-  const s = sim.s;
-  if (id === 'ship') return { name: 'AQUA NOVA', lat: s.lat, lon: s.lon, kt: s.speed, depth: s.depth, hdg: s.heading };
-  const c = contactList().find((x) => x.id === id); if (!c) return null;
-  const t = targetOf(c); return { ...t, name: String(c.label).toUpperCase(), hdg: c.vessel && c.vessel.ident && c.hdg != null ? c.hdg : null };
-}
 export function targetNow() {
   if (ui.tgt) return asTarget(ui.tgt);
   const r = sim.s.rov, g = r && (r.go || r.goal);
@@ -86,8 +80,8 @@ export function targetNow() {
   return t ? { ...t, name: String(t.name || 'TARGET').toUpperCase() } : null;
 }
 /** the target menu (pxTargetMenu.js): tap the target box to open it */
-export const targetMenu = () => ({ open: ui.tmenu, items: ui.tmenu && craftNow() ? targetChoices(craftNow(), TARGET_NM) : [], sel: ui.tgt, top: ui.tTop, setTop: (n) => { ui.tTop = n; }, pick: (id) => { ui.tgt = id; sim.touch(); }, close: () => { ui.tmenu = false; sim.touch(); } });
-export function toggleTargetMenu() { ui.tmenu = !ui.tmenu; ui.tTop = 0; sim.touch(); }
+export const targetMenu = () => targetMenuFor(ui, craftNow(), TARGET_NM);
+export const toggleTargetMenu = () => toggleMenu(ui);
 
 // ---- the keys ----
 const key = (l, v, fn, on, off, extra = {}) => ({ l, v, fn, on, off, ...extra });
