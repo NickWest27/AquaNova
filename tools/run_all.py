@@ -8,11 +8,7 @@ KNOWN_FAILING was taken on 2026-12-09 (docs/AUDIT.md section A). Most are old te
 import subprocess, sys, glob, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIMIT_S = 150
-KNOWN_FAILING = {
-    'route_console_test',
-    'sonar_modes_test',
-    'sonar_test',
-}
+KNOWN_FAILING = set()   # empty since 2026-12-09: every test passes. Add a name only with a note in docs/HANDOFF.md.
 
 def main():
     words = sys.argv[1:]

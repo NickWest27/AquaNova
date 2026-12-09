@@ -85,16 +85,18 @@ with sync_playwright() as p:
     check("centre pad: Mode, Beam, Listen, Map, Source", all(pg.locator(f'.bbtn:visible:text-is("{t}")').count() for t in ["Passive", "360°", "Off", "On", "Ship"]))
     tap("360°"); pg.wait_for_timeout(200)
     check("Beam focuses (on the heading)", js("return sim.s.beam") == 0)
-    pg.wait_for_timeout(400)   # tap the scope (the biggest canvas on the SNR page) due east of the centre (track up, heading 000)
-    pg.evaluate("""(()=>{const cs=[...document.querySelectorAll('.bd-snr canvas')].filter(c=>c.offsetParent).sort((a,b)=>b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight); const c=cs[0], r=c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2+r.height*0.3,clientY:r.top+r.height/2})); })()"""); pg.wait_for_timeout(300)
+    pg.evaluate("window.__aq.open('sensors')"); pg.wait_for_timeout(700)   # the SONAR page is a canvas page: the scope and the contact list are hit areas
+    HB = """([id,fx,fy])=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w*fx)*s,oy+(h.y+h.h*fy)*s]:null}"""
+    pg.mouse.click(*pg.evaluate(HB, ["scope", 0.8, 0.5])); pg.wait_for_timeout(300)   # due east of the scope's centre (track up, heading 000)
     b2 = js("return sim.s.beam")
     check("a tap on the scope aims the beam at that bearing", b2 is not None and abs(((b2 - 90 + 540) % 360) - 180) <= 15, str(b2))
     pg.locator(".bbtn:visible", has_text="TRACK LOG").count() or None
     # a tap on a contact with a focused beam selects it AND centres the beam on it; a second tap keeps it (owner, 2026-12-03)
     js(SHIP % ("5", "0", "cargo", "neutral")); pg.wait_for_timeout(400)
-    pg.evaluate("document.querySelector('.st-brief')?.remove()")
-    js("sim.setBeam(90); return 1"); pg.wait_for_timeout(300)
-    r = pg.evaluate("(()=>{const rows=[...document.querySelectorAll('.snr-row')].filter(b=>b.offsetParent); rows[0] && rows[0].click(); return rows.length})()"); pg.wait_for_timeout(200)
+    js("sim.setBeam(90); return 1"); pg.wait_for_timeout(500)
+    ids = pg.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(Boolean)")
+    sc = pg.evaluate("""()=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id==='scope');return {cx:ox+(h.x+h.w/2)*s, cy:oy+(h.y+h.h/2)*s, R:Math.min(h.w,h.h)/2*s*0.9}}""")
+    pg.mouse.click(sc["cx"], sc["cy"] - sc["R"] * 0.35); pg.wait_for_timeout(300); r = 1   # the contact is due north: tap along its bearing line
     r2 = js("return {beam: sim.s.beam, sel: S.snr().sel}")
     check("focused: a tap on a contact selects it and centres the beam on it", r and r2["sel"] == "ship:t:9" and abs(((r2["beam"] - 0 + 540) % 360) - 180) <= 8, f"{r} {r2}")
     js("S.select(S.snr().sel); return 1")

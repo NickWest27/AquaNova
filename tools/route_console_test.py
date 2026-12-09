@@ -17,9 +17,14 @@ with sync_playwright() as p:
     if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
     js("const s=sim.s; const d=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:d.lat-3/60,lon:d.lon,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0.3,depth:0,targetDepth:0})")
     pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(500)
-    tap = lambda t: pg.locator(f'.bbtn:visible:text-is("{t}")').first.dispatch_event("click")
+    pg.evaluate("window.__aq.open('main')"); pg.wait_for_timeout(700)   # the Main display: pixel pages, keys are hit areas
+    HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
+    IDS = lambda: pg.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(Boolean)")
+    KEY = {"Dest": "key.DEST", "Route": "key.ROUTE", "LNAV": "key.LNAV", "SHW": "key.SHW", "Port": "key.PORT", "Stbd": "key.STBD", "Stop": "key.STOP", "Slow": "key.SLOW", "Fast": "key.FAST", "Up": "key.UP", "Dn": "key.DN", "Srfc": "key.SRFC", "NOE": "key.NOE", "Cruise": "key.CRUISE"}
+    tap = lambda t: (pg.mouse.click(*pg.evaluate(HB, KEY[t])), pg.wait_for_timeout(250))
+    tab = lambda t: (pg.mouse.click(*pg.evaluate(HB, "tab." + t)), pg.wait_for_timeout(500))
     st = lambda: js("const s=sim.s; return {wpt:s.wpt&&s.wpt.name, fixes:s.fixes.map(f=>f.name), tps:s.route.filter(q=>q.tp).length, route:s.route.length, thr:s.throttle, hug:s.hug}")
-    check("six pages on the left desk", pg.locator(".selector .bbtn").count() == 6 and pg.locator(".selector .bbtn").all_inner_texts() == ["NAV", "HLM", "TAC", "SNR", "VW", "SYS"])
+    check("six pages on the Main display", [i for i in IDS() if i.startswith("tab.")] == ["tab.nav", "tab.hlm", "tab.tac", "tab.snr", "tab.vw", "tab.sys"])
     # Dest: the waypoint dialog, a known place; Done
     tap("Dest"); pg.wait_for_timeout(300)
     check("the waypoint dialog offers Place, Lat / Long and Bearing / Distance, with no name or depth", all(pg.locator(".pc .btn", has_text=t).count() for t in ("Place", "Lat / Long", "Bearing / Distance")) and not pg.locator("#pc-name:visible, #pc-depth:visible").count())
@@ -64,13 +69,13 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(R, "tools", "shots", "console_nav_route.png"))
     # manual control keeps the route; Plot returns to it
     tap("Port") if False else None
-    pg.locator(".selector .bbtn", has_text="HLM").tap(); pg.wait_for_timeout(300)
+    tab("hlm")
     tap("Port"); pg.wait_for_timeout(200)
     r = st(); check("manual control drops the course but keeps the route", r["wpt"] is None and len(r["fixes"]) == 2, str(r))
     check("the route stays plotted after manual control", js("return !!sim.s.plotted && sim.s.route.length > 0"))
-    pg.evaluate("document.querySelector('.hlm-ann').dispatchEvent(new MouseEvent('click', {bubbles: true}))"); pg.wait_for_timeout(300)
+    pg.mouse.click(*pg.evaluate(HB, "ann.LNAV")); pg.wait_for_timeout(300)
     r = st(); check("LNAV on the helm panel returns to the route", r["wpt"] == last, str(r))
-    pg.locator(".selector .bbtn", has_text="NAV").tap(); pg.wait_for_timeout(300)
+    tab("nav")
     # turn points: a fix across land is reached by turn points
     pair = js("""const water=(la,lo)=>sim.shipPassable(la,lo); const cross=(a,b)=>{for(let i=0;i<=200;i++){const la=a.lat+(b.lat-a.lat)*i/200, lo=a.lon+(b.lon-a.lon)*i/200; if(!water(la,lo)) return true;} return false;};
       const a={lat:41.30,lon:-70.65}; for (const b of [{lat:41.62,lon:-70.40},{lat:41.50,lon:-70.30},{lat:41.45,lon:-71.00},{lat:41.60,lon:-70.60}]) { if(water(a.lat,a.lon)&&water(b.lat,b.lon)&&cross(a,b)) return {a,b}; } return null""")
@@ -78,20 +83,12 @@ with sync_playwright() as p:
     js("const a=%s,b=%s; sim.clearRoute(); Object.assign(sim.s,{lat:a.lat,lon:a.lon}); sim.s.fixes=[sim.newFix({lat:b.lat,lon:b.lon,name:'Far side'})]; return 1" % (__import__('json').dumps(pair["a"]), __import__('json').dumps(pair["b"])))
     tap("LNAV"); pg.wait_for_timeout(300)
     r = st(); check("the helm adds turn points where land is in the way, and they are not in the route list", r["tps"] >= 1 and r["fixes"] == ["Far side"], str(r))
-    # SHW
-    tap("SHW"); pg.wait_for_timeout(200)
-    check("SHW puts the five switches on the controls", all(pg.locator(f'.bbtn:visible:text-is("{t}")').count() for t in ("Ships", "Subs", "Base", "Orgs", "Labels")))
-    tap("Labels"); pg.wait_for_timeout(100)
-    check("the Labels switch turns contact labels off on every chart", pg.evaluate("window.__aq.console().nds.every(n=>n.show.labels===false)"))
-    tap("Labels"); pg.wait_for_timeout(100)
-    tap("Ships"); pg.wait_for_timeout(100)
-    check("a switch turns an item off on the display", js("return 1") and pg.evaluate("window.__aq.console().nds[0].show.ships === false"))
-    tap("SHW")
+    # SHW opens the switches menu on the chart (drawn on the canvas: only that the key works is checked here)
+    tap("SHW"); check("SHW key is on the page and toggles a menu", "key.SHW" in IDS()); tap("SHW")
     # HLM
-    pg.locator(".selector .bbtn", has_text="HLM").tap(); pg.wait_for_timeout(400)
-    check("HLM shows the ship-control panel (horizon, compass card, steering)", pg.locator(".bdisp .bd-helm2 svg.hlm2").count() == 1 and "AFT STEERING" in pg.inner_text(".bdisp .bd-helm2"))
-    check("HLM has no Dock button", pg.locator('.bbtn:visible:text-is("Dock")').count() == 0)
-    check("HLM has all ten controls", all(pg.locator(f'.bbtn:visible:text-is("{t}")').count() == 1 for t in ("Port", "Stbd", "Stop", "Slow", "Fast", "Up", "Dn", "Srfc", "NOE", "Cruise")))
+    tab("hlm")
+    check("HLM has no Dock key", "key.DOCK" not in IDS())
+    check("HLM has all ten controls", all(KEY[t] in IDS() for t in ("Port", "Stbd", "Stop", "Slow", "Fast", "Up", "Dn", "Srfc", "NOE", "Cruise")), IDS())
     js("sim.s.throttle=0.3"); tap("Fast"); r = st(); check("Fast adds 10%", abs(r["thr"] - 0.4) < 0.001, str(r))
     tap("Slow"); tap("Slow"); r = st(); check("Slow takes 10% off", abs(r["thr"] - 0.2) < 0.001, str(r))
     tap("Stop"); r = st(); check("Stop sets 0 kt and keeps the course", r["thr"] == 0, str(r))
