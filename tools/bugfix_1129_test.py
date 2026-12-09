@@ -42,7 +42,7 @@ def main():
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         w = lambda: page.wait_for_timeout(350)
-        if page.locator(".comm-who", has_text="Helm").count(): page.locator(".comm-who", has_text="Helm").first.tap(); w()
+        if page.locator(".comm-tile", has_text="Helm").count(): page.locator(".comm-tile", has_text="Helm").first.tap(); w()
         for t in ["I need something"]:
             if page.locator(".comm-line", has_text=t).count(): page.locator(".comm-line", has_text=t).first.tap(); w()
         for t in ["Orders", "Speed", "Make our speed"]: page.locator(".comm-line", has_text=t).first.tap(); w()

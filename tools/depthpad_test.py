@@ -21,7 +21,7 @@ def main():
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         tap = lambda: page.wait_for_timeout(350)
-        page.locator(".comm-who", has_text="Helm").first.tap(); tap()
+        page.locator(".comm-tile", has_text="Helm").first.tap(); tap()
         if page.locator(".comm-reply", has_text="Marcus Chen").count(): page.locator(".comm-line", has_text="I need something").first.tap(); tap()
         for t in ["Orders", "Depth", "Take us to", "Custom depth"]: page.locator(".comm-line", has_text=t).first.tap(); tap()
         for k in ["1", "2", "0"]: page.locator(".dp-key", has_text=k).first.tap()

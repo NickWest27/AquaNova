@@ -25,10 +25,10 @@ def main():
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#pin').click()")
         page.wait_for_timeout(700)
-        who = lambda n: page.locator(".comm-who", has_text=n).first.tap()
+        who = lambda n: page.locator(".comm-tile", has_text=n).first.tap()
         line = lambda t: page.locator(".comm-line", has_text=t).first.tap()
         tap = lambda: page.wait_for_timeout(350)
-        who("Helm") if page.locator(".comm-who", has_text="Helm").count() else None; tap()
+        who("Helm") if page.locator(".comm-tile", has_text="Helm").count() else None; tap()
         if page.locator(".comm-reply", has_text="Marcus Chen").count(): line("I need something"); tap()   # first meeting: Marcus introduces himself
         line("Orders"); tap()
         check("orders are in folders, not one long list", page.locator(".comm-line", has_text="Depth").count() >= 1 and page.locator(".comm-line", has_text="Come left").count() == 0)

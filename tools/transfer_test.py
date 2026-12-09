@@ -27,7 +27,7 @@ def main():
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         tap = lambda: page.wait_for_timeout(350)
-        page.locator(".comm-who", has_text="Nicole").first.tap(); tap()
+        page.locator(".comm-tile", has_text="Nicole").first.tap(); tap()
         if page.locator(".comm-line", has_text="I need something").count(): page.locator(".comm-line", has_text="I need something").first.tap(); tap()
         page.locator(".comm-line", has_text="Orders").first.tap(); tap()
         check("Nicole has a Send our report order", page.locator(".comm-line", has_text="Send our report").count() == 1)

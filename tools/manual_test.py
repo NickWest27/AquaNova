@@ -50,7 +50,7 @@ def main():
         # a crew member points to their chapter, and the book opens there when the line closes
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         w = lambda: page.wait_for_timeout(350)
-        if page.locator(".comm-who", has_text="Marcus").count(): page.locator(".comm-who", has_text="Marcus").first.tap(); w()
+        if page.locator(".comm-tile", has_text="Marcus").count(): page.locator(".comm-tile", has_text="Marcus").first.tap(); w()
         for t in ["I need something"]:
             if page.locator(".comm-line", has_text=t).count(): page.locator(".comm-line", has_text=t).first.tap(); w()
         check("no 'where can I read up' line any more (owner, 2026-12-02)", page.locator(".comm-line", has_text="read up").count() == 0)

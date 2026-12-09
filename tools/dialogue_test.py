@@ -38,11 +38,11 @@ def main():
         # --- the manual instead of how-to pages ---
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         line = lambda t: page.locator(".comm-line", has_text=t).first.tap(); tap = lambda: page.wait_for_timeout(350)
-        page.locator(".comm-who", has_text="Nicole").first.tap(); tap()
+        page.locator(".comm-tile", has_text="Nicole").first.tap(); tap()
         if page.locator(".comm-reply", has_text="Nicole Brooks").count(): line("I need something"); tap()
         check("no 'where can I read up' line: the manual is on the bridge (owner, 2026-12-02)", page.locator(".comm-line", has_text="read up").count() == 0)
         # --- relevant orders only ---
-        page.locator(".comm-line", has_text="Ask someone else").first.tap(); tap(); page.locator(".comm-who", has_text="Marcus").first.tap(); tap()
+        page.locator(".comm-line", has_text="Ask someone else").first.tap(); tap(); page.locator(".comm-tile", has_text="Marcus").first.tap(); tap()
         if page.locator(".comm-reply", has_text="Marcus Chen").count(): line("I need something"); tap()
         line("Orders"); tap()
         folders = [t.strip() for t in page.locator(".comm-line").all_inner_texts()]

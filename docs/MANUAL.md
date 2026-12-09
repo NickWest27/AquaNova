@@ -144,7 +144,9 @@ No captain runs a submarine alone. You give orders and make decisions; each depa
 
 Orders work like ordering at a restaurant. You give your list, change your mind if you like, and the crew start work when you close the conversation. Then you watch it happen.
 
-[Picture: The communicator: the crew list, a crew member's dialogue screen and the order menu.]
+**Who do you want to reach?** The crew are shown as big picture tiles (picture, name and role), seated as they are on the ship: **ARIA** top centre; **Nicole, Marcus and Alex** in the next row; **Dr. Patel, Chief Doyle and Lt. Washington** in the last. A place stays empty until you have met that person. An amber border and a number on a tile mean that person has a message waiting. Tap a tile to talk to them.
+
+[Picture: The communicator: the crew picture tiles, a crew member's dialogue screen and the order menu.]
 
 | Crew member | Job | Where you meet them |
 |---|---|---|

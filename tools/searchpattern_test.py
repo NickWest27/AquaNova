@@ -96,7 +96,7 @@ with sync_playwright() as p:
     js("const m=(await import('../game/systems/missionManager.js')).default; m.forceCompleteMission('meetTheCrew'); sim.clearRoute(); Object.assign(sim.s,{docked:false,at:null,wpt:null,fixes:[],speed:3,throttle:0.3,depth:20,targetDepth:20}); return 1")
     pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(300); pg.evaluate("document.querySelector('#pin').click()"); pg.wait_for_timeout(700)
     ct = lambda t: (pg.locator(".comm-line", has_text=t).first.tap(), pg.wait_for_timeout(350))
-    pg.locator(".comm-who", has_text="Helm").first.tap(); pg.wait_for_timeout(350)
+    pg.locator(".comm-tile", has_text="Helm").first.tap(); pg.wait_for_timeout(350)
     if pg.locator(".comm-line", has_text="I need something").count(): ct("I need something")
     ct("Orders"); ct("Navigation")
     check("Marcus offers a search pattern", pg.locator(".comm-line", has_text="Plot a search pattern").count() == 1)

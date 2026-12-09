@@ -34,7 +34,7 @@ def main():
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         tap = lambda: page.wait_for_timeout(350)
-        page.locator(".comm-who", has_text="Helm").first.tap(); tap()
+        page.locator(".comm-tile", has_text="Helm").first.tap(); tap()
         if page.locator(".comm-reply", has_text="Marcus Chen").count(): page.locator(".comm-line", has_text="I need something").first.tap(); tap()
         page.locator(".comm-line", has_text="Orders").first.tap(); tap()
         page.locator(".comm-line", has_text="Depth").first.tap(); tap()
@@ -49,7 +49,7 @@ def main():
         page.evaluate("document.querySelector('#comm-pop').click()"); tap()
         check("closed: still not hugging (the stop was last)", js("return sim.s.hug") is False)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
-        if page.locator(".comm-who", has_text="Helm").count(): page.locator(".comm-who", has_text="Helm").first.tap(); tap()
+        if page.locator(".comm-tile", has_text="Helm").count(): page.locator(".comm-tile", has_text="Helm").first.tap(); tap()
         for t in ["I need something"]:
             if page.locator(".comm-line", has_text=t).count(): page.locator(".comm-line", has_text=t).first.tap(); tap()
         page.locator(".comm-line", has_text="Orders").first.tap(); tap()

@@ -1459,3 +1459,21 @@ body.px-station .ped-lbl { font-size: 0.9rem; }
 .px-picture .px-screen { pointer-events: none; }   /* a picture of a page (the bridge's screens): the desk works it; a tap goes to what is under it */
 .px-page { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 .bd.bd-px { display: flex; background: #0B0F1A; }   /* a page picture on the bridge's main screen or centre display (pxPage.js) */
+
+/* The communicator's crew picker (owner, 2026-12-08): big picture tiles, each with the picture, the name and the role; chamfered corners, a hard border, no glow.
+   A tile with a message waiting has an amber border and a square badge. The conversation pages are unchanged. */
+.comm-tiles { display: grid; grid-template-columns: repeat(3, 11rem); gap: 0.45rem 0.7rem; justify-content: center; margin: 0.4rem 0 0.6rem; }
+.comm-tile { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.5rem 0.4rem 0.45rem; background: #12161F; border: 3px solid #1C7082; color: #D8E6F2; text-shadow: none;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.comm-tile:active { background: #1D2B53; border-color: #FFE066; }
+.comm-tile.waiting { border-color: #FFB838; }
+.comm-tile .tile-pic { position: relative; display: flex; align-items: center; justify-content: center; width: 6.2rem; height: 6.2rem; background: #071324; border: 2px solid #36B0BA; overflow: hidden; font: 800 3rem var(--font); color: #5CD1D4; }
+.comm-tile.waiting .tile-pic { border-color: #FFB838; }
+.comm-tile .tile-face { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
+.comm-tile .tile-badge { position: absolute; top: 0; right: 0; min-width: 1.5rem; height: 1.5rem; padding: 0 0.3rem; background: #FFB838; color: #071324; font: 800 1.05rem 'AQ Pixel', var(--mono); display: flex; align-items: center; justify-content: center; }
+.comm-tile b { font: 400 1.15rem/1.1 'AQ Pixel', var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: #FFE066; text-align: center; }
+.comm-tile small { font: 400 0.95rem/1.1 'AQ Pixel', var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: #87DCFF; text-align: center; }
+.comm-head.pick-head { font: 400 1.5rem 'AQ Pixel', var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: #FFE066; }
+.comm-tile.gap { visibility: hidden; }
+.comm-tile b { font-size: 1.05rem; } .comm-tile small { font-size: 0.85rem; }
+.comm-menu .comm-page:has(.comm-tiles) { padding-top: 0.6rem; padding-bottom: 0.6rem; }

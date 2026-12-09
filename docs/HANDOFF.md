@@ -720,3 +720,8 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - Removed the COURSE button and `courseToFix`. A heard call's page shows the bearing with its error and quality, and the ESM fix as lat/long text; the player plots it on Nav.
 - `guard.js`: `dfError(dist, range)` (3 deg strong to about 30 deg weak), `dfQuality`, per-sample `err` used by `cross()`; `llText`; Alex's fix message and a distressed crew's hail reply carry lat/long.
 - Tests: guard_test (dfError, position in reply), comms_test (no `contact.course`).
+
+## 2026-12-09: communicator crew picker
+- Only the picker changed (the dialogue frames and conversation pages stay as they were). `crew.js` page 'crew': `.comm-tiles` grid of 3 columns seated as the ship: ARIA top centre; Nicole, Marcus, Alex; Dr Patel, Doyle, Washington (empty slot until met, `.comm-tile.gap`); unknown extra crew follow. Tile = picture (follows the Pictures setting, pixelated) + name (`tileName`) + role; amber border and `.tile-badge` for waiting messages. CSS at the end of tablet.css.
+- Tests that tapped `.comm-who` now tap `.comm-tile` (tools/*.py); aria_test looks for `.tile-badge`.
+- Known failures that were already there without this change: notices_test (`.bt-stack`), depthpad_test, status_course_test, bugfix_1129_test.

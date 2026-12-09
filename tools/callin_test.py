@@ -35,7 +35,7 @@ def main():
         # owner, 2026-12-02: urgent calls interrupt; ordinary ones wait their turn; the same room never chirps, another room chirps as the line opens
         page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; g.updateProperty('contacts.crew.engineering.known', true); g.updateProperty('progress.met.engineering', true);})()")
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(800)
-        page.locator(".comm-who", has_text="Marcus").first.tap(); page.wait_for_timeout(500)
+        page.locator(".comm-tile", has_text="Marcus").first.tap(); page.wait_for_timeout(500)
         js("N.say('science', 'Captain, the lab has finished its inventory.', 'mission'); return 1"); page.wait_for_timeout(600)
         t = page.inner_text("#comm-pop")
         check("an ordinary call waits while you talk to someone else", "inventory" not in t.lower() and "MARCUS" in t.upper(), t[:160])
@@ -60,7 +60,7 @@ def main():
         page.locator("#comm-pop .comm-line", has_text="That is all").first.tap(); page.wait_for_timeout(2500)
         while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(800)
-        page.locator(".comm-who", has_text="Alex").first.tap(); page.wait_for_timeout(600)
+        page.locator(".comm-tile", has_text="Alex").first.tap(); page.wait_for_timeout(600)
         opts = [o.strip() for o in page.locator("#comm-pop .comm-line").all_inner_texts()]
         idx = lambda t: next((i for i, o in enumerate(opts) if o.startswith(t)), 99)
         check("when you call: context first, then Orders, Something else, EMERGENCY, Say again, Ask someone else, That is all",

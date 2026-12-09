@@ -26,7 +26,7 @@ def main():
         while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
         page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; g.updateProperty('contacts.crew.sensors.known', true); g.updateProperty('progress.met.sensors', true);})()")
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(800)
-        page.locator(".comm-who", has_text="Alex").first.tap(); page.wait_for_timeout(600)
+        page.locator(".comm-tile", has_text="Alex").first.tap(); page.wait_for_timeout(600)
         js("N.say('sensors', 'Alpha one.', 'mission'); N.say('sensors', 'Bravo two.', 'mission'); N.say('sensors', 'Charlie three.', 'mission'); return 1"); page.wait_for_timeout(600)
         page.locator("#comm-pop .comm-line", has_text="Continue").first.tap(); page.wait_for_timeout(300)
         t = page.inner_text("#comm-pop"); check("Continue shows the first queued line", "Alpha one" in t, t[:200])
@@ -41,7 +41,7 @@ def main():
         # the pencil
         page.evaluate("localStorage.setItem('aquaNova_editText','true')")
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(800)
-        page.locator(".comm-who", has_text="Alex").first.tap(); page.wait_for_timeout(600)
+        page.locator(".comm-tile", has_text="Alex").first.tap(); page.wait_for_timeout(600)
         js("N.say('sensors', 'Delta four.', 'mission'); return 1"); page.wait_for_timeout(500)
         page.locator("#comm-pop .comm-line", has_text="Continue").first.tap(); page.wait_for_timeout(300)
         check("the pencil shows with the developer toggle on", page.locator("#comm-pop .comm-pencil").count() == 1)

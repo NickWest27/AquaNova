@@ -62,7 +62,7 @@ def main():
           const c=sim.safeHeading(); return c;""")
         check("a safe heading exists from the dock", r and r["clearNm"] >= 1, r)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(600)
-        page.locator(".comm-who", has_text="ARIA").first.tap(); page.wait_for_timeout(300)
+        page.locator(".comm-tile", has_text="ARIA").first.tap(); page.wait_for_timeout(300)
         if page.locator(".comm-line", has_text="Orders").count() == 0: page.locator(".comm-line", has_text=re.compile("Something eling|I need something")).first.tap(); page.wait_for_timeout(300)
         page.locator(".comm-line", has_text="Orders").first.tap(); page.wait_for_timeout(300)
         page.locator(".comm-line", has_text="take her to sea").first.tap(); page.wait_for_timeout(5500)
@@ -73,7 +73,7 @@ def main():
         # dive clamp
         r = js("""const s=sim.s; s.docked=false; s.lat=41.2; s.lon=-70.7; s.at=null; s.speed=0; s.depth=0; s.targetDepth=0; return sim.deepest()""")
         page.locator(".comm-line", has_text="Ask someone else").first.tap(); page.wait_for_timeout(300)
-        page.locator(".comm-who").filter(has_text="Marcus").first.tap() if page.locator(".comm-who", has_text="Marcus").count() else None
+        page.locator(".comm-tile").filter(has_text="Marcus").first.tap() if page.locator(".comm-tile", has_text="Marcus").count() else None
         page.wait_for_timeout(300)
         if page.locator(".comm-line", has_text="Orders").count() == 0: page.locator(".comm-line", has_text=re.compile("Something eling|I need something")).first.tap(); page.wait_for_timeout(300)   # first meeting intro
         page.locator(".comm-line", has_text="Orders").first.tap(); page.wait_for_timeout(300)
@@ -94,7 +94,7 @@ def main():
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(600)
         check("communicator says messages are waiting", "waiting" in page.inner_text("#comm-pop"), page.inner_text("#comm-pop"))
         check("badge on the Comms officer", page.locator(".comm-badge").count() == 1, (page.locator(".comm-badge").count(), js("return Object.values(g.getProperty('contacts.crew')).map(c=>c.id+':'+c.known).join()")))
-        page.locator(".comm-who").filter(has=page.locator(".comm-badge")).first.tap(); page.wait_for_timeout(400)
+        page.locator(".comm-tile").filter(has=page.locator(".comm-badge")).first.tap(); page.wait_for_timeout(400)
         check("held message shown in the dialogue area", "incoming message from Test" in page.inner_text(".comm-reply"), page.inner_text(".comm-reply"))
         check("pin stops glowing once read", "unread" not in page.get_attribute("#pin", "class"))
         check("first line offers I need something", page.locator(".comm-line", has_text="I need something").count() == 1)

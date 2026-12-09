@@ -56,7 +56,7 @@ def main():
         js(setup + "Object.assign(sh,{state:'out',mode:'follow',lat:s.lat,lon:s.lon,depth:0}); return 1")
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
-        who = lambda n: page.locator(".comm-who", has_text=n).first.tap()
+        who = lambda n: page.locator(".comm-tile", has_text=n).first.tap()
         line = lambda t: page.locator(".comm-line", has_text=t).first.tap()
         tap = lambda: page.wait_for_timeout(350)
         who("Nicole"); tap()

@@ -21,7 +21,7 @@ def main():
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         w = lambda: page.wait_for_timeout(350)
-        page.locator(".comm-who", has_text="Helm").first.tap(); w()
+        page.locator(".comm-tile", has_text="Helm").first.tap(); w()
         if page.locator(".comm-reply", has_text="Marcus Chen").count(): page.locator(".comm-line", has_text="I need something").first.tap(); w()
         def order(folder, item, opt=None):
             if page.locator(".comm-line", has_text="I need something").count(): page.locator(".comm-line", has_text="I need something").first.tap(); w()
@@ -48,7 +48,7 @@ def main():
         js("sim.s.sonar=true; sim.s.sonarActive=false; sim.s.speed=0; sim.s.throttle=0; return 1")
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         if page.locator(".comm-line", has_text="Ask someone else").count(): page.locator(".comm-line", has_text="Ask someone else").first.tap(); w()
-        page.locator(".comm-who", has_text="Alex").first.tap(); w()
+        page.locator(".comm-tile", has_text="Alex").first.tap(); w()
         for t in ["I need something"]:
             if page.locator(".comm-line", has_text=t).count(): page.locator(".comm-line", has_text=t).first.tap(); w()
         def go(*path):

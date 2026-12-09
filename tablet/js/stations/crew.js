@@ -44,6 +44,12 @@ const INTRO = {
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const GREET = { executiveOfficer: 'Yes, Captain?', helm: 'Helm here, Captain.', sensors: 'Sensors, Captain.', engineering: 'Engineering. What do you need?', science: 'Patel here, Captain.', communications: 'Comms, Captain. Go ahead.', security: 'Washington. Go ahead, Captain.' };   // when the line opens
 
+/** a short name for a picker tile: DR. PATEL, LT. WASHINGTON, CHIEF DOYLE, or first and last (NICOLE BROOKS) */
+const tileName = (n) => {
+  const m = /^(Dr\.|Lt\.|Lieutenant|Chief Engineer|Chief|Commander|Captain|Specialist|Engineer) /.exec(n), rest = n.slice(m ? m[0].length : 0).split(' ').filter(Boolean);
+  const pre = m ? ({ 'Dr.': 'DR.', 'Lt.': 'LT.', Lieutenant: 'LT.', 'Chief Engineer': 'CHIEF', Chief: 'CHIEF' })[m[1]] || '' : '';
+  return (pre ? `${pre} ${rest[rest.length - 1]}` : rest.length > 2 ? `${rest[0]} ${rest[rest.length - 1]}` : rest.join(' ')).toUpperCase();
+};
 export const knownCrew = () => Object.values(gameState.getProperty('contacts.crew') || {})
   .filter((c) => c && c.id !== 'captain' && (c.known || unreadFor(c.id) > 0) && c.name);   // someone who has called in is reachable
 
@@ -475,11 +481,16 @@ export function mount(body, ctx, opts = {}) {
     let kids;
     if (!crew.length) kids = [el('div', { class: 'comm-head', text: 'No one else seems to be available right now…' })];
     else if (page === 'crew') {
-      kids = [el('div', { class: 'comm-head', text: 'Who do you want to reach?' }),
+      kids = [el('div', { class: 'comm-head pick-head', text: 'Who do you want to reach?' }),
         unreadCount() > 0 && el('div', { class: 'comm-waiting', text: 'You have messages waiting.' }),
         (() => { const last = crew.map((c) => ({ c, l: lastLine(c.id) })).filter((x) => x.l).sort((a, b) => b.l.at - a.l.at)[0];   // the latest message from anyone
           return last && line(`Repeat the last message (${first(last.c)})`, () => { cur = last.c; cat = null; readTo = 0; sayAgain(); }, 'back'); })(),
-        ...crew.map((c) => el('button', { class: 'comm-line comm-who', onclick: () => pick(c) }, el('span', { class: `avatar ${c.id === 'executiveOfficer' ? 'aria' : ''}${portrait(c.id) ? ' face' : ''}` }, portrait(c.id, 'avatar-face') || crewIcon(c.id) || initial(c)), el('span', {}, el('b', { text: c.name }), el('small', { text: c.role })), unreadFor(c.id) > 0 && el('span', { class: 'comm-badge', text: String(unreadFor(c.id)) })))];
+        el('div', { class: 'comm-tiles' }, ...(() => {   // laid out as the crew sit on the ship (owner, 2026-12-08): ARIA top centre; Nicole, Marcus, Alex; Dr Patel, Doyle, Washington. A slot stays empty until you have met them.
+          const SLOTS = [null, 'executiveOfficer', null, 'communications', 'helm', 'sensors', 'science', 'engineering', 'security'], seat = new Set(SLOTS.filter(Boolean));
+          return [...SLOTS.map((id) => (id ? crew.find((c) => c.id === id) || 'gap' : 'gap')), ...crew.filter((c) => !seat.has(c.id))];
+        })().map((c) => (c === 'gap' ? el('span', { class: 'comm-tile gap' }) : el('button', { class: `comm-tile${unreadFor(c.id) > 0 ? ' waiting' : ''}`, onclick: () => pick(c) },   // big picture tiles (owner, 2026-12-08): picture, name, role
+          el('span', { class: 'tile-pic' }, portrait(c.id, 'tile-face') || crewIcon(c.id) || initial(c), unreadFor(c.id) > 0 && el('span', { class: 'tile-badge', text: String(unreadFor(c.id)) })),
+          el('b', { text: tileName(c.name) }), el('small', { text: c.role })))))];
     } else if (page === 'cat') {
       kids = [logView(5), withFace(el('div', {}, el('div', { class: 'comm-head', text: GREET[cur.id] || 'Yes, Captain?' }), el('div', { class: 'comm-who-label', text: `${cur.name} · ${cur.role}` }))),
         nextLine(),

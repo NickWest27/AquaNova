@@ -25,7 +25,7 @@ def main():
         check("the order is held, not obeyed", js("return !!sim.s.speedAsk && sim.s.speed < 4"))
         check("no popup", not page.is_visible(".modal"))
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
-        page.locator(".comm-who", has_text="Helm").first.tap(); page.wait_for_timeout(500)
+        page.locator(".comm-tile", has_text="Helm").first.tap(); page.wait_for_timeout(500)
         if not page.locator(".comm-line", has_text="Hold the speed").count(): page.locator(".comm-line").first.tap(); page.wait_for_timeout(400)
         check("the answers are offered", page.locator(".comm-line", has_text="Keep slowing").count() == 1 and page.locator(".comm-line", has_text="Hold the speed").count() == 1)
         page.locator(".comm-line", has_text="Hold the speed").first.tap(); page.wait_for_timeout(600)

@@ -61,7 +61,7 @@ def main():
         page.evaluate("window.__aq.scene('bridge')")
         js("const g=P.gameState; ['executiveOfficer'].forEach(i=>g.updateProperty('progress.met.'+i,true)); g.updateProperty('progress.read_welcome', true); return 1")
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(600)
-        page.locator(".comm-who", has_text="ARIA").first.tap(); page.wait_for_timeout(300)
+        page.locator(".comm-tile", has_text="ARIA").first.tap(); page.wait_for_timeout(300)
         if page.locator(".comm-line", has_text="I need something").count(): page.locator(".comm-line", has_text="I need something").first.tap(); page.wait_for_timeout(300)
         top = page.locator("#comm-pop .comm-line").all_inner_texts()
         check("the menu is Orders, Something else, EMERGENCY (no small talk, no placeholder folders)", any("Something else" in t for t in top) and any("Orders" in t for t in top) and any("EMERGENCY" in t for t in top) and not any(("small talk" in t) or ("Not available" in t) or ("Other orders" in t) for t in top), top)

@@ -32,9 +32,9 @@ def main():
         tap = lambda: page.wait_for_timeout(350)
         def report(who, label):
             for _ in range(2):
-                if not page.locator(".comm-who", has_text=who).count(): page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
-            if not page.locator(".comm-who").count() and page.locator(".comm-line", has_text="Ask someone else").count(): page.locator(".comm-line", has_text="Ask someone else").first.tap(); tap()
-            page.locator(".comm-who", has_text=who).first.tap(timeout=5000); tap()
+                if not page.locator(".comm-tile", has_text=who).count(): page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
+            if not page.locator(".comm-tile").count() and page.locator(".comm-line", has_text="Ask someone else").count(): page.locator(".comm-line", has_text="Ask someone else").first.tap(); tap()
+            page.locator(".comm-tile", has_text=who).first.tap(timeout=5000); tap()
             if page.locator(".comm-line", has_text="I need something").count(): page.locator(".comm-line", has_text="I need something").first.tap(); tap()
             page.locator(".comm-line", has_text="Orders").first.tap(); tap()
             page.locator(".comm-line", has_text=label).first.tap(); tap()
