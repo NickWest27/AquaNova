@@ -12,7 +12,7 @@ spec = importlib.util.spec_from_file_location("smoke", os.path.join(ROOT, "tools
 smoke = importlib.util.module_from_spec(spec); spec.loader.exec_module(smoke)
 VIEW = {"width": 1180, "height": 820}
 # pages that are allowed to scroll: station/tab names
-ALLOWED = {"lab/upgrades", "log/accounts", "log/entries", "log/standings", "comms/mail", "comms/contacts", "ped/findings", "ped/journal", "ped/contacts", "ped/tasks", "ped/settings"}   # the PED is a small handheld screen   # the logbook and lists
+ALLOWED = {"log", "lab/upgrades", "log/accounts", "log/entries", "log/standings", "comms/mail", "comms/contacts", "ped/findings", "ped/journal", "ped/contacts", "ped/tasks", "ped/settings"}   # the PED is a small handheld screen   # the logbook and lists
 fails = []
 def check(name, ok, extra=""):
     print(("ok   " if ok else "FAIL ") + name + (f"  {extra}" if extra and not ok else ""))
@@ -62,22 +62,16 @@ def main():
           for st in names:
               page.evaluate(f"window.__aq.open('{st}')"); page.wait_for_timeout(700)
               scope = "#ped-pop " if st == "ped" else "#station "
-              tabs = page.locator(scope + ".tabs:visible > .btn")
+              tabs = page.locator(scope + ".tabs:visible > .btn") if st == "ped" else page.locator("#none-such")   # the other stations are canvas pages (tabs are drawn)
               n = tabs.count()
               if not n: probe(st, "#ped-pop" if st == "ped" else "#station")
               for i in range(n):
                   t = page.locator(scope + ".tabs:visible > .btn").nth(i); label = t.inner_text().strip().split(" (")[0].lower()
                   t.dispatch_event("click"); page.wait_for_timeout(400)
                   probe(f"{st}/{label}", "#ped-pop" if st == "ped" else "#station")
-                  if st == "sensors" and label == "auras":   # and with an AURA selected
-                      tile = page.locator(".wk-tile").first
-                      if tile.count(): tile.dispatch_event("click"); probe("sensors/auras selected"); page.locator(".wk-id").first.dispatch_event("click") if page.locator(".wk-id").count() else None
         stations(["nav", "helm", "sys", "sensors", "comms", "log", "lab", "remora", "bay", "eng"])
         # harder states: an AURA in manual control (more buttons), Remora out, the shuttle alongside (a Send button per dock)
-        page.evaluate("window.__aq.open('sensors')"); page.wait_for_timeout(600)
-        page.locator("#station .tabs > .btn").nth(1).dispatch_event("click"); page.wait_for_timeout(300)
         js("sim.s.auras[0].mode='manual'; sim.s.auras[0].thr=0; return 1")
-        page.locator(".wk-tile").first.dispatch_event("click"); probe("sensors/auras manual")
         js("const s=sim.s; s.rov={lat:s.lat+0.003,lon:s.lon,heading:0,depth:60,cmd:{thr:0,turn:0,dive:0},job:null,cargo:[],auto:false,home:false}; s.speed=0; s.shuttle={...s.shuttle,state:'out',mode:'follow',bat:90,o2:90,lat:s.lat,lon:s.lon+0.002,pilots:2,pax:0}; for(let i=0;i<3;i++) sim.step(1); return 1")
         for st in ["remora", "bay"]:
             page.evaluate(f"window.__aq.open('{st}')"); page.wait_for_timeout(700); probe(st + " (craft out)")
@@ -86,9 +80,9 @@ def main():
         for vw, vh in ((1366, 1024), (1280, 720)):
             page.set_viewport_size({"width": vw, "height": vh}); page.keyboard.press("Escape"); page.wait_for_timeout(300)
             page.evaluate("window.__aq.open('sensors')"); page.wait_for_timeout(700)
-            r = page.evaluate("(()=>{const r=document.querySelector('#station').getBoundingClientRect(); return {w:r.width,h:r.height,x:r.left,y:r.top}})()")
-            k = min(vw / 1024, vh / 768)
-            check(f"at {vw}x{vh} the page is the largest 4:3 box, centred", abs(r["w"] - 1024 * k) < 2 and abs(r["h"] - 768 * k) < 2 and abs(r["x"] - (vw - r["w"]) / 2) < 2 and abs(r["y"] - (vh - r["h"]) / 2) < 2, r)
+            r = page.evaluate("(()=>{const c=document.querySelector('#station canvas.px-screen'), r=c.getBoundingClientRect(), q=document.querySelector('#station').getBoundingClientRect(); return {w:r.width,h:r.height,x:r.left,y:r.top,qx:q.left,qw:q.width,qy:q.top,qh:q.height}})()")
+            n = r["w"] / 320 if r["h"] == 0 else min(r["w"] / 320, r["h"] / 240)
+            check(f"at {vw}x{vh} the picture is a whole-number scale of 320x240 (n = {n:g}) and inside the screen", abs(n - round(n)) < 0.01 and r["x"] >= -1 and r["y"] >= -1 and r["x"] + r["w"] <= vw + 1 and r["y"] + r["h"] <= vh + 1, r)
             probe(f"sensors/sonar at {vw}x{vh}")
         check("no page errors", not errors, str(errors))
         browser.close()

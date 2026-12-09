@@ -12,16 +12,12 @@ KNOWN_FAILING = {
     'bridge_test',
     'hlm_test',
     'main_display_test',
-    'fit_test',
     'nav_view_test',
     'route_console_test',
     'screen_test',
-    'retro_bridge_test',
     'sonar_modes_test',
     'sonar_test',
     'synth_test',
-    'tablet_test',
-    'ui_test',
 }
 
 def main():
