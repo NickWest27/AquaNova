@@ -733,7 +733,7 @@ async function boot() {
       let bayCue = bayCues[key];
       if (bayCue && bayCue.op !== op) {   // the op ended (or a new one began)
         if (bayCue.loop) bayCue.loop.stop();
-        if (!op && bayCue.op.kind === 'launch' && bayCue.op.t >= bayCue.op.dur) setTimeout(() => play('hatchClose'), 2500);   // the craft is away: outer doors shut
+        if (!op && key !== 'rov' && bayCue.op.kind === 'launch' && bayCue.op.t >= bayCue.op.dur) setTimeout(() => play('hatchClose'), 2500);   // the craft is away: outer doors shut (not Remora's: her tether holds them open)
         bayCue = bayCues[key] = null;
       }
       const PLAN = opPlan(op); if (!PLAN) return;

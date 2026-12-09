@@ -23,7 +23,7 @@ with sync_playwright() as p:
     sub = lambda a, keep: [w for w, _ in a if w in keep]; at = lambda a, w: next((t for x, t in a if x == w), None)   # the cues follow the bay computer's steps (bayops.opPlan, owner 2026-12-02)
     check("launch: inner hatch closes, the airlock floods, the outer hatch opens", r["L"] and sub(r["a"], ["hatchClose", "airlockFlood", "loop:bayFlood", "hatchOpen"]) == ["hatchClose", "airlockFlood", "loop:bayFlood", "hatchOpen"], r["a"])
     check("launch: the flood is the long part of the cycle", r["a"] and at(r["a"], "hatchOpen") - at(r["a"], "airlockFlood") >= 20, r["a"])
-    check("launch: the outer hatch closes after the craft is away", "hatchClose" in r["after"], r["after"])
+    check("launch: Remora's tether holds the outer doors open: no door-closing sound once she is away (owner, 2026-12-09)", "hatchClose" not in r["after"], r["after"])
     check("recovery: outer hatch closes, the airlock is pumped dry, the inner hatch opens", r["R"] and sub(r["c"], ["hatchClose", "airlockDrain", "loop:bayPump", "hatchOpen"]) == ["hatchClose", "airlockDrain", "loop:bayPump", "hatchOpen"] and at(r["c"], "hatchOpen") - at(r["c"], "airlockDrain") >= 20, r["c"])
     # heard only in their rooms (owner, 2026-11-27)
     pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(300)

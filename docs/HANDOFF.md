@@ -6,8 +6,9 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 ## Remora and Launch Bay as 320 x 240 pictures (owner, 2026-12-09): DONE (owner to test on the iPad)
 - **Remora** (`stations/remora.js` -> `pxRemora.js` + `remoraView.js`): the AURA page's picked layout (notch cut-out, synth view or nav map, target box), her SITE / FLOOR / samples bottom left. Three pages of keys (DRIVE, TOOLS, SHIP) cycled by PAGE; GO TO turns the keys into her four nearest sites (no dialog). Aboard: the frame says what the bay is doing with her.
-- **Launch Bay** (`stations/bay.js` -> `pxBay.js` + `bayView.js`): the port diagram on the left (smaller: `drawBay(..., geom)`), the six-port list with lamps and the picked port's panel on the right, the craft's actions as keys. Fetch AURA / Send Tern are rows of keys, not dialogs. HD and retro are the same code (`createScreen({hd})`); `drawBayHD` is now unused.
+- **Launch Bay** (`stations/bay.js` -> `pxBay.js` + `bayView.js`): the OLD page's layout (owner liked it) on the 320 x 240 grid: the port panel top left, the diagram top right (smaller: `drawBay(..., geom)`), six port cards along the foot, the craft's actions as keys. Fetch AURA / Send Tern are rows of keys, not dialogs. HD and retro are the same code (`createScreen({hd})`); `drawBayHD` is now unused.
 - Old HTML pages saved nowhere (git history). Tests updated: bay_test, remora_test, launch_fast_test (hit ids and `bayView.js` / `remoraView.js`). fit_test and science_test still stop early at the old AURA tab DOM (before this change); science_test also has three older failures (analysis grant, Lantern lead).
+- Sound fix: Remora's launch no longer plays the outer-door-closing sound afterwards (her tether holds the doors open; `app.js` cueBay).
 - Also: the communicator picker heading reads "Who would you like to reach out to?".
 - Next: owner to look at both on the iPad; a better home for RECOVER / AUTO RTN than the SHIP page if wanted.
 

@@ -157,7 +157,7 @@ def main():
             # the pixel diagram (owner, 2026-12-06): bow to the right, the Tern's port 2 on top and Remora's port 5 at the bottom; a tap picks a port
             bx = page.evaluate("document.querySelector('#station .px-screen').hitBoxes()")
             num = {h["id"]: h for h in bx if h["id"].startswith("num.")}
-            check("diagram: ports 1-3 left to right along the top, 4-6 along the bottom, bow to the right", num["num.2"]["y"] < 40 and num["num.5"]["y"] > 150 and num["num.1"]["x"] < num["num.2"]["x"] < num["num.3"]["x"] and num["num.4"]["x"] < num["num.5"]["x"] < num["num.6"]["x"] and max(num[f"num.{i}"]["y"] for i in (1, 2, 3)) < min(num[f"num.{i}"]["y"] for i in (4, 5, 6)), str(num))
+            check("diagram: ports 1-3 left to right along the top, 4-6 along the bottom, bow to the right", num["num.2"]["y"] < 40 and num["num.5"]["y"] > 100 and num["num.1"]["x"] < num["num.2"]["x"] < num["num.3"]["x"] and num["num.4"]["x"] < num["num.5"]["x"] < num["num.6"]["x"] and max(num[f"num.{i}"]["y"] for i in (1, 2, 3)) < min(num[f"num.{i}"]["y"] for i in (4, 5, 6)), str(num))
             tap("num.3")
             check("diagram: tapping port 3's number shows AURA 2", "AURA 2" in BV("return V.info(V.port()).craft"))
             page.screenshot(path=os.path.join(ROOT, "tools", "shots", "bay_pixel.png"))
