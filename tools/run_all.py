@@ -14,8 +14,6 @@ KNOWN_FAILING = {
     'main_display_test',
     'fit_test',
     'nav_view_test',
-    'notices_test',
-    'ped_test',
     'route_console_test',
     'screen_test',
     'retro_bridge_test',
