@@ -47,7 +47,7 @@ def main():
         r = js("const s=sim.s; for(let i=0;i<900&&s.rov;i++) sim.step(1); return {rov:!!s.rov, carry:!!s.shuttle.carry, mode:s.shuttle.mode}")
         check("the Tern reaches her and takes her aboard", not r["rov"] and r["carry"] and r["mode"] in ("returning", "follow"), r)
         r = js("const s=sim.s; for(let i=0;i<900&&s.shuttle.mode!=='follow';i++) sim.step(1); const x=B.recoverShuttle(); for(let i=0;i<90;i++) sim.step(1); return {x, state:s.shuttle.state, rearm:s.bay.rearm&&s.bay.rearm.load, carry:!!s.shuttle.carry}")
-        check("back alongside, the Tern comes aboard with Remora and her sample", r["x"]["ok"] and r["state"] == "bay" and r["rearm"] == 1 and not r["carry"], r)
+        check("back alongside, the Tern comes aboard with Remora and her sample (Washington brings her in himself: our own call may answer busy)", (r["x"]["ok"] or r["x"].get("why") == "busy") and r["state"] == "bay" and r["rearm"] == 1 and not r["carry"], r)
         r = js("const b=sim.s.bay; return {fix:b.tetherFix&&b.tetherFix.dur, broken:!!b.tetherBroken}")
         check("once she is aboard Engineering start the new tether: 2 h", r["fix"] == 7200 and not r["broken"], r)
         r = js("return B.launchRemora().why")

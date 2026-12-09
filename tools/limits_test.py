@@ -24,8 +24,8 @@ def main():
         setup = "Object.assign(sim.s,{docked:false,lat:39.45,lon:-72.25,at:null,depth:60,targetDepth:60,speed:0,throttle:1,battery:100,wpt:null}); sim.s.bay=null; sim.s.rov=null; window.__caps=[]; sim.on&&0;"
         r = js(setup + "sim.s.rov={lat:sim.s.lat,lon:sim.s.lon,depth:5,cmd:{thr:0,turn:0,dive:0},cargo:[]}; let said=0; const off=sim.on?sim.on('speed-cap',()=>said++):null; for(let i=0;i<900;i++) sim.step(0.1); return {kt:sim.s.speed, said:sim.s.speedCapSaid}")
         check("with the outer doors open the helm holds the speed at the limit", r["kt"] <= 8.1 and r["said"] is True, r)
-        r = js("bo.setBayOverride(true); for(let i=0;i<900;i++) sim.step(0.1); return {kt:sim.s.speed, ov:bo.bay().override}")
-        check("the Captain's override lets her go faster", r["kt"] > 9 and r["ov"] is True, r)
+        r = js("const ok=bo.setBayOverride(true); let mx=0; for(let i=0;i<900;i++){ sim.step(0.1); mx=Math.max(mx,sim.s.speed); } return {kt:mx, ok}")   # at speed Remora's tether parts, the doors close and the override lapses: so look at the top speed, not the end
+        check("the Captain's override lets her go faster", r["kt"] > 9 and r["ok"] is True, r)
         r = js("sim.s.rov=null; sim.step(0.1); return {ov:bo.bay().override}")
         check("the override lapses when the doors close", r["ov"] is False, r)
         r = js(setup.replace("throttle:1", "throttle:1") + "for(let i=0;i<900;i++) sim.step(0.1); const x=bo.launchRemora(); return {kt:sim.s.speed, x}")

@@ -17,7 +17,6 @@ KNOWN_FAILING = {
     'depthpad_test',
     'labels_test',
     'hlm_test',
-    'limits_test',
     'main_display_test',
     'fit_test',
     'nav_view_test',
@@ -31,15 +30,12 @@ KNOWN_FAILING = {
     'route_console_test',
     'restart_test',
     'screen_test',
-    'seafloor_test',
     'retro_bridge_test',
-    'shiptour_test',
     'sonar_modes_test',
     'site_survey_test',
     'sonar_test',
     'synth_test',
     'status_course_test',
-    'tether_test',
     'tern_test',
     'tablet_test',
     'transcript_test',
@@ -47,7 +43,6 @@ KNOWN_FAILING = {
     'sync_test',
     'transfer_test',
     'ui_test',
-    'unlock_test'
 }
 
 def main():

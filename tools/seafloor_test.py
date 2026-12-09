@@ -45,8 +45,8 @@ def main():
           for(let i=0;i<100;i++) sim.step(0.2); return {lon:s.lon, hull:s.hull, speed:s.speed};""")
         check("ship stops at the map edge, no damage", r["lon"] <= -70.0 and r["hull"] == 100 and r["speed"] == 0, r)
         # docked repairs
-        r = js("""const s=sim.s; const d=sim.dockPoi(); s.lat=d.lat; s.lon=d.lon; s.docked=true; s.damage=20; for(let i=0;i<600;i++) sim.step(0.2); return s.damage;""")
-        check("dock crew repair the hull", r < 20, r)
+        r = js("""const s=sim.s; const d=sim.dockPoi(); s.lat=d.lat; s.lon=d.lon; s.at=d; s.docked=true; s.damage=20; s.yardHull=true; for(let i=0;i<600;i++) sim.step(0.2); return s.damage;""")   # the hull is the yard's work: paid for on the port quote (s.yardHull), at the UOA base only
+        check("the yard mends the hull at the dry dock", r < 20, r)
         # AURAs
         r = js("const s=sim.s; s.auras=[]; s.docked=false; s.lat=39.45; s.lon=-72.25; const a=sim.deployAura(); s.lat=39.6; const b=sim.deployAura(); return [a.ok, b.n, s.auras.length]")
         check("two AURAs deployed", r == [True, 2, 2], r)

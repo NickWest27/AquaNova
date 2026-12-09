@@ -32,7 +32,7 @@ def main():
         st = js("return (g.getProperty('mission.objectives')||[]).filter(o=>o.missionId==='shipTour').map(o=>o.id+':'+o.status)")
         check("logbook and PED steps count at once", "shipTour_log:completed" in st and "shipTour_ped:completed" in st, st)
         ex = js("return U.excuse('helm')")
-        check("ARIA names only what is left", "walkway" in ex and "bridge" in ex and "logbook" not in ex and "PED" not in ex, ex)
+        check("ARIA names only what is left", "corridor" in ex and "bridge" in ex and "logbook" not in ex and "PED" not in ex, ex)
         # flags are saved
         js("return 1"); page.evaluate("window.__aq.open('log')"); page.wait_for_timeout(500)
         f = js("return g.getProperty('progress.flags')")

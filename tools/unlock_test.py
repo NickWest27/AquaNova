@@ -24,7 +24,7 @@ def main():
         browser = smoke.launch(p)
         page, errors = boot(browser, base)
         page.evaluate("window.__aq.open('aura')"); page.wait_for_timeout(500)
-        check("everything is open in development", page.is_visible("#station") and "AURA" in page.inner_text("#station"))
+        check("everything is open in development", page.is_visible("#station") and page.locator("#station canvas").count() >= 1)   # the AURA page is a canvas: no text to read
         page, errors = boot(browser, base + "?locked=1")
         page.evaluate("window.__aq.open('aura')"); page.wait_for_timeout(500)
         check("locked: AURA page stays closed", not page.is_visible("#station"))
@@ -34,7 +34,7 @@ def main():
         check("locked: the logbook is always open", page.is_visible("#station"))
         page.evaluate("(async()=>{const m=(await import('../game/systems/missionManager.js')).default; m.executeActions([{type:'unlock_station',station:'aura'}]);})()")
         page.evaluate("window.__aq.open('aura')"); page.wait_for_timeout(600)
-        check("after the unlock action the page opens", "AURA" in page.inner_text("#station"))
+        check("after the unlock action the page opens", page.is_visible("#station") and page.locator("#station canvas").count() >= 1)
         check("no page errors", not errors, errors[:3])
         browser.close()
     print("\n%d failure(s)" % len(fails)); sys.exit(1 if fails else 0)
