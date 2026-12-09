@@ -384,7 +384,14 @@ Navigating is two jobs. **Where are we?** Satellites give an exact fix only near
 Under water, the sea floor is the danger. The **vertical profile** shows the floor ahead and the path the ship will take; terrain protection holds her clear of the bottom even when your ordered depth would not.
 
 [Picture: The NAV page with Dest, Route and LNAV, and the route editor.]
-[Picture: The Helm station: the HLM panel and the ten helm keys.]
+![The Helm station.](manual/helm.png)
+1. **Speed, depth, heading.** Always in that order, on every screen.
+2. **Ballast.** The four tanks.
+3. **The compass card.** Tap it to order a heading.
+4. **Aft steering.** Four scales, one for each stern plane.
+5. **PORT** and **STBD.** Each push turns the ship 10 degrees.
+6. **STOP.** All stop.
+7. **CRUISE.** Super cruise. Loud, and fast.
 
 ### LNAV: following the route
 **LNAV** (lateral navigation) is the autopilot that steers the route.
@@ -451,7 +458,12 @@ The same family of sensors also **maps the sea floor**: fans of high-frequency s
 
 [Diagram: Passive sonar hears a bearing; active sonar times an echo.]
 [Diagram: Two bearings from the ship and an AURA cross to fix a contact's position.]
-[Picture: The SNR page, with its buttons and the contact list.]
+![The SNR page in passive mode with seven contacts.](manual/snr.png)
+1. **The scope.** Track up, four range rings. Each contact is a bearing line with its mark at the range, once you have one.
+2. **The list.** Contacts by range: track number, name, bearing, range. Tap one for its card.
+3. **MODE.** Off, Passive or Active.
+4. **SOURCE.** Listen with the ship or an AURA.
+5. **RNG -** and **RNG +.** Zoom the scope.
 
 A new game starts with the **sonar off** at the pier. Once you are under way Alex reminds you and explains the modes; tell him, or tap **Sonar** on the SNR page.
 
@@ -500,7 +512,7 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 - **Passive sweep:** one 360° listen (passive only). It shows *Off* until you tap it, then *Sweeping* while the beam turns.
 - **Mapping** (On, Off or Sweeping): opens **Mapping (bright = on, dim = off) / Active map sweep / Passive scan / Active survey / Back**. With mapping on, the sonar charts everything inside its **4 nm** ring (the dashed ring round the ship on the nav chart) as you go; what it has charted stays on the chart. A **listen sweep** shows as a turning **cyan** line. (The coast and the main depth lines are on the chart from the start: they come from the published charts, not your sonar. The fine contours are the ones the sonar draws.)
   - **Passive scan** (at a site you have not scanned): Alex **listens and looks**, with no pings and nothing touched, and files what he observes: the depth and temperature at the floor, what he hears (shrimp on a reef, metal echoes on a wreck, current over a canyon), and what to do next. The observations are in **PED → Findings**. **It takes 5 minutes** and the ship has to hold station at the site (leave, or go over 2 kt, and it stops); the results are filed when it finishes, and the **Site scan** key counts the minutes down.
-  - **Active survey** (at a site): the sonar **pings the site** for half an hour. On the chart **pulses ring out from the site to 3 nm** every few seconds, lighting the contours as they pass, and the charted area grows as the survey goes on. Hold station within 0.5 nm at 2 kt or less for **30 minutes**. The sea floor is charted in detail for 3 nm round it and a survey finding is filed.
+  - **Active survey** (at a site): the sonar **pings the site** for half an hour. On the chart **pulses ring out from your ship to 3 nm** every few seconds, lighting the contours as they pass, and the charted area grows as the survey goes on. Hold station within 0.5 nm at 2 kt or less for **30 minutes**. The sea floor is charted in detail for 3 nm round it and a survey finding is filed.
   - **Three steps at a site:** a **passive scan** to listen and look, an **active survey** to chart it, then **Remora** for the hands-on work: samples and drilling.
 - **Source** (Ship or the AURA's name): listen with the ship or an AURA. The scope is centred on the listener: the ship's green arrow, or the AURA's amber diamond with its name (the ship then shows as a green arrow where she is, if she is on the scope).
   - **Each AURA has its own sonar.** With an AURA as the Source, **Mode, Beam and Passive sweep work that AURA's sonar**, not the ship's: put Lantern on Active with a focused beam and she pings down that bearing while the ship stays quiet. The header says whose sonar it is (*ACTIVE SONAR · LANTERN*). An AURA's sonar works like the ship's (focused, directed ping, listen sweep), over its own shorter reach. Its pings can be heard too, from where the AURA is. Mapping is the ship's alone.
@@ -597,14 +609,26 @@ The tactical display shows what the ship's own sonar has found, laid out for qui
 ### Overview
 The Aqua Nova's own noise and speed limit what she can hear. An **AURA** (Autonomous Underwater Roaming Acoustics) is a small autonomous scout that carries its own sensors away from that noise. It extends your hearing and your charts, gives you a second bearing on a contact so you can fix its position, and can surface to relay your messages when you are deep. AURAs stay in touch over an acoustic link of about 10 nm.
 
-[Picture: The AURA page: the cards, the orders and the formation.]
+![The AURA page with two AURAs out and nothing picked.](manual/aura_all.png)
+1. **The chart.** Your ship in the middle, heading up. Tap an AURA's diamond to pick it.
+2. **The status line.** How many are out, and whether you have a GPS fix.
+3. **The tiles.** One for each AURA: its name, order, battery and link, with speed, depth and heading on the right. Tap a tile to pick.
+4. **The orders.** With none picked, these keys are for all four: **DEPLOY ALL**, **RECALL ALL**, **FORMATION**, **SEARCH**, **RELAY**.
+5. **The settings.** **AUTO** (auto-intercept), **SCREEN**, **DEPTH**.
+6. **The range.** **RNG -** and **RNG +**, 1 to 64 nm.
 
 ### The AURA page
 - **Nothing selected, left: the chart.** A frame with cut corners. The **Aqua Nova** stays in the middle, heading up, with lines **fore, aft, port and starboard** out to the frame. Every AURA is a larger diamond with its code: **tap one** to pick it. **RNG -** and **RNG +** (bottom row) set the range (1 to 64 nm). When the page opens, and each time an AURA goes out or comes home, the chart picks the smallest range that shows every AURA.
 - **Nothing selected, right:** a tile for each AURA (the four fill the height between the chart frame's cut corners), with its name, order, battery and link on short lines, and its speed, depth and heading on the right (a lost AURA shows when it was last heard and how long it has been dark). Over the tiles: **AURA STATUS**, how many are out, and **GPS** or **NO GPS**. Tap a tile to pick that AURA. While its bay cycles, the tile says **LAUNCHING** or **RECOVERING** in amber, with the step and the seconds left.
-- **One picked:** its own view fills a framed screen across the whole page, in place of both the chart and the tiles. **VIEW** (top left) says what it shows; tap it, or the **VIEW** key, to change between **SYNTHETIC VISION** and **NAV MAP** (a chart round the AURA, heading up, with its own **RNG -** and **RNG +** from 0.25 to 64 nm; tap a site on it to select it for **INVEST**). The NAV MAP shows the **shared picture**: the Aqua Nova, the other AURAs, and every sonar contact with **all its bearing lines**, from the ship and from each AURA that hears it, so you can see where they cross. Both have the speed, depth and heading tapes and the yellow **target box** (bottom right): **tap it** to step through the known contacts, Aqua Nova first, then none. The target's bearing is a **yellow caret on the heading tape** (held at the tape's end when the target is off the tape). The cut-out top right shows the AURA's diamond and name, its **order**, its **link** and its **battery**. **Tap the cut-out**, or **BACK**, to go back to the chart and all four tiles. A lost AURA (no telemetry) shows its last known position on the map.
+- **One picked:** its own view fills a framed screen across the whole page, in place of both the chart and the tiles. **VIEW** (top left) says what it shows; tap it, or the **VIEW** key, to change between **SYNTHETIC VISION** and **NAV MAP** (a chart round the AURA, heading up, with its own **RNG -** and **RNG +** from 0.25 to 64 nm; tap a site on it to select it for **INVEST**). The NAV MAP shows the **shared picture**: the Aqua Nova, the other AURAs, and every sonar contact with **all its bearing lines**, from the ship and from each AURA that hears it, so you can see where they cross. Both have the speed, depth and heading tapes and the yellow **target box** (bottom right): **tap it** and a menu rises above it listing every known contact **within 50 nm, closest first**. The first row, AUTO, gives the choice back to the page. The target's bearing is a **yellow caret on the heading tape** (held at the tape's end when the target is off the tape). The cut-out top right shows the AURA's diamond and name, its **order**, its **link** and its **battery**. **Tap the cut-out**, or **BACK**, to go back to the chart and all four tiles. A lost AURA (no telemetry) shows its last known position on the map.
 
-[Diagram: The selected-AURA screen: VIEW label, the cut-out with name, order, link and battery, the tapes and the target box.]
+![One AURA picked: Scout, in synthetic vision.](manual/aura_sel.png)
+1. **VIEW.** Synthetic vision or nav map. Tap the label or the **VIEW** key.
+2. **The cut-out.** The AURA's name, order, link and battery. Tap it to go back to the chart.
+3. **The tapes.** Speed, depth and heading.
+4. **The target box.** Tap for the target menu. The target's bearing shows as a yellow caret on the heading tape.
+5. **INVEST.** Send it to the picked contact or site. It reads *TAP A SITE* until you pick one.
+6. **The keys.** Now they are this AURA's alone.
 
 Four small autonomous sensor craft: **Scout** (charts a little further), **Lantern** (holds the lead), **Drifter** (swings wide), **Sprat** (faster). Each has its own launch tube.
 
@@ -667,7 +691,10 @@ Radio does not go through sea water. A few metres down, ordinary radio, satellit
 Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** link (low probability of intercept) whispers a signal spread below the ocean's own background noise, so nobody hears it as a ping. It reaches the undersea colonies and mines, never the surface.
 
 [Diagram: Which antenna reaches the surface at which depth.]
-[Picture: The Comms station: Links, Controls, Contacts and Mail.]
+![The Comms station, Contacts page.](manual/comms_contacts.png)
+1. **The list.** Every station and ship you can call. **Swipe up or down** anywhere in it.
+2. **The scroll bar.** Drag it for a long list.
+3. **TYPE.** Choose which kind of contact to list.
 
 ### The Comms console
 Nicole's console is one picture with four tabs: **LINKS, CONTROLS, CONTACTS, COMMS**. The ten keys under the picture change with the tab (top row = actions, bottom row = view).
@@ -727,7 +754,12 @@ Nicole and Aria **always listen on every channel**: the three guard channels and
 
 The page is laid out like the SONAR page. On the left is a **track-up scope**: a line runs from your ship along each emitter's bearing, and its dot sits nearer the centre the stronger the signal (a strong signal is usually a near one, but not always). Yellow dots are ships, blue are shore stations and organisations, red is a distress signal. Only named emitters are labelled, and the one you pick. On the right is the list of emitters, strongest first. Tap a dot, a line or a row to open its detail: type, band, frequency, bearing, signal and age.
 
-[Picture: The ESM page: scope, emitter list and controls.]
+![The ESM page after a sweep: nine emitters.](manual/esm.png)
+1. **The scope.** Track up. A line runs out along each emitter's bearing. A dot nearer the middle means a stronger signal.
+2. **The list.** Strongest first. Tap a row to open its detail.
+3. **The header.** How many emitters, and when the last sweep ended (**SWP**, or a percentage while one runs).
+4. **SWEEP.** Listens on every band at once. It is not instant.
+5. **BAND.** One band only, or all.
 
 - Keys, top row (things you do): **SWEEP** (listens on every band at once and fills the list; a ship it finds becomes an **E** track on the sonar plot), **AUTO** (sweeps by itself every 30 game seconds, ON or OFF) and **TUNE** (with an emitter picked: sets the Comms dial to that carrier, so Nicole can hail it from Comms).
 - Keys, bottom row (what you see): **BAND** (All, HF, VHF or UHF, to show one band only), **LISTEN** (shows the bands the antennas can hear: with the mast down HF and VHF are not heard; with the buoy down UHF is not; it is a display, not a switch) and **DESELECT** (drops the pick). Tap a row in the list, or an emitter's line on the scope, to pick it.
@@ -754,31 +786,28 @@ Everything that leaves the ship leaves through one of its **six docking ports**,
 
 **Remora** is a small science ROV on a tether. She goes where the ship cannot: down to the floor, into a wreck, close to a vent, and brings samples home. The **Tern** is the ship's shuttle: an away team, supplies, a rescue.
 
-[Picture: The launch bay console and the doors.]
+![Launch Bay Control with the Tern's docking port picked.](manual/bay.png)
+1. **The port panel.** The docking port you picked, the craft in it and what it is doing.
+2. **The step box.** Red while something is in the way or a cycle is running, green and **READY** when all is clear.
+3. **The hull.** Six docking ports round the ship, bow to the right. Tap a track or its number.
+4. **The port cards.** One for each port, left to right. A light, the status, the battery.
+5. **The keys.** They belong to the craft you picked.
 
 ### The bay computer
-The Launch Bay Control screen shows the hull from above, **bow to the right** like the ship's other pictures, with its **six docking ports**: numbered left to right, **1 2 3** along the top and **4 5 6** along the bottom. The Tern's is the top middle, Remora's the bottom middle, the AURAs' the four corners. Tap a port (its track or its number) to pick it. Each port is a ladder-like track from the middle of the ship out to the hull:
-- **Ports 1, 3, 4 and 6:** the four AURAs (1 Scout, 3 Lantern, 4 Drifter, 6 Sprat).
-- **Port 2:** the Tern.
-- **Port 5:** Remora.
+Launch Bay Control is the console in the bay. It is one screen. Read it like this, Captain.
 
-A craft sits at the inner end of its track while it is aboard. It moves out along the track as it launches and in as it comes home, and it leaves the picture while it is away. The craft use the same icons as the navigation map: AURAs are yellow-edged diamonds with their two letters, the Tern a red square with a white **T** standing on skids, Remora a grey box **RM**. On the charts the Aqua Nova is the green silhouette of her top view, pointing along her heading. Each track has four rungs. The **outer doors** are the two thick lines where a track meets the hull, and the **inner door** is the single thick line across its inner end. Doors are white when shut and **red** when open; **the doors swing: they take about a second to open and a second to close, so a door is never seen to snap**. An open inner door swings in towards the middle of the ship (Remora goes in and out through it while she is aboard; it opens again once a recovered craft's launch bay is dry). A dashed line out of port 5 is Remora's tether.
+**The hull (right).** The ship from above, bow to the right, with six docking ports round her: **1 2 3** along the top, **4 5 6** along the bottom. The Tern lives at 2, Remora at 5, the four AURAs in the corners (1 Scout, 3 Lantern, 4 Drifter, 6 Sprat). Each port is a ladder of four rungs from the middle of the ship out to the sea. A craft sits at the inner end while it is aboard, rides out along the ladder as it launches, and leaves the picture while it is away. A dashed line out of port 5 is Remora's tether. AURAs are yellow-edged diamonds with their two letters, the Tern a red **T**, Remora a grey **RM**: the same marks as on the charts.
 
-The whole screen is one 4:3 picture: the picked port's panel on the left, the hull on the right, and **one card per docking port** along the foot, left to right 1 Scout, 2 Tern, 3 Lantern, 4 Drifter, 5 Remora, 6 Sprat. Tap a port on the picture (its track or its number) or its card to pick it. Each card shows the craft's name, a **status light** with OK or the reason it is not, the craft's status (READY, CHARGING, LAUNCHING, RECOVERING) and its battery (the Tern also her air). While the craft is away its card shows only its name, a grey **X** and **EMPTY** (Remora's tether is on the Remora page). The light says:
-- **Green:** all good.
-- **Yellow:** marginal: a battery or air below the 20% needed to launch, the outer doors of ports 2 and 5 damaged.
-- **Red:** unacceptable: the ship too fast for the doors (over 8 kt), doors jammed, a craft lost or without power.
+**The doors.** Each port has an **inner door** across its inner end and two **outer doors** where the ladder meets the hull. White is shut. **Red is open.** The doors swing: about a second to open, a second to close. They never snap.
 
-The panel on the left is kept short:
-- **DOCKING PORT** and its number.
-- **CRAFT** and **STATUS** (READY in cyan, LAUNCHING or RECOVERING in yellow, a fault in red). While a launch or recovery runs, a bar and a countdown (m:ss) show how long the cycle has left.
-- A **red box** with the step in progress (for example FLOODING THE DOCKING PORT), or why the craft cannot go (too fast, doors jammed). It turns **green** and says **READY** when all is done.
+**The panel (left).** The port you picked, the craft in it, its status (READY in cyan, LAUNCHING or RECOVERING in yellow, a fault in red) and, while a cycle runs, a bar and a countdown. The box at the foot tells you the step: *FLOODING THE DOCKING PORT*, or why nothing can move. It turns green and says **READY** when all is done.
 
-The **keys** along the bottom are the picked craft's own: **Launch** or **Recover** for Remora, **Launch** for an AURA (the key says TOO FAST above 8 kt), and for the Tern **Pilots**, **Pax**, **Launch** and **Supply run** while she is aboard, or **Send to**, **Take aboard**, **Recall** and the two **Fetch** keys while she is away. A choice (an AURA to fetch, a dock to send the Tern to) becomes a row of keys with a **Cancel** key: no dialog.
+**The cards (foot).** One for each port. Each shows a lamp and a word: green OK; yellow for a marginal case (a battery or air under 20%, damaged outer doors on ports 2 and 5); red for a stop (TOO FAST, doors JAMMED, craft lost or without power). A craft that is away shows a grey **X** and EMPTY.
 
-The page opens on the port that is busy (the Tern's first), else Remora's while she is out, else the Tern's.
+**The keys** belong to the craft you picked. Remora: **Launch** or **Recover**. An AURA: **Launch**, which reads TOO FAST above 8 kt. The Tern aboard: **Pilots**, **Pax**, **Launch**, **Supply run**; the Tern away: **Send to**, **Take aboard**, **Recall** and the two **Fetch** keys. When a key needs an answer (which AURA to fetch, which dock to send her to) the row becomes a row of choices with a **Cancel**. No pop-ups.
 
-[Diagram: The bay computer: hull ring, six numbered ports, the Tern on track 2 with the doors open.]
+The page opens on the port that is busy, else Remora's while she is out, else the Tern's.
+
 
 ### The docking ports
 Six docking ports, and **each works on its own**: the Tern and Remora can launch or come home at the same time, and so can the AURAs.
@@ -793,11 +822,28 @@ A small unmanned sample collector on a **tether**.
 - **To floor** takes her down to **1.5 m off the bottom** and keeps her there as she moves (she follows the floor), until you give her a depth.
 - **Tools:** sample collector (water anywhere; biological and sediment within 3 m of the floor, arm's reach; 5 min), core drill (rock cores near the floor; 15 min), magnetometer (readings at wrecks; 3 min, sent up the tether at once).
 - **Storage:** 3 samples.
-- **The Remora page** (the ROV station in the science lab) has the same layout as an AURA's page: her **synthetic view** or her **nav map** (the VIEW key) fills the frame, with the yellow target box bottom right, her **SITE**, **FLOOR** and her three **sample slots** bottom left, and, in the notch top right, her name, link light, tether out, her order and any job. Aboard, the frame says what the bay is doing with her. Three pages of keys, cycled by the **PAGE** key: **DRIVE** (Slower, Faster, Yaw L, Yaw R, Stop; Up, Down, To floor, Go to), **TOOLS** (Collect, Drill, Magnet; View, Rng -, Rng +: the map zooms from 2 nm in to 0.05 nm) and **SHIP** (Launch or Recover, Auto rtn). **Go to** turns the keys into her four nearest sites within the tether, with a Cancel key. **Up** and **Down** change her depth order by **1 m a push** and keep going, faster, while held (the Up key shows the depth she is ordered to). **Tap the yellow target box** and a menu rises above it listing what is near, closest first: **within 1 nm** of Remora, **within 50 nm** of an AURA (on the AURA page); the first row, AUTO, gives the choice back to the page. Tap a row to pick it, anywhere else to close it.
-- **Driving:** set speed, heading and depth with taps, or **Go to** a site; she does 2 kt and dives at 2 m/s. **Auto return** brings her alongside.
+- **Driving:** set speed, heading and depth with the keys, or **Go to** a site; she does 2 kt and dives at 2 m/s. **Auto return** brings her alongside.
 - **Launch and recovery show each step** on the Remora page and the Launch Bay page: attaching the tether, hoisting into position, booting up, calibrating, closing the inner doors, flooding the docking port, opening the outer doors (and back again on recovery, when her screens go blank). In the launch bay you **hear each step** as the screen shows it: the inner doors shut, the docking port floods (the long part), the outer doors open. The cycle takes as long for Remora as for the Tern.
 - **Recover** only **close alongside** (within about 50 m and level with the ship; **Auto return** brings her there), the ship at 8 kt or less. Then the team **unload and re-equip** her: 5 minutes, plus 2 more for each sample. **Unloading takes the first half** (each sample reaches the lab as it comes out; the bay shows *UNLOADING*), **re-equipping the rest** (*RE-EQUIP*). With no samples it is all re-equipping.
 - While she is out her tether **holds her outer doors (port 5) open**. The Tern has her own docking port (port 2) and can come and go meanwhile.
+
+### The Remora page
+The Remora station is in the science lab. Her page is built like an AURA's: her eyes fill the frame and her gauges sit round the edge.
+
+![The Remora page, out at Mystic Reef.](manual/remora.png)
+1. **VIEW.** Her synthetic vision (what her sensors know of the sea floor) or her nav map. The **VIEW** key switches them.
+2. **The notch.** Her name, her link, the tether out of 500 m, and what she is doing.
+3. **The tapes.** Speed on the left, depth and the sea floor on the right.
+4. **The readings plate.** The site she is over, her height off the floor, and her three sample slots.
+5. **The target box.** Yellow. Tap it to choose a target.
+6. **Up and Down.** Each push changes her ordered depth by **1 m**. Hold the key and it keeps going, faster.
+7. **PAGE.** The keys come in three pages: **DRIVE**, **TOOLS** and **SHIP**.
+
+**DRIVE:** Slower, Faster, Yaw L, Yaw R, Stop; Up, Down, To floor, Go to. **TOOLS:** Collect, Drill, Magnet, and View, Rng -, Rng + (the map zooms from 2 nm in to 0.05 nm; at the closest she and her tether fill the screen). **SHIP:** Launch or Recover, Auto return. **Go to** turns the keys into her four nearest sites within the tether, with a Cancel. Aboard, the frame says what the bay is doing with her.
+
+![The target menu open above the target box.](manual/remora_menu.png)
+1. **The menu.** It rises above the box and lists what is near, **closest first**. For Remora that means within 1 nm. On the AURA page it means within 50 nm. The first row, **AUTO**, gives the choice back to the page.
+2. **The box.** Tap a row to pick it. Tap anywhere else to close the menu.
 
 ### The Tern (Lt. Washington, then Nicole by radio)
 A shuttle for crew, supplies, away teams and rescues.
@@ -888,7 +934,10 @@ Cheap, quick basics come first; the big capability upgrades cost more and take l
 ### Overview
 A ship is a set of systems that depend on each other: power, propulsion, ballast, air, sensors, communications. Each system draws power through a **relay** and has a **health**. Damaged systems work worse, then stop; a repair team can bring them back. **Bulkheads** divide the hull into compartments so that one leak cannot sink the ship. Fire suppression, the emergency **air bank** that can blow the ballast tanks in one go, and the **general alarm** are the last lines of defence. Chief Doyle runs all of it from the **engineering computer**.
 
-[Picture: The engineering computer: the ship's top and side views with one system lit through the hull, the reading strip, and the bank of system cards.]
+![The engineering computer on the Propulsion card.](manual/eng.png)
+1. **The ship.** Top and side views. The system you picked is lit through the hull, with its pipes, pumps and valves where they sit.
+2. **The reading strip.** What the system is doing now.
+3. **The cards.** One for each system: Life support, Ballast, Propulsion, Repairs, Emergency, Reactor, Electronics. Tap one.
 
 The **engineering computer** (the console in Engineering) shows ten systems, each with a health (below 50 degraded, 0 offline), on four power relays. **An untouched ship runs exactly as normal**; the systems matter when you switch something off or something is damaged.
 

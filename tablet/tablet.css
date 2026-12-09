@@ -1203,6 +1203,10 @@ body.on-bridge .dock-status { background: rgba(11, 15, 26,.82); border-radius: 0
 .bk-fig { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; min-height: 120px; margin: 0.5rem 0; padding: 0.6rem; border: 2px dashed #C98E68; background: repeating-linear-gradient(45deg, #FFFDF5 0 10px, rgba(232, 184, 148, 0.22) 10px 20px); text-align: center; color: #6E4730; }   /* a picture or diagram to come */
 .bk-fig b { font-family: 'AQ Pixel', monospace; font-size: 15px; letter-spacing: 0.15em; color: #8A1F31; }
 .bk-fig span { font-size: 19px; line-height: 1.1; }
+.bk-figure { margin: 0.3rem auto 0.4rem; width: min(100%, 400px); }
+.bk-pic { display: block; width: 100%; aspect-ratio: 4 / 3; height: auto; border: 2px solid #3B1C14; background: #0B0F1A; image-rendering: auto; }
+.bk-figure figcaption { font-size: 17px; line-height: 1.05; text-align: center; color: #6E4730; padding-top: 0.15rem; }
+.bk-text ol.bk-callouts li::marker { color: #8A1F31; font-weight: bold; }   /* the numbers match the red callouts in the picture above */
 .bk-icon { width: 1.6em; height: 1.6em; image-rendering: pixelated; vertical-align: -0.3em; margin: 0 0.15em; border-radius: 2px; }   /* a retro chart mark in the text (pxMarks.js) */
 .bk-text p.bk-cont { padding-left: 2rem; }   /* a long list item carried over the page turn */
 .bk-quote { margin: 0.5rem 0.8rem; padding: 0.3rem 0.8rem; border-left: 4px solid #8A1F31; font-size: 21px; color: #3B1C14; }

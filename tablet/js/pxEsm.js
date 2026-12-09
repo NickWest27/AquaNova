@@ -75,7 +75,7 @@ function panel(scr, list, sel) {
   scr.text(closed.length === ESM_BANDS.length ? 'NO ANTENNA' : 'AQUA NOVA', right, y + 3, closed.length === ESM_BANDS.length ? C.bad : C.white, 'right');
   scr.text(`${list.length} EMITTER${list.length === 1 ? '' : 'S'}`, X, y + 14, C.txt);
   const sp = sweepProgress();
-  scr.text(sp != null ? `SWEEPING ${Math.round(sp * 100)}%` : at == null ? 'NO SWEEP' : `SWEEP ${clockText(at).slice(-5)}`, right, y + 14, sp != null ? C.amber : C.dim, 'right');
+  scr.text(sp != null ? `SWP ${Math.round(sp * 100)}%` : at == null ? 'NO SWEEP' : `SWP ${clockText(at).slice(-5)}`, right, y + 14, sp != null ? C.amber : C.dim, 'right');
   scr.rect(x, y + 24, w, 1, C.keyHi);
   const top = y + 27, bottom = y + PN.h - 1;
   if (sel) return card(scr, sel, X, top, w - 4);

@@ -36,12 +36,15 @@ def main():
         page.locator(".bk-turn", has_text="Next page").tap(); page.wait_for_timeout(600)
         check("Next page turns the page", page.inner_text(".bk-page.left .bk-foot") == str(int(n0) + 1), (n0, page.inner_text(".bk-page.left .bk-foot")))
         # every page of the book fits
-        bad = []
-        for _ in range(60):
+        bad = []; pics = set(); broken = []
+        for _ in range(120):
+            for a in page.evaluate("[...document.querySelectorAll('.bk-spread img.bk-pic')].map(i => [i.getAttribute('src'), i.complete && i.naturalWidth > 0])"):
+                pics.add(a[0]); (not a[1]) and broken.append(a[0])
             if not page.evaluate("[...document.querySelectorAll('.bk-spread .bk-text')].every(t => t.scrollHeight <= t.clientHeight + 2)"): bad.append(page.inner_text(".bk-page.left .bk-foot"))
             if page.locator(".bk-turn", has_text="Next page").is_disabled(): break
             page.locator(".bk-turn", has_text="Next page").tap(); page.wait_for_timeout(380)
         check("every page fits on paper", not bad, bad)
+        check("the book shows its screen pictures (with callouts) and every one loads", len(pics) >= 10 and not broken, (len(pics), broken))
         last = page.inner_text(".bk-page.right .bk-foot")
         page.locator(".bk-turn", has_text="Contents").tap(); page.wait_for_timeout(500)
         check("Contents goes back to the start", "contents" in page.inner_text(".bk-page.right").lower())

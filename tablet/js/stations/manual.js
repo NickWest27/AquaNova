@@ -36,6 +36,9 @@ function blocks(lines, go) {
     const ln = lines[n];
     if (!ln.trim() || /^---+$/.test(ln.trim())) { flush(); continue; }
     if (ln.startsWith('### ')) { flush(); out.push({ kind: 'h3', node: el('h3', { text: ln.slice(4) }), keep: true }); continue; }
+    { const f = ln.trim().match(/^!\[(.*)\]\(([^)]+)\)$/); if (f) {   // a real picture of a game screen, with numbered callouts drawn in; its legend is the list under it
+      flush(); const img = el('img', { class: 'bk-pic', alt: f[1], width: 640, height: 480 }); img.src = new URL(`../../../docs/${f[2]}`, import.meta.url).href;
+      out.push({ kind: 'fig', pic: true, node: el('figure', { class: 'bk-figure' }, img, el('figcaption', { text: f[1] })) }); continue; } }
     { const f = ln.trim().match(/^\[(Picture|Diagram):\s*(.+?)\]$/); if (f) {   // a screen picture or a diagram still to be made: a labelled frame on the page
       flush(); out.push({ kind: 'fig', node: el('div', { class: 'bk-fig' }, el('b', { text: `${f[1].toUpperCase()} TO COME` }), el('span', { text: f[2] })) }); continue; } }
     if (ln.startsWith('> ')) { flush(); out.push({ kind: 'fig', node: withText('blockquote', ln.slice(2), go, 'bk-quote') }); continue; }   // a quotation, kept whole
@@ -52,9 +55,10 @@ function blocks(lines, go) {
     para.push(ln.trim());
   }
   flush();
+  out.forEach((b, i) => { if (b.pic && out[i + 1] && out[i + 1].kind === 'list') out[i + 1].callouts = true; });   // the list under a picture explains its numbers
   return out;
 }
-const listNode = (b, items, start) => { const l = el(b.ordered ? 'ol' : 'ul'); if (b.ordered && start > 1) l.setAttribute('start', start); for (const t of items) l.append(withText('li', t, null)); return l; };
+const listNode = (b, items, start) => { const l = el(b.ordered ? 'ol' : 'ul', b.callouts ? { class: 'bk-callouts' } : {}); if (b.ordered && start > 1) l.setAttribute('start', start); for (const t of items) l.append(withText('li', t, null)); return l; };
 const tableNode = (head, rows) => { const t = el('table', { class: 'bk-table' }); [head, ...rows].forEach((r, i) => { const tr = el('tr'); r.forEach((c) => tr.append(withText(i === 0 ? 'th' : 'td', c, null))); t.append(tr); }); return t; };
 
 export function mount(body, ctx = {}) {

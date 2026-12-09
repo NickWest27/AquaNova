@@ -4,6 +4,12 @@ Last updated: 2026-12-08. Branch to work on: `tablet`. Repo: NickWest27/AquaNova
 
 
 
+## The manual gets real pictures with callouts (owner, 2026-12-09): PART DONE (owner to read on the iPad)
+- **Pictures.** `python3 tools/manual_shots.py` takes the game's own screens (HD, 640 x 480) and draws numbered red callouts on them into `docs/manual/*.png`. Callout spots are art-pixel coordinates in the `SHOTS` table; the legend is a numbered list under the picture in `docs/MANUAL.md` (`![caption](manual/x.png)`). `manual.js` shows the picture and styles the list numbers red.
+- **Done (10 pictures):** Launch Bay, Remora page, Remora target menu, AURA page (all and one picked), SNR, Helm, Engineering computer, Comms contacts, ESM. The text of the bay, Remora page and target menu is rewritten in the manual's game voice; the AURA target box, ESM and the survey ring wording are brought up to date.
+- **Fixed on the way:** the ESM header ran "10 EMITTERS" into "SWEEPING 100%"; it now reads `SWP n%` / `SWP hh:mm`.
+- **Not done:** 16 `[Picture: ...]` and 12 `[Diagram: ...]` placeholders remain (bridge, desk, Main display pages, Remora/lab, PED, diagrams). The rest of the manual still needs a pass for voice (game manual, not build notes). A legend can split over a page turn.
+
 ## Owner's notes, second round, 2026-12-09: DONE (owner to test)
 1. Launch Bay: cards use short words (LAUNCH, RECOVER, CHARGE, FAST, JAMMED, DMG 25%); the lamp colour carries the fault; the panel's long values go on their own line; the step box wraps to two lines.
 2. Site survey rings now radiate from the ship (`pxNav.js`, `nd.js`); the chart they light is still the site's.
