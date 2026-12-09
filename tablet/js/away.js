@@ -10,6 +10,7 @@
 // Nothing random happens: only things the game can compute (sea floor, the limit, battery, air, hull, craft already launched).
 // The plan is saved in navigation.away, so a reload or a closed app still wakes up properly, and it goes to the iPhone PED with a forecast.
 import { resupply, money, supplies } from './economy.js';
+import { LEVELS } from './levels.js';
 import { sim, toward, clockText, auraName, TIMESCALE } from './sim.js';
 import { enemyDock } from './reputation.js';
 import { seafloor } from './seafloor.js';
@@ -24,7 +25,7 @@ export const AWAY_CAPS = [4, 8, 12, 24];
 export const AWAY_MIN_S = 90;            // away for less than this: no briefing
 export const AWAY_MAX_SIM_S = 96 * 3600; // never simulate more than this (skip time can be until arrival, up to 96 h)
 const KEEL = 8, LOOK_NM = 6, NM_LAT = 60;
-const LOW = { oxygen: 30, battery: 20, hull: 60, scrubbers: 15 };
+const LOW = { oxygen: LEVELS.oxygen.stop, battery: LEVELS.battery.stop, hull: LEVELS.hull.stop, scrubbers: 15 };
 const REMORA_DELAY_S = 300, REMORA_S = 1500;   // Remora goes 5 minutes after the away team; a dive, with launch and recovery, takes under 20 minutes
 const WAIT_S = 3600, SAMPLE_S = 1800, TRIP_LOAD_S = 2700, TRIP_MAX_NM = 40, TRIP_BELOW_PCT = 60;   // TRIP_BELOW_PCT: a supply run only when the stores are below this   // wait an hour; sampling takes half an hour; loading at the dock three quarters of an hour
 

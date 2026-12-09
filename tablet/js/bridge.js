@@ -7,6 +7,7 @@
 //   right   : bottom right desk panel. The view settings of the picked page (range, DSP, PAN, what to show).
 // Sized in the 1920x1080 stage. Only the visible displays are updated.
 import { sim, toward, gameDateText, clockText, cruiseWhy } from './sim.js';
+import { isCritical, isLow } from './levels.js';
 import { createND } from './nd.js';
 import { routeLength } from './route.js';
 import { createDial } from './ui.js';
@@ -217,7 +218,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     // the SYS pad: the status only (owner, 2026-12-08: lights are on VW, the sonar on SNR; the SYS page has no keys either)
     const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, banner));
     return { make, c, v: [], expand: 'sys', side() {
-      const s = sim.s, bad = s.battery < 15 || s.oxygen < 15 || s.hull < 40, warn = s.battery < 30 || s.oxygen < 30 || s.hull < 80;
+      const s = sim.s, bad = isCritical('battery', s.battery) || isCritical('oxygen', s.oxygen) || isCritical('hull', s.hull), warn = isLow('battery', s.battery) || isLow('oxygen', s.oxygen) || isLow('hull', s.hull);
       banner.className = 'sbanner ' + (bad ? 'bad' : warn ? 'warn' : 'ok'); set(banner, bad ? 'CRITICAL' : warn ? 'CAUTION' : 'NOMINAL');
     } };
   })();
@@ -325,7 +326,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     const bar = (k, pct, text, bad) => { irBars[k].fill.style.width = Math.max(0, Math.min(100, pct)) + '%'; irBars[k].fill.className = bad ? 'bad' : ''; set(irBars[k].val, text); };
     bar('pres', (s.depth / 6000) * 100, Math.round(s.depth / 10 + 1) + ' bar', s.depth > 4800); bar('temp', (s.temp / 20) * 100, s.temp.toFixed(1) + '°C', false);
     bar('bat', s.battery, Math.round(s.battery) + '%', s.battery < 25); bar('o2', s.oxygen, Math.round(s.oxygen) + '%', s.oxygen < 30);
-    bar('co2', (s.co2 / 5) * 100, s.co2.toFixed(2) + '%', s.co2 > 1); bar('hull', s.hull, Math.round(s.hull) + '%', s.hull < 50);
+    bar('co2', (s.co2 / 5) * 100, s.co2.toFixed(2) + '%', s.co2 > 1); bar('hull', s.hull, Math.round(s.hull) + '%', isCritical('hull', s.hull));
   }
 
   let saved = 'nav'; try { saved = localStorage.getItem(KEY) || 'nav'; } catch (e) { /* ignore */ }

@@ -216,7 +216,7 @@ export function bayWhy() {
   if (sim.s.rov && !sim.s.rov.lost) return 'Remora is out and her tether holds the outer doors open';
   return null;
 }
-/** Doyle sends a repair crew to the doors (owner, 2026-12-09): they mend the damage at sea, to 100%. Doors broken by speed over 15 kt only come down to BROKEN_FLOOR: the rest is the dry dock's. */
+/** Doyle sends a repair crew to the doors (owner, 2026-12-09): they mend the damage at sea, to 100%, but only while no craft has the doors open (they start when the doors are closed). Doors broken by speed over 15 kt only come down to BROKEN_FLOOR: the rest is the dry dock's. */
 export function crewDoors() { const b = bay(); if (!(b.doorDmg > 0) || (b.broken && b.doorDmg <= BROKEN_FLOOR) || b.crew) return false; b.crew = true; sim.touch(); return true; }
 export const bayDoorsOpen = () => !!(bay().ops.rov || bay().ops.shuttle || (sim.s.rov && !sim.s.rov.lost));
 export function setBayOverride(on) { const b = bay(); if (!bayDoorsOpen()) return false; b.override = !!on; sim.touch(); if (on) sim.emit('speed-override', {}); return true; }
@@ -234,7 +234,7 @@ function stepOp(g) {
     }
     if (b.rearm.t >= b.rearm.dur) { b.rearm = null; sim.emit('remora-ready'); } }
   if (b.tetherFix) { b.tetherFix.t += g; if (b.tetherFix.t >= b.tetherFix.dur) { b.tetherFix = null; sim.emit('tether-repaired'); } }
-  if (b.crew) {   // the repair crew at work on the doors
+  if (b.crew && !bayDoorsOpen()) {   // the repair crew at work on the doors (only while they are not in use)
     const floor = b.broken ? BROKEN_FLOOR : 0; b.doorDmg = Math.max(floor, b.doorDmg - DOOR_CREW_PH * g / 3600);
     if (b.doorDmg <= floor) { b.crew = false; sim.emit('bay-doors-mended', { broken: !!b.broken, pct: b.doorDmg }); }
   }

@@ -4,6 +4,7 @@
 // shaped, bevelled cards in the layout of a 90s sub's engineering screen: Life support and Ballast, Propulsion / Repairs / Emergency,
 // Reactor and Electronics. Everything is a tap on the one canvas (pxcanvas.js).
 import { pxFit } from '../pxFit.js';
+import { isCritical } from '../levels.js';
 import { sim, MAX_KT, HULL_YARD_PH, clockText } from '../sim.js';
 import { el } from '../util.js';
 import { retroConsole } from '../art.js';
@@ -55,7 +56,7 @@ export function mount(body) {
     // the line runs between the corner buttons (art x 30 to 276: back and ? on the left, the PED and pin on the right; owner, 2026-12-08)
     let x = scr.text('FUSION ', 30, 1, C.dim); scr.text(fu[0], x + 1, 1, fu[1]);
     scr.text(`BATT ${Math.round(s.battery)}%`, 114, 1, s.battery < 25 ? C.bad : C.text);
-    scr.text(`HULL ${Math.round(s.hull)}%`, 174, 1, s.hull < 50 ? C.bad : C.text);
+    scr.text(`HULL ${Math.round(s.hull)}%`, 174, 1, isCritical('hull', s.hull) ? C.bad : C.text);
     const flood = e.flood.fwd > 0 || e.flood.aft > 0 || e.leak.fwd || e.leak.aft;
     if ((e.fire || flood) && blink) scr.text(e.fire ? 'FIRE' : 'FLOOD', 276, 1, C.bad, 'right');   // a casualty flashes where the teams are
     else scr.text(`TEAMS ${free}`, 276, 1, free ? C.dim : C.amber, 'right');   // free damage-control teams

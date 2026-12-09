@@ -7,6 +7,7 @@
 // No keys (owner, 2026-12-08): lights are on VW, the sonar on SNR, the bay override is an order to Marcus. The page only shows; the
 // engineering computer in the hub is where systems are switched and repaired.
 import { sim } from './sim.js';
+import { isCritical, isLow } from './levels.js';
 import { loadHull, loadHullHD, drawHull, roomPath, TOP, C } from './engShip.js';
 import { eng, status, fusionOk } from './engineering.js';
 import { bay, bayDoorsOpen, BAY_SAFE_KT } from './bayops.js';
@@ -56,8 +57,8 @@ export function drawSys(scr, { extra = 0 } = {}) {   // extra: width added on a 
   let msg, lvl;
   const cas = [e.fire ? 'FIRE ' + NAME[e.fire.comp] : '', flood.fwd ? 'FLOODING FORWARD' : '', flood.aft ? 'FLOODING AFT' : ''].filter(Boolean);
   if (cas.length) { msg = cas.join(' · '); lvl = 'bad'; }
-  else if (s.battery < 15 || s.oxygen < 15 || s.hull < 40 || sysBad) { msg = 'CRITICAL: RETURN TO DOCK'; lvl = 'bad'; }
-  else if (s.battery < 30 || s.oxygen < 30 || s.hull < 80 || sysWarn) { msg = 'CAUTION: CHECK SYSTEMS'; lvl = 'warn'; }
+  else if (isCritical('battery', s.battery) || isCritical('oxygen', s.oxygen) || isCritical('hull', s.hull) || sysBad) { msg = 'CRITICAL: RETURN TO DOCK'; lvl = 'bad'; }
+  else if (isLow('battery', s.battery) || isLow('oxygen', s.oxygen) || isLow('hull', s.hull) || sysWarn) { msg = 'CAUTION: CHECK SYSTEMS'; lvl = 'warn'; }
   else { msg = 'ALL SYSTEMS NOMINAL'; lvl = 'ok'; }
   const bc = lvl === 'bad' ? C.bad : lvl === 'warn' ? C.warn : C.ok;
   scr.rect(-(extra >> 1), 18, 320 + extra, 10, lvl === 'ok' ? '#0F3B2C' : lvl === 'warn' ? '#5E2A19' : FIRE_FILL);
@@ -98,10 +99,10 @@ export function drawSys(scr, { extra = 0 } = {}) {   // extra: width added on a 
 
   // ---- gauges ----
   const GW = 53;
-  [['BATT', Math.round(s.battery) + '%', s.battery / 100, s.battery < 25],
+  [['BATT', Math.round(s.battery) + '%', s.battery / 100, isCritical('battery', s.battery)],
     ['POWER', Math.round(s.power) + 'KW', s.power / 60, false],
-    ['O2', Math.round(s.oxygen) + '%', s.oxygen / 100, s.oxygen < 25],
+    ['O2', Math.round(s.oxygen) + '%', s.oxygen / 100, isCritical('oxygen', s.oxygen)],
     ['CO2', s.co2.toFixed(2) + '%', s.co2 / 5, s.co2 > 1],
-    ['HULL', Math.round(s.hull) + '%', s.hull / 100, s.hull < 60],
+    ['HULL', Math.round(s.hull) + '%', s.hull / 100, isCritical('hull', s.hull)],
     ['PRESS', Math.round(s.depth / 10 + 1) + 'BAR', s.depth / 6000, s.depth > 4000]].forEach(([l, v, f, bad], i) => gauge(scr, i * GW + (i > 2 ? 1 : 0), GW, l, v, f, bad));
 }

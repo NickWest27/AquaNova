@@ -1,5 +1,6 @@
 // Ship simulation. Pure data, no DOM. Runs at 5 Hz and only while the page is visible.
 import { clamp, norm360, angDiff } from './util.js';
+import { LEVELS } from './levels.js';
 import { dlog } from '../../utils/log.js';
 import { planRoute } from './route.js';
 import { seafloor } from './seafloor.js';
@@ -889,9 +890,9 @@ sim.warp = (hours) => {
     }
     if (sinceCheck >= 60) {
       sinceCheck = 0;
-      if (s.oxygen < 30 && !s.docked) reason = `oxygen reserves are down to ${Math.round(s.oxygen)}%`;
-      else if (s.battery < 20 && !s.docked) reason = `battery is down to ${Math.round(s.battery)}%`;
-      else if (s.hull < 60) reason = `hull integrity has dropped to ${Math.round(s.hull)}%`;
+      if (s.oxygen < LEVELS.oxygen.stop && !s.docked) reason = `oxygen reserves are down to ${Math.round(s.oxygen)}%`;
+      else if (s.battery < LEVELS.battery.stop && !s.docked) reason = `battery is down to ${Math.round(s.battery)}%`;
+      else if (s.hull < LEVELS.hull.stop) reason = `hull integrity has dropped to ${Math.round(s.hull)}%`;
       if (reason) break;
     }
   }

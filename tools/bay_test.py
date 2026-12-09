@@ -72,6 +72,8 @@ def main():
             check("a repair crew mends damaged doors to 100%", r["ok"] and r["dmg"] == 0 and not r["crew"], str(r))
             r = js(B + "const b=B.bay(); b.doorDmg=41; b.broken=true; b.crew=false; const ok=B.crewDoors(); await new Promise(r=>setTimeout(r,2500)); const v={ok, dmg:b.doorDmg, broken:b.broken}; b.doorDmg=0; b.broken=false; b.crew=false; return v")
             check("broken doors: the crew can only take them down to 40%, still jammed", r["ok"] and 39.9 < r["dmg"] <= 40.1 and r["broken"], str(r))
+            r = js(B + "const b=B.bay(); b.ops={rov:{craft:'rov',t:0,dur:99999}}; b.crew=false; b.doorDmg=10; b.broken=false; B.crewDoors(); await new Promise(r=>setTimeout(r,800)); const open={dmg:b.doorDmg, crew:b.crew}; b.ops={}; await new Promise(r=>setTimeout(r,800)); const v={open, closed:b.doorDmg}; b.crew=false; b.doorDmg=0; return v")
+            check("the crew do not work while the doors are open, and do once they close", r["open"]["dmg"] == 10 and r["open"]["crew"] and r["closed"] < 10, str(r))
             js("const s=sim.s; s.bay.op=null; s.shuttle={state:'bay',bat:100,mode:'follow'}; s.speed=0; s.throttle=0; return 1")   # the Tern back in the bay for the checks below
             js("const s=sim.s; s.throttle=0; s.speed=0; s.damage=0; s.bay={op:null,doorDmg:0}; s.auras=[]; return 1"); page.wait_for_timeout(1500)
             r = js(B + "const d0=sim.s.damage; B.launchAura(); return d0")
