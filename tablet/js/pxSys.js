@@ -86,8 +86,8 @@ export function drawSys(scr, { extra = 0 } = {}) {   // extra: width added on a 
   { const ids = ['scrubbers', 'o2', 'water', 'hvac'], st = worst(ids), [w, c] = ST[st]; callout(scr, 218, 30, 100, 'LIFE SUPPORT', st === 'ok' || st === 'degraded' ? `${w} ${minHp(ids)}%` : w, c, [240, 34]); }
   // ---- call-outs: below ----
   { const ids = ['ballast', 'air'], st = worst(ids), [w, c] = ST[st]; callout(scr, 2, 158, 76, 'BALLAST', st === 'ok' ? `AIR ${Math.round(e.air)}%` : w, c, [80, 48]); }
-  { const fast = doors && s.speed > BAY_SAFE_KT, w = doors ? (fast ? 'OPEN: FAST' : 'DOORS OPEN') : b.doorDmg >= 100 ? 'JAMMED' : 'DOORS SHUT';
-    callout(scr, 82, 158, 76, 'LAUNCH BAY', w, fast || b.doorDmg >= 100 ? C.bad : doors ? C.amber : C.ok, [152, 48]); }
+  { const fast = doors && s.speed > BAY_SAFE_KT, w = doors ? (fast ? 'OPEN: FAST' : 'DOORS OPEN') : (b.doorDmg >= 100 || b.broken) ? 'JAMMED' : 'DOORS SHUT';
+    callout(scr, 82, 158, 76, 'LAUNCH BAY', w, fast || b.doorDmg >= 100 || b.broken ? C.bad : doors ? C.amber : C.ok, [152, 48]); }
   { const off = Object.values(e.relays).filter((v) => !v).length, st = status('relays'), [w, c] = ST[st];
     callout(scr, 162, 158, 76, 'POWER', off && st !== 'offline' ? `${off} RELAY OFF` : st === 'ok' ? 'RELAYS OK' : w, off ? C.amber : c, [193, 60]); }
   { let w, c;

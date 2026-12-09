@@ -52,11 +52,12 @@ def main():
             r = js(B + "const s=sim.s; s.speed=15; s.throttle=1; const d0=s.damage; B.launchShuttle(); return {d0}"); page.wait_for_timeout(1000)   # the main bay (an AURA uses its own launch bay: no outer door)
             r = js("const s=sim.s, b=s.bay; return {kt:s.speed, dmg:s.damage, door:b.doorDmg}")
             check("bay open above 8 kt damages the ship", r["kt"] > 8 and r["dmg"] > 0, str(r))
-            check("bay open at 13 kt does not damage the doors (they break above 15 kt)", r["kt"] > 10 and r["door"] == 0, str(r))
+            check("bay open at 13 kt damages the doors but does not break them (they break above 15 kt)", r["kt"] > 10 and r["door"] > 0 and not js("return !!sim.s.bay.broken"), str(r))
             # damaged doors (owner, 2026-12-09): no super cruise, speed held to 14 kt
-            r = js("const s=sim.s; s.bay.doorDmg=20; s.cruise=false; const c=sim.setCruise(true); const caps=sim.speedCaps.map(f=>f(s)).filter(x=>x!=null); s.bay.doorDmg=0; return {c, caps}")
-            check("damaged doors: no super cruise", not r["c"]["ok"] and r["c"].get("why") == "doors", str(r))
-            check("damaged doors: speed held to 14 kt (normal full power or 15, whichever is lower)", 14 in r["caps"], str(r))
+            r = js("const s=sim.s; s.bay.doorDmg=20; s.bay.broken=false; const c0=sim.setCruise(true).why; s.bay.broken=true; s.cruise=false; const c=sim.setCruise(true); const caps=sim.speedCaps.map(f=>f(s)).filter(x=>x!=null); s.bay.doorDmg=0; s.bay.broken=false; return {c, c0, caps}")
+            check("merely damaged doors do not stop super cruise", r["c0"] != "doors", str(r))
+            check("broken doors: no super cruise", not r["c"]["ok"] and r["c"].get("why") == "doors", str(r))
+            check("broken doors: speed held to 14 kt (normal full power or 15, whichever is lower)", 14 in r["caps"], str(r))
             r = js("const s=sim.s, d=sim.dockPoi(); s.docked=true; s.at=d; s.bay.doorDmg=20; s.yardDoors=true; return d? 1:0"); 
             page.wait_for_timeout(1500)
             r = js("const s=sim.s; const v={dmg:s.bay.doorDmg, yard:s.yardDoors}; s.docked=false; s.yardDoors=false; s.bay.doorDmg=0; return v")
@@ -66,8 +67,11 @@ def main():
             r = js(B + "const r=B.launchShuttle(); sim.emit('speed-cap',{why:'baycycle',kt:8}); B.bay().override=true; sim.s.speed=12; sim.emit('bay-warn',{kt:12}); const n=await import('./js/notify.js'); n.hush.fn=()=>false; const o=[]; for (const id of ['security','engineering','executiveOfficer']) o.push(...n.transcript(id).map(m=>m.text), ...n.takeHeld(id).map(m=>m.text||m)); return o.join(' | ')")   # read at once: the launch is over in half a second at this pace
             check("Washington warns about the outer doors above 8 kt", "the Tern is being launched" in r and "could damage" in r, r[:300])
             check("Doyle says the doors are taking a beating", "taking a beating" in r, r[-500:])
-            r = js(B + "const ok=B.braceDoors(); return {ok, braced: B.bay().braced}")
-            check("a repair crew shores up the doors", r["ok"] and r["braced"], str(r))
+            # repair crews (owner, 2026-12-09): mend damage to 100%; broken doors only down to 40%
+            r = js(B + "const b=B.bay(), s=sim.s; s.throttle=0; s.speed=0; b.ops={}; b.tubes={}; b.override=false; b.crew=false; b.doorDmg=1; b.broken=false; const ok=B.crewDoors(); await new Promise(r=>setTimeout(r,1500)); return {ok, dmg:b.doorDmg, crew:b.crew}")
+            check("a repair crew mends damaged doors to 100%", r["ok"] and r["dmg"] == 0 and not r["crew"], str(r))
+            r = js(B + "const b=B.bay(); b.doorDmg=41; b.broken=true; b.crew=false; const ok=B.crewDoors(); await new Promise(r=>setTimeout(r,2500)); const v={ok, dmg:b.doorDmg, broken:b.broken}; b.doorDmg=0; b.broken=false; b.crew=false; return v")
+            check("broken doors: the crew can only take them down to 40%, still jammed", r["ok"] and 39.9 < r["dmg"] <= 40.1 and r["broken"], str(r))
             js("const s=sim.s; s.bay.op=null; s.shuttle={state:'bay',bat:100,mode:'follow'}; s.speed=0; s.throttle=0; return 1")   # the Tern back in the bay for the checks below
             js("const s=sim.s; s.throttle=0; s.speed=0; s.damage=0; s.bay={op:null,doorDmg:0}; s.auras=[]; return 1"); page.wait_for_timeout(1500)
             r = js(B + "const d0=sim.s.damage; B.launchAura(); return d0")

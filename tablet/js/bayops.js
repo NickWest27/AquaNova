@@ -31,7 +31,8 @@ export const shuttleO2Hours = () => (research.has('shuttle-o2') ? 9 : 7);
 export const aboard = (sh) => (sh.pilots == null ? SHUTTLE_COCKPIT : sh.pilots) + (sh.pax || 0);
 /** Hours of air left at the present load. */
 export const o2HoursLeft = (sh) => (Math.max(0, (sh.o2 == null ? 100 : sh.o2)) / 100) * shuttleO2Hours() * (O2_CREW / Math.max(1, aboard(sh)));
-const HULL_PER_KT_S = 0.015, DOOR_PER_KT_S = 0.02;   // % per knot over the limit per game second
+export const DOOR_CREW_PH = 30, BROKEN_FLOOR = 40;   // a repair crew mends 30% of door damage an hour; once the doors are broken (over 15 kt) the crew can only get them down to 40%
+const HULL_PER_KT_S = 0.015, DOOR_PER_KT_S = 0.01;   // % per knot over the limit per game second
 
 export const TERN_SEARCH_KT = 10;
 export const passable = (lat, lon) => (seafloor.depthAt(lat, lon) ?? 0) >= 3;
@@ -182,7 +183,7 @@ export function fetchAura(n) {
 }
 export function recallShuttle() { const sh = mannedDefaults(shuttle()); if (sh.state !== 'out' || sh.mode === 'follow') return { ok: false, why: 'none' }; if (sh.mode === 'moored') { Object.assign(sh, { mode: 'exchange', boarding: true, air: 0 }); sim.touch(); return { ok: true, boarding: true }; } sh.mode = 'returning'; sh.route = null; sim.touch(); return { ok: true }; }
 /** Dry dock repair (no dry dock exists yet): the doors are as new. */
-export const repairDoors = () => { bay().doorDmg = 0; sim.touch(); };
+export const repairDoors = () => { const b = bay(); b.doorDmg = 0; b.broken = false; b.crew = false; sim.touch(); };
 
 function finishOp(op) {
   const s = sim.s, b = bay(); if (op.craft === 'aura') delete b.tubes[op.n]; else delete b.ops[op.craft]; sim.touch();
@@ -215,8 +216,8 @@ export function bayWhy() {
   if (sim.s.rov && !sim.s.rov.lost) return 'Remora is out and her tether holds the outer doors open';
   return null;
 }
-/** Doyle's crew shore up the doors: the damage rate halves until the doors close (owner, 2026-12-09). */
-export function braceDoors() { if (!bayDoorsOpen()) return false; bay().braced = true; sim.touch(); return true; }
+/** Doyle sends a repair crew to the doors (owner, 2026-12-09): they mend the damage at sea, to 100%. Doors broken by speed over 15 kt only come down to BROKEN_FLOOR: the rest is the dry dock's. */
+export function crewDoors() { const b = bay(); if (!(b.doorDmg > 0) || (b.broken && b.doorDmg <= BROKEN_FLOOR) || b.crew) return false; b.crew = true; sim.touch(); return true; }
 export const bayDoorsOpen = () => !!(bay().ops.rov || bay().ops.shuttle || (sim.s.rov && !sim.s.rov.lost));
 export function setBayOverride(on) { const b = bay(); if (!bayDoorsOpen()) return false; b.override = !!on; sim.touch(); if (on) sim.emit('speed-override', {}); return true; }
 // two separate reasons, so Marcus tells the truth about the doors (owner, 2026-12-09: he said they were open; they were shut): a docking port cycling, and Remora out on her tether (it holds port 5's outer doors open)
@@ -233,16 +234,21 @@ function stepOp(g) {
     }
     if (b.rearm.t >= b.rearm.dur) { b.rearm = null; sim.emit('remora-ready'); } }
   if (b.tetherFix) { b.tetherFix.t += g; if (b.tetherFix.t >= b.tetherFix.dur) { b.tetherFix = null; sim.emit('tether-repaired'); } }
-  if (!ops.length && !(s.rov && !s.rov.lost)) { b.warned = b.doorSaid = b.braced = false; if (!Object.keys(b.tubes).length) b.override = false; return; }
+  if (b.crew) {   // the repair crew at work on the doors
+    const floor = b.broken ? BROKEN_FLOOR : 0; b.doorDmg = Math.max(floor, b.doorDmg - DOOR_CREW_PH * g / 3600);
+    if (b.doorDmg <= floor) { b.crew = false; sim.emit('bay-doors-mended', { broken: !!b.broken, pct: b.doorDmg }); }
+  }
+  if (!ops.length && !(s.rov && !s.rov.lost)) { b.warned = b.doorSaid = false; if (!Object.keys(b.tubes).length) b.override = false; return; }
   if (kt <= BAY_SAFE_KT) b.warned = b.doorSaid = false;
   if (kt > BAY_SAFE_KT) {
     if (!b.warned) { b.warned = true; sim.emit('bay-warn', { kt }); }
-    const ex = kt - BAY_SAFE_KT, k = b.braced ? 0.5 : 1;   // the rate climbs with speed; a repair crew on the doors halves it
-    s.damage = Math.min(100, s.damage + ex * (1 + ex / 6) * HULL_PER_KT_S * g * k);
+    const ex = kt - BAY_SAFE_KT, k = ex * (1 + ex / 6);   // the rate climbs with speed
+    s.damage = Math.min(100, s.damage + k * HULL_PER_KT_S * g);
+    b.doorDmg = Math.min(100, b.doorDmg + k * DOOR_PER_KT_S * g);   // the doors take a beating too: a crew can mend this
   }
-  if (kt > DOOR_DAMAGE_KT) {
-    b.doorDmg = Math.min(100, b.doorDmg + (kt - DOOR_DAMAGE_KT) * DOOR_PER_KT_S * g * (b.braced ? 0.5 : 1));
-    if (s.cruise) sim.setCruise(false);   // the damaged doors cannot take super cruise
+  if (kt > DOOR_DAMAGE_KT) {   // over 15 kt the doors are broken: they cannot close, speed is limited and only the dry dock mends them fully
+    if (!b.broken) { b.broken = true; b.doorDmg = Math.max(b.doorDmg, 60); b.crew = false; }
+    if (s.cruise) sim.setCruise(false);
     if (!b.doorSaid) { b.doorSaid = true; sim.emit('bay-door-damage', { kt, pct: b.doorDmg }); }
   }
   for (const op of ops) { op.t += g; if (op.t >= op.dur + (op.air || 0)) finishOp(op); }
@@ -263,8 +269,8 @@ function receive() {
 
 /** While the crew have the con a bay job waits on speed, Marcus holds the ship at bay speed until it is done. The standing speed comes back after. */
 const crewSlows = () => { bay().slow = true; };
-sim.speedCaps.push(Object.assign(() => (bay().doorDmg > 0 ? Math.min(MAX_KT, DOOR_DAMAGE_KT) : null), { why: 'doordmg' }));   // damaged doors: no super cruise, 15 kt at most, until the dry dock mends them
-(sim.cruiseGate ||= []).push(() => (bay().doorDmg > 0 ? 'doors' : null));
+sim.speedCaps.push(Object.assign(() => (bay().broken ? Math.min(MAX_KT, DOOR_DAMAGE_KT) : null), { why: 'doordmg' }));   // broken doors: no super cruise, 15 kt at most, until the dry dock mends them
+(sim.cruiseGate ||= []).push(() => (bay().broken ? 'doors' : null));
 sim.speedCaps.push(Object.assign(() => (bay().slow ? BAY_SAFE_KT : null), { why: 'slow' }));
 /** AURAs that go out by themselves: the ones recalled for low charge, once they are full again, and all of them after "launch all". */
 function pumpLaunches() {

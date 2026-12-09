@@ -19,7 +19,7 @@ import { askDepth } from '../depthPad.js';
 import { SIZE_IDS, SIZES, KIND_IDS, startSearch, planText, contactDatum } from '../searchPlan.js';
 import { KINDS } from '../searchPattern.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
-import { TERN_SAFE_M, BAY_SAFE_KT, braceDoors, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, bay as bayState } from '../bayops.js';
+import { TERN_SAFE_M, BAY_SAFE_KT, crewDoors, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, bay as bayState } from '../bayops.js';
 import { toggleDock } from '../dock.js';
 import { supplies, pendingGrants } from '../economy.js';
 import { openQuote } from '../quote.js';
@@ -208,7 +208,7 @@ const ORDERS = {
     return no((r.why === 'already' ? 'We already have a relay up, Captain.' : r.why === 'none' ? 'No AURAs are out, Captain. Say the word and I will launch one.' : 'Every AURA is busy, Captain. Recall one or let it finish.'));
   },
   'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${auraName(r.aura)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
-  'Send a repair crew': () => (braceDoors() ? 'Aye, Captain. I am sending a crew to shore up the doors. It halves the damage until they close, but slow down, or it is only buying time.' : no('The outer doors are shut, Captain. There is nothing to shore up.')),
+  'Send a repair crew': () => (crewDoors() ? `Aye, Captain. A repair crew is on the doors. ${bayState().broken ? 'They are jammed open, so the crew can only take them so far: the dry dock does the rest.' : 'About two to three hours for a bad one, and they will be good as new.'}` : no('The doors need nothing, Captain, or the crew are on them already.')),
   'Transmit a report': () => sendReport('science'),
   'Send a position report': () => sendReport('position'),
   'Send an action report': () => sendReport('action'),
@@ -289,7 +289,7 @@ const SAY = {
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
   'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all AURAs': 'Launch the AURAs.', 'Recall all AURAs': 'Bring the AURAs home.',
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
-  'Resupply the ship': 'Open the port quote.', 'Send a repair crew': 'Shore up the bay doors while they are open.', 'Transmit a report': 'Send our science report to UOA.', 'Send a position report': 'Tell UOA where we are and how the ship is.', 'Send an action report': 'Tell UOA about hostile contacts and our defence.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
+  'Resupply the ship': 'Open the port quote.', 'Send a repair crew': 'Repair the bay doors.', 'Transmit a report': 'Send our science report to UOA.', 'Send a position report': 'Tell UOA where we are and how the ship is.', 'Send an action report': 'Tell UOA about hostile contacts and our defence.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Plot a search pattern': 'Plot a search pattern …', 'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
@@ -352,7 +352,7 @@ const TREE = {
 const EMERGENCY = {
   executiveOfficer: () => [...(!sim.s.docked && incomingNow().length && readyDecoy() && !decoysOut().length ? ['Deploy countermeasures'] : []), alarmOn() ? 'Secure from General Alarm' : 'Sound General Alarm'],
   helm: () => (underway() ? ['All stop', 'All ahead flank', 'Emergency dive'] : []),
-  engineering: () => { const e = E.eng(); return [...(bayDoorsOpen() && sim.s.speed > BAY_SAFE_KT && !bayState().braced ? ['Send a repair crew'] : []), ...(underway() && sim.s.depth > 1 ? ['Emergency blow'] : []), ...(e.fire ? ['Discharge fire suppression'] : []), ...(e.bulk.fwd || e.bulk.aft ? ['Close the bulkheads'] : [])]; },
+  engineering: () => { const e = E.eng(); return [...(bayState().doorDmg > 0 && !bayState().crew && !(bayState().broken && bayState().doorDmg <= 40) ? ['Send a repair crew'] : []), ...(underway() && sim.s.depth > 1 ? ['Emergency blow'] : []), ...(e.fire ? ['Discharge fire suppression'] : []), ...(e.bulk.fwd || e.bulk.aft ? ['Close the bulkheads'] : [])]; },
 };
 
 export function mount(body, ctx, opts = {}) {

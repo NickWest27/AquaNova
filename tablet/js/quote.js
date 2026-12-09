@@ -27,7 +27,7 @@ export function quoteItems(kind = 'ship') {
   if (kind === 'ship' && atDryDock()) {
     const pct = s.hull < 99.5 && !s.yardHull ? Math.ceil(100 - s.hull) : 0;
     if (pct) items.push({ id: 'hull', label: 'Dry dock: hull repair', detail: `${pct}% by contract workers · about ${Math.max(1, Math.ceil(pct / HULL_YARD_PH))} h`, amount: pct * HULL_PRICE, n: pct });
-    const dd = Math.ceil((s.bay && s.bay.doorDmg) || 0);
+    const dd = (s.bay && s.bay.broken) ? 100 : Math.ceil((s.bay && s.bay.doorDmg) || 0);   // wrecked doors are a full job
     if (dd && !s.yardDoors) items.push({ id: 'doors', label: 'Dry dock: bay doors', detail: `${dd}% damage · about ${Math.max(1, Math.ceil(dd / DOOR_YARD_PH))} h`, amount: dd * DOOR_PRICE, n: dd });
     for (const j of installs().filter((q) => q.where === 'dock')) items.push({ id: 'yard-' + j.id, label: `Yard fit: ${j.name}`, detail: `Already funded · ${Math.ceil(j.left / 3600)} h`, amount: 0, locked: true });
   }

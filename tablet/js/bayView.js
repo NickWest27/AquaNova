@@ -30,7 +30,7 @@ export const port = () => ui.pick || autoPort();
 /** what a docking port says: { P, ps, name, craft, status, cyc, lvl, why, rows, ready, empty, box }; a row is { k, f, lvl, t } (a bar) or { k, t } (a line) */
 export function info(p) {
   const s = sim.s, w = s.auras, r = s.rov, b = bay(), sh = shuttle(), rr = remoraRearm(), o2 = sh.o2 == null ? 100 : sh.o2;
-  const lost = !!(r && r.lost), fix = b.tetherFix, fast = s.speed > BAY_SAFE_KT && !s.docked, jam = b.doorDmg >= 100, dented = b.doorDmg > 0;
+  const lost = !!(r && r.lost), fix = b.tetherFix, fast = s.speed > BAY_SAFE_KT && !s.docked, jam = b.doorDmg >= 100 || !!b.broken, dented = b.doorDmg > 0;
   const P = PORTS[p]; let name, craft, status, cyc = null, ready = true, why = '', lvl = 'ok', hold = ''; const rows = [];
   const flag = (l, w2) => { if ((l === 'bad' && lvl !== 'bad') || (l === 'warn' && lvl === 'ok')) { lvl = l; why = w2; } };
   const bar = (k, f, l, t) => rows.push({ k, f: Math.max(0, Math.min(1, f)), lvl: l || '', t }), line = (k, t) => rows.push({ k, t });

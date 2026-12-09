@@ -830,7 +830,7 @@ const stepOnce = (dt) => {
   }
   s.co2 = clamp(0.04 + (100 - (s.scrubbers == null ? 100 : s.scrubbers)) * 0.012 + (100 - s.oxygen) * 0.012 + ((s.eng && s.eng.co2x) || 0), 0, 5);   // co2x: scrubbers off or out (engineering.js)
   s.temp = clamp(20 - Math.sqrt(s.depth) * 0.28, 1.5, 20);
-  if (s.docked && s.yardDoors && s.bay && s.bay.doorDmg > 0 && s.at && sim.dockPoi() && s.at.id === sim.dockPoi().id) { s.bay.doorDmg = Math.max(0, s.bay.doorDmg - DOOR_YARD_PH * (dt * TIMESCALE) / 3600); if (s.bay.doorDmg <= 0) { s.yardDoors = false; sim.emit('yard-done', {}); } }   // the doors are the yard's too
+  if (s.docked && s.yardDoors && s.bay && (s.bay.doorDmg > 0 || s.bay.broken) && s.at && sim.dockPoi() && s.at.id === sim.dockPoi().id) { s.bay.doorDmg = Math.max(0, s.bay.doorDmg - DOOR_YARD_PH * (dt * TIMESCALE) / 3600); if (s.bay.doorDmg <= 0) { s.bay.broken = false; s.bay.crew = false; s.yardDoors = false; sim.emit('yard-done', {}); } }   // the doors are the yard's too
   if (s.docked && s.yardHull && s.at && sim.dockPoi() && s.at.id === sim.dockPoi().id) s.damage = Math.max(0, s.damage - HULL_YARD_PH * (dt * TIMESCALE) / 3600);   // the hull is the yard's work: only in the dry dock at the UOA base, about 6% an hour (owner, 2026-11-30)
   s.hull = clamp(100 - s.damage - Math.max(0, s.depth - CRUSH_M * 0.8) / 30, 0, 100);   // pressure strain starts at 80% of crush depth
   // arrival at POI
