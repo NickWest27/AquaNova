@@ -20,7 +20,7 @@ import { SIZE_IDS, SIZES, KIND_IDS, startSearch, planText, contactDatum } from '
 import { KINDS } from '../searchPattern.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
 import { TERN_SAFE_M, BAY_SAFE_KT, crewDoors, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, bay as bayState } from '../bayops.js';
-import { toggleDock } from '../dock.js';
+import { toggleDock, splashGate, splashTake, splashPending } from '../dock.js';
 import { supplies, pendingGrants } from '../economy.js';
 import { openQuote } from '../quote.js';
 import { incomingNow } from '../arms.js';
@@ -134,6 +134,7 @@ function asOrdered(fn) { if (!staged) return fn(); const s = sim.s, real = {}; S
 // Orders added here show up even in old saves (a save keeps its own copy of the crew's lines).
 const unreadMail = () => (gameState.getProperty('mission.inbox') || []).filter((m) => !m.read).length;
 const reportFor = (ctx, id) => statusReport(id, { mail: unreadMail(), objective: (() => { try { const o = ctx.objectives().find((x) => !x.done); return o ? o.text : null; } catch (e) { return null; } })() });
+const DRY_SONAR = 'The sonar will not work out of the water, Captain. We are in the dry dock.';
 const no = (text) => ({ ok: false, text });   // an order that cannot be done: the reason, which the crew member reports
 const textOf = (r) => (r && typeof r === 'object' ? r.text : r);
 sim.hooks.push(() => {   // Marcus's Dock order: dock as soon as she is surfaced and slow; give it up if we leave the dock or someone takes the helm
@@ -148,7 +149,7 @@ function sendReport(kind) {   // science | position | action (owner, 2026-12-09)
   return no(`No ${r.L.label} link, Captain: ${r.st.status.toLowerCase()}. The antenna must be near the surface. Raise it, or pick another source on the Comms controls.`);
 }
 const ORDERS = {
-  'Undock': () => { if (!docked()) return no('We are already undocked, Captain.'); setTimeout(() => toggleDock(), 600); return 'Undocking. Disconnecting shore power and releasing the clamps.'; },
+  'Undock': () => { if (!docked()) return no('We are already undocked, Captain.'); if (splashGate()) return SPLASH_ASK; setTimeout(() => toggleDock(), 600); return 'Undocking. Disconnecting shore power and releasing the clamps.'; },
   'Dock': () => {
     if (docked()) return no('We are already docked, Captain.');
     if (!atDock()) return no('We need to be at a dock first, Captain.');
@@ -168,7 +169,7 @@ const ORDERS = {
       sim.setHeading(c.heading); sim.setDepth(0); sim.setThrottle(0.3); sim.cancelCourse({ quiet: true });
       return `Heading ${hdgText(c.heading)}, on the surface at about four knots. ${c.clearNm >= 9.9 ? 'Clear water for ten miles' : `${c.clearNm.toFixed(1)} miles of clear water ahead`}. We will go deeper once we are in open water.`;
     };
-    if (docked()) { setTimeout(() => toggleDock(() => textOf(go())), 600); return 'Undocking first, Captain. Then I will set a safe course out.'; }   // her course goes in her 'clear of the berth' line
+    if (docked()) { const onChange = () => textOf(go()); if (splashGate(onChange)) return SPLASH_ASK; setTimeout(() => toggleDock(onChange), 600); return 'Undocking first, Captain. Then I will set a safe course out.'; }   // her course goes in her 'clear of the berth' line
     return go();
   },
   'Make periscope depth': () => (docked() ? no('We are docked, Captain.') : dive(PERISCOPE_M, 'Periscope depth, aye.')),
@@ -206,6 +207,8 @@ const ORDERS = {
     if (r.ok) return `${auraName(r.aura)} is going to the surface to follow us as a relay, Captain. Once it is up, comms and a GPS fix work at any depth.`;
     return no((r.why === 'already' ? 'We already have a relay up, Captain.' : r.why === 'none' ? 'No AURAs are out, Captain. Say the word and I will launch one.' : 'Every AURA is busy, Captain. Recall one or let it finish.'));
   },
+  'Finish the dock work': () => { const p = splashTake(); return p ? 'Aye, Captain, continuing the dock work. I will tell you when the yard has signed her off.' : no('There is nothing to finish, Captain.'); },
+  'Splash now': () => { const p = splashTake(); if (!p) return no('Nothing is waiting on the yard, Captain.'); setTimeout(() => toggleDock(p.onChange, true), 6000); return "Aye, Captain. I'll tell the yard foreman to put a patch on it and get her splashed. Give us a minute, wicked quick, would ya?"; },
   'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${auraName(r.aura)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
   'Send a repair crew': () => (crewDoors() ? `Aye, Captain. A repair crew is going to the doors. ${bayDoorsOpen() ? 'They cannot work while the doors are open: they start as soon as the doors close.' : ''} ${bayState().broken ? 'They are jammed open, so the crew can only take them so far: the dry dock does the rest.' : 'About two to three hours for a bad one, and they will be good as new.'}` : no('The doors need nothing, Captain, or the crew are on them already.')),
   'Transmit a report': () => sendReport('science'),
@@ -215,8 +218,8 @@ const ORDERS = {
   'Run a listen sweep': () => (sim.startListen() ? 'Listen sweep, Captain. I will turn the beam once round, about forty seconds; faint contacts come up as it passes them.' : no('The sonar is off, Captain. Bring it up first.')),
   'Mapping on': () => { if (!sim.s.sonar) return no('The sonar is off, Captain. The mapping sonar runs with it.'); sim.setMapping(true); return 'Mapping sonar on, Captain. Quiet, high frequency: I chart the floor four miles round us as we go.'; },
   'Mapping off': () => { sim.setMapping(false); return 'Mapping sonar off, Captain. We chart nothing new until it is back on.'; },
-  'Go passive': () => { sim.setSonarMode('passive'); return 'Active sonar off, Captain. Passive, listening only.'; },
-  'Go active': () => { sim.setSonarMode('active'); return 'Going active, Captain. We will hear a long way out, but everyone out there will hear us too. Poachers will run, and anything hostile will know where we are.'; },
+  'Go passive': () => { if (sim.outOfWater()) return no(DRY_SONAR); sim.setSonarMode('passive'); return 'Active sonar off, Captain. Passive, listening only.'; },
+  'Go active': () => { if (sim.outOfWater()) return no(DRY_SONAR); sim.setSonarMode('active'); return 'Going active, Captain. We will hear a long way out, but everyone out there will hear us too. Poachers will run, and anything hostile will know where we are.'; },
   'Sonar off': () => { sim.setSonarMode('off'); return 'Sonar off, Captain. We are deaf past a mile, and we will lose our contacts.'; },
   'Override the bay speed limit': () => (setBayOverride(true) ? 'Aye, Captain. The bay speed limit is overridden until the doors close.' : no('The outer doors are closed, Captain. No limit to override.')),
   'Restore the bay speed limit': () => (setBayOverride(false) ? 'Bay speed limit restored, Captain.' : no('The outer doors are closed, Captain.')),
@@ -282,7 +285,9 @@ ORDERS['Keep slowing'] = () => { sim.s.speedAsk = null; return 'Keeping her easi
 ORDERS['Hold my speed'] = () => { const a = sim.s.speedAsk, kt = a ? Math.round(a.v * sim.maxKt() * 10) / 10 : 0; if (!sim.holdSpeed()) return no('There is no speed order waiting, Captain.'); return `Holding ${kt} knots, Captain. I will keep it through the waypoint.`; };
 ORDERS['Reel in the comm buoy'] = async () => { const C = await import('../commsModel.js'); C.stowBuoy(); return 'Reeling the buoy in, Captain.'; };
 // What the Captain says when picking an order: conversational, not a menu item (owner, 2026-11-27). The key is the order's id.
+const SPLASH_ASK = 'Hold on, Captain. Let me check with the yard, and Chief Doyle will tell you where the work stands.';
 const SAY = {
+  'Finish the dock work': 'Finish the dock work.', 'Splash now': 'Splash her now.',
   'Keep slowing': 'Keep slowing, and stop at the waypoint.', 'Hold my speed': 'Hold the speed I ordered.',
   'Status Report': 'How is the ship, ARIA?', 'XO has the con': 'You have the con.',
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
@@ -337,7 +342,7 @@ const TREE = {
     F('AURAs', O('Launch all AURAs', underway), O('Recall all AURAs', () => sim.s.auras.length > 0), O('Set up a relay', () => underway() && !relayOut()), O('Stand down the relay', relayOut)),
     F('Ship', O('Status report')),
   ],
-  engineering: () => [F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
+  engineering: () => [F('Dry dock', O('Finish the dock work', splashPending), O('Splash now', splashPending)), F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
   science: () => [F('Remora', O('Remora: take a water sample', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: drill a core', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: come home now', () => !!(sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home))), F('Ship', O('Status report'), O('Crew health report'))],
   communications: () => [
     F('Radio', O('Hail the nearest contact'), O('Transmit a report'), O('Send a position report'), O('Send an action report'), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),

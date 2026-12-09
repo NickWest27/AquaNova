@@ -35,7 +35,9 @@ const atSite = () => { const a = sim.s.at; return a && a.type !== 'dock' && !sca
 export const snrAct = {
   ear: (id) => ear(id), atSite,
   zoom(d) { const i = Math.max(0, Math.min(RANGES.length - 1, RANGES.indexOf(view.range) + d)); view.range = RANGES[i]; hooks.forEach((f) => f(view.range)); sim.touch(); },
-  setMode(m) { const E = ear(), was = sonarMode(E), who = source().id === 'ship' ? '' : source().name + ': '; sim.setSonarMode(m, E);
+  setMode(m) { const E = ear(), was = sonarMode(E), who = source().id === 'ship' ? '' : source().name + ': ';
+    if (m !== 'off' && E === sim.s && sim.outOfWater()) { tell('sensors', 'The sonar will not work out of the water, Captain. We are in the dry dock.'); return; }
+    sim.setSonarMode(m, E);
     if (m !== was) tell('sensors', who + (m === 'active' ? (E.beam == null ? 'going active. We will hear a long way, and everyone out there will hear us.' : `directed ping down ${pad3(E.beam)}. Only that sector hears us.`) : m === 'passive' ? 'passive, listening only.' : 'sonar off.').replace(/^./, (x) => x.toUpperCase())); },
   beam() { const E = ear(); if (E.beam == null) { const sel = selected(); sim.setBeam(sel ? sel.bearing : source().heading, E); } else sim.setBeam(null, E); },   // no speech (owner, 2026-12-03): the wedge on the scope says it
   listen() { const E = ear(); if (E.listen) { E.listen = null; sim.touch(); } else sim.startListen(E); },

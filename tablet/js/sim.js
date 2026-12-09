@@ -191,7 +191,10 @@ sim.listenPassed = (brg, s = sim.s) => !!s.listen && (sim.s.clock - s.listen.t0)
 export const ACTIVE_PING_S = 20, RIPPLE_NMPS = 1.5, ACTIVE_GAIN = 2;
 export const sonarMode = (s = sim.s) => (!s || !s.sonar ? 'off' : s.sonarActive ? 'active' : 'passive');
 const ping = (e) => { const at = where(e); sim.emit('sonar-ping', e === sim.s ? { beam: e.beam } : { beam: e.beam, lat: at.lat, lon: at.lon, n: e.n }); };
+/** In the dry dock the ship is out of the water (economy.js sets this): the sonar cannot work. */
+sim.outOfWater = () => false;
 sim.setSonarMode = (mode, e = sim.s) => {
+  if (mode !== 'off' && e === sim.s && sim.outOfWater()) mode = 'off';
   if (mode === 'off') { e.sonar = false; e.sonarActive = false; }
   else { e.sonar = true; const go = mode === 'active'; if (go && !e.sonarActive) { e.activeSince = sim.s.clock; e.pingAt = sim.s.clock; ping(e); } e.sonarActive = go; }
   sim.touch(); return sonarMode(e);

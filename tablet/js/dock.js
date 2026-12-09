@@ -5,6 +5,7 @@ import { say } from './notify.js';
 import { liveNav, checkpoint } from './persist.js';
 import { sfx } from './audio.js';
 import { enemyDock } from './reputation.js';
+import { yardWork } from './economy.js';
 
 let busy = false;
 // No crew dialogue during the sequence (owner, 2026-11-29): the steps show as short ship notices on the bridge's overhead panel, with
@@ -18,10 +19,24 @@ const sequence = (steps, done) => {
 const placeName = () => { const s = sim.s, p = s.at && s.at.type === 'dock' ? s.at : sim.dockPoi(); return (p && p.name) || 'the berth'; };
 
 /** onChange runs after the ship docks or undocks (the Helm resets its throttle lever there); a text it returns is added to ARIA's line. */
-export function toggleDock(onChange = () => {}) {
+// Leaving the dry dock before the yard has finished (owner, 2026-12-09): Chief Doyle says what would be left undone, and the Captain answers
+// with Finish the dock work or Splash now (orders in stations/crew.js).
+let pendingSplash = null;
+export const splashPending = () => !!pendingSplash && sim.s.docked;
+export const splashTake = () => { const p = pendingSplash; pendingSplash = null; return p; };
+/** True (and Doyle asks) when the yard has work left; the caller then stops. onChange is kept for the undocking that follows. */
+export function splashGate(onChange = () => {}) {
+  const y = yardWork(); if (!sim.s.docked || !y.here || y.left <= 0) return false;
+  pendingSplash = { onChange };
+  say('engineering', `Captain, the yard has not finished. Splashing now would leave ${y.jobs.map((j) => j.name).join(', ')} outstanding. Do we finish the work, or splash now?`, 'mission', { key: 'splash', valid: () => splashPending(), choices: ['Finish the dock work', 'Splash now'] });
+  return true;
+}
+export function toggleDock(onChange = () => {}, splash = false) {
   const s = sim.s;
   if (busy) return;
   if (s.docked) {
+    if (!splash && splashGate(onChange)) return;
+    pendingSplash = null;
     const where = placeName();
     return sequence([[100, null, 'UNDOCKING'], [200, 'shorePower', 'SHORE POWER DISCONNECTED'], [1500, 'clampRelease', 'CLAMPS RELEASED'], [2600, null, 'CLEAR OF THE BERTH']], () => {
       s.docked = false; liveNav(); sim.emit('undocked', { where }); const more = onChange();

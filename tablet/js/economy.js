@@ -162,6 +162,8 @@ export function yardWork() {
   const jobs = [...(hullS ? [{ name: `Hull (${Math.round(s.hull)}%)`, left: hullS }] : []), ...installs().filter((j) => j.where === 'dock').map((j) => ({ name: j.name, left: j.left }))];
   return { jobs, left: jobs.reduce((a, j) => Math.max(a, j.left), 0), here: atDryDock() };
 }
+sim.outOfWater = atDryDock;   // out of the water: no sonar (a dock at any other pier is afloat)
+sim.hooks.push(() => { const s = sim.s; if (s.sonar && atDryDock()) { s.sonar = false; s.sonarActive = false; s.listen = null; } });
 // the yard finishing: Doyle says so (only while we are in the dry dock and there was work)
 let yardWas = 0;
 sim.hooks.push(() => { const y = atDryDock() ? yardWork().left : 0; if (yardWas > 0 && y <= 0 && atDryDock()) sim.emit('yard-done', {}); yardWas = y; });
