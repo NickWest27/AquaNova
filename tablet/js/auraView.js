@@ -137,7 +137,7 @@ export function commands() {
         key('RECALL', 'ALL', () => { sim.recallAuras(); say('AURAs recalled'); }, false, !s.auras.length),
         key('FORMATION', allEsc ? 'IN' : 'REJOIN', () => { live.forEach((q) => sim.orderAura(q.n, 'escort')); say('All AURAs rejoining formation'); }, allEsc, !ok || !live.length || allEsc),
         key('SEARCH', null, () => openSearch('wall'), false, !ok || !live.length),
-        key('RELAY', 'SET UP', () => { const r = sim.setupRelay(); say(r.ok ? `${auraName(r.aura)} going up as a relay` : r.why === 'already' ? 'A relay is already up' : r.why === 'none' ? 'No AURAs are out' : 'Every AURA is busy'); }, false, !ok || !s.auras.length)],
+        key('RELAY', sim.s.auras.some((q) => q.mode === 'relay') ? 'STAND DOWN' : 'SET UP', () => { const up = sim.s.auras.find((q) => q.mode === 'relay'); if (up) { sim.standDownRelay(); say(`${auraName(up)} stands down and rejoins`); return; } const r = sim.setupRelay(); say(r.ok ? `${auraName(r.aura)} going up as a relay` : r.why === 'already' ? 'A relay is already up' : r.why === 'none' ? 'No AURAs are out' : 'Every AURA is busy'); }, false, !ok || !s.auras.length)],
       bottom: [key('AUTO', s.auraAuto === false ? 'OFF' : 'ON', () => { sim.setAuraAuto(s.auraAuto === false); say(sim.s.auraAuto ? 'Screen will intercept unidentified contacts' : 'Auto-intercept off'); }, s.auraAuto !== false),
         key('SCREEN', s.auraForm === 'tight' ? 'NARROW' : 'WIDE', () => { const tight = s.auraForm !== 'tight'; sim.setAuraForm(tight ? 'tight' : 'loose'); say(tight ? 'Formation tight' : 'Formation loose'); }, false, !ok),
         key('DEPTH', String(AURA_DEPTHS[s.auraDepth] || 'Auto').toUpperCase(), () => { const ks = Object.keys(AURA_DEPTHS), k = ks[(ks.indexOf(s.auraDepth) + 1) % ks.length]; sim.setAuraDepth(k); say(`AURA depth: ${AURA_DEPTHS[k].toLowerCase()}`); }, false, !ok), ...rng],
@@ -167,7 +167,7 @@ export function commands() {
     top: [key('FORMATION', w.mode === 'escort' ? 'IN' : 'REJOIN', () => { sim.orderAura(w.n, 'escort'); say(`${auraName(w)} rejoining formation`); }, w.mode === 'escort', off || w.dark || w.mode === 'escort'),
       key('MANUAL', null, () => { if (w.mode === 'manual') { ui.orders = false; sim.touch(); return; } sim.orderAura(w.n, 'manual'); ui.orders = false; say(`${auraName(w)} is yours, Captain`); }, w.mode === 'manual', off),
       key('SEARCH', null, () => openSearch('w' + w.n), w.mode === 'search', off),
-      key('RELAY', null, () => { sim.orderAura(w.n, 'relay'); say(`${auraName(w)} going up as a relay`); }, w.mode === 'relay', off),
+      key('RELAY', null, () => { if (w.mode === 'relay') { sim.orderAura(w.n, 'escort'); say(`${auraName(w)} stands down and rejoins`); return; } sim.orderAura(w.n, 'relay'); say(`${auraName(w)} going up as a relay`); }, w.mode === 'relay', off),
       key('INVEST', lowHome ? 'LOW CHARGE' : poi ? String(c.label).toUpperCase() : 'TAP A SITE', () => { const r = sim.taskAura(poi, w.n); say(r ? `${auraName(w)} sent to ${poi.name}` : `${auraName(w)} cannot take that now`); }, w.mode === 'task' && !!poi && w.target === poi.id, off || !poi || lowHome)],   // a low-charge AURA is on its way home to charge: no new task (owner, 2026-12-01)
     bottom: [view, ...rng, key('RECALL', null, () => { sim.recallAura(w.n); say(`${auraName(w)} recalled`); }, w.mode === 'recall', w.dead || w.arrived), back],
   };

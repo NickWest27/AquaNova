@@ -56,11 +56,10 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
   // ---- the plot: its frame, rings, the cross lines, the labels ----
   cbox(scr, TC.x, TC.y, TC.w, TC.h, [CUT, CUT, CUT, CUT], 2, C.line, C.bg);
   // dotted rings: one every quarter of the range, so the 4th is the set range (the last whole ring, its number in yellow), and more beyond it,
-  // too big to see whole: the plot's chamfered edge cuts them off (inPlot), so they never cross the frame. A pulse runs out from the ship over them.
-  const ph = (Date.now() / 4000) % 1, m = 3, x0 = TC.x + m, x1 = TC.x + TC.w - m, y0 = TC.y + m, y1 = TC.y + TC.h - m, cut = CUT + m;
+  // too big to see whole: the plot's chamfered edge cuts them off (inPlot), so they never cross the frame.
+  const m = 3, x0 = TC.x + m, x1 = TC.x + TC.w - m, y0 = TC.y + m, y1 = TC.y + TC.h - m, cut = CUT + m;
   const inPlot = (x, y) => x >= x0 && x < x1 && y >= y0 && y < y1 && (x - x0) + (y - y0) >= cut && (x1 - x) + (y - y0) >= cut && (x - x0) + (y1 - y) >= cut && (x1 - x) + (y1 - y) >= cut;
   for (let i = 1; i <= 8; i++) ringAt(cx, cy, (R * i) / 4, C.ring, 6, inPlot);
-  for (const q of [ph, (ph + 0.5) % 1]) if (q * 2 * R > 3) ringAt(cx, cy, q * 2 * R, C.ring, 6, inPlot);
   for (let i = 1; i <= 4; i++) scr.text(`${+((range * i) / 4).toFixed(2)}`, cx + 2, cy - (R * i) / 4 + 2, i === 4 ? C.yel : C.dim);
   // the cross lines run to the inner edge of the frame (fwd, aft, port, stbd)
   scr.line(cx, y0, cx, y1, C.line); scr.line(x0, cy, x1, cy, C.line);
