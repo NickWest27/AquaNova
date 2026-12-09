@@ -54,4 +54,4 @@ Ranked by what it costs the owner if left alone.
 3. Delete `craftview.js` and the unused exports.
 4. ~~Merge the AURA/Remora duplicates and shared hull/battery/air levels~~: done 2026-12-09 (`pxCraft.js`, `craftTarget.js`, `levels.js`).
 5. ~~Replace the depth pad and plot popups~~: owner decided on 2026-12-09 to keep them as they are.
-6. Split HANDOFF and fix the stale docs.
+6. ~~Split HANDOFF~~: done 2026-12-09 (`HANDOFF.md` is now about 115 lines, history in `HANDOFF_ARCHIVE.md`). Fixing the other stale docs is still open.
