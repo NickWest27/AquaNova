@@ -1,3 +1,5 @@
+OUT OF DATE: notes from the first version of the game. The current plan is in docs/HANDOFF.md. Kept for history.
+
   Change info displays (splashscreens) do that title is one font, and data is another. 
     This might help show the difference between static and dynamic data.
 

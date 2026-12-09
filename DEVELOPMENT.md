@@ -1,3 +1,5 @@
+> **OUT OF DATE (2026-11-17 stub).** The real hub is `docs/DEVELOPMENT.md`. Kept for history.
+
 # Aqua Nova — Development Notes
 
 Last updated: 2026-11-17

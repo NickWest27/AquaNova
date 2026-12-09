@@ -1,3 +1,5 @@
+OUT OF DATE: this is the file layout of the first version of the game. The real layout: see CLAUDE.md and docs/DEVELOPMENT.md. Kept for history.
+
 AquaNova2/
 │
 ├── index.html               # Main entry point (loads to the logbook in the Captains Quarters)

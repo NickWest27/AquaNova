@@ -5,8 +5,10 @@ Addendum to `COMMS_AND_PROGRESSION.md`. Replaces the old instant "Transmit repor
 **Change 2026-11-20 (owner: "I don't need read receipts"):** there is no longer an "awaiting UOA" phase, a downlink or a generic "Report received" message. The bar ends with **REPORT SENT** the moment the upload finishes (clears after 3 s). UOA replies only when a mission has something to say (for example the Sea Trials reply mail); that mail comes from the mission, not from the transfer.
 
 ## What the player sees
-- **Nicole (Communications) has an order: "Transmit a report"** (communicator → Nicole → Give an order). The Comms station **Transmit report** buttons (Mail tab and Controls tab) start the same transfer. The button reads "Transmitting…" while one is running.
-- A **progress bar on the Communications console** (the `xfer-slot`; see `xferBar()` in `transfer.js`), not a pop-up:
+- **Three reports (owner, 2026-12-09)**, each an order for Nicole (communicator → Nicole → Orders → Radio): **Transmit a report** (science; the only one that pays grants), **Send a position report** and **Send an action report** (hostile contacts and defence). `startReport(kind)` takes `'science' | 'position' | 'action'`; `reports.js` builds the text. The Comms console has a button for each, and a button reads "Transmitting…" while a transfer runs.
+- An order runs when the communicator closes: Nicole answers "Aye" first, then starts it and says how long it will take.
+- The sent report is written to the outbox as the upload starts (owner, 2026-12-08: the Comms page shows what goes out as well as what comes in).
+- A **progress bar on the Communications console** (the pixel Comms page draws it from `xferInfo()` in `transfer.js`), not a pop-up:
   1. **UPLINK**: blue bar, percent, dB and seconds left.
   2. **REPORT SENT**: the report is in the outbox and the `report-sent` event has fired (mission objectives such as the Sea Trials report step complete here, not at the button press).
 - Nicole speaks at the start ("Sending it on LASER … about N seconds") and when the upload finishes ("Report is out, Captain."). She refuses with a reason when there is no link or when a transfer is already running.
@@ -19,8 +21,8 @@ Addendum to `COMMS_AND_PROGRESSION.md`. Replaces the old instant "Transmit repor
 - One transfer at a time. Not saved across a reload.
 
 ## Code
-- `tablet/js/transfer.js` (`startReport()`, `transferring()`, `xfer` state, `xfer-change` event); audio in `audio.js`; `.xfer` styles in `tablet.css`; `stations/crew.js` (`ORDERS['Transmit a report']`); `stations/comms.js`.
-- Test: `tools/transfer_test.py` (refused at depth, Nicole's order, bar, outbox timing, no receipt in the inbox, stall and resume).
+- `tablet/js/transfer.js` (`startReport()`, `transferring()`, `xfer` state, `xfer-change` event); audio in `audio.js`; `.xfer` styles in `tablet.css`; `stations/crew.js` (`ORDERS['Transmit a report']`); `stations/comms.js`, `commsView.js`, `reports.js`.
+- Test: `tools/transfer_test.py` (refused at depth, Nicole's order, bar, outbox, no receipt in the inbox, stall and resume; the stall is made by changing the link source).
 
 ## Not done
 - A cancel button on the bar; transfer size by content; separate uploads for findings or samples; a secure-channel requirement for some missions.
