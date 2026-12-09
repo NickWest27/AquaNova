@@ -191,7 +191,8 @@ sim.hooks.push(() => {
     if (s.scrubbers != null && s.scrubbers < LOW.scrubbers && s.depth >= 3) { note(`The CO2 scrubbers are down to ${Math.round(s.scrubbers)}%.`); hold('scrubbers', true); }
     else if (s.oxygen < LOW.oxygen) { note(`Oxygen fell to ${Math.round(s.oxygen)}%.`); hold('oxygen', true); }
     else if (s.battery < LOW.battery) { note(`Battery fell to ${Math.round(s.battery)}%.`); hold('battery', true); }
-    else if (s.hull < LOW.hull) { note(`Hull integrity fell to ${Math.round(s.hull)}%.`); hold('hull'); }
+    else if (s.hull < LOW.hull && ((a.lastHull != null && s.hull < a.lastHull - 0.05) || s.hull < 15)) { note(`Hull integrity fell to ${Math.round(s.hull)}%.`); hold('hull'); }   // the hull is still being damaged (owner, 2026-12-09: ARIA stopped the ship over damage taken earlier, with the hull steady at 49%); very low is always a stop
+    a.lastHull = s.hull;
   }
   if (s.clock - a.armClock >= a.maxH * 3600) hold('cap');
 });

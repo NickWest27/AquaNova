@@ -28,7 +28,7 @@ export function mount(body, ctx) {
     sig = next;
     tabs.replaceChildren(...[['samples', 'Samples'], ['analysis', 'Analysis'], ['research', 'Upgrades']].map(([id, label]) =>
       el('button', { class: 'btn chip' + (tab === id ? ' on' : ''), text: label, onclick: () => go(id) })));
-    screens = []; view.className = 'tab-body' + (tab === 'research' ? ' bay-grid lab-res' : tab === 'analysis' ? ' lab-an' : '');   // laid out to fit the screen without scrolling
+    screens = []; view.className = 'tab-body' + (view.classList.contains('rs-box') ? ' rs-box' : '') + (tab === 'research' ? ' bay-grid lab-res' : tab === 'analysis' ? ' lab-an' : '');   // laid out to fit the screen without scrolling
     if (tab === 'samples') {
       view.replaceChildren(...(sm.length ? [...sm].reverse().map((q) => el('div', { class: 'card task' },
         el('div', { class: 'grow' }, el('h3', { text: sampleName(q, sm) }),
@@ -55,7 +55,7 @@ export function mount(body, ctx) {
       view.replaceChildren(el('div', { class: 'card econ' },
           el('div', {}, el('div', { class: 'lbl', text: 'Funds' }), el('div', { class: 'num', text: money(funds()) })),
           el('div', {}, el('div', { class: 'lbl', text: 'Supplies' }), el('div', { class: 'num', text: `${Math.round(supplies())}%` })),
-          el('p', { style: 'color:var(--dim)', text: `Fund an upgrade and my research team takes it on, while I keep analysing samples. Then it is fitted. Grants: ${money(GRANT_ANALYSIS)} for each new finding, paid when the findings reach UOA (Comms: Transmit report)${pendingGrants() ? `; ${money(pendingGrants())} waiting to be sent` : ''}. Dry-dock work needs the ship alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the UOA base'}${atDryDock() ? ' (we are there)' : ''}.` })),
+          el('p', { style: 'color:var(--dim)', text: `Fund an upgrade and my research team takes it on, while I keep analysing samples. Then it is fitted. ${pendingGrants() ? `${money(pendingGrants())} in grants is waiting to be sent. ` : ''}Dry-dock work needs the ship alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the UOA base'}${atDryDock() ? ' (we are there)' : ''}.` })),
         // what the research team is on now (owner, 2026-12-02: "better feedback of what they are researching and how long")
         (() => { const q = researching(); if (!q.length) return el('div', { class: 'card lab-now' }, el('div', { class: 'lbl', text: 'Research team' }), el('p', { style: 'color:var(--dim)', text: 'Idle. Fund an upgrade below and they start on it at once.' }));
           const r = q[0], f = 1 - r.left / r.total;

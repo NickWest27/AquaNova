@@ -23,7 +23,7 @@ export function setNavPref(k, v) { try { localStorage.setItem(NAV_KEY, JSON.stri
 /** the NAV page's state for a picture: read fresh each time it is drawn, so every screen shows the same chart */
 function navPicture() {
   const p = navPrefs();
-  const st = { range: snrRange(), up: ['north', 'hdg', 'trk'].includes(p.up) ? p.up : 'north', ahead: !!p.ahead, log: p.log !== false, picked: null, sel: null, menu: false,
+  const st = { range: snrRange(), up: (['north', 'hdg'].includes(p.up) ? p.up : p.up === 'trk' ? 'hdg' : 'north'), ahead: !!p.ahead, log: p.log !== false, picked: null, sel: null, menu: false,
     contours: p.contours !== false, fill: !!p.fill, grid: p.grid !== false, names: p.names !== false, pan: navPan };   // panMode stays off: a picture is not touched
   const none = () => {};
   return { st, act: { zoom: none, cycleUp: none, toggleAhead: none, toggleLog: none, toggleMenu: none, show: none, lnav: none, pick: none } };

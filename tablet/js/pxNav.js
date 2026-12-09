@@ -3,7 +3,7 @@
 //   chart y 17-216: sea floor contours (coast amber, shelf and deep lines in blues, fine 10 m lines where charted or in the sonar ring),
 //   the area limit hatched red, the Route (amber, dashed), mission boxes, sites (triangles), traffic (affiliation frames), AURAs,
 //   Remora, the Tern, the ship and her one-hour vector, a scale bar; the range top right, the orientation top left.
-//   keys y 196-238 in two banks (pxKeys.js): top DEST, ROUTE, LNAV, PAN (the actions); bottom RNG -, RNG +, SHW, CTR/AHD, N UP/HDG/TRK (the view). A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
+//   keys y 196-238 in two banks (pxKeys.js): top DEST, ROUTE, LNAV, PAN (the actions); bottom RNG -, RNG +, SHW, CTR/AHD, N UP/HDG (the view). A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
 // Readability decisions (owner's rules in pxMain.js): one line of text per contact (its name; the rest is in the box a tap opens),
 // site names only out to 16 nm, labels skipped where they would overlap, numbers in 1x glyphs.
 import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
@@ -53,7 +53,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   // ---- sea floor ----
   if (seafloor.ready) {
     // depth fill (SHOW > FILL): bands from shallow (light) to deep (dark); rebuilt when the view moves, and every 5 s as charting goes on
-    if (st.fill) drawFill(scr, box, (x, y) => { const u = unrot(x, y); return { lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }; }, [c.lat.toFixed(3), c.lon.toFixed(3), st.range, Math.round(upDeg), Math.floor(Date.now() / 5000)].join());
+    drawFill(scr, box, (x, y) => { const u = unrot(x, y); return { lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }; }, [c.lat.toFixed(3), c.lon.toFixed(3), st.range, Math.round(upDeg), st.fill ? Math.floor(Date.now() / 5000) : 0].join(), !st.fill);
     const reach = Math.hypot(W, H) / 2 + 4, dLon = reach / kx, dLat = reach / ky;
     const lines = (levels, colFor, dash, clip) => {
       for (const lv of levels) {
@@ -293,11 +293,13 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
 
   // ---- keys ----
   // the desk's NAV keys (owner, 2026-12-08: the same controls as the bridge, where they are on the desk pads): the centre pad's DEST, ROUTE
-  // and LNAV with the yellow range keys; the right pad's PAN, SHW (a drop-up menu: the desk's SHW switches), CTR/AHD and N UP/HDG/TRK
+  // and LNAV with the yellow range keys; the right pad's PAN, SHW (a drop-up menu: the desk's SHW switches), CTR/AHD and N UP/HDG
   if (st.menu) showMenu(scr, st, act, box);
   // top: the actions (DEST, ROUTE, LNAV, PAN); bottom: the view (RNG, SHW, CTR/AHD, N UP). Shared key banks (pxKeys.js)
   const UPL = { north: 'N UP', hdg: 'HDG', trk: 'TRK' };
   if (withKeys) keyBank(scr, [
+    // PAN on (owner, 2026-12-09: as on the bridge desk): the top row becomes the four arrows and PAN OFF; each push moves the chart a quarter of its range
+    st.panMode && act.panBy ? [{ l: 'NORTH', fn: () => act.panBy(0, 1) }, { l: 'SOUTH', fn: () => act.panBy(0, -1) }, { l: 'WEST', fn: () => act.panBy(-1, 0) }, { l: 'EAST', fn: () => act.panBy(1, 0) }, { l: 'PAN', v: 'OFF', fn: act.togglePan, on: () => true }] :
     [{ l: 'DEST', fn: act.dest, unusable: () => !act.dest }, { l: 'ROUTE', fn: act.route, unusable: () => !act.route }, { l: 'LNAV', fn: act.lnav, on: () => !!s.wpt, warn: true }, { l: 'PAN', fn: act.togglePan, on: () => !!st.panMode || !!st.pan }],
     [{ l: 'RNG -', fn: () => act.zoom(1) }, { l: 'RNG +', fn: () => act.zoom(-1) }, { l: 'SHW', fn: act.toggleMenu, on: () => !!st.menu }, { l: st.ahead ? 'AHD' : 'CTR', fn: act.toggleAhead, on: () => !!st.ahead }, { l: UPL[st.up] || 'N UP', fn: act.cycleUp }],
   ], box.y + box.h + 2);

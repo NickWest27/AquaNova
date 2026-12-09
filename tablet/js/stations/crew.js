@@ -142,6 +142,12 @@ sim.hooks.push(() => {   // Marcus's Dock order: dock as soon as she is surfaced
   if (s.docked || !atDock() || s.throttle > 0.05 || s.targetDepth > 5) { s.dockWhenReady = false; return; }
   if (sim.canDock()) { s.dockWhenReady = false; crewSay('helm', 'Surfaced and under 1.5 knots, Captain. Docking.', '', { hold: false }); toggleDock(); }
 });
+function sendReport(kind) {   // science | position | action (owner, 2026-12-09)
+  const r = startReport(kind);
+  if (r.ok) return `Sending it on ${r.L.label}, Captain. About ${Math.ceil(r.eta)} seconds to upload.`;
+  if (r.why === 'busy') return no('A transmission is already under way, Captain.');
+  return no(`No ${r.L.label} link, Captain: ${r.st.status.toLowerCase()}. The antenna must be near the surface. Raise it, or pick another source on the Comms controls.`);
+}
 const ORDERS = {
   'Undock': () => { if (!docked()) return no('We are already undocked, Captain.'); setTimeout(() => toggleDock(), 600); return 'Undocking. Disconnecting shore power and releasing the clamps.'; },
   'Dock': () => {
@@ -202,12 +208,9 @@ const ORDERS = {
     return no((r.why === 'already' ? 'We already have a relay up, Captain.' : r.why === 'none' ? 'No AURAs are out, Captain. Say the word and I will launch one.' : 'Every AURA is busy, Captain. Recall one or let it finish.'));
   },
   'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${auraName(r.aura)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
-  'Transmit a report': () => {
-    const r = startReport();
-    if (r.ok) return `Sending it on ${r.L.label}, Captain. About ${Math.ceil(r.eta)} seconds to upload.`;
-    if (r.why === 'busy') return no('A transmission is already under way, Captain.');
-    return no(`No ${r.L.label} link, Captain: ${r.st.status.toLowerCase()}. The antenna must be near the surface. Raise it, or pick another source on the Comms controls.`);
-  },
+  'Transmit a report': () => sendReport('science'),
+  'Send a position report': () => sendReport('position'),
+  'Send an action report': () => sendReport('action'),
   'Listen all round': () => { if (!sim.s.sonar) return no('The sonar is off, Captain.'); sim.setBeam(null); return 'Listening all round, Captain.'; },
   'Run a listen sweep': () => (sim.startListen() ? 'Listen sweep, Captain. I will turn the beam once round, about forty seconds; faint contacts come up as it passes them.' : no('The sonar is off, Captain. Bring it up first.')),
   'Mapping on': () => { if (!sim.s.sonar) return no('The sonar is off, Captain. The mapping sonar runs with it.'); sim.setMapping(true); return 'Mapping sonar on, Captain. Quiet, high frequency: I chart the floor four miles round us as we go.'; },
@@ -285,7 +288,7 @@ const SAY = {
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
   'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all AURAs': 'Launch the AURAs.', 'Recall all AURAs': 'Bring the AURAs home.',
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
-  'Resupply the ship': 'Open the port quote.', 'Transmit a report': 'Send our report to UOA.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
+  'Resupply the ship': 'Open the port quote.', 'Transmit a report': 'Send our science report to UOA.', 'Send a position report': 'Tell UOA where we are and how the ship is.', 'Send an action report': 'Tell UOA about hostile contacts and our defence.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Plot a search pattern': 'Plot a search pattern …', 'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
@@ -337,7 +340,7 @@ const TREE = {
   engineering: () => [F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
   science: () => [F('Remora', O('Remora: take a water sample', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: drill a core', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: come home now', () => !!(sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home))), F('Ship', O('Status report'), O('Crew health report'))],
   communications: () => [
-    F('Radio', O('Hail the nearest contact'), O('Transmit a report'), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),
+    F('Radio', O('Hail the nearest contact'), O('Transmit a report'), O('Send a position report'), O('Send an action report'), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),
     F('The Tern', O('Order the Tern to', ternOut), O('Call back the Tern', ternOut), O('Report on the Tern', ternOut)),
     F('Ship', O('Status report')),
   ],

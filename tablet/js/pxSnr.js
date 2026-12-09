@@ -26,7 +26,7 @@ const ageText = (s) => (s < 90 ? `${Math.round(s)} S` : `${Math.floor(s / 60)} M
 const KIND = { surface: 'ship', sub: 'sub', installation: 'port' };
 const SC0 = { x: 0, y: 17, w: 184, h: 177 };
 export const SC = SC0, PN = { x: 186, y: 17, w: 134, h: 177 }, KY = 196;
-const ui = { row: null, log: false };   // which key row shows (null, 'mode', 'map', 'src'); the track log in the side panel
+const ui = { row: null, log: false, lines: true };   // lines: the bearing lines on the scope (a small switch on it; the picked contact's line always shows)   // which key row shows (null, 'mode', 'map', 'src'); the track log in the side panel
 
 export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false on the bridge's screens (the desk pads are the controls); extra: width added to the scope on a wider screen
   const SC = { ...SC0, w: SC0.w + extra };
@@ -72,13 +72,14 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
     if (!c.pos && tt <= 0) continue;   // heard by a listener off the scope, pointing away: nothing to draw at this range
     const edge = c.pos || tt > 0 ? { x: o.x + dx * Math.max(tt, 0), y: o.y + dy * Math.max(tt, 0) } : o;
     const lc = picked ? C.yel : c.lost ? C.lost : c.remote ? C.aura : C.line;   // a line another AURA hears is in the AURAs' green
-    scr.line(o.x, o.y, edge.x, edge.y, lc, (j, x, y) => (inS(x, y) && (!c.lost || j % 4 < 2) ? lc : null));
+    if (ui.lines || picked) scr.line(o.x, o.y, edge.x, edge.y, lc, (j, x, y) => (inS(x, y) && (!c.lost || j % 4 < 2) ? lc : null));
     const inside = c.pos && c.range <= range, p = c.pos ? at(c.bearing, inside ? c.range : range) : edge;
     if (!inS(p.x, p.y)) continue;
     const col = c.pos ? AFF[c.icon.aff] || AFF.unknown : AFF.unknown;
     markShape(scr, p.x, p.y, c.pos ? KIND[c.icon.type] || 'unid' : 'unid', col, c.lost || (c.pos && !inside));
     if (picked) { const n = 40; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832; scr.px(Math.round(p.x + Math.sin(a) * 7), Math.round(p.y - Math.cos(a) * 7), C.yel); } }
-    tags.push({ t: c.pos ? `${c.desig || ''} ${c.range.toFixed(1)}`.trim() : `${c.desig || ''} ${pad3(c.bearing)}`.trim(), x: p.x, y: p.y, col: c.lost ? C.dim : c.pos ? C.white : C.yel });
+    tags.push({ t: c.desig || '?',   // the track number alone (owner, 2026-12-09: range and bearing next to every mark were clutter; the list has them)
+       x: p.x, y: p.y, col: c.lost ? C.dim : c.pos ? C.white : C.yel });
     hits.push({ id: c.id, x: p.x, y: p.y, x1: o.x, y1: o.y, x2: edge.x, y2: edge.y });
   }
   // ---- the AURAs out (not the Source): a diamond with its code; a tap makes it the Source ----
@@ -118,6 +119,9 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
     if (best) snrAct.pick(best.id); else if (st.sel) snrAct.deselect();
   }, false, 'scope');
 
+  { const lw = scr.textW('LINES OFF') + 6, lx = SC.x + 17, ly = SC.y + SC.h - 14;   // the bearing lines on or off
+    scr.rect(lx, ly, lw, 11, ui.lines ? C.on : C.key); scr.text(ui.lines ? 'LINES ON' : 'LINES OFF', lx + (lw >> 1), ly + 2, ui.lines ? C.ink : C.txt, 'center');
+    scr.hit(lx, ly, lw, 11, () => { ui.lines = !ui.lines; sim.touch(); }, false, 'snr.lines'); }
   scr.rect(SC.x + SC.w + 1, SC.y, 1, SC.h, C.sep);
   if (extra) { scr.g.save(); scr.g.translate(extra, 0); }
   panel(scr, src, cons, st, E);

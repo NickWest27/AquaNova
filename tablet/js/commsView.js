@@ -19,7 +19,7 @@ import { isGenerated, acceptOffer, declineOffer, pendingOffer, activeDef, quitMi
 
 export const BUOY = BUOY_KT;
 export const COMMS_TABS = [['lnk', 'LINKS'], ['ctl', 'CONTROLS'], ['con', 'CONTACTS'], ['mal', 'COMMS']];
-export const ui = { tab: null, link: 1, data: false, ant: 'mast', kind: 'base', contact: null, fail: null, msg: '', dirTop: 0, mailTop: 0, reading: null, top: 0, quitArmed: 0, zoom: null };
+export const ui = { tab: null, link: 1, data: false, ant: 'mast', kind: 'base', contact: null, fail: null, msg: '', dirTop: 0, mailTop: 0, reading: null, top: 0, quitArmed: 0, zoom: null, rep: false };
 const KINDS = [['base', 'BASES'], ['ship', 'SHIPS'], ['sub', 'SUBS'], ['org', 'ORGS'], ['heard', 'HEARD']];
 export const KIND_NAME = Object.fromEntries(KINDS);
 const MISSION_OF = { 'oera-sea-trials': 'seaTrials' };   // older saves stored this message without a mission id
@@ -55,8 +55,9 @@ export function init() { loadContacts(); if (!ui.tab) ui.tab = unread() ? 'mal' 
 export const setTab = (t) => { ui.tab = t; sim.touch(); };
 
 // ---- the report, orders ----
-export function transmit() {
-  const r = startReport();
+export function transmit(kind = 'science') {   // 'science' | 'position' | 'action'
+  ui.rep = false;
+  const r = startReport(kind);
   if (!r.ok) tell('comms', r.why === 'busy' ? 'A transmission is already under way' : `Cannot transmit: ${r.L.label} is ${r.st.status.toLowerCase()}`, 'warn');
   sim.touch();
 }
@@ -242,6 +243,7 @@ export function commands() {
     const L = letter(ui.reading);
     return { top: [], bottom: [key('UP', null, () => letterBy(-1), false, ui.top <= 0), key('DOWN', null, () => letterBy(1), false, !L || ui.top >= L.lines.length - LPP)] };
   }
-  return { top: [key('TRANSMIT', null, transmit, false, !canTransmit().ok || transferring()), ordersKey()], bottom: [key('UP', null, () => mailScroll(-1), false, ui.mailTop <= 0), key('DOWN', null, () => mailScroll(1), false, ui.mailTop >= Math.max(0, messages().length - MAIL_ROWS))] };
+  if (ui.rep) return { top: [key('SCIENCE', null, () => transmit('science')), key('POSITION', null, () => transmit('position')), key('ACTION', null, () => transmit('action')), key('CANCEL', null, () => { ui.rep = false; sim.touch(); })], bottom: [] };   // which report (owner, 2026-12-09)
+  return { top: [key('TRANSMIT', 'REPORT', () => { ui.rep = true; sim.touch(); }, false, !canTransmit().ok || transferring()), ordersKey()], bottom: [key('UP', null, () => mailScroll(-1), false, ui.mailTop <= 0), key('DOWN', null, () => mailScroll(1), false, ui.mailTop >= Math.max(0, messages().length - MAIL_ROWS))] };
 }
 export { clockText };

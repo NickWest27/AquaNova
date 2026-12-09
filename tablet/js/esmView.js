@@ -9,13 +9,16 @@ import { sfx } from './audio.js';
 export const BANDS = ['ALL', ...ESM_BANDS], AUTO_S = 30;   // game seconds between automatic sweeps
 export const SWEEP_ALL_S = 30, SWEEP_BAND_S = 12;   // a sweep takes time (owner, 2026-12-09: all bands came back at once): the whole spectrum longer than one band
 export const FADE_S = 180;   // game seconds: a sweep's emitters dim, then drop off the scope (the picture is stale; sweep again)
-export const esmState = { sel: null, auto: false, band: 'ALL', sweeping: null };   // sweeping: { from, dur } while a sweep runs   // kept while the station is closed and opened again
+export const esmState = { sel: null, auto: false, band: 'ALL', sweeping: null, lines: false };   // lines: the bearing lines on the scope (off until asked: they clutter; owner, 2026-12-09)   // sweeping: { from, dur } while a sweep runs   // kept while the station is closed and opened again
 /** how stale the last sweep is, 0 (just now) to 1 (gone) */
 export const staleness = () => (cm.esm && sim.s ? Math.min(1, Math.max(0, (sim.s.clock - cm.esm.at) / FADE_S)) : 1);
-export const emitters = () => (staleness() >= 1 ? [] : ((cm.esm && cm.esm.list) || []).filter((r) => esmState.band === 'ALL' || r.band === esmState.band));
+/** how stale one emitter is, 0 to 1: each band is swept on its own, so each finding has its own age */
+export const fade = (r) => (sim.s ? Math.min(1, Math.max(0, (sim.s.clock - (r.at != null ? r.at : cm.esm ? cm.esm.at : 0)) / FADE_S)) : 1);
+export const emitters = () => ((cm.esm && cm.esm.list) || []).filter((r) => fade(r) < 1 && (esmState.band === 'ALL' || r.band === esmState.band));
 /** progress of a sweep in 0..1, or null when none runs */
 export const sweepProgress = () => (esmState.sweeping && sim.s ? Math.min(1, (sim.s.clock - esmState.sweeping.from) / esmState.sweeping.dur) : null);
-function startSweep() { if (esmState.sweeping || !sim.s) return; esmState.sweeping = { from: sim.s.clock, dur: esmState.band === 'ALL' ? SWEEP_ALL_S : SWEEP_BAND_S }; sfx('radioSquelch', 0.3); }
+/** a sweep listens only on the chosen band (bands), or on all of them */
+function startSweep() { if (esmState.sweeping || !sim.s) return; const bands = esmState.band === 'ALL' ? ESM_BANDS : [esmState.band]; esmState.sweeping = { from: sim.s.clock, dur: esmState.band === 'ALL' ? SWEEP_ALL_S : SWEEP_BAND_S, bands }; sfx('radioSquelch', 0.3); }
 export const sweepAt = () => (cm.esm ? cm.esm.at : null);
 export const closedBands = () => ESM_BANDS.filter((b) => !bandOpen(b));
 export const listening = () => ESM_BANDS.filter((b) => bandOpen(b));
@@ -27,13 +30,14 @@ export const esmAct = {
   auto() { esmState.auto = !esmState.auto; sim.touch(); },
   band() { esmState.band = BANDS[(BANDS.indexOf(esmState.band) + 1) % BANDS.length]; esmState.sel = null; sim.touch(); },
   pick(id) { esmState.sel = esmState.sel === id ? null : id; sim.touch(); },
+  lines() { esmState.lines = !esmState.lines; sim.touch(); },
   deselect() { esmState.sel = null; sim.touch(); },
   tune() { const r = picked(); if (r) { tune(r.band, r.mhz); sfx('radioSquelch', 0.4); sim.touch(); } },
   /** called as the page draws: drop a pick that is gone, and sweep on its own when Auto is on */
   tick() {
     if (esmState.sel && !picked()) esmState.sel = null;
     const at = sweepAt();
-    if (esmState.sweeping && sim.s.clock - esmState.sweeping.from >= esmState.sweeping.dur) { esmState.sweeping = null; esmSweep(); sim.touch(); }
+    if (esmState.sweeping && sim.s.clock - esmState.sweeping.from >= esmState.sweeping.dur) { const b = esmState.sweeping.bands; esmState.sweeping = null; esmSweep(b); sim.touch(); }
     else if (esmState.auto && !esmState.sweeping && sim.s && sim.s.clock - (at == null ? -1e9 : at) >= AUTO_S) startSweep();
   },
 };

@@ -75,7 +75,7 @@ def main():
         tap("tab.mal")
         check("link up at 10 m: Transmit key is live", "key.TRANSMIT" in IDS(), IDS())
         page.screenshot(path=f"{SHOTS}/m-2link.png")
-        tap("key.TRANSMIT")
+        tap("key.TRANSMIT"); tap("key.SCIENCE")
         for _ in range(80):   # the upload takes real time now (a few seconds to a minute by link); the report counts when it is out
             page.wait_for_timeout(500)
             if js(G + "return (g.getProperty('mission.outbox')||[]).length")  >= 1: break

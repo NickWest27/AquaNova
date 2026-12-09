@@ -5,6 +5,7 @@
 import { canTransmit, activeLink } from './commsModel.js';
 import { sim } from './sim.js';
 import { gameState } from './persist.js';
+import { buildReport, markReported } from './reports.js';
 import { say } from './notify.js';
 import { dataTick, dataDone } from './audio.js';
 import { el } from './util.js';
@@ -34,7 +35,8 @@ function hideSoon(ms) { clearTimeout(hideTimer); hideTimer = setTimeout(() => { 
 
 function finishUp(j) {
   const t = j.text;
-  document.dispatchEvent(new CustomEvent('report-sent'));
+  if (j.kind === 'science' || !j.kind) markReported(j.ids || []);
+  document.dispatchEvent(new CustomEvent('report-sent', { detail: { kind: j.kind || 'science' } }));
   j.phase = 'done'; j.p = 1; dataDone(true); paint(); emit(); hideSoon(3000);   // no read receipt: UOA answers only when it has something to say
   say('comms', 'Report is out, Captain.');
 }
@@ -68,18 +70,17 @@ export function logSent(subject, text, L = null) {
   const list = gameState.getProperty('mission.outbox') || [];
   gameState.updateProperty('mission.outbox', [...list, { id: `out-${Date.now()}-${list.length}`, to: 'UOA Operations', subject, text, via: (L || activeLink()).label, gameClock: sim.s.clock, at: Date.now(), read: true }].slice(-30));
 }
-export function startReport() {
+export function startReport(kind = 'science') {   // 'science' | 'position' | 'action' (reports.js)
   if (xfer.job && xfer.job.phase !== 'done' && xfer.job.phase !== 'fail') return { ok: false, why: 'busy' };
   const t = canTransmit();
   if (!t.ok) return { ok: false, why: 'link', L: t.L, st: t.st };
   clearTimeout(hideTimer);
-  const s = sim.s, found = (gameState.getProperty('mission.discoveries') || []).length, L = t.L, f = speed(L, t.st);
-  xfer.job = { phase: 'up', p: 0, n: L.n, label: L.label, dB: t.st.dB, f, upS: UP_S[L.n] || 20, downS: DOWN_S[L.n] || 8,
-    text: `Status report via ${L.label}: ${s.at ? s.at.name : 'open water'}, depth ${Math.round(s.depth)} m, battery ${Math.round(s.battery)}%, ${found} finding${found === 1 ? '' : 's'}.` };
+  const L = t.L, f = speed(L, t.st), rep = buildReport(kind, L.label);
+  xfer.job = { phase: 'up', p: 0, n: L.n, label: L.label, dB: t.st.dB, f, upS: UP_S[L.n] || 20, downS: DOWN_S[L.n] || 8, kind, ids: rep.ids || [], text: rep.text };
   bar ||= el('div', { class: 'xfer', style: 'pointer-events:none' }, el('div', { class: 'xf-title' }), el('div', { class: 'xf-track' }, el('div', { class: 'xf-fill' })), el('div', { class: 'xf-note' }));
   lastTick = Date.now(); lastBeep = 0;
   clearInterval(timer); timer = setInterval(step, 250);
-  logSent('Status report', xfer.job.text, L);
+  logSent(rep.subject, xfer.job.text, L);
   paint(); emit(); dataTick(true);
   return { ok: true, L, eta: xfer.job.upS / f };
 }

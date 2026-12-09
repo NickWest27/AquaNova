@@ -771,3 +771,11 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - Only the picker changed (the dialogue frames and conversation pages stay as they were). `crew.js` page 'crew': `.comm-tiles` grid of 3 columns seated as the ship: ARIA top centre; Nicole, Marcus, Alex; Dr Patel, Doyle, Washington (empty slot until met, `.comm-tile.gap`); unknown extra crew follow. Tile = picture (follows the Pictures setting, pixelated) + name (`tileName`) + role; amber border and `.tile-badge` for waiting messages. CSS at the end of tablet.css.
 - Tests that tapped `.comm-who` now tap `.comm-tile` (tools/*.py); aria_test looks for `.tile-badge`.
 - Known failures that were already there without this change: notices_test (`.bt-stack`), depthpad_test, status_course_test, bugfix_1129_test.
+
+## 2026-12-09: owner note list (items 3-13)
+- Lab: no more nested scroll bars (`util.js` adopt guard, `lab.js` keeps `rs-box`); grants explained in the manual, not the lab.
+- ESM: per-band sweeps (`esmSweep(bands)`), band colours, sweep arm, fading, LINES key (default off). SNR: LINES button, tag is the track number only.
+- Reports (`reports.js`): science / position / action; Comms TRANSMIT opens SCIENCE/POSITION/ACTION/CANCEL; Nicole has orders for each. Only science pays grants (`economy.js`, `transfer.js` `report-sent` detail.kind).
+- Marcus gives the real reason for a speed hold (bay cycling, Remora tether, doors). ARIA holds for hull only while it is still falling. Land is filled green (`pxNavFill.js` landOnly). Main display NAV: PAN arrows; TRK removed (always equalled HDG).
+- VLF/ELF wire: receive only; extending it changes link status and the via stamp, nothing else.
+- Tests: comms_test/trials_flow/transfer_test updated for the TRANSMIT sub-keys. transfer_test still has its 6 older failures.

@@ -111,7 +111,7 @@ def main():
         tap("letterbar.track"); check("a press on the track moves the thumb", ev("return V.ui.top") >= 0)
         tap("letter"); page.wait_for_timeout(700)
         check("closing it brings the list back", "mail.zz1" in IDS() and ev("return V.ui.reading") is None)
-        tap("key.TRANSMIT"); page.wait_for_timeout(300)
+        tap("key.TRANSMIT"); tap("key.SCIENCE"); page.wait_for_timeout(300)
         check("what we send is listed too", ev("return V.messages().some(m=>m.out && /report/i.test(m.subject))"), str(ev("return V.messages().slice(0,3).map(m=>m.subject)")))
         page.screenshot(path=os.path.join(ROOT, "tools", "shots", "comms_messages.png"))
         check("opening a message makes the page redraw every frame while it zooms (the animation needs it)", page.evaluate("(async()=>{const A=await import('./js/pxAnim.js'); const V=await import('./js/commsView.js'); const id=V.messages()[0].id; V.openMessage(id); const f=A.isFast(); V.closeMessage(); return f})()"))

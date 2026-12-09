@@ -119,7 +119,8 @@ export function tickInstalls(dtGame, done, labBusy = false) {
  *  lab is held here and paid, with UOA's letter, when a report goes out (Comms: Transmit report; transfer.js 'report-sent'). */
 export function pendGrant(amount, why, letter) { const e = st(); e.pending = [...e.pending, { a: Math.round(amount), why, letter }]; save(e); document.dispatchEvent(new CustomEvent('funds-change', { detail: { pending: true } })); }
 export const pendingGrants = () => st().pending.reduce((t, g) => t + g.a, 0);
-document.addEventListener('report-sent', () => {
+document.addEventListener('report-sent', (ev) => {
+  if (ev.detail && ev.detail.kind && ev.detail.kind !== 'science') return;   // only the science report carries the findings, so only it pays the grants
   const e = st(), due = e.pending; if (!due.length) return; e.pending = []; save(e);
   for (const g of due) earn(g.a, g.why);
   // one well-made letter (owner, 2026-12-01: no mail for every finding): a short list, grouped by kind, and the total

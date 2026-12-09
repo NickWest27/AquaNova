@@ -198,15 +198,18 @@ export function scan() {
 /** ESM sweep (Sensors station, ESM page): every radio band the antennas can hear, all at once. Finds vessels, bases, beacons and anything else
  * that is transmitting. Gives a bearing and a signal level, not a range. A ship found becomes a track (letter E), as scan() did on the Comms page. */
 export const ESM_BANDS = ['HF', 'VHF', 'UHF'];
-export function esmSweep() {
+export function esmSweep(bands = ESM_BANDS) {   // bands: the ones this sweep listens on (owner, 2026-12-09: a band chosen, then a sweep, listened on all of them). The other bands keep what they found, and age.
   const s = sim.s, list = [], closed = [];
   for (const b of ESM_BANDS) {
+    if (!bands.includes(b)) continue;
     if (!bandOpen(b)) { closed.push(b); continue; }
     for (const c of allContacts()) {
       if (!isActive(c) || c.band !== b || distNm(s, c) > rangeOf(c)) continue;
-      list.push({ id: c.id, band: b, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), kind: c.kind || (c.vessel ? 'ship' : 'other'), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress, vessel: c.vessel || null });
+      list.push({ at: s.clock, id: c.id, band: b, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), kind: c.kind || (c.vessel ? 'ship' : 'other'), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress, vessel: c.vessel || null });
     }
   }
+  const kept = ((cm.esm && cm.esm.list) || []).filter((r) => !bands.includes(r.band));
+  list.push(...kept);
   list.sort((a, b) => (b.distress - a.distress) || b.dB - a.dB);
   cm.esm = { at: s.clock, list, closed };
   esmFound(list.filter((f) => f.vessel).map((f) => f.vessel));

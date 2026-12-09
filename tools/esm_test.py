@@ -46,6 +46,12 @@ with sync_playwright() as p:
       const fresh=E.staleness(); sim.step(100); const mid=E.staleness(); sim.step(100); return {a, b, c, fresh, mid, gone:E.emitters().length===0, stale:E.staleness()}})()""")
     check("a sweep takes time: nothing at the start, still running after 10 s, filed after 30 s (all bands)", r["a"]["started"] and r["a"]["none"] and r["b"] and r["c"], r)
     check("the emitters fade: fresh, dimming after a while, gone after 3 minutes", r["fresh"] < 0.1 and 0.4 < r["mid"] < 0.7 and r["gone"], r)
+    r = page.evaluate("""(async()=>{const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'), sim=(await import('./js/sim.js')).sim; sim.pause(); E.esmState.sweeping=null; E.esmState.band='VHF';
+      m.cm.esm={at:sim.s.clock,list:[{at:sim.s.clock,id:'h1',band:'HF',mhz:8.1,dB:-20,brg:10,kind:'ship'},{at:sim.s.clock,id:'u1',band:'UHF',mhz:243,dB:-20,brg:20,kind:'ship'}]};
+      E.esmAct.sweep(); const bands=E.esmState.sweeping.bands, dur=E.esmState.sweeping.dur; sim.step(15); sim.emit('tick');
+      const l=m.cm.esm.list.map(x=>x.band).sort().join(','); return {bands, dur, l, lines:E.esmState.lines}})()""")
+    check("a sweep with one band chosen listens on that band only (12 s), and keeps what the others found", r["bands"] == ["VHF"] and r["dur"] == 12 and "HF" in r["l"] and "UHF" in r["l"], r)
+    check("the bearing lines are off until asked", r["lines"] is False, r)
     check("no page errors", not errs, errs)
     b.close()
 server.shutdown(); print("\nAll checks passed." if not fails else f"\n{len(fails)} FAILED: {fails}")

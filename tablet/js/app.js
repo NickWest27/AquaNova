@@ -858,6 +858,8 @@ async function boot() {
       else if (type === 'bay-launched') say(data.craft === 'shuttle' ? 'security' : data.craft === 'rov' ? 'science' : 'sensors', data.craft === 'shuttle' ? `${SHUTTLE_NAME} is away, Captain.` : data.craft === 'rov' ? 'Remora is away. The bay doors stay open for her tether until she is back aboard, Captain.' : `${auraName(sim.s.auras.find((w) => w.n === data.n) || data)} away, good telemetry!`, '', { action: true, notice: `${auraName(sim.s.auras.find((w) => w.n === data.n) || data).toUpperCase()} AWAY` });   // by its name, as renamed
       else if (type === 'speed-cap') {   // each limit has its own reason (owner, 2026-12-02)
         if (data.why === 'jets') say('helm', `Captain, ${E.jetWhy()}. The best she can make is ${Math.round(data.kt)} knots. Chief Doyle can put it right in Engineering.`, 'mission');
+        else if (data.why === 'baycycle') say('helm', `Captain, a docking port is cycling. I am holding us at ${data.kt} knots until the doors are done, to protect the ship and the doors. Tell me to override the limit if you want more.`, 'mission');
+        else if (data.why === 'rovtether') say('helm', `Captain, Remora is out and her tether holds her outer doors open. I am holding us at ${data.kt} knots to protect the ship, the doors and the tether. Bring her home, or tell me to override the limit.`, 'mission');
         else if (data.why === 'bay') say('helm', `Captain, the outer doors are open. I am holding us at ${data.kt} knots to protect the ship and the doors. Tell me to override the limit, or use Systems, if you want more.`, 'mission');
       }
       else if (type === 'speed-ask') {   // an order for more speed while she eases down to stop at the waypoint: Marcus asks on the communicator (owner, 2026-12-05)

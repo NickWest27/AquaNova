@@ -114,7 +114,7 @@ const SCROLLERS = '.log-list, .cc .cp-list, .route-list, .snr-list, .snr-info, .
  * layout (its flex, grid cell, self alignment and max height); the box fills the wrapper. */
 export function autoRetroScroll(root = document.body) {
   const adopt = (box) => {
-    if (box.classList.contains('rs-box') || !box.parentNode) return;
+    if (box.classList.contains('rs-box') || !box.parentNode || box.parentNode.classList.contains('rs-wrap')) return;   // a page that rewrites its box's class loses rs-box: its wrapper still says it has a bar
     const cs = getComputedStyle(box), w = retroScroll(box);
     w.style.flex = cs.flex; w.style.gridArea = cs.gridArea; w.style.alignSelf = cs.alignSelf; w.style.maxHeight = cs.maxHeight; w.style.minHeight = '0';
     if (cs.maxHeight !== 'none') box.style.maxHeight = '100%';

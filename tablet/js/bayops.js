@@ -208,7 +208,9 @@ function finishOp(op) {
 /** The Captain overrides (or restores) the speed limit while the outer doors are open. It lapses when the doors close. */
 export const bayDoorsOpen = () => !!(bay().ops.rov || bay().ops.shuttle || (sim.s.rov && !sim.s.rov.lost));
 export function setBayOverride(on) { const b = bay(); if (!bayDoorsOpen()) return false; b.override = !!on; sim.touch(); if (on) sim.emit('speed-override', {}); return true; }
-sim.speedCaps.push((s) => (bay().ops.rov || bay().ops.shuttle || (s.rov && !s.rov.lost) || Object.keys(bay().tubes).length) && !bay().override ? BAY_SAFE_KT : null);   // any bay cycling: hold bay speed
+// two separate reasons, so Marcus tells the truth about the doors (owner, 2026-12-09: he said they were open; they were shut): a docking port cycling, and Remora out on her tether (it holds port 5's outer doors open)
+sim.speedCaps.push(Object.assign((s) => ((bay().ops.rov || bay().ops.shuttle || Object.keys(bay().tubes).length) && !bay().override ? BAY_SAFE_KT : null), { why: 'baycycle' }));
+sim.speedCaps.push(Object.assign((s) => ((s.rov && !s.rov.lost) && !bay().override ? BAY_SAFE_KT : null), { why: 'rovtether' }));
 
 /** The doors are open for a launch or recovery, and the whole time Remora is out on its tether. */
 function stepOp(g) {

@@ -7,7 +7,7 @@
 //   Keys: top (actions) SWEEP, AUTO, TUNE; bottom (view) BAND, LISTEN (what the antennas hear: not a key), DESELECT.
 import { sim, clockText } from './sim.js';
 import { keyBank } from './pxKeys.js';
-import { esmState, esmAct, emitters, picked, sweepAt, closedBands, listening, BANDS, staleness, sweepProgress } from './esmView.js';
+import { esmState, esmAct, emitters, picked, sweepAt, closedBands, listening, BANDS, staleness, fade, sweepProgress } from './esmView.js';
 import { ESM_BANDS } from './commsModel.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
@@ -15,7 +15,9 @@ const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', 
 const COL = { ship: C.yel, sub: C.yel, base: C.lbl, org: C.lbl, aircraft: C.green, other: C.lbl };
 const KIND = { ship: 'SHIP', sub: 'SUBMARINE', base: 'SHORE STATION', org: 'ORGANISATION', aircraft: 'AIRCRAFT', other: 'EMITTER' };
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
-const colOf = (r) => (staleness() > 0.5 ? C.dim : r.distress ? C.bad : COL[r.kind] || C.lbl);   // dim once the sweep is stale (they fade off the scope)
+const BAND_COL = { HF: '#FFB838', VHF: '#59C3F7', UHF: '#3DDC84' };   // a colour for each band (owner, 2026-12-09)
+const colOf = (r) => (fade(r) > 0.5 ? C.dim : r.distress ? C.bad : BAND_COL[r.band] || C.lbl);   // dim once the sweep is stale (they fade off the scope)
+const ESM_BANDS_L = ['HF', 'VHF', 'UHF'];
 const SC = { x: 0, y: 17, w: 184, h: 177 }, PN = { x: 186, y: 17, w: 134, h: 177 }, KY = 196;
 const rr = (r, R) => R * (0.12 + 0.88 * Math.max(0, Math.min(1, (46 - r.dB) / 40)));   // signal level to radius
 
@@ -38,12 +40,25 @@ export function drawEsm(scr, { keys = true } = {}) {
   const hits = [], tags = [];
   for (const r of list) {
     const on = esmState.sel === r.id, col = colOf(r), e = at(r.brg, R), p = at(r.brg, rr(r, R));
-    scr.line(cx, cy, e.x, e.y, on ? col : C.dim);
+    const showLine = esmState.lines || on;
+    if (showLine) scr.line(cx, cy, e.x, e.y, on ? col : C.dim);
     const d = on ? 3 : 2; scr.rect(p.x - d, p.y - d, 2 * d + 1, 2 * d + 1, col);
     if (on) circ(p.x, p.y, 6, C.yel);
     if (on || r.name) tags.push({ t: `${String(r.name || 'UNIDENTIFIED').toUpperCase()} ${r.dB}DB`, x: p.x, y: p.y, col: on ? C.white : C.txt });
-    hits.push({ id: r.id, x: p.x, y: p.y, x1: cx, y1: cy, x2: e.x, y2: e.y });
+    hits.push({ id: r.id, x: p.x, y: p.y, x1: showLine ? cx : p.x, y1: showLine ? cy : p.y, x2: showLine ? e.x : p.x, y2: showLine ? e.y : p.y });
   }
+  // ---- a sweep in progress: an arm turns round the scope (once for a band, once per band for all of them), with a fading trail ----
+  { const sp = sweepProgress(), sw = esmState.sweeping;
+    if (sp != null && sw) {
+      const turns = sw.bands.length, one = sw.bands.length === 1, arm = (sp * turns * 360) % 360, ac = one ? BAND_COL[sw.bands[0]] : C.white, trail = (sw.bands.length === 1 ? 60 : 50);
+      const tc = (sw.bands[Math.min(turns - 1, Math.floor(sp * turns))]); const trailCol = BAND_COL[tc] || C.teal;
+      for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
+        if ((x + y * 2) % 3) continue; const d2 = (x - cx) ** 2 + (y - cy) ** 2; if (d2 > R * R || d2 < 9) continue;
+        const b = (((Math.atan2(x - cx, cy - y) * 180) / Math.PI + hd) % 360 + 360) % 360, back = ((arm - b) % 360 + 360) % 360;
+        if (back > 0 && back <= trail && (back < 12 || (x + y) % 2 === 0)) scr.px(x, y, back < 25 ? trailCol : C.ring);
+      }
+      const e = at(arm, R); scr.line(cx, cy, e.x, e.y, ac);
+    } }
   // the ship in the middle, heading up: a teal dart
   scr.rect(cx - 1, cy - 4, 3, 9, C.teal); scr.rect(cx - 3, cy + 1, 7, 3, C.teal); scr.rect(cx, cy - 6, 1, 2, C.teal);
   // tags: to the right of the mark, or the left near the right edge; skipped where one would cover another
@@ -54,6 +69,7 @@ export function drawEsm(scr, { keys = true } = {}) {
     taken.push(b); scr.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], C.bg); scr.text(g.t, x0, y0, g.col);
   }
   scr.text('TRK UP', SC.x + 2, SC.y + 2, C.lbl); scr.text(`BAND ${esmState.band}`, SC.x + 2, SC.y + 10, C.lbl);
+  ESM_BANDS_L.forEach((b, i) => scr.text(b, SC.x + 2 + i * 6 * 4, SC.y + SC.h - 10, BAND_COL[b]));   // which colour is which band
   // a tap on the scope: the nearest mark, or a bearing line it is near; open water closes the card
   scr.hit(SC.x, SC.y, SC.w, SC.h, (x, y) => {
     let best = null, bd = 1e9;
@@ -107,6 +123,6 @@ function keyRows(scr, sel) {
   const closed = closedBands(), hear = listening();
   keyBank(scr, [
     [{ l: 'SWEEP', v: 'NOW', fn: () => esmAct.sweep() }, { l: 'AUTO', v: esmState.auto ? 'ON' : 'OFF', fn: () => esmAct.auto(), on: esmState.auto }, { l: 'TUNE', v: 'RADIO', fn: () => esmAct.tune(), off: !sel }],
-    [{ l: 'BAND', v: esmState.band === 'ALL' ? 'ALL' : esmState.band, fn: () => esmAct.band() }, { l: 'LISTEN', v: closed.length ? hear.join(' ') || 'NONE' : 'ALL', fn: () => {}, off: true }, { l: 'DESELECT', fn: () => esmAct.deselect(), off: !sel }],
+    [{ l: 'BAND', v: esmState.band === 'ALL' ? 'ALL' : esmState.band, fn: () => esmAct.band() }, { l: 'LISTEN', v: closed.length ? hear.join(' ') || 'NONE' : 'ALL', fn: () => {}, off: true }, { l: 'DESELECT', fn: () => esmAct.deselect(), off: !sel }, { l: 'LINES', v: esmState.lines ? 'ON' : 'OFF', fn: () => esmAct.lines(), on: esmState.lines }],
   ], KY);
 }
