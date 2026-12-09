@@ -68,7 +68,7 @@ export function drawEsm(scr, { keys = true } = {}) {
     if (b[0] < SC.x || b[2] > SC.x + SC.w || b[1] < SC.y || b[3] > SC.y + SC.h || taken.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3])) continue;
     taken.push(b); scr.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], C.bg); scr.text(g.t, x0, y0, g.col);
   }
-  scr.text('TRK UP', SC.x + 2, SC.y + 2, C.lbl); scr.text(`BAND ${esmState.band}`, SC.x + 2, SC.y + 10, C.lbl);
+  scr.text('HDG UP', SC.x + 2, SC.y + 2, C.lbl); scr.text(`BAND ${esmState.band}`, SC.x + 2, SC.y + 10, C.lbl);
   ESM_BANDS_L.forEach((b, i) => scr.text(b, SC.x + 2 + i * 6 * 4, SC.y + SC.h - 10, BAND_COL[b]));   // which colour is which band
   // a tap on the scope: the nearest mark, or a bearing line it is near; open water closes the card
   scr.hit(SC.x, SC.y, SC.w, SC.h, (x, y) => {

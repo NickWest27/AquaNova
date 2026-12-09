@@ -23,16 +23,16 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     const s = sim.s;
     if (nd.ahead) {   // look-ahead (owner, 2026-11-30): the middle of the chart is half a range ahead of the ship, so the ship is drawn back from the middle and more of the chart ahead shows. The ship does not move.
       // how far: 60% of the room on the screen in the direction of travel (a wide screen has more room sideways than up)
-      const upA = up === 'north' ? 0 : up === 'trk' ? s.targetHeading : s.heading, sa = ((s.heading - upA) * Math.PI) / 180, w = nd.w || 400, h = nd.h || 300, R = Math.max(20, Math.min(w, h) / 2 - 24);
+      const upA = up === 'north' ? 0 : s.heading, sa = ((s.heading - upA) * Math.PI) / 180, w = nd.w || 400, h = nd.h || 300, R = Math.max(20, Math.min(w, h) / 2 - 24);
       const room = Math.min(Math.abs(Math.sin(sa)) > 1e-3 ? w / 2 / Math.abs(Math.sin(sa)) : Infinity, Math.abs(Math.cos(sa)) > 1e-3 ? h / 2 / Math.abs(Math.cos(sa)) : Infinity);
       const d = Math.min(nd.range * 1.5, (0.6 * room / R) * nd.range), a = (s.heading * Math.PI) / 180;
       return { lat: s.lat + (Math.cos(a) * d) / 60, lon: s.lon + (Math.sin(a) * d) / (60 * Math.cos((s.lat * Math.PI) / 180)), heading: s.heading };
     }
     return s;
   };
-  // which way is up (owner, 2026-11-30): 'north', 'hdg' (the ship's heading) or 'trk' (the track she is steering: the ordered course)
+  // which way is up (owner, 2026-11-30): 'north' or 'hdg' (the ship's heading)
   let up = trackUp ? 'hdg' : 'north';
-  const upDeg = () => (up === 'north' ? 0 : up === 'trk' && !craft && !focus ? sim.s.targetHeading : ctr().heading);
+  const upDeg = () => (up === 'north' ? 0 : ctr().heading);
   // rotate an east/north offset so the ship's heading points up (track up), or leave it north up
   const turn = (t) => { if (up === 'north') return t; const h = (upDeg() * Math.PI) / 180, c = Math.cos(h), s = Math.sin(h); return { ...t, dx: t.dx * c - t.dy * s, dy: t.dx * s + t.dy * c }; };
   const nd = { range: 2, sel: null, selAura: null, show: { ships: true, subs: true, base: true, orgs: true, labels: true }, w: 0, h: 0, canvas };
@@ -197,7 +197,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     }
     { const rip = sim.rippleNm(s); if (rip != null && rip < nd.range * 1.6) {   // active sonar: the ping's ripple spreading out from the ship
       const rr = (rip / nd.range) * R; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rip / (nd.range * 1.6)); ctx.strokeStyle = '#87DCFF'; ctx.lineWidth = 2.5; ctx.beginPath(); if (s.beam == null) ctx.arc(shipPt.x, shipPt.y, rr, 0, 6.2832); else { const off = (upDeg() * Math.PI) / 180; ctx.arc(shipPt.x, shipPt.y, rr, ((s.beam - 20) * Math.PI) / 180 - Math.PI / 2 - off, ((s.beam + 20) * Math.PI) / 180 - Math.PI / 2 - off); } ctx.stroke(); ctx.restore(); } }   // a directed ping: an arc down its beam
-    { const lbl = [up === 'hdg' ? (craft || focus ? 'TRACK UP' : 'HDG UP') : up === 'trk' ? 'TRK UP' : '', nd.ahead && !nd.pan ? 'AHEAD' : ''].filter(Boolean).join(' · '); if (lbl && chrome) { ctx.fillStyle = '#8A9BB0'; ctx.font = '700 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; if (frame) ctx.fillText(lbl, cut(w, h) + 66, cut(w, h) + 35); else ctx.fillText(lbl, Math.max(10, w * 0.07), 22); } }
+    { const lbl = [up === 'hdg' ? (craft || focus ? 'TRACK UP' : 'HDG UP') : '', nd.ahead && !nd.pan ? 'AHEAD' : ''].filter(Boolean).join(' · '); if (lbl && chrome) { ctx.fillStyle = '#8A9BB0'; ctx.font = '700 14px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; if (frame) ctx.fillText(lbl, cut(w, h) + 66, cut(w, h) + 35); else ctx.fillText(lbl, Math.max(10, w * 0.07), 22); } }
     // The Route: a line through the fixes (amber once plotted, with the turn points the helm will steer through; a dim straight preview until then),
     // a cross and name for each waypoint, and a small square for each turn point.
     if (!craft && (s.fixes.length || s.wpt)) {
@@ -409,7 +409,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
   }
 
   nd.setPan = (p) => { nd.pan = p; nd.draw(); };
-  nd.setUp = (u) => { up = u; nd.draw(); };   // 'north' | 'hdg' | 'trk'
+  nd.setUp = (u) => { up = u; nd.draw(); };   // 'north' | 'hdg'
   nd.getUp = () => up;
   nd.setAhead = (on) => { nd.ahead = !!on; nd.draw(); };   // centre the chart on a point (null = back on the ship)
   nd.setRange = (r) => { nd.range = r; nd.draw(); };

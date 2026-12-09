@@ -20,7 +20,7 @@ Ranked by what it costs the owner if left alone.
 ## B. Dead code
 - `tablet/js/craftview.js` (about 200 lines): nothing imports it. Docs (`AURAS.md`, `DEVELOPMENT.md`) still describe it. It also holds a `modal()` popup. The AURA and Remora pages replaced it (`pxAura.js`, `pxRemora.js`).
 - ~~38 exports used nowhere~~ (27 dead ones deleted 2026-12-09; the scan found no more), for example: `util.consoleLine`, `ui.createLever`, `art.getFit/setFit`, `rooms.openRoom`, `transfer.xferBar`, `rov.tetherBar/rovLost/rovTethered`, `quote.quoteOpen/quoteState`, `trials.skipWait`, `away.isAway`, `crew.runOrder/ordersWaiting`. Full list: re-run the scan in this report's method.
-- `nd.js` still has a `'trk'` up-mode and `pxSnr.js` still draws "TRK UP". The Main display and bridge no longer offer it.
+- ~~`nd.js` still has a `'trk'` up-mode and `pxSnr.js` draws "TRK UP"~~ (done 2026-12-09: the mode is gone, a saved `trk` reads as heading up; the SONAR and ESM scopes are heading-up and now say "HDG UP").
 
 ## C. Duplication (each one is a bug waiting to repeat)
 - **AURA vs Remora:** `pxAura.js`/`pxRemora.js` both define `cutOut`, `notchPoly`, `layersFor`, `targetBox`. `auraView.js`/`remoraView.js` both define `asTarget`, `toggleTargetMenu`. About 600 lines doing two jobs of one shape.

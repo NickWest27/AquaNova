@@ -80,10 +80,10 @@ const bar = (...kids) => el('div', { class: 'rowN', style: 'flex:none;height:64p
 function controlsFor(t, page) {
   if (t === 'hlm') { const k = createHelmKeys(bbtn); return { el: el('div', { class: 'msc', style: 'flex:none;display:flex;flex-direction:column;gap:6px' }, bar(...k.c), bar(...k.v)), paint: () => k.paint() }; }
   if (t === 'nav' && page && page.nd) {
-    const nd = page.nd, UPS = { north: 'N UP', hdg: 'HDG', trk: 'TRK' }; const pref = navPrefs();
-    let up = pref.up === 'trk' ? 'hdg' : UPS[pref.up] ? pref.up : 'north', ahead = !!pref.ahead;
+    const nd = page.nd, UPS = { north: 'N UP', hdg: 'HDG' }; const pref = navPrefs();
+    let up = pref.up, ahead = !!pref.ahead;
     const save = () => setNavPrefs({ up, ahead });
-    const ctrB = bbtn('CTR', () => { ahead = !ahead; nd.setAhead && nd.setAhead(ahead); save(); paint(); }), upB = bbtn('N UP', () => { up = { north: 'hdg', hdg: 'north', trk: 'north' }[up]; nd.setUp && nd.setUp(up); save(); paint(); });
+    const ctrB = bbtn('CTR', () => { ahead = !ahead; nd.setAhead && nd.setAhead(ahead); save(); paint(); }), upB = bbtn('N UP', () => { up = { north: 'hdg', hdg: 'north' }[up]; nd.setUp && nd.setUp(up); save(); paint(); });
     const lnav = bbtn('LNAV', () => {
       const s = sim.s; if (s.docked) return tell('helm', 'We are docked, Captain. Undock first, then plot.');
       if (s.wpt) { sim.cancelCourse && sim.cancelCourse(); return; }
@@ -134,7 +134,7 @@ let picked = null;   // { kind: 'poi', p } | { kind: 'ship', a }
 // ---- the pixel NAV page's state (pxNav.js draws it): range shared with the bridge and SNR, the desk's view settings, the tapped thing ----
 function pxNavState(redraw) {
   const pref = navPrefs();
-  const st = { range: snrRange(), up: (['north', 'hdg'].includes(pref.up) ? pref.up : pref.up === 'trk' ? 'hdg' : 'north'), ahead: !!pref.ahead, log: pref.log !== false, picked: null, sel: null, menu: false,
+  const st = { range: snrRange(), up: pref.up, ahead: !!pref.ahead, log: pref.log !== false, picked: null, sel: null, menu: false,
     contours: pref.contours !== false, fill: !!pref.fill, grid: pref.grid !== false, names: pref.names !== false,   // SHOW menu choices (owner, 2026-12-06)
     panMode: false, get pan() { return getNavPan(); } };   // PAN: shared with the bridge desk's PAN (pxPage.js)
   const save = () => setNavPrefs({ up: st.up, ahead: st.ahead, log: st.log, contours: st.contours, fill: st.fill, grid: st.grid, names: st.names });
@@ -142,11 +142,11 @@ function pxNavState(redraw) {
   const keyOf = (x) => (!x ? '' : x.kind === 'ship' ? 'ship:' + x.a.v.id : 'poi:' + x.p.id);
   const act = {
     zoom(d) { const i = RANGES.indexOf(st.range); st.range = RANGES[Math.max(0, Math.min(RANGES.length - 1, (i < 0 ? 4 : i) + d))]; setSnrRangeAll(st.range); },
-    cycleUp() { st.up = { north: 'hdg', hdg: 'north', trk: 'north' }[st.up]; save(); },
+    cycleUp() { st.up = { north: 'hdg', hdg: 'north' }[st.up]; save(); },
     toggleAhead() { st.ahead = !st.ahead; save(); },
     toggleLog() { st.log = !st.log; save(); },
     toggleMenu() { st.menu = !st.menu; },
-    show(id) { if (id === 'up') st.up = { north: 'hdg', hdg: 'north', trk: 'north' }[st.up]; else st[id] = !st[id]; save(); },   // a SHOW row: the menu stays open
+    show(id) { if (id === 'up') st.up = { north: 'hdg', hdg: 'north' }[st.up]; else st[id] = !st[id]; save(); },   // a SHOW row: the menu stays open
     lnav() { if (sim.s.docked) return tell('helm', 'We are docked, Captain. Undock first, then plot.'); toggleNav(); },   // the HLM panel's LNAV: on and off, with the helm's notice
     dest: navDesk.dest ? () => navDesk.dest() : null, route: navDesk.route ? () => navDesk.route() : null,   // the desk's dialogs
     togglePan() { st.panMode = !st.panMode && !getNavPan(); if (!st.panMode) setNavPan(null); st.menu = false; },   // on: tap the chart to centre it there; off: back to the ship

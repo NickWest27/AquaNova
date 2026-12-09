@@ -104,7 +104,7 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
     if (b[0] < SC.x || b[2] > SC.x + SC.w || b[1] < SC.y || b[3] > SC.y + SC.h || taken.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3])) continue;
     taken.push(b); scr.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], C.bg); scr.text(g.t, x0, y0, g.col);
   }
-  scr.text('TRK UP', SC.x + 2, SC.y + 2, C.lbl); scr.text(`${range} NM`, SC.x + SC.w - 2, SC.y + 2, C.yel, 'right');
+  scr.text('HDG UP', SC.x + 2, SC.y + 2, C.lbl); scr.text(`${range} NM`, SC.x + SC.w - 2, SC.y + 2, C.yel, 'right');
 
   // a tap on the scope: the nearest mark, or a line it is near; with a focused beam, open water aims it
   scr.hit(SC.x, SC.y, SC.w, SC.h, (x, y) => {

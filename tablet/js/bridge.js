@@ -271,13 +271,13 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   const mkBtn = (label, list, toggle) => { const b = bbtn(label, toggle); list.push(b); return b; };
   const flip = (which) => { if (which === 'dsp') dspOn = !dspOn; else if (which === 'pan') { panOn = !panOn; shwOn = false; if (!panOn) views.nav.panOff(); } else { shwOn = !shwOn; panOn = false; views.nav.panOff(); } paint(); update(); };
   // NAV view (owner, 2026-11-30): CTR / AHD puts the ship in the middle or back from it (look-ahead: more chart ahead; the ship does not
-  // move); N UP / HDG / TRK turns the chart north up, heading up, or track up (the course she is steering). Remembered on this device.
+  // move); N UP / HDG turns the chart north up or heading up. Remembered on this device.
   const navPref = navPrefs();
-  let navUp = (['north', 'hdg'].includes(navPref.up) ? navPref.up : navPref.up === 'trk' ? 'hdg' : 'north'), navAhead = !!navPref.ahead;
-  const UPS = { north: 'N UP', hdg: 'HDG', trk: 'TRK' };
+  let navUp = navPref.up, navAhead = !!navPref.ahead;
+  const UPS = { north: 'N UP', hdg: 'HDG' };
   const applyNav = () => { views.nav.nds.forEach((n) => { if (n.setUp) n.setUp(navUp); if (n.setAhead) n.setAhead(navAhead); }); ctrB.textContent = navAhead ? 'AHD' : 'CTR'; upB.textContent = UPS[navUp]; ctrB.classList.toggle('on', navAhead); upB.classList.toggle('on', navUp !== 'north');
     setNavPrefs({ up: navUp, ahead: navAhead }); };
-  const ctrB = bbtn('CTR', () => { navAhead = !navAhead; applyNav(); }), upB = bbtn('N UP', () => { navUp = { north: 'hdg', hdg: 'north', trk: 'north' }[navUp]; applyNav(); });
+  const ctrB = bbtn('CTR', () => { navAhead = !navAhead; applyNav(); }), upB = bbtn('N UP', () => { navUp = { north: 'hdg', hdg: 'north' }[navUp]; applyNav(); });
   const BANK = 5;   // each desk pad is a bank of five in one row (owner, 2026-11-27); a page with fewer buttons leaves blank place holders
   const blank = () => Object.assign(bbtn('', () => {}, 'blank'), { disabled: true, tabIndex: -1 });
   for (const id of order) {

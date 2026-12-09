@@ -26,11 +26,11 @@ const C = { bg: '#0B0F1A', coast: '#FFA300', shallow: '#C98E68', lbl: '#87DCFF',
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
 export const CH = { x: 0, y: 17, w: 320, h: 177 };   // the chart's box on the screen; two key rows below it from y 196, as the other pages
 
-/** state: { range, up: 'north'|'hdg'|'trk', ahead, picked, sel } kept by mainDisplay; act: { zoom(d), cycleUp(), toggleAhead(), lnav(), pick(x) }
+/** state: { range, up: 'north'|'hdg', ahead, picked, sel } kept by mainDisplay; act: { zoom(d), cycleUp(), toggleAhead(), lnav(), pick(x) }
  *  box: the chart's box (the bridge's screens give the whole screen); keys: false on the bridge's screens, where the desk pads are the controls (owner, 2026-12-08) */
 export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras = null, chrome = true } = {}) {   // auras: { sel } the AURA page: bigger AURAs a tap can pick ({ kind: 'aura', n }), the picked one ringed
   const s = sim.s, W = box.w, H = box.h, ox = box.x, oy = box.y, cx = ox + W / 2, cy = oy + H / 2, R = Math.min(W, H) / 2 - 8;
-  const upDeg = st.upDeg != null ? st.upDeg : st.up === 'north' ? 0 : st.up === 'trk' ? s.targetHeading : s.heading, hr = (upDeg * Math.PI) / 180, hc = Math.cos(hr), hs = Math.sin(hr);
+  const upDeg = st.upDeg != null ? st.upDeg : st.up === 'north' ? 0 : s.heading, hr = (upDeg * Math.PI) / 180, hc = Math.cos(hr), hs = Math.sin(hr);
   // the centre: the ship, or half a screen ahead of her (look-ahead)
   let c = { lat: s.lat, lon: s.lon };
   if (st.pan) c = { lat: st.pan.lat, lon: st.pan.lon };   // the bridge desk's PAN: the chart centred where it was panned to
@@ -40,7 +40,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     c = { lat: s.lat + (Math.cos(a) * d) / 60, lon: s.lon + (Math.sin(a) * d) / (60 * Math.cos((s.lat * Math.PI) / 180)) };
   }
   const scale = R / st.range, kx = 60 * Math.cos((c.lat * Math.PI) / 180) * scale, ky = 60 * scale;
-  // east/north pixels from the centre -> screen (turned for HDG/TRK up), and back
+  // east/north pixels from the centre -> screen (turned for HDG up), and back
   const rot = (e, n) => ({ x: cx + e * hc - n * hs, y: cy - (e * hs + n * hc) });
   const P = (lon, lat) => rot((lon - c.lon) * kx, (lat - c.lat) * ky);
   const at = (o) => P(o.lon, o.lat);
@@ -275,7 +275,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
 
   // ---- chrome: orientation top left, range top right, scale bar bottom right, N pointer when turned ----
   if (chrome) {
-  const up = st.up === 'hdg' ? 'HDG UP' : st.up === 'trk' ? 'TRK UP' : 'N UP';
+  const up = st.up === 'hdg' ? 'HDG UP' : 'N UP';
   scr.rect(ox + 1, oy + 1, scr.textW(up + (st.ahead ? ' AHD' : '')) + 4, 10, C.bg); scr.text(up + (st.ahead ? ' AHD' : ''), ox + 3, oy + 2, C.lbl);
   const rl = `${st.range} NM`; scr.rect(ox + W - scr.textW(rl) - 5, oy + 1, scr.textW(rl) + 4, 10, C.bg); scr.text(rl, ox + W - 3, oy + 2, C.yel, 'right');
   if (st.up !== 'north') { const nx2 = ox + 14, ny2 = oy + H - 16, a = (-upDeg * Math.PI) / 180; scr.line(nx2, ny2, nx2 + Math.sin(a) * 6, ny2 - Math.cos(a) * 6, C.amber); scr.text('N', Math.round(nx2 + Math.sin(a) * 10) - 2, Math.round(ny2 - Math.cos(a) * 10) - 4, C.amber); }
@@ -296,7 +296,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   // and LNAV with the yellow range keys; the right pad's PAN, SHW (a drop-up menu: the desk's SHW switches), CTR/AHD and N UP/HDG
   if (st.menu) showMenu(scr, st, act, box);
   // top: the actions (DEST, ROUTE, LNAV, PAN); bottom: the view (RNG, SHW, CTR/AHD, N UP). Shared key banks (pxKeys.js)
-  const UPL = { north: 'N UP', hdg: 'HDG', trk: 'TRK' };
+  const UPL = { north: 'N UP', hdg: 'HDG' };
   if (withKeys) keyBank(scr, [
     // PAN on (owner, 2026-12-09: as on the bridge desk): the top row becomes the four arrows and PAN OFF; each push moves the chart a quarter of its range
     st.panMode && act.panBy ? [{ l: 'NORTH', fn: () => act.panBy(0, 1) }, { l: 'SOUTH', fn: () => act.panBy(0, -1) }, { l: 'WEST', fn: () => act.panBy(-1, 0) }, { l: 'EAST', fn: () => act.panBy(1, 0) }, { l: 'PAN', v: 'OFF', fn: act.togglePan, on: () => true }] :
