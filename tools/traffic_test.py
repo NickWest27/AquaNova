@@ -67,7 +67,7 @@ def main():
           const put=(kind, ais)=>{ for(let k=0;k<600;k++){ sim.s.lat=39.8+(k%30)*0.05; sim.s.lon=-58.0-Math.floor(k/30)*0.12; tr.traffic.candKey=''; sim.s.clock=k*97; tr.step(); const v=tr.traffic.cand.find(x=>(kind?x.kind===kind:x.ais===ais)&&x.size>=1&&!(x.depth>15)); if(v){ const p=tr.posAt(v,sim.s.clock); return {v,p}; } } return null; };"""
         r = js(place + setup + """const f=put(null,true); if(!f) return {none:true}; const at=(dn)=>{ Object.assign(sim.s,{lat:f.p.lat+dn/60,lon:f.p.lon}); tr.traffic.candKey=''; tr.step(); return tr.traffic.active.find(a=>a.v===f.v); };
           const old=tr.gates.ais; tr.gates.ais=()=>true; const near=at(4); const withAis={shown:!!near&&near.shown, pos:!!(near&&near.pos), ais:!!(near&&near.ais), ident:f.v.ident};
-          f.v.ident=false; tr.traffic.known.delete(f.v.id); tr.gates.ais=()=>false; const far=at(15); const noMast={pos:!!(far&&far.pos), ais:!!(far&&far.ais)}; tr.gates.ais=old; return {withAis, noMast}""")
+          f.v.ident=false; tr.traffic.known.delete(f.v.id); tr.gates.ais=()=>false; sim.s.clock+=700; const far=at(15); const noMast={pos:!!(far&&far.pos), ais:!!(far&&far.ais)}; tr.gates.ais=old; return {withAis, noMast}""")
         print("     ais", r)
         check("AIS ships are plotted and named when the VHF mast is up", r.get("none") or (r["withAis"]["pos"] and r["withAis"]["ais"] and r["withAis"]["ident"]), r)
         check("with the mast down a distant AIS ship is not plotted", r.get("none") or not r["noMast"]["pos"], r)

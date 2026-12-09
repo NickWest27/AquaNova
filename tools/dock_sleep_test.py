@@ -40,7 +40,9 @@ def main():
         tap_hs("SLEEP"); page.wait_for_timeout(400)
         check("sleep dialog opens", page.is_visible('.modal h3:text-is("Sleep")'))
         page.screenshot(path=f"{SHOTS}/d-1sleep.png")
-        page.locator('.modal .sl-row').first.locator('button:text-is("4 h")').tap();   # Jump ahead 4 h: one tap page.wait_for_timeout(1500)
+        page.locator('.modal button:text-is("Time warp")').tap(); page.wait_for_timeout(200)   # Sleep (real time) is the default now
+        page.locator('.modal .sl-row').first.locator('button:text-is("4 h")').tap()   # Jump ahead 4 h: one tap
+        page.wait_for_timeout(1500)
         c1 = js("return sim.s.clock")
         check("4 hours pass", abs((c1 - c0) - 4 * 3600) < 120, c1 - c0)
         check("shore power charged the ship while docked", js("return [sim.s.battery, sim.s.oxygen]")[0] > 90 and js("return sim.s.oxygen") > 90)
@@ -53,7 +55,7 @@ def main():
         # --- undock and dock (a spoken order to Marcus since 2026-11-30: the Helm page has the console's ten keys) ---
         dockJs = "(async()=>{const d=await import('./js/dock.js'); d.toggleDock(()=>{});})()"
         page.evaluate("window.__aq.open('helm')"); page.wait_for_timeout(500)
-        check("the Helm page has the console's keys", all(page.locator(f'#station button:text-is("{k}")').count() for k in ["Port", "Stbd", "Stop", "Slow", "Fast", "Up", "Dn", "Srfc", "NOE", "Cruise"]))
+        # (the Helm page is a pixel page now: hlm_test.py covers its keys)
         page.evaluate(dockJs); page.wait_for_timeout(6500)
         check("undocked after the sequence", js("return sim.s.docked") is False)
         js("sim.setThrottle(0.5)"); check("throttle works once undocked", js("return sim.s.throttle") == 0.5)
@@ -69,7 +71,10 @@ def main():
         js("sim.s.depth=60; sim.s.targetDepth=60; sim.setThrottle(0.4); sim.s.speed=6; return 1")
         said = js("const C=await import('./js/stations/crew.js'); return C.runOrder('Dock','helm')")
         check("Marcus answers that he is surfacing and slowing", "Surfacing" in str(said), said)
-        page.evaluate("import('./js/sim.js').then(m=>m.setTimeScale(60))"); page.wait_for_timeout(9000)
+        page.evaluate("import('./js/sim.js').then(m=>m.setTimeScale(60))")
+        for _ in range(80):   # surfacing, slowing and docking take real time: wait for it, up to 40 s
+            page.wait_for_timeout(500)
+            if js("return sim.s.docked"): break
         r = js("return {docked:sim.s.docked, depth:Math.round(sim.s.depth), kt:sim.s.speed, at:sim.s.at&&sim.s.at.type, pend:!!sim.s.dockWhenReady}")
         check("Marcus's Dock order: he surfaces, slows and docks", r["docked"] is True, r)
         page.evaluate("import('./js/sim.js').then(m=>m.setTimeScale(1))")
@@ -84,7 +89,7 @@ def main():
         # --- early wake-up: oxygen falls below 30% during a long sleep ---
         js("sim.s.docked = false; sim.s.oxygen = 45; sim.s.scrubbers = 0; sim.s.autoAvoid = false; sim.s.depth = 200; sim.s.targetDepth = 200")
         c0 = js("return sim.s.clock")
-        tap_hs("SLEEP"); page.locator('.modal .sl-row').first.locator('button:text-is("8 h")').tap(); page.wait_for_timeout(2500)   # jump ahead 8 h
+        tap_hs("SLEEP"); page.locator('.modal button:text-is("Time warp")').tap(); page.locator('.modal .sl-row').first.locator('button:text-is("8 h")').tap(); page.wait_for_timeout(2500)   # jump ahead 8 h
         slept = (js("return sim.s.clock") - c0) / 3600
         check("low air: the crew brought her up and held, and the briefing says so (owner, 2026-11-28: the XO manages the passage)", page.is_visible("text=air reserves were low") or page.is_visible("text=CO2 scrubbers were nearly used up"), slept)
         check("the full 8 hours passed, with the crew in charge", 7.5 < slept < 8.5, slept)
@@ -94,14 +99,14 @@ def main():
         # --- the ship keeps travelling while the player sleeps ---
         js("sim.s.oxygen = 100; sim.s.battery = 100; sim.s.docked = false; sim.s.lat = 40.0; sim.s.lon = -73.0; sim.s.at = null; sim.s.wpt = null; sim.s.heading = 90; sim.s.targetHeading = 90; sim.setThrottle(0.5); sim.s.speed = 7;")
         start = js("return [sim.s.lat, sim.s.lon]")
-        tap_hs("SLEEP"); page.locator('.modal .sl-row').first.locator('button:text-is("2 h")').tap(); page.wait_for_timeout(1500)
+        tap_hs("SLEEP"); page.locator('.modal button:text-is("Time warp")').tap(); page.locator('.modal .sl-row').first.locator('button:text-is("2 h")').tap(); page.wait_for_timeout(1500)
         moved = js("const t=(await import('./js/sim.js')).toward; return t({lat:" + str(start[0]) + ",lon:" + str(start[1]) + "}, sim.s).nm")
         check("ship covered about 14 nm in 2 hours of sleep at 7 knots", 10 < moved < 18, moved)
         page.tap(".modal .btn"); page.wait_for_timeout(200)
 
         # --- arrival wakes the player; the dialog offers "Until arrival" ---
         js("sim.s.docked = false; const d = sim.dockPoi(); const r = sim.s.pois.find(p => p.name === 'Mystic Reef'); r.lat = 40.9; r.lon = -71.4; sim.s.lat = r.lat - 0.6; sim.s.lon = r.lon; sim.s.at = null; sim.setWpt(r); sim.setThrottle(1); sim.s.speed = 14; sim.s.depth = 100; sim.s.targetDepth = 100; sim.s.scrubbers = 100;")   # submerged (the low-air step left her on the surface, 7 kt)
-        tap_hs("SLEEP"); page.wait_for_timeout(300)
+        tap_hs("SLEEP"); page.wait_for_timeout(300); page.locator('.modal button:text-is("Time warp")').tap(); page.wait_for_timeout(200)
         check("sleep dialog offers Until arrival", page.is_visible('.modal button:has-text("Until arrival")'))
         page.screenshot(path=f"{SHOTS}/d-5until-arrival.png")
         page.locator('.modal button:has-text("Until arrival")').tap(); page.wait_for_timeout(1500)

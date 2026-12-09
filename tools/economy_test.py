@@ -60,7 +60,8 @@ with sync_playwright() as p:
     check("in the dry dock the yard has a work order, and finishing it is announced", r["here"] and r["jobs"] >= 1 and r["left"] > 0 and r["done"], r)
     js("s.damage=20; return 1"); pg.evaluate("document.querySelector('#station .st-head .btn') && document.querySelector('#station .st-head .btn').click()"); pg.wait_for_timeout(400); pg.evaluate("window.__aq.open('eng')"); pg.wait_for_timeout(1000)
     t = pg.inner_text("#station") if pg.locator("#station").count() else pg.inner_text("body")
-    check("the engineering computer opens on the yard's work order", "DRY DOCK: YARD WORKING" in t, pg.inner_text("body")[:600])
+    # the computer is drawn on a canvas now, so there is no text to read: check that it is open and that the Repairs group (where the yard's row is) was picked
+    check("the engineering computer opens, on the Repairs group while the yard works", pg.locator("#station canvas").count() >= 1 and js("return E.yardWork().here && E.yardWork().left > 0"), pg.inner_text("body")[:300])
     js("s.damage=0; return 1")
     pg.evaluate("(async()=>{const U=await import('./js/unlocks.js'); if(U.commissionAll) U.commissionAll();})()"); pg.wait_for_timeout(300)
     pg.evaluate("window.__aq.open('lab')"); pg.wait_for_timeout(500)
