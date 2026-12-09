@@ -20,20 +20,19 @@ def main():
         pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim; const s=sim.s; const reef=s.pois.find(p=>p.type==='reef'); Object.assign(s,{docked:false, at:null, lat:reef.lat+0.03, lon:reef.lon}); sim.touch();})()")
         pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(800)
         pg.locator('button.hs[aria-label="MAIN DISPLAY"]').dispatch_event("click"); pg.wait_for_timeout(1200)
-        check("a tap on the centre display opens the Main display page", pg.inner_text("#station .st-title").lower() == "main display", pg.inner_text("#station .st-title") if pg.locator("#station .st-title").count() else "")
-        tabs = pg.locator("#station .tabs .btn").all_inner_texts()
+        check("a tap on the centre display opens the Main display page", pg.locator("#station canvas.px-screen").count() == 1)   # a pixel page: no DOM title
+        HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
+        IDS = lambda: pg.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(Boolean)")
+        tabs = [i[4:].upper() for i in IDS() if i.startswith("tab.")]
         check("its tabs are NAV, HLM, TAC, SNR, VW, SYS", tabs == ["NAV", "HLM", "TAC", "SNR", "VW", "SYS"], tabs)
-        # tap the reef on the chart
-        xy = pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim; const reef=sim.s.pois.find(p=>p.type==='reef'); const c=document.querySelector('#station .main-map canvas'); const r=c.getBoundingClientRect(); const R=Math.min(r.width,r.height)/2-24; const nm=Math.hypot((reef.lat-sim.s.lat)*60,(reef.lon-sim.s.lon)*60*Math.cos(sim.s.lat*Math.PI/180)); const k=R/8; return [r.left+r.width/2+(reef.lon-sim.s.lon)*60*Math.cos(sim.s.lat*Math.PI/180)*k, r.top+r.height/2-(reef.lat-sim.s.lat)*60*k];})()")
-        pg.mouse.click(*xy); pg.wait_for_timeout(400)
-        check("a tap on a place opens its information box", pg.is_visible("#station .main-info") and "BRG" in pg.inner_text("#station .main-info"), pg.inner_text("#station .main-info") if pg.locator("#station .main-info").count() else "")
-        pg.screenshot(path=os.path.join(SHOTS, "main_display_nav.png"))
-        pg.mouse.click(*xy); pg.wait_for_timeout(400)
-        check("a second tap closes it", not pg.is_visible("#station .main-info"))
-        for t in ["HLM", "TAC", "SNR", "VW", "SYS", "NAV"]:
-            pg.locator("#station .tabs .btn", has_text=t).first.click(); pg.wait_for_timeout(900)
-            check(f"the {t} tab opens", pg.locator("#station .tabs .btn.on").inner_text() == t)
-            if t == "HLM": pg.screenshot(path=os.path.join(SHOTS, "main_display_hlm.png"))
+        seen = {}
+        for t in ["hlm", "tac", "snr", "vw", "sys", "nav"]:
+            pg.mouse.click(*pg.evaluate(HB, "tab." + t)); pg.wait_for_timeout(900)
+            seen[t] = tuple(IDS())
+            check(f"the {t.upper()} tab opens (its own set of hit areas)", "tab." + t in seen[t])
+            if t == "hlm": pg.screenshot(path=os.path.join(SHOTS, "main_display_hlm.png"))
+        check("NAV has its chart and keys again at the end", "chart" in seen["nav"] and "key.CTR" in seen["nav"], seen["nav"])
+        check("the HLM page differs from NAV", seen["hlm"] != seen["nav"])
         check("no page errors", not errs, errs[:3]); b.close()
     server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)
 main()

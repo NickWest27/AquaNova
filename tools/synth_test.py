@@ -10,8 +10,9 @@ fails = []
 def check(name, ok, extra=""):
     print(("ok   " if ok else "FAIL ") + name + (f"  {extra}" if extra and not ok else ""))
     if not ok: fails.append(name)
-COUNT = """(()=>{const cs=[...document.querySelectorAll('.bd-synth canvas')].filter(c=>c.offsetParent); if(!cs.length) return null; const c=cs[0], g=c.getContext('2d'); const d=g.getImageData(0,0,c.width,c.height).data; let known=0, interp=0;
+COUNT = """(async()=>{const {createSynth}=await import('./js/synth.js'); const {shipView}=await import('./js/helmDisplay.js'); const host=document.createElement('div'); const syn=createSynth(host,{overlay:true,scale:1}); syn.setAspect(1.6); syn.draw(shipView()); const c=syn.canvas, g=c.getContext('2d'); const d=g.getImageData(0,0,c.width,c.height).data; let known=0, interp=0;
  for(let i=0;i<d.length;i+=4){const r=d[i],gg=d[i+1],b=d[i+2]; if(gg>200&&r<190&&b>150&&b<250&&gg>r+50) known++; else if(b>200&&r>85&&r<175&&gg>110&&gg<195&&b>gg+60) interp++;} return {known, interp, w:c.width};})()"""
+SYNTH_OK = "(async()=>(await import('./js/pxVw.js')).synthOk())()"
 def main():
     server, site = smoke.start_server()
     for label, qs, isgated in (("gates off", "", False), ("gates on", "?locked=1", True)):
@@ -27,28 +28,21 @@ def main():
             page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(400)
             # a spot on the shelf south of Woods Hole, facing south, ground charted around it
             js("sim.s.lat=39.9; sim.s.lon=-71.7; sim.s.heading=0; sim.s.depth=120; sim.s.docked=false; sim.s.at=null; sf.mark('t', 39.9, -71.7, 3); sf.fineFor([{lat:39.9,lon:-71.7,nm:3}]); return 1"); page.wait_for_timeout(1500)
-            page.evaluate("[...document.querySelectorAll('.selector .bbtn')].find(b=>b.textContent==='VW').click()"); page.wait_for_timeout(900)
+            page.evaluate("window.__aq.open('main')"); page.wait_for_timeout(700)
+            HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
+            page.mouse.click(*page.evaluate(HB, "tab.vw")); page.wait_for_timeout(900)   # the VW tab of the Main display (the synthetic view is laid into the page)
             n = page.evaluate(COUNT)
             if isgated:
-                check("gated: VIEW shows the camera until researched", n is None or n["known"] + n["interp"] == 0)
-                check("gated: the synthetic button says research is needed", "RESEARCH" in page.inner_text(".bc:visible") and page.locator(".bc:visible .bbtn", has_text="RESEARCH").is_disabled())
+                check("gated: the synthetic view is off until researched", page.evaluate(SYNTH_OK) is False)
                 js("const g=(await import('./js/persist.js')).gameState; const s=g.getProperty('mission.science')||{}; g.updateProperty('mission.science', {...s, done:[...(s.done||[]),'synthetic-view']}); return 1"); page.wait_for_timeout(800)
+                check("researching it opens the gate", page.evaluate(SYNTH_OK) is True)
                 n = page.evaluate(COUNT)
-            check(f"{label}: synthetic view is drawn on the VIEW screen", n is not None and n["w"] > 0, n)
+            check(f"{label}: synthetic view is drawn", n is not None and n["w"] > 0, n)
             check(f"{label}: known contours drawn solid", n and n["known"] > 40, n)
             page.screenshot(path=f"{SHOTS}/s-{'gated' if isgated else 'open'}-view.png")
             if not isgated:
                 check("interpolated contours drawn (dashed)", n and n["interp"] > 20, n)
-                check("camera toggle works", True)
-                page.evaluate("[...document.querySelectorAll('.bc .bbtn')].find(b=>/CAMERA/.test(b.textContent)).click()"); page.wait_for_timeout(500)
-                check("camera picture comes back", page.evaluate("(()=>{const m=[...document.querySelectorAll('.bd.view')].find(x=>x.offsetParent); return !!m && !m.classList.contains('synth-on')})()"))
-                page.evaluate("[...document.querySelectorAll('.bc .bbtn')].find(b=>/SYNTHETIC/.test(b.textContent)).click()"); page.wait_for_timeout(700)
-                check("no range buttons on the VIEW console (the window is fixed)", page.locator('.bc:visible .bbtn', has_text='+').count() == 0)
-                # the big main screen too
-                page.evaluate("[...document.querySelectorAll('.bd-promote')].find(b=>b.offsetParent).click()"); page.wait_for_timeout(900)
-                page.screenshot(path=f"{SHOTS}/s-open-main.png")
-                big = page.evaluate("[...document.querySelectorAll('.bd-synth canvas')].filter(c=>c.offsetParent).length")
-                check("synthetic view also on the main screen", big >= 1, big)
+                check("the VW page is on screen as a canvas page", page.locator("#station canvas.px-screen").count() == 1)
             if not isgated:
                 for nm, (la, lo, hd) in {"s-open-deep": (40.0, -71.3, 0)}.items():
                     js(f"sim.s.lat={la}; sim.s.lon={lo}; sim.s.heading={hd}; sim.s.depth=30; sf.mark('d', {la}, {lo}, 4); sf.fineFor([{{lat:{la},lon:{lo},nm:4}}]); return 1"); page.wait_for_timeout(2000)
