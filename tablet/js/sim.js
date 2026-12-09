@@ -445,6 +445,8 @@ function trailPoint(w) {
 sim.trailing = (kind, id) => sim.s.auras.filter((w) => w.mode === 'trail' && w.trail && w.trail.kind === kind && w.trail.id === String(id));
 sim.recallAuras = () => { const hear = sim.s.auras.filter((w) => !w.dark); hear.forEach((w) => { w.mode = 'recall'; w.target = null; w.route = null; }); sim.touch(); return hear.length; };   // an AURA with no link does not hear the recall
 const auraPassable = (lat, lon) => (seafloor.depthAt(lat, lon) ?? 0) >= 3;
+/** A move from a to b that crosses the drawn coast line (owner, 2026-12-09: the grid is coarser than the line, so a thin strip of land could be crossed). Within the harbour at the dock the line runs over the pier: allowed. */
+const cutsCoast = (a, b) => { const d = sim.dockPoi(); return seafloor.ready && !(d && toward(a, d).nm < HARBOR_NM) && seafloor.crossesCoast(a, b, 0); };
 /** Nearest point of water (at least 3 m deep) within about 1.5 nm, searching outward in rings. */
 function nearestWater(lat, lon) {
   for (let r = 0.02; r <= 1.5; r += 0.02) for (let a = 0; a < 360; a += 20) {
@@ -561,6 +563,7 @@ function stepAuras(dt) {
         const a = (w.heading * Math.PI) / 180, lat = w.lat + (Math.cos(a) * nm) / NM_PER_DEG_LAT, lon = w.lon + (Math.sin(a) * nm) / (NM_PER_DEG_LAT * Math.cos((w.lat * Math.PI) / 180));
         let clear = true, nl; const pieces = Math.max(1, Math.ceil(nm / 0.02));
         for (let k = 1; clear && k <= pieces; k++) clear = auraPassable(w.lat + ((lat - w.lat) * k) / pieces, w.lon + ((lon - w.lon) * k) / pieces);
+        clear = clear && !cutsCoast(w, { lat, lon });
         if (!clear) { w.thr = 0; w.blockedNow = true; }
         else if (!(nl = sim.auraLink(w, { lat, lon })).raw && nl.nm > sim.auraLink(w).nm) { w.thr = 0; w.limited = true; }   // manual control needs the control link itself
         else { w.lat = lat; w.lon = lon; w.moving = true; w.blockedNow = false; }
@@ -599,7 +602,7 @@ function stepAuras(dt) {
       // owner, 2026-12-02 ("AURAs keep getting stuck on land"): a goal on land goes to the nearest water; no route with the safety margin
       // (narrow channels, the harbour) tries again without it
       const g2 = seafloor.ready && !auraPassable(goal.lat, goal.lon) ? (nearestWater(goal.lat, goal.lon) || goal) : goal;
-      const r = seafloor.ready ? (planRoute(w, g2, auraPassable) || planRoute(w, g2, auraPassable, { inflate: false })) : [];
+      const r = seafloor.ready ? (planRoute(w, g2, auraPassable, { clear: (a, b) => !cutsCoast(a, b) }) || planRoute(w, g2, auraPassable, { inflate: false, clear: (a, b) => !cutsCoast(a, b) })) : [];
       w.route = r ? [...r] : []; w.routeSnapped = !!(r && r.snapped); w.routeGoal = { lat: goal.lat, lon: goal.lon }; w.routeRetry = r ? null : s.clock + 300;
     }
     while (w.route.length > 1 && toward(w, w.route[0]).nm < 0.12) w.route.shift();
@@ -622,6 +625,7 @@ function stepAuras(dt) {
       // walk the step in small pieces so a thin strip of land cannot be jumped; no data yet means hold still
       let clear = seafloor.ready; const pieces = Math.max(1, Math.ceil(Math.min(step, ta.nm) / 0.02));
       for (let k = 1; clear && k <= pieces; k++) clear = auraPassable(w.lat + ((lat - w.lat) * k) / pieces, w.lon + ((lon - w.lon) * k) / pieces);
+      clear = clear && !cutsCoast(w, { lat, lon });
       if (clear) { w.heading = toward(w, { lat, lon }).brg; w.moving = true; w.lat = lat; w.lon = lon; w.blocked = 0; }
       else {
         // blocked by the coast: slide along it (the nearest clear direction either side of the way it wants to go), and plan again now and then
@@ -629,6 +633,7 @@ function stepAuras(dt) {
         for (const off of [30, -30, 60, -60, 90, -90, 120, -120]) {
           const rr = ((brg + off) * Math.PI) / 180, la = w.lat + (len * Math.cos(rr)) / 60, lo = w.lon + (len * Math.sin(rr)) / (60 * kx);
           let ok = true; for (let k = 1; ok && k <= pieces; k++) ok = auraPassable(w.lat + ((la - w.lat) * k) / pieces, w.lon + ((lo - w.lon) * k) / pieces);
+          ok = ok && !cutsCoast(w, { lat: la, lon: lo });
           if (ok) { w.heading = (brg + off + 360) % 360; w.moving = true; w.lat = la; w.lon = lo; break; }
         }
         if ((w.blocked = (w.blocked || 0) + 1) > 8) { w.route = null; w.routeRetry = null; w.blocked = 0; }   // boxed in: plan again
@@ -796,6 +801,7 @@ const stepOnce = (dt) => {
       sim.aoNear = out;
     }
     if (!seafloor.inside(s.lat, s.lon)) hit = nm > 0 ? 'edge' : null;
+    else if (nm > 0 && !harbor && seafloor.crossesCoast({ lat: prevLat, lon: prevLon }, s, 0)) hit = 'shoal';   // across the drawn coast line where the grid shows water: aground, as on a shoal
     else {
       const fl = seafloor.depthAt(s.lat, s.lon), keel = harbor ? HARBOR_CLEAR : KEEL;
       if (!harbor && fl < KEEL) hit = nm > 0 ? 'shoal' : null;   // a ship that is not moving cannot run aground

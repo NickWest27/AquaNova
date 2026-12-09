@@ -1,6 +1,6 @@
 // The engineering model (docs/ENGINEERING.md): ten systems on four power relays, damage, fire, flooding and repairs.
 // Rule: with every system healthy and on, the ship behaves exactly as before. State: sim.s.eng (saved as navigation.eng).
-import { supplies, installs } from './economy.js';
+import { supplies, installs, atDryDock } from './economy.js';
 import { sim, MAX_KT, TIMESCALE } from './sim.js';
 
 // comp: where the system sits (engShip.js COMP_X): aft = stern to the midship bulkhead (launch bay, hub, Engineering), mid = Science, Medical,
@@ -162,6 +162,18 @@ sim.cruiseGate = sim.cruiseGate || [];
 sim.cruiseGate.push(() => (fusionOk() ? null : 'fusion'));
 sim.plantOk = () => fusionOk();   // the battery charges from the plant while it runs (sim.js)
 
+// The yard mends the systems (owner, 2026-12-09: the first dry dock visit, paid by the UOA, sets right all the damage of the sea trials): every damaged system at once, at the dock's repair rate.
+export const YARD_SYS_PH = DOCK_REPAIR_PER_H;
+const sysLeft = () => SYSTEMS.filter((x) => eng().health[x.id] < 99.5);
+sim.damagedSystems = sysLeft;
+sim.yardSysJobs = () => (sim.s.yardSystems ? sysLeft().map((x) => ({ name: `${x.name} (${Math.round(eng().health[x.id])}%)`, left: ((100 - eng().health[x.id]) / YARD_SYS_PH) * 3600 })) : []);
+sim.hooks.push((dt) => {
+  const s = sim.s; if (!s.yardSystems) return;
+  if (!atDryDock()) return;   // the yard works only alongside
+  const e = eng(), step = (YARD_SYS_PH * dt * TIMESCALE) / 3600;
+  for (const x of SYSTEMS) if (e.health[x.id] < 100) e.health[x.id] = Math.min(100, e.health[x.id] + step);
+  if (!sysLeft().length) { s.yardSystems = false; for (const x of SYSTEMS) e.health[x.id] = 100; }   // economy.js says the yard is done when the whole work order is
+});
 sim.hooks.push((dt) => {
   const s = sim.s, e = eng(), g = dt * TIMESCALE, h = g / 3600, sub = s.depth >= 3 && !s.docked;
   // relays: what loses power stops

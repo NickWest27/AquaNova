@@ -37,10 +37,13 @@ export function landMask(box, toLL, coast, S) {
   const q = new Int32Array(W * H); let head = 0, tail = 0, R2 = S * 2;
   const nearWall = (x, y) => { for (let j = Math.max(0, y - R2); j <= Math.min(H - 1, y + R2); j++) for (let i = Math.max(0, x - R2); i <= Math.min(W - 1, x + R2); i++) if (st[j * W + i] === 1) return true; return false; };   // a seed within 2 pixels of the line could sit on its land side where the grid and the line differ by a pixel: it would flood the island
   const step = Math.max(2, S * 2);
-  for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
-    if (st[y * W + x]) continue;
-    const p = toLL(box.x + (x + 0.5) / S, box.y + (y + 0.5) / S), dep = seafloor.depthAt(p.lat, p.lon);
-    if (dep != null && dep > SEA_SEED_M && !nearWall(x, y)) { st[y * W + x] = 2; q[tail++] = y * W + x; }
+  for (const deep of [SEA_SEED_M, LAND_M + 1]) {   // deep water first; only a view of shallows alone (a harbour) falls back to 3 m
+    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
+      if (st[y * W + x]) continue;
+      const p = toLL(box.x + (x + 0.5) / S, box.y + (y + 0.5) / S), dep = seafloor.depthAt(p.lat, p.lon);
+      if (dep != null && dep > deep && outsideRings(p.lat, p.lon) && !nearWall(x, y)) { st[y * W + x] = 2; q[tail++] = y * W + x; }
+    }
+    if (tail) break;
   }
   while (head < tail) {   // four-way flood: an eight-way line of wall pixels cannot be crossed
     const i = q[head++], x = i % W, y = (i / W) | 0;
@@ -51,7 +54,26 @@ export function landMask(box, toLL, coast, S) {
   }
   return { st, W, H };
 }
-const SEA_SEED_M = 10;   // the grid is sure of open water this deep, wherever the coast line runs
+// Where the sea starts: deep on the grid and outside every closed coast ring (even-odd), so a lake or pond inside an island never starts a flood. Rings cut by the
+// edge of the source data stay open; the depth test keeps seeds off their land side.
+let ringCache = null;
+function closedRings() {
+  const coast = seafloor.rough && seafloor.rough.find((l) => l.l === 0); if (!coast) return [];
+  if (ringCache && ringCache.src === coast) return ringCache.rings;
+  const rings = coast.lines.filter((ln) => { const a = ln.a, n = a.length; return n >= 8 && a[0] === a[n - 2] && a[1] === a[n - 1]; });
+  ringCache = { src: coast, rings }; return rings;
+}
+function outsideRings(lat, lon) {
+  let inside = false;
+  for (const ln of closedRings()) {
+    if (lon < ln.x0 || lon > ln.x1 || lat < ln.y0 || lat > ln.y1) continue;
+    const a = ln.a; let c = false;
+    for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) { const yi = a[i + 1], yj = a[j + 1]; if ((yi > lat) !== (yj > lat) && lon < ((a[j] - a[i]) * (lat - yi)) / (yj - yi) + a[i]) c = !c; }
+    if (c) inside = !inside;
+  }
+  return !inside;
+}
+const SEA_SEED_M = 10;   // the grid is sure of open water this deep; ponds and creeks inland read shallower
 export function drawFill(scr, box, toLL, key, landOnly = false, coast = null) {   // landOnly: just the land, green, with the sea left as it is (SHOW > FILL off)
   if (!seafloor.ready) return;
   const hd = !!scr.hd, k = key + (hd ? '|hd' : '') + (landOnly ? '|land' : '');

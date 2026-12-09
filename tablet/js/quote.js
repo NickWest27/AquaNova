@@ -15,7 +15,7 @@ import { enemyDock } from './reputation.js';
 export const DOOR_PRICE = 500;   // $ for each % of door damage the yard mends
 export const HULL_PRICE = 1000;   // $ for each % of hull the yard mends (contract workers)
 const NAME = { decoy: ['decoy', 'decoys'], ctr: ['MAKO', 'MAKOs'], lrc: ['MAKO-V', 'MAKO-Vs'] };
-const ORDER = { sup: 0, 'rk-decoy': 1, 'rk-ctr': 2, 'rk-lrc': 3, hull: 4, doors: 5 };
+const ORDER = { sup: 0, 'rk-decoy': 1, 'rk-ctr': 2, 'rk-lrc': 3, hull: 4, doors: 5, sys: 6 };
 
 /** The items a port can quote now. kind: 'ship' (the Aqua Nova alongside) or 'tern' (the Tern at the pier: supplies and rounds only). */
 export function quoteItems(kind = 'ship') {
@@ -31,6 +31,8 @@ export function quoteItems(kind = 'ship') {
     if (pct) items.push({ id: 'hull', label: 'Dry dock: hull repair', detail: `${pct}% by contract workers · about ${Math.max(1, Math.ceil(pct / HULL_YARD_PH))} h${uoa}`, amount: free ? 0 : pct * HULL_PRICE, n: pct, uoa: free });
     const dd = (s.bay && s.bay.broken) ? 100 : Math.ceil((s.bay && s.bay.doorDmg) || 0);   // wrecked doors are a full job
     if (dd && !s.yardDoors) items.push({ id: 'doors', label: 'Dry dock: bay doors', detail: `${dd}% damage · about ${Math.max(1, Math.ceil(dd / DOOR_YARD_PH))} h${uoa}`, amount: free ? 0 : dd * DOOR_PRICE, n: dd, uoa: free });
+    const sy = free && !s.yardSystems && sim.damagedSystems ? sim.damagedSystems() : [];   // the first visit sets right the systems too (owner, 2026-12-09); later the crew's own repair teams do it
+    if (sy.length) items.push({ id: 'sys', label: 'Dry dock: ship systems', detail: `${sy.map((x) => x.name).join(', ')} · about 1 h${uoa}`, amount: 0, n: sy.length, uoa: true });
     for (const j of installs().filter((q) => q.where === 'dock')) items.push({ id: 'yard-' + j.id, label: `Yard fit: ${j.name}`, detail: `Already funded · ${Math.ceil(j.left / 3600)} h`, amount: 0, locked: true });
   }
   return items.sort((a, b) => (ORDER[a.id] ?? 9) - (ORDER[b.id] ?? 9));
@@ -50,6 +52,7 @@ export function acceptQuote(items, off, { where = 'the pier', kind = 'ship' } = 
     if (i.id === 'sup') { if (kind === 'tern') cargo.sup += i.n; else addSupplies(i.n); lines.push(`${i.n}% supplies`); }
     else if (i.id.startsWith('rk-')) { if (kind === 'tern') cargo.rounds[i.kind] = (cargo.rounds[i.kind] || 0) + i.n; else addRounds(i.kind, i.n); lines.push(`${i.n} ${i.kind === 'decoy' ? 'decoy' : NAME[i.kind][0]}${i.n === 1 ? '' : 's'}`); }
     else if (i.id === 'doors') { sim.s.yardDoors = true; sim.touch(); lines.push(`bay doors (${i.n}%)`); }
+    else if (i.id === 'sys') { sim.s.yardSystems = true; sim.touch(); lines.push(`ship systems (${i.n})`); }
     else if (i.id === 'hull') { sim.s.yardHull = true; sim.touch(); lines.push(`hull repair (${i.n}%)`); }
   }
   if (kind === 'tern' && (cargo.sup || Object.keys(cargo.rounds).length)) sim.s.cargo = cargo;

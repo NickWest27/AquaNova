@@ -158,6 +158,8 @@ Orders work like ordering at a restaurant. You give your list, change your mind 
 | **Chief Ryan Doyle** | Chief Engineer | Engineering |
 | **Lt. Andre Washington** | Security; runs the launch bay and the Tern | The launch bay |
 
+**People ashore.** At Woods Hole you also meet **Manny Furtado**, the foreman of the dry dock yard (fifty-eight, New Bedford born; he led the crew that built the Aqua Nova's hull). He says a patch is not a repair, and he chalks a small anchor on every weld he has passed. When the ship comes in hurt he says: *"We'll set her right."* Chief Doyle speaks to him for you; you do not need to call him. [Picture: Manny Furtado in the dry dock, the Aqua Nova's hull behind him.]
+
 ### The communicator
 The first time you open a station, the crew member who runs it shows you its controls on a card, with a button to this manual's chapter (tap **?** on the station to see it again).
 
@@ -905,7 +907,7 @@ The lab's **Upgrades** tab groups them by what they improve (**AURAs, Ship, Remo
 3. **Fit it.** It works only once it is in.
    - **Dry dock:** most upgrades are fitted by the yard at the UOA base, **Woods Hole**, only while the ship is **docked there**. Undock and the work stops; come back and it carries on. **While the yard works** (upgrades or the hull, which only the yard can mend), ARIA lists the jobs and Chief Doyle tells you how long. The **engineering computer** opens on its **Work list**, with a **DRY DOCK YARD** row marked *WORKING*, the jobs, and the day and time they will be done. There is nothing for you to do: it is a good time to sleep. Doyle calls you when the yard has finished.
    - **Out of the water:** in the dry dock the ship is out of the water. The **sonar will not run** (it switches itself off and refuses a mode), and she cannot move or launch an AURA, the Tern or Remora. If you order her out before the yard has finished, **Chief Doyle** warns you what would be left undone and offers two answers in the communicator: **Finish the dock work**, or **Splash now** (the yard foreman puts a patch on it and she goes in after a minute; the unfinished work waits for your next visit).
-   - **The first yard bill is on the UOA** (hull or bay doors at the dry dock, once). After that the contract workers' bills are yours, and the quote shows each price.
+   - **The first yard bill is on the UOA** (owner, 2026-12-09): **every repair** the sea trials left, once, and not upgrades: the hull, the bay doors and the ship's damaged systems (Propulsion, Ballast and the rest, all at once, about an hour). Manny Furtado had promised to set things right. After that the contract workers' bills are yours (hull and doors; your own teams mend the systems), and the quote shows each price. Upgrades are always paid as before (the lab's research and the yard's labour).
    - **At sea:** a few go on **Chief Doyle's work list** (Engineering computer). His two teams do **repairs first**; the top upgrade gets whichever team is free, and both teams together fit it in half the time. Set the order with **▲ ▼**. Fitting uses **supplies** and stops if they run out.
 
 **Related technology costs less:** once you have funded one of a pair, the other is **40% off** (for example AURA and Aqua Nova quiet super cruise).
@@ -1012,7 +1014,7 @@ You answer to Admiral Okafor and U.O.A. They send orders and offers by mail: sur
 4. **Charting a Course:** on the way home: UOA's letter for the ledge arrives by mail. Read it, then tap **Accept** in Comms before you plot anything. ARIA will recommend Vineyard Ledge. She will not order you there, Captain. Then plot to Vineyard Ledge, open Sensors, launch an AURA, run a sweep, scan the ledge.
 5. **Remora Checkout** (at the ledge): ARIA tells you the science lab is open (main corridor, near door on the left). The first time you walk in, Dr. Patel shows you round and then shows you Remora. Launch her, **To floor**, drill a **rock core**, **Auto return** and **Recover** close alongside, and wait while the bay team unload her.
 6. **The Lab Bench:** analyse the core in the lab, then send the findings from Comms. The first grant arrives, and Dr. Patel explains what grants are for.
-7. **Home by the Reef:** plot to Mystic Reef (beside Woods Hole), take a water sample with Remora, analyse it, send the findings, then tell Marcus **Dock**. Docked at Woods Hole, the yard puts right what the trials found, and Admiral Okafor writes: **the Aqua Nova is commissioned.**
+7. **Home by the Reef:** plot to Mystic Reef (beside Woods Hole), take a water sample with Remora, analyse it, send the findings, then tell Marcus **Dock**. Docked at Woods Hole, the yard puts right everything the trials broke (the first bill is on the UOA), and Admiral Okafor writes: **the Aqua Nova is commissioned.**
 
 Each step **commissions** a system. ARIA congratulates you when a mission is complete.
 

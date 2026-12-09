@@ -159,7 +159,7 @@ let installHook = null;
 /** The yard's work order (owner, 2026-12-02: in the dry dock there was nothing to see and no word from Doyle): the hull and the dock installs, all worked at once. */
 export function yardWork() {
   const s = sim.s, hullS = s.hull < 99.5 && s.yardHull ? ((100 - s.hull) / HULL_YARD_PH) * 3600 : 0;
-  const jobs = [...(hullS ? [{ name: `Hull (${Math.round(s.hull)}%)`, left: hullS }] : []), ...installs().filter((j) => j.where === 'dock').map((j) => ({ name: j.name, left: j.left }))];
+  const jobs = [...(hullS ? [{ name: `Hull (${Math.round(s.hull)}%)`, left: hullS }] : []), ...(sim.yardSysJobs ? sim.yardSysJobs() : []), ...installs().filter((j) => j.where === 'dock').map((j) => ({ name: j.name, left: j.left }))];
   return { jobs, left: jobs.reduce((a, j) => Math.max(a, j.left), 0), here: atDryDock() };
 }
 sim.outOfWater = atDryDock;   // out of the water: no sonar (a dock at any other pier is afloat)
@@ -179,7 +179,7 @@ sim.on((type, data) => {
     if (yard.length) {
       say('aria', `The yard is starting work, {captain}: ${yard.join('; ')}. We need to stay alongside until it is done.`, 'mission');
       const h = Math.max(1, Math.ceil(yardWork().left / 3600));
-      setTimeout(() => say('engineering', `The yard crews are aboard, Captain: welders on the hull plates, fitters in the machinery spaces. I am keeping an eye on them. The work order is on the engineering computer, under Work list. About ${h} hour${h > 1 ? 's' : ''}. There is nothing for us to do but stay out of their way: a good time to sleep. I will have you called when they are done.`, 'mission'), 4000);
+      setTimeout(() => say('engineering', `Manny Furtado's yard crews are aboard, Captain: welders on the hull plates, fitters in the machinery spaces. Manny and I are keeping an eye on them. The work order is on the engineering computer, under Work list. About ${h} hour${h > 1 ? 's' : ''}. There is nothing for us to do but stay out of their way: a good time to sleep. I will have you called when they are done.`, 'mission'), 4000);
     }
     else if (hullH && !atDryDock()) say('aria', `The hull is at ${Math.round(s.hull)}%, {captain}. Only the dry dock at ${(sim.dockPoi() || {}).name || 'the UOA base'} can mend it: about ${hullH} h there.`, 'mission');
   }

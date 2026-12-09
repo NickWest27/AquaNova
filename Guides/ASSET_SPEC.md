@@ -64,6 +64,7 @@ Some art is a **frame** (a bridge, a laptop, a handheld) with **holes** where th
 | Communicator pin | 16 x 16 | A small badge |
 | Contact icons | 8 x 8, one file per icon | surface ship, submarine, AURA, Tern, installation, unknown, plus friendly / neutral / hostile variants |
 | Crew portraits | 48 x 48 (proposed) | Head and shoulders, skin and uniform ramps, plain slot 01 background |
+| Yard foreman portrait (Manny Furtado) | same as the crew portraits | Fifty-eight, stocky, deep brown skin, grey moustache and white-grey buzz cut under a white UOA hard hat, welding mask pushed up on it, reading glasses on a cord, navy coveralls with FURTADO stitched on the pocket, white chalk in his fist, a tape measure on his belt; the dry dock and the Aqua Nova's hull plates behind him, a small chalk anchor on a weld. File: `images/contacts/manny_furtado.png` (the path in `data/contacts.json`). Scene picture for the dialogue screen later |
 | Favicon / home-screen icon | 16 x 16 and 64 x 64 | The sub, readable at small size |
 
 When an asset is not on this list, ask what size and holes it needs before drawing.
