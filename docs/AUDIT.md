@@ -53,5 +53,5 @@ Ranked by what it costs the owner if left alone.
 2. Decide on the `bay_test` damage question. It may be a real gameplay bug.
 3. Delete `craftview.js` and the unused exports.
 4. Merge the AURA/Remora duplicates and one shared `status.js` with the hull/battery/air levels.
-5. Replace the depth pad and plot popups with communicator orders.
+5. ~~Replace the depth pad and plot popups~~: owner decided on 2026-12-09 to keep them as they are.
 6. Split HANDOFF and fix the stale docs.
