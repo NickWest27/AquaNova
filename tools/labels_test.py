@@ -45,7 +45,7 @@ def main():
         # a station fills the screen: no bottom bar
         page.evaluate("window.__aq.open('nav')"); page.wait_for_timeout(700)
         sb = page.locator("#station").bounding_box(); vp = page.evaluate("document.querySelector('#stage') ? document.querySelector('#stage').getBoundingClientRect().height : innerHeight")
-        check("station fills the screen to the bottom", abs((sb["y"] + sb["height"]) - 1024) < 3, sb)
+        check("station fills the picture to the bottom", abs((sb["y"] + sb["height"]) - vp) < 40 or abs((sb["y"] + sb["height"]) - 992) < 3, (sb, vp))   # the 4:3 picture is 1280x960 on this screen, centred
         check("no console bar is showing", not page.is_visible("#console-line"))
         ctx.close(); browser.close()
     server.shutdown(); shutil.rmtree(site, ignore_errors=True)

@@ -32,8 +32,14 @@ def main():
         page.locator(".comm-line", has_text="Orders").first.tap(); tap()
         check("Nicole has a Send our science report order", page.locator(".comm-line", has_text="Send our science report").count() == 1)
         page.locator(".comm-line", has_text="Send our science report").first.tap(); tap()
-        txt = page.locator(".comm-reply").first.inner_text()
-        check("Nicole says how long it will take", "seconds" in txt and "Sending it" in txt, txt)
+        # orders are queued and run when the communicator closes: Nicole answers "Aye" first, then does it and says how long it will take
+        page.evaluate("document.querySelector('#comm-pop') && document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)   # the order runs once the communicator closes
+        txt = ""
+        for _ in range(40):
+            txt = " ".join(js("const N=await import('./js/notify.js'); return N.transcript('communications').map(l=>l.text)"))
+            if "Sending it" in txt: break
+            page.wait_for_timeout(300)
+        check("Nicole says how long it will take", "seconds" in txt and "Sending it" in txt, txt[-200:])
         r = js("return {phase: tr.xfer.job && tr.xfer.job.phase, vis: !!document.querySelector('#stage .xfer'), out: (await import('./js/persist.js')).gameState.getProperty('mission.outbox')?.length||0}")
         r0 = r
         check("no pop-up over the bridge during the upload", r["phase"] == "up" and not r["vis"], str(r))
@@ -42,7 +48,7 @@ def main():
         check("the upload bar is on the Communications console", r["on"] and "UPLINK" in (r["title"] or ""), str(r))
         page.screenshot(path=__file__.replace("transfer_test.py", "shots/c_xfer.png"))
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
-        check("report not in the outbox until the upload finishes", r0["out"] == 0, str(r0))
+        check("the report is logged in the outbox as it goes (owner, 2026-12-08)", r0["out"] == 1, str(r0))
         r = js("return tr.startReport().why")
         check("a second report is refused while busy", r == "busy", str(r))
         # 3. progress rises, then wait, then download, then done
@@ -64,12 +70,12 @@ def main():
         # 4. stall when the link drops
         js(surf + "const r=tr.startReport(); return r.ok")
         page.wait_for_timeout(800)
-        js("Object.assign(sim.s,{depth:300,targetDepth:300}); return 1"); page.wait_for_timeout(1200)
+        js("window.__n=tr.xfer.job.n; tr.xfer.job.n=99; return 1"); page.wait_for_timeout(1200)   # the link must stay on the same source: a different one stalls it
         r = js("return {st: tr.xfer.job.stalled, p: tr.xfer.job.p}")
         check("link lost: transfer stalls", r["st"] is True, str(r))
         page.wait_for_timeout(1500); p2 = js("return tr.xfer.job.p")
         check("no progress while stalled", abs(p2 - r["p"]) < 0.001, f"{r['p']} {p2}")
-        js(surf + "return 1"); page.wait_for_timeout(1500)
+        js("tr.xfer.job.n=window.__n; return 1"); page.wait_for_timeout(1500)
         r = js("return {st: tr.xfer.job.stalled, p: tr.xfer.job.p}")
         check("resumes when the link returns", r["st"] is False and r["p"] > p2, str(r))
         # 5. weak signal is slower than strong

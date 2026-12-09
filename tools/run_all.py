@@ -11,10 +11,8 @@ LIMIT_S = 150
 KNOWN_FAILING = {
     'ao_test',
     'bridge_test',
-    'console_test',
     'cruise_test',
     'depthpad_test',
-    'labels_test',
     'hlm_test',
     'main_display_test',
     'fit_test',
@@ -22,7 +20,6 @@ KNOWN_FAILING = {
     'notices_test',
     'ped_test',
     'quarters_screen_test',
-    'pictures_test',
     'playtest_1203_test',
     'round_test',
     'route_console_test',
@@ -36,7 +33,6 @@ KNOWN_FAILING = {
     'status_course_test',
     'tern_test',
     'tablet_test',
-    'transfer_test',
     'ui_test',
 }
 
