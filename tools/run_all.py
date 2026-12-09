@@ -18,7 +18,6 @@ KNOWN_FAILING = {
     'console_test',
     'cruise_test',
     'economy_test',
-    'depthpad_test',
     'dock_sleep_test',
     'labels_test',
     'hlm_test',
