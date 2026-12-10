@@ -514,6 +514,14 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 - **Scan** (with a contact picked): within 6 nm, or 12 nm if her signature is on file. About 10 seconds.
 - **Hail** her on VHF.
 
+### The WTRFL page (the waterfall)
+The **WTRFL** tab sits beside **SONAR** on the Sensors station. It is the sonar's **waterfall**: **bearing across** (from -90 to +90 degrees either side of the bow, or of the stern), **time down** (now at the top, then 5, 30 or 60 minutes back), and **brightness is how loud** the sound was. A ship shows as a bright line that drifts across the screen as it moves; a faint line is a faint sound. Quiet water is dark blue noise.
+- **FORWARD PASSIVE / AFT PASSIVE:** the header says which hemisphere you are looking at. The small **Aqua Nova** at the bottom left, seen from above, has the **FWD** and **AFT** buttons: tap one to look forward or aft (the lit half of the ship is the one you are listening to).
+- **5 MIN, 30 MIN, 60 MIN:** how far back the waterfall reaches. The record is kept all the time, so an hour is there when you ask for it (a new game has none until the time has passed).
+- **Track tags:** the contacts the sonar holds show their number (S1, S2) at the head of their line.
+- **Tap the waterfall** to pick a bearing (a tap near a track picks the track). A yellow line marks it, and the box on the right, **TONALS**, shows the **audio profile** of that bearing: frequency across (0 to 500 Hz), time down. The steady lines are the sound of the screw and the machinery.
+- **The sound information** below the waterfall says what the ear makes of it, for example *Steady turning, light screw with winch*, then the number of blades, the **shaft rate** and an **estimated speed**. A heavy screw and a fast shaft are a big, fast ship; a winch line is a fishing boat. It is blank when nothing is heard on the bearing. **CLEAR** drops the bearing.
+
 ### Buttons on the sonar page
 **Centre pad:** each button shows the name of its setting in small letters above what it is set to now (MODE *Passive*, BEAM *360°*, LISTEN *Off*, MAPPING *On*, SOURCE *Ship*).
 - **Mode** (Off, Passive or Active): opens **Off / Passive / Active / Back**. Active shows in amber: everyone can hear you.
