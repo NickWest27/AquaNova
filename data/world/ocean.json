@@ -1,0 +1,40 @@
+{
+ "_doc": "Plausible climatological values for the game's North Atlantic (about 30 to 45 N), for tablet/js/ocean.js. Not measured data: shapes follow textbook climatology so the sea behaves believably. Sources of the shapes: mixed-layer depth and sonic layer from the World Ocean Atlas / de Boyer Montegut MLD climatology (winter maximum in March, summer minimum in August to September); sound channel axis from Urick, Principles of Underwater Sound; wind from ICOADS / NOAA Atlantic buoy climatology; wave height from the Pierson-Moskowitz relation; ambient noise from Wenz (1962) and Knudsen curves. Every number is a game-sized approximation.",
+ "layer": {
+  "_doc": "[lat, winter m, summer m]: depth of the surface mixed layer (the sonic layer: sound above it is trapped, sound below it is shadowed). Linear between bands, by latitude.",
+  "bands": [[28, 110, 25], [32, 140, 25], [36, 170, 30], [40, 120, 22], [44, 100, 20], [50, 90, 25]],
+  "peakWinterDay": 60,
+  "shelf_m": 200,
+  "shelf_summer_m": 15,
+  "regions": [
+   {"name": "Gulf Stream and Sargasso mode water", "box": [-75, -55, 32, 38], "winter_x": 1.5, "summer_x": 1.0},
+   {"name": "Slope water and Georges Bank", "box": [-72, -64, 39, 43], "winter_x": 1.0, "summer_x": 0.8}
+  ],
+  "crossing_loss_db": [6, 20]
+ },
+ "channel": {
+  "_doc": "[lat, depth m of the deep sound channel axis (the sound speed minimum)]. Shallower to the north.",
+  "axis": [[28, 1250], [34, 1150], [40, 900], [46, 600], [52, 250]]
+ },
+ "wind": {
+  "_doc": "[lat, winter mean kt, summer mean kt]: the mean 10 m wind. Storms (synoptic weather) come and go around it.",
+  "bands": [[28, 14, 10], [34, 17, 11], [40, 19, 11], [46, 21, 13], [52, 23, 14]],
+  "storm_days": 3.0,
+  "storm_nm": 450,
+  "gust_hours": 6,
+  "gust_nm": 90,
+  "spread": 0.45,
+  "wave_lag_hours": 9,
+  "rain_threshold": [0.70, 0.78]
+ },
+ "shipping": {
+  "_doc": "Density 0 to 1 from the lanes of data/world/traffic.json and the docks of data/world/places.json: a quiet background, lanes of width lane_width_nm, ports of radius port_radius_nm.",
+  "background": 0.04,
+  "lane": 1.0,
+  "lane_width_nm": 40,
+  "port": 2.0,
+  "port_radius_nm": 60,
+  "shelf_extra": 0.15,
+  "noise_100hz_db": [52, 80]
+ }
+}
