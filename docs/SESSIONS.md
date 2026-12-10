@@ -12,6 +12,8 @@ Written 2026-12-10. Every session reads `CLAUDE.md` and this file first.
 | Mapping | `mapping` | `data/seafloor/`, `data/world/places.json`, `tools/make_*`, `tools/fix_ports.py`, `seafloor.js`, `route.js`, `pxNavFill.js`; see `docs/MAPPING.md` |
 | Assets | `assets` | `art_src/`, `tablet/retro/assets/`, `tablet/assets/`, `art.js`, art tools; see `docs/ASSETS.md` |
 | Feedback and bugs | `bugs` (sub-sessions: `fix/<topic>`) | triage list `docs/BUGS.md`; small fixes anywhere, each with a test |
+| Story, dialogue, missions | `story` | `data/missions/`, `data/gen/`, `data/contacts.json`, `data/commsContacts.json`, `data/logbook*`, `docs/STORY_BIBLE.md`, crew speech; see `docs/STORY.md` |
+| UI and displays | `ui` | `tablet/js/px*.js`, `pxcanvas.js`, `levels.js`, the HD console pages, `tablet.css`, `docs/SCREENS.md`; see `docs/UI.md` |
 A session may touch another session's files for a small, needed change. Say so in the commit message and in its own doc, so the merge is not a surprise.
 
 ## The rules
