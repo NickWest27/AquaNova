@@ -21,3 +21,38 @@ Branch `story` (off `tablet`); the integration session merges it. Read `CLAUDE.m
 
 ## Test and finish
 `python3 tools/smoke.py`, the related tests (`crew_orders comms_wording mission trigger transcript notices`), the full `python3 tools/run_all.py` before the end (about 26 minutes; do not edit game code while it runs). `python3 tools/update_sw.py` before each commit. Commit with the two trailer lines from the session instructions, push `story`, never open a PR. Keep a "Needs the owner" list in this file.
+
+## Map of the story (audit, 2026-12-10)
+**Hand-written missions** (`data/missions/`, order in `index.json`): `meetTheCrew` (First Contact, ARIA, the pin) → `shipTour` (Know Your Ship; Okafor's commissioning mail) → `seaTrials` (12 objectives: Trials AO, 300 m, full speed, super cruise, push-her speed steps; escort ships; Okafor's welcome mail) → `navLesson` (Charting a Course, Vineyard Ledge) → `remoraCheckout` → `labBench` → `firstSurvey` (reef water and ledge core, UOA grant mail) → `mysticReef` (Home by the Reef; dry dock, yard bill, commissioning mail). All are tutorials. Each has `logBriefing` / `logOutcome` (Captain's log voice). Logbooks: `data/logbooks/SeaTrials.json`, `MaidenVoyage.json`.
+
+**Generated work:** `data/gen/phrases.json` (176 notes, 5 requesters, 39 pools, 7 decisions, 15 debrief lines), used by `tablet/js/missionGen.js`.
+
+**Contacts:** `data/contacts.json` holds 4 people (Okafor, Mitchell, Webb, Tavares). `data/commsContacts.json` holds 8 stations; `halcyon` is hidden and silent (`distress: true`, HF 4.125 MHz, 40.3 N 69.5 W, reply "...power failing... we need help...").
+
+**Crew speech in data:** ARIA and crew topics in `tablet/js/topics.js` (79 lines, `T(id, label, {talk}, text)`: voss ×3 (ARIA, Patel, Washington), ao, okafor, auras, why security, old frequencies...). Radio-room gossip in `tablet/js/chat.js` (264 lines; Voss lines unlock by `min`).
+
+**Crew speech still in code** (candidates to move to data, in this order of churn):
+1. `tablet/js/app.js`: about 120 `say(` calls (events: AURA link loss, arrivals, casualties, research, grants, ARIA nudges, room entry lines).
+2. `tablet/js/stations/crew.js`: `INTRO`, `GREET`, `ACK`, `SAY`, `TREE`, `CONTEXT`, `EMERGENCY` tables (order wording is tied to `ORDERS`; `crew_orders_test.py` checks agreement).
+3. `crewRescue.js` (11), `auraView.js` (19), `defense.js` (7), `arms.js` (7), `commsModel.js` (6), `traffic.js` (6), `missionGen.js` (8), `economy.js` (3), `dock.js` (4), `trials.js` (2), `aria.js` (2).
+
+**Gaps found (the story the bible promises and the game lacks):**
+- **Halcyon has no mission.** The contact exists, but nothing activates it (`mission.comms.active`), so the first real choice cannot happen. The bible also notes it lies outside the AO today, so answering means crossing the line.
+- **The Voss thread is three topic lines and one gossip line.** There is no progression and no reveal, only ARIA declining to speak.
+- **Nothing after `mysticReef`** except generated work. No chapter that carries the theme (sea floor as a resource) in a hand-written way.
+- **Manny Tavares has no voice** on the communicator (design question below).
+- Depth steps beyond 300 m are an idea only (bible).
+
+## Done (this session)
+- Branch `story` created from `tablet`; the audit above.
+
+## Next
+1. Move the `app.js` event lines to a data file, one group at a time, each with its test (`crew_orders comms_wording transcript notices`). No wording changes in the same commit.
+2. Draft the Halcyon mission (activate, scan, tune, hail, decide) as a proposal in this file for the owner before writing JSON.
+3. Draft the Voss thread beats (what ARIA may reveal and when) as a proposal.
+
+## Needs the owner
+- Halcyon: should answering it cross the AO line with no penalty, a warning from Okafor, or a reprimand? (A design choice; I will not guess.)
+- Voss: what did ARIA see? Only the owner can decide the truth; I can offer three options.
+- Does Manny Tavares become a caller on the communicator?
+- Should later depth steps (1,000 m, 3,000 m, 6,000 m) unlock through missions?
