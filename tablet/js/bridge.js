@@ -325,7 +325,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     set(ilVals.spd, s.speed.toFixed(1)); set(ilVals.dep, String(Math.round(s.depth))); set(ilVals.flr, s.floor == null ? '—' : String(Math.round(s.floor))); set(ilVals.hdg, pad(s.heading) + '°');
     const bar = (k, pct, text, bad) => { irBars[k].fill.style.width = Math.max(0, Math.min(100, pct)) + '%'; irBars[k].fill.className = bad ? 'bad' : ''; set(irBars[k].val, text); };
     bar('pres', (s.depth / 6000) * 100, Math.round(s.depth / 10 + 1) + ' bar', s.depth > 4800); bar('temp', (s.temp / 20) * 100, s.temp.toFixed(1) + '°C', false);
-    bar('bat', s.battery, Math.round(s.battery) + '%', s.battery < 25); bar('o2', s.oxygen, Math.round(s.oxygen) + '%', s.oxygen < 30);
+    bar('bat', s.battery, Math.round(s.battery) + '%', isCritical('battery', s.battery)); bar('o2', s.oxygen, Math.round(s.oxygen) + '%', isCritical('oxygen', s.oxygen));
     bar('co2', (s.co2 / 5) * 100, s.co2.toFixed(2) + '%', s.co2 > 1); bar('hull', s.hull, Math.round(s.hull) + '%', isCritical('hull', s.hull));
   }
 

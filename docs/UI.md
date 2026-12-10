@@ -19,3 +19,23 @@ Branch `ui` (off `tablet`); the integration session merges it. Read `CLAUDE.md` 
 
 ## Test and finish
 `python3 tools/smoke.py`, the related tests (`main_display nav_view bay pictures retro hlm snr`), the full `python3 tools/run_all.py` before the end (about 26 minutes; do not edit game code while it runs). `python3 tools/update_sw.py` before each commit. Commit with the two trailer lines from the session instructions, push `ui`, never open a PR. Keep a "Needs the owner" list in this file.
+
+## Audit (2026-12-10, `python3 tools/ui_audit.py`)
+The tool opens every station and every drawn tab and lists tap areas under 15 art px and areas under the corner buttons. Pixel = one 320 x 240 canvas; HTML = DOM page still to redesign. The state list under "Know this" is out of date: most consoles are pixel pages now.
+
+| Screen | State | Problems found |
+|---|---|---|
+| Nav (station) | HTML | still a DOM page (12 controls) |
+| Helm, Sys, Remora, Bay, Eng, Aura, Comms LNK/CTL/MAL, Sensors AUR/ESM | pixel | none by the tool's tests (Sys and Remora show 0 and 1 tap areas: pictures, check by eye) |
+| Sensors SNR | pixel | `snr.lines` 59x11 |
+| Comms CON | pixel | `dirbar.up/down` 11x9 |
+| Ship map | pixel | room walkways 4 high (`room.walkway`, `walkway2`, `aft`), list rows 12 high (`list.*`) |
+| Log, Lab, Manual | HTML | still DOM pages (15, 7, 23 controls) |
+
+Fixed in this pass: three colours outside the palette (`pxNavLog.js` val, `pxSys.js` OK strip, `engShip.js` mask is a work canvas, left as is); own warning numbers in `bridge.js` (battery 25, oxygen 30) and `eng.js` (battery 25, hull 50/80) now use `levels.js`. Note the bridge battery bar turns red at 15 (was 25) and the oxygen bar at 15 (was 30). The SYS OK strip is now dark teal `#0E3B4A` (the palette has no dark green).
+
+Not done (small, needs a look at the picture first): the tap areas listed above; text-width check (50 characters) is not automated yet.
+
+## Needs the owner
+- Pick the first screen to redesign: Nav station, Log, Lab or Manual (the HTML pages), or the small tap targets on the Ship map.
+- OK that warning bars now follow `levels.js` (red at critical, not caution)?

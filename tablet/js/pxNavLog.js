@@ -7,7 +7,7 @@
 // The destination is the last fix of the Route (or the next waypoint while LNAV steers); with no Route, NONE.
 import { sim, toward } from './sim.js';
 
-const C = { panel: '#0B0F1A', frame: '#BAC8D9', head: '#87DCFF', key: '#87DCFF', val: '#FFE8B8', time: '#FFB838', dim: '#A1B1C4' };
+const C = { panel: '#0B0F1A', frame: '#BAC8D9', head: '#87DCFF', key: '#87DCFF', val: '#E8B894', time: '#FFB838', dim: '#A1B1C4' };
 const pad = (n, k = 2) => String(Math.floor(n)).padStart(k, '0');
 
 /** a latitude or longitude as text: degrees and minutes (whole degrees when the grid step is a degree or more) */
