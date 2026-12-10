@@ -90,10 +90,9 @@
    "{place} lies {where}. Nobody has good data there."
   ],
   "time.deadline": [
-   "There is time, but not a lot: {hours} at most.",
-   "Please be on scene within {hours}.",
-   "Whatever help is needed, it is needed within {hours}.",
-   "Please be on scene within {hours}. Arrive in the last quarter of that time and the contract pays a quarter of the fee; after it, almost nothing."
+   "There is time, but not a lot: {hours} at most. Arrive in the last quarter of that time and the fee drops to a quarter; after it, almost nothing.",
+   "Please be on scene within {hours}. Arrive in the last quarter of that time and the fee drops to a quarter; after it, almost nothing.",
+   "Whatever help is needed, it is needed within {hours}. Arrive in the last quarter of that time and the fee drops to a quarter; after it, almost nothing."
   ],
   "time.soft": [
    "There is no hurry.",
@@ -448,13 +447,16 @@
    "The Aqua Nova reached them, but the margin ran out before anyone could be taken off."
   ],
   "assist_late": [
-   "UOA noted that we arrived late. The fee is reduced to reflect it."
+   "Help was given and the crew are safe, but you reached them late in the window. The fee is cut sharply for it."
   ],
   "document_late": [
-   "UOA noted that we arrived late. The fee is reduced to reflect it."
+   "Your record is on file, but you reached the contact late in the window. The fee is cut sharply for it."
   ],
   "warn_off_late": [
-   "UOA noted that we arrived late. The fee is reduced to reflect it."
+   "The vessel was warned off, but you arrived late in the window. The fee is cut sharply for it."
+  ],
+  "withdraw_late": [
+   "You arrived late in the window and then withdrew. The fee is cut for both. We have your report and we thank you for it."
   ]
  },
  "logOutcome": {
@@ -515,6 +517,6 @@
  },
  "late": {
   "objective": "by {late} for the full fee, and by {deadline} at the latest",
-  "arrival": "We are on scene, Captain, but the window was nearly closed. The fee drops to a quarter."
+  "arrival": "We are on scene, Captain. The window was nearly closed, so the contract will pay only a quarter of the fee."
  }
 }

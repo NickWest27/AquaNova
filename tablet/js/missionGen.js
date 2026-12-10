@@ -319,7 +319,7 @@ function tick() {
   const id = g.active; if (!id) return; const def = g.defs[id], v = g.vessels.find((x) => x.mission === id);
   if (def.gen.type === 'contact' && v) {
     const p = { lat: v.A.lat, lon: v.A.lon };   // scripted contacts stay put (or nearly), so the start point is good enough for "near"
-    if (!flag(id, 'near') && toward(sim.s, p).nm <= 3) { prop(id, 'near', 1); prop(id, 'arrivedAt', now); if (def.gen.lateFrom != null && now >= def.gen.lateFrom && !def.gen.distress) { prop(id, 'late', 1); say('aria', (P.late && P.late.arrival) || 'We are on scene, Captain, but the window was nearly closed. The fee drops to a quarter.', 'mission'); } sim.emit('mission-contact', { id, stage: 'reached', name: v.name, label: v.label, mission: def.name }); }   // the wake-up briefing names her (B-005, away.js)
+    if (!flag(id, 'near') && toward(sim.s, p).nm <= 3) { prop(id, 'near', 1); prop(id, 'arrivedAt', now); if (def.gen.lateFrom != null && now >= def.gen.lateFrom && !def.gen.distress) { prop(id, 'late', 1); say('aria', (P.late && P.late.arrival) || 'We are on scene, Captain. The window was nearly closed, so the contract will pay only a quarter of the fee.', 'mission'); } sim.emit('mission-contact', { id, stage: 'reached', name: v.name, label: v.label, mission: def.name }); }   // the wake-up briefing names her (B-005, away.js)
     if (flag(id, 'near') && v.ident && !flag(id, 'ident')) { prop(id, 'ident', 1); sim.emit('mission-contact', { id, stage: 'identified', name: v.name, label: v.label, mission: def.name }); }
   }
   if (def.gen.type === 'patrol' && g.patrol) patrolTick(g, id, now);
