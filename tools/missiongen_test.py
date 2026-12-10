@@ -46,6 +46,7 @@ with sync_playwright() as p:
         check("identification completes and a decision is put to the Captain", any(x.endswith("identify:completed") for x in st) and js("return (gameState.getProperty('progress.decisions')||{pending:[]}).pending.length") >= 1, str(st))
         before = js("return Rp.rep('civil')")
         opt = js("const d=gameState.getProperty('progress.decisions').pending[0]; const a=await import('./js/aria.js'); a.decide(d.id, d.options[0].id); return d.options[0].id")
+        js("const id=gameState.getProperty('mission.gen').active; gameState.updateProperty('mission.genFlags.'+id+'.assisted',1); sim.step(6)")   # B-005: 'Help them' sends the Tern (assist_tern_test.py covers it); here the sortie is taken as done
         js("document.dispatchEvent(new CustomEvent('report-sent'))")
         js("sim.step(6)")
         end = js("const g=gameState.getProperty('mission.gen'); return {active:g.active, done:g.done.slice(-1)[0], next:g.nextAt, clock:sim.s.clock, vessels:g.vessels.length}")

@@ -19,7 +19,7 @@ import { askDepth } from '../depthPad.js';
 import { SIZE_IDS, SIZES, KIND_IDS, startSearch, planText, contactDatum } from '../searchPlan.js';
 import { KINDS } from '../searchPattern.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
-import { TERN_SAFE_M, BAY_SAFE_KT, crewDoors, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, bay as bayState } from '../bayops.js';
+import { TERN_SAFE_M, BAY_SAFE_KT, crewDoors, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, slowForRecovery, aurasWaiting, bay as bayState } from '../bayops.js';
 import { toggleDock, splashGate, splashTake, splashPending } from '../dock.js';
 import { supplies, pendingGrants } from '../economy.js';
 import { reportReady } from '../reports.js';
@@ -282,6 +282,7 @@ ORDERS['Remora: drill a core'] = rovDo('drill', null, 'Drilling a core');
 ORDERS['Remora: come home now'] = () => { const r = sim.rovHomeNow(); return r.ok ? `${r.dropped ? 'Dropping the job and bringing' : 'Bringing'} her home now, Captain. About ${Math.max(1, Math.round(r.hours * 60))} minutes; she will be alongside, and we take her aboard.` : { ok: false, text: rovNo[r.why] || 'She cannot come home now, Captain.' }; };
 // the comm buoy (owner, 2026-12-01): Nicole floats it on its 1,100 m tether, or reels it in
 ORDERS['Float the comm buoy'] = async () => { const C = await import('../commsModel.js'); const st = C.buoyState(); if (st === 'fixing' || st === 'broken') return { ok: false, text: 'The buoy is lost, Captain. Chief Doyle is fitting the spare.' }; if (sim.s.speed > C.BUOY_KT) { C.ant('buoy').pending = true; return { ok: false, text: `We are too fast, Captain. Slow to ${C.BUOY_KT} knots or less and I will float it then.` }; } C.deployBuoy(); return `Floating the comm buoy, aye. ${Math.round(Math.min(300, C.buoyNeed()))} metres of tether to reach the surface. Keep us at ${C.BUOY_KT} knots or less while it is out.`; };
+ORDERS['Slow for the recovery'] = () => (slowForRecovery() ? `Aye, Captain. Easing her down to ${BAY_SAFE_KT} knots for the recovery. Once the bay doors are closed I will bring her back to your speed.` : no('Nothing is waiting to come aboard, Captain, or we are slow enough already.'));
 ORDERS['Keep slowing'] = () => { sim.s.speedAsk = null; return 'Keeping her easing down, Captain. We stop at the waypoint.'; };
 ORDERS['Hold my speed'] = () => { const a = sim.s.speedAsk, kt = a ? Math.round(a.v * sim.maxKt() * 10) / 10 : 0; if (!sim.holdSpeed()) return no('There is no speed order waiting, Captain.'); return `Holding ${kt} knots, Captain. I will keep it through the waypoint.`; };
 ORDERS['Reel in the comm buoy'] = async () => { const C = await import('../commsModel.js'); C.stowBuoy(); return 'Reeling the buoy in, Captain.'; };
@@ -294,7 +295,7 @@ const SAY = {
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
   'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all AURAs': 'Launch the AURAs.', 'Recall all AURAs': 'Bring the AURAs home.',
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
-  'Resupply the ship': 'Open the port quote.', 'Send a repair crew': 'Repair the bay doors.', 'Send a science report': 'Send a science report.', 'Send a position report': 'Send a position report.', 'Send an action report': 'Send an action report.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
+  'Resupply the ship': 'Open the port quote.', 'Send a repair crew': 'Repair the bay doors.', 'Slow for the recovery': 'Slow down for the AURA recovery.', 'Send a science report': 'Send a science report.', 'Send a position report': 'Send a position report.', 'Send an action report': 'Send an action report.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Plot a search pattern': 'Plot a search pattern …', 'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
@@ -319,7 +320,7 @@ const nearBerth = () => underway() && !!sim.dockPoi() && toward(sim.s, sim.dockP
 const canSail = () => docked() || nearBerth();
 // The orders that fit the moment, per crew member (owner, 2026-12-02). Shown first on the Captain's menu, and alone when they call him.
 const CONTEXT = {
-  helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...(s.speedAsk ? ['Keep slowing', 'Hold my speed'] : []), ...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
+  helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...(s.speedAsk ? ['Keep slowing', 'Hold my speed'] : []), ...(aurasWaiting() ? ['Slow for the recovery'] : []), ...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
   sensors: () => (!sim.s.docked && !sim.s.sonar ? ['Go passive', 'Go active'] : []),
   communications: () => (pendingGrants() > 0 ? ['Send a science report'] : []),
   science: () => (sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home ? ['Remora: come home now'] : []),
@@ -332,7 +333,7 @@ const TREE = {
   helm: () => [
     F('Depth', O('Make periscope depth', () => underway() && Math.abs(sim.s.depth - PERISCOPE_M) > 1.5), O('Make your depth', underway), O('Hug the floor', () => underway() && !sim.s.hug), O('Stop hugging the floor', () => !!sim.s.hug)),
     F('Heading', O('Navigate the route', () => underway() && !sim.s.wpt && sim.s.fixes.length > 0), O('Steer by hand', () => !!sim.s.wpt), O('Make your heading', underway), O('Come left', underway), O('Come right', underway)),
-    F('Speed', O('Keep slowing', () => !!sim.s.speedAsk), O('Hold my speed', () => !!sim.s.speedAsk), O('Make your speed', underway), O('All stop', () => underway() && (sim.s.speed > 0.1 || sim.s.throttle > 0)), O('Override the bay speed limit', () => bayDoorsOpen() && !bayState().override), O('Restore the bay speed limit', () => bayDoorsOpen() && !!bayState().override), O('Engage super cruise', () => underway() && !sim.s.cruise), O('Disengage super cruise', () => !!sim.s.cruise)),
+    F('Speed', O('Slow for the recovery', aurasWaiting), O('Keep slowing', () => !!sim.s.speedAsk), O('Hold my speed', () => !!sim.s.speedAsk), O('Make your speed', underway), O('All stop', () => underway() && (sim.s.speed > 0.1 || sim.s.throttle > 0)), O('Override the bay speed limit', () => bayDoorsOpen() && !bayState().override), O('Restore the bay speed limit', () => bayDoorsOpen() && !!bayState().override), O('Engage super cruise', () => underway() && !sim.s.cruise), O('Disengage super cruise', () => !!sim.s.cruise)),
     F('Docking', O('Undock', docked), O("Let's take her to sea", canSail), O('Dock', () => underway() && atDock())),
     F('Navigation', O("Let's go home", () => underway() && !!sim.dockPoi() && !atDock()), O('Plot a search pattern', underway)),
     F('Ship', O('Status report')),
