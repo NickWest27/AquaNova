@@ -52,3 +52,5 @@ The BTR and the LOFAR both need **continuous** energy, not the yes or no of `hea
 
 ## Status (updated 2026-12-10)
 Done: T-01, T-04, T-17, T-18 (CONTACT_TRACKING section 15); T-08 and the waterfall data layer (section 16); T-02, T-03, T-05 (section 17; T-05 as a consistency fix and test, not a full merge). Owner decisions received (yes to all four). T-07 and T-10 (section 18). T-09 and T-13 (section 19). Next: T-19, T-20; T-06's layer and weather wait for `mapping`.
+
+Update (2026-12-10): T-19 done (section 21), T-20 done (section 22; the owner said yes: AURA AIS and ESM at the surface only). Left: T-06's layer and weather (mapping), T-14 (bugs), T-15 (ui), T-16 (assets).

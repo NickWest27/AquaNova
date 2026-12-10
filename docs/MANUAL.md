@@ -484,6 +484,10 @@ A new game starts with the **sonar off** at the pier. Once you are under way Ale
 
 **Your own hands on the track file.** You can **mark** an unclassified contact hostile, friendly, unfriendly or neutral: it shows as *your* label until something real identifies her, then the truth is shown (and Alex says if you were wrong). You can **link** a new track to an older lost one ("that is S3 again"): if you are right the tracks merge; if you are wrong the link stays as your belief until both are identified and found to differ. You can **split** a track to undo a link or to give a contact a fresh number. A lost contact says **why** it is lost: your own noise at speed, the mast down, the sonar off, an AURA out of touch, too dark, or beyond your ear.
 
+**An AURA at the surface hears radio.** An AURA has no mast, but when it comes up to the surface (to call in) its small AIS and ESM detectors work, only a few miles, less in a rough sea: it holds a ship by her AIS (a place and a name as she gives it, which may be a lie) or by her VHF carrier (a bearing, letter E). Submerged it hears none. Out of touch it keeps what it hears with the time and sends it when the link is back, like everything else.
+
+**Late bearings still count.** When an AURA that was out of touch gets its link back and hands over a bearing, and the Aqua Nova held a bearing on the same ship at about that moment, the two lines make a fix from that time: it shows as an old, grey mark with its age, and it never replaces anything newer.
+
 **You are audible too.** The noise you make is a cost as well as the pings. Quiet and slow (a few knots) you are hard to hear; at 14 knots a hostile warship six miles off can hear you and come to look (or a poacher run); in **super cruise** you are heard from much further, and noisier the faster you go (the quiet-cruise research halves it). Alex tells you when a hostile you can see has heard you.
 
 **The cost of going active:** everyone who hears the ping learns you are there. **Poachers within 24 nm run.** **Other hostile ships within 36 nm turn toward you.** Alex says so when he can see it.
@@ -528,6 +532,8 @@ Tap a contact on the SONAR page and its card opens. Along the foot are three key
 - **MARK** is your own label on the contact: tap for **hostile**, again for **friendly**, again to clear it. The crew check your label against the truth once they know it, and tell you if you were wrong.
 - **LINK** says "this is the same ship as an older track" (**S3**, say): the list shows the tracks nothing holds now; tap one. If you were right the two tracks merge; if they turn out to be different ships the crew split them again and say so.
 - **SPLIT** undoes a link, or gives the contact a fresh track number if the crew joined two ships that are not one.
+The card also says **who is holding** a source when it is an AURA and not the ship, for example **AIS VIA AURA 2**: an AURA hears AIS and ESM only when it is at the surface, and only a short way (three or four miles). Submerged, it hears neither.
+
 A **lost** contact's card says **why** you lost it (your own noise at that speed, the mast down, the sonar off, an AURA out of touch, the light, or the range). While the crew are unsure what it is, the card shows their best guess as a percentage (**PROBABLE: WHALE 48%**); the longer they listen the surer they get. A **natural sound** (a whale, a squall, ice, the sea floor) has a mark of its own, **two waves**, never a ship's mark; it has no MARK, LINK or SPLIT keys and cannot be hailed.
 
 ### The WTRFL page (the waterfall)

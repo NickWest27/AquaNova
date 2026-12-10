@@ -24,6 +24,8 @@ def main():
           traffic.cand=[{id:'t:1',kind:'trawler',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Trawler',size:2,kt:6,A:at(3,1),B:at(3,-1),L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV Test',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}];
           traffic.candKey=(()=>{const c=traffic.cfg.cell_nm;return Math.floor(s.lon/(c/(60*0.82)))+','+Math.floor(s.lat/(c/60))})(); sim.pause(); for(let i=0;i<30;i++) sim.step(1); return 1""")
         check("a natural sound has a mark of its own (waves), whatever its icon", js("return M.recordLook({rec:{icon:{type:'unknown',aff:'unknown'},nature:'whale'}}).kind") == "nat")
+        check("the card says who holds a source when it is an AURA", js("const P=await import('./js/pxSnr.js'); return P.viaAuras({srcBy:{S:['ship'],A:[2],E:['ship']}})") == ["AIS VIA AURA 2"])
+        check("the ship's own sources are not 'via'", js("const P=await import('./js/pxSnr.js'); return P.viaAuras({srcBy:{S:['ship'],A:['ship']}}).length") == 0)
         check("a lost contact always has a reason", isinstance(js("return S.whyLost({kind:'inst'})"), str))
         pg.evaluate("window.__aq.open('sensors')"); pg.wait_for_timeout(1000)
         id = js("const c=S.sonarContacts('ship')[0]; return c && c.id")

@@ -52,3 +52,6 @@ SNR card (`pxSnr.js`): `c.why` shows first on a lost contact, `rec.probable` as 
 
 ## Tracking's waterfall fields and no-link data (2026-12-10, merged origin/tracking)
 WTRFL now uses `btrRows(id, n, step).hdgs` (each row drawn on its own heading; long spans use `step` so a row is about a pixel), `lofarRows` for the audio box (no local history now), `descOf` for the machinery line (line 1 is still built from the spec: turning, heavy or light screw, cavitating). No-link data: `rec.stored` never reaches my lists (tracking keeps it in the AURA store), so I removed my `undelivered` hook; the AURA tile line says `STORED n: NO LINK` (`auraView.js`, from `w.store`); `rec.late > 0` draws the mark faint on every page (`iconLook`, `lateData`). Not done: a per-AURA stored count read from `auraStores()` (the tile reads `w.store` directly, the same data).
+
+## AURA AIS and ESM at the surface (2026-12-10, merged origin/tracking)
+`viaAuras(rec)` in `pxSnr.js` adds "AIS VIA AURA 2" (also ESM, CAMERA, SIGHT) to the SNR card notes from `rec.srcBy`. Merge conflict in `sonar.js` (the contact-memory line): took tracking's line (`aisBy`) and kept my `sonar`/`ais` fields. Not done: the same line on the NAV card and the TAC card.

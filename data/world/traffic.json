@@ -776,6 +776,8 @@
   "ghost_hold_s": 60,
   "ghost_strength_tol": 0.35,
   "ident_min_sig": 0.5,
+  "aura_antenna_m": 0.4,
+  "aura_radio_k": 0.4,
   "own_noise_base": 0.15,
   "own_noise_speed": 0.5,
   "own_noise_cruise_from": 0.65,
