@@ -14,7 +14,7 @@ Branch: tracking (from tablet)   Parent: integration session   Written 2026-12-1
 
 ## How position error grows
 - **Heard live:** it does not grow with time. Bearing noise is fixed (about 1.5° bias plus a ±0.8° wobble), independent of own speed; a triangulated fix gets worse with range and with a shallow crossing angle; TMA gets better with cross-bearing movement and time (q 0.5 shows a position, 0.8 gives course and speed), and a lost TMA restarts after 5 min.
-- **Lost (new, this session):** the last place stays and its error grows by 1.2 × the ship's speed × the time since heard.
+- **Lost (new, this session):** with a known course the last fix is carried forward at the ship's speed and the error grows at 0.3 × speed; otherwise the last place stays and the error grows at 1.2 × speed (see `docs/CONTACT_TRACKING.md` §8).
 
 ## B-007 (stationary at the surface: good ID and positions; at speed all lost)
 Not one bug; three by-design effects add up, and one real gap:
@@ -37,13 +37,14 @@ Findings now appear as the arm passes their band (HF, VHF, UHF in turn) and true
 - `nd.js`/`pxNav.js` use `chartShips()`, `sonar.js` lists use `contactsFor()`: two memories (60 s and 120 s) of the same thing.
 
 ## Done (pushed to `tracking`)
+Dead reckoning (owner decision of 2026-12-10): `traffic.js` `stalePos` (carries a fix forward on its course and speed; `DR_GROW`), `lostArea`, `matchP` and the re-hear gate use the same area; `tools/tracking_test.py` (a faded contact keeps moving on its last course and speed with growing error; a hit inside the area is the same track; a hit outside is a stranger).
 `esmScan`/`esmFile` and progressive sweep (`commsModel.js`, `esmView.js`; MANUAL "ESM"); `staleGrowNm`/`stalePos`, used by `chartShips()` and `contactsFor()`; `tools/tracking_test.py` (stationary vs 14 kt vs super cruise, stale error, ESM order); `esm_test.py` made independent of real emitters; `docs/CONTACT_TRACKING.md` §8; MANUAL "A lost contact becomes a stale track".
 Touched outside the owned files: `docs/MANUAL.md` (two small hunks), `tools/esm_test.py`.
 
 ## Needs the owner
 1. **How long does a stale track live?** Now 120 s (list) and 60 s (chart). Proposal: both 5 minutes (with the name kept 120 s then "probable"), the stale mark drawn with its error ring. Real crews hold a track for minutes. It changes how crowded the chart gets.
 2. **Should the mast be pulled in at 8 kt?** That is what ends AIS at speed. Option: AIS stays held for as long as the contact is inside AIS range after the mast is down (the ship still "knows" the last AIS fix as a stale track).
-3. **Should AIS ships with last-known fixes dead-reckon?** (Draw the stale mark moving along its last course at its speed, with the error ring growing.) Not done: it makes a stale ship look like a live one.
+3. ~~Dead reckoning~~ **Decided by the owner (via the integration session, 2026-12-10) and built:** a faded contact is carried on its last course and speed, the error grows, a sensor hit inside the area re-acquires the same track, outside it is a stranger. Rule in `docs/CONTACT_TRACKING.md` §8. Open point: the stale mark should look different from a live one (`ui`: faded, with the error ring).
 4. **Own flow noise at 15 to 100 kt.** Straight line to 0.4. Keep?
 5. **UI (ui session):** draw the error ring for stale marks on `pxNav.js` (the old `nd.js` draws it already); show "STALE n s" on the contact card (`pxSnr.js`, `pxTac.js`).
 

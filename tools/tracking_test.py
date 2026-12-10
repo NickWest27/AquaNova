@@ -48,6 +48,36 @@ with sync_playwright() as p:
     r = js("""window.__kt=0; const s=sim.s; const A=window.__at(-3,0), v=T.traffic.cand[0]; v.A=A; v.B=A; for(let i=0;i<4;i++) sim.step(1); const live=T.chartShips().find(a=>a.v===v); const far=window.__at(60,0); v.A=far; v.B=far;
       for(let i=0;i<20;i++) sim.step(1); const m=T.chartShips().find(a=>a.v===v); const e1=m&&m.pos?m.pos.err:null; for(let i=0;i<30;i++) sim.step(1); const m2=T.chartShips().find(a=>a.v===v); return {heard:!!live&&!live.stale, stale:!!m&&m.stale, age:m&&m.ageS, e1, e2:m2&&m2.pos?m2.pos.err:null, bearingOnly:!live.pos}""")
     check("the chart keeps a lost contact, faded, with its age", r["heard"] and r["stale"] and r["age"] and r["age"] > 15, r)
+    # ---- dead reckoning (owner, 2026-12-10): a faded contact is carried on its last course and speed, the error grows, a sensor hit inside the area is the same track ----
+    r = js("""window.__kt=0; const s=sim.s, T0=T, v=T.traffic.cand[0]; v.dyn=null; const k=Math.cos(s.lat*Math.PI/180)*60;
+      // a 10 kt ship on a long leg south: from 6 nm south of us (A) to 36 nm south (B), phase so it is at A now
+      const A={lat:s.lat-6/60,lon:s.lon}, B={lat:s.lat-36/60,lon:s.lon}; Object.assign(v,{A,B,L:30,kt:10,phase:((6/30)*0)}); v.ident=true; v.scanFixUntil=s.clock+3000; const t0=s.clock; v.phase=0;
+      v.A=A; v.B=B; for(let i=0;i<3;i++) sim.step(1);
+      const live=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); return {live:live&&!live.lost, hdg:live&&live.pos&&live.pos.hdg, lat:live&&live.pos.lat, err:live&&live.pos.err, dr:live&&live.pos.dr}""")
+    check("a ship on a leg south is held with a fix and a course (a scan)", r["live"] and r["hdg"] is not None and 170 < r["hdg"] < 190, r)
+    r2 = js("""window.__kt=100; const s=sim.s; sim.step(0); s.heading=0; const c0=()=>S.contactsFor('ship').find(c=>c.id==='ship:t:a'); for(let i=0;i<30;i++) sim.step(1); return null""")
+    # the ship now sails away north at 100 kt and the contact is lost; read it at two ages
+    a1 = js("const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); const v=T.traffic.cand[0]; return c&&c.pos?{lost:c.lost,lat:c.pos.lat,lon:c.pos.lon,err:c.pos.err,dr:c.pos.dr,clock:sim.s.clock,vk:v.kt,desig:c.desig}:null")
+    js("window.__kt=100; for(let i=0;i<60;i++) sim.step(1); return 1")
+    a2 = js("const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); return c&&c.pos?{lost:c.lost,lat:c.pos.lat,lon:c.pos.lon,err:c.pos.err,dr:c.pos.dr,clock:sim.s.clock}:null")
+    moved = a1 and a2 and (a1["lat"] - a2["lat"]) * 60
+    check("a faded contact is carried on its last course and speed (10 kt south: 60 s = 0.17 nm), error growing", a1 and a2 and a1["lost"] and a2["lost"] and a2["dr"] and moved and abs(moved - 10 * 60 / 3600) < 0.03 and a2["err"] > a1["err"], (a1, a2, moved))
+    check("with its course known the error grows slower than at top speed (0.3 x speed)", a1 and a2 and abs((a2["err"] - a1["err"]) - 0.3 * 10 * (a2["clock"] - a1["clock"]) / 3600) < 0.01, (a1, a2))
+    # a later sensor hit inside the area: slow down and let the contact come back, after the 120 s name hold
+    js("window.__kt=100; for(let i=0;i<120;i++) sim.step(1); return 1")
+    gone = js("const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); return !c || c.lost")
+    d1 = a1["desig"] if a1 else None
+    # bring the ship back inside hearing range of the carried-forward place: our ship goes slow, the contact is where its track says (the sim carries it on the same leg)
+    js("""const s=sim.s, v=T.traffic.cand[0]; window.__kt=0; const A={lat:s.lat-6/60,lon:s.lon}, B={lat:s.lat-36/60,lon:s.lon}; v.A=A; v.B=B; v.phase=0; v.scanFixUntil=0;
+      const area=T.lostArea(v,s.clock); window.__area=area; return 1""")
+    # place the true ship right on the carried-forward track: a hit inside the area
+    r = js("""const s=sim.s, v=T.traffic.cand[0], ar=window.__area; const P={lat:ar.lat,lon:ar.lon}; v.A=P; v.B=P; v.L=1; v.kt=0.1; v.ident=true; v.heardAt=s.clock-200;
+      for(let i=0;i<3;i++) sim.step(1); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); return {lost:c&&c.lost, desig:c&&c.desig, prob:c&&c.prob, ident:c&&c.ident, ar:ar.err}""")
+    check("a hit inside the carried-forward area is the same track (same designation, a probable match)", gone and r["lost"] is False and r["desig"] == d1 and (r["prob"] > 0.25 or r["ident"]), (gone, d1, r))
+    # a hit far outside the area is a stranger: no match, a new designation
+    r = js("""const s=sim.s, v=T.traffic.cand[0], ar=window.__area; const k=Math.cos(s.lat*Math.PI/180)*60, P={lat:s.lat-6/60,lon:s.lon}; v.A=P; v.B=P; v.kt=10; v.ident=true; v.prob=null; s.heading=0;
+      v.heardPos={lat:P.lat,lon:P.lon+3/k,hdg:null,err:0.1}; v.heardAt=s.clock-300; window.__kt=0; for(let i=0;i<3;i++) sim.step(1); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); return {ident:c&&c.ident, prob:c&&c.prob, vident:v.ident}""")
+    check("a hit far outside the area is a stranger (identity not carried over)", r["vident"] is False and not r["prob"], r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;
