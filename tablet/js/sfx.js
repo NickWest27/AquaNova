@@ -38,6 +38,14 @@ export const SFX_LIST = {
   powerUp: 'Power up: a turbine spooling up, whine and rushing air (super cruise spool-up)',
   powerDown: 'Power down: the turbine running down, a last clunk (super cruise off)',
   cruiseEngage: 'Super cruise bites: a deep whoosh and a rising tone',
+  weldArc: 'Arc welding: a buzzing arc with a crackle of spatter (dry dock)',
+  weldPop: 'A short sizzle and pop of spatter (dry dock)',
+  hammer: 'A hammer on steel: three quick ringing taps (dry dock)',
+  clang: 'A heavy clang of a dropped steel plate with a long ring (dry dock)',
+  grinder: 'An angle grinder: a screaming whine on metal, running down (dry dock)',
+  chainRattle: 'A crane chain rattling through its block, one heavy clank (dry dock)',
+  steamHiss: 'A pipe venting steam: a hiss that fades (dry dock)',
+  dockHall: 'LOOP Dry dock hall: a big hollow space, distant machinery and a faint hum',
   bubbles: 'Bubbles',
   splash: 'Surface splash',
   buttonPress: 'Console button: a crisp tick',
@@ -380,6 +388,44 @@ const LOOPS = {
     lfo.connect(ld); ld.connect(g.gain); o1.connect(g); o2.connect(g); k.send(g, 0.2); o1.start(); o2.start(); lfo.start();
     return () => { for (const s of [o1, o2, lfo]) s.stop(); };
   },
+};
+
+// ---------- the dry dock (owner, 2026-12-10): random yard noises played by drydockFx.js ----------
+Object.assign(SHOTS, {
+  weldArc(k, t) {
+    const dur = 0.7 + Math.random() * 0.8;
+    const o = k.osc('sawtooth', 100), bp = k.filter('bandpass', 900, 2), g = k.gain(); o.connect(bp); bp.connect(g); k.hold(g, t, 0.07, 0.02, dur - 0.12, 0.1); k.send(g, 0.2); o.start(t); o.stop(t + dur + 0.1);
+    const n = k.noise(), hp = k.filter('highpass', 3500), ng = k.gain(); n.connect(hp); hp.connect(ng); ng.gain.setValueAtTime(0.0001, t);
+    for (let i = 0; i < dur * 40; i++) ng.gain.linearRampToValueAtTime(Math.random() < 0.35 ? 0.0001 : 0.05 + Math.random() * 0.1, t + i * 0.025);
+    ng.gain.linearRampToValueAtTime(0.0001, t + dur); k.send(ng, 0.2); n.start(t); n.stop(t + dur + 0.1);
+    return dur + 0.3;
+  },
+  weldPop(k, t) { for (let i = 0; i < 4; i++) hiss(k, t + i * 0.06 + Math.random() * 0.03, 0.05, 0.14, 'highpass', 4000 + Math.random() * 2500, 1, 0.2, 0.002); return 0.5; },
+  hammer(k, t) {
+    const f = 700 + Math.random() * 250;
+    for (let i = 0; i < 3; i++) { const t0 = t + i * (0.22 + Math.random() * 0.08); tone(k, 'triangle', f, t0, 0.16, 0.16, 0.5, 0.001, 0.14); tone(k, 'square', f * 2.7, t0, 0.05, 0.05, 0.3, 0.001, 0.04); hiss(k, t0, 0.03, 0.15, 'highpass', 3000, 1, 0.2, 0.001); }
+    return 1.2;
+  },
+  clang(k, t) {
+    for (const [f, p] of [[196, 0.22], [331, 0.14], [547, 0.1], [903, 0.06]]) tone(k, 'sine', f * (0.98 + Math.random() * 0.04), t, 1.4, p, 0.7, 0.001, 1.2);
+    hiss(k, t, 0.06, 0.25, 'bandpass', 1800, 0.8, 0.2, 0.001); return 1.8;
+  },
+  grinder(k, t) {
+    const dur = 1.2 + Math.random() * 0.8, o = k.osc('sawtooth', 340), bp = k.filter('bandpass', 2600, 3), g = k.gain();
+    o.frequency.setValueAtTime(330, t); o.frequency.linearRampToValueAtTime(410, t + 0.2); o.frequency.exponentialRampToValueAtTime(120, t + dur);
+    o.connect(bp); bp.connect(g); k.hold(g, t, 0.1, 0.1, dur - 0.5, 0.4); k.send(g, 0.3); o.start(t); o.stop(t + dur + 0.2);
+    hiss(k, t, dur, 0.08, 'highpass', 5000, 1, 0.2, 0.1); return dur + 0.5;
+  },
+  chainRattle(k, t) {
+    for (let i = 0; i < 14; i++) hiss(k, t + i * 0.045 + Math.random() * 0.02, 0.03, 0.1, 'bandpass', 3200 + Math.random() * 1200, 3, 0.3, 0.001);
+    tone(k, 'triangle', 150, t + 0.7, 0.4, 0.2, 0.6, 0.002, 0.35); hiss(k, t + 0.7, 0.08, 0.2, 'bandpass', 900, 1, 0.3, 0.001); return 1.5;
+  },
+  steamHiss(k, t) { const f = hiss(k, t, 1.4, 0.16, 'bandpass', 6000, 0.8, 0.4, 0.05); f.frequency.exponentialRampToValueAtTime(3000, t + 1.4); return 1.7; },
+});
+LOOPS.dockHall = (k) => {
+  const n = k.noise(), lp = k.filter('lowpass', 260), g = k.gain(0.22); n.connect(lp); lp.connect(g); k.send(g, 0.2); n.start();
+  const o = k.osc('sine', 50), og = k.gain(0.1); o.connect(og); k.send(og, 0); o.start();
+  return () => { n.stop(); o.stop(); };
 };
 
 // level of each sound so they sit together in the game (from rendered peaks, 2026-11-27): alarms and crashes loud, interface ticks soft, loops low

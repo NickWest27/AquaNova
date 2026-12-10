@@ -21,7 +21,7 @@ Work on branch `assets` (off `tablet`); the main session merges it into `tablet`
 | Where colours leave the palette (code and PNGs) | `palette_audit.py [--png]`, `palette_fix.py --subtle | --big [--dry]` |
 | Contact symbol sheet | `icon_sheet.py` (writes `tools/shots/icons.png`) |
 | Manual pictures (`docs/manual/*.png`) | `manual_shots.py <name>` (the sea-snow animates, so two runs never match) |
-Tests: `tools/pictures_test.py`, `crew_sprite_test.py`, `retro_test.py`, `quarters_screen_test.py`.
+Tests: `tools/pictures_test.py`, `crew_sprite_test.py`, `quarters_screen_test.py`.
 
 ## Where things are
 - Originals and sources: `art_src/` (crew, rooms, ship; 40 MB, outside the served folders). Served art: `tablet/retro/assets/` (rooms: `<room>_original.jpg` plus `<room>.png`; crew: `crew/`; sprite frames: `crew/sprites/`) and `tablet/assets/`.
@@ -41,4 +41,45 @@ Tests: `tools/pictures_test.py`, `crew_sprite_test.py`, `retro_test.py`, `quarte
 - Delete the unused `tablet/retro/` prototype app?
 
 ## Finish
-`python3 tools/smoke.py`, then the related tests (`pictures crew_sprite retro quarters_screen palette`), and the full `python3 tools/run_all.py` before the end (about 26 minutes; do not edit game code while it runs). Run `python3 tools/update_sw.py` before each commit (new art files change the service-worker list). Commit with the two trailer lines from the session instructions, push `assets`, never open a PR. Update this file and `docs/HANDOFF.md` (short) when something changes. Anything that needs the owner goes in a "Needs the owner" list in this file.
+`python3 tools/smoke.py`, then the related tests (`pictures crew_sprite quarters_screen palette`), and the full `python3 tools/run_all.py` before the end (about 26 minutes; do not edit game code while it runs). Run `python3 tools/update_sw.py` before each commit (new art files change the service-worker list). Commit with the two trailer lines from the session instructions, push `assets`, never open a PR. Update this file and `docs/HANDOFF.md` (short) when something changes. Anything that needs the owner goes in a "Needs the owner" list in this file.
+
+
+## Audit (2026-12-10, start of the assets session)
+- **Tests pass:** `pictures_test`, `crew_sprite_test`, `quarters_screen_test` (the Python `playwright` package was missing here; `pip install playwright` fixed it, the browser was already there).
+- **Palette audit (`palette_audit.py [--png]`):** code has 3 colour literals off the palette (`pxNavLog.js` #FFE8B8, `pxSys.js` #0F3B2C, `engShip.js` #FFFFFF). PNGs: the `_original` pictures are smooth on purpose. Real findings: `tablet/retro/assets/bridge_alarm.png` (320x240, the red alarm light bars) has 3 colours off the palette (reds like #DD201C, #FC2520, #FF2823); `tools/alarm_lights.py` writes them without snapping. The home-screen icons `tablet/assets/icon-*-180.png` are off palette (they are outside the picture, so probably fine). I have not changed any of these: the red bars may need a red that the palette lacks, so see "Needs the owner".
+- **Missing files:** `images/contacts/manny_furtado.png` does not exist (no `images/` folder). `art.js` has no contact pictures yet: `PORTRAITS` and `SCENES` are keyed by crew id, and Manny is the contact `yardForeman`. The main session decides how he gets a voice; until then his picture needs a key in `art.js` (I will add `yardForeman` to `PORTRAITS` when his picture arrives).
+- **Nicole:** `communications_scene*` is the stand-in; `art_src/crew` has `communications_scene_v1.jpg` and `_prepatch`.
+- **Walk sheets:** none correct yet (item 3); no change.
+
+### Manual picture placeholders (`docs/MANUAL.md`, 30 in all; 10 screens exist in `docs/manual/`)
+Can be made from the game with `manual_shots.py` (new entries in `SHOTS` needed; the existing 10 are bay, remora, remora_menu, aura_all, aura_sel, esm, snr, comms_contacts, eng, helm):
+- line 149 communicator (tiles, dialogue screen, order menu); 223 bridge with tap zones; 224 desk; 234 HLM page; 243 NAV with SHW menu; 279 NAV page; 285 VW synthetic view; 293 SYS with fire; 310 HLM panel; 352 synthetic view over camera in shallows; 388 NAV Dest/Route/LNAV and editor; 540 SNR with focused beam; 568 SNR with track log; 777 ELT HEARD on Contacts; 890 lab; 935 lab Upgrades tab; 1066 quotation pad; 1108 PED pages. (18; 540 and 568 partly overlap the existing `snr.png`.)
+The owner draws or I make clean line diagrams if asked (12):
+- Diagrams: 113 ballast dive/surface; 128 ship plan; 461 passive bearing vs active echo; 462 two bearings fix; 488 sonar modes; 566 TMA; 682 lost-telemetry rings; 696 antenna vs depth; 975 propulsion; 1068 money flow.
+- Pictures: 114 the Aqua Nova from the side (the owner's art); 161 Manny in the dry dock (the portrait/scene, list item 1).
+
+### Briefs for the missing art
+All: 4:3, no text in the art, one look per person, Original (smooth, as the owner makes it) plus I make the Retro copy.
+1. **Manny Furtado, face 512x512** (crew-portrait style: head and shoulders, same lighting as the other faces). Fifty-eight, stocky, deep brown skin, short white-grey buzz cut under a white hard hat with the UOA decal, grey moustache, reading glasses on a cord, welding mask pushed up on the hat, navy coveralls with FURTADO stitched on the pocket. Later, **scene 1024x765**: him in the dry dock, hull plates behind, chalk anchor on a weld at his shoulder, chalk in his fist, tape measure on his belt; leave one side empty for the text box.
+2. **Lt. Washington, no vest** (sprite sheet 5 x 2 poses, as `security_sprites.png`, on transparency) and **back views** of Marcus, Nicole, Alex, Doyle, Dr. Patel (same 5 x 2 layout; facing away from the camera at their stations).
+3. **Walk sheets** for Doyle, Washington, Dr. Patel: one row of walk frames in the order contact, passing, contact (other foot), passing; side view and front view; same size and palette as the standing sheets. The old sheets had the wrong order of movements.
+4. **Nicole over the shoulder:** like Marcus (`helm_scene`): seen from behind and to one side at the left comms console, ponytail and headset boom visible, hand on the console; text side left empty.
+
+## Needs the owner
+- Pictures: Manny (face first), Nicole over-the-shoulder, Washington no-vest and back views, walk sheets (briefs above).
+- Is the 3-colour red of the alarm light bars (`bridge_alarm.png`) allowed off palette, or must it snap to the nearest palette red/orange?
+- Which manual shots should I make now (the 18 above), and who draws the 10 diagrams?
+- Keep `art_src/` (40 MB) and `temp_backup/` (45 MB) in the repo? Delete the `tablet/retro/` prototype app?
+
+## Owner's answers, 2026-12-10
+- **Pictures not ready yet:** use initials as the stand-in. The crew list already shows the first letter of the name when a person has no picture (`initial()` in `stations/crew.js`); Manny and other contacts get the same until their art arrives. Two-letter initials would be a small change in `crew.js` (integration session's file): not made.
+- **Alarm light reds:** fine as they are (off palette is accepted).
+- **Parked:** `temp_backup/` is gone from the working branches; the full copy is on the branch `archive` of the repo (`git checkout archive -- temp_backup` brings it back). `art_src/` stays: 34 places in the art tools read it, so moving it would slow the work. Move it later, when the art is done.
+- **Deleted:** the unused `tablet/retro/` prototype app (its JS, CSS, HTML), with `tools/retro_test.py` and `tools/make_retro_css.py` that only tested or built it, and its two entries in `smoke.py`. `tablet/retro/assets/` (the served art) stays. `docs/HANDOFF.md` still mentions the prototype: the integration session should drop that paragraph.
+
+## Dry dock picture and concept art (2026-12-10)
+- Owner's placeholder `drydock_original.jpg` (1152x864; kept in `art_src/rooms/` and `tablet/retro/assets/`) with its Retro copy `drydock.png`; registered as the room `drydock` in `art.js`. Scene in `scene.js`; it shows on docking at the UOA base (`app.js`, `docked-resupply`, ship quote only: the Tern's quote never switches to it), or through the far door of the hub (shown only while in the dry dock). It closes itself if the ship leaves.
+- Effects: `tablet/js/drydockFx.js`. Sparks from four welders at random times (places in art pixels, `WELDERS`), welding arc sound with each burst, random yard sounds every 2.5 to 9 s, a quiet hall loop. New sounds in `sfx.js`: `weldArc`, `weldPop`, `hammer`, `clang`, `grinder`, `chainRattle`, `steamHiss`, loop `dockHall` (they show on the sound board). Retro sparks are hard 1-pixel palette dots. Test: `tools/drydock_test.py`.
+- Concept art (the owner's, not used in the game): `art_src/concept/aqua_nova_concept_original.png` (side view on transparency), `art_src/concept/aqua_nova_canyon_concept.jpg` (the ship in a canyon). Use for the manual's "Aqua Nova from the side" when the owner agrees.
+- Touched shared files (small): `app.js`, `scene.js`, `art.js`, `sfx.js`, `tablet.css`, `MANUAL.md`.
+- Needs the owner: should the dry dock screen replace the room view for good (now it is also a room), and is the toast-over-picture quote style meant to be the existing quote pad?

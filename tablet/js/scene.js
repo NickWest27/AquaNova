@@ -11,6 +11,7 @@ import * as E from './engineering.js';
 import { say } from './notify.js';
 import { createBridgeConsole } from './bridge.js';
 import { createQuartersScreen } from './quartersScreen.js';
+import { createDryDockFx } from './drydockFx.js';
 import { samples, sampleName, jobs, points, research, LABS, SAMPLE_KINDS } from './science.js';
 import { tetherLen, tetherOut } from './rov.js';
 import { bay as bayState, shuttle } from './bayops.js';
@@ -166,6 +167,11 @@ export function createScene(stage, { onOpen }) {
     hs('TO THE HUB ▼', 500, 1230, 920, 210, () => onOpen('walkway2'), 'mid'));      // walk on to the next section
   // Walkway AN-1 (the owner's picture of 2026-11-27): the left end door is the Launch Bay, the near right door Engineering, the wall screen
   // aft of it the ship map (the right end door and the near left door are not used yet). The floor at the bottom goes back to A1.
+  // The dry dock (owner, 2026-12-10; a placeholder picture): the far door of the hub opens on the dock gangway, only while the ship is in the dry dock.
+  const ddDoor = hs('DRY DOCK ▸', 1060, 560, 250, 400, () => onOpen('drydock'), 'mid'); ddDoor.hidden = true;
+  const ddFx = createDryDockFx(); window.__ddFx = ddFx;   // tests
+  const drydock = el('div', { class: 'scene drydock', hidden: true });
+  drydock.append(artImg('drydock'), ddFx.el, hs('◂ BACK ABOARD', 0, 1130, 330, 310, () => onOpen('walkway2'), 'mid'));
   const walkway2 = el('div', { class: 'scene walkway2', hidden: true });
   // the wall screen aft of the Engineering door (owner, 2026-12-06): a ship map at the room's own pixel size (art 245-261 x 90-109; its glass is
   // 16 x 18 art pixels), the ship bow to the right with a blinking dot at the hub. A tap opens the full ship map (stations/shipmap.js).
@@ -188,6 +194,7 @@ export function createScene(stage, { onOpen }) {
     door('ENGINEERING', 1697, 376, 206, 620, 'enter-engineering'),
     slanted('lock-box', mapCv, 16, 18, [[1473, 558], [1566, 540], [1566, 654], [1473, 654]]),
     hs('SHIP MAP', 1455, 525, 130, 150, () => onOpen('shipmap'), 'bottom'),
+    ddDoor,
     hs('TO THE MAIN CORRIDOR ▼', 500, 1230, 920, 210, () => onOpen('walkway'), 'mid'));
   // science lab (science.png, 1920x1080): five cut-outs hold live screens that open the stations they show. The door leads out to the walkway.
   const sci = { banner: el('div', { class: 'sciscr' }), samples: el('div', { class: 'sciscr' }), analysis: el('div', { class: 'sciscr' }), research: el('div', { class: 'sciscr' }), remora: el('div', { class: 'sciscr' }) };
@@ -435,7 +442,7 @@ export function createScene(stage, { onOpen }) {
     hs('◂ WALKWAY', 553, 480, 253, 320, () => onOpen('walkway2'), 'mid'));
   eng.append(doyle); bay.append(washington);
   document.addEventListener('crew-talk', (e) => { if (e.detail.id) { doyle.place(); washington.place(); patel.place(); } });   // the communicator covers the room: move them now, unseen   // in front of the room's tap areas: a tap on them talks to them
-  stage.append(bridge, quarters, walkway, walkway2, science, medbay, bay, eng);
+  stage.append(bridge, quarters, walkway, walkway2, science, medbay, bay, eng, drydock);
   // Labels are hidden for immersion. Press and hold anywhere on the scene to show them (they stay a moment after release).
   { let t = null, off = null, shown = 0;
     const hide = () => { document.body.classList.remove('show-labels'); };
@@ -493,10 +500,11 @@ export function createScene(stage, { onOpen }) {
       api.where = which; api.inQuarters = which === 'quarters';
       if (which === 'engineering') doyle.place(); if (which === 'launchbay') washington.place(); if (which === 'science') patel.place();   // a fresh spot and pose each time the Captain walks in
       document.body.classList.toggle('on-bridge', which === 'bridge');   // the bridge desk reaches the bottom edge: the status strip moves to the top there
-      document.body.classList.toggle('stage-4x3', ['bridge', 'walkway', 'walkway2', 'quarters', 'science', 'launchbay', 'medbay', 'engineering'].includes(which));   // the retro scenes are 4:3, the others are still 16:9
+      document.body.classList.toggle('stage-4x3', ['bridge', 'walkway', 'walkway2', 'quarters', 'science', 'launchbay', 'medbay', 'engineering', 'drydock'].includes(which));   // the retro scenes are 4:3, the others are still 16:9
       window.dispatchEvent(new Event('resize'));   // full screen: the stage height changed, the scale must follow
       window.dispatchEvent(new Event('resize'));
-      bridge.hidden = which !== 'bridge'; quarters.hidden = which !== 'quarters'; walkway.hidden = which !== 'walkway'; walkway2.hidden = which !== 'walkway2'; science.hidden = which !== 'science'; medbay.hidden = which !== 'medbay'; bay.hidden = which !== 'launchbay'; eng.hidden = which !== 'engineering';
+      bridge.hidden = which !== 'bridge'; quarters.hidden = which !== 'quarters'; walkway.hidden = which !== 'walkway'; walkway2.hidden = which !== 'walkway2'; science.hidden = which !== 'science'; medbay.hidden = which !== 'medbay'; bay.hidden = which !== 'launchbay'; eng.hidden = which !== 'engineering'; drydock.hidden = which !== 'drydock';
+      if (which === 'drydock') ddFx.start(); else ddFx.stop();   // sparks and yard noises only while we look at the dock
       cache.clear(); api.update();
     },
     update() {
@@ -509,6 +517,8 @@ export function createScene(stage, { onOpen }) {
       if (api.where === 'engineering') { updateEng(); return; }
       if (api.where === 'quarters') { qscreen.update(); return; }
       if (api.where === 'launchbay') { updateBay(); return; }
+      if (api.where === 'walkway2') { ddDoor.hidden = !(sim.outOfWater && sim.outOfWater()); return; }
+      if (api.where === 'drydock' && !(sim.outOfWater && sim.outOfWater())) { onOpen('walkway2'); return; }   // the ship has left the dock
       if (api.where !== 'bridge') return;
       const s = sim.s;
       consoleApi.update(); updateStations(); { const on = consoleApi.warning || E.alarmOn() || !!(E.eng().casualty), st = on && !consoleApi.sounding && !E.alarmOn(); if (alarmLamp.classList.contains('on') !== on) alarmLamp.classList.toggle('on', on); if (alarmLamp.classList.contains('steady') !== st) alarmLamp.classList.toggle('steady', st); }

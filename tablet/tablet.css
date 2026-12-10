@@ -1481,3 +1481,6 @@ body.px-station .ped-lbl { font-size: 0.9rem; }
 .comm-tile.gap { visibility: hidden; }
 .comm-tile b { font-size: 1.05rem; } .comm-tile small { font-size: 0.85rem; }
 .comm-menu .comm-page:has(.comm-tiles) { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+
+/* the dry dock (2026-12-10): the sparks canvas lies over the picture; it never takes a tap */
+.scene.drydock .dd-fx { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
