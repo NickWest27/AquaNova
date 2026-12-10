@@ -5,7 +5,7 @@
 
 --src is the unzipped land-polygons-split-4326 package from https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip
 (about 930 MB; only the polygons that touch the map are read). The land polygons are joined, cut to the map box, and their outline becomes the coast
-(level 0). The outline is simplified: --tol degrees inside the detail box (0.0003 is about 30 m), --far degrees outside it. The cut along the map's own
+(level 0). The outline is simplified: --tol degrees inside the detail box (0.0003 is about 30 m), --far degrees outside it; the regions of tools/regions.json (Azores, Madeira) count as inside it. The cut along the map's own
 edge is not part of the coast. Other levels of rough.json are left as they are. Needs: pip install pyshp shapely numpy
 """
 import argparse, json, os, struct
@@ -40,7 +40,8 @@ print('polygons touching the map:', len(polys))
 land = unary_union(polys); mb = box(W, S, E, N)
 out = land.intersection(mb).boundary.difference(mb.boundary.buffer(2e-6))
 lines = [out] if isinstance(out, LineString) else list(out.geoms)
-det = box(DW, DS, DE, DN)
+regions = json.load(open(os.path.join(ROOT, 'tools', 'regions.json')))['regions']
+det = unary_union([box(DW, DS, DE, DN)] + [box(r['box'][0], r['box'][2], r['box'][1], r['box'][3]) for r in regions])   # fine coast in the US detail box and the regions of tools/regions.json
 
 # 3. simplify (fine inside the detail box, coarse outside), drop tiny loops outside it, quantise, delta-encode
 def enc(coords):

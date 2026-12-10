@@ -165,7 +165,8 @@ function demAt(lat, lon, base) {
   if (!dem.has(by * 65536 + bx + 1)) k = Math.min(k, (DEM_N - 1 - u) / 2);
   if (!dem.has((by - 1) * 65536 + bx)) k = Math.min(k, w / 2);
   if (!dem.has((by + 1) * 65536 + bx)) k = Math.min(k, (DEM_N - 1 - w) / 2);
-  return Math.max(0.5, base * (1 - k) + m * k);
+  const v = base * (1 - k) + m * k;   // the grid may read land (0) where the fine layer has water (a harbour); the fine layer's own land is 0 too
+  return k >= 0.5 && m < 0.5 ? 0 : v <= 0 ? 0 : Math.max(0.5, v);
 }
 seafloor.demCount = () => dem.size;
 
@@ -178,7 +179,7 @@ const depthGridResid = (lat, lon) => {
   const r = (R.res[j * n + i] * (1 - tx) + R.res[j * n + i + 1] * tx) * (1 - ty) + (R.res[(j + 1) * n + i] * (1 - tx) + R.res[(j + 1) * n + i + 1] * tx) * ty;
   return Math.max(0.5, g + r);
 };
-seafloor.depthAt = (lat, lon) => { const b = depthGridResid(lat, lon); return b == null || b <= 0 ? b : demAt(lat, lon, b); };
+seafloor.depthAt = (lat, lon) => { const b = depthGridResid(lat, lon); return b == null ? b : demAt(lat, lon, b); };
 // residual builds take 15-30 ms each, so they run one at a time, a frame apart, never all in one go
 const residQ = []; let residBusy = false;
 function queueResid(k, dec, done) {

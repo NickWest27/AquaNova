@@ -63,7 +63,7 @@ def shore_floor(dist_deg):
     return np.where(dist_deg > 0, 3 + 2 * np.minimum(1, dist_deg / 0.01), 0)
 
 class CoastMask:
-    """Fine raster (0.001 degree) in the detail box, coarse (0.008) over the whole map."""
+    """Fine rasters (0.001 degree) in the detail box and the regions of regions.json, coarse (0.008) over the whole map."""
     def __init__(self, idx=None, verbose=False):
         idx = idx or json.load(open(os.path.join(D, 'index.json'))); W, S, E, N = idx['bounds']; dW, dS, dE, dN = idx['detail']; lines = coast_lines()
         grids = []
@@ -77,11 +77,13 @@ class CoastMask:
                 out = np.where(ok, a[np.clip(iy, 0, g['ny'] - 1), np.clip(ix, 0, g['nx'] - 1)], out)
             return out
         self.detail = (dW, dE, dS, dN)
-        self.fine = Raster((dW, dE, dS, dN), 0.001, lines, seed)
+        regs = json.load(open(os.path.join(ROOT, 'tools', 'regions.json')))['regions']
+        self.parts = [((dW, dE, dS, dN), Raster((dW, dE, dS, dN), 0.001, lines, seed))] + [(tuple(r['box']), Raster(tuple(r['box']), 0.001, lines, seed)) for r in regs]
+        self.fine = self.parts[0][1]
         self.wide = Raster((W, E, S, N), 0.008, lines, seed)
-    def _in_detail(self, lon, lat):
-        dW, dE, dS, dN = self.detail; return (lon >= dW) & (lon <= dE) & (lat >= dS) & (lat <= dN)
-    def land(self, lon, lat):
-        lon = np.asarray(lon, float); lat = np.asarray(lat, float); return np.where(self._in_detail(lon, lat), self.fine.land(lon, lat), self.wide.land(lon, lat))
-    def dist_deg(self, lon, lat):
-        lon = np.asarray(lon, float); lat = np.asarray(lat, float); return np.where(self._in_detail(lon, lat), self.fine.dist_deg(lon, lat), self.wide.dist_deg(lon, lat))
+    def _pick(self, f, lon, lat):
+        lon = np.asarray(lon, float); lat = np.asarray(lat, float); out = getattr(self.wide, f)(lon, lat)
+        for (bW, bE, bS, bN), r in self.parts: out = np.where((lon >= bW) & (lon <= bE) & (lat >= bS) & (lat <= bN), getattr(r, f)(lon, lat), out)
+        return out
+    def land(self, lon, lat): return self._pick('land', lon, lat)
+    def dist_deg(self, lon, lat): return self._pick('dist_deg', lon, lat)

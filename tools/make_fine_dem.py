@@ -3,12 +3,14 @@
 
   python3 tools/fetch_crm.py --vol 1 --box=-74.63,-69.0,40.0,42.4 --out crm1.npy
   python3 tools/fetch_crm.py --vol 2 --box=-74.63,-69.0,37.0,40.0 --out crm2.npy
-  python3 tools/make_fine_dem.py crm1.npy crm2.npy          (after make_seafloor.py and make_coast.py)
+  python3 tools/fetch_emodnet.py --box=W,E,S,N --out DIR/<name>.npy   (each region of tools/regions.json: Madeira, Azores)
+  python3 tools/make_fine_dem.py crm1.npy crm2.npy --emodnet DIR      (after make_seafloor.py and make_coast.py)
 
 Rule (owner, 2026-12-09): accuracy matters where contours are close, at any depth, so blocks are chosen by SLOPE, not by depth.
+The Azores and Madeira (EMODnet, tools/regions.json) go through the same rules against the wide grid (0.02 degree), which is what the game uses there.
 The map is cut into 0.025 degree blocks (the same grid as the 0.5 degree contour tiles, 20 x 20 blocks each). A block with water
 in it is kept when the steepest CRM slope in it is over SLOPE (m per m, 0.05 is about 3 degrees), or when the GEBCO grid is off by more than
-max(25 m, 10 % of the depth) anywhere in it. A kept block is 16 x 16 nodes, 1/600 degree apart (about 185 m), edges shared with the
+max(25 m, 10 % of the depth) anywhere in it, or when the grid reads land where the fine data has water (a harbour the grid cannot show). A kept block is 16 x 16 nodes, 1/600 degree apart (about 185 m), edges shared with the
 neighbour block, so two kept blocks join without a seam.
 Depth is quantised (0.5 m steps to 50 m, then 1 % steps), delta-coded along rows, zigzag, uint16, and the whole tile is deflated (raw
 deflate, read in the browser with DecompressionStream). Tile file fine/<ix>_<iy>.dem:
@@ -21,38 +23,68 @@ import numpy as np
 from scipy.ndimage import map_coordinates, uniform_filter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from coastmask import CoastMask, shore_floor
-ap = argparse.ArgumentParser(); ap.add_argument('crm1'); ap.add_argument('crm2')
+ap = argparse.ArgumentParser(); ap.add_argument('crm1'); ap.add_argument('crm2'); ap.add_argument('--emodnet', default=None, help='folder with <name>.npy for each region of regions.json')
 ap.add_argument('--slope', type=float, default=0.05); ap.add_argument('--report', default='docs/MAPPING_ERRORS.md')
 a = ap.parse_args()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = os.path.join(ROOT, 'data', 'seafloor')
 idxp = os.path.join(D, 'index.json'); idx = json.load(open(idxp))
-W, S, _, N = idx['bounds']; g0 = idx['grids'][0]
-STEP = 1 / 1200.0; BLK = 30; NODE = 16; TILE_B = 20
-z = np.vstack([np.load(a.crm2), np.load(a.crm1)[1:]])[::-1]          # row 0 = north (42.4), 3 arc-second
-depth = np.where(z < 0, -z, 0).astype(np.float32); ny, nx = depth.shape
-grid = np.fromfile(os.path.join(D, g0['file']), '<u2').reshape(g0['ny'], g0['nx']).astype(np.float32) / 10; grid[grid > 6000] = np.nan
-Y, X = np.meshgrid(np.arange(ny) * STEP / g0['cell'], np.arange(nx) * STEP / g0['cell'], indexing='ij')
-g = map_coordinates(np.nan_to_num(grid, nan=-1), [Y, X], order=1, mode='nearest')
-gy, gx = np.gradient(depth, STEP * 111000, STEP * 111000 * 0.75); slope = np.hypot(gx, gy)
-water = depth > 3
-nby, nbx = (ny - 1) // BLK, (nx - 1) // BLK
-def blkmax(v): return v[:nby * BLK, :nbx * BLK].reshape(nby, BLK, nbx, BLK).max(axis=(1, 3))
-steep = blkmax(np.where(water, slope, 0)) > a.slope
-bad = blkmax(np.where(water & (g > 0), np.abs(g - depth) - np.maximum(25, 0.1 * depth), -1)) > 0
-wet = blkmax(water.astype(np.float32)) > 0
-sel = (steep | bad) & wet
-sm = uniform_filter(depth, 3, mode='nearest')
+W, S, _, N = idx['bounds']
+STEP = 1 / 1200.0; BLK = 30; NODE = 16; TILE_B = 20; ESTEP = 1 / 960.0
+def load_grid(g):
+    a_ = np.fromfile(os.path.join(D, g['file']), '<u2').reshape(g['ny'], g['nx']).astype(np.float32) / 10; a_[a_ > 6000] = np.nan; return a_
+grids = [(g, load_grid(g)) for g in idx['grids']]
+def grid_at(gi, lat, lon):
+    """The game's grid (bilinear, decimetre grid in metres) at lattice points; -1 where it has no data."""
+    g, arr = grids[gi]; return map_coordinates(np.nan_to_num(arr, nan=-1), [(g['bounds'][3] - lat) / g['cell'], (lon - g['bounds'][0]) / g['cell']], order=1, mode='nearest')
 def quant(d):
     d = np.asarray(d, np.float64)
     return np.where(d < 50, np.round(d * 2), 100 + np.round(np.log(np.maximum(d, 50) / 50) / np.log(1.01))).astype(np.int32)
+def blkmax(v, nby, nbx): return v[:nby * BLK, :nbx * BLK].reshape(nby, BLK, nbx, BLK).max(axis=(1, 3))
+
+# ---- the sources, each as a depth lattice (positive metres, 0 on land) on the 1/1200 degree lattice of the map: row r is N - r/1200, column c is W + c/1200 ----
+sources = []
+z = np.vstack([np.load(a.crm2), np.load(a.crm1)[1:]])[::-1]                    # US: row 0 = north (42.4), 3 arc-second
+sources.append(dict(name='US East Coast (CRM)', depth=np.where(z < 0, -z, 0).astype(np.float32), r0=0, c0=0, grid=0))
+if a.emodnet:
+    for r in json.load(open(os.path.join(ROOT, 'tools', 'regions.json')))['regions']:
+        f = os.path.join(a.emodnet, r['emodnet'] + '.npy')
+        if not os.path.exists(f): print('missing', f); continue
+        e = np.load(f); bW, bE, bS, bN = r['box']
+        r0 = int(np.ceil((N - bN) / STEP / BLK - 1e-9)) * BLK; r1 = int(np.floor((N - bS) / STEP / BLK + 1e-9)) * BLK
+        c0 = int(np.ceil((bW - W) / STEP / BLK - 1e-9)) * BLK; c1 = int(np.floor((bE - W) / STEP / BLK + 1e-9)) * BLK
+        rows = np.arange(r0, r1 + 1); cols = np.arange(c0, c1 + 1); lat = N - rows / 1200.0; lon = W + cols / 1200.0; LAT, LON = np.meshgrid(lat, lon, indexing='ij')
+        zz = map_coordinates(np.nan_to_num(e, nan=0), [(bN - LAT) / ESTEP - 0.5, (LON - bW) / ESTEP - 0.5], order=1, mode='nearest')   # EMODnet pixels are cell centres
+        sources.append(dict(name=r['name'], depth=np.where(zz < 0, -zz, 0).astype(np.float32), r0=r0, c0=c0, grid=1))
 cm = CoastMask(idx)      # the drawn coast: nodes on land are 0, water nodes at least 3 to 5 m (same rule as fit_to_coast.py)
-tiles = {}
-for by, bx in zip(*np.nonzero(sel)):
-    node = sm[by * BLK:by * BLK + BLK + 1:2, bx * BLK:bx * BLK + BLK + 1:2]
-    lon = W + (bx * BLK + 2 * np.arange(NODE)) * STEP; lat = N - (by * BLK + 2 * np.arange(NODE)) * STEP; LON, LAT = np.meshgrid(lon, lat)
-    node = np.where(cm.land(LON, LAT), 0, np.maximum(node, shore_floor(cm.dist_deg(LON, LAT))))
-    q = quant(node); dd = np.diff(q, axis=1, prepend=0)
-    tiles.setdefault((bx // TILE_B, by // TILE_B), []).append((bx % TILE_B, by % TILE_B, ((dd << 1) ^ (dd >> 31)).astype(np.uint16)))
+tiles = {}; nsel = nwet = 0; stats = []
+for src in sources:
+    depth = src['depth']; ny, nx = depth.shape; r0, c0 = src['r0'], src['c0']
+    lat = N - (r0 + np.arange(ny)) * STEP; lon = W + (c0 + np.arange(nx)) * STEP; LAT, LON = np.meshgrid(lat, lon, indexing='ij')
+    g = grid_at(src['grid'], LAT, LON)
+    gy, gx = np.gradient(depth, STEP * 111000, STEP * 111000 * 0.75); slope = np.hypot(gx, gy)
+    water = depth > 3; nby, nbx = (ny - 1) // BLK, (nx - 1) // BLK
+    steep = blkmax(np.where(water, slope, 0), nby, nbx) > a.slope
+    bad = blkmax(np.where(water & (g > 0), np.abs(g - depth) - np.maximum(25, 0.1 * depth), -1), nby, nbx) > 0
+    harb = blkmax((water & (g <= 0)).astype(np.float32), nby, nbx) > 0                 # water the grid reads as land
+    wet = blkmax(water.astype(np.float32), nby, nbx) > 0
+    sel = (steep | bad | harb) & wet
+    sm = uniform_filter(depth, 3, mode='nearest')
+    for by, bx in zip(*np.nonzero(sel)):
+        node = sm[by * BLK:by * BLK + BLK + 1:2, bx * BLK:bx * BLK + BLK + 1:2]
+        gby, gbx = r0 // BLK + by, c0 // BLK + bx
+        lo = W + (gbx * BLK + 2 * np.arange(NODE)) * STEP; la = N - (gby * BLK + 2 * np.arange(NODE)) * STEP; LO, LA = np.meshgrid(lo, la)
+        node = np.where(cm.land(LO, LA), 0, np.maximum(node, shore_floor(cm.dist_deg(LO, LA))))
+        q = quant(node); dd = np.diff(q, axis=1, prepend=0)
+        tiles.setdefault((gbx // TILE_B, gby // TILE_B), []).append((gbx % TILE_B, gby % TILE_B, ((dd << 1) ^ (dd >> 31)).astype(np.uint16)))
+    nsel += int(sel.sum()); nwet += int(wet.sum())
+    err = np.where(water & (g > 0), np.abs(g - depth), 0); m = water & (g > 0)
+    cnt = blkmax((err > 8).astype(np.float32), nby, nbx) > 0; worst = []
+    for y, x in zip(*np.nonzero(cnt)):
+        e = err[y * BLK:(y + 1) * BLK, x * BLK:(x + 1) * BLK]; k = np.unravel_index(np.argmax(e), e.shape); yy, xx = y * BLK + k[0], x * BLK + k[1]
+        worst.append((float(e[k]), float(lat[yy]), float(lon[xx]), float(depth[yy, xx]), float(g[yy, xx])))
+    worst.sort(reverse=True)
+    stats.append(dict(name=src['name'], n=int(m.sum()), over={t: float((err[m] > t).mean() * 100) for t in (8, 25, 50, 100, 200)}, blocks8=len(worst), wet=int(wet.sum()), sel=int(sel.sum()), worst=worst[:40], box=(float(lon[0]), float(lon[-1]), float(lat[-1]), float(lat[0]))))
+    print(f"{src['name']}: {int(sel.sum())} of {int(wet.sum())} wet blocks kept")
 os.makedirs(os.path.join(D, 'fine'), exist_ok=True)
 for f in os.listdir(os.path.join(D, 'fine')):
     if f.endswith('.dem'): os.remove(os.path.join(D, 'fine', f))
@@ -63,22 +95,15 @@ for (tx, ty), bl in tiles.items():
     open(os.path.join(D, 'fine', f'{tx}_{ty}.dem'), 'wb').write(data)
 idx['dem'] = {'block': BLK * STEP, 'n': NODE, 'tile': TILE_B, 'keys': sorted(f'{x}_{y}' for x, y in tiles)}
 json.dump(idx, open(idxp, 'w'), separators=(',', ':'))
-print(f'{sel.sum()} blocks of {wet.sum()} wet ({100 * sel.sum() / wet.sum():.1f} %), {len(tiles)} tiles, {total / 1e6:.2f} MB deflated')
+print(f'{nsel} blocks of {nwet} wet ({100 * nsel / nwet:.1f} %), {len(tiles)} tiles, {total / 1e6:.2f} MB deflated')
 
-# ---- where the fine data and the grid disagree by more than 8 m (wet cells, 0.025 degree blocks) ----
-err = np.where(water & (g > 0), np.abs(g - depth), 0); cnt = blkmax((err > 8).astype(np.float32)) > 0
-by_, bx_ = np.nonzero(cnt); worst = []
-for y, x in zip(by_, bx_):
-    e = err[y * BLK:(y + 1) * BLK, x * BLK:(x + 1) * BLK]; k = np.unravel_index(np.argmax(e), e.shape)
-    worst.append((float(e[k]), N - (y * BLK + k[0]) * STEP, W + (x * BLK + k[1]) * STEP, float(depth[y * BLK + k[0], x * BLK + k[1]]), float(g[y * BLK + k[0], x * BLK + k[1]])))
-worst.sort(reverse=True)
-m = water & (g > 0)
+# ---- where the fine data and the grid disagree by more than 8 m (water cells, 0.025 degree blocks) ----
 with open(os.path.join(ROOT, a.report), 'w') as f:
-    f.write('# Grid errors found with the NOAA Coastal Relief Model (generated by tools/make_fine_dem.py)\n\n')
-    f.write(f'Area: {W} to -69.0 E, 37.0 to {N} N (US East Coast). GEBCO grid (`depth.bin`, 0.005 degree) compared with the CRM (about 90 m) at {int(m.sum()):,} water cells.\n\n')
-    f.write('| error vs CRM | share of water cells |\n|---|---|\n')
-    for t in (8, 25, 50, 100, 200): f.write(f'| over {t} m | {100 * (err[m] > t).mean():.1f} % |\n')
-    f.write(f'\nBlocks (0.025 degree) with at least one cell over 8 m off: {len(worst)} of {int(wet.sum())}. Blocks kept in the fine layer: {int(sel.sum())}.\n\n')
-    f.write('Worst 40 blocks (largest error in each): CRM depth against the grid depth.\n\n| lat | lon | CRM m | grid m | error m |\n|---|---|---|---|---|\n')
-    for e, la, lo, dc, dg in worst[:40]: f.write(f'| {la:.3f} | {lo:.3f} | {dc:.0f} | {dg:.0f} | {e:.0f} |\n')
+    f.write('# Grid errors found with the fine sources (generated by tools/make_fine_dem.py)\n\nGEBCO grid compared with the NOAA Coastal Relief Model (US East Coast, about 90 m) and EMODnet Bathymetry (Azores, Madeira, about 115 m). Grid = the grid the game uses at the place (0.005 degree in the US detail box, 0.02 elsewhere).\n')
+    for st in stats:
+        bW, bE, bS, bN = st['box']
+        f.write(f"\n## {st['name']}\n\nArea {bW:.2f} to {bE:.2f} E, {bS:.2f} to {bN:.2f} N; {st['n']:,} water cells compared.\n\n| error vs fine data | share of water cells |\n|---|---|\n")
+        for t, v in st['over'].items(): f.write(f'| over {t} m | {v:.1f} % |\n')
+        f.write(f"\nBlocks (0.025 degree) with a cell over 8 m off: {st['blocks8']} of {st['wet']}. Kept in the fine layer: {st['sel']}.\n\nWorst 40 blocks (largest error in each): fine depth against grid depth.\n\n| lat | lon | fine m | grid m | error m |\n|---|---|---|---|---|\n")
+        for e, la, lo, dc, dg in st['worst']: f.write(f'| {la:.3f} | {lo:.3f} | {dc:.0f} | {dg:.0f} | {e:.0f} |\n')
 print('report', a.report)

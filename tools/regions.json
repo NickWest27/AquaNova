@@ -1,0 +1,7 @@
+{"_doc": "Places with fine data besides the US detail box (index.json 'detail'): [W, E, S, N] in degrees. make_coast.py keeps the finer OSM coast there, coastmask.py makes a fine land raster, make_fine_dem.py cuts the EMODnet data to it (tools/fetch_emodnet.py).",
+ "regions": [
+  {"name": "madeira",  "box": [-17.35, -16.1, 32.3, 33.3],  "emodnet": "madeira"},
+  {"name": "azores_flores_corvo", "box": [-31.4, -30.9, 39.3, 39.8], "emodnet": "azA"},
+  {"name": "azores_central", "box": [-29.0, -26.8, 38.2, 39.2], "emodnet": "azB"},
+  {"name": "azores_sao_miguel", "box": [-25.9, -24.7, 36.85, 37.95], "emodnet": "azC"}
+ ]}
