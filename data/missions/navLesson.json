@@ -7,8 +7,8 @@
   "prerequisites": [],
   "name": "Charting a Course",
   "description": "Commissioning, part one: Navigation and Sensors on the way home to Vineyard Ledge.",
-  "logBriefing": "We turn for home, but the Directorate wants us to earn the trip. Navigation and the sensors are signed off; now we learn to use them. Vineyard Ledge lies on our way, and Alex is eager to show me what his sonar and the AURAs can do there.",
-  "logOutcome": "Vineyard Ledge is charted and scanned. Alex had the AURAs out and the sonar sweeping, and for the first time the sea floor around us felt less like a rumour. Next, Remora.",
+  "logBriefing": "Navigation and the sensors are signed off, and the Directorate wants them used on the way home. Vineyard Ledge lies on our route. Alex Torres wants to show the Captain what the sonar and the AURAs can do there. The Task list on the Captain's PED has been updated.",
+  "logOutcome": "Vineyard Ledge is charted and scanned. Alex had the AURAs out and the sonar sweeping. Next is Remora.",
   "objectives": [
     {
       "id": "plot",

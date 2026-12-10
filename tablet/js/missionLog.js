@@ -31,8 +31,8 @@ export function logAccepted(id) {
   const m = missionManager.missions.get(id);
   if (!m || logged().includes(id) || hasLog(id, 'accepted')) return;
   gameState.updateProperty('mission.logged', [...logged(), id]);   // set first, so the saved moment knows this mission has its log
-  // a captain's log entry, in his own voice (owner, 2026-12-02): the tasks are on the PED's Tasks page, the orders on its Missions page
-  const no = write(`Captain's log. ${fill(m.logBriefing || `We have new orders: ${m.name}. ${m.description || ''}`)}`.trim(), ['mission', 'accepted', id], [], []);
+  // a mission log is ARIA's entry: an automatic save point at a critical moment, and a model for the Captain's own entries (owner, 2026-12-10, B-001); tasks are on the PED's Tasks page
+  const no = write(`ARIA, mission log. ${fill(m.logBriefing || `New orders accepted: ${m.name}. ${m.description || ''} The Task list on the Captain's PED has been updated.`)}`.trim(), ['mission', 'accepted', id], [], []);
   ack('aria', `Log entry ${no} saved. You can revert to it from the logbook.`);
 }
 
@@ -41,7 +41,7 @@ function logCompleted(id) {
   const m = missionManager.missions.get(id);
   if (!m || (!logged().includes(id) && !hasLog(id, 'accepted')) || hasLog(id, 'complete')) return;
   // A summary of what happened, not the task list again (the accepted log already has it).
-  const no = write(`Captain's log, supplemental. ${fill(m.logOutcome || `${m.name} is done, and the results are with UOA.`)}`, ['mission', 'complete', id], [], []);
+  const no = write(`ARIA, mission log, supplemental. ${fill(m.logOutcome || `${m.name} is complete, and the results are with UOA.`)}`, ['mission', 'complete', id], [], []);
   ack('aria', `Log entry ${no} saved.`);
 }
 

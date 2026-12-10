@@ -15,7 +15,7 @@ export const KINDS = { science: 'Science report', position: 'Position report', a
 const REPORTED = 'mission.reportedFindings';
 const pos = (lat, lon) => `${posText(lat, 'lat')} ${posText(lon, 'lon')}`;
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
-const head = (kind, link) => `${KINDS[kind].toUpperCase()}\nAqua Nova to UOA Operations, ${clockText(sim.s.clock)} game time, via ${link}.\nSent from ${pos(sim.s.lat, sim.s.lon)}.\n`;
+const head = (kind, link) => `${KINDS[kind].toUpperCase()}\nAqua Nova to UOA Operations, ${clockText(sim.s.clock)}, via ${link}.\nSent from ${pos(sim.s.lat, sim.s.lon)}.\n`;
 
 const findings = () => gameState.getProperty('mission.discoveries') || [];
 const reported = () => gameState.getProperty(REPORTED) || [];

@@ -56,3 +56,19 @@ Branch `story` (off `tablet`); the integration session merges it. Read `CLAUDE.m
 - Voss: what did ARIA see? Only the owner can decide the truth; I can offer three options.
 - Does Manny Tavares become a caller on the communicator?
 - Should later depth steps (1,000 m, 3,000 m, 6,000 m) unlock through missions?
+
+## Bugs routed from the integration session (2026-12-10)
+**B-001 mission log voice: done.** Mission logs are now ARIA's: "ARIA, mission log." and "ARIA, mission log, supplemental." (`missionLog.js`). The six hand-written missions' `logBriefing` / `logOutcome` were rewritten in ARIA's voice, and each briefing ends "The Task list on the Captain's PED has been updated." (the game says PED, not PDA). Generated missions use the same default line. Manual updated (Logbook). `missionlog_test` and `transcript_test` follow the new prefix.
+
+**B-005 Silent Survey Ship:**
+- (b) **Done.** Reports no longer say "game time" (`reports.js` header: the clock only).
+- (c) **Decision.** The cut-off is "on scene" (the Aqua Nova within 3 nm), as `docs/MISSION_GENERATOR.md` always said, but the offer letter said "Finish by". It now says "Be on scene by". Arriving after it already ends the mission as `too_late` (`missionGen.js`, tick). After arrival there is no clock: the Captain may take as long as needed. If the owner wants the report to count too, that changes play; see below.
+- (e) **What the game does.** Sleep runs in real time: one hour asleep is one hour of game time, and ARIA has the con. Time does not pause, except that an incoming offer waits for the Captain (half an hour after waking at least). So ARIA finding the ship while the Captain sleeps is the game working as built.
+- **Needs code (for the integration session to route):**
+  1. (a) The wake-up briefing (`away.js`, `briefing()`) must name the vessel found. Add an away event when a mission contact is identified or reached (name from `makeVessel`) and print it in the timeline.
+  2. (d) A generated mission has no `logOutcome`, so its closing log is the one-line default. `finish()` in `missionGen.js` should set `def.logOutcome` from the outcome (what was found, what was done, who was saved, the contract) before `mission-completed` fires. I can write the phrase pool in `phrases.json` once the code reads it.
+  3. (b) Guide the player to the right report: the Comms report picker should name the one the mission asks for (the objective says "Send your report to the requester from Comms"; the three kinds are Science, Position, Action).
+  4. The Tern was not seen leaving the bay (sent to `bugs`).
+
+## Needs the owner (added)
+- Silent Survey Ship deadline: now "be on scene by". Should lateness also scale the contract pay (for example arriving in the last quarter of the window pays less), or is `too_late` enough?
