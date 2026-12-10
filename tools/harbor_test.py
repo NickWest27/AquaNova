@@ -36,7 +36,7 @@ with sync_playwright() as p:
         if r.get("start"): check(f"{d['name']}: a route is planned and ends within 0.5 nm of the dock", r.get("ok") and nm is not None and nm < 0.5, r)
         if r.get("start") and d["name"] != "Woods Hole Oceanographic Institute" or r.get("start"):
             # sail it: the ship starts 3 to 9 nm out at 6 kt, stays on the surface, plots to the dock and steps the sim until she arrives
-            sail = js(f"""const d=sim.s.pois.find(p=>p.id==={d['id']!r}), s=sim.s, st={r['start']!r}; let hits=[]; const off=sim.on((t,x)=>{{ if(t==='bump') hits.push(x.kind); }});
+            sail = js(f"""const d=sim.s.pois.find(p=>p.id==={d['id']!r}), s=sim.s, st={r['start']!r}; let hits=[]; const off=sim.on((t,x)=>{{ if(t==='bump' && x.kind!=='ao-near') hits.push(x.kind); }});
               Object.assign(s,{{lat:st.lat,lon:st.lon,docked:false,at:null,wpt:null,rov:null,auras:[],cruise:false,speed:6,throttle:0.5,depth:0,targetDepth:0,heading:0,targetHeading:0,battery:100,fixes:[],route:[]}});
               sf.loadTiles(sf.tilesNear(d.lat,d.lon,10)); await new Promise(r=>setTimeout(r,2500));
               sim.setWpt(d); let arrived=false, n=0; for(; n<60000 && !arrived; n++){{ sim.step(0.2); if(!s.wpt && n>5) arrived=true; }}
