@@ -76,8 +76,8 @@ def main():
         r = js("return {away: !!sim.away, lon: sim.s.lon}")
         check("the ship has been caught up and the crew still have the con", r["away"] is True and r["lon"] > -44.6, r)
         page.locator('.modal button:text-is("Take the con")').tap(); page.wait_for_timeout(600)
-        title = page.inner_text(".modal h3") if page.is_visible(".modal h3") else ""; body = page.inner_text(".modal") if page.is_visible(".modal") else ""
-        check("Take the con: ARIA briefs the Captain", "while you were away" in title.lower() or "we stopped" in title.lower(), title)
+        body = page.evaluate("(async()=>{const N=await import('./js/notify.js'); const h=N.takeHeld('executiveOfficer'); const t=N.transcript('executiveOfficer').map(x=>x.text||String(x)); return h.concat(t).join(' ')})()")   # the briefing is ARIA on the communicator now (owner, B-008), not a popup
+        check("Take the con: ARIA briefs the Captain on the communicator, not in a popup", "Good morning" in body and not page.is_visible(".modal"), body[:120])
         check("the briefing reports the distance (about 30 nm in 3 hours)", "nautical miles" in body, body[:200])
         check("the plan is gone", js("return !!sim.away") is False)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)

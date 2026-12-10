@@ -20,7 +20,7 @@ import { seafloor } from './seafloor.js';
 import { tell, ack } from './notify.js';
 import { sfx } from './audio.js';
 import { createSnrView, setSnrRange, onSnrRange, setSnrRangeAll, snrRange } from './sonarView.js';
-import { mountPxPage, setNavPan, getNavPan, navDesk, navPrefs, setNavPref, setNavPrefs } from './pxPage.js';
+import { mountPxPage, setNavPan, getNavPan, panCentre, navDesk, navPrefs, setNavPref, setNavPrefs } from './pxPage.js';
 import { vwOpt as vopt, synthOk } from './pxVw.js';
 import { RANGES as NAV_RANGES } from './pxNav.js';
 import { createTacView } from './tacView.js';
@@ -80,11 +80,9 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     // the main screen and the centre display show the Main display's NAV page (owner, 2026-12-08: one layout everywhere; pxPage.js).
     // The desk works it: range keys, CTR, N UP, PAN and SHW (the same choices as the page's SHOW menu, saved together).
     const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'nav', { picture: true, bare: true }); return { m, update: pg.update }; };   // the chart alone: the desk pads are its controls (owner, 2026-12-08)
-    // Pan moves the chart's centre (north up); panOff puts the ship back in the middle.
+    // Pan moves the chart's centre (dx, dy in nm, screen directions); panOff puts the ship back in the middle.
     const panBy = (dxNm, dyNm) => {
-      const s0 = sim.s;
-      panAt = getNavPan() || { lat: s0.lat, lon: s0.lon };   // the Main display's PAN moves the same centre
-      panAt = { lat: panAt.lat + dyNm / 60, lon: panAt.lon + dxNm / (60 * Math.cos((panAt.lat * Math.PI) / 180)) }; setNavPan(panAt);
+      panAt = panCentre(dxNm, dyNm, 1, navPrefs().up); setNavPan(panAt);   // the Main display's PAN moves the same centre; the arrows follow the screen (HDG UP: up is ahead)
     };
     const panOff = () => { panAt = null; setNavPan(null); };
     const zoom = (dir) => { const i = NAV_RANGES.indexOf(snrRange()), r = NAV_RANGES[Math.max(0, Math.min(NAV_RANGES.length - 1, (i < 0 ? 4 : i) + dir))]; setSnrRangeAll(r); set(rangeTxt, r + ' nm'); return r; };   // one master range: every page follows
@@ -289,7 +287,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   applyNav();
   // Pan arrows replace the controls on the centre desk while PAN is on
   const arrow = (t, dx, dy, label) => el('button', { class: 'bbtn sq', text: t, 'aria-label': label, onclick: () => { const k = views.nav.panStep(); views.nav.panBy(dx * k, dy * k); } });
-  const panC = el('div', { class: 'bc pan' }, el('div', { class: 'rowN' }, arrow('◀', -1, 0, 'Pan west'), arrow('▲', 0, 1, 'Pan north'), arrow('▼', 0, -1, 'Pan south'), arrow('▶', 1, 0, 'Pan east')));
+  const panC = el('div', { class: 'bc pan' }, el('div', { class: 'rowN' }, arrow('◀', -1, 0, 'Pan left'), arrow('▲', 0, 1, 'Pan up'), arrow('▼', 0, -1, 'Pan down'), arrow('▶', 1, 0, 'Pan right')));
   center.append(panC, views.nav.extra);
 
   let current = 'nav', mainId = 'nav', dspOn = false, panOn = false, shwOn = false;

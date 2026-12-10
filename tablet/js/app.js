@@ -16,7 +16,7 @@ import './survey.js';   // site surveys run on the sim clock
 import * as E from './engineering.js';   // the ship's systems, damage and repairs
 import './trials.js';   // pushing the trials in the Trials AO: records, and a risk of light damage
 import './rov.js';
-import { SHUTTLE_NAME, BAY_SAFE_KT, bay, opPlan, bayWhy, bayDoorsOpen } from './bayops.js';
+import { SHUTTLE_NAME, BAY_SAFE_KT, bay, opPlan, bayWhy, bayDoorsOpen, aurasWaiting } from './bayops.js';
 import './tern.js';
 import './commsModel.js';
 import './transfer.js';   // report replies wait in its incoming queue and download over the link
@@ -495,7 +495,7 @@ function sleepDialog() {
   const note = el('p', { class: 'sl-note' }), lens = el('div', { class: 'sl-row' });
   const pick = (k) => {
     warpB.classList.toggle('primary', k === 'warp'); sleepB.classList.toggle('primary', k === 'sleep'); note.textContent = NOTE[k];
-    lens.replaceChildren(...(k === 'warp' ? [eta && big(`Until arrival · ${fmt(eta)}`, () => jump(eta), 'primary'), ...[1, 2, 4, 8, 12].map((h) => big(`${h} h`, () => jump(h)))] : AWAY_CAPS.map((h) => big(`${h} h`, () => real(h)))).filter(Boolean));
+    lens.replaceChildren(...(k === 'warp' ? [eta && big(`Until arrival · ${fmt(eta)}`, () => jump(eta), 'primary'), ...[1, 2, 4, 8, 12].map((h) => big(`${h} h`, () => jump(h)))] : [eta && big(`Until arrival · ${fmt(eta)}`, () => real(eta), 'primary'), ...AWAY_CAPS.map((h) => big(`${h} h`, () => real(h)))]).filter(Boolean));   // owner, B-004: sleep until we get there, as time warp does
   };
   const body = el('div', { class: 'sl' },
     el('p', { class: 'sl-status', text: status }),
@@ -538,10 +538,10 @@ function stillAsleep(rep) {
     actions: [{ label: 'Keep sleeping', run: () => { awayClose = null; awayScreen(Math.max(1, Math.round(left))); } },
       { label: 'Take the con', primary: true, run: () => { awayClose = null; const r = wakeNow(); syncUI(); scene.update(); showBriefing(r); } }] });
 }
+/** The situation report after a sleep or a time warp (owner, B-008): ARIA speaks it on the communicator, in the first person, not a popup. */
 function showBriefing(rep) {
-  if (!rep) { modal({ title: 'Good morning, Captain', body: el('p', { text: 'Nothing to report. The ship is as you left her.' }), actions: [{ label: 'OK', primary: true }] }); return; }
-  const b = briefing(rep);
-  modal({ title: b.title, body: el('div', {}, b.lines.map((t) => el('p', { text: t }))), actions: [{ label: 'OK', primary: true }] });
+  if (!rep) say('aria', 'Good morning, {captain}. Nothing to report. The ship is as you left her.', 'mission', { key: 'briefing' });
+  else say('aria', 'Good morning, {captain}. ' + briefing(rep).lines.join(' '), 'mission', { key: 'briefing' });
   ping(); liveNav(); syncUI(); scene && scene.update();
 }
 
@@ -888,7 +888,7 @@ async function boot() {
       else if (type === 'bay-door-damage') say('engineering', `Captain, that did it: the outer doors are wrecked, and they will not close! She is limited to ${Math.min(14, 15)} knots, with no super cruise, until the dry dock fixes them. A crew can patch them some, but not all the way.`, 'mission', { key: 'doorcrew', valid: () => { const b = bay(); return !b.crew && b.doorDmg > 40; }, choices: ['Send a repair crew'] });
       else if (type === 'remora-aboard') say('science', `Remora is aboard. The team are unloading ${data.load} sample${data.load === 1 ? '' : 's'} and re-equipping her: about ${Math.ceil(data.dur / 60)} minutes.`, '', { action: true });
       else if (type === 'remora-ready') say('science', 'Remora is unloaded and re-equipped, Captain. She is ready to launch.', '', { action: true });
-      else if (type === 'bay-wait') say('sensors', `${auraName(data)} is alongside, Captain. Slow below ${BAY_SAFE_KT} knots and we will take it aboard.`);
+      else if (type === 'bay-wait') say('helm', `${auraName(data)} is alongside, Captain, but we are over ${BAY_SAFE_KT} knots. I can ease her down for the recovery and bring the speed back once the bay doors are closed.`, 'mission', { key: 'aura-slow', valid: aurasWaiting, choices: ['Slow for the recovery'] });
       else if (type === 'shuttle-arrived') { if (data.supply && !sim.away) openQuote({ where: (data.dest || {}).name, kind: 'tern' }); say('helm', `${SHUTTLE_NAME} is alongside ${(data.dest || {}).name || 'the pier'}. Cycling the airlock, ten seconds.`); }
       else if (type === 'shuttle-landed') say('helm', `The away team is ashore at ${(data.dest || {}).name || 'the pier'}, ${SHUTTLE_NAME} is moored and charging. Recall her when they are ready.`);
       else if (type === 'shuttle-nolink') say('helm', `${SHUTTLE_NAME} has lost her radio link with one pilot aboard, Captain. She is turning back.`, 'mission');

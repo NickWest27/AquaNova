@@ -37,6 +37,7 @@ def main():
         # --- sleep while docked: time passes, shore power charges, a save comes first ---
         js("sim.s.battery = 50; sim.s.oxygen = 60")
         c0 = js("return sim.s.clock")
+        BRIEF = lambda: page.evaluate("(async()=>{const N=await import('./js/notify.js'); const h=N.takeHeld('executiveOfficer'); if(h.length) return h.join(' '); const t=N.transcript('executiveOfficer'); const x=t[t.length-1]; return x? (x.text||String(x)) : ''})()")   # the briefing is ARIA on the communicator (B-008)
         tap_hs("SLEEP"); page.wait_for_timeout(400)
         check("sleep dialog opens", page.is_visible('.modal h3:text-is("Sleep")'))
         page.screenshot(path=f"{SHOTS}/d-1sleep.png")
@@ -46,11 +47,10 @@ def main():
         c1 = js("return sim.s.clock")
         check("4 hours pass", abs((c1 - c0) - 4 * 3600) < 120, c1 - c0)
         check("shore power charged the ship while docked", js("return [sim.s.battery, sim.s.oxygen]")[0] > 90 and js("return sim.s.oxygen") > 90)
-        check("the XO's briefing says how long you slept", page.is_visible("text=You slept 4 hours"))
+        check("the briefing (ARIA, on the communicator) says how long you slept", "You slept 4 hours" in BRIEF())
         has = page.evaluate("import('./js/persist.js').then(m => !!m.saveManager.getActiveLogbook().checkpoint)")
         check("a save was written before sleeping", has)
         page.screenshot(path=f"{SHOTS}/d-2woke.png")
-        page.tap(".modal .btn"); page.wait_for_timeout(200)
 
         # --- undock and dock (a spoken order to Marcus since 2026-11-30: the Helm page has the console's ten keys) ---
         dockJs = "(async()=>{const d=await import('./js/dock.js'); d.toggleDock(()=>{});})()"
@@ -92,10 +92,10 @@ def main():
         c0 = js("return sim.s.clock")
         tap_hs("SLEEP"); page.locator('.modal button:text-is("Time warp")').tap(); page.locator('.modal .sl-row').first.locator('button:text-is("8 h")').tap(); page.wait_for_timeout(2500)   # jump ahead 8 h
         slept = (js("return sim.s.clock") - c0) / 3600
-        check("low air: the crew brought her up and held, and the briefing says so (owner, 2026-11-28: the XO manages the passage)", page.is_visible("text=air reserves were low") or page.is_visible("text=CO2 scrubbers were nearly used up"), slept)
+        check("low air: the crew brought her up and held, and the briefing says so (owner, 2026-11-28: the XO manages the passage)", ("air reserves were low" in (b := BRIEF())) or ("CO2 scrubbers were nearly used up" in b), slept)
         check("the full 8 hours passed, with the crew in charge", 7.5 < slept < 8.5, slept)
         page.screenshot(path=f"{SHOTS}/d-4early.png")
-        page.tap(".modal .btn"); page.wait_for_timeout(200)
+        page.wait_for_timeout(200)
 
         # --- the ship keeps travelling while the player sleeps ---
         js("sim.s.oxygen = 100; sim.s.battery = 100; sim.s.docked = false; sim.s.lat = 40.0; sim.s.lon = -73.0; sim.s.at = null; sim.s.wpt = null; sim.s.heading = 90; sim.s.targetHeading = 90; sim.setThrottle(0.5); sim.s.speed = 7;")
@@ -103,7 +103,7 @@ def main():
         tap_hs("SLEEP"); page.locator('.modal button:text-is("Time warp")').tap(); page.locator('.modal .sl-row').first.locator('button:text-is("2 h")').tap(); page.wait_for_timeout(1500)
         moved = js("const t=(await import('./js/sim.js')).toward; return t({lat:" + str(start[0]) + ",lon:" + str(start[1]) + "}, sim.s).nm")
         check("ship covered about 14 nm in 2 hours of sleep at 7 knots", 10 < moved < 18, moved)
-        page.tap(".modal .btn"); page.wait_for_timeout(200)
+        page.wait_for_timeout(200)
 
         # --- arrival wakes the player; the dialog offers "Until arrival" ---
         js("sim.s.docked = false; const d = sim.dockPoi(); const r = sim.s.pois.find(p => p.name === 'Mystic Reef'); r.lat = 40.9; r.lon = -71.4; sim.s.lat = r.lat - 0.6; sim.s.lon = r.lon; sim.s.at = null; sim.setWpt(r); sim.setThrottle(1); sim.s.speed = 14; sim.s.depth = 100; sim.s.targetDepth = 100; sim.s.scrubbers = 100;")   # submerged (the low-air step left her on the surface, 7 kt)
@@ -111,9 +111,9 @@ def main():
         check("sleep dialog offers Until arrival", page.is_visible('.modal button:has-text("Until arrival")'))
         page.screenshot(path=f"{SHOTS}/d-5until-arrival.png")
         page.locator('.modal button:has-text("Until arrival")').tap(); page.wait_for_timeout(1500)
-        check("the XO's briefing reports the arrival", page.is_visible("text=we arrived at Mystic Reef"), page.evaluate("document.getElementById('modal-root').innerText")[:500])
+        check("the XO's briefing reports the arrival", "we arrived at Mystic Reef" in (bb := BRIEF()), bb[:300])
         page.screenshot(path=f"{SHOTS}/d-6arrived.png")
-        page.tap(".modal .btn"); page.wait_for_timeout(200)
+        page.wait_for_timeout(200)
 
         # --- the clock and docked flag survive a reload ---
         js("sim.s.oxygen = 100; sim.s.docked = false")

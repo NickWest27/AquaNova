@@ -9,9 +9,10 @@ import { seafloor } from './seafloor.js';
 import { traffic } from './traffic.js';
 import { gameState } from './persist.js';
 import { applyOutcome, rep, enemyDock } from './reputation.js';
-import { shuttle, aboard, dockList, SHUTTLE_SEATS, SHUTTLE_KT } from './bayops.js';
+import { shuttle, bay, aboard, dockList, SHUTTLE_SEATS, SHUTTLE_KT } from './bayops.js';
 import { bestSource, canTransmit, LINKS, SOURCES } from './commsModel.js';
 import { say } from './notify.js';
+import { launchTern, orderTern } from './tern.js';
 import { fill } from './player.js';
 import { project } from './plotmath.js';
 import missionManager from '../../game/systems/missionManager.js';
@@ -141,10 +142,11 @@ export function generate(seed, { type, compulsory, distress, reason: forced } = 
     { id: 'go', description: `Reach the reported position (${loc.text}) and close on the contact`, required: true, triggers: [{ type: 'property_at_least', property: `${KEY}Flags.${id}.near`, value: 1 }] },
     { id: 'identify', description: 'Identify the vessel: scan it, sweep it or hail it', required: true, after: 'go', triggers: [{ type: 'property_at_least', property: `${KEY}Flags.${id}.ident`, value: 1 }],
       onComplete: [{ type: 'aria_decision', id: `${id}_d`, text: P.decisions[reason].text, options: P.decisions[reason].options.map((o) => ({ id: o.id, label: o.label, reply: o.reply, actions: [{ type: 'set_property', property: `${KEY}Flags.${id}.outcome`, value: o.outcome },
-        ...(REASONS[reason].distress ? [{ type: 'set_property', property: `${KEY}Flags.${id}.${o.id === 'assist' ? 'rescue_start' : 'rescued'}`, value: 1 }] : [])] })) }] },
+        ...(REASONS[reason].distress ? [{ type: 'set_property', property: `${KEY}Flags.${id}.${o.id === 'assist' ? 'rescue_start' : 'rescued'}`, value: 1 }] : [{ type: 'set_property', property: `${KEY}Flags.${id}.${o.id === 'assist' ? 'assist_start' : 'assisted'}`, value: 1 }])] })) }] },
     { id: 'decide', description: 'Decide how to handle the vessel', required: true, after: 'identify', triggers: [{ type: 'decision_made', decisionId: `${id}_d` }] },
     ...(REASONS[reason].distress ? [{ id: 'rescue', description: REASONS[reason].mode === 'dock' ? 'Take the crew off: dive the Tern to her depth, dock at her hatch, ferry them to the Aqua Nova or a friendly dock' : 'Take the crew off: bring the Tern up alongside, surfaced, and ferry them to the Aqua Nova or a friendly dock', required: true, after: 'decide', triggers: [{ type: 'property_at_least', property: `${KEY}Flags.${id}.rescued`, value: 1 }] }] : []),
-    { id: 'report', description: 'Send your report to the requester from Comms', required: true, after: REASONS[reason].distress ? 'rescue' : 'decide', triggers: [{ type: 'report_sent' }] },
+    ...(!REASONS[reason].distress ? [{ id: 'assist', description: 'If you help her: the Tern takes the repair crew across, and comes home', required: true, after: 'decide', triggers: [{ type: 'property_at_least', property: `${KEY}Flags.${id}.assisted`, value: 1 }] }] : []),
+    { id: 'report', description: 'Send your report to the requester from Comms', required: true, after: REASONS[reason].distress ? 'rescue' : 'assist', triggers: [{ type: 'report_sent' }] },
   ] : type === 'mapping' ? [
     { id: 'go', description: `Go to ${poi.name} (${fmtPos(spot.p)})`, required: true, triggers: [{ type: 'location_enter', location: poi.name.toLowerCase() }] },
     { id: 'survey', description: 'Survey the site: hold station there and tap MAPPING, then Active survey, on the SONAR page (30 minutes)', required: true, after: 'go', triggers: [{ type: 'property_at_least', property: `mission.surveyed.p${poi.id}`, value: 99999 }] },   // value set at acceptance (count + 1)
@@ -231,7 +233,7 @@ function deliver(g) {
   o.delivered = true; o.offeredAt = now; o.expiresAt = now + o.expiresH * H; o.deadlineAt = o.deadlineH ? now + o.deadlineH * H : null;
   const m = g.held; g.held = null;
   if (o.durH) { o.startAt = Math.ceil((now + (o.expiresH + o.routeH * 1.3 + 0.5) * H) / H) * H; o.endAt = o.startAt + o.durH * H; m.text += `\nOn station from ${clockText(o.startAt)} to ${clockText(o.endAt)} (${o.durH} hours) inside the marked area.`; }
-  m.text += (o.deadlineAt ? `\nAnswer by ${clockText(o.expiresAt)}. Finish by ${clockText(o.deadlineAt)}.` : `\nAnswer by ${clockText(o.expiresAt)}.`);
+  m.text += (o.deadlineAt ? `\nAnswer by ${clockText(o.expiresAt)}. Be on scene by ${clockText(o.deadlineAt)}.` : `\nAnswer by ${clockText(o.expiresAt)}.`);
   save(g); mail(m);
   const def = g.defs[o.id]; sim.emit('mission-offer', { id: o.id, name: def.name, compulsory: def.gen.compulsory, distress: !!def.gen.distress });
 }
@@ -301,6 +303,7 @@ function tick() {
   }
   if (def.gen.type === 'patrol' && g.patrol) patrolTick(g, id, now);
   if (v && v.casualty) rescueTick(g, id, v, now);
+  if (v && flag(id, 'assist_start') && !flag(id, 'assisted')) assistTick(g, id, v, now);
   const dl = g.offerAccepted && g.offerAccepted.deadlineAt;
   const rescue = def.gen.distress, onScene = def.gen.type === 'contact' && flag(id, 'near');
   if (dl && now > dl && !flag(id, 'outcome') && !onScene) finish(id, 'too_late', { forced: true, key: rescue ? 'too_late_rescue' : null });
@@ -336,6 +339,31 @@ function rescueTick(g, id, v, now) {
   if (now >= c.endsAt && c.waiting > 0) { c.lost = c.waiting; c.waiting = 0; say('science', `Captain, we are out of time. ${c.lost} could not be reached.`, 'mission'); }
   if (c.waiting === 0 && c.aboard === 0) {
     c.done = true; prop(id, 'outcome', c.saved === c.n ? 'assist_rescue' : c.saved > 0 ? 'rescue_partial' : 'rescue_none'); prop(id, 'saved', c.saved); prop(id, 'rescued', 1);
+  }
+}
+/** B-005: "Help them" on a vessel that is not in distress (adrift, silent survey ship). The Tern goes: launched through the bay (the doors open, as for any
+ *  Tern run), sent to the vessel, held alongside while Doyle's crew work (ASSIST_S), then called home. The mission waits for all of it. */
+const ASSIST_S = 20 * 60;
+function assistTick(g, id, v, now) {
+  const a = g.assist && g.assist.id === id ? g.assist : (g.assist = { id, stage: 0, said: null });
+  const sh = shuttle(), dest = { id: 'assist', name: v.label || 'the vessel', lat: v.A.lat, lon: v.A.lon }, doyle = 'Chief Doyle and the repair crew';
+  if (a.stage === 0) {
+    if (sh.state === 'out') { orderTern({ kind: 'goto', dest }); a.stage = 1; save(g); return; }
+    if (sh.state !== 'bay') return;   // being launched or recovered
+    const r = launchTern({ kind: 'goto', dest });
+    if (r.ok) { a.stage = 1; a.said = null; save(g); if (r.text) say('security', r.text, 'mission'); }
+    else if (a.said !== (r.why || r.text)) { a.said = r.why || r.text; say('security', r.why === 'fast' || /slow|fast/i.test(r.text || '') ? `Captain, ${doyle} are ready, but we are too fast to launch the Tern. Slow below 8 knots and I will send her across.` : (r.text || 'The Tern cannot launch yet, Captain.'), 'mission'); save(g); }
+    return;
+  }
+  if (a.stage === 1) {
+    if (sh.state === 'bay' && !bay().ops.shuttle) { a.stage = 0; return; }   // she is back aboard without doing it (or the launch fell through): try again
+    if (sh.state !== 'out') return;
+    if (toward(sh, v.A).nm <= 0.3) { a.stage = 2; a.t0 = now; save(g); say('comms', `Captain, the Tern is alongside ${v.label || 'her'}. ${doyle} are crossing now.`, 'mission'); }
+    return;
+  }
+  if (a.stage === 2) {
+    if (sh.state !== 'out' || toward(sh, v.A).nm > 0.6) { a.stage = 1; return; }   // she was called away: wait for her to be back
+    if (now - a.t0 >= ASSIST_S) { a.stage = 3; save(g); say('comms', `Captain, ${doyle} are done: the antenna is fitted and her people are signalling UOA. The Tern is coming home.`, 'mission'); orderTern({ kind: 'home' }); prop(id, 'assisted', 1); }
   }
 }
 /** On station: time inside the area counts only inside the window. Poachers show up an hour or two in. 80% coverage serves the patrol. */

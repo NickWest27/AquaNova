@@ -361,7 +361,7 @@ The ship's view **moves with her attitude**, as the HLM's artificial horizon doe
 - **CTR / AHD:** **CTR** keeps the ship in the middle of the chart. **AHD** (look-ahead) draws her back from the middle, away from where she is going, so more of the chart **ahead** shows: heading east, she sits to the left. The range rings stay round the ship.
 - **N UP / HDG:** tap to step through. **N UP**: north at the top. **HDG**: the ship's heading at the top (the chart turns as she turns). A small **N** shows where north is, and the corner of the chart says which view is on.
 - **SHW** turns the desk's right pad into five switches, the same as the **SHW** menu on the NAV page: **Log** (the position log), **Cntr** (contours), **Fill** (depth fill), **Grid** and **Names**. Bright is on.
-- **PAN** slides the chart with the arrow keys; tap PAN again to bring it back to the ship.
+- **PAN** slides the chart with the arrow keys; tap PAN again to bring it back to the ship. The arrows follow the screen: with **N UP**, up is north; with **HDG UP**, up is ahead of the ship, left is to port and right to starboard.
 - The NAV page on the main screen, the centre display and the Main display follow the same settings, and the iPad remembers them.
 
 Also on the desk:
@@ -646,6 +646,8 @@ Four small autonomous sensor craft: **Scout** (charts a little further), **Lante
 
 ### Launching and recovering
 Each AURA launches from its own tube in **one minute**, below **8 kt** ("Scout away, good telemetry!"; each AURA goes by its name: Scout, Lantern, Drifter and Sprat unless you rename them). A recovered AURA goes to Chief Doyle for a look over. A recalled AURA comes home, waits alongside, and is taken aboard when the ship is slow enough. **Too fast?** The Launch button is greyed out; tap it and Alex tells you why. Tell Marcus to slow to 8 kt (or less) if you still want it out.
+
+**An AURA alongside while you are too fast.** Marcus does not stop and ask. He holds a line on the communicator with one answer: **Slow for the recovery** (it is also on his Speed list). Say it and he eases the ship down to 8 kt, the AURA comes aboard, and **once the bay doors are closed he brings her back to the speed you had ordered**. Say nothing and nothing changes: the AURA keeps waiting.
 
 ### Orders (AURA page, or tell Alex)
 Two banks of five keys, as on every page. With **no AURA picked** the keys are for all of them. Top row (orders): **DEPLOY ALL** (every AURA in the rack goes out, one a minute), **RECALL ALL**, **FORMATION** (rejoin), **SEARCH** (turns the keys into the search planner, below) and **RELAY SET UP** (it reads STAND DOWN while a relay is up; tap it again to bring the relay home). Bottom row (the view and settings): **AUTO** (auto-intercept on or off), **SCREEN** (WIDE or NARROW), **DEPTH** (AUTO, SHALLOW or DEEP), **RNG -**, **RNG +**. Pick one AURA to give orders to it alone. In the rack it offers **LAUNCH** (that one only). Out, the top row is **FORMATION, MANUAL, SEARCH, RELAY** (a toggle: tap it again and the relay rejoins the formation) and **INVEST** (the selected contact or site; it reads *TAP A SITE* until you pick one on the NAV MAP or the chart). The bottom row is **VIEW, RNG -, RNG +, RECALL** and **BACK**. With **MANUAL** on, the top row is the helm: **PORT** and **STBD** turn while you hold them, **SLOWER**, **FASTER** and **STOP**; the bottom row gains **CRUISE** (super cruise, with the control link) and **ORDERS** (back to the orders). A lost AURA offers one key, **RELAY** (send another toward it). A key that cannot be used now is dark. While an AURA works a contact or a site, its status line says **Investigating** and the name. In formation, the line says **Holding formation** when the AURA is on its station and **Returning to formation** while it is on its way back to it (after launch, a task or a turn).
@@ -1022,6 +1024,7 @@ Each step **commissions** a system. ARIA congratulates you when a mission is com
 
 ### UOA's missions
 Once the Aqua Nova is commissioned, UOA sends **offers** by mail: unknown contacts, site surveys, seabed surveys, distress calls (Tern rescues), and patrols.
+- **Helping a vessel that is not in distress** (a trawler adrift, a silent survey ship): when you choose **Help them**, Security launches the Tern through the bay (the outer doors open, so keep the ship under 8 kt), she runs across to the vessel, and Chief Doyle's crew work alongside for about 20 minutes. When they are done she comes home. The mission is not finished until then, and the report to UOA comes last.
 - **Rescues are the Tern's work.** The Aqua Nova is a submarine: she holds below the casualty and does not tow. Lt. Washington takes the Tern across; Chief Doyle goes when a boat needs boarding or repairing, and Dr. Patel looks after the people.
 - **Accept or Decline.** Declining an optional offer costs nothing; a compulsory one costs standing. **Quit** costs a little.
 - **Positions are given, not plotted for you:** lat/long, or bearing and distance from a known place. Plot them yourself.
@@ -1082,10 +1085,10 @@ The game runs in **real time** by default. **PED → Settings → General → Ti
 **Mail that will not wait:** a time warp stops for any mission offer, and you wake to it. With the crew keeping the con in real time, a **distress call wakes you**. While you sleep, an offer's answer-by time does not run out: you have at least half an hour after you wake.
 
 ### Sleep (your quarters)
-Both kinds of sleep work the same way: **the XO has the con**, the crew run the ship under their standing orders, and you wake to the XO's **briefing** of the passage, in time order.
+Both kinds of sleep work the same way: **the XO has the con**, the crew run the ship under their standing orders, and you wake to a **briefing** of the passage, in time order. **ARIA gives it on the communicator**, in her own voice (no popup): the line is waiting on the pin, or the line opens at once.
 At the top, pick **Time warp** or **Sleep**. **Sleep is the default.** It runs in **real time**: an hour asleep is an hour of game time. Then tap a length under **How long**; that starts it.
 - **Time warp:** *Until arrival* (when a course is set), or 1, 2, 4, 8 or 12 hours. The time passes at once.
-- **Sleep:** tap how long the crew keep going (4, 8, 12 or 24 hours), then **close the app**. The screen says good night, then fades to black with Zs drifting across it. There is no wake button; to wake with the app still open, **press and hold** the screen. When you open the app again the game catches the ship up to now (and sends the iPhone PED the new position), then asks **Still asleep, Captain**: where you are, your ETA, and **Take the con** (the XO's briefing) or **Keep sleeping** (close the app again).
+- **Sleep:** tap *Until arrival* (when a course is set: the crew keep going until you get there) or how long the crew keep going (4, 8, 12 or 24 hours), then **close the app**. The screen says good night, then fades to black with Zs drifting across it. There is no wake button; to wake with the app still open, **press and hold** the screen. When you open the app again the game catches the ship up to now (and sends the iPhone PED the new position), then asks **Still asleep, Captain**: where you are, your ETA, and **Take the con** (the XO's briefing) or **Keep sleeping** (close the app again).
 
 **The standing orders:** keep your course and speed; stop on arrival, short of the Area of Operations limit, before shallow water, or when a craft is lost; bring her up and hold if air, scrubbers or battery run low, or hold if the hull is weak; stand down at your limit. **If you arrive while asleep, the science team send Remora down at the site after an hour, if they can** (the site you are at, or one within half a mile). An away team takes the Tern for supplies only if a port is near **and supplies are below 60%**.
 
@@ -1098,7 +1101,7 @@ At the top, pick **Time warp** or **Sleep**. **Sleep is the default.** It runs i
 - **When you come back, the ship carries on as you left her:** the same speed and throttle (under way, not stopped), the **ordered depth and course** (so the helm still steers for the depth you asked for, not the one she had at the moment of the save), and super cruise if you were in it. A ship that is docked stays docked.
 - Saves stay on your iPad, in the browser's database storage, which has room for a very long campaign. Nothing is sent anywhere unless you set up the iPhone PED sync.
 - Play from the **Home Screen** icon (see *Installing the game* in chapter 1): Safari clears the saved data of websites left unvisited for a week, but not of games added to the Home Screen.
-- **Logbook:** you can go back to any entry, or **Restart from the beginning** from the first one. When you accept a mission, and again when it is done, a **captain's log** entry is written in your own voice. The tasks are on the PED's **Tasks** page and the orders on its **Missions** page.
+- **Logbook:** you can go back to any entry, or **Restart from the beginning** from the first one. When you accept a mission, and again when it is done, a **mission log** entry is written by ARIA. It is an automatic save point at a critical moment, and a model for your own entries. The tasks are on the PED's **Tasks** page and the orders on its **Missions** page.
 
 ---
 

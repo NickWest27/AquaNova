@@ -28,8 +28,8 @@ def main():
         n = page.evaluate("""(async()=>{const m=(await import('../game/systems/missionManager.js')).default;const L=await import('./js/missionLog.js');const P=await import('./js/persist.js');
           m.startMission('seaTrials'); L.logAccepted('seaTrials'); P.gameState.updateProperty('mission.logged', []); L.logAccepted('seaTrials');   // second call, flag lost
           m.completeMission('seaTrials'); m.completeMission('seaTrials'); await new Promise(r=>setTimeout(r,300));
-          return P.saveManager.getActiveLogbook().entries.map(e=>e.logbook.entryId+':'+e.logbook.content.slice(0,16)).join('|')})()""")
-        check("one accepted log and one complete log, no duplicates", n.count(":Captain's log. ") == 1 and n.count("Captain's log, s") == 1, n)
+          return P.saveManager.getActiveLogbook().entries.map(e=>e.logbook.entryId+':'+e.logbook.content.slice(0,40)).join('|')})()""")
+        check("one accepted log and one complete log, no duplicates", n.count(":ARIA, mission log. ") == 1 and n.count("ARIA, mission log, s") == 1, n)
         k = page.evaluate("""(async()=>{const m=(await import('../game/systems/missionManager.js')).default;const C=await import('./js/stations/crew.js');const N=await import('./js/notify.js');
           const ids=()=>C.knownCrew().map(c=>c.id);
           const before=ids().includes('communications'); N.say('comms','Captain, a quick report.'); const afterSay=ids().includes('communications');

@@ -7,8 +7,8 @@
   "autoStart": false,
   "prerequisites": [],
   "description": "Commissioning: prove Remora, the science ROV, at Vineyard Ledge. Dr. Patel shows you how.",
-  "logBriefing": "Remora, our science ROV, gets her first dive today. Dr. Patel and I will send her down at Vineyard Ledge on her tether and bring back a core of the rock. Commissioning is a long word for learning to trust your tools.",
-  "logOutcome": "Remora went down to the ledge, drilled her core and came home on her tether. The sample is in Dr. Patel's lab. A small thing, a cylinder of rock, but it is the first thing this ship has brought back from the deep.",
+  "logBriefing": "Remora, the science ROV, makes her first dive today. Dr. Patel and the Captain will send her down at Vineyard Ledge on her tether to bring back a rock core. The Task list on the Captain's PED has been updated.",
+  "logOutcome": "Remora went down to the ledge, drilled her core and came home on her tether. The sample is in Dr. Patel's lab. It is the first thing this ship has brought back from the deep.",
   "onStart": [
     {
       "type": "unlock_room",

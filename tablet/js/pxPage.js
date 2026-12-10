@@ -15,6 +15,13 @@ import { snrRange } from './sonarView.js';
 let navPan = null;
 export const setNavPan = (p) => { navPan = p; };
 export const getNavPan = () => navPan;
+/** A PAN push moves the chart the way the arrow points on the screen (owner, B-002): with north up the up arrow is north; with heading up the up arrow
+ *  is the ship's heading, so right is 90 degrees to starboard. dx right, dy up (screen); k: nm a push; up: 'north' | 'hdg'. Returns the new centre. */
+export function panCentre(dx, dy, k, up) {
+  const at = navPan || { lat: sim.s.lat, lon: sim.s.lon }, r = ((up === 'hdg' ? sim.s.heading : 0) * Math.PI) / 180, hc = Math.cos(r), hs = Math.sin(r);
+  const e = (dx * hc + dy * hs) * k, n = (dy * hc - dx * hs) * k;   // east and north, nm (the same turn as pxNav.js rot/unrot)
+  return { lat: at.lat + n / 60, lon: at.lon + e / (60 * Math.cos((at.lat * Math.PI) / 180)) };
+}
 // the desk's Dest and Route dialogs (bridge.js fills these in), so the Main display's NAV keys open the same ones (owner, 2026-12-08: same controls)
 export const navDesk = { dest: null, route: null };
 const NAV_KEY = 'aquaNova_navView';
