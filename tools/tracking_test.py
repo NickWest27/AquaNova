@@ -361,6 +361,18 @@ with sync_playwright() as p:
       const c=S.contactsFor('ship').find(c=>c.id==='ship:t:q2'); out.after={stored:(c.stored||[]).length, delivered:!!c.delivered, late:c.late, rec:!!(c.rec&&c.rec.delivered), recLate:c.rec&&c.rec.late}; out.left=S.auraStores().length;
       const ch=T.chartShips().find(x=>x.v===v); out.chart=ch?{delivered:!!ch.rec.delivered, stored:(ch.rec.stored||[]).length}:null; T.traffic.cand=[]; s.auras=[]; return out""")
     check("ui asks: an AURA out of touch lists what it holds unsent (auraStores); once the link is back the contact says it was delivered and how late (stored, delivered, late on the record and on the chart entry)", r["stores"] and r["stores"][0]["count"] >= 1 and r["held"] >= 1 and r["after"]["delivered"] and r["after"]["late"] >= 25 and r["after"]["rec"] and r["after"]["recLate"] >= 25 and r["left"] == 0 and r["chart"] and r["chart"]["delivered"], r)
+    # ---- T-19: a late bearing from an AURA makes a fix with the ship's bearing from the same moment ----
+    r = js("""const s=sim.s, dk=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:dk.lat-0.3,lon:dk.lon-0.1,depth:20,targetDepth:20,heading:0}); window.__kt=0; s.auras=[]; s.sonar=true; sim.setSonarMode('passive'); const B=await import('./js/btr.js'); B.resetBtr(); const day=Math.floor(s.clock/86400)*86400; s.clock=day+0*3600; T.gates.ais=()=>false;
+      const k=Math.cos(s.lat*Math.PI/180)*60, at=(e,n)=>({lat:s.lat+n/60,lon:s.lon+e/k}); const P=at(-1,-6);
+      const v={id:'t:l',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:10,A:P,B:P,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV L',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9};
+      T.traffic.cand=[v]; T.traffic.known.clear(); for(let i=0;i<8;i++) sim.step(5);
+      const tPast=s.clock, W0=at(-5,0); const brgTo=(o,t)=>((Math.atan2((t.lon-o.lon)*k/k*Math.cos(s.lat*Math.PI/180),t.lat-o.lat)*180/Math.PI)+360)%360;
+      const W={n:1,lat:at(30,0).lat,lon:at(30,0).lon,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0, store:{'brg:t:l':{kind:'brg',id:'t:l',at:tPast,from:{lat:W0.lat,lon:W0.lon},brg:brgTo(W0,P),sig:0.9,nf:1}}}; s.auras=[W];
+      const out={have:!!B.bearingAt('ship','t:l',tPast)}; v.A=at(-1,-40); v.B=v.A;   // the contact moves off: this is old data, not a live sighting
+      for(let i=0;i<6;i++) sim.step(5); W.lat=W0.lat; W.lon=W0.lon; sim.step(1); sim.step(1); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:l'); const k2=Math.cos(s.lat*Math.PI/180)*60;
+      out.c=c?{pos:!!c.pos, fix:c.rec.fix, lost:c.lost, late:c.late, off:c.pos?Math.hypot((c.pos.lat-P.lat)*60,(c.pos.lon-P.lon)*k2):null, err:c.pos&&c.pos.err, delivered:!!c.delivered}:null;
+      out.ev=(window.__ev||[]).slice(-3); out.store=!!W.store; T.traffic.cand=[]; s.auras=[]; return out""")
+    check("T-19: an AURA's late bearing makes a fix with the ship's bearing from the same moment: a place from then (near the contact's real place, with an error), stale, with its delay, not a live sighting", r["have"] and r["c"] and r["c"]["pos"] and r["c"]["fix"] == "fix" and r["c"]["lost"] and r["c"]["delivered"] and r["c"]["late"] >= 25 and r["c"]["off"] < 2.5 * r["c"]["err"] + 0.3, r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;

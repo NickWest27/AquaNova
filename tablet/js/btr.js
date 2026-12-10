@@ -44,7 +44,7 @@ export function sampleBtr(now, listeners, active, insts = null) {
     for (const a of active) {
       const d = a.v.det && a.v.det[id]; if (!d || d.brg == null || d.snr == null || d.snr < -25) continue;
       bump(row, d.brg, 0.9 * energyOf(d.snr), sigma);
-      if (d.P > 0.1) { let t = h.get(a.v.id); if (!t) { t = []; h.set(a.v.id, t); } if (t.length && now - t[t.length - 1][0] > 120) t.length = 0; t.push([now, d.brg, d.P]); if (t.length > BTR.histN) t.shift(); }
+      if (d.P > 0.1) { let t = h.get(a.v.id); if (!t) { t = []; h.set(a.v.id, t); } if (t.length && now - t[t.length - 1][0] > 120) t.length = 0; t.push([now, d.brg, d.P, L.lat, L.lon]); if (t.length > BTR.histN) t.shift(); }
     }
     const il = insts && insts.get(id) || []; instNow.set(id, il);
     for (const q of il) if (q.snr > -25) bump(row, q.brg, 0.9 * energyOf(q.snr), sigma);   // installations (mines, platforms, colonies) show too
@@ -74,6 +74,12 @@ export function lofarRows(id, brg, n = BTR.rows, width = 10, now = sim.s.clock) 
   return { bins: cfg ? cfg.bins : 256, fmax: cfg ? cfg.freq_max_hz : 500, dt: BTR.dt, rows: st.lofar.rows.slice(-n), times: st.lofar.times.slice(-n) };
 }/** Raw bearing history of the vessels a listener has heard: [{ vid, samples: [[t, brg, sig], ...] }] (sonar.js adds the track number and letter). */
 export const tracksRaw = (id) => { const h = hist.get(String(id)); return h ? [...h].map(([vid, samples]) => ({ vid, samples: samples.slice() })) : []; };
+/** The nearest bearing sample of a listener on a vessel to time t (within tol seconds): { t, brg, sig, from: { lat, lon } }, or null. (Backlog T-19: a late bearing from an AURA can make a fix with the ship's bearing from the same moment.) */
+export function bearingAt(id, vid, t, tol = 10) {
+  const h = hist.get(String(id)), tr = h && h.get(vid); if (!tr || !tr.length) return null;
+  let best = null; for (const q of tr) if (q[3] != null && (!best || Math.abs(q[0] - t) < Math.abs(best[0] - t))) best = q;
+  return best && Math.abs(best[0] - t) <= tol ? { t: best[0], brg: best[1], sig: best[2], from: { lat: best[3], lon: best[4] } } : null;
+}
 export function resetBtr() { store.clear(); hist.clear(); }
 
 /** One LOFAR row for the beam at `brg` (degrees true) and `width` wide, now: { row: Float32Array(bins) over 0..fmax Hz, fmax, tonals: [{ hz, lvl, kind, vid }] }.

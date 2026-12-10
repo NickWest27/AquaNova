@@ -484,6 +484,8 @@ A new game starts with the **sonar off** at the pier. Once you are under way Ale
 
 **Your own hands on the track file.** You can **mark** an unclassified contact hostile, friendly, unfriendly or neutral: it shows as *your* label until something real identifies her, then the truth is shown (and Alex says if you were wrong). You can **link** a new track to an older lost one ("that is S3 again"): if you are right the tracks merge; if you are wrong the link stays as your belief until both are identified and found to differ. You can **split** a track to undo a link or to give a contact a fresh number. A lost contact says **why** it is lost: your own noise at speed, the mast down, the sonar off, an AURA out of touch, too dark, or beyond your ear.
 
+**Late bearings still count.** When an AURA that was out of touch gets its link back and hands over a bearing, and the Aqua Nova held a bearing on the same ship at about that moment, the two lines make a fix from that time: it shows as an old, grey mark with its age, and it never replaces anything newer.
+
 **You are audible too.** The noise you make is a cost as well as the pings. Quiet and slow (a few knots) you are hard to hear; at 14 knots a hostile warship six miles off can hear you and come to look (or a poacher run); in **super cruise** you are heard from much further, and noisier the faster you go (the quiet-cruise research halves it). Alex tells you when a hostile you can see has heard you.
 
 **The cost of going active:** everyone who hears the ping learns you are there. **Poachers within 24 nm run.** **Other hostile ships within 36 nm turn toward you.** Alex says so when he can see it.

@@ -18,7 +18,7 @@ const landBetween = (a, b) => seafloor.ready && seafloor.crossesCoast(a, b, 0.3)
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { ghosts: [], storedOf: null, tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: null, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { shipBearingAt: null, phrases: null, ghosts: [], storedOf: null, tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: null, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -34,6 +34,7 @@ const seedOf = () => { let s = gameState.getProperty('world.seed'); if (s == nul
 export async function load() {
   traffic.cfg = await (await fetch(new URL('../../data/world/traffic.json', import.meta.url))).json();
   await loadSound();
+  try { traffic.phrases = await (await fetch(new URL('../../data/gen/phrases.json', import.meta.url))).json(); } catch (e) { traffic.phrases = null; }   // story's pools (natureNotes)
   traffic.sunk = new Set(gameState.getProperty('world.sunk') || []);
   traffic.disabled = new Map(Object.entries(gameState.getProperty('world.disabled') || {}));   // ships put out of action (defense.js): they stay where they are, silent
   traffic.health = new Map(Object.entries(gameState.getProperty('world.health') || {}));
@@ -241,6 +242,13 @@ export function flowFactor(kt) { const sn = traffic.cfg.sensing; return 1 - (1 -
 /** Chance that a listener hears a ship at distance d when its 50% range is r50. */
 export function detectP(d, r50) { const sn = traffic.cfg.sensing; return r50 <= 0 || d >= sn.cutoff_ratio * r50 ? 0 : 1 / (1 + (d / r50) ** sn.detect_exp); }
 /** One listener on one ship: a check every check_s; heard until drop_misses checks in a row miss (beyond the cut-off: dropped at once). */
+/** Story's pool of lines for a natural sound (`natureNotes` in data/gen/phrases.json, keyed by kind: whale, rain squall, ice, seabed): a string or a list (one is picked by a hash of the contact); nothing if the pool is empty. */
+const NATURE_KEY = { whale: 'whale', squall: 'rain squall', ice: 'ice', seabed: 'seabed' };
+function natureNote(v) {
+  const n = traffic.phrases && traffic.phrases.natureNotes && traffic.phrases.natureNotes[NATURE_KEY[v.nature] || v.nature];
+  const line = Array.isArray(n) ? n[Math.floor(seededU(v.id, 'note', 0) * n.length)] : typeof n === 'string' ? n : '';
+  return line ? ' ' + line : '';
+}
 /** The chance of a check, from the world seed, the vessel, the listener and the time slot (owner backlog T-17): a reload gives the same sea and the same chance, so a detection cannot be re-rolled. */
 export function seededU(id, src, slot) {
   let h = (seedOf() ^ 0x9e3779b9) >>> 0; for (const ch of `${id}|${src}|${slot}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
@@ -285,10 +293,13 @@ export function deliverReport(w, rec) {
  *  It is a bearing-only stale contact, and only if nothing newer is held for that ship. Returns { applied: 'carried' | 'older' | 'expired', delayS, a }. */
 function deliverBearing(w, rec) {
   const v = allVessels().find((x) => String(x.id) === String(rec.id)), now = sim.s.clock, sn = traffic.cfg.sensing; if (!v) return null;
-  const delayS = Math.max(0, now - rec.at), have = traffic.recent.get(v.id), out = { ident: false, delayS, applied: delayS > sn.stale_hold_s ? 'expired' : have && have.at >= rec.at ? 'older' : 'carried', a: null, kind: 'brg' };
+  const delayS = Math.max(0, now - rec.at), have = traffic.recent.get(v.id), out = { ident: false, delayS, applied: delayS > sn.stale_hold_s ? 'expired' : have && have.at - rec.at > 2 ? 'older' : 'carried', a: null, kind: 'brg' };
   if (out.applied !== 'carried') return out;
   const b = toward(sim.s, rec.from);
   out.a = { v, man: false, lat: rec.from.lat, lon: rec.from.lon, hdg: null, nm: b.nm, brg: rec.brg, shown: true, ais: false, pos: null, opt: null, lines: [{ src: w.n, sig: rec.sig, from: rec.from, brg: rec.brg }], ear: rec.brg, sig: rec.sig, report: { by: w.n, at: rec.at, delayS } };
+  // T-19: the ship held a bearing on the same vessel at about that time: the two lines make a fix from THEN (a place, no course), at the time of the older bearing
+  const sb = traffic.shipBearingAt && traffic.shipBearingAt(v.id, rec.at), fx = sb && triangulate([{ from: sb.from, brg: sb.brg, nf: 1 }, { from: rec.from, brg: rec.brg, nf: rec.nf || 1 }]);
+  if (fx && dist(sim.s, fx) <= sn.ghost_max_nm) { const pos = { lat: fx.lat, lon: fx.lon, err: fx.err + 0.05, hdg: null }; out.a.pos = pos; out.a.lat = fx.lat; out.a.lon = fx.lon; out.fixed = true; v.heardAt = rec.at; v.heardPos = { lat: fx.lat, lon: fx.lon, hdg: null, err: pos.err, man: false }; }
   traffic.recent.set(v.id, { a: out.a, at: rec.at });
   return out;
 }
@@ -482,7 +493,7 @@ export function step() {
     if (ais || realId) v.ident = true;
     if (realId) v.identReal = true;
     if (v.ident && v.probText) { v.probText = null; if (v.prob === 0.6) v.prob = null; }
-    if (v.ident && v.falseContact && !v.natureSaid) { v.natureSaid = true; say('sensors', `Captain, the contact bearing ${String(Math.round(b.brg)).padStart(3, '0')} is not a ship. It is ${/^[aeiou]/i.test(v.label) ? 'an' : 'a'} ${v.label.toLowerCase()}: a natural sound.`, '', { notice: 'NOT A SHIP' }); }
+    if (v.ident && v.falseContact && !v.natureSaid) { v.natureSaid = true; say('sensors', `Captain, the contact bearing ${String(Math.round(b.brg)).padStart(3, '0')} is not a ship. It is ${/^[aeiou]/i.test(v.label) ? 'an' : 'a'} ${v.label.toLowerCase()}: a natural sound.${natureNote(v)}`, '', { notice: 'NOT A SHIP' }); }
     if (v.ident && v.misFixed && v.misAs && !v.misSaid) { v.misSaid = true; say('sensors', `Captain, a correction on the contact bearing ${String(Math.round(b.brg)).padStart(3, '0')}: she is not a ${c.kinds[v.misAs].label.toLowerCase()}. She is ${v.name}, ${v.label.toLowerCase()}.`, '', { notice: 'CLASS CORRECTED' }); }
     if (v.aisFake && ais && !v.identReal && !v.aisMismatch && ears.some((e) => e.sig >= 0.4 && dist(e.from, p) <= 10)) {   // her AIS says one thing and her screw says another
       v.aisMismatch = true; sim.emit('ais-mismatch', { id: v.id, name: v.aisFake.name, declared: v.aisFake.label });

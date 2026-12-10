@@ -12,7 +12,7 @@ import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
 import { sourcesOf, letterOf, classOf, vectorOf, recordOf } from './contactRecord.js';
-import { sampleBtr, tracksRaw } from './btr.js';
+import { sampleBtr, tracksRaw, bearingAt } from './btr.js';
 import { gameState } from './persist.js';   // tell: the reply to a tap; say: a report that comes later (it opens the dialogue)
 
 const sonarLastBrg = new Map();   // contact id -> its last bearing, for the 'contact lost' notice
@@ -109,7 +109,7 @@ function checkPlayerLabels() {
   }
   for (const [id, old] of Object.entries(T.alias || {})) {
     const v = vs.find((x) => 'ship:' + x.id === id), o = vs.find((x) => 'ship:' + x.id === (T.aliasOf || {})[id]); if (!v || !o) continue;
-    if (v.ident && o.ident && v.id !== o.id) { delete T.alias[id]; delete T.aliasOf[id]; gameState.updateProperty('progress.tracks', T); say('sensors', `Captain, ${shown(id, T.cur[id])} is not ${old} after all: they are different ships. I have split them.`, '', { notice: 'LINK UNDONE' }); }
+    if (v.ident && o.ident && v.id !== o.id) { delete T.alias[id]; delete T.aliasOf[id]; gameState.updateProperty('progress.tracks', T); say('sensors', `Captain, ${shown(id, T.cur[id])} is not ${old} after all: they are different ships. I have split them.`, '', { notice: 'TRACKS SPLIT' }); }
   }
 }
 /** What AURAs with no link hold on this contact, not yet sent: [{ by, name, kinds: ['cam', 'brg'], at }] (the newest time each was gathered). */
@@ -128,7 +128,7 @@ export function whyLost(c) {
   if (src.includes('A') && !gates.ais()) return 'MAST DOWN: AIS LOST';
   if (src.includes('S') && !s.sonar) return 'OUR SONAR IS OFF';
   if (src.includes('S') && by === 'ship' && flowFactor(s.speed) < 0.8) return `OUR OWN NOISE: ${Math.round(s.speed)} KT`;
-  if (src.includes('V') && eyeHeightM() <= 0) return 'EYES UNDER WATER: MAST DOWN';
+  if (src.includes('V') && eyeHeightM() <= 0) return 'NO VISUAL: MAST DOWN';
   if (src.includes('V') && lightFactor(s.clock) < 0.5) return 'TOO DARK TO SEE';
   const d = a && a.v.det && a.v.det[by]; if (d && d.d > d.R) return `BEYOND EAR RANGE: ${d.d.toFixed(0)} NM, WE HEAR ${d.R.toFixed(0)}`;
   if (!a) { const v = allVessels().find((x) => 'ship:' + x.id === c.id); if (v) { const nm = toward(s, posAt(v, s.clock)).nm, ear = sonarNm(s) * 1.2; if (nm > ear) return `BEYOND EAR RANGE: ${nm.toFixed(0)} NM, WE HEAR ${ear.toFixed(0)}`; } }   // out of the bubble altogether
@@ -199,7 +199,7 @@ function tmaFix(id, brg, trueNm, trueHdg, trueKt, src = null, sig = 1, key = id)
 }
 /** The TMA solution for a contact: { q, nm } (nm null until there is one), or null if none started. */
 /** The page-independent pieces of the shared record (B-012): the TMA estimate and the track from fixes, for the NAV chart (traffic.js chartShips). */
-const installHooks = () => { if (traffic.tmaOf) return; traffic.tmaOf = (id) => { let best = null; for (const [k, st] of tmaS) if (k.startsWith(id + '|') && st.last && sim.s.clock - st.last.at <= 2 && (!best || st.q > best.q)) best = st; return best ? best.last.pos : null; }; traffic.trackOf = (id) => trackOf(id); traffic.storedOf = (id) => storedFor(id); };   // (in step(), not at load: sonar.js and traffic.js import each other)
+const installHooks = () => { if (traffic.tmaOf) return; traffic.tmaOf = (id) => { let best = null; for (const [k, st] of tmaS) if (k.startsWith(id + '|') && st.last && sim.s.clock - st.last.at <= 2 && (!best || st.q > best.q)) best = st; return best ? best.last.pos : null; }; traffic.trackOf = (id) => trackOf(id); traffic.storedOf = (id) => storedFor(id); traffic.shipBearingAt = (vid, t) => bearingAt('ship', vid, t); };   // (in step(), not at load: sonar.js and traffic.js import each other)
 export const tmaFor = (id) => { let best = null; for (const [k, st] of tmaS) if ((k === id || k.startsWith(id + '|')) && (!best || st.q > best.q)) best = st; return best ? { q: best.q, nm: best.nm } : null; };
 
 // ---- the contacts ----
@@ -239,12 +239,12 @@ export function contactsFor(id) {
   for (const [lid, m] of Object.entries(mem)) for (const [cid, c] of m) {
     const live = s.clock - c.last <= 1;
     if (live) { if (!heardBy.has(cid)) heardBy.set(cid, []); heardBy.get(cid).push(c.byName); }
-    const rank = (live ? 4 : 0) + (lid === mine ? 2 : 0), cur = best.get(cid);
-    if (!cur || rank > cur.rank || (rank === cur.rank && c.last > cur.c.last)) best.set(cid, { c, rank, lid });
+    const rank = (live ? 8 : 0) + (c.pos ? 4 : 0) + (lid === mine ? 2 : 0), cur = best.get(cid);   // a place beats a bearing among entries that are not live (a late AURA fix over the ship's old bearing)
+    if (!cur || rank > cur.rank || (rank === cur.rank && c.last > cur.c.last)) best.set(cid, { c, rank, lid, live: rank >= 8 });
   }
   const out = [], act = new Map(traffic.active.map((x) => ['ship:' + x.v.id, x]));
-  for (const [cid, { c, rank, lid }] of best) {
-    const lost = rank < 4, tr = !lost && c.kind === 'ship' ? act.get(cid) : null, pos = lost && c.kind === 'ship' ? stalePos(c.pos, c.ref, s.clock - c.last, c.man) : tr && tr.pos ? tr.pos : c.pos, t = pos ? toward(src, pos) : null;   // a lost ship keeps its last place and the error grows (B-007)   // a live contact's place is the traffic entry's: one place on every page
+  for (const [cid, { c, rank, lid, live: liveNow }] of best) {
+    const lost = !liveNow, tr = !lost && c.kind === 'ship' ? act.get(cid) : null, pos = lost && c.kind === 'ship' ? stalePos(c.pos, c.ref, s.clock - c.last, c.man) : tr && tr.pos ? tr.pos : c.pos, t = pos ? toward(src, pos) : null;   // a lost ship keeps its last place and the error grows (B-007)   // a live contact's place is the traffic entry's: one place on every page
     const live2 = c.kind === 'ship' ? classOf(c.ref) : null, icon = live2 ? iconOf(live2.aff, live2.type) : c.icon;   // the identity is the track's, as it is now (not as it was when the contact was last heard): one icon on every page
     const rec = c.rec ? { ...c.rec, ident: live2 ? live2.ident : c.rec.ident, icon: { type: icon.type, aff: icon.aff, faint: lost || (!!pos && !c.ais && pos.err > 0.05 && !(c.rec.src || []).includes('A')) }, pos: pos ? { lat: pos.lat, lon: pos.lon, err: pos.err } : null, fix: !pos ? 'bearing' : pos.tma != null ? 'tma' : 'fix', stale: lost, ageS: lost ? s.clock - c.last : 0, vec: pos && pos.hdg != null ? vectorOf({ v: c.ref }, pos) : c.rec.vec } : undefined;
     const mk = c.kind === 'ship' ? markOf(cid) : null, marked = mk && !(live2 && live2.ident && (c.ref.identReal || !c.ref.aisFake)), why = lost ? whyLost(c) : null;
