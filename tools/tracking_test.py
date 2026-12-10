@@ -23,12 +23,12 @@ with sync_playwright() as p:
       const mk=(id,n,e,sz)=>{const A=at(n,e); return {id,kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:sz,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV '+id,mhz:156,reply:0,ident:true,alerted:true,dyn:null,hitAt:-1e9}};
       traffic.cand=[mk('t:a',5,0,2), mk('t:c',0,10,3)]; traffic.candKey=(()=>{const c=traffic.cfg.cell_nm;return Math.floor(s.lon/(c/(60*0.82)))+','+Math.floor(s.lon*0+s.lat/(c/60))})(); return 1""")
     js("const s=sim.s; window.__kt=0; Object.defineProperty(s,'speed',{get:()=>window.__kt,set(){},configurable:true}); return 1")   # the speed is whatever the test says
-    heard = lambda kt: js(f"const s=sim.s; window.__kt={kt}; for(let i=0;i<8;i++) sim.step(1); return T.traffic.active.filter(a=>a.shown).map(a=>a.v.id).sort()")
+    heard = lambda kt: js(f"const s=sim.s; window.__kt={kt}; for(let i=0;i<8;i++) sim.step(1); return T.traffic.active.filter(a=>a.shown&&String(a.v.id).startsWith('t:')).map(a=>a.v.id).sort()")
     check("stationary: both ships are heard", heard(0) == ["t:a", "t:c"], heard(0))
     check("at full normal speed (14 kt) both are still heard: own noise is quiet up to 15 kt", heard(14) == ["t:a", "t:c"], heard(14))
     # B-007: the contacts are lost in super cruise by design (flow noise), but they stay as stale tracks, not vanish
     js("window.__kt=100; for(let i=0;i<3;i++) sim.step(1); return 1")
-    r = js("const l=S.contactsFor('ship').filter(c=>c.kind==='ship'); return {n:l.length, lost:l.map(c=>c.lost), names:l.map(c=>c.name), live:T.traffic.active.filter(a=>a.shown).length, dbg:T.traffic.active.map(a=>[a.v.id,+a.nm.toFixed(2),a.shown,a.ais,a.opt])}")
+    r = js("const l=S.contactsFor('ship').filter(c=>c.kind==='ship'&&c.id.startsWith('ship:t:')); return {n:l.length, lost:l.map(c=>c.lost), names:l.map(c=>c.name), live:T.traffic.active.filter(a=>a.shown&&String(a.v.id).startsWith('t:')).length, dbg:T.traffic.active.map(a=>[a.v.id,+a.nm.toFixed(2),a.shown,a.ais,a.opt])}")
     check("super cruise: the contacts are no longer heard (flow noise, by design)", r["live"] == 0, r)
     check("...but they stay in the contact list as lost tracks with their names", r["n"] == 2 and all(r["lost"]) and all(n.startswith("MV") for n in r["names"]), r)
     # a ship with a fix (a scan) that is then lost: the list keeps its last place and the error ring grows
