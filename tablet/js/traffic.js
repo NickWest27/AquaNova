@@ -290,6 +290,13 @@ function fileTrack(v, now, p) {   // keep the ship's entry up to date; write the
 // which is real). A ghost is dropped when a line of it is explained by a confirmed fix, a third listener that should hear something there hears nothing, the eyes see nothing there, or it moves too fast.
 const ghostHist = new Map();   // crossing key -> { t, lat, lon }
 function bearingDiff(a, b) { return Math.abs(((a - b + 540) % 360) - 180); }
+/** The sound type of a contact as a listener's crew would class it (screw ID): its kind and size. Two lines from different listeners with different sound types are not one contact. */
+export const soundType = (v) => (v.kind === 'round' || v.kind === 'decoy' ? v.kind : `${v.kind}:${v.size}`);
+/** Does the signal strength each line has fit one contact at the crossing f? Predicted from the distance to f and the listener's range for this size of contact; a line that is much stronger or weaker than that does not belong. */
+export function strengthFits(lines, f, size) {
+  const sn = traffic.cfg.sensing;
+  return lines.every((l) => { const base = String(l.src) === 'ship' ? sn.sonar_nm : sn.aura_sonar_nm, pred = detectP(dist(l.from, f), base * sn.sonar_size_factor[size]); return l.sig == null || Math.abs(pred - l.sig) <= sn.ghost_strength_tol; });
+}
 function resolveFixes(out, now) {
   const sn = traffic.cfg.sensing, s = sim.s, L = [];
   traffic.ghosts = [];
@@ -299,7 +306,9 @@ function resolveFixes(out, now) {
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
     const p = L[i], q = L[j]; if (p.l.src === q.l.src) continue;
     const f = triangulate([p.l, q.l]); if (!f || dist(s, f) > sn.ghost_max_nm) continue;
-    X.push({ p, q, f, real: p.a === q.a });
+    const real = p.a === q.a;
+    if (!real && (soundType(p.a.v) !== soundType(q.a.v) || !strengthFits([p.l, q.l], f, p.a.v.size))) continue;   // a different screw sound, or a signal too strong or too weak for that range: the two lines are not one contact
+    X.push({ p, q, f, real });
   }
   const intrinsic = (a) => {   // does something other than the crossing settle where it is?
     if (!a.fixOnly) return true;   // AIS, sight, a camera or a scan gives its place

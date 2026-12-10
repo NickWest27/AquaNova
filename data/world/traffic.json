@@ -763,6 +763,7 @@
   "ghost_max_kt": 35,
   "ghost_confirm_deg": 4,
   "ghost_hold_s": 60,
+  "ghost_strength_tol": 0.35,
   "bearing_noise_deg": 1.5,
   "sub_visual_max_depth_m": 15
  },

@@ -77,6 +77,9 @@ Read `rec` (on a `contactsFor()` contact, `c.rec`; on a `chartShips()` entry, `a
 - **What changes how the game plays (owner to know):** with two or more contacts and two listeners, contacts have no place at first, until a third listener hears them, an AIS/sight/camera/scan identifies them, or TMA/track resolves them (a minute or two with some movement). The AURA auto-intercept (needs a place) and weapons (hit chance uses the place's error) wait for that. A lone contact or contacts only one listener hears are unchanged. TMA now matters more: moving across the bearings is the way to resolve.
 - Not done: the ghosts are not saved (rebuilt every frame); the ghost between a contact and a listener's stored report (delivered late) is not modelled.
 
+## Sound type and signal strength (owner suggestion, 2026-12-10): done
+Section 14 of `docs/CONTACT_TRACKING.md`. Crossings of lines with different sound types (`soundType`: kind and size) or a signal strength that does not fit the crossing's range (`strengthFits`, tolerance `ghost_strength_tol`) are not ghosts and do not make a contact ambiguous, so most pairs of different contacts keep their places; only look-alike contacts stay in doubt. Effect on play: ghost fixes are rarer than section 13 alone suggests (the previous gameplay note, contacts losing their places, now applies mainly to similar ships). Test: `tools/tracking_test.py` ("sound type"). `ui` has nothing new to draw.
+
 ## Test
 `python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.
 

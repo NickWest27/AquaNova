@@ -200,6 +200,20 @@ with sync_playwright() as p:
     check("two contacts and two listeners: neither has a place (a bearing only), and the crossings are unconfirmed fixes, real and ghost together", t["xlines"] == 2 and t["ylines"] == 2 and not t["xpos"] and not t["ypos"] and t["xamb"] and t["recFix"] == "bearing" and t["nGhost"] >= 1 and t["nReal"] >= 1 and len(t["ghosts"]) >= 3, r)
     check("a third bearing through one crossing settles that contact, and its lines make no ghosts: the other contact is then settled too", r["third"]["xpos"] and r["third"]["ypos"] and len(r["third"]["ghosts"]) == 0, r)
     check("an ID source (here a scan) gives each its place: the ghosts are gone", r["ids"]["xpos"] and r["ids"]["ypos"] and len(r["ids"]["ghosts"]) == 0, r)
+    # ---- sound type and signal strength resolve most of the ambiguity ----
+    r = js("""const s=sim.s; const k=Math.cos(s.lat*Math.PI/180)*60, at=(e,n)=>({lat:s.lat+n/60,lon:s.lon+e/k}); window.__kt=0; s.sonar=true;
+      const mk=(id,e,n,kind,size)=>{ const A=at(e,n); return {id,kind,faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV '+id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}; };
+      const mkW=(n,e,n2)=>{ const p=at(e,n2); return {n,lat:p.lat,lon:p.lon,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0}; };
+      const W1=mkW(1,-4,0); const out={};
+      const run=(X,Y)=>{ T.traffic.cand=[X,Y]; T.traffic.known.clear(); T.traffic.ghosts=[]; s.auras=[W1]; const w0={lat:W1.lat,lon:W1.lon}; for(let i=0;i<4;i++){ W1.lat=w0.lat; W1.lon=w0.lon; sim.step(1); } const ax=T.traffic.active.find(a=>a.v===X), ay=T.traffic.active.find(a=>a.v===Y); return {xpos:!!(ax&&ax.pos), ypos:!!(ay&&ay.pos), n:T.traffic.ghosts.length}; };
+      out.same=run(mk('t:x',-1,-5,'cargo',3), mk('t:y',-3,-6,'cargo',3));        // the same screw sound: still ambiguous
+      out.diff=run(mk('t:x',-1,-5,'cargo',3), mk('t:y',-3,-6,'trawler',3));      // different sound types: the lines do not match, both have their places at once
+      const f={lat:s.lat-5/60,lon:s.lon}; const near={src:'ship',from:{lat:s.lat,lon:s.lon},sig:0.99}, far={src:'ship',from:{lat:s.lat,lon:s.lon},sig:0.05};
+      out.fit=T.strengthFits([near],f,3); out.nofit=T.strengthFits([far],f,3);
+      T.traffic.cand=[]; s.auras=[]; return out""")
+    check("the same sound type (two cargo ships): the crossings stay ambiguous", not r["same"]["xpos"] and not r["same"]["ypos"] and r["same"]["n"] >= 3, r)
+    check("different sound types (a cargo ship and a trawler): the lines are not one contact, so each has its place at once and there are no ghosts", r["diff"]["xpos"] and r["diff"]["ypos"] and r["diff"]["n"] == 0, r)
+    check("signal strength: a line as strong as the range predicts fits the crossing; a very weak one does not", r["fit"] and not r["nofit"], r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;
