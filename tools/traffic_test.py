@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("smoke", os.path.join(ROOT, "tools", "smoke.py"))
 smoke = importlib.util.module_from_spec(spec); spec.loader.exec_module(smoke)
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import detlab
 fails = []
 def check(name, ok, extra=""):
     print(("ok   " if ok else "FAIL ") + name + (f"  {extra}" if extra and not ok else ""))
@@ -17,10 +18,11 @@ def main():
         page = browser.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errors = []
         page.on("pageerror", lambda e: errors.append(str(e)[:200]))
         page.on("console", lambda m: errors.append(m.text[:200]) if m.type == "error" else None)
-        js = lambda code: page.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const tr=await import('./js/traffic.js');if(tr.traffic.cfg&&!window.__det){window.__det=1;tr.traffic.rand=()=>0.5;Object.assign(tr.traffic.cfg.sensing,{check_s:0,drop_misses:1});}const cm=await import('./js/commsModel.js');const g=(await import('./js/persist.js')).gameState;" + code + "})()")
+        js = lambda code: page.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const tr=await import('./js/traffic.js');if(window.__lab) window.__lab.det();const cm=await import('./js/commsModel.js');const g=(await import('./js/persist.js')).gameState;" + code + "})()")
         page.goto(base); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
         page.tap("#board-btn"); page.wait_for_timeout(800)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
+        detlab.install(page)   # fixed dice (this test builds the real sea on purpose, so it is not silenced; tools/detlab.py, T-14)
         page.wait_for_function("(async()=>{const sf=(await import('./js/seafloor.js')).seafloor; return sf.ready})()", timeout=30000)
         place = "Object.assign(sim.s,{docked:false,speed:0,throttle:0,depth:60,targetDepth:60,wpt:null,sonar:true,at:null});"
         # a busy spot on the New York to Azores lane, a quiet one in open water, one off the chart
