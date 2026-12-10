@@ -15,7 +15,7 @@ import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth
 import { startReport, transferring, logSent } from './transfer.js';
 import missions from '../../game/systems/missionManager.js';
 import { logAccepted } from './missionLog.js';
-import { isGenerated, acceptOffer, declineOffer, pendingOffer, activeDef, quitMission, requestOrders } from './missionGen.js';
+import { isGenerated, acceptOffer, declineOffer, pendingOffer, activeDef, quitMission, requestOrders, reportAsked } from './missionGen.js';
 
 export const BUOY = BUOY_KT;
 export const COMMS_TABS = [['lnk', 'LINKS'], ['ctl', 'CONTROLS'], ['con', 'CONTACTS'], ['mal', 'COMMS']];
@@ -242,7 +242,7 @@ export function commands() {
     const L = letter(ui.reading);
     return { top: [], bottom: [key('UP', null, () => letterBy(-1), false, ui.top <= 0), key('DOWN', null, () => letterBy(1), false, !L || ui.top >= L.lines.length - LPP)] };
   }
-  if (ui.rep) return { top: [key('SCIENCE', null, () => transmit('science')), key('POSITION', null, () => transmit('position')), key('ACTION', null, () => transmit('action')), key('CANCEL', null, () => { ui.rep = false; sim.touch(); })], bottom: [] };   // which report (owner, 2026-12-09)
+  if (ui.rep) { const ask = reportAsked(), pk = (l, k) => key(l, ask === k ? 'ASKED' : null, () => transmit(k), ask === k); return { top: [pk('SCIENCE', 'science'), pk('POSITION', 'position'), pk('ACTION', 'action'), key('CANCEL', null, () => { ui.rep = false; sim.touch(); })], bottom: [] }; }   // which report (owner, 2026-12-09); the one the mission asks for is marked ASKED (B-005)
   return { top: [key('TRANSMIT', 'REPORT', () => { ui.rep = true; sim.touch(); }, false, !canTransmit().ok || transferring()), ordersKey()], bottom: [key('UP', null, () => mailScroll(-1), false, ui.mailTop <= 0), key('DOWN', null, () => mailScroll(1), false, ui.mailTop >= Math.max(0, messages().length - MAIL_ROWS))] };
 }
 export { clockText };

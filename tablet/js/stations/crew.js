@@ -23,6 +23,7 @@ import { TERN_SAFE_M, BAY_SAFE_KT, crewDoors, shuttle, bayDoorsOpen, setBayOverr
 import { toggleDock, splashGate, splashTake, splashPending } from '../dock.js';
 import { supplies, pendingGrants } from '../economy.js';
 import { reportReady } from '../reports.js';
+import { reportAsked } from '../missionGen.js';
 import { openQuote } from '../quote.js';
 import { incomingNow } from '../arms.js';
 import { send as sendRound, readyDecoy, decoysOut } from '../defense.js';
@@ -322,7 +323,7 @@ const canSail = () => docked() || nearBerth();
 const CONTEXT = {
   helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...(s.speedAsk ? ['Keep slowing', 'Hold my speed'] : []), ...(aurasWaiting() ? ['Slow for the recovery'] : []), ...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
   sensors: () => (!sim.s.docked && !sim.s.sonar ? ['Go passive', 'Go active'] : []),
-  communications: () => (pendingGrants() > 0 ? ['Send a science report'] : []),
+  communications: () => [...(reportAsked() ? [`Send a${reportAsked() === 'action' ? 'n' : ''} ${reportAsked()} report`] : []), ...(pendingGrants() > 0 && reportAsked() !== 'science' ? ['Send a science report'] : [])],   // the report the mission asks for comes first (B-005)
   science: () => (sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home ? ['Remora: come home now'] : []),
 };
 const TREE = {

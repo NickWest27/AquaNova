@@ -7,6 +7,7 @@ import os, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("smoke", os.path.join(ROOT, "tools", "smoke.py")); sm = importlib.util.module_from_spec(spec); spec.loader.exec_module(sm)
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import detlab
 fails = []
 def check(n, ok, x=""):
     print(("ok   " if ok else "FAIL ") + n + (f"  {x}" if x and not ok else ""))
@@ -15,11 +16,12 @@ server, site = sm.start_server(); base = f"http://127.0.0.1:{server.server_addre
 with sync_playwright() as p:
     b = sm.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
-    js = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const T=(await import('./js/traffic.js'));if(T.traffic.cfg&&!window.__det){window.__det=1;T.traffic.rand=()=>0.5;Object.assign(T.traffic.cfg.sensing,{check_s:0,drop_misses:1});}const S=await import('./js/sonar.js');" + code + "})()")
+    js = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const T=(await import('./js/traffic.js'));if(window.__lab) window.__lab.det();const S=await import('./js/sonar.js');" + code + "})()")
     pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
     if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
-    js("(await import('./js/persist.js')).gameState.updateProperty('world.seed', 2026); T.traffic.cells.clear(); T.traffic.candKey=''; return 1")   # the same sea every run (the seed was random: real traffic near the dock made some runs differ)
+    detlab.install(pg)   # fixed dice, the real sea silenced (tools/detlab.py, T-14)
     js("const s=sim.s, c=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:c.lat-0.3,lon:c.lon-0.1,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0,depth:20,targetDepth:20,heading:0,targetHeading:0,auras:[],hull:100}); sim.pause&&sim.pause(); sim.setSonarMode('passive'); return 1")
+    js("window.__lab.quiet(); window.__lab.noon(); return 1")
     js("""const traffic=T.traffic, s=sim.s, k=Math.cos(s.lat*Math.PI/180)*60; const at=(n,e)=>({lat:s.lat+n/60,lon:s.lon+e/k}); window.__at=at;
       const mk=(id,n,e,sz)=>{const A=at(n,e); return {id,kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:sz,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV '+id,mhz:156,reply:0,ident:true,alerted:true,dyn:null,hitAt:-1e9}};
       traffic.cand=[mk('t:a',5,0,2), mk('t:c',0,10,3)]; traffic.candKey=(()=>{const c=traffic.cfg.cell_nm;return Math.floor(s.lon/(c/(60*0.82)))+','+Math.floor(s.lon*0+s.lat/(c/60))})(); return 1""")
