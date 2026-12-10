@@ -369,6 +369,7 @@ export function auraDepthFor(w) {
   const st = sim.s, fl = seafloor.ready ? seafloor.depthAt(w.lat, w.lon) : null; if (fl == null) return 10;
   const bot = Math.max(2, fl - 3);
   if (w.mode === 'relay') return Math.min(AURA_RELAY_DEPTH, bot);
+  if (w.mode === 'trail' && w.trail && sim.trailDepth) { const d = sim.trailDepth(w.trail.id); if (d != null) return Math.max(2, Math.min(bot, d)); }   // on a contact it goes to the contact's depth: a camera sees tens of metres (owner, 2026-12-10)
   const list = st.auras.filter((q) => q.mode !== 'relay').sort((a, b) => a.n - b.n), N = list.length || 1, i = Math.max(0, list.indexOf(w));
   let lo = 2, hi = bot;
   if (st.auraDepth === 'shallow') hi = Math.min(bot, Math.max(lo + 4, st.depth + AURA_STAGGER_M));
@@ -453,7 +454,8 @@ sim.trailAura = (ref, n) => {
   const w = free[0]; if (!w) return null;
   w.mode = 'trail'; w.trail = { kind: ref.kind, id: String(ref.id), last: null, seen: s.clock, said: false }; w.target = null; w.route = null; sim.touch(); return w;
 };
-const AURA_TRAIL_NM = 1.0;   // how close an AURA stands off a contact it investigates
+const AURA_TRAIL_NM = 1.0;   // (the most) how close an AURA stands off a contact it investigates: it closes to within its camera range (traffic.js camNm), never beyond this
+const trailNm = (w) => (sim.camStandoff && w.trail ? sim.camStandoff(w, w.trail.id) : AURA_TRAIL_NM);   // how close an AURA stands off a contact it investigates
 /** Where the contact an AURA is trailing is now (it hears it, so it knows); the last place for 2 minutes after it is lost, then null. */
 function trailPoint(w) {
   const s = sim.s, tr = w.trail; if (!tr) return null;
@@ -640,7 +642,7 @@ function stepAuras(dt) {
       if (onSite || w.pat.t > 1800) { w.pat.k++; w.pat.t = 0; w.route = null; if (w.pat.k > patternPoints(w.pat).length) { w.mode = 'escort'; w.pat = null; sim.emit('aura-search-done', w); } return true; }
     }
     const aim = w.route[0] || goal, ta = toward(w, aim);
-    if (ta.nm > 0.02 && !(w.mode === 'escort' && t.nm < 0.05) && !(w.mode === 'relay' && t.nm < 0.1) && !(w.mode === 'trail' && t.nm < AURA_TRAIL_NM)) {
+    if (ta.nm > (w.mode === 'trail' ? Math.min(0.02, trailNm(w) / 2) : 0.02) && !(w.mode === 'escort' && t.nm < 0.05) && !(w.mode === 'relay' && t.nm < 0.1) && !(w.mode === 'trail' && t.nm < trailNm(w))) {
       const f = Math.min(1, step / ta.nm), lat = w.lat + (aim.lat - w.lat) * f, lon = w.lon + (aim.lon - w.lon) * f;
       // walk the step in small pieces so a thin strip of land cannot be jumped; no data yet means hold still
       let clear = seafloor.ready; const pieces = Math.max(1, Math.ceil(Math.min(step, ta.nm) / 0.02));

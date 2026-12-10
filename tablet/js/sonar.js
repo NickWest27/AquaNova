@@ -7,14 +7,14 @@
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
 import { sim, toward, auraName, MAP_SWEEP_NM } from './sim.js';
-import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos } from './traffic.js';
+import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
 import { gameState } from './persist.js';   // tell: the reply to a tap; say: a report that comes later (it opens the dialogue)
 
 const sonarLastBrg = new Map();   // contact id -> its last bearing, for the 'contact lost' notice
-export const SWEEP_DPS = 10, SWEEP_PAUSE_S = 2, SCAN_S = 10, SCAN_NM = 6, LOST_S = 120;
+export const SWEEP_DPS = 10, SWEEP_PAUSE_S = 2, SCAN_S = 10, SCAN_NM = 6, LOST_S = 300;   // owner, 2026-12-10: 5 minutes (data: sensing.stale_hold_s)
 const SIZE_CLASS = ['small craft', 'small vessel', 'medium vessel', 'large vessel'];
 const SIZE_NOISE = ['Light, high-pitched outboard whine', 'Small diesel, single screw', 'Medium diesel, steady three-blade beat', 'Heavy slow-turning screws, deep throb'];
 const KIND_NOISE = { round: 'Very loud: a MAKO under way, a high whine and cavitation', decoy: 'Very loud noise maker: a rasping siren', cargo: 'Slow single screw, heavy thrum', tanker: 'Very slow single screw, deep low throb', trawler: 'Diesel engine with winch and net noise', yacht: 'Light screws, smooth engine', patrol: 'Twin high-speed screws', navy: 'Quiet twin screws, well silenced', research: 'Steady thrusters holding position', tender: 'Diesel with crane and pump noise', rig: 'Thrusters holding station', raider: 'Fast engines, high shaft rate', poacher: 'Diesel engine with winch and net noise' };
@@ -125,10 +125,10 @@ function shipContact(a, src, line) {
   const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = v.dyn ? v.kt * 1.2 : v.kt;
   const pos = a.pos || (src.id === 'ship' && !a.ais ? tmaFix('ship:' + v.id, line.brg, a.nm, a.hdg, kt) : null), range = pos ? toward(src, pos).nm : null;   // no fix: the ship's TMA estimate, once it has one
   return {
-    id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: v.kind === 'round' || v.kind === 'decoy' ? iconOf(v.rcol || 'unknown', v.kind) : iconOf(ident ? affiliation(v) : 'unknown', ident && v.depth > 1 ? 'sub' : 'surface'), bearing: line.brg, range, pos, ident,
+    id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: v.kind === 'round' || v.kind === 'decoy' ? iconOf(v.rcol || 'unknown', v.kind) : iconOf(ident ? affiliation(v) : 'unknown', ident && v.depth > 1 ? 'sub' : 'surface'), bearing: line.brg, sig: line.sig != null ? line.sig : a.sig != null ? a.sig : 1, range, pos, ident,
     name: ident ? v.name : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), type: ident ? v.label : `Unclassified contact (${SIZE_CLASS[v.size]})`, side: ident ? (v.stance === 'hostile' ? 'Hostile' : v.stance === 'wary' ? 'Unfriendly' : v.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + v.factionName : 'Unknown',
     depth: ident ? (v.sub ? `~${Math.round(v.depth / 10) * 10} m` : 'Surface') : 'Unknown', dclass: ident ? (v.sub ? 'sub' : 'surface') : 'unknown', derr: DEPTH_ERR[ident ? (v.sub ? 'sub' : 'surface') : 'unknown'], speed: ident ? `${kt.toFixed(1)} kt` : `~${Math.round(kt / 2) * 2} kt`, course: pos && pos.hdg != null ? Math.round(pos.hdg) : null,
-    notes: [ident ? KIND_NOISE[v.kind] : SIZE_NOISE[v.size], ...(onFile(v) && !ident ? ['Signature on file: a sweep reaches 12 nm'] : [])], hostile: ident && v.stance === 'hostile', scanned: v.scanFixUntil > s.clock, size: v.size,
+    notes: [ident ? KIND_NOISE[v.kind] : SIZE_NOISE[v.size], ...(onFile(v) && !ident ? ['Signature on file: a sweep reaches 12 nm'] : [])], hostile: ident && v.stance === 'hostile', scanned: v.scanFixUntil > s.clock, size: v.size, man: !!a.man,
   };
 }
 function instContact(e, src, line) {
@@ -153,7 +153,7 @@ export function contactsFor(id) {
   }
   const out = [];
   for (const [cid, { c, rank, lid }] of best) {
-    const lost = rank < 4, pos = lost && c.kind === 'ship' ? stalePos(c.pos, c.ref, s.clock - c.last) : c.pos, t = pos ? toward(src, pos) : null;   // a lost ship keeps its last place and the error grows (B-007)
+    const lost = rank < 4, pos = lost && c.kind === 'ship' ? stalePos(c.pos, c.ref, s.clock - c.last, c.man) : c.pos, t = pos ? toward(src, pos) : null;   // a lost ship keeps its last place and the error grows (B-007)
     out.push({ ...c, pos, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
   }
   out.sort((a, b) => (a.range != null && b.range != null ? a.range - b.range : a.range != null ? -1 : b.range != null ? 1 : a.age - b.age));
@@ -207,10 +207,37 @@ const listener = (id) => sources().find((x) => x.id === id);
 /** Is bearing b inside the sweep step from a0 up to a1 (a1 may pass 360)? */
 const inArc = (b, a0, a1) => { const x = (((b - a0) % 360) + 360) % 360; return x > 0 && x <= a1 - a0; };
 
+// ---- what an AURA kept while it had no link (owner, 2026-12-10, B-010) ----
+// The link used is the game's AURA link (`sim.auraLink(w).ok`: the control link inside AURA_LINK_NM or through a relay, or LPI, or the AURA surfaced and the ship at periscope depth).
+// Without it the AURA keeps everything it collects (camera sightings, sonar bearings) with the time it was made (traffic.js `w.store`). When the link is back the reports arrive: the identity carries over, the position
+// is a fix from THEN, carried forward by dead reckoning, and is dropped if the track has newer data or the report is older than the stale memory. Each contact carries `report`
+// ({ by, at, delayS }) so the page can say how old it is.
+function deliverStores(list, now) {
+  for (const w of sim.s.auras) {
+    if (!w.store || w.dead || w.arrived || !sim.auraLink(w).ok) continue;
+    const recs = Object.values(w.store).sort((a, b) => a.at - b.at); w.store = null; const src = list.find((x) => String(x.id) === String(w.n));  // (oldest first, so an older report of a ship does not override a newer one)
+    for (const rec of recs) {
+      const res = deliverReport(w, rec); if (!res) continue;
+      const id = 'ship:' + rec.id; let desig = desigOf(id);
+      if (res.a && src) {
+        const line = res.kind === 'brg' ? { src: w.n, from: rec.from, brg: rec.brg, sig: rec.sig } : { src: w.n, from: { lat: w.lat, lon: w.lon }, brg: res.a.brg, sig: 1 };
+        if (!mem[w.n]) mem[w.n] = new Map();
+        const c = { ...shipContact(res.a, src, line), last: rec.at, report: res.a.report };
+        const had = Object.values(mem).some((m) => m.has(id));
+        mem[w.n].set(id, c);
+        if (!desig) { const t = assignTrack(id, c, [...Object.values(mem).flatMap((m) => [...m.keys()])]); desig = shown(id, t.d); }
+        if (!had) sim.emit('sonar-contact', { id, brg: c.bearing, desig, regained: false, delayS: res.delayS });
+      }
+      sim.emit('aura-report', { aura: w, id, desig, name: rec.name, delayS: res.delayS, applied: res.applied, kind: rec.kind || 'cam' });
+    }
+  }
+}
+
 // ---- every step ----
 function step() {
   const s = sim.s, st = snr(), now = s.clock, sn = traffic.cfg && traffic.cfg.sensing; if (!sn || !traffic.ready) return;
   const list = sources(), heard = new Set();
+  deliverStores(list, now);
   // noisy installations: ears from each listener, and a fix when two bearings cross
   const insts = [];
   for (const p of s.pois) {
@@ -232,7 +259,7 @@ function step() {
       for (const a of traffic.active) { const line = a.lines.find((l) => l.src === L.id) || (String(a.opt) === String(L.id) || (L.id === 'ship' && (a.ais || esmHeld(a.v) || a.radar)) ? { src: L.id, from: { lat: L.lat, lon: L.lon }, brg: toward(L, a).brg } : null); if (line) {   /* heard, or seen by this listener's camera or eyes, or held by the ship's AIS, ESM or radar */ m.set('ship:' + a.v.id, { ...shipContact(a, L, line), last: now }); heard.add('ship:' + a.v.id); } }
       for (const e of insts) { const line = e.ears.find((l) => l.src === L.id); if (line) { m.set('inst:' + e.p.id, { ...instContact(e, L, line), last: now }); heard.add('inst:' + e.p.id); } }
     }
-    for (const [id, c] of m) if (now - c.last > LOST_S) m.delete(id);
+    for (const [id, c] of m) if (now - c.last > traffic.cfg.sensing.stale_hold_s) m.delete(id);
   }
   for (const id of [...since.keys()]) if (!heard.has(id)) since.delete(id);
   for (const id of heard) if (!since.has(id)) since.set(id, now);

@@ -57,19 +57,19 @@ with sync_playwright() as p:
     js("sim.s.lat-=0.4; sim.setSonarMode('passive'); return 1")
     js("window.__notes=[]; document.addEventListener('notice', e=>window.__notes.push(e.detail.text+'/'+(e.detail.sub||''))); return 1")
     pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(300)
-    js("T.traffic.cand=[]; for(let i=0;i<130;i++) sim.step(1); return 1")   # let the earlier contact fade first, so this one is new
+    js("T.traffic.cand=[]; for(let i=0;i<310;i++) sim.step(1); return 1")   # let the earlier contact fade first, so this one is new
     js(SHIP % ("6", "0", "cargo", "neutral"))   # outside 4 nm: heard but not identified
     r = js("const c=S.contactsFor('ship').find(c=>c.id==='ship:t:9'); return {d: c && c.desig, log: S.trackLog().map(t=>t.d), notes: window.__notes}")
     check("a new contact gets the next Sierra number", r["d"] and r["d"].startswith("S"), r)
     check("the notice names it, with the bearing below", any(n.startswith("NEW CONTACT S") and "/BEARING" in n for n in r["notes"]), r)
     check("it is in the track log", r["d"] in r["log"], r)
     d1 = r["d"]
-    r = js("T.traffic.cand=[]; for(let i=0;i<130;i++) sim.step(1); return window.__notes")
+    r = js("T.traffic.cand=[]; for(let i=0;i<310;i++) sim.step(1); return window.__notes")
     check("when it fades, the notice names the track", any(n.startswith(f"{d1} FADED") for n in r), r[-3:])
     r = js((SHIP % ("6", "0", "cargo", "neutral")).replace("return 1", "const L=S.contactsFor('ship'), held=new Set(L.filter(c=>c.id!=='ship:t:9').map(c=>c.desig)); let n=1; while(held.has('S'+n)) n++; return {d: L.find(c=>c.id==='ship:t:9').desig, want: 'S'+n}"))
     check("a new contact takes the lowest free number (numbers are reused once dropped)", r["d"] == r["want"], r)
     # Target Motion Analysis: a bearing-only contact gains a range from the ship's movement across the bearing
-    js("T.traffic.cand=[]; for(let i=0;i<130;i++) sim.step(1); sim.setBeam(null); return 1")
+    js("T.traffic.cand=[]; for(let i=0;i<310;i++) sim.step(1); sim.setBeam(null); return 1")
     js(SHIP % ("8", "0", "cargo", "neutral"))
     r = js("for(let i=0;i<150;i++) sim.step(1); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:9'); return {pos: !!(c&&c.pos), t: S.tmaFor('ship:t:9')}")
     check("holding still, bearings alone give no range yet", r["pos"] is False, r)
@@ -122,12 +122,12 @@ with sync_playwright() as p:
     js(SHIP % ("5", "0", "cargo", "neutral"))
     d1 = js("return S.desigOf('ship:t:9')")
     check("heard by the ship's sonar only: an S track", bool(d1) and d1.startswith("S"), str(d1))
-    js("const w=sim.s.auras[0]; w.lat=sim.s.lat+6.2/60; for(let i=0;i<3;i++) sim.step(1); return 1")
+    js("const w=sim.s.auras[0]; w.lat=sim.s.lat+5/60+0.0001; w.mode='trail'; w.trail={kind:'ship',id:'t:9'}; for(let i=0;i<3;i++) sim.step(1); return 1")
     d2 = js("return S.desigOf('ship:t:9')")
     check("an AURA's camera sees it too: the same number becomes M", bool(d2) and d2 == "M" + d1[1:], f"{d1} -> {d2}")
     js("sim.setSonarMode('off'); for(let i=0;i<3;i++) sim.step(1); return 1")
     d3 = js("return S.desigOf('ship:t:9')")
-    check("seen only by the camera: O, same number", bool(d3) and d3 == "O" + d1[1:], f"{d1} -> {d3}")
+    check("with the ship's sonar off the AURA beside it still hears and sees it: M, same number (a camera sees tens of metres, inside the AURA's 0.5 nm close hearing, so an optical-only track no longer happens beside an AURA)", bool(d3) and d3 == "M" + d1[1:], f"{d1} -> {d3}")
     js("sim.setSonarMode('passive'); sim.setSonarMode('passive', sim.ear(sim.s.auras[0].n)); return 1")
     r = js("const v={}, L=(o)=>{const k=S.sensorsOf({lines:[],opt:null,v,...o}); return k.length>=2?'M':k[0]}; const a=L({ais:true}), r0=L({radar:true}); S.esmFound([v]); const e=L({}), m=L({ais:true}); v.esmUntil=0; return [a,e,r0,m]")
     check("letters: A for AIS only, E for ESM only, R for radar only, M for AIS plus ESM", r == ["A", "E", "R", "M"], str(r))

@@ -78,6 +78,83 @@ with sync_playwright() as p:
     r = js("""const s=sim.s, v=T.traffic.cand[0], ar=window.__area; const k=Math.cos(s.lat*Math.PI/180)*60, P={lat:s.lat-6/60,lon:s.lon}; v.A=P; v.B=P; v.kt=10; v.ident=true; v.prob=null; s.heading=0;
       v.heardPos={lat:P.lat,lon:P.lon+3/k,hdg:null,err:0.1}; v.heardAt=s.clock-300; window.__kt=0; for(let i=0;i<3;i++) sim.step(1); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); return {ident:c&&c.ident, prob:c&&c.prob, vident:v.ident}""")
     check("a hit far outside the area is a stranger (identity not carried over)", r["vident"] is False and not r["prob"], r)
+    # ---- AIS fades like any lost source (owner, 2026-12-10) ----
+    r = js("""const s=sim.s, v=T.traffic.cand[0]; window.__kt=0; s.auras=[]; v.ais=true; v.ident=true; v.scanFixUntil=0; v.dyn=null; s.sonar=false; const P={lat:s.lat-8/60,lon:s.lon}; v.kt=10; v.A=P; v.B={lat:P.lat-0.3,lon:P.lon}; v.L=18; v.phase=(2-((s.clock*10/3600)/18)%2)%2;
+      T.gates.ais=()=>true; for(let i=0;i<4;i++) sim.step(1); const up=T.traffic.active.find(a=>a.v===v); const o={up:!!up&&up.shown&&up.ais, dbg:[up&&up.nm, T.vhfNm(s), s.depth, s.ants.mast.ext]};
+      T.gates.ais=()=>false; for(let i=0;i<10;i++) sim.step(1); const a1=T.traffic.active.find(a=>a.v===v); o.grace=!!a1&&a1.shown&&a1.ais;
+      for(let i=0;i<40;i++) sim.step(1); const a2=T.traffic.active.find(a=>a.v===v); o.faded=!a2.shown&&!a2.ais; const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); o.stale=!!c&&c.lost&&!!c.pos&&c.pos.dr===true&&c.pos.err>0;
+      T.gates.ais=()=>true; s.sonar=true; return o""")
+    check("AIS held with the mast up; a short grace after it goes down; then it fades into a stale, carried-forward track", r["up"] and r["grace"] and r["faded"] and r["stale"], r)
+    # ---- a manoeuvring ship is not carried forward ----
+    r = js("""const v=T.traffic.cand[0], pos={lat:41,lon:-70,err:0.1,hdg:90}; const m=T.stalePos(pos,v,120,true), n=T.stalePos(pos,v,120,false); return {man:m.dr, steady:n.dr, ml:m.lon===pos.lon, nl:n.lon>pos.lon, me:m.err, ne:n.err}""")
+    check("a ship that was manoeuvring is not carried forward (the error grows at top speed instead)", r["man"] is False and r["steady"] is True and r["ml"] and r["nl"] and r["me"] > r["ne"], r)
+    r = js("""const s=sim.s, v=T.traffic.cand[0]; v.ais=false; v.A={lat:s.lat-5/60,lon:s.lon}; v.B=v.A; v.dyn=null; sim.step(1); const a=T.traffic.active.find(x=>x.v===v).man; v.dyn={lat:v.A.lat,lon:v.A.lon,hdg:0}; sim.step(1); const b=T.traffic.active.find(x=>x.v===v).man; v.dyn=null; return {a,b}""")
+    check("the contact records that it was manoeuvring (reacting to us)", r["a"] is False and r["b"] is True, r)
+    # ---- association: of two ships inside one lost track's area, the nearest to the carried-forward place keeps it ----
+    r = js("""const s=sim.s, v=T.traffic.cand[0], k=Math.cos(s.lat*Math.PI/180)*60; v.dyn=null; v.ais=false; v.kt=10; window.__kt=0; s.auras=[];
+      const P={lat:s.lat-6/60,lon:s.lon}, mk=(id,e)=>({id,kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:2,kt:0.1,A:{lat:P.lat,lon:P.lon+e/k},B:{lat:P.lat,lon:P.lon+e/k},L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV '+id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9});
+      const R=mk('t:r',0.1); T.traffic.cand.push(R); v.A={lat:P.lat,lon:P.lon+0.6/k}; v.B=v.A; v.kt=0.1; for(let i=0;i<3;i++) sim.step(1);   // the rival is heard; our ship is also there, 0.5 nm further from the place
+      v.ident=true; v.prob=null; v.heardPos={lat:P.lat,lon:P.lon,hdg:null,err:0.3}; v.heardAt=s.clock-400; v.kt=0.1; v.det=null; for(let i=0;i<3;i++) sim.step(1);
+      const out={ident:v.ident, prob:v.prob}; T.traffic.cand=T.traffic.cand.filter(x=>x!==R); return out""")
+    check("two ships in the area: the one farther from the carried-forward place is a stranger", r["ident"] is False and not r["prob"], r)
+    # ---- B-010: what an AURA gathers reaches the track list only while there is a link; without one it is stored with its time and sent when the link is back ----
+    js("window.__kt=0; sim.s.auras=[]; sim.s.sonar=true; window.__ev=[]; if(!window.__evh){ window.__evh=1; sim.on((t,d)=>{ if(t==='aura-report') window.__ev.push({id:d.id,delayS:d.delayS,applied:d.applied,desig:d.desig}); }); } return 1")
+    r = js("""const wat=T.traffic.cfg.sensing.aura_cam_water_m; T.traffic.cfg.sensing.aura_cam_water_m=400;   // (a wide water so the stored sighting is not a matter of metres)
+      const s=sim.s, k=Math.cos(s.lat*Math.PI/180)*60; const v={id:'t:q',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:0,kt:10,A:s,B:s,L:12,phase:0,boldness:0,ais:false,bias:0,name:'MV Q',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9,quiet:0.02}; T.traffic.cand.push(v); T.traffic.known.delete('t:q');
+      const P={lat:s.lat-26/60,lon:s.lon}; v.A=P; v.B={lat:P.lat-0.2,lon:P.lon}; v.L=12; v.phase=(2-((s.clock*10/3600)/12)%2)%2;   // (her place is a function of the clock: start at the near end) 26 nm out: beyond the link (10 nm) and LPI (25 nm); she sails south at 10 kt
+      const W={n:1,lat:P.lat+0.0001,lon:P.lon,mode:'trail',trail:{kind:'ship',id:'t:q'},target:null,busy:0,bat:100,heading:0}; s.auras=[W];   // right alongside, at the ship's depth (an AURA trailing a contact takes its depth): a camera sees tens of metres
+      for(let i=0;i<5;i++){ W.lat=P.lat+0.0001; W.lon=P.lon; sim.step(1); }
+      const aq=T.traffic.active.find(x=>x.v.id==='t:q'); const out={act:aq?+aq.nm.toFixed(1):null, wd:+(Math.hypot((W.lat-aq.lat)*60,(W.lon-aq.lon)*60*0.75)).toFixed(2), link:sim.auraLink(W).ok, store:!!W.store&&Object.keys(W.store).length, listed:!!S.contactsFor('ship').find(c=>c.id==='ship:t:q'), ident:v.ident};
+      for(let i=0;i<60;i++){ W.lat=P.lat-6/60; W.lon=P.lon; sim.step(1); }   // the AURA moves off (6 nm farther out, beyond its camera range and still beyond LPI) and a minute passes; the ship sails on
+      out.stillOut=!S.contactsFor('ship').find(c=>c.id==='ship:t:q'); out.identStill=v.ident;
+      out.recAt=W.store&&W.store['cam:t:q']?W.store['cam:t:q'].at:null; out.t0=sim.s.clock;
+      W.lat=s.lat-2/60; W.lon=s.lon; for(let i=0;i<3;i++) sim.step(1);   // the AURA comes back inside the link
+      const c=S.contactsFor('ship').find(c=>c.id==='ship:t:q'); out.after={link:sim.auraLink(W).raw, listed:!!c, ident:!!c&&c.ident, name:c&&c.name, lost:c&&c.lost, hasPos:!!(c&&c.pos), desig:c&&c.desig, delayS:c&&c.report&&c.report.delayS, storeLeft:!!W.store, vident:v.ident};
+      T.traffic.cfg.sensing.aura_cam_water_m=wat; out.chart=!!T.chartShips().find(x=>x.v===v); out.ev=window.__ev.slice(); return out""")
+    check("no link: nothing reaches the list while the AURA is out of touch (the ship does not know what its camera saw)", r["store"] and not r["listed"] and r["stillOut"] and not r["ident"] and not r["identStill"], r)
+    a = r["after"]
+    check("link back: the identity and the track arrive, as a stale track (a fix from then), with its designation", a["listed"] and a["ident"] and a["lost"] and a["hasPos"] and a["desig"] and r["chart"] and a["vident"] and not a["storeLeft"], r)
+    check("the delay is shown: about the minute it was out of touch", a["delayS"] is not None and 55 <= a["delayS"] <= 75 and r["ev"] and r["ev"][0]["applied"] == "carried" and 55 <= r["ev"][0]["delayS"] <= 75, r)
+    r = js("""const s=sim.s, v=T.traffic.cand.find(x=>x.id==='t:q'), W={n:1,lat:s.lat,lon:s.lon}; const now=s.clock; v.heardAt=now; v.heardPos={lat:s.lat-1,lon:s.lon,hdg:null,err:0.1};
+      const newer=T.deliverReport(W,{id:'t:q',at:now-30,lat:s.lat-9,lon:s.lon,hdg:0,kt:10,err:0.03,ident:true}), old=T.deliverReport(W,{id:'t:q',at:now-900,lat:s.lat-9,lon:s.lon,hdg:0,kt:10,err:0.03,ident:true});
+      return {newer:newer.applied, old:old.applied, posKept:v.heardPos.lat===s.lat-1, ident:v.ident}""")
+    check("a report older than the track's newest data does not move the track; one older than the stale memory is not drawn; the identity carries over either way", r["newer"] == "older" and r["old"] == "older" and r["posKept"] and r["ident"], r)
+    js("sim.s.auras=[]; T.traffic.cand=T.traffic.cand.filter(x=>x.id!=='t:q'); return 1")
+    # ---- every kind of AURA data is stored while unlinked: the sonar bearing too (owner, 2026-12-10) ----
+    r = js("""const s=sim.s, k=Math.cos(s.lat*Math.PI/180)*60; window.__kt=0; s.depth=20; const P={lat:s.lat-24.2/60,lon:s.lon};
+      const v={id:'t:b',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:0.1,A:P,B:P,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV B',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9,quiet:1}; T.traffic.cand.push(v); T.traffic.known.delete('t:b');
+      const W={n:1,lat:P.lat-2/60,lon:P.lon,mode:'escort',target:null,busy:0,bat:100,heading:0}; s.auras=[W];   // 26 nm out (no link, no LPI), 2 nm from the ship: it hears her, its camera cannot see her
+      for(let i=0;i<4;i++){ W.lat=P.lat-2/60; W.lon=P.lon; sim.step(1); } const o={link:sim.auraLink(W).ok, keys:Object.keys(W.store||{}), shipHears:!!T.traffic.active.find(a=>a.v===v&&a.shown), listed:!!S.contactsFor('ship').find(c=>c.id==='ship:t:b')};
+      const rec=W.store&&W.store['brg:t:b']; o.hasSig=!!rec&&rec.sig>0; o.t=rec&&rec.at; for(let i=0;i<30;i++){ W.lat=P.lat-12/60; W.lon=P.lon; sim.step(1); }   // 30 s more out of touch
+      W.lat=s.lat-2/60; W.lon=s.lon; for(let i=0;i<3;i++) sim.step(1);   // the link is back
+      const c=S.contactsFor('ship').find(c=>c.id==='ship:t:b'); o.after=c?{lost:c.lost, pos:!!c.pos, ident:c.ident, delayS:c.report&&c.report.delayS, kind:c.report&&c.report.by, sig:c.sig}:null; o.ev=window.__ev.filter(e=>e.id==='ship:t:b').map(e=>e.applied);
+      T.traffic.cand=T.traffic.cand.filter(x=>x.id!=='t:b'); s.auras=[]; return o""")
+    check("an unlinked AURA stores the sonar bearing it hears, with its time (not only the camera)", r["keys"] == ["brg:t:b"] and r["hasSig"] and not r["listed"], r)
+    check("link back: the old bearing arrives as a bearing-only stale contact with its age, not as a fix and not as an identification", r["after"] and r["after"]["lost"] and not r["after"]["pos"] and not r["after"]["ident"] and r["after"]["delayS"] is not None and 28 <= r["after"]["delayS"] <= 40 and r["ev"] == ["carried"], r)
+    # ---- the Aqua Nova's eyes: height of the eyes above the water and the light (owner, 2026-12-10) ----
+    r = js("""const s=sim.s, dk=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:dk.lat-0.3,lon:dk.lon-0.1,depth:20,targetDepth:20}); window.__kt=0; s.auras=[]; s.ants.mast.ext=0; s.ants.mast.set=0; const day=Math.floor(s.clock/86400)*86400; const out={};
+      const seen=(nm, hh, depth, ext)=>{ s.clock=day+hh*3600; s.depth=depth; s.targetDepth=depth; s.ants.mast.ext=ext; s.ants.mast.set=ext; const A={lat:s.lat-nm/60,lon:s.lon}; const v={id:'t:e',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:0.1,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV E',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9,quiet:0.001}; T.traffic.cand=[v]; sim.step(1); const a=T.traffic.active.find(x=>x.v===v); return !!(a&&a.opt==='ship'); };
+      out.noonSurface=seen(4.6,12,0,0); out.midnightSurface=seen(4.6,0,0,0); out.midnightClose=seen(0.8,0,0,0); out.noonDeep=seen(4.6,12,20,0); out.noonMast=seen(4.6,12,5,12);
+      out.h=[T.eyeHeightM()]; s.depth=0; s.ants.mast.ext=0; out.hull=T.eyeHeightM(); s.ants.mast.ext=12; out.mast=T.eyeHeightM(); s.depth=5; out.mastAtDepth=T.eyeHeightM(); s.depth=20; out.under=T.eyeHeightM(); s.ants.mast.ext=0; s.depth=20; s.clock=day+6*3600; return out""")
+    check("the ship's eyes: a large ship at 4.6 nm is seen at noon, not at midnight (nav lights only, a quarter of the range)", r["noonSurface"] and not r["midnightSurface"] and r["midnightClose"], r)
+    check("eyes need height above the water: none at 20 m, the hull's 3 m at the surface, the mast when it is up", not r["noonDeep"] and r["hull"] == 3 and r["mast"] == 12 and r["mastAtDepth"] == 7 and r["under"] == 0 and r["noonMast"], r)
+    # ---- the VHF mast hears as far as its height gives line of sight ----
+    r = js("""const s=sim.s; window.__kt=0; s.auras=[]; s.sonar=false; const out={}; T.gates.ais=()=>true;
+      const heard=(nm, ext)=>{ s.depth=0; s.targetDepth=0; s.ants.mast.ext=ext; s.ants.mast.set=ext; const A={lat:s.lat-nm/60,lon:s.lon}; const v={id:'t:i',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:0.1,A,B:A,L:1,phase:0,boldness:0,ais:true,bias:0,name:'MV I',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9,quiet:0.001}; T.traffic.cand=[v]; v.aisUntil=0; sim.step(1); const a=T.traffic.active.find(x=>x.v===v); return !!(a&&a.ais); };
+      out.low=heard(12,1); out.high=heard(12,12); out.vhfLow=T.vhfNm(Object.assign({},s,{ants:{mast:{ext:1}},depth:0})); out.vhfHigh=T.vhfNm(Object.assign({},s,{ants:{mast:{ext:12}},depth:0})); s.sonar=true; s.ants.mast.ext=0; return out""")
+    check("AIS from 12 nm is held with the mast 12 m up (line of sight about 17 nm) and not with it 1 m up (about 11 nm)", r["high"] and not r["low"] and r["vhfHigh"] > 15 and r["vhfLow"] < 12, r)
+    # ---- the AURA camera: low in the water, light, depth, land ----
+    r = js("""const s=sim.s, T0=T; const sf=(await import('./js/seafloor.js')).seafloor; const v={id:'t:c',size:3,depth:0}, v0={id:'t:c0',size:0,depth:0}; const day=Math.floor(s.clock/86400)*86400; const w={n:1,lat:s.lat,lon:s.lon,surfaced:true};
+      s.clock=day+12*3600; const air=T.camNm(w,v), airSmall=T.camNm(w,v0); s.clock=day+0*3600; const night=T.camNm(w,v); s.clock=day+12*3600;
+      const wd={n:2,lat:s.lat,lon:s.lon,mode:'trail',trail:{kind:'ship',id:'t:c'}}; s.auras=[wd]; const under=T.camNm(wd,v); const deep={n:3,lat:s.lat,lon:s.lon,mode:'escort'}; s.auras=[deep]; const sub={id:'t:s',size:2,depth:300}; const farBelow=T.camNm(deep,v);
+      s.clock=day+6*3600; return {air, airSmall, night, under, farBelow}""")
+    check("an AURA at the surface sees 1 nm less than before (large ship: 1.5 nm at noon, a small craft the 0.2 nm floor), and a quarter of that at night", abs(r["air"] - 1.5) < 0.01 and abs(r["airSmall"] - 0.2) < 0.01 and abs(r["night"] - 1.5 * 0.25 - 1.5 * 0.75 * 0.03) < 0.02, r)
+    check("underwater a camera sees tens of metres (well under 0.1 nm), and not a ship far above or below it", 0.005 < r["under"] < 0.1 and r["farBelow"] < 0.1, r)
+    # ---- B-011: signal strength for the displays ----
+    r = js("""const s=sim.s, v=T.traffic.cand[0]; v.size=2; v.quiet=1; v.dyn=null; v.kt=10; v.det=null; v.heardAt=null; v.heardPos=null; const out={};
+      for(const d of [2,5,8]){ const A={lat:s.lat-d/60,lon:s.lon}; v.A=A; v.B=A; v.kt=0.1; v.det=null; for(let i=0;i<3;i++) sim.step(1); const a=T.traffic.active.find(x=>x.v===v); out[d]=a&&a.shown?{sig:a.sig, line:a.lines[0]&&a.lines[0].sig}:null; }
+      return out""")
+    check("each contact carries a signal strength 0..1 (sig, and sig on each bearing line): stronger when closer", r["2"] and r["5"] and r["8"] and r["2"]["sig"] > r["5"]["sig"] > r["8"]["sig"] and 0 < r["8"]["sig"] < 1 and r["2"]["line"] == r["2"]["sig"], r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;

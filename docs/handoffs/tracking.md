@@ -42,6 +42,7 @@ Dead reckoning (owner decision of 2026-12-10): `traffic.js` `stalePos` (carries 
 Touched outside the owned files: `docs/MANUAL.md` (two small hunks), `tools/esm_test.py`.
 
 ## Needs the owner
+**Answered 2026-12-10 and built (see `docs/CONTACT_TRACKING.md` §9):** 1 five minutes; 2 AIS fades; 3 association by dead reckoning, nearest wins; 4 the was-manoeuvring flag; 5 flow noise kept. Still open: 5 (UI) below, and widening the error near a leg's end (not asked).
 1. **How long does a stale track live?** Now 120 s (list) and 60 s (chart). Proposal: both 5 minutes (with the name kept 120 s then "probable"), the stale mark drawn with its error ring. Real crews hold a track for minutes. It changes how crowded the chart gets.
 2. **Should the mast be pulled in at 8 kt?** That is what ends AIS at speed. Option: AIS stays held for as long as the contact is inside AIS range after the mast is down (the ship still "knows" the last AIS fix as a stale track).
 3. ~~Dead reckoning~~ **Decided by the owner (via the integration session, 2026-12-10) and built:** a faded contact is carried on its last course and speed, the error grows, a sensor hit inside the area re-acquires the same track, outside it is a stranger. Rule in `docs/CONTACT_TRACKING.md` §8. Open point: the stale mark should look different from a live one (`ui`: faded, with the error ring).
@@ -53,5 +54,21 @@ Touched outside the owned files: `docs/MANUAL.md` (two small hunks), `tools/esm_
 - **Several contacts close together:** tracks are keyed by the ship's true id, so tracks never swap; `matchP` only lowers the match chance for same-size ships heard inside the area ("others"; lost tracks are not counted). Real crews can mis-associate. Proposal (changes play, owner): when two same-class hits fall inside one area, the nearer to the carried-forward place keeps the track, the other is a stranger.
 - No tests for either yet.
 
+## Eyes, cameras, stores (owner, 2026-12-10): done, how I set it
+- **Store everything:** `w.store` holds `cam:` and `brg:` records per ship (the AURA's own sonar bearings too); delivered over the existing AURA link (`sim.auraLink(w).ok`). See `docs/CONTACT_TRACKING.md` section 10. AURAs have no ESM/AIS in the game.
+- **Ship's eyes:** `eyeHeightM` (mast ext minus depth, or the hull's 3 m minus depth) and `eyeNm` = clear-day range by size x `lightFactor` (0.25 night .. 1 noon), capped by the optical horizon of the eyes plus the target's height. Replaces the 15 m rule. I kept `visual_nm` (small craft 0: not seen by eye) as the clear-day range.
+- **Mast sensors by height:** the VHF mast (AIS, VHF ESM) is limited to line of sight `vhfNm` (about 11 nm at 0.5 m up, 17 nm at 12 m). HF and UHF are not height-limited; not modelled: laser head, hails (`commsModel` `rangeOf`).
+- **AURA camera:** surfaced = (clear-day range by size - 1 nm, floor 0.2) x light; underwater = water visibility (25 m lamps + up to 20 m x daylight at depth) x size, in 3D; no land. An AURA trailing a contact takes its depth and closes to 0.7 x camera range (`sim.trailDepth`, `sim.camStandoff`). "Reduce surface ranges by 1": I took it as 1 nm off the camera's surface range; the surfaced link has no range, so nothing else changed. Tell me if you meant something else.
+- **Tests changed:** `sonar_test`, `sonar_modes_test`, `traffic_test` used the old 2 nm camera (AURAs placed 0.2 to 1 nm from a contact): they now put the AURA alongside. The "optical only (O)" track beside an AURA no longer happens: a camera sees tens of metres, inside the AURA's 0.5 nm close hearing.
+- Time of day now matters for eyes and cameras: tests that depend on it set the clock.
+
+## Needs the owner: bearing-line correlation (the gap I saw)
+Every bearing line is tied to the ship's true id, so lines from the Aqua Nova and the AURAs always associate perfectly. With two or more contacts, real triangulation gives **ghost fixes** where lines from different listeners cross by accident, and the crew has to decide which lines belong together (from signal level, time, motion). **Question:** do you want the game to model this (lines are kept as lines until the crew, or the player, correlates them; wrong crossings give ghost marks that go away as the lines move), or keep today's perfect association? If yes, I would make a fix a separate step: a "correlate" test by bearing rate and signal strength (`sig`) with a chance of a wrong pairing when two contacts are near the same bearing.
+
 ## Test
 `python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.
+
+## B-010 and B-011 (from the integration session, 2026-12-10): done
+- **B-010:** see `docs/CONTACT_TRACKING.md` section 10. Link used: `sim.auraLink(w)`: `raw` (10 nm or a relay) is the live feed; stored reports are sent when `.ok` (raw, LPI 25 nm, or surfaced). Reports are stored on the AURA (`w.store`, saved) with their time; on delivery `traffic.deliverReport` carries the position forward by dead reckoning, ignores it if the track has newer data, drops it past 5 minutes, and the identity always carries over. The cap on traffic now keeps ships nearest any listener. Test: `tools/tracking_test.py` (no link, a minute passes, link back: delay about 60 s shown in `report.delayS` and the `aura-report` event; an older report does not move the track).
+- **B-011 (for `ui`):** the field is **`sig`** (0..1). On a contact from `contactsFor()` (`c.sig`), on each active ship (`traffic.active[i].sig`, `chartShips()[i].sig`) and on each bearing line (`lines[i].sig`). Suggested: line brightness and length = `sig`, fading with `c.age`/`ageS` once the contact is lost. 0.5 means "heard at its 50% range".
+- **Not done:** sonar bearings from an unlinked AURA are not stored (only camera sightings). The UI for `report` ("4 MIN OLD") is for `ui`.
