@@ -24,7 +24,8 @@ def main():
         check("a lost contact's line dies away", js("const a0=X.fadeAlpha(0.8,0),a1=X.fadeAlpha(0.8,20),a2=X.fadeAlpha(0.8,70); return a0>a1 && a1>a2 && X.tone(a2)===null"))
         check("a strong contact's line lasts longer", js("return X.lingerS(0.9) > X.lingerS(0.2) + 30"))
         check("strength is read from the contact when it has one", js("return X.strengthOf({strength:0.7})===0.7 && X.strengthOf({heardBy:['a','b']}) > X.strengthOf({heardBy:['a']})"))
-        # an AURA on a chase run
+        # an AURA on a chase run (the sim is paused so it cannot reach its goal during the check)
+        js("sim.pause(); return 1")
         js("""const s=sim.s; Object.assign(s,{docked:false,at:null,lat:40.2,lon:-72.0,depth:60,targetDepth:60,speed:2,throttle:0.1,sonar:true});
           const U=await import('./js/unlocks.js'); if(U.commissionAll) U.commissionAll();
           s.auras=[{n:1,lat:s.lat+0.01,lon:s.lon+0.01,mode:'trail',trail:{kind:'ship',id:'zz',last:{lat:s.lat+0.01,lon:s.lon+0.5},seen:s.clock,said:false},target:null,busy:0,bat:90,heading:90,kt:20,moving:true,route:[]}]; sim.touch(); return 1""")
