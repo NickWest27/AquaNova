@@ -3,7 +3,7 @@
 // An emitter is anything transmitting on HF, VHF or UHF. ESM gives a bearing and a signal level, never a range, so the scope puts a strong
 // signal near the centre and a weak one near the rim. No instructions here: how it works is in the Captain's Manual (Sensors, ESM).
 import { sim } from './sim.js';
-import { cm, esmSweep, ESM_BANDS, bandOpen, tune } from './commsModel.js';
+import { cm, esmScan, esmFile, ESM_BANDS, bandOpen, tune } from './commsModel.js';
 import { sfx } from './audio.js';
 
 export const BANDS = ['ALL', ...ESM_BANDS], AUTO_S = 30;   // game seconds between automatic sweeps
@@ -17,8 +17,14 @@ export const fade = (r) => (sim.s ? Math.min(1, Math.max(0, (sim.s.clock - (r.at
 export const emitters = () => ((cm.esm && cm.esm.list) || []).filter((r) => fade(r) < 1 && (esmState.band === 'ALL' || r.band === esmState.band));
 /** progress of a sweep in 0..1, or null when none runs */
 export const sweepProgress = () => (esmState.sweeping && sim.s ? Math.min(1, (sim.s.clock - esmState.sweeping.from) / esmState.sweeping.dur) : null);
-/** a sweep listens only on the chosen band (bands), or on all of them */
-function startEsmSweep() { if (esmState.sweeping || !sim.s) return; const bands = esmState.band === 'ALL' ? ESM_BANDS : [esmState.band]; esmState.sweeping = { from: sim.s.clock, dur: esmState.band === 'ALL' ? SWEEP_ALL_S : SWEEP_BAND_S, bands }; sfx('radioSquelch', 0.3); }
+/** a sweep listens only on the chosen band (bands), or on all of them. What it will find is worked out at the start; each finding gets the time the arm reaches it
+ *  (owner, 2026-12-10, B-003): the arm turns once per band, band after band, so an emitter appears when the arm is on its band and its true bearing. */
+function startEsmSweep() {
+  if (esmState.sweeping || !sim.s) return;
+  const bands = esmState.band === 'ALL' ? ESM_BANDS : [esmState.band], dur = esmState.band === 'ALL' ? SWEEP_ALL_S : SWEEP_BAND_S, from = sim.s.clock, { found, closed } = esmScan(bands);
+  esmState.sweeping = { from, dur, bands, closed, found: found.map((f) => ({ ...f, due: from + dur * (bands.indexOf(f.band) + (((f.brg % 360) + 360) % 360) / 360) / bands.length })), filed: 0 };
+  sfx('radioSquelch', 0.3);
+}
 export const sweepAt = () => (cm.esm ? cm.esm.at : null);
 export const closedBands = () => ESM_BANDS.filter((b) => !bandOpen(b));
 export const listening = () => ESM_BANDS.filter((b) => bandOpen(b));
@@ -37,8 +43,12 @@ export const esmAct = {
   tick() {
     if (esmState.sel && !picked()) esmState.sel = null;
     const at = sweepAt();
-    if (esmState.sweeping && sim.s.clock - esmState.sweeping.from >= esmState.sweeping.dur) { const b = esmState.sweeping.bands; esmState.sweeping = null; esmSweep(b); sim.touch(); }
-    else if (esmState.auto && !esmState.sweeping && sim.s && sim.s.clock - (at == null ? -1e9 : at) >= AUTO_S) startEsmSweep();
+    const sw = esmState.sweeping;
+    if (sw) {   // file what the arm has passed; at the end, the rest, and drop what these bands held before and did not find again
+      const done = sim.s.clock - sw.from >= sw.dur, due = sw.found.filter((f) => !f.filed && (done || f.due <= sim.s.clock));
+      if (due.length || done) { for (const f of due) f.filed = true; esmFile(sw.bands, due, sw.closed, done, sw.found); if (done) esmState.sweeping = null; sim.touch(); }
+    }
+    else if (esmState.auto && sim.s && sim.s.clock - (at == null ? -1e9 : at) >= AUTO_S) startEsmSweep();
   },
 };
 

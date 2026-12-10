@@ -42,7 +42,7 @@ with sync_playwright() as p:
     r = page.evaluate("(async()=>{const m=await import('./js/commsModel.js'); return m.cm.esm && m.cm.esm.list.length})()")
     check("the sweep stored its list", r is not None, r)
     r = page.evaluate("""(async()=>{const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'), sim=(await import('./js/sim.js')).sim; sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
-      E.esmAct.sweep(); const a={started:!!E.esmState.sweeping, none:m.cm.esm===null}; sim.step(10); sim.emit('tick'); const b=m.cm.esm===null; sim.step(25); sim.emit('tick'); const c=m.cm.esm!==null && !E.esmState.sweeping;
+      E.esmAct.sweep(); const a={started:!!E.esmState.sweeping, none:m.cm.esm===null}; sim.step(10); sim.emit('tick'); const b=!!E.esmState.sweeping; sim.step(25); sim.emit('tick'); const c=m.cm.esm!==null && !E.esmState.sweeping;
       const fresh=E.staleness(); sim.step(100); const mid=E.staleness(); sim.step(100); return {a, b, c, fresh, mid, gone:E.emitters().length===0, stale:E.staleness()}})()""")
     check("a sweep takes time: nothing at the start, still running after 10 s, filed after 30 s (all bands)", r["a"]["started"] and r["a"]["none"] and r["b"] and r["c"], r)
     check("the emitters fade: fresh, dimming after a while, gone after 3 minutes", r["fresh"] < 0.1 and 0.4 < r["mid"] < 0.7 and r["gone"], r)

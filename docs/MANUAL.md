@@ -492,6 +492,7 @@ A quiet, high-frequency mode that maps the sea floor. While the sonar is on and 
 - A ship at the edge fades in and out.
 - **Land blocks everything.** Sound does not pass through a headland, and neither do eyes or AIS. A contact on the far side of the coast, with land between it and the listener (the ship or an AURA), is not heard, not seen and not on AIS. Move round the point, or send an AURA to the other side. A ship at a pier does not hide itself: land close to either end of the line does not count.
 - **A name belongs to a track.** Lose a ship for two minutes and her name is lost too; picked up again, she is a "probable match" until identified again.
+- **A lost contact becomes a stale track.** It stays on the lists and the chart, faded, at the last place it was fixed, and the **error around that place grows** with the time since it was heard (the ship could have sailed on at her top speed). It goes after two minutes on the lists and one minute on the chart. Hearing is a chance, not a wall: your own flow noise is quiet up to 15 knots but in super cruise it drowns the sonar (the range falls to 40% at 100 knots), so contacts beyond about 5 miles fade out at speed and come back when you slow. The mast is pulled in above 8 knots, so a contact held by AIS alone falls back to sonar ten minutes after.
 
 ### The contact list
 Each contact shows a bearing line. **Unknown contacts** are yellow. Once identified the colour shows the side: **blue** friendly, **green** neutral, **orange** unfriendly, **red** hostile.
@@ -546,7 +547,7 @@ Every new contact gets a **track number** in **one track file that the Aqua Nova
 - **S** (sonar): heard only, by the ship or an AURA.
 - **O** (optical): seen only, by an AURA's camera (about 2 nm) or by your own eyes near the surface.
 - **A** (AIS): known only from the ship's own AIS broadcast (VHF, so only with the mast up).
-- **E** (ESM): only a radio carrier, found by a **Sweep** on the **ESM page of the Sensors station**. A sweep **takes time**: about 30 seconds across all bands, 12 for one band, with SWEEPING and a percentage in the panel; the list is filed when it finishes. The emitters then **fade**: they dim after about 90 seconds and drop off the scope after 3 minutes, so sweep again. Alex's ESM gear reports the bearings and fixes. A carrier counts for 10 minutes after the scan.
+- **E** (ESM): only a radio carrier, found by a **Sweep** on the **ESM page of the Sensors station**. A sweep **takes time**: about 30 seconds across all bands, 12 for one band, with SWEEPING and a percentage in the panel. The arm turns once for each band (HF, then VHF, then UHF), and **an emitter appears on the scope and in the list as the arm passes its band and its bearing**, not all at once; when the arm finishes, anything the band held before and did not find again is dropped. The emitters then **fade**: they dim after about 90 seconds and drop off the scope after 3 minutes, so sweep again. Alex's ESM gear reports the bearings and fixes. A carrier counts for 10 minutes after the scan.
 - **R** (radar): not fitted yet.
 - **M** (multi-sensor): held by more than one of these (for example heard and seen, or heard with AIS).
 
