@@ -1,6 +1,6 @@
 # Mapping: coast, depth grid, contours (handoff for the mapping session)
 
-Owner's words and decisions, 2026-12-09. Work on branch `mapping` (off `tablet`); the main session merges it into `tablet` after the tests pass. Read `CLAUDE.md` first (rules, tests, commit trailers, no PRs). Never edit `temp_backup/`.
+Owner's words and decisions, 2026-12-09. Work on branch `mapping` (off `tablet`); the main session merges it into `tablet` after the tests pass. Read `CLAUDE.md` and `docs/SESSIONS.md` first (rules, tests, commit trailers, no PRs). Never edit `temp_backup/`.
 
 ## What the owner wants
 - Coastlines must come from the **most detailed source**, with **no fog of war** (the coast is well known and is always drawn).
