@@ -4,7 +4,7 @@
 // shaped, bevelled cards in the layout of a 90s sub's engineering screen: Life support and Ballast, Propulsion / Repairs / Emergency,
 // Reactor and Electronics. Everything is a tap on the one canvas (pxcanvas.js).
 import { pxFit } from '../pxFit.js';
-import { isCritical } from '../levels.js';
+import { isCritical, level } from '../levels.js';
 import { sim, MAX_KT, HULL_YARD_PH, clockText } from '../sim.js';
 import { el } from '../util.js';
 import { retroConsole } from '../art.js';
@@ -55,7 +55,7 @@ export function mount(body) {
     const fu = fusionOk() ? ['ONLINE', C.ok] : e.on.fusion ? ['FAULT', C.bad] : ['STANDBY', C.amber];
     // the line runs between the corner buttons (art x 30 to 276: back and ? on the left, the PED and pin on the right; owner, 2026-12-08)
     let x = scr.text('FUSION ', 30, 1, C.dim); scr.text(fu[0], x + 1, 1, fu[1]);
-    scr.text(`BATT ${Math.round(s.battery)}%`, 114, 1, s.battery < 25 ? C.bad : C.text);
+    scr.text(`BATT ${Math.round(s.battery)}%`, 114, 1, isCritical('battery', s.battery) ? C.bad : C.text);
     scr.text(`HULL ${Math.round(s.hull)}%`, 174, 1, isCritical('hull', s.hull) ? C.bad : C.text);
     const flood = e.flood.fwd > 0 || e.flood.aft > 0 || e.leak.fwd || e.leak.aft;
     if ((e.fire || flood) && blink) scr.text(e.fire ? 'FIRE' : 'FLOOD', 276, 1, C.bad, 'right');   // a casualty flashes where the teams are
@@ -177,7 +177,7 @@ export function mount(body) {
     const all = boardRows(), crit = all.filter((r) => r.sev === 'crit');
     tile(4, 74, 'TEAMS', (x, y) => { for (let i = 0; i < TEAMS; i++) { const busy = i < onRep + pl.fit; scr.rect(x + i * 11, y, 9, 9, busy ? C.amber : C.cyan); scr.box(x + i * 11, y, 9, 9, C.white); } scr.text(`${free} FREE`, x + 26, y + 1, free ? C.cyan : C.amber); });
     tile(82, 74, 'SUPPLIES', (x, y, w) => { const v = Math.round(supplies()); scr.box(x, y + 1, 36, 7, C.faint); scr.rect(x + 1, y + 2, Math.round(34 * v / 100), 5, v < 25 ? C.bad : C.cyan); scr.text(`${v}%`, x + 40, y + 1, C.text); });
-    tile(160, 74, 'HULL', (x, y) => { const v = Math.round(s.hull); scr.box(x, y + 1, 36, 7, C.faint); scr.rect(x + 1, y + 2, Math.round(34 * v / 100), 5, v < 50 ? C.bad : v < 80 ? C.warn : C.ok); scr.text(`${v}%`, x + 40, y + 1, C.text); });
+    tile(160, 74, 'HULL', (x, y) => { const v = Math.round(s.hull); scr.box(x, y + 1, 36, 7, C.faint); scr.rect(x + 1, y + 2, Math.round(34 * v / 100), 5, level('hull', v) === 'critical' ? C.bad : level('hull', v) === 'caution' ? C.warn : C.ok); scr.text(`${v}%`, x + 40, y + 1, C.text); });
     tile(238, 78, 'SHIP', (x, y, w) => { const t = crit.length ? crit[0].title : all.length ? `${all.length} ISSUE${all.length > 1 ? 'S' : ''}` : 'ALL CLEAR'; scr.text(scr.fit(t, w), x, y + 1, crit.length ? (blink ? C.bad : '#8A1F31') : all.length ? C.warn : C.ok); });
     const top = Math.min(workTop, Math.max(0, all.length - WROWS)), bar = all.length > WROWS, RW = bar ? 300 : 312;
     if (!all.length) { scr.rect(4, WY, 312, 40, C.dark); scr.box(4, WY, 312, 40, C.ok); scr.text('NOTHING TO REPAIR', 160, WY + 15, C.ok, 'center'); }

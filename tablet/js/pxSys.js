@@ -61,7 +61,7 @@ export function drawSys(scr, { extra = 0 } = {}) {   // extra: width added on a 
   else if (isLow('battery', s.battery) || isLow('oxygen', s.oxygen) || isLow('hull', s.hull) || sysWarn) { msg = 'CAUTION: CHECK SYSTEMS'; lvl = 'warn'; }
   else { msg = 'ALL SYSTEMS NOMINAL'; lvl = 'ok'; }
   const bc = lvl === 'bad' ? C.bad : lvl === 'warn' ? C.warn : C.ok;
-  scr.rect(-(extra >> 1), 18, 320 + extra, 10, lvl === 'ok' ? '#0F3B2C' : lvl === 'warn' ? '#5E2A19' : FIRE_FILL);
+  scr.rect(-(extra >> 1), 18, 320 + extra, 10, lvl === 'ok' ? '#0E3B4A' : lvl === 'warn' ? '#5E2A19' : FIRE_FILL);
   scr.text(msg, 160, 19, bc, 'center');
 
   // ---- the ship: hull, rooms, casualties ----
