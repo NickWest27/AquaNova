@@ -46,3 +46,8 @@ export function auraAim(w) {
   const nm = Math.min(dist, ((w.superKt && w.super ? w.superKt : w.kt) * 5) / 60);
   return nm > 0.02 ? { brg: w.heading, nm } : null;
 }
+
+/** Data an AURA holds but has not delivered (no link) is not a live contact on the NAV and SNR pages (owner rule, 2026-12-10). The tracking session sets
+ *  `stored: true` on such a record; until its field exists nothing is hidden. `delivered: true` with an old fix: draw it with the stale look. */
+export const undelivered = (c) => !!(c && c.stored && !c.delivered);
+export const lateData = (c) => !!(c && c.delivered && c.late);

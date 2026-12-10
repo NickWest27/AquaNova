@@ -17,7 +17,7 @@ import { surveying, surveySite, passiveRunning } from './survey.js';
 import { drawCoast } from './pxCoast.js';
 import { cbox } from './pxTac.js';
 import { AFF, markShape, diamond, tri, ownShip } from './pxMarks.js';
-import { tone, strengthOf, fadeAlpha, auraAim } from './pxTrace.js';
+import { tone, strengthOf, fadeAlpha, auraAim, undelivered, lateData } from './pxTrace.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
   yel: '#FFE066', teal: '#5CD1D4', line: '#637387', lost: '#424E63', aura: '#008751', grey: '#A1B1C4', bad: '#E04358', key: '#1D2B53', keyHi: '#263B59',
@@ -67,6 +67,7 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
   // ---- contacts: the bearing line, then the mark and its tag ----
   const hits = [], tags = [];
   for (const c of cons) {
+    if (undelivered(c)) continue;   // an AURA's data the ship has not received yet is not a live contact
     let o = { x: cx, y: cy }; if (c.remote) { const t = toward(src, c.from); o = at(t.brg, t.nm); }
     const ra = ((c.bearing - hd) * Math.PI) / 180, dx = Math.sin(ra), dy = -Math.cos(ra), ox = o.x - cx, oy = o.y - cy, bq = ox * dx + oy * dy, disc = bq * bq - (ox * ox + oy * oy - R * R);
     const tt = disc < 0 ? -1 : -bq + Math.sqrt(disc), picked = st.sel === c.id;
@@ -78,7 +79,7 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
     const inside = c.pos && c.range <= range, p = c.pos ? at(c.bearing, inside ? c.range : range) : edge;
     if (!inS(p.x, p.y)) continue;
     const col = c.pos ? AFF[c.icon.aff] || AFF.unknown : AFF.unknown;
-    markShape(scr, p.x, p.y, c.pos ? KIND[c.icon.type] || 'unid' : 'unid', col, c.lost || (c.pos && !inside));
+    markShape(scr, p.x, p.y, c.pos ? KIND[c.icon.type] || 'unid' : 'unid', col, c.lost || lateData(c) || (c.pos && !inside));
     if (picked) { const n = 40; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832; scr.px(Math.round(p.x + Math.sin(a) * 7), Math.round(p.y - Math.cos(a) * 7), C.yel); } }
     tags.push({ t: c.desig || '?',   // the track number alone (owner, 2026-12-09: range and bearing next to every mark were clutter; the list has them)
        x: p.x, y: p.y, col: c.lost ? C.dim : c.pos ? C.white : C.yel });
