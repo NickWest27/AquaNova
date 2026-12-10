@@ -13,7 +13,7 @@ import { drawFill } from './pxNavFill.js';
 import { AFF, FEATURE, markShape, tri, diamond, ownShip, iconLook, ghostMark } from './pxMarks.js';
 import { ghostsFor } from './sonar.js';
 import { seafloor } from './seafloor.js';
-import { chartShips, shownName } from './traffic.js';
+import { chartShips, shownName, idName, declaredAs } from './traffic.js';
 import { shuttle } from './bayops.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { keyBank } from './pxKeys.js';
@@ -254,7 +254,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     { const lk = iconLook(a.rec.icon); markShape(scr, q.x, q.y, lk.kind, lk.col, lk.faint); }   // one record on every page (contactRecord.js, B-012): the same mark as the SNR and TAC pages
     if (isSel || (st.picked && st.picked.kind === 'ship' && st.picked.a.v.id === v.id)) ring(scr, q.x, q.y, 6, '#FFFDF5', inChart);
     hits.push({ x: q.x, y: q.y, pick: { kind: 'ship', a } }); reserve(q.x, q.y);
-    if (st.range <= 16) label((v.ident ? v.name : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
+    if (st.range <= 16) label((v.ident ? idName(v) : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
   }
   for (const g of ghostsFor()) { const q = at(g.pos); if (inChart(q.x, q.y, 3)) ghostMark(scr, q.x, q.y, g.pos.err * scale, inChart); }   // unconfirmed fixes: faint, never a contact
   if (st.bearings) for (const g of fading(live, s.clock)) {   // a contact no longer heard: its line dies away
@@ -356,8 +356,9 @@ function infoBox(scr, st, act, x, y) {
     rows.push(['BRG', pad3(t.brg)], ['RNG', t.nm.toFixed(1) + ' NM'], ['FLOOR', fl != null ? Math.round(fl) + ' M' : '-']);
   } else {
     const a = p.a, v = a.v, t = toward(s, a.pos || a);
-    name = shownName(a); type = v.ident ? [v.label, v.factionName].filter(Boolean).join(' ') : 'Surface contact';
-    rows.push(['RNG', t.nm.toFixed(1) + ' NM'], ['SPEED', v.ident && v.kt != null ? v.kt.toFixed(0) + ' KT' : '-'], ['AIS', a.ais ? 'ON' : 'OFF']);   // no bearing on the NAV page (owner, B-011)
+    name = shownName(a); type = v.ident ? [(declaredAs(v) || v).label, (declaredAs(v) || v).factionName].filter(Boolean).join(' ') : 'Surface contact';
+    rows.push(['RNG', t.nm.toFixed(1) + ' NM'], ['SPEED', v.ident && v.kt != null ? v.kt.toFixed(0) + ' KT' : '-'], ['AIS', a.rec && a.rec.mismatch ? 'SPOOFED?' : a.ais ? 'ON' : 'OFF']);   // no bearing on the NAV page (owner, B-011); AIS that does not match the screw is a warning (T-10)
+    if (a.rec && a.rec.active) rows.push(['FIX', 'ECHO']);   // a range from an active ping
     if (a.stale) rows.push(['STALE', Math.round(a.ageS || 0) + ' S']);
   }
   const notes = p.kind === 'poi' && p.p.text ? wrap(String(p.p.text).toUpperCase(), 20).slice(0, 3) : [];

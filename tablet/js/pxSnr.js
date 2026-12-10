@@ -185,7 +185,7 @@ function card(scr, c, X, y, w) {
   scr.text(scr.fit([c.type, tag].filter(Boolean).join(' ').toUpperCase(), w), X, y + 10, C.txt);   // the side is the name's colour
   const vals = [['BRG', pad3(c.bearing)], ['RNG', c.range == null ? 'NO FIX' : (c.pos && c.pos.tma ? '~' : '') + c.range.toFixed(1)], ['SPD', String(c.speed ?? '-')], ['DEP', String(c.depth ?? '-')], ['CRS', c.course == null ? '-' : pad3(c.course)], ['AGE', ageText(c.age)]];
   vals.forEach(([k, v], i) => { const cx = X + (i % 2) * (w >> 1), cy = y + 23 + Math.floor(i / 2) * 18; scr.text(k, cx, cy, C.dim); scr.text(scr.fit(String(v).toUpperCase(), (w >> 1) - 4), cx, cy + 8, C.yel); });
-  const notes = [...(c.notes || []), c.inv && c.inv.length ? `${c.inv.join(', ')} investigating` : c.remote ? `Heard by ${c.byName}` : ''].filter(Boolean).join(' ').toUpperCase();
+  const notes = [...(c.notes || []), ...(c.rec && c.rec.mismatch ? ['AIS DOES NOT MATCH HER SCREW'] : []), ...(c.rec && c.rec.active ? ['ECHO RANGED'] : []), c.inv && c.inv.length ? `${c.inv.join(', ')} investigating` : c.remote ? `Heard by ${c.byName}` : ''].filter(Boolean).join(' ').toUpperCase();
   let yy = y + 79; const words = notes.split(/\s+/); let ln = '';
   for (const wd of words) { const t = ln ? ln + ' ' + wd : wd; if (scr.textW(t) > w) { if (yy > PN.y + PN.h - 10) break; scr.text(ln, X, yy, C.white); yy += 9; ln = wd; } else ln = t; }
   if (ln && yy <= PN.y + PN.h - 10) scr.text(ln, X, yy, C.white);

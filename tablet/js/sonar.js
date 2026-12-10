@@ -7,7 +7,7 @@
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
 import { sim, toward, auraName, MAP_SWEEP_NM } from './sim.js';
-import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport } from './traffic.js';
+import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
@@ -115,25 +115,29 @@ function trackOf(id) {
 // A game model of the real thing: the geometry (time and cross-bearing movement) drives it, not a full least-squares fit.
 const tmaS = new Map();   // contact id -> { t0, base, lat, lon, seed, seed2, said, q, nm }
 const hashSeed = (id, k) => { let h = 2166136261 ^ k; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h >>> 0) % 2001) / 1000 - 1; };   // -1..1, fixed per contact
-export const TMA_SHOW = 0.5, TMA_COURSE = 0.8;
-function tmaFix(id, brg, trueNm, trueHdg, trueKt) {
-  const s = sim.s, now = s.clock; let st = tmaS.get(id);
-  if (!st || now - st.lastT > 300) { st = { t0: now, base: 0, lat: s.lat, lon: s.lon, lastT: now, seed: hashSeed(id, 1), seed2: hashSeed(id, 2), said: false, q: 0, nm: null }; tmaS.set(id, st); }   // lost for 5 minutes: start again
-  const k = Math.cos((s.lat * Math.PI) / 180), dy = (s.lat - st.lat) * 60, dx = (s.lon - st.lon) * 60 * k, b = (brg * Math.PI) / 180;
-  st.base += Math.abs(dx * Math.cos(b) - dy * Math.sin(b)); st.lat = s.lat; st.lon = s.lon; st.lastT = now;   // own movement across the line of bearing
+export const TMA_SHOW = 0.5, TMA_COURSE = 0.8, TMA_TURN_DEG = 20, TMA_SPEED_FRAC = 0.3;   // the solution breaks when the target turns more than 20 degrees or changes speed by 30 percent
+function tmaFix(id, brg, trueNm, trueHdg, trueKt, src = null, sig = 1, key = id) {
+  const s = sim.s, now = s.clock, at = src || s; let st = tmaS.get(key);
+  if (!st || now - st.lastT > 300) { st = { t0: now, base: 0, lat: at.lat, lon: at.lon, lastT: now, seed: hashSeed(id, 1), seed2: hashSeed(id, 2), said: false, q: 0, nm: null, hdg0: trueHdg, kt0: trueKt, turns: 0 }; tmaS.set(key, st); }   // lost for 5 minutes: start again
+  // T-03 (owner backlog): TMA assumes a steady course and speed. When the target turns or changes speed the solution breaks: most of what was built is lost and it starts to build again.
+  if (trueHdg != null && st.hdg0 != null && (Math.abs(((trueHdg - st.hdg0 + 540) % 360) - 180) > TMA_TURN_DEG || Math.abs(trueKt - st.kt0) > TMA_SPEED_FRAC * Math.max(st.kt0, 1))) {
+    st.base *= 0.25; st.t0 = now - (now - st.t0) * 0.25; st.hdg0 = trueHdg; st.kt0 = trueKt; st.turns += 1; st.said = false; st.brokenAt = now; sim.emit('tma-broken', { id, desig: desigOf(id) });
+  }
+  const k = Math.cos((at.lat * Math.PI) / 180), dy = (at.lat - st.lat) * 60, dx = (at.lon - st.lon) * 60 * k, b = (brg * Math.PI) / 180;
+  st.base += Math.abs(dx * Math.cos(b) - dy * Math.sin(b)); st.lat = at.lat; st.lon = at.lon; st.lastT = now;   // the listener's own movement across the line of bearing
   const geo = 1 - Math.exp(-st.base / Math.max(0.5, 0.25 * trueNm)), time = Math.min(1, (now - st.t0) / 600);   // a manoeuvre of a quarter of the range does most of it; ten minutes on one leg helps a little
-  st.q = Math.min(0.95, Math.max(geo, 0.35 * time) * (0.5 + 0.5 * Math.min(1, (now - st.t0) / 120)));
-  if (st.q < TMA_SHOW) { st.nm = null; return null; }
-  const nm = Math.max(0.2, trueNm * (1 + 0.6 * st.seed * (1 - st.q) / (1 - TMA_SHOW)));
+  st.q = Math.min(0.95, Math.max(geo, 0.35 * time) * (0.5 + 0.5 * Math.min(1, (now - st.t0) / 120)) * (0.5 + 0.5 * Math.max(0, Math.min(1, sig))));   // a weak signal slows it
+  if (st.q < TMA_SHOW) { st.nm = null; st.last = null; return null; }
+  const nm = Math.max(0.2, trueNm * (1 + 0.6 * st.seed * (1 - st.q) * (2 - Math.max(0, Math.min(1, sig))) / (1 - TMA_SHOW)));
   st.nm = nm;
   if (!st.said) { st.said = true; sim.emit('tma-solution', { id, desig: desigOf(id), nm, brg }); }
-  return st.last = { at: now, pos: { lat: s.lat + (nm * Math.cos(b)) / 60, lon: s.lon + (nm * Math.sin(b)) / (60 * k), err: Math.max(0.15, nm * 0.5 * (1 - st.q)), tma: st.q,
+  return st.last = { at: now, pos: { lat: at.lat + (nm * Math.cos(b)) / 60, lon: at.lon + (nm * Math.sin(b)) / (60 * k), err: Math.max(0.15, nm * 0.5 * (1 - st.q)), tma: st.q,
     hdg: st.q >= TMA_COURSE && trueHdg != null ? (trueHdg + st.seed2 * 90 * (1 - st.q) + 360) % 360 : null, kt: st.q >= TMA_COURSE ? trueKt * (1 + 0.4 * st.seed2 * (1 - st.q)) : null } }.pos;   // (remembered in st.last, for the shared record)
 }
 /** The TMA solution for a contact: { q, nm } (nm null until there is one), or null if none started. */
 /** The page-independent pieces of the shared record (B-012): the TMA estimate and the track from fixes, for the NAV chart (traffic.js chartShips). */
-const installHooks = () => { if (traffic.tmaOf) return; traffic.tmaOf = (id) => { const st = tmaS.get(id); return st && st.last && sim.s.clock - st.last.at <= 2 ? st.last.pos : null; }; traffic.trackOf = (id) => trackOf(id); };   // (in step(), not at load: sonar.js and traffic.js import each other)
-export const tmaFor = (id) => { const st = tmaS.get(id); return st ? { q: st.q, nm: st.nm } : null; };
+const installHooks = () => { if (traffic.tmaOf) return; traffic.tmaOf = (id) => { let best = null; for (const [k, st] of tmaS) if (k.startsWith(id + '|') && st.last && sim.s.clock - st.last.at <= 2 && (!best || st.q > best.q)) best = st; return best ? best.last.pos : null; }; traffic.trackOf = (id) => trackOf(id); };   // (in step(), not at load: sonar.js and traffic.js import each other)
+export const tmaFor = (id) => { let best = null; for (const [k, st] of tmaS) if ((k === id || k.startsWith(id + '|')) && (!best || st.q > best.q)) best = st; return best ? { q: best.q, nm: best.nm } : null; };
 
 // ---- the contacts ----
 /** What the ship knows about a contact's depth (owner, 2026-12-03). Not the true depth: a class and how well it is known.
@@ -143,14 +147,14 @@ export function depthText(c) {
   const k = c.dclass; if (k === 'surface') return 'SURFACE'; if (k === 'seabed') return 'SEABED'; if (k === 'sub') return `~${Math.round(c.ref.depth / 10) * 10} M`; return 'UNKNOWN';
 }
 function shipContact(a, src, line) {
-  const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = v.dyn ? v.kt * 1.2 : v.kt;
-  const pos = a.pos || (src.id === 'ship' && !a.ais ? tmaFix('ship:' + v.id, line.brg, a.nm, a.hdg, kt) : null), range = pos ? toward(src, pos).nm : null;   // no fix: the ship's TMA estimate, once it has one
+  const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = v.dyn ? v.kt * 1.2 : v.kt, D = (ident && declaredAs(v)) || v;   // D: who she says she is (T-10: a spoofed AIS), else who she is
+  const pos = a.pos || (!a.ais ? tmaFix('ship:' + v.id, line.brg, toward(src, a).nm, a.hdg, kt, src, line.sig != null ? line.sig : 1, 'ship:' + v.id + '|' + src.id) : null), range = pos ? toward(src, pos).nm : null;   // no fix: the ship's TMA estimate, once it has one
   const cls = classOf(v), id = 'ship:' + v.id;
   const cand = a.cand || pos;   // an unconfirmed crossing still builds the track of fixes (movement over time resolves it)
   if (cand && !cand.tma && !a.ais && cand.err > 0.05 && src.id === 'ship') noteFix(id, cand, s.clock);   // successive fixes make a track (a vector from fixes)
   return {
     id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: iconOf(cls.aff, cls.type), rec: recordOf({ ...a, pos }, trackOf(id), lastLetter.get(id)), bearing: line.brg, sig: line.sig != null ? line.sig : a.sig != null ? a.sig : 1, range, pos, ident,
-    name: ident ? v.name : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), type: ident ? v.label : `Unclassified contact (${SIZE_CLASS[v.size]})`, side: ident ? (v.stance === 'hostile' ? 'Hostile' : v.stance === 'wary' ? 'Unfriendly' : v.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + v.factionName : 'Unknown',
+    name: ident ? D.name : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), mismatch: !!v.aisMismatch && !v.identReal, type: ident ? D.label : `Unclassified contact (${SIZE_CLASS[v.size]})`, side: ident ? (D.stance === 'hostile' ? 'Hostile' : D.stance === 'wary' ? 'Unfriendly' : D.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + D.factionName : 'Unknown',
     depth: ident ? (v.sub ? `~${Math.round(v.depth / 10) * 10} m` : 'Surface') : 'Unknown', dclass: ident ? (v.sub ? 'sub' : 'surface') : 'unknown', derr: DEPTH_ERR[ident ? (v.sub ? 'sub' : 'surface') : 'unknown'], speed: ident ? `${kt.toFixed(1)} kt` : `~${Math.round(kt / 2) * 2} kt`, course: pos && pos.hdg != null ? Math.round(pos.hdg) : null,
     notes: [ident ? KIND_NOISE[v.kind] : SIZE_NOISE[v.size], ...(onFile(v) && !ident ? ['Signature on file: a sweep reaches 12 nm'] : [])], hostile: ident && v.stance === 'hostile', scanned: v.scanFixUntil > s.clock, size: v.size, man: !!a.man,
   };

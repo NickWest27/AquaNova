@@ -714,6 +714,7 @@
   ]
  },
  "ais_nm": 20,
+ "ais_spoof": { "kinds": ["raider", "smuggler", "dredger"], "share": 0.5, "as": [ { "kind": "cargo", "factionName": "Merchant" }, { "kind": "trawler", "factionName": "Fishing fleet" } ] },
  "sensing": {
   "sonar_size_factor": [
    0.6,
@@ -765,6 +766,12 @@
   "ghost_hold_s": 60,
   "ghost_strength_tol": 0.35,
   "ident_min_sig": 0.5,
+  "own_noise_base": 0.15,
+  "own_noise_speed": 0.5,
+  "own_noise_cruise_from": 0.65,
+  "own_noise_cruise_to": 2.0,
+  "ear_nm": { "navysub": 14, "navy": 12, "patrol": 8, "raider": 7, "poacher": 5, "default": 6 },
+  "noise_react_s": 120,
   "bearing_floor": 0.5,
   "bearing_span": 1.5,
   "bearing_aura_k": 1.5,

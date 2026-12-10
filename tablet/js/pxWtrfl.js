@@ -7,7 +7,7 @@
 // Data: btr.js (btrRows: energy per 2 degree bin of true bearing, a row every 5 game seconds; btrTracks in sonar.js; lofarRow and tonalsHeard for the audio profile), sound.js for the sound text.
 import { sim } from './sim.js';
 import { source, btrRows, btrTracks, lofarRow, tonalsHeard, BTR, contactsFor } from './sonar.js';
-import { traffic } from './traffic.js';
+import { traffic, ownNoise } from './traffic.js';
 import { specOf } from './sound.js';
 import { keyBank } from './pxKeys.js';
 import { cbox } from './pxTac.js';
@@ -31,6 +31,12 @@ export const wtrAct = {
   span(sec) { ui.span = sec; sim.touch(); },
   clear() { ui.brg = null; ui.cid = null; sim.touch(); },
 };
+
+/** How loud the Aqua Nova is (owner backlog T-07, traffic.js ownNoise: 0.15 at rest, 0.65 at 14 kt, up to 2 in super cruise): a small bar, right edge at x. Hostiles hear her in proportion. */
+export function noiseMeter(scr, x, y) {
+  const lv = ownNoise().level, w = 44, f = Math.max(1, Math.round((Math.min(2, lv) / 2) * (w - 2))), col = lv < 0.4 ? C.teal : lv < 1 ? C.amber : '#E04358';
+  scr.text('NOISE', x - w - 4, y, C.dim, 'right'); scr.box(x - w + 1, y, w, 7, C.dim); scr.rect(x - w + 2, y + 1, f, 5, col);
+}
 
 /** a chamfered frame, bold (3 px): the concept art's boxes */
 const bold = (scr, x, y, w, h, cut) => cbox(scr, x, y, w, h, cut, 3, C.line, C.bg);
@@ -73,7 +79,7 @@ export function drawWtrfl(scr, { keys = true } = {}) {
   // ---- header ----
   scr.text(ui.side === 'fwd' ? 'FORWARD PASSIVE' : 'AFT PASSIVE', 6, 19, C.lbl, 'left', 2);
   scr.rect(6, 35, 184, 1, C.yel);
-  scr.text(`SPAN ${ui.span / 60} MIN`, 314, 19, C.teal, 'right'); scr.text(String(src.name || 'AQUA NOVA').toUpperCase().slice(0, 10), 314, 28, C.dim, 'right');
+  scr.text(`SPAN ${ui.span / 60} MIN`, 314, 19, C.teal, 'right'); if (id === 'ship') noiseMeter(scr, 314, 28); else scr.text(String(src.name || '').toUpperCase().slice(0, 10), 314, 28, C.dim, 'right');
   // ---- the waterfall: boxes, bearing scale, the picture ----
   bold(scr, WF.x, WF.y, WF.w, WF.h, [0, 10, 0, 0]);
   const PX = WF.x + 5, PY = WF.y + 12, PW = WF.w - 10, PH = WF.h - 17;   // the plot inside the frame; the top strip carries the bearing numbers

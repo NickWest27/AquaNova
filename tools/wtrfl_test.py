@@ -57,6 +57,8 @@ def main():
         tap("wtr.aft"); check("AFT selects the aft hemisphere", js("return W.ui.side") == "aft")
         pg.screenshot(path=os.path.join(ROOT, "tools", "shots", "wtrfl_aft.png"))
         tap("wtr.fwd"); check("FWD brings the forward hemisphere back", js("return W.ui.side") == "fwd")
+        lv = js("const T=await import('./js/traffic.js'); return T.ownNoise().level")
+        check("the page shows the ship's own noise (traffic.ownNoise)", 0.1 < lv < 2.1, lv)
         check("no page errors", not errs, errs[:3]); b.close()
     server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)
 main()

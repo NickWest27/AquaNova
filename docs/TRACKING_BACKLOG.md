@@ -49,3 +49,6 @@ The BTR and the LOFAR both need **continuous** energy, not the yes or no of `hea
 5. **API for the page (all pure reads):** `btrRows(listenerId, n)`, `btrTracks(listenerId)`, `lofarRow(...)`, `ghostsFor()` and `contactsFor()` (already there, with `rec.sig`), the beam (`sim.inBeam`, `s.beam`) and the listen sweep state for the page's cursor.
 
 **What `ui` and `assets` decide first** (the concept art): the layout on the 320 x 240 grid (HD is the judge), whether the BTR and the LOFAR share one page or are two tabs, the colour ramp (the 64-colour palette in `data/palette.json`), and which overlays the waterfall carries (track numbers, ghost marks, the beam cursor, the listen-sweep arm). Their answers set the bin counts and the row cadence above; I will change those numbers to suit.
+
+## Status (updated 2026-12-10)
+Done: T-01, T-04, T-17, T-18 (CONTACT_TRACKING section 15); T-08 and the waterfall data layer (section 16); T-02, T-03, T-05 (section 17; T-05 as a consistency fix and test, not a full merge). Owner decisions received (yes to all four). T-07 and T-10 (section 18). Next: T-09 and T-13 (group C), then T-19, T-20; T-06's layer and weather wait for `mapping`.

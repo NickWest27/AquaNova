@@ -123,6 +123,9 @@ function buildCell(cx, cy) {
     const hostile = f2.stance === 'hostile', unreg = kind === 'raider' || kind === 'poacher' || !!k.unreg;
     const vs = { id: `${cx}:${cy}:${i}`, kind, depth: 0, quiet: k.quiet || 1, sub, lo, hi, cap, dive: k.dive_mps || 1, turn: k.turn || 0, route: false, cruise: 0, dA: 0, dB: 0, faction: group, factionName: f2.name || group, stance: f2.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, leg), phase: rng() * 2, boldness: hostile && f2.boldness ? between(rng, f2.boldness) : 0,
       ais: k.ais !== false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: unreg ? (kind === 'poacher' ? 'Unmarked trawler' : pick(rng, k.names)) : (k.pre + ' ' + pick(rng, k.names)).trim(), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
+    { const sp = c.ais_spoof;   // owner backlog T-10: some dark vessels broadcast the AIS of an honest merchant or trawler (decided by a hash, so the generator's draws and the world do not change)
+      if (sp && sp.kinds.includes(kind) && seededU(vs.id, 'spoof', 0) < sp.share) { const as = sp.as[Math.floor(seededU(vs.id, 'spoofas', 0) * sp.as.length)], ak = c.kinds[as.kind], nm = ak.names[Math.floor(seededU(vs.id, 'spoofname', 0) * ak.names.length)];
+        vs.ais = true; vs.aisFake = { kind: as.kind, name: (ak.pre + ' ' + nm).trim(), label: ak.label, size: ak.size, stance: 'neutral', factionName: as.factionName, sub: false, depth: 0 }; } }
     vs.depth = Math.round(subDepth(vs, 0)); return vs;
   };
   for (let i = 0; i < n; i++) {
@@ -348,6 +351,25 @@ function resolveFixes(out, now) {
 }
 const brgFromTo = (o, t) => ((Math.atan2((t.lon - o.lon) * SK, t.lat - o.lat) * 180) / Math.PI + 360) % 360;
 
+// ---- you are audible too (owner backlog T-07) ----
+/** The noise the Aqua Nova makes, 0..2: quiet below a few knots (the hotel load), rising with her speed, and loud in super cruise (halved with the quiet-cruise research). { level, ear: the range a hostile with a typical ear hears her } */
+export function ownNoise(s = sim.s) {
+  const sn = traffic.cfg.sensing, kt = Math.max(0, s.speed || 0);
+  let level = sn.own_noise_base + sn.own_noise_speed * Math.min(1, kt / 14) ** 2;
+  if (kt > 15) level = sn.own_noise_cruise_from + (sn.own_noise_cruise_to - sn.own_noise_cruise_from) * Math.min(1, (kt - 15) / 85) * (sim.researched && sim.researched('ship-quiet-cruise') ? 0.5 : 1);
+  return { level, ear: sn.ear_nm.default * level };
+}
+const earNm = (v) => { const e = traffic.cfg.sensing.ear_nm; return e[v.kind] != null ? e[v.kind] : e.default; };
+/** A hostile that can hear us reacts as it does to a ping: a poacher runs, another comes to look. */
+function reactToNoise(v, p, now) {
+  const sn = traffic.cfg.sensing, poacher = v.kind === 'poacher';
+  if (v.heardYouAt != null && now - v.heardYouAt < sn.noise_react_s) { v.heardYouAt = now; return; }
+  v.heardYouAt = now; if (!v.dyn) v.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg };
+  const was = poacher ? v.spooked : v.drawn; if (poacher) v.spooked = true; else v.drawn = true;
+  const a = traffic.active.find((x) => x.v === v);
+  if (!was && a && a.shown && v.ident) say('sensors', poacher ? `The ${v.label.toLowerCase()} bearing ${String(Math.round(a.brg)).padStart(3, '0')} has heard us under way, Captain. She is running.` : `Captain, the ${v.label.toLowerCase()} bearing ${String(Math.round(a.brg)).padStart(3, '0')} has heard us under way. She has turned toward us.`, poacher ? '' : 'mission', { notice: 'WE ARE HEARD' });
+}
+
 /** Called every frame from the sim. Finds the vessels in the bubble, moves the reacting ones, tests collisions, raises alerts. */
 export function step() {
   if (!traffic.ready || !sim.s.pois.length) return;
@@ -392,6 +414,7 @@ export function step() {
   for (const { v, p, d } of near) {
     if (v.kr == null) { v.kr = 1; const k = traffic.known.get(v.id); if (k) { v.heardAt = k.t; v.heardPos = { lat: k.lat, lon: k.lon }; if (k.i === 1) v.ident = true; else if (k.i > 0) v.prob = k.i; } }   // a ship rebuilt after a reload picks up its saved track
     const hostile = v.stance === 'hostile' && !traffic.disabled.has(v.id);
+    if (hostile) { const slot = Math.floor(now / sn.check_s); if (v.youSlot !== slot) { v.youSlot = slot; const R = earNm(v) * ownNoise(s).level; if (R > 0 && d < 2 * R && (traffic.rand ? traffic.rand() : seededU(v.id, 'you', slot)) < detectP(d, R)) reactToNoise(v, p, now); } }   // she hears us (T-07)
     if (hostile && !v.dyn && d < 6) v.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg };
     // 1. AIS: friendly and commercial traffic tells us who and where it is, if the VHF mast is up
     if (v.ais && aisUp && d <= aisR) v.aisUntil = s.clock + sn.ais_hold_s;   // a short grace so a wave over the mast does not blink it (owner, 2026-12-05); a lost AIS fix then fades like any lost source: a stale track, carried forward (owner, 2026-12-10)
@@ -411,12 +434,12 @@ export function step() {
     const hide = traffic.npcMask ? traffic.npcMask(v, p) : 1;   /* its own decoy out: we hear the decoy, the ship is lost beside it (arms.js) */
     const mask = (o) => (traffic.mask ? traffic.mask(o) : 1);   // a decoy out: a listener near it hears much less (defense.js)
     const lsw = s.sonar && sim.listenPassed(bShip, s) ? 2 : 1;   // the passive listen sweep, once its beam has passed that bearing
-    { const heardS = hears(v, 'ship', d, sonarNm(s) * loud * hide * gain('ship', s) * mask(s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now); const x = bearingFrom(s, 0, 'ship'); v.det.ship.brg = x.brg; if (heardS) ears.push(x); }
+    { const heardS = hears(v, 'ship', d, sonarNm(s) * loud * hide * gain('ship', s) * mask(s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now); const x = bearingFrom(s, 0, 'ship'); v.det.ship.brg = x.brg; if (heardS) { x.ping = act > 1; ears.push(x); } }
     // an AURA close by always hears it (owner, 2026-12-02: AURAs found a contact, then lost it while right next to it)
     const auraEar = (w, i) => { const dw = dist(w, p), e = w.son, bw = brgOf(w), inW = !e || sim.inBeam(bw, e);   // its own sonar (owner, 2026-12-03): active, focused, listen sweep, like the ship's
       const ka = !e ? 1 : !e.sonar ? 0 : e.sonarActive ? (dw <= sim.activeReach(e) ? (e.beam == null ? ACTIVE_GAIN : inW ? DIRECTED_GAIN : 1) : 1) : (e.beam == null ? 1 : inW ? FOCUS_IN : FOCUS_OUT) * (sim.listenPassed(bw, e) ? 2 : 1);
       const heardA = dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * hide * gain(w.n, w) * mask(w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now);
-      const x = bearingFrom(w, i + 1, w.n); if (v.det && v.det[w.n]) v.det[w.n].brg = x.brg; if (dw <= AURA_CLOSE_NM) x.sig = 1;
+      const x = bearingFrom(w, i + 1, w.n); if (v.det && v.det[w.n]) v.det[w.n].brg = x.brg; if (dw <= AURA_CLOSE_NM) x.sig = 1; x.ping = !!(e && e.sonar && e.sonarActive && dw <= sim.activeReach(e) && ka > 1);
       return heardA ? x : null; };
     obs.forEach((w, i) => { const x = auraEar(w, i); if (x) ears.push(x); });
     // an AURA with no link hears it too, but nobody here knows: the bearing is stored on the AURA with its time and sent when the link is back (owner, 2026-12-10)
@@ -425,15 +448,23 @@ export function step() {
     // land blocks sound and sight (owner, 2026-12-09): a listener whose line to the contact crosses the coast hears nothing from it. A ship at a pier sits on the coastline, so a crossing within 0.3 nm of either end does not count
     for (let i = ears.length - 1; i >= 0; i--) if (landBetween(ears[i].from, p)) ears.splice(i, 1);
     // 3. a fix: two bearings from different places that cross at a good angle
-    const fix = ais ? null : triangulate(ears);
+    // T-02 (owner, 2026-12-10): an active ping gives a RANGE as well as a bearing from one listener: a single-listener fix, at the price of giving yourself away (the ping reactions below)
+    const pe = ears.find((e) => e.ping), pa = pe ? pe.brg * Math.PI / 180 : 0, pr = pe ? pe.nm * (1 + 0.004 * v.bias + 0.003 * Math.sin(now / 53)) : 0;
+    const activeFix = pe ? { lat: pe.from.lat + (pr * Math.cos(pa)) / NM, lon: pe.from.lon + (pr * Math.sin(pa)) / (NM * SK), err: Math.max(0.04, pe.nm * 0.02 * (pe.nf || 1) + 0.01 * pe.nm), active: true } : null;
+    const tri = ais ? null : triangulate(ears), fix = ais ? null : tri && (!activeFix || tri.err < activeFix.err) ? tri : activeFix;   // the better of the crossing and the echo
     // 4. identity: AIS, inside 4 nm, an AURA within 2 nm, a hail answered on VHF, or a sensor sweep (started from Sensors, ship inside 8 nm)
     const vis = (v.depth || 0) <= sn.sub_visual_max_depth_m && d <= eyeNm(v.size, now) && !landBetween(s, p);   // her eyes: the mast (or the hull at the surface) above the water, by the light; a submarine below 15 m is not seen   // a submarine below 15 m is not seen
     const b = toward(s, p), heard = ears.length > 0 || vis || !!seenBy, shown = ais || heard || (v.esmUntil || 0) > s.clock;   // ESM: a carrier found by a comms scan (owner, 2026-12-03)
     // the name belongs to the track: picked up again after track_hold_s without contact, it is only a probable match
     if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const A = v.heardPos ? lostArea(v, now) : null, rival = A && traffic.active.concat(out).some((a) => a.shown && a.v !== v && a.v.size === v.size && dist(a, A) < dist(p, A) && dist(a, A) <= A.err + sn.match_r0_nm), m = A && (rival || dist(p, A) > A.err + sn.match_r0_nm) ? 0 : matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }   // a hit outside the area the old track could be in is a stranger  // association (owner, 2026-12-10): of several ships of the class inside the area, the one nearest the carried-forward place keeps the track; the others are strangers
-    if (v.sweepAt && now >= v.sweepAt) { if (d <= sweepNm(v)) v.ident = true; v.sweepAt = 0; }
+    if (v.sweepAt && now >= v.sweepAt) { if (d <= sweepNm(v)) { v.ident = true; v.identReal = true; } v.sweepAt = 0; }
     // identification (owner backlog T-01): not by being near. By AIS; by a camera; by sight (inside ident_nm); or by ear: a listener within ident_nm that hears its screw clearly (sig >= ident_min_sig) classes its sound type
-    if (ais || obs.some((w) => camSees(w, v, p, now)) || (vis && d <= sn.ident_nm) || ears.some((e) => e.sig >= sn.ident_min_sig && dist(e.from, p) <= sn.ident_nm)) v.ident = true;
+    const realId = obs.some((w) => camSees(w, v, p, now)) || (vis && d <= sn.ident_nm) || ears.some((e) => e.sig >= sn.ident_min_sig && dist(e.from, p) <= sn.ident_nm) || v.scanFixUntil > now;   // a source that sees what she really is
+    if (ais || realId) v.ident = true;
+    if (realId) v.identReal = true;
+    if (v.aisFake && ais && !v.identReal && !v.aisMismatch && ears.some((e) => e.sig >= 0.4 && dist(e.from, p) <= 10)) {   // her AIS says one thing and her screw says another
+      v.aisMismatch = true; sim.emit('ais-mismatch', { id: v.id, name: v.aisFake.name, declared: v.aisFake.label });
+      say('sensors', `Captain, the contact bearing ${String(Math.round(ears[0].brg)).padStart(3, '0')} says on AIS that she is ${v.aisFake.name}, a ${v.aisFake.label.toLowerCase()}, but she does not sound like one. Her screw is wrong for that ship. I would not trust her AIS.`, 'mission', { notice: 'AIS DOES NOT MATCH' }); }
     for (const w of unlinked) if (camSees(w, v, p, now)) (w.store || (w.store = {}))['cam:' + v.id] = { kind: 'cam', id: v.id, at: now, lat: p.lat, lon: p.lon, hdg: p.hdg == null ? null : p.hdg, kt: v.kt, err: 0.03, man: !!v.dyn, name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile', ident: true };
     for (const w of darkObs) if (!v.ident && camSees(w, v, p, now)) (w.loss.saw || (w.loss.saw = {}))[v.id] = { name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile' };
     if (v.ident) v.prob = null;   // a certain identification (also a scan in sonar.js or a hail in commsModel.js) clears "probable"
@@ -442,8 +473,8 @@ export function step() {
       if ((i > 0 && (shown || !k)) || (k && k.i !== +i.toFixed(3))) fileTrack(v, v.heardAt != null ? v.heardAt : now, v.heardPos || p); }
     const pos = ais ? { lat: p.lat, lon: p.lon, err: 0, hdg: p.hdg } : v.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1, hdg: p.hdg } : seenBy ? { lat: p.lat, lon: p.lon, err: 0.03, hdg: p.hdg } : fix ? { lat: fix.lat, lon: fix.lon, err: fix.err } : vis ? { lat: p.lat, lon: p.lon, err: 0.05, hdg: p.hdg } : null;
     if (shown) v.heardPos = { lat: p.lat, lon: p.lon, hdg: pos && pos.hdg != null ? pos.hdg : null, err: pos ? pos.err : 0.5, man: !!v.dyn };   // man: it was manoeuvring (reacting to us) when we last had it: it is not carried forward   // what we knew of it: its course (if a sensor gave one) and how well its place
-    const fixOnly = !!fix && !ais && !(v.scanFixUntil > now) && !seenBy;   // its place is only a crossing of bearings (ghost fixes: it may be a false crossing)
-    out.push({ v, man: !!v.dyn, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, sig: ears.length ? Math.max(...ears.map((e) => e.sig)) : ais || seenBy || vis ? 1 : 0, fixOnly, fixPos: fixOnly ? { lat: fix.lat, lon: fix.lon, err: fix.err } : null, lines: ears.map((e) => ({ src: e.src, sig: e.sig, nf: e.nf, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
+    const fixOnly = !!fix && !fix.active && !ais && !(v.scanFixUntil > now) && !seenBy;   // its place is only a crossing of bearings (ghost fixes: it may be a false crossing)
+    out.push({ v, man: !!v.dyn, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, sig: ears.length ? Math.max(...ears.map((e) => e.sig)) : ais || seenBy || vis ? 1 : 0, fixOnly, active: !!(fix && fix.active), fixPos: fixOnly ? { lat: fix.lat, lon: fix.lon, err: fix.err } : null, lines: ears.map((e) => ({ src: e.src, sig: e.sig, nf: e.nf, ping: !!e.ping, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
     if ((ais || heard) && (hostile || v.size >= 2 && d < 1) && !v.alerted && (hostile || v.ident)) {
       v.alerted = true; if (hostile && v.ident) v.identSaid = true; const bb = String(Math.round(ears.length ? ears[0].brg : b.brg)).padStart(3, '0');
       say('sensors', hostile ? `Captain, sonar contact bearing ${bb}. ${v.ident ? `${v.label}, ${v.factionName}. Hostile.` : 'Unidentified, no range yet, moving fast. I do not like it.'}` : `Captain, ${v.label.toLowerCase()} bearing ${bb}. Watch the traffic.`, hostile ? 'mission' : '', { notice: hostile ? 'HOSTILE CONTACT' : 'SURFACE TRAFFIC' });
@@ -525,8 +556,12 @@ export const chartShips = () => { const now = sim.s.clock; return [...traffic.re
     e.rec = recordOf(e, traffic.trackOf ? traffic.trackOf('ship:' + e.v.id) : null); return e; }); };   // each entry carries the shared record `rec` (contactRecord.js): the same icon, class, place and vector as the SNR contact
 /** Contacts with a position the player may use (AIS, a fix, or seen by eye). */
 export const plotted = () => traffic.active.filter((a) => a.shown && a.pos);
+/** While only AIS has told us who she is (owner backlog T-10), what she broadcasts: the honest identity of a spoofer. Null once a real source (sight, a camera, her screw, a scan or a sweep) has identified her. */
+export const declaredAs = (v) => (v.aisFake && !v.identReal ? v.aisFake : null);
+/** The name shown for an identified vessel. */
+export const idName = (v) => (declaredAs(v) || v).name;
 export const probName = (v) => `Probable: ${v.name} (${Math.round(v.prob * 100)}%)`;
-export const shownName = (a) => (a.v.ident ? a.v.name : a.v.prob ? probName(a.v) : 'Unidentified contact');
+export const shownName = (a) => (a.v.ident ? idName(a.v) : a.v.prob ? probName(a.v) : 'Unidentified contact');
 /** Vessels in the bubble that can be hailed on VHF (for the Comms scan and hail). */
 export const hailContacts = () => traffic.active.filter((a) => !(a.v.depth > 15)).map((a) => ({ id: 'ship-' + a.v.id, kind: 'ship', name: a.v.name, band: 'VHF', mhz: a.v.mhz, lat: a.lat, lon: a.lon, range: 30, reply: replyOf(a.v), vessel: a.v }));
 export function replyOf(v) {
@@ -534,7 +569,7 @@ export function replyOf(v) {
   const list = v.kind === 'raider' ? h[v.boldness >= 0.5 ? 'raider_bold' : 'raider_timid'] : v.kind === 'poacher' ? h[v.boldness >= 0.25 ? 'poacher_bold' : 'poacher_timid'] : h[v.kind] || ['{name}. Copy, Aqua Nova.'];
   return list[v.reply % list.length].replace('{name}', name);
 }
-sim.afterStep = sim.afterStep || []; sim.afterStep.push(step);
+sim.afterStep = sim.afterStep || []; sim.afterStep.unshift(step);   // first: everything after it (sonar.js, defense.js) sees this frame's contacts, not the last frame's (T-05)
 
 // Everyone hears an active ping (owner, 2026-11-27). Poachers inside PING_SPOOK_NM run from us; other hostiles inside PING_HEARD_NM come to look.
 // Alex says so when he can see it happen (the vessel is on our sonar and identified).
