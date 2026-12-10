@@ -165,8 +165,8 @@ function demAt(lat, lon, base) {
   if (!dem.has(by * 65536 + bx + 1)) k = Math.min(k, (DEM_N - 1 - u) / 2);
   if (!dem.has((by - 1) * 65536 + bx)) k = Math.min(k, w / 2);
   if (!dem.has((by + 1) * 65536 + bx)) k = Math.min(k, (DEM_N - 1 - w) / 2);
-  const v = base * (1 - k) + m * k;   // the grid may read land (0) where the fine layer has water (a harbour); the fine layer's own land is 0 too
-  return k >= 0.5 && m < 0.5 ? 0 : v <= 0 ? 0 : Math.max(0.5, v);
+  const out = base * (1 - k) + m * k;   // the grid may read land (0) where the fine layer has water (a harbour); the fine layer's own land is 0 too
+  return k >= 0.5 && m < 0.5 ? 0 : out <= 0 ? 0 : Math.max(0.5, out);
 }
 seafloor.demCount = () => dem.size;
 

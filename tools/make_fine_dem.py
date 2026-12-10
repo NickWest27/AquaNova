@@ -24,7 +24,8 @@ from scipy.ndimage import map_coordinates, uniform_filter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from coastmask import CoastMask, shore_floor
 ap = argparse.ArgumentParser(); ap.add_argument('crm1'); ap.add_argument('crm2'); ap.add_argument('--emodnet', default=None, help='folder with <name>.npy for each region of regions.json')
-ap.add_argument('--slope', type=float, default=0.05); ap.add_argument('--report', default='docs/MAPPING_ERRORS.md')
+ap.add_argument('--slope', type=float, default=0.05); ap.add_argument('--eslope', type=float, default=0.1); ap.add_argument('--ebad-min', dest='ebad_min', type=float, default=40); ap.add_argument('--ebad-rel', dest='ebad_rel', type=float, default=0.2)
+ap.add_argument('--report', default='docs/MAPPING_ERRORS.md')
 a = ap.parse_args()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = os.path.join(ROOT, 'data', 'seafloor')
 idxp = os.path.join(D, 'index.json'); idx = json.load(open(idxp))
@@ -44,7 +45,7 @@ def blkmax(v, nby, nbx): return v[:nby * BLK, :nbx * BLK].reshape(nby, BLK, nbx,
 # ---- the sources, each as a depth lattice (positive metres, 0 on land) on the 1/1200 degree lattice of the map: row r is N - r/1200, column c is W + c/1200 ----
 sources = []
 z = np.vstack([np.load(a.crm2), np.load(a.crm1)[1:]])[::-1]                    # US: row 0 = north (42.4), 3 arc-second
-sources.append(dict(name='US East Coast (CRM)', depth=np.where(z < 0, -z, 0).astype(np.float32), r0=0, c0=0, grid=0))
+sources.append(dict(name='US East Coast (CRM)', depth=np.where(z < 0, -z, 0).astype(np.float32), r0=0, c0=0, grid=0, slope=a.slope, bad_min=25, bad_rel=0.1))
 if a.emodnet:
     for r in json.load(open(os.path.join(ROOT, 'tools', 'regions.json')))['regions']:
         f = os.path.join(a.emodnet, r['emodnet'] + '.npy')
@@ -54,7 +55,7 @@ if a.emodnet:
         c0 = int(np.ceil((bW - W) / STEP / BLK - 1e-9)) * BLK; c1 = int(np.floor((bE - W) / STEP / BLK + 1e-9)) * BLK
         rows = np.arange(r0, r1 + 1); cols = np.arange(c0, c1 + 1); lat = N - rows / 1200.0; lon = W + cols / 1200.0; LAT, LON = np.meshgrid(lat, lon, indexing='ij')
         zz = map_coordinates(np.nan_to_num(e, nan=0), [(bN - LAT) / ESTEP - 0.5, (LON - bW) / ESTEP - 0.5], order=1, mode='nearest')   # EMODnet pixels are cell centres
-        sources.append(dict(name=r['name'], depth=np.where(zz < 0, -zz, 0).astype(np.float32), r0=r0, c0=c0, grid=1))
+        sources.append(dict(name=r['name'], depth=np.where(zz < 0, -zz, 0).astype(np.float32), r0=r0, c0=c0, grid=1, slope=a.eslope, bad_min=a.ebad_min, bad_rel=a.ebad_rel))   # the wide grid is much coarser, so the islands need stricter rules to keep the file small
 cm = CoastMask(idx)      # the drawn coast: nodes on land are 0, water nodes at least 3 to 5 m (same rule as fit_to_coast.py)
 tiles = {}; nsel = nwet = 0; stats = []
 for src in sources:
@@ -63,9 +64,9 @@ for src in sources:
     g = grid_at(src['grid'], LAT, LON)
     gy, gx = np.gradient(depth, STEP * 111000, STEP * 111000 * 0.75); slope = np.hypot(gx, gy)
     water = depth > 3; nby, nbx = (ny - 1) // BLK, (nx - 1) // BLK
-    steep = blkmax(np.where(water, slope, 0), nby, nbx) > a.slope
-    bad = blkmax(np.where(water & (g > 0), np.abs(g - depth) - np.maximum(25, 0.1 * depth), -1), nby, nbx) > 0
-    harb = blkmax((water & (g <= 0)).astype(np.float32), nby, nbx) > 0                 # water the grid reads as land
+    steep = blkmax(np.where(water, slope, 0), nby, nbx) > src['slope']
+    bad = blkmax(np.where(water & (g > 0), np.abs(g - depth) - np.maximum(src['bad_min'], src['bad_rel'] * depth), -1), nby, nbx) > 0
+    harb = blkmax((water & (g == 0)).astype(np.float32), nby, nbx) > 0                 # water the grid reads as land
     wet = blkmax(water.astype(np.float32), nby, nbx) > 0
     sel = (steep | bad | harb) & wet
     sm = uniform_filter(depth, 3, mode='nearest')
