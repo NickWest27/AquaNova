@@ -112,6 +112,14 @@ function checkPlayerLabels() {
     if (v.ident && o.ident && v.id !== o.id) { delete T.alias[id]; delete T.aliasOf[id]; gameState.updateProperty('progress.tracks', T); say('sensors', `Captain, ${shown(id, T.cur[id])} is not ${old} after all: they are different ships. I have split them.`, '', { notice: 'LINK UNDONE' }); }
   }
 }
+/** What AURAs with no link hold on this contact, not yet sent: [{ by, name, kinds: ['cam', 'brg'], at }] (the newest time each was gathered). */
+function storedFor(cid) {
+  const vid = cid.slice(5), out = [];
+  for (const w of sim.s.auras) if (w.store) { const ks = Object.values(w.store).filter((r) => String(r.id) === vid); if (ks.length) out.push({ by: w.n, name: auraName(w), kinds: ks.map((r) => r.kind || 'cam'), at: Math.max(...ks.map((r) => r.at)) }); }
+  return out;
+}
+/** For the AURA no-link display: every AURA holding unsent data: [{ n, name, count, oldest, kinds }]. */
+export const auraStores = () => sim.s.auras.filter((w) => w.store && Object.keys(w.store).length).map((w) => { const rs = Object.values(w.store); return { n: w.n, name: auraName(w), count: rs.length, oldest: Math.min(...rs.map((r) => r.at)), kinds: [...new Set(rs.map((r) => r.kind || 'cam'))] }; });
 /** Why a lost contact is lost: the crew know their own noise, their mast, their ear and the light. */
 export function whyLost(c) {
   const s = sim.s; if (c.kind !== 'ship') return 'OUT OF RANGE';
@@ -191,7 +199,7 @@ function tmaFix(id, brg, trueNm, trueHdg, trueKt, src = null, sig = 1, key = id)
 }
 /** The TMA solution for a contact: { q, nm } (nm null until there is one), or null if none started. */
 /** The page-independent pieces of the shared record (B-012): the TMA estimate and the track from fixes, for the NAV chart (traffic.js chartShips). */
-const installHooks = () => { if (traffic.tmaOf) return; traffic.tmaOf = (id) => { let best = null; for (const [k, st] of tmaS) if (k.startsWith(id + '|') && st.last && sim.s.clock - st.last.at <= 2 && (!best || st.q > best.q)) best = st; return best ? best.last.pos : null; }; traffic.trackOf = (id) => trackOf(id); };   // (in step(), not at load: sonar.js and traffic.js import each other)
+const installHooks = () => { if (traffic.tmaOf) return; traffic.tmaOf = (id) => { let best = null; for (const [k, st] of tmaS) if (k.startsWith(id + '|') && st.last && sim.s.clock - st.last.at <= 2 && (!best || st.q > best.q)) best = st; return best ? best.last.pos : null; }; traffic.trackOf = (id) => trackOf(id); traffic.storedOf = (id) => storedFor(id); };   // (in step(), not at load: sonar.js and traffic.js import each other)
 export const tmaFor = (id) => { let best = null; for (const [k, st] of tmaS) if ((k === id || k.startsWith(id + '|')) && (!best || st.q > best.q)) best = st; return best ? { q: best.q, nm: best.nm } : null; };
 
 // ---- the contacts ----
@@ -241,8 +249,10 @@ export function contactsFor(id) {
     const rec = c.rec ? { ...c.rec, ident: live2 ? live2.ident : c.rec.ident, icon: { type: icon.type, aff: icon.aff, faint: lost || (!!pos && !c.ais && pos.err > 0.05 && !(c.rec.src || []).includes('A')) }, pos: pos ? { lat: pos.lat, lon: pos.lon, err: pos.err } : null, fix: !pos ? 'bearing' : pos.tma != null ? 'tma' : 'fix', stale: lost, ageS: lost ? s.clock - c.last : 0, vec: pos && pos.hdg != null ? vectorOf({ v: c.ref }, pos) : c.rec.vec } : undefined;
     const mk = c.kind === 'ship' ? markOf(cid) : null, marked = mk && !(live2 && live2.ident && (c.ref.identReal || !c.ref.aisFake)), why = lost ? whyLost(c) : null;
     if (marked && icon.type === 'unknown') { icon.aff = mk.side; icon.marked = true; if (rec) { rec.icon = { ...rec.icon, aff: mk.side, marked: true }; } }   // the player's own label, until a real source says what she is
+    const stored = c.kind === 'ship' ? storedFor(cid) : [], delivered = c.report ? { by: c.report.by, at: c.report.at, delayS: c.report.delayS } : null;
+    if (rec) { rec.stored = stored; rec.delivered = delivered; rec.late = delivered ? delivered.delayS : 0; }
     if (rec) { rec.mark = mk ? { side: mk.side, player: !!marked, truth: !marked && mk.truth ? mk.truth : null, right: !marked && mk.truth ? mk.truth === mk.side : null } : null; rec.why = why; }
-    out.push({ ...c, icon, mark: rec && rec.mark, why, rec, letter: c.kind === 'ship' ? sensorLetter(cid) : 'S', pos, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
+    out.push({ ...c, icon, mark: rec && rec.mark, why, stored, delivered, late: delivered ? delivered.delayS : 0, rec, letter: c.kind === 'ship' ? sensorLetter(cid) : 'S', pos, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
   }
   out.sort((a, b) => (a.range != null && b.range != null ? a.range - b.range : a.range != null ? -1 : b.range != null ? 1 : a.age - b.age));
   return out;
@@ -252,7 +262,7 @@ export function contactsFor(id) {
 export const ghostsFor = () => (traffic.ghosts || []).map((g) => ({ id: g.id, kind: 'unconfirmed', unconfirmed: true, icon: { type: 'unknown', aff: 'unknown', faint: true }, fix: 'unconfirmed', pos: { lat: g.lat, lon: g.lon, err: g.err }, vec: null, src: ['S'], letter: 'S', hasSonar: true, ident: false, prob: 0, sig: g.sig, by: g.by, stale: false, ageS: 0 }));
 /** Bearing history per track for the waterfall overlay: [{ id, desig, letter, samples: [[t, brg, sig], ...] }] for the listener (one sample every BTR.dt game seconds, the last BTR.histN). */
 export const btrTracks = (listenerId) => tracksRaw(listenerId).map((x) => ({ id: 'ship:' + x.vid, desig: desigOf('ship:' + x.vid), letter: sensorLetter('ship:' + x.vid), samples: x.samples }));
-export { btrRows, lofarRow, tonalsHeard, BTR } from './btr.js';
+export { btrRows, lofarRow, lofarRows, tonalsHeard, BTR } from './btr.js';
 export const selected = () => { const st = snr(); return st.sel ? contactsFor(st.src).find((c) => c.id === st.sel) || null : null; };
 export function select(id) { const st = snr(); st.sel = st.sel === id ? null : id; sim.touch(); return st.sel; }
 
@@ -333,20 +343,21 @@ function step() {
   installHooks();
   const list = sources(), heard = new Set();
   deliverStores(list, now); checkPlayerLabels();
-  sampleBtr(now, list.filter((x) => x.ok), traffic.active);   // the waterfall's rows (btr.js)
   // noisy installations: ears from each listener, and a fix when two bearings cross
-  const insts = [];
+  const insts = [], instSamples = new Map();
   for (const p of s.pois) {
     const k = INST[p.kind]; if (!k) continue;
     const ss = instState.get(p.id) || {}, ears = [];
     for (const L of list) {
       if (!L.ok) continue;
       const t = toward(L, p), reach = (L.id === 'ship' ? sonarNm(s) : sn.aura_sonar_nm) * k.loud * snrGain(L.id, ss.scanUntil) * (traffic.mask ? traffic.mask(L) : 1);
+      (instSamples.get(String(L.id)) || instSamples.set(String(L.id), []).get(String(L.id))).push({ brg: (t.brg + 0.6 * Math.sin(now / 41 + p.id) + 360) % 360, snr: reach > 0 && t.nm > 0 ? 30 * Math.log10(reach / t.nm) : -99, kind: p.kind });   // for the waterfall (btr.js)
       if (t.nm <= reach) ears.push({ src: L.id, from: { lat: L.lat, lon: L.lon }, brg: (t.brg + 0.6 * Math.sin(now / 41 + p.id)) % 360 });
     }
     if (ears.length) { const fix = ss.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1 } : triangulate(ears); insts.push({ p, ears, pos: fix }); }
   }
   const lastBrg = sonarLastBrg;
+  sampleBtr(now, list.filter((x) => x.ok), traffic.active, instSamples);   // the waterfall's rows (btr.js)
   const before = new Set(Object.values(mem).flatMap((m) => [...m.keys()]));   // for the new-contact and contact-lost blips (app.js)
   for (const L of list) {
     if (!mem[L.id]) mem[L.id] = new Map();
