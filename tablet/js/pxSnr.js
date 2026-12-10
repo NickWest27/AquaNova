@@ -17,6 +17,7 @@ import { surveying, surveySite, passiveRunning } from './survey.js';
 import { drawCoast } from './pxCoast.js';
 import { cbox } from './pxTac.js';
 import { AFF, markShape, diamond, tri, ownShip } from './pxMarks.js';
+import { tone, strengthOf, fadeAlpha, auraAim } from './pxTrace.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
   yel: '#FFE066', teal: '#5CD1D4', line: '#637387', lost: '#424E63', aura: '#008751', grey: '#A1B1C4', bad: '#E04358', key: '#1D2B53', keyHi: '#263B59',
@@ -71,8 +72,9 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
     const tt = disc < 0 ? -1 : -bq + Math.sqrt(disc), picked = st.sel === c.id;
     if (!c.pos && tt <= 0) continue;   // heard by a listener off the scope, pointing away: nothing to draw at this range
     const edge = c.pos || tt > 0 ? { x: o.x + dx * Math.max(tt, 0), y: o.y + dy * Math.max(tt, 0) } : o;
-    const lc = picked ? C.yel : c.lost ? C.lost : c.remote ? C.aura : C.line;   // a line another AURA hears is in the AURAs' green
-    if (ui.lines || picked) scr.line(o.x, o.y, edge.x, edge.y, lc, (j, x, y) => (inS(x, y) && (!c.lost || j % 4 < 2) ? lc : null));
+    // the bearing line fades (owner, B-011): as bright as the contact is strong while it is heard, then it dies away; a line another AURA hears is in the AURAs' teal
+    const lc = tone(fadeAlpha(strengthOf(c), c.lost ? sim.s.clock - c.last : 0), picked ? 'hot' : c.remote ? 'teal' : 'grey');
+    if (lc && (ui.lines || picked)) scr.line(o.x, o.y, edge.x, edge.y, lc, (j, x, y) => (inS(x, y) && (!c.lost || j % 4 < 2) ? lc : null));
     const inside = c.pos && c.range <= range, p = c.pos ? at(c.bearing, inside ? c.range : range) : edge;
     if (!inS(p.x, p.y)) continue;
     const col = c.pos ? AFF[c.icon.aff] || AFF.unknown : AFF.unknown;
@@ -87,6 +89,8 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
     if (w.dead || String(w.n) === String(src.id)) continue;
     const seen = sim.auraSeen(w), t = toward(src, seen); if (t.nm > range) continue;
     const p = at(t.brg, t.nm), lost = !seen.known, col = lost ? C.grey : w.mode === 'task' || w.mode === 'trail' ? C.amber : C.aura;
+    const aim = auraAim(w); if (aim && !lost) { const a2 = ((aim.brg - hd) * Math.PI) / 180, L = Math.max(6, (aim.nm / range) * R), ex = p.x + Math.sin(a2) * L, ey = p.y - Math.cos(a2) * L;   // what it is doing: a heading line as long as its next 5 minutes (B-009)
+      scr.line(p.x, p.y, ex, ey, col, (j, x, y) => (inS(x, y) ? col : null)); for (const sd of [-0.5, 0.5]) scr.line(ex, ey, ex - Math.sin(a2 + sd) * 3, ey + Math.cos(a2 + sd) * 3, col, (j, x, y) => (inS(x, y) ? col : null)); }
     diamond(scr, p.x, p.y, 3, col, inS); tags.push({ t: (AURA_CODES[w.n - 1] || 'A' + w.n) + (lost ? '?' : ''), x: p.x, y: p.y, col: lost ? C.grey : C.aura });
     hits.push({ aura: w.n, x: p.x, y: p.y, x1: p.x, y1: p.y, x2: p.x, y2: p.y });
   }
@@ -121,9 +125,9 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
     if (best) snrAct.pick(best.id); else if (st.sel) snrAct.deselect();
   }, false, 'scope');
 
-  { const lw = scr.textW('LINES OFF') + 6, lx = SC.x + 17, ly = SC.y + SC.h - 14;   // the bearing lines on or off
-    scr.rect(lx, ly, lw, 11, ui.lines ? C.on : C.key); scr.text(ui.lines ? 'LINES ON' : 'LINES OFF', lx + (lw >> 1), ly + 2, ui.lines ? C.ink : C.txt, 'center');
-    scr.hit(lx, ly, lw, 11, () => { ui.lines = !ui.lines; sim.touch(); }, false, 'snr.lines'); }
+  { const lw = scr.textW('LINES OFF') + 6, lx = SC.x + 17, ly = SC.y + SC.h - 18;   // the bearing lines on or off
+    scr.rect(lx, ly, lw, 15, ui.lines ? C.on : C.key); scr.text(ui.lines ? 'LINES ON' : 'LINES OFF', lx + (lw >> 1), ly + 4, ui.lines ? C.ink : C.txt, 'center');
+    scr.hit(lx, ly, lw, 15, () => { ui.lines = !ui.lines; sim.touch(); }, false, 'snr.lines'); }
   scr.rect(SC.x + SC.w + 1, SC.y, 1, SC.h, C.sep);
   if (extra) { scr.g.save(); scr.g.translate(extra, 0); }
   panel(scr, src, cons, st, E);

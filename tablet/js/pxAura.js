@@ -19,7 +19,7 @@ export const KY = 196;   // the keys' top row, as the other pages
 const CHART = { x: 2, y: 19, w: 146, h: 173 };   // the chart with every AURA
 const TILE = { x: 151, y: 28, w: 167, h: 36, gap: 4 };   // the four tiles run between the chart frame's two chamfers (y 27 to 184), as TAC's panel does
 
-const navAll = { range: 1, up: 'hdg', grid: false }, navOne = { range: 2, up: 'hdg', grid: false };   // no grid or grid labels: the boxes are small
+const navAll = { range: 1, up: 'hdg', grid: false, bearings: true }, navOne = { range: 2, up: 'hdg', grid: false, bearings: true };   // no grid or grid labels: the boxes are small
 const act = { pick(p) { if (!p) return; if (p.kind === 'aura') V.toggle(p.n); else if (V.ui.sel && p.id != null && !p.kind) { selectContact('poi:' + p.id); sim.touch(); } } };   // a site tapped on the map becomes the contact (Investigate)
 
 const diamondAt = (scr, x, y, r, col) => diamond(scr, x, y, r, col, () => true);

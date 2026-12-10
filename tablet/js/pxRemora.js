@@ -13,7 +13,7 @@ const layersFor = makeLayers(() => V.craftNow());
 
 export const KY = 196;   // the keys' top row, as the other pages
 const tone = (t) => (t === 'ok' ? C.green : t === 'warn' ? C.amber : C.bad);
-const navSt = { range: 0.5, up: 'hdg', grid: false };
+const navSt = { range: 0.5, up: 'hdg', grid: false, bearings: true };
 const act = { pick() {} };
 
 function cutOut(scr, info) {

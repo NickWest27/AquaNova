@@ -16,6 +16,7 @@ import { chartShips, shownName } from './traffic.js';
 import { shuttle } from './bayops.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { keyBank } from './pxKeys.js';
+import { tone, strengthOf, noteLine, fading, auraAim } from './pxTrace.js';
 
 export const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];
 export const TYPES = { reef: 'Reef', wreck: 'Wreck', vent: 'Hydrothermal vent', dock: 'Port', base: 'Base', colony: 'Undersea colony', mine: 'Mine', platform: 'Platform', canyon: 'Canyon', seamount: 'Seamount' };
@@ -233,30 +234,39 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     if (st.range <= 16 || isSel || isW) label(poi.name.toUpperCase().slice(0, 16), p.x, p.y + 5, C.txt, 'center');
   }
   // ---- traffic: a ship ring, a sub bowl or a ? (what it is) in its side's colour (whose it is), a course vector, the name ----
+  const live = new Set();
   for (const a of chartShips()) {
     const v = a.v, col = AFF[affiliation(v)] || C.yel;
-    if (!a.pos) {   // bearing only: a dashed line from the listener, the marker and the bearing near its end
+    if (!a.pos) {   // bearing only: the icon where the bearing meets the edge of the chart. No bearing line or number on the NAV page (owner, B-011); the AURA and Remora pages (st.bearings) draw a fading line
       const ln = a.lines.find((l) => l.src === 'ship') || a.lines[0]; if (!ln) continue;
       const o = at(ln.from), th = ((ln.brg - upDeg) * Math.PI) / 180, ux = Math.sin(th), uy = -Math.cos(th);
       let k = R * 0.9; for (const [p0, d, a0, a1] of [[o.x, ux, ox + 8, ox + W - 8], [o.y, uy, oy + 8, oy + H - 8]]) if (d) { const t = ((d > 0 ? a1 : a0) - p0) / d; if (t > 0) k = Math.min(k, t); }
       const lx = o.x + ux * k, ly = o.y + uy * k;
-      scr.line(o.x, o.y, lx, ly, col, (j, x, y) => (inChart(x, y) && j % 5 < 2 ? col : null));
-      markShape(scr, lx, ly, 'unid', col, false); label(pad3(ln.brg), lx + 5, ly - 3, col, 'left', 2);
+      if (st.bearings) { const stg = strengthOf(a); noteLine('ship:' + v.id, { from: ln.from, brg: ln.brg, col: col, strength: stg }, s.clock); live.add('ship:' + v.id); const tc = tone(stg); if (tc) scr.line(o.x, o.y, lx, ly, tc, (j, x, y) => (inChart(x, y) ? tc : null)); }
+      markShape(scr, lx, ly, 'unid', col, false);
       continue;
     }
     const q = at(a.pos); if (!inChart(q.x, q.y, 3)) continue;
     const fixOnly = !a.ais && a.pos.err > 0.05, aff = affiliation(v), isSel = s.selContact === 'ship:' + v.id;
     if (a.pos.hdg != null && v.kt > 0.3) { const th = ((a.pos.hdg - upDeg) * Math.PI) / 180, L = 4 + Math.min(10, v.kt * 0.6); scr.line(q.x + Math.sin(th) * 3, q.y - Math.cos(th) * 3, q.x + Math.sin(th) * L, q.y - Math.cos(th) * L, col, clipPick(col)); }
+    if (a.stale && a.pos.err > 0.1) { const er = Math.min(60, a.pos.err * scale); if (er >= 5) for (let d = 0; d < 360; d += 5) { const px = Math.round(q.x + Math.sin((d * Math.PI) / 180) * er), py = Math.round(q.y - Math.cos((d * Math.PI) / 180) * er); if (inChart(px, py) && (d / 5) % 2 === 0) scr.px(px, py, '#637387'); } }   // a dead-reckoned mark: where it may be by now (B-007)
     markShape(scr, q.x, q.y, !v.ident && fixOnly ? 'unid' : v.sub || v.depth > 15 ? 'sub' : 'ship', col, a.stale || fixOnly);   // a rough fix on a stranger: we cannot tell what it is
     if (isSel || (st.picked && st.picked.kind === 'ship' && st.picked.a.v.id === v.id)) ring(scr, q.x, q.y, 6, '#FFFDF5', inChart);
     hits.push({ x: q.x, y: q.y, pick: { kind: 'ship', a } }); reserve(q.x, q.y);
     if (st.range <= 16) label((v.ident ? v.name : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
+  }
+  if (st.bearings) for (const g of fading(live, s.clock)) {   // a contact no longer heard: its line dies away
+    const o = at(g.rec.from), th = ((g.rec.brg - upDeg) * Math.PI) / 180, tc = tone(g.alpha); if (!tc) continue;
+    scr.line(o.x, o.y, o.x + Math.sin(th) * R * 0.9, o.y - Math.cos(th) * R * 0.9, tc, (j, x, y) => (inChart(x, y) && j % 3 < 2 ? tc : null));
   }
   // ---- AURAs (dark green diamonds and codes, amber diamond on a task; grey with ? where the link is lost), Remora, the Tern ----
   for (const q0 of s.auras || []) {
     const seen = sim.auraSeen(q0), p = at(seen); if (!inChart(p.x, p.y, 3)) continue;
     const col = !seen.known ? '#A1B1C4' : q0.mode === 'task' || q0.mode === 'trail' ? C.amber : '#008751';   // dark green normally (owner, 2026-12-06)
     const dr = auras ? 5 : 3; if (auras) { hits.push({ x: p.x, y: p.y, pick: { kind: 'aura', n: q0.n } }); if (auras.sel === q0.n) ring(scr, p.x, p.y, 9, '#FFFDF5', inChart); }
+    const aim = auraAim(q0); if (aim && seen.known) { const th = ((aim.brg - upDeg) * Math.PI) / 180, L = Math.max(6, aim.nm * scale), ex = p.x + Math.sin(th) * L, ey = p.y - Math.cos(th) * L, hc = col;   // what it is doing: a heading line as long as its next 5 minutes (B-009)
+      scr.line(p.x + Math.sin(th) * (dr + 1), p.y - Math.cos(th) * (dr + 1), ex, ey, hc, (j, x, y) => (inChart(x, y) ? hc : null));
+      for (const sd of [-0.5, 0.5]) scr.line(ex, ey, ex - Math.sin(th + sd) * 3, ey + Math.cos(th + sd) * 3, hc, (j, x, y) => (inChart(x, y) ? hc : null)); }
     diamond(scr, p.x, p.y, dr, col, inChart); reserve(p.x, p.y); label((AURA_CODES[q0.n - 1] || 'A' + q0.n) + (seen.known ? '' : '?'), p.x + dr + 2, p.y - 3, seen.known ? '#008751' : '#A1B1C4', 'left', 3);   // names in dark green (owner, 2026-12-06)
   }
   if (s.rov) {
