@@ -37,5 +37,8 @@ Merge small and often: two short merges are easier than one big one.
 ## Handoff between sessions (a session that spawns a session)
 A session that starts a child (for example the bugs session starting `fix/<topic>`) must first write `docs/handoffs/<topic>.md`: the goal and the owner's words, what is known (files, functions, the failing test or the steps to see the bug), what was tried, the branch name, how to test, what "done" means. It starts the child from `tablet` (or from its own branch if it needs unmerged work), gives it that file, and records the child in its own doc (name, branch, state). The child pushes its own branch and reports to its parent with a message; the parent (or the integration session) merges it. Nobody starts a child without the handoff file: a new session starts with an empty head.
 
-## What the owner does
-Tell the right session: bugs and feedback to the bugs session, game and design requests to the integration session, art to the assets session, maps to the mapping session. If unsure, tell the integration session; it routes. The owner never needs git.
+## What the owner does (kept to three things)
+1. **Test one address only: `tablet`.** The integration session merges the topic branches into it and says, after each merge, what changed and what to test. The PED shows the build number and when it was made; tap **Update now** when it says an update is available.
+2. **Paste all notes into one session: the bugs session.** The PED's **Copy all** adds a short header and the game state to every note, so nothing has to be tagged or remembered. The bugs session sorts each note (bug, art, map, story, UI, idea), fixes the bugs, and writes the rest into the right session's doc (`docs/BUGS.md` has the table). If you are unsure where something goes, say it anywhere: the receiving session routes it.
+3. **Decisions:** answer the "Needs the owner" questions when you like. Nothing waits on them.
+The owner never needs git, tags or branch names.

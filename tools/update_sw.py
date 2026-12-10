@@ -45,6 +45,11 @@ def main():
         if os.path.isfile(path): h.update(open(path, "rb").read())
     version = h.hexdigest()[:10]
     sw_path = os.path.join(ROOT, "sw.js"); sw = open(sw_path).read()
+    old = re.search(r"const VERSION = '([^']*)';", sw)
+    if "const BUILT" not in sw: sw = sw.replace(old.group(0), old.group(0) + "\nconst BUILT = '';", 1)   # when this build was made (shown in the PED next to the build number)
+    if not old or old.group(1) != version:
+        import datetime
+        sw = re.sub(r"const BUILT = '[^']*';", "const BUILT = '" + datetime.datetime.now(datetime.timezone.utc).strftime("%d %b %H:%M UTC") + "';", sw)
     sw = re.sub(r"const VERSION = '[^']*';", f"const VERSION = '{version}';", sw)
     sw = re.sub(r"const ASSETS = \[.*?\];", "const ASSETS = " + json.dumps(files, indent=1) + ";", sw, flags=re.S)
     open(sw_path, "w").write(sw)

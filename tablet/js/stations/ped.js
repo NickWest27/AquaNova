@@ -44,7 +44,7 @@ async function updateNow() {
 async function latestBuild() {
   try {
     const text = await (await fetch(new URL('../../../sw.js', import.meta.url), { cache: 'no-store' })).text();
-    const m = /const VERSION = '([^']+)'/.exec(text); return m ? m[1] : null;
+    const m = /const VERSION = '([^']+)'/.exec(text), t = /const BUILT = '([^']*)'/.exec(text); return m ? { v: m[1], built: t ? t[1] : '' } : null;
   } catch (e) { return null; }
 }
 
@@ -201,8 +201,8 @@ export function mount(body, ctx) {
       const upBtn = el('button', { class: 'btn primary', text: 'Update now', onclick: (e) => { e.currentTarget.textContent = 'Updating…'; e.currentTarget.disabled = true; updateNow(); } });
       const check = async () => {
         verLine.textContent = `Build ${appVersion}. Checking…`;
-        const v = await latestBuild();
-        verLine.textContent = v == null ? `Build ${appVersion}. Could not reach the server.` : v === appVersion ? `Build ${appVersion}. Up to date.` : `Build ${appVersion}. Update available (build ${v}).`;
+        const r = await latestBuild(), v = r && r.v, at = r && r.built ? `, made ${r.built}` : '';
+        verLine.textContent = v == null ? `Build ${appVersion}. Could not reach the server.` : v === appVersion ? `Build ${appVersion}${at}. Up to date.` : `Build ${appVersion}. Update available (build ${v}${at}).`;
         upBtn.classList.toggle('glow', v != null && v !== appVersion);
       };
       const version = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Game version' }), verLine,
@@ -220,12 +220,13 @@ export function mount(body, ctx) {
       };
       const addBug = () => {
         const v = bugBox.value.trim(); if (!v) return;
-        saveBugs([...loadBugs(), { id: Date.now(), clock: clockText(), where: ctx.place ? ctx.place() : '', text: v, build: appVersion }]);
+        const s = sim.s, st = `${s.lat.toFixed(3)}, ${s.lon.toFixed(3)}; ${s.docked ? 'docked' : `${Math.round(s.speed)} kt, ${Math.round(s.depth)} m`}; hull ${Math.round(s.hull)}%`;   // the state is kept with the note, so nothing has to be remembered
+        saveBugs([...loadBugs(), { id: Date.now(), clock: clockText(), where: ctx.place ? ctx.place() : '', text: v, build: appVersion, st }]);
         bugBox.value = ''; toast('Bug note saved'); drawBugs();
       };
       const copyBugs = async () => {
-        const text = loadBugs().map((b, i) => `${i + 1}. [${b.clock}, ${b.where}, build ${b.build}] ${b.text}`).join('\n');
-        if (!text) { toast('No bug notes to copy'); return; }
+        const list = loadBugs(); if (!list.length) { toast('No bug notes to copy'); return; }
+        const text = `Aqua Nova notes, build ${appVersion}. Log each one, sort it (bug, art, map, story, UI or idea) and tell me what to test.\n` + list.map((b, i) => `${i + 1}. [${b.clock}, ${b.where}${b.st ? '; ' + b.st : ''}] ${b.text}`).join('\n');
         try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into the chat.'); } catch (e) { bugBox.value = text; toast('Copy failed. The text is in the box: select and copy it.', 'warn'); }
       };
       drawBugs();
