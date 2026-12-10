@@ -53,7 +53,7 @@ def main():
         check("from another room: a chirp as the call opens", js("return N.stats.chirps") == c0 + 1 and page.is_visible("#comm-pop"))
         while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
         # owner, 2026-12-02: when they call, only what answers them; when the Captain calls, context first, then Orders, Something else, EMERGENCY, Say again, Ask someone else, That is all
-        page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; g.updateProperty('contacts.crew.sensors.known', true); g.updateProperty('progress.met.sensors', true); const sim=(await import('./js/sim.js')).sim; Object.assign(sim.s,{docked:false,sonar:false,sonarActive:false});})()")
+        page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; g.updateProperty('contacts.crew.sensors.known', true); g.updateProperty('progress.met.sensors', true); const sim=(await import('./js/sim.js')).sim; Object.assign(sim.s,{lat:39.4,lon:-72.2,docked:false,sonar:false,sonarActive:false});})()")
         js("N.say('sensors', 'Captain, the sonar is still off from the pier. Three ways to run it.', 'mission', { choices: ['Go passive', 'Go active'] }); return 1"); page.wait_for_timeout(900)
         opts = page.locator("#comm-pop .comm-line").all_inner_texts() if page.is_visible("#comm-pop") else []
         check("when Alex calls, only the answers are offered", [o.strip().rstrip(".") for o in opts] == ["Go passive", "Go active", "That is all"], opts)

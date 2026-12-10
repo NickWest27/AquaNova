@@ -25,4 +25,4 @@ Branch `bugs` (sub-sessions `fix/<topic>`). Read `CLAUDE.md` and `docs/SESSIONS.
 - (none yet)
 
 ## Known and not reported (from the audit; fix cheapest first, ask before big ones)
-See `docs/AUDIT.md` and the "Next" list in `docs/HANDOFF.md`. Known flake: `cruise_test` failed once in a full run (timing); it passes alone.
+See `docs/AUDIT.md` and the "Next" list in `docs/HANDOFF.md`. Known: `traffic_test` allows 3 grid-land samples (a yacht in the Pico-Faial channel, Azores) until the EMODnet layer is in. Known flake: `callin_test` failed once in a full run under load; it passes alone. Known flake: `cruise_test` failed once in a full run (timing); it passes alone.

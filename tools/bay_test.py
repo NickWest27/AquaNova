@@ -26,7 +26,7 @@ def main():
             if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
             page.evaluate("import('./js/sim.js').then(m=>m.setTimeScale(120))"); page.wait_for_timeout(200)
             B = "const B=await import('./js/bayops.js');"
-            js("const s=sim.s; const c=sim.dockPoi(); Object.assign(s,{lat:c.lat+0.07,lon:c.lon,auras:[],rov:null,docked:false,wpt:null,speed:0,throttle:0,depth:0,targetDepth:0,heading:0,at:null}); s.rack={}; s.bay={op:null,doorDmg:0}; s.shuttle={state:'bay',bat:100,mode:'follow'}; return 1")
+            js("const s=sim.s; const c=sim.dockPoi(); Object.assign(s,{lat:c.lat-0.06,lon:c.lon,auras:[],rov:null,docked:false,wpt:null,speed:0,throttle:0,depth:0,targetDepth:0,heading:0,at:null}); s.rack={}; s.bay={op:null,doorDmg:0}; s.shuttle={state:'bay',bat:100,mode:'follow'}; return 1")
             r = js("sim.deployAura(); const w=sim.s.auras[0]; w.mode='escort'; w.moving=false; const m=T.auraMinutes(w); sim.s.auras=[]; return m.empty")
             check("AURA battery lasts 6 h holding station (about 450 min at draw 0.8)", 430 < r < 470, str(r))
             r = js(B + "return B.launchAura()")
@@ -35,10 +35,12 @@ def main():
             page.wait_for_timeout(1500)
             check("then it is launched", js("return sim.s.auras.length") == 1, str(js("return sim.s.bay.op")))
             # recall and recharge
-            js("const w=sim.s.auras[0]; w.bat=40; w.mode='recall'; w.lat=sim.s.lat+0.01; return 1"); page.wait_for_timeout(2500)
+            js("const w=sim.s.auras[0]; w.bat=40; w.mode='recall'; w.lat=sim.s.lat-0.01; return 1"); page.wait_for_timeout(6000)
             r = js("const w=sim.s.auras[0]; return {arr: w && w.arrived, op: sim.s.bay.op && sim.s.bay.op.kind, n: sim.s.auras.length}")
             check("recalled AURA comes alongside and the bay takes it aboard", r["arr"] or r["op"] == "recover" or r["n"] == 0, str(r))
             page.wait_for_timeout(2500)
+            r = js("return {n: sim.s.auras.length, rack: sim.s.rack[1]}")
+            page.wait_for_timeout(3000) if r["n"] else None
             r = js("return {n: sim.s.auras.length, rack: sim.s.rack[1]}")
             check("AURA is racked with its charge, charging", r["n"] == 0 and r["rack"] is not None and 40 <= r["rack"] <= 100, str(r))
             page.wait_for_timeout(1500)

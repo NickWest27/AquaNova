@@ -21,7 +21,7 @@ def main():
         page.goto(base); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
         page.tap("#board-btn"); page.wait_for_timeout(800)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
-        setup = "const s=sim.s; const reef=s.pois.find(p=>p.type==='reef'); Object.assign(s,{lat:reef.lat,lon:reef.lon,docked:false,speed:0,throttle:0,depth:20,targetDepth:20,wpt:null,rov:null,autoAvoid:false}); sim.launchRov(); "
+        setup = "const s=sim.s; const reef=s.pois.find(p=>p.type==='reef'); reef.lat=39.4; reef.lon=-72.2; Object.assign(s,{lat:reef.lat,lon:reef.lon,docked:false,speed:0,throttle:0,depth:20,targetDepth:20,wpt:null,rov:null,autoAvoid:false}); sim.launchRov(); "
         r = js(setup + "const out=[]; for (let k=0;k<4;k++){ const x=sim.rovUse('collector'); out.push(x.ok?'ok':x.why); let n=0; while(s.rov.job && n<3000){ sim.step(1); n++; } } return {out, cargo:s.rov.cargo.length, lab:sc.samples().length}")
         check("she holds three samples, the fourth is refused: storage full", r["out"] == ["ok", "ok", "ok", "full"] and r["cargo"] == 3, r)
         r = js("const s=sim.s; s.rov.lat=s.lat+0.002; s.rov.lon=s.lon+0.0016; s.rov.depth=s.depth; const x=sim.rovAuto(); let n=0; while(s.rov && s.rov.auto && n<20000){ sim.step(5); n++; } const home=s.rov.home; return {x, home, still: !!s.rov, auto:s.rov.auto, lab:sc.samples().length}")

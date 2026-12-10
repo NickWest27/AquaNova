@@ -84,7 +84,8 @@ def main():
         page.evaluate(dockJs); page.wait_for_timeout(500)
         said = page.evaluate("(async()=>{const n=await import('./js/notify.js'); return [...(n.takeHeld('helm')||[]), ...n.transcript('helm').map(l=>l.text)].join(' ')})()")   # Marcus says why: held for his dialogue (it opens), or in his log
         check("docking away from a dock is refused", js("return sim.s.docked") is False and "dock" in said.lower(), said)
-        page.tap("#station .st-head .btn"); page.wait_for_timeout(200)
+        if page.query_selector("#station .st-head .btn"): page.tap("#station .st-head .btn")
+        page.evaluate("window.__aq.scene('quarters')"); page.wait_for_timeout(300)
 
         # --- early wake-up: oxygen falls below 30% during a long sleep ---
         js("sim.s.docked = false; sim.s.oxygen = 45; sim.s.scrubbers = 0; sim.s.autoAvoid = false; sim.s.depth = 200; sim.s.targetDepth = 200")

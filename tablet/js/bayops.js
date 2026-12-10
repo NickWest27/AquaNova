@@ -36,7 +36,7 @@ export const DOOR_CREW_PH = 30, BROKEN_FLOOR = 40;   // a repair crew mends 30% 
 const HULL_PER_KT_S = 0.015, DOOR_PER_KT_S = 0.01;   // % per knot over the limit per game second
 
 export const TERN_SEARCH_KT = 10;
-export const passable = (lat, lon) => (seafloor.depthAt(lat, lon) ?? 0) >= 3;
+export const passable = (lat, lon) => { const d = seafloor.depthAt(lat, lon) ?? 0; return d >= 3 || (d > 0.5 && !!(sim.harborAt && sim.harborAt({ lat, lon }))); };   // a harbour is narrower than the grid: near a dock any water will do (the ship's harbour rule, sim.js)
 // Six docking ports (owner, 2026-12-03; the room is the launch bay): ports 1, 3, 4, 6 for the AURAs (b.tubes[n]), port 2 for the Tern and port 5 for Remora (b.ops.shuttle,
 // b.ops.rov). All six cycle on their own: the Tern and Remora can launch or recover at the same time, and Remora's tether holds only her own doors.
 // b.op is kept as a read-only view for older code and saves: the Tern's op, else Remora's (setting it to null clears both).
@@ -301,7 +301,7 @@ function chargeRack(g) { const r = rack(); for (const k of Object.keys(r)) if (r
 const atDock = (sh) => docks().some((p) => toward(sh, p).nm < 0.15);
 function aim(sh, goal) {
   if (!sh.route || (sh.routeGoal && toward(sh.routeGoal, goal).nm > 0.6)) {
-    const r = seafloor.ready ? planRoute(sh, goal, passable) : [];
+    const r = seafloor.ready ? planRoute(sh, goal, passable, { harbor: sim.harborAt ? (p) => !!sim.harborAt(p) : null }) : [];
     if (!r) return null;   // no way round the land (owner, 2026-12-01: never straight over it)
     sh.route = [...r]; sh.routeSnapped = !!(r && r.snapped); sh.routeGoal = { lat: goal.lat, lon: goal.lon };
   }
