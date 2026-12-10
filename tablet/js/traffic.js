@@ -152,10 +152,19 @@ function buildCell(cx, cy) {
   return out;
 }
 const cellOf = (lat, lon) => [Math.floor(lon / toLon(traffic.cfg.cell_nm)), Math.floor(lat / (traffic.cfg.cell_nm / NM))];
+/** Things that sound like a ship and are not (owner backlog T-09): a whale, a rain squall, ice, noise from the seabed. At most one a cell, by a hash of the world seed (the generator's draws and the world are unchanged). */
+function falseContacts(cx, cy) {
+  const fc = traffic.cfg.false_contacts, id = `f:${cx}:${cy}`; if (!fc || seededU(id, 'n', 0) >= fc.per_cell || !seafloor.ready) return [];
+  const names = Object.keys(fc.kinds), kind = names[Math.floor(seededU(id, 'kind', 0) * names.length)], k = fc.kinds[kind], c = traffic.cfg;
+  const cdLat = c.cell_nm / NM, cdLon = toLon(c.cell_nm), lat = cy * cdLat + seededU(id, 'lat', 0) * cdLat, lon = cx * cdLon + seededU(id, 'lon', 0) * cdLon, wd = seafloor.depthAt(lat, lon);
+  if (wd == null || wd < 20 || !seafloor.inside(lat, lon)) return [];
+  const kt = k.kt[0] + seededU(id, 'kt', 0) * (k.kt[1] - k.kt[0]), A = { lat, lon }, B = { lat: lat + toLat(0.4 * Math.cos(seededU(id, 'h', 0) * 6.28)), lon: lon + toLon(0.4 * Math.sin(seededU(id, 'h', 0) * 6.28)) };
+  return [{ id, kind, nature: kind, falseContact: true, depth: Math.min(k.depth, Math.max(0, wd - 10)), quiet: k.quiet, sub: false, lo: 0, hi: 0, cap: 0, dive: 1, turn: 0, route: false, cruise: 0, dA: 0, dB: 0, faction: 'nature', factionName: 'Natural sound', stance: 'neutral', label: k.label, size: k.size, kt, A, B, L: 0.4, phase: seededU(id, 'ph', 0) * 2, boldness: 0, ais: false, bias: (seededU(id, 'bias', 0) - 0.5) * c.sensing.bearing_noise_deg * 2, name: k.label, mhz: 0, reply: 0, ident: false, alerted: true, dyn: null, hitAt: -1e9 }];
+}
 function cellVessels(cx, cy) {
   if (!seafloor.ready) { traffic.candKey = ''; return []; }   // the chart is still loading: build nothing and remember nothing
   const key = cx + ',' + cy; let v = traffic.cells.get(key);
-  if (!v) { v = buildCell(cx, cy); traffic.cells.set(key, v); }
+  if (!v) { v = buildCell(cx, cy).concat(falseContacts(cx, cy)); traffic.cells.set(key, v); }
   return v;
 }
 
@@ -233,7 +242,7 @@ export function flowFactor(kt) { const sn = traffic.cfg.sensing; return 1 - (1 -
 export function detectP(d, r50) { const sn = traffic.cfg.sensing; return r50 <= 0 || d >= sn.cutoff_ratio * r50 ? 0 : 1 / (1 + (d / r50) ** sn.detect_exp); }
 /** One listener on one ship: a check every check_s; heard until drop_misses checks in a row miss (beyond the cut-off: dropped at once). */
 /** The chance of a check, from the world seed, the vessel, the listener and the time slot (owner backlog T-17): a reload gives the same sea and the same chance, so a detection cannot be re-rolled. */
-function seededU(id, src, slot) {
+export function seededU(id, src, slot) {
   let h = (seedOf() ^ 0x9e3779b9) >>> 0; for (const ch of `${id}|${src}|${slot}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489909) >>> 0; h ^= h >>> 16; return (h >>> 0) / 4294967296;
 }
@@ -459,9 +468,22 @@ export function step() {
     if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const A = v.heardPos ? lostArea(v, now) : null, rival = A && traffic.active.concat(out).some((a) => a.shown && a.v !== v && a.v.size === v.size && dist(a, A) < dist(p, A) && dist(a, A) <= A.err + sn.match_r0_nm), m = A && (rival || dist(p, A) > A.err + sn.match_r0_nm) ? 0 : matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }   // a hit outside the area the old track could be in is a stranger  // association (owner, 2026-12-10): of several ships of the class inside the area, the one nearest the carried-forward place keeps the track; the others are strangers
     if (v.sweepAt && now >= v.sweepAt) { if (d <= sweepNm(v)) { v.ident = true; v.identReal = true; } v.sweepAt = 0; }
     // identification (owner backlog T-01): not by being near. By AIS; by a camera; by sight (inside ident_nm); or by ear: a listener within ident_nm that hears its screw clearly (sig >= ident_min_sig) classes its sound type
-    const realId = obs.some((w) => camSees(w, v, p, now)) || (vis && d <= sn.ident_nm) || ears.some((e) => e.sig >= sn.ident_min_sig && dist(e.from, p) <= sn.ident_nm) || v.scanFixUntil > now;   // a source that sees what she really is
+    const strongId = obs.some((w) => camSees(w, v, p, now)) || (vis && d <= sn.ident_nm) || v.scanFixUntil > now, earId = ears.some((e) => e.sig >= sn.ident_min_sig && dist(e.from, p) <= sn.ident_nm), fc = c.false_contacts;   // strongId: a source that sees what she really is
+    let realId = strongId || earId;
+    if (v.falseContact) {   // owner backlog T-09: not a ship. The crew grow surer the longer they listen; a better source settles it at once
+      if (ears.length) v.natureHeard = (v.natureHeard || 0) + Math.max(0, Math.min(dt, 30));
+      v.natureP = Math.min(0.9, (v.natureHeard || 0) / fc.listen_s); if (!v.ident && v.natureP >= 0.25) v.probText = `Probable: ${v.label.toLowerCase()} (${Math.round(v.natureP * 100)}%)`;
+      if ((v.natureHeard || 0) >= fc.listen_s) realId = true;
+    } else if (!v.ident && !ais && earId && !strongId && !v.misCleared && fc.misclass[v.kind] && seededU(v.id, 'mis', 0) < fc.misclass_share) {   // rarely, a screw is taken for another sort of ship until a better source or a longer listen says otherwise
+      v.misHeard = (v.misHeard || 0) + Math.max(0, Math.min(dt, 30)); const wrong = c.kinds[fc.misclass[v.kind]].label;
+      if (v.misHeard >= fc.listen_s / 2) { v.misCleared = true; v.misFixed = true; } else { realId = false; v.misAs = fc.misclass[v.kind]; v.prob = 0.6; v.probText = `Probable: ${wrong.toLowerCase()} (60%)`; }
+    }
+    if (strongId && v.misAs) v.misFixed = true;
     if (ais || realId) v.ident = true;
     if (realId) v.identReal = true;
+    if (v.ident && v.probText) { v.probText = null; if (v.prob === 0.6) v.prob = null; }
+    if (v.ident && v.falseContact && !v.natureSaid) { v.natureSaid = true; say('sensors', `Captain, the contact bearing ${String(Math.round(b.brg)).padStart(3, '0')} is not a ship. It is ${/^[aeiou]/i.test(v.label) ? 'an' : 'a'} ${v.label.toLowerCase()}: a natural sound.`, '', { notice: 'NOT A SHIP' }); }
+    if (v.ident && v.misFixed && v.misAs && !v.misSaid) { v.misSaid = true; say('sensors', `Captain, a correction on the contact bearing ${String(Math.round(b.brg)).padStart(3, '0')}: she is not a ${c.kinds[v.misAs].label.toLowerCase()}. She is ${v.name}, ${v.label.toLowerCase()}.`, '', { notice: 'CLASS CORRECTED' }); }
     if (v.aisFake && ais && !v.identReal && !v.aisMismatch && ears.some((e) => e.sig >= 0.4 && dist(e.from, p) <= 10)) {   // her AIS says one thing and her screw says another
       v.aisMismatch = true; sim.emit('ais-mismatch', { id: v.id, name: v.aisFake.name, declared: v.aisFake.label });
       say('sensors', `Captain, the contact bearing ${String(Math.round(ears[0].brg)).padStart(3, '0')} says on AIS that she is ${v.aisFake.name}, a ${v.aisFake.label.toLowerCase()}, but she does not sound like one. Her screw is wrong for that ship. I would not trust her AIS.`, 'mission', { notice: 'AIS DOES NOT MATCH' }); }
@@ -483,7 +505,7 @@ export function step() {
       v.identSaid = true; const bb = String(Math.round(ears.length ? ears[0].brg : b.brg)).padStart(3, '0');
       say('sensors', `Captain, the contact bearing ${bb} is identified: ${v.label}, ${v.factionName}. Hostile.`, 'mission', { notice: 'HOSTILE IDENTIFIED' });
     }
-    if (!(v.depth > 15) && d < 0.05 && s.depth < c.draft_m[v.size] + c.collide_margin_m && now - v.hitAt > 60) collide(v, p, d);   // only on or just below the surface
+    if (!(v.depth > 15) && !v.falseContact && d < 0.05 && s.depth < c.draft_m[v.size] + c.collide_margin_m && now - v.hitAt > 60) collide(v, p, d);   // only on or just below the surface
     if (!(v.depth > 15)) watch(v, p, d, c.draft_m[v.size] + c.collide_margin_m);
   }
   if (s.xoAvoid && !out.some((a) => a.v.id === s.xoAvoid.id && a.nm < 1)) { s.targetDepth = s.xoAvoid.prev; sim.emit('xo-avoid-clear', s.xoAvoid); s.xoAvoid = null; }   // she has passed: back to the depth we had
@@ -563,7 +585,7 @@ export const idName = (v) => (declaredAs(v) || v).name;
 export const probName = (v) => `Probable: ${v.name} (${Math.round(v.prob * 100)}%)`;
 export const shownName = (a) => (a.v.ident ? idName(a.v) : a.v.prob ? probName(a.v) : 'Unidentified contact');
 /** Vessels in the bubble that can be hailed on VHF (for the Comms scan and hail). */
-export const hailContacts = () => traffic.active.filter((a) => !(a.v.depth > 15)).map((a) => ({ id: 'ship-' + a.v.id, kind: 'ship', name: a.v.name, band: 'VHF', mhz: a.v.mhz, lat: a.lat, lon: a.lon, range: 30, reply: replyOf(a.v), vessel: a.v }));
+export const hailContacts = () => traffic.active.filter((a) => !(a.v.depth > 15) && !a.v.falseContact).map((a) => ({ id: 'ship-' + a.v.id, kind: 'ship', name: a.v.name, band: 'VHF', mhz: a.v.mhz, lat: a.lat, lon: a.lon, range: 30, reply: replyOf(a.v), vessel: a.v }));
 export function replyOf(v) {
   const h = traffic.cfg.hail, name = v.name;
   const list = v.kind === 'raider' ? h[v.boldness >= 0.5 ? 'raider_bold' : 'raider_timid'] : v.kind === 'poacher' ? h[v.boldness >= 0.25 ? 'poacher_bold' : 'poacher_timid'] : h[v.kind] || ['{name}. Copy, Aqua Nova.'];

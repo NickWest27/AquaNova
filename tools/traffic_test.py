@@ -53,7 +53,7 @@ def main():
         print("     reaction (change in range, nm)", r)
         check("a bold vessel closes and a timid one runs", r["bold"] < -0.3 and r["timid"] > 0.3, r)
         # hail: a ship in the bubble answers on its channel and is identified
-        r = js(place + """sim.s.lat=39.8; sim.s.lon=-58.0; tr.traffic.cells.clear(); g.updateProperty('world.seed', 777); tr.traffic.candKey=''; let v=null; for(let k=0;k<48&&!v;k++){ sim.s.clock=k*1800; tr.step(); v=tr.traffic.active.find(a=>!(a.v.depth>15)); } if(!v) return {none:true}; const x=tr.hailContacts().find(c=>c.vessel===v.v); cm.cm.band='VHF'; cm.cm.mhz=x.mhz; sim.s.depth=0; sim.s.ants && 0; cm.setAnt && 0; const before=v.v.ident; const res=cm.hail(); return {before, ok:res.ok, msg:res.msg, after:v.v.ident, reply:x.reply}""")
+        r = js(place + """sim.s.lat=39.8; sim.s.lon=-58.0; tr.traffic.cells.clear(); g.updateProperty('world.seed', 777); tr.traffic.candKey=''; let v=null; for(let k=0;k<48&&!v;k++){ sim.s.clock=k*1800; tr.step(); v=tr.traffic.active.find(a=>!(a.v.depth>15)&&!a.v.falseContact); } if(!v) return {none:true}; const x=tr.hailContacts().find(c=>c.vessel===v.v); cm.cm.band='VHF'; cm.cm.mhz=x.mhz; sim.s.depth=0; sim.s.ants && 0; cm.setAnt && 0; const before=v.v.ident; const res=cm.hail(); return {before, ok:res.ok, msg:res.msg, after:v.v.ident, reply:x.reply}""")
         print("     hail", r)
         check("a hail gets an answer or a clear refusal, and names the ship", r.get("none") or (r.get("ok") and r["after"]) or "Antenna" in r.get("msg", "") or "too far" in r.get("msg", ""), r)
         # nobody sails over land: every leg of every ship near the coast is over water
@@ -64,7 +64,7 @@ def main():
         check("no ship sails over land or shoals", r["n"] > 50 and r["bad"] == 0, r)   # the Azores now have the EMODnet layer (the Pico-Faial yacht used to sit on grid "land")
         # sensing: AIS, bearings, fixes, identity
         setup = """g.updateProperty('world.seed', 99); g.updateProperty('world.sunk', []); tr.traffic.sunk.clear(); tr.traffic.cells.clear(); sim.s.auras=[]; Object.assign(sim.s,{depth:60,speed:0,sonar:true});
-          const put=(kind, ais)=>{ for(let k=0;k<600;k++){ sim.s.lat=39.8+(k%30)*0.05; sim.s.lon=-58.0-Math.floor(k/30)*0.12; tr.traffic.candKey=''; sim.s.clock=k*97; tr.step(); const v=tr.traffic.cand.find(x=>(kind?x.kind===kind:x.ais===ais)&&x.size>=1&&!(x.depth>15)); if(v){ const p=tr.posAt(v,sim.s.clock); return {v,p}; } } return null; };"""
+          const put=(kind, ais)=>{ for(let k=0;k<600;k++){ sim.s.lat=39.8+(k%30)*0.05; sim.s.lon=-58.0-Math.floor(k/30)*0.12; tr.traffic.candKey=''; sim.s.clock=k*97; tr.step(); const v=tr.traffic.cand.find(x=>(kind?x.kind===kind:x.ais===ais)&&x.size>=1&&!(x.depth>15)&&!x.falseContact); if(v){ const p=tr.posAt(v,sim.s.clock); return {v,p}; } } return null; };"""
         r = js(place + setup + """const f=put(null,true); if(!f) return {none:true}; const at=(dn)=>{ Object.assign(sim.s,{lat:f.p.lat+dn/60,lon:f.p.lon}); tr.traffic.candKey=''; tr.step(); return tr.traffic.active.find(a=>a.v===f.v); };
           const old=tr.gates.ais; tr.gates.ais=()=>true; const near=at(4); const withAis={shown:!!near&&near.shown, pos:!!(near&&near.pos), ais:!!(near&&near.ais), ident:f.v.ident};
           f.v.ident=false; tr.traffic.known.delete(f.v.id); tr.gates.ais=()=>false; sim.s.clock+=700; const far=at(15); const noMast={pos:!!(far&&far.pos), ais:!!(far&&far.ais)}; tr.gates.ais=old; return {withAis, noMast}""")

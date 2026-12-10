@@ -12,6 +12,7 @@
 //   pos        { lat, lon, err } or null: the same place on every page. Ranges and bearings differ by page (they are from the page's own centre).
 //   vec        { hdg, kt, kind } or null: the vector line. Known only from a sensor that gives a course (AIS, sight, a camera, a scan), from TMA once it reaches course and speed (q 0.8),
 //              or from the track of successive fixes once they are far enough apart (kind 'track'). A bearing-only contact has none.
+//   probable   { text, p }: the crew's best guess while unconfirmed, a longer listen or a better source settles it (T-09); nature: 'whale' | 'squall' | 'ice' | 'seabed' for a natural sound once known
 //   mismatch   AIS says one thing and the sound another: do not trust the AIS (T-10)
 //   active     its place is an active echo: range and bearing from one listener (the ping gives you away)
 //   ambiguous  its place is only an unconfirmed crossing of bearings (ghost fixes): `pos` is null and the crossings are in `ghostsFor()`
@@ -33,6 +34,7 @@ export const letterOf = (k, last = 'S') => (k.length >= 2 ? 'M' : k.length === 1
 /** What we know of what it is, from the track's identity state: unknown until identified. */
 export function classOf(v) {
   const ident = !!v.ident, round = v.kind === 'round' || v.kind === 'decoy', d = ident ? declared(v) : null;
+  if (v.falseContact) return { ident, aff: 'unknown', type: 'unknown' };   // not a ship: never a ship's mark
   return { ident, aff: round ? v.rcol || 'unknown' : d ? affiliation({ ident: true, stance: d.stance }) : affiliation(v), type: round ? v.kind : ident ? ((d || v).depth > 1 ? 'sub' : 'surface') : 'unknown' };
 }
 /** The vector, or null. `track` is the estimate from successive fixes, if any. */
@@ -48,6 +50,8 @@ export function recordOf(a, track = a.track || null, last = 'S') {
     ident: c.ident, prob: !c.ident && v.prob ? v.prob : 0, icon: { type: c.type, aff: c.aff, faint: !!a.stale || rough },
     fix: !pos ? 'bearing' : pos.tma != null ? 'tma' : 'fix', pos: pos ? { lat: pos.lat, lon: pos.lon, err: pos.err } : null, vec: vectorOf(a, pos, track),
     active: !!a.active,   // its place is an active echo (range and bearing from one listener)
+    probable: !v.ident && v.probText ? { text: v.probText, p: v.prob || v.natureP || 0 } : null,   // the crew's best guess, rarely wrong (T-09)
+    nature: v.falseContact ? v.nature : null,
     mismatch: !!v.aisMismatch && !v.identReal,   // her AIS says one thing and her screw another (T-10)
     ambiguous: !!a.cand,   // a crossing of bearings that could be false (ghost fixes): no place until it is resolved
     sig: a.sig != null ? a.sig : 1, stale: !!a.stale, ageS: a.ageS || 0,
