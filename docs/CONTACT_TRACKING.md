@@ -92,3 +92,8 @@ Real crews give each new contact a designation by sensor: **Sierra** for sonar (
 - Listen sweep: a beam turning from north at 10°/s; a bearing it has passed is heard ×2 until the sweep ends.
 - Active all round: ×2 once the ripple has passed (`ACTIVE_GAIN`). Directed ping (active with a beam): ×3 inside the beam (`DIRECTED_GAIN`); only ships inside the beam hear it, out to 1.25× the usual reaction ranges.
 - Mapping sonar: charts 4 nm while the sonar is on and `s.mapping` is on (+2 power). Full map sweep: 8 nm, +30 power, and loud (`map-sweep` event: the same reactions as an all-round ping).
+
+## 8. Stale tracks and the ESM sweep (tracking session, 2026-12-10)
+- **A lost ship is a stale track** (B-007). Its last place stays (lists: `LOST_S` 120 s; chart: `CHART_HOLD_S` 60 s) and the error around it grows at the ship's top speed, 1.2 × its speed (`traffic.js` `staleGrowNm`, `stalePos`; used by `chartShips()` and `sonar.js` `contactsFor`). The stale entry carries `ageS` (chart) and `pos.stale`. Bearing-only tracks keep their last bearing and line.
+- **ESM sweep order** (B-003). `commsModel.js` `esmScan(bands)` works out what a sweep finds; `esmFile(bands, entries, closed, final, all)` files some of it. `esmView.js` stamps each finding with the time the arm reaches it: the arm turns once per band (HF, VHF, UHF), at true bearing = 360 × progress, so a finding is filed at `from + dur × (band index + bearing / 360) / bands`. At the end, what the swept bands held before and did not find again is dropped. `esmSweep(bands)` is the all-at-once version (kept).
+- Test: `tools/tracking_test.py`.

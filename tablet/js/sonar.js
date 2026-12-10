@@ -7,7 +7,7 @@
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
 import { sim, toward, auraName, MAP_SWEEP_NM } from './sim.js';
-import { traffic, sonarNm, snrGain, triangulate, onFile, probName } from './traffic.js';
+import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
@@ -153,8 +153,8 @@ export function contactsFor(id) {
   }
   const out = [];
   for (const [cid, { c, rank, lid }] of best) {
-    const t = c.pos ? toward(src, c.pos) : null;
-    out.push({ ...c, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost: rank < 4, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
+    const lost = rank < 4, pos = lost && c.kind === 'ship' ? stalePos(c.pos, c.ref, s.clock - c.last) : c.pos, t = pos ? toward(src, pos) : null;   // a lost ship keeps its last place and the error grows (B-007)
+    out.push({ ...c, pos, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
   }
   out.sort((a, b) => (a.range != null && b.range != null ? a.range - b.range : a.range != null ? -1 : b.range != null ? 1 : a.age - b.age));
   return out;

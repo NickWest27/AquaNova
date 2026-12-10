@@ -1,0 +1,51 @@
+# tracking
+Branch: tracking (from tablet)   Parent: integration session   Written 2026-12-10
+
+## How a contact becomes a track today (`traffic.js` `step()`)
+1. **Who listens:** the ship, and each AURA the control link reaches. Each has a 50% range `R50 = base × size × loudness × gains × flow` (12 nm ship, 6 nm AURA). Gains: scan ×2, active ×2 (directed ×3), focused beam ×1.6 in / ×0.6 out, listen sweep ×2, decoys (`mask`) and a ship's own decoy (`hide`).
+2. **Chance, not a wall:** `P = 1/(1+(d/R50)^6)`, nothing beyond 2×R50. A check every 5 s per ship and listener; heard until 2 checks in a row miss (`hears()`). An AURA within 0.5 nm (`AURA_CLOSE_NM`) always hears. Land between listener and contact hides it (sound, sight, AIS).
+3. **Other senses:** AIS (`ais_nm`, needs the VHF mast; held 10 min after the mast goes under), eyes (`visual_nm` by size, ship shallower than 15 m), AURA camera within 2 nm.
+4. **A fix:** AIS, a scan, a camera or eyes give a position at once (error 0, 0.1, 0.03, 0.05 nm). Two bearings at 20° or more give a triangulated fix (error grows with range / sin(angle)). One bearing gives no position; the ship's own TMA (`sonar.js tmaFix`) makes an estimate from the movement across the bearing.
+5. **Identity** (`v.ident`): AIS, within 4 nm, AURA camera within 2 nm, hail, sensor sweep or scan. After 120 s unheard the name is only a "probable match" (`matchP`, falls with the time and with same-size ships near). The ship's file is saved in `world.known`.
+6. **The contact list** (`sonar.js`): one memory per listener, each contact kept `LOST_S` = 120 s after it was last heard (marked `lost`, drawn grey). Sierra numbers (S1..) are given when a contact first appears, reused when it is dropped. The chart has its own 60 s memory (`chartShips`).
+
+## What keeps or drops a track
+- Kept while any listener, AIS, sight or a held ESM carrier has it. Dropped from the live list when nobody has it, from the list memory 120 s later, from the chart 60 s later. The Sierra number is freed with the list entry. The identity and "on file" stay with the ship, not the list.
+
+## How position error grows
+- **Heard live:** it does not grow with time. Bearing noise is fixed (about 1.5° bias plus a ±0.8° wobble), independent of own speed; a triangulated fix gets worse with range and with a shallow crossing angle; TMA gets better with cross-bearing movement and time (q 0.5 shows a position, 0.8 gives course and speed), and a lost TMA restarts after 5 min.
+- **Lost (new, this session):** the last place stays and its error grows by 1.2 × the ship's speed × the time since heard.
+
+## B-007 (stationary at the surface: good ID and positions; at speed all lost)
+Not one bug; three by-design effects add up, and one real gap:
+1. **Own flow noise (by design, `docs/CONTACT_TRACKING.md` §1):** 1.0 up to 15 kt (so ordinary speeds up to 14 kt lose nothing; tested), falling to 0.4 at 100 kt. In super cruise a 12 nm ear is 4.8 nm, so everything beyond about 5 nm is lost (50 kt: 0.75, so 9 nm).
+2. **The mast is pulled in above 8 kt** (`commsModel.js` `ANTS.mast.kt`), which closes the VHF gate: AIS ("good ID and positions") is held 10 minutes, then the contact must be heard by sonar (a bearing and no position, unless two listeners).
+3. **Eyes need the ship shallower than 15 m** and super cruise goes deeper.
+4. **Gap, fixed here:** a lost contact vanished from the chart after 60 s with a fixed-error position. It now keeps its place and a growing error (see above). Names are still kept 120 s (list) as before.
+Position accuracy does **not** deteriorate with own speed while a contact is heard: the contact is dropped or kept by the detection chance.
+
+## B-003 (ESM sweep order): done
+Findings now appear as the arm passes their band (HF, VHF, UHF in turn) and true bearing. See `docs/CONTACT_TRACKING.md` §8.
+
+## Where the code differs from `docs/CONTACT_TRACKING.md`
+- Doc §1 says `flow` 0.4 at 100 kt for an AURA in super cruise: the code uses `flow_min` (same); both can be raised to 0.7 by the research items `ship-fast-ears` / `aura-fast-ears` (not in the doc).
+- Doc says "a heard ship stays heard until 2 misses": true, but a miss beyond the 2×R50 cut-off drops at once.
+- Doc §2 says the track is lost after 120 s "the same as the contact list's LOST time": true (`LOST_S` = `track_hold_s` = 120), but the CHART keeps 60 s (§ "On the charts"), so on the main display a contact is gone before its name is.
+- `v.ident` is not cleared when the track is lost; it is only turned into "probable" when the ship is heard again after 120 s (`traffic.js` line ~299). A ship that is never heard again keeps `ident` in memory (harmless: it is not shown).
+- Number reuse: doc §6 says the lowest free number; code agrees.
+- TMA is not saved over a reload, and runs only for the Aqua Nova's own ears, not the AURAs'.
+- `nd.js`/`pxNav.js` use `chartShips()`, `sonar.js` lists use `contactsFor()`: two memories (60 s and 120 s) of the same thing.
+
+## Done (pushed to `tracking`)
+`esmScan`/`esmFile` and progressive sweep (`commsModel.js`, `esmView.js`; MANUAL "ESM"); `staleGrowNm`/`stalePos`, used by `chartShips()` and `contactsFor()`; `tools/tracking_test.py` (stationary vs 14 kt vs super cruise, stale error, ESM order); `esm_test.py` made independent of real emitters; `docs/CONTACT_TRACKING.md` §8; MANUAL "A lost contact becomes a stale track".
+Touched outside the owned files: `docs/MANUAL.md` (two small hunks), `tools/esm_test.py`.
+
+## Needs the owner
+1. **How long does a stale track live?** Now 120 s (list) and 60 s (chart). Proposal: both 5 minutes (with the name kept 120 s then "probable"), the stale mark drawn with its error ring. Real crews hold a track for minutes. It changes how crowded the chart gets.
+2. **Should the mast be pulled in at 8 kt?** That is what ends AIS at speed. Option: AIS stays held for as long as the contact is inside AIS range after the mast is down (the ship still "knows" the last AIS fix as a stale track).
+3. **Should AIS ships with last-known fixes dead-reckon?** (Draw the stale mark moving along its last course at its speed, with the error ring growing.) Not done: it makes a stale ship look like a live one.
+4. **Own flow noise at 15 to 100 kt.** Straight line to 0.4. Keep?
+5. **UI (ui session):** draw the error ring for stale marks on `pxNav.js` (the old `nd.js` draws it already); show "STALE n s" on the contact card (`pxSnr.js`, `pxTac.js`).
+
+## Test
+`python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.

@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Contacts, tracks and the ESM sweep (docs/TRACKING.md, owner reports B-003 and B-007).   python3 tools/tracking_test.py
+ - stationary, then at speed: sonar tracks persist as stale tracks (last place, error growing, name kept) and are not dropped at once
+ - super cruise really is deaf (flow noise, by design) while 14 kt is not
+ - an ESM sweep files emitters as the arm passes their band and bearing, not all at once"""
+import os, importlib.util
+from playwright.sync_api import sync_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+spec = importlib.util.spec_from_file_location("smoke", os.path.join(ROOT, "tools", "smoke.py")); sm = importlib.util.module_from_spec(spec); spec.loader.exec_module(sm)
+fails = []
+def check(n, ok, x=""):
+    print(("ok   " if ok else "FAIL ") + n + (f"  {x}" if x and not ok else ""))
+    if not ok: fails.append(n)
+server, site = sm.start_server(); base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/"
+with sync_playwright() as p:
+    b = sm.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
+    js = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const T=(await import('./js/traffic.js'));if(T.traffic.cfg&&!window.__det){window.__det=1;T.traffic.rand=()=>0.5;Object.assign(T.traffic.cfg.sensing,{check_s:0,drop_misses:1});}const S=await import('./js/sonar.js');" + code + "})()")
+    pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
+    if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
+    js("const s=sim.s, c=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:c.lat-0.3,lon:c.lon-0.1,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0,depth:20,targetDepth:20,heading:0,targetHeading:0,auras:[],hull:100}); sim.pause&&sim.pause(); sim.setSonarMode('passive'); return 1")
+    js("""const traffic=T.traffic, s=sim.s, k=Math.cos(s.lat*Math.PI/180)*60; const at=(n,e)=>({lat:s.lat+n/60,lon:s.lon+e/k}); window.__at=at;
+      const mk=(id,n,e,sz)=>{const A=at(n,e); return {id,kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:sz,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV '+id,mhz:156,reply:0,ident:true,alerted:true,dyn:null,hitAt:-1e9}};
+      traffic.cand=[mk('t:a',5,0,2), mk('t:c',0,10,3)]; traffic.candKey=(()=>{const c=traffic.cfg.cell_nm;return Math.floor(s.lon/(c/(60*0.82)))+','+Math.floor(s.lon*0+s.lat/(c/60))})(); return 1""")
+    js("const s=sim.s; window.__kt=0; Object.defineProperty(s,'speed',{get:()=>window.__kt,set(){},configurable:true}); return 1")   # the speed is whatever the test says
+    heard = lambda kt: js(f"const s=sim.s; window.__kt={kt}; for(let i=0;i<8;i++) sim.step(1); return T.traffic.active.filter(a=>a.shown).map(a=>a.v.id).sort()")
+    check("stationary: both ships are heard", heard(0) == ["t:a", "t:c"], heard(0))
+    check("at full normal speed (14 kt) both are still heard: own noise is quiet up to 15 kt", heard(14) == ["t:a", "t:c"], heard(14))
+    # B-007: the contacts are lost in super cruise by design (flow noise), but they stay as stale tracks, not vanish
+    js("window.__kt=100; for(let i=0;i<3;i++) sim.step(1); return 1")
+    r = js("const l=S.contactsFor('ship').filter(c=>c.kind==='ship'); return {n:l.length, lost:l.map(c=>c.lost), names:l.map(c=>c.name), live:T.traffic.active.filter(a=>a.shown).length, dbg:T.traffic.active.map(a=>[a.v.id,+a.nm.toFixed(2),a.shown,a.ais,a.opt])}")
+    check("super cruise: the contacts are no longer heard (flow noise, by design)", r["live"] == 0, r)
+    check("...but they stay in the contact list as lost tracks with their names", r["n"] == 2 and all(r["lost"]) and all(n.startswith("MV") for n in r["names"]), r)
+    # a ship with a fix (a scan) that is then lost: the list keeps its last place and the error ring grows
+    js("window.__kt=0; const v=T.traffic.cand[0]; const k=Math.cos(sim.s.lat*Math.PI/180)*60, A={lat:sim.s.lat-8/60,lon:sim.s.lon}; v.A=A; v.B=A; v.scanFixUntil=sim.s.clock+900; for(let i=0;i<3;i++) sim.step(1); return 1")
+    e0 = js("const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); return c&&c.pos?{err:c.pos.err,lost:c.lost}:null")
+    js("window.__kt=100; for(let i=0;i<10;i++) sim.step(1); return 1"); e1 = js("const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); return c&&c.pos?{err:c.pos.err,lost:c.lost}:null")
+    js("for(let i=0;i<50;i++) sim.step(1); return 1"); e2 = js("const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); return c&&c.pos?{err:c.pos.err,lost:c.lost}:null")
+    check("a lost contact keeps its fix in the list and the error grows with time (B-007)", e0 and e1 and e2 and not e0["lost"] and e1["lost"] and e2["err"] > e1["err"] > e0["err"], (e0, e1, e2))
+    r = js("""const s=sim.s; const v=T.traffic.cand[0]; const ids=['ship:t:a'];
+      const e0=()=>{const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); return c&&c.pos?c.pos.err:null}; 
+      // a fix on the ship first, from a second listener, then lose it
+      return {stale:!!T.stalePos, g:T.staleGrowNm(v,600)}""")
+    check("a lost ship's possible error grows with time at its top speed (10 kt x 1.2 for 10 min = 2 nm)", abs(r["g"] - 2.0) < 0.01, r)
+    r = js("""const s=sim.s, v=T.traffic.cand[0], pos={lat:s.lat,lon:s.lon,err:0.1}; const a=T.stalePos(pos,v,0), b=T.stalePos(pos,v,60), c=T.stalePos(pos,v,120); return {a:a.err,b:b.err,c:c.err,keeps:b.lat===pos.lat&&b.lon===pos.lon&&b.stale===true, none:T.stalePos(null,v,50)}""")
+    check("a stale position keeps its place and only its error grows", r["a"] < r["b"] < r["c"] and r["keeps"] and r["none"] is None, r)
+    # a ship that was on the chart keeps its last place, faded, with a growing error, until the memory runs out
+    r = js("""window.__kt=0; const s=sim.s; const A=window.__at(-3,0), v=T.traffic.cand[0]; v.A=A; v.B=A; for(let i=0;i<4;i++) sim.step(1); const live=T.chartShips().find(a=>a.v===v); const far=window.__at(60,0); v.A=far; v.B=far;
+      for(let i=0;i<20;i++) sim.step(1); const m=T.chartShips().find(a=>a.v===v); const e1=m&&m.pos?m.pos.err:null; for(let i=0;i<30;i++) sim.step(1); const m2=T.chartShips().find(a=>a.v===v); return {heard:!!live&&!live.stale, stale:!!m&&m.stale, age:m&&m.ageS, e1, e2:m2&&m2.pos?m2.pos.err:null, bearingOnly:!live.pos}""")
+    check("the chart keeps a lost contact, faded, with its age", r["heard"] and r["stale"] and r["age"] and r["age"] > 15, r)
+    # ---- ESM sweep order (B-003) ----
+    r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
+      E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;
+      // two synthetic findings: VHF bearing 270, HF bearing 90 and UHF bearing 10. The arm turns HF, then VHF, then UHF.
+      sw.found=[{id:'x1',band:'VHF',mhz:156.8,dB:-20,brg:270,kind:'ship'},{id:'x2',band:'HF',mhz:8.1,dB:-20,brg:90,kind:'ship'},{id:'x3',band:'UHF',mhz:243,dB:-20,brg:10,kind:'ship'}].map(f=>({...f,due:t0+dur*(sw.bands.indexOf(f.band)+f.brg/360)/sw.bands.length}));
+      const seen=()=>(m.cm.esm?m.cm.esm.list.map(x=>x.id).sort().join(','):''); const out={start:seen()};
+      sim.step(0.05*dur); sim.emit('tick'); out.t05=seen();     // the HF arm is at 54 deg: x2 (HF, 90) is not reached yet
+      sim.step(0.05*dur); sim.emit('tick'); out.t10=seen();     // at 108 deg: x2 is passed
+      sim.step(0.4*dur); sim.emit('tick'); out.t50=seen();      // half way: the VHF arm is at 180 deg, x1 (270) not yet
+      sim.step(0.1*dur); sim.emit('tick'); out.t60=seen();      // VHF arm past 270
+      sim.step(0.1*dur); sim.emit('tick'); out.t70=seen();      // UHF arm at 10 deg + a bit
+      sim.step(0.5*dur); sim.emit('tick'); out.end=seen(); out.done=!E.esmState.sweeping; return out""")
+    # due fractions: x2 (HF 90) 0.0833, x1 (VHF 270) 0.5, x3 (UHF 10) 0.676
+    check("a sweep files nothing at its start", r["start"] == "", r)
+    check("an emitter appears when the arm passes its band and bearing (HF at 90 deg first)", r["t05"] == "" and r["t10"] == "x2" and r["t50"] == "x2", r)
+    check("then VHF at 270, the UHF one last, and nothing filed is lost at the end", r["t60"] == "x1,x2" and r["t70"] == "x1,x2,x3" and r["end"] == "x1,x2,x3" and r["done"], r)
+    # the same sweep for one band
+    r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); E.esmState.sweeping=null; E.esmState.band='VHF'; m.cm.esm={at:sim.s.clock,list:[{at:sim.s.clock,id:'old',band:'VHF',mhz:156,dB:-20,brg:5,kind:'ship'},{at:sim.s.clock,id:'hf',band:'HF',mhz:8,dB:-20,brg:5,kind:'ship'}]};
+      E.esmAct.sweep(); const sw=E.esmState.sweeping; sw.found=[{id:'n1',band:'VHF',mhz:157,dB:-20,brg:180,kind:'ship'}].map(f=>({...f,due:sw.from+sw.dur*f.brg/360}));
+      const ids=()=>m.cm.esm.list.map(x=>x.id).sort().join(','); sim.step(sw.dur*0.25); sim.emit('tick'); const early=ids(); sim.step(sw.dur*0.5); sim.emit('tick'); const mid=ids(); sim.step(sw.dur); sim.emit('tick'); return {early, mid, end:ids(), done:!E.esmState.sweeping, E:E.esmState.band}""")
+    check("one band: the other bands keep what they found, the old finding stays until the arm is done", r["early"] == "hf,old" and r["mid"] == "hf,n1,old", r)
+    check("one band: when the sweep ends, what that band found before and did not find again is dropped", r["end"] == "hf,n1" and r["done"], r)
+    check("no page errors", not errs, errs)
+    b.close()
+server.shutdown(); print("\nAll checks passed." if not fails else f"\n{len(fails)} FAILED: {fails}")
+raise SystemExit(1 if fails else 0)

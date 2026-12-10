@@ -198,23 +198,32 @@ export function scan() {
 /** ESM sweep (Sensors station, ESM page): every radio band the antennas can hear, all at once. Finds vessels, bases, beacons and anything else
  * that is transmitting. Gives a bearing and a signal level, not a range. A ship found becomes a track (letter E), as scan() did on the Comms page. */
 export const ESM_BANDS = ['HF', 'VHF', 'UHF'];
-export function esmSweep(bands = ESM_BANDS) {   // bands: the ones this sweep listens on (owner, 2026-12-09: a band chosen, then a sweep, listened on all of them). The other bands keep what they found, and age.
-  const s = sim.s, list = [], closed = [];
+/** What a sweep over these bands would find now (nothing is filed): { found, closed }. Each finding has `at` set to now; the caller stamps it when it is shown. */
+export function esmScan(bands = ESM_BANDS) {
+  const s = sim.s, found = [], closed = [];
   for (const b of ESM_BANDS) {
     if (!bands.includes(b)) continue;
     if (!bandOpen(b)) { closed.push(b); continue; }
     for (const c of allContacts()) {
       if (!isActive(c) || c.band !== b || distNm(s, c) > rangeOf(c)) continue;
-      list.push({ at: s.clock, id: c.id, band: b, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), kind: c.kind || (c.vessel ? 'ship' : 'other'), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress, vessel: c.vessel || null });
+      found.push({ at: s.clock, id: c.id, band: b, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), kind: c.kind || (c.vessel ? 'ship' : 'other'), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress, vessel: c.vessel || null });
     }
   }
-  const kept = ((cm.esm && cm.esm.list) || []).filter((r) => !bands.includes(r.band));
-  list.push(...kept);
+  return { found, closed };
+}
+/** File some findings of a sweep on the scope (owner, 2026-12-10: contacts appear as the sweep passes their band and bearing, B-003). `entries` replace the same emitter; `final`
+ *  ends the sweep: what these bands held before and was not found again is dropped, and the closed bands are recorded. Other bands keep what they found, and age. */
+export function esmFile(bands, entries, closed = [], final = false, all = entries) {
+  const s = sim.s, ids = new Set(entries.map((e) => e.id)), keep = new Set(all.map((e) => e.id));   // all: everything this sweep found, so the end keeps what was filed on the way
+  const old = ((cm.esm && cm.esm.list) || []).filter((r) => (ids.has(r.id) ? false : !bands.includes(r.band) || !final || keep.has(r.id)));
+  const list = [...entries.map((e) => ({ ...e, at: s.clock })), ...old];
   list.sort((a, b) => (b.distress - a.distress) || b.dB - a.dB);
-  cm.esm = { at: s.clock, list, closed };
-  esmFound(list.filter((f) => f.vessel).map((f) => f.vessel));
+  cm.esm = { at: s.clock, list, closed: final ? closed : (cm.esm ? cm.esm.closed : closed) };
+  esmFound(list.filter((f) => f.vessel && entries.some((e) => e.id === f.id)).map((f) => f.vessel));
   return cm.esm;
 }
+/** The whole sweep at once (the old behaviour; the Sensors page now files it piece by piece as the arm turns). */
+export function esmSweep(bands = ESM_BANDS) { const { found, closed } = esmScan(bands); return esmFile(bands, found, closed, true); }
 export function hail() {
   const s = sim.s;
   if (!bandOpen(cm.band)) return { ok: false, closed: true, msg: bandWhy(cm.band) };   // closed: the antenna is under water, nothing to hear

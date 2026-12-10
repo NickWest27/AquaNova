@@ -368,7 +368,11 @@ export const canSweep = (a) => a.nm <= sweepNm(a.v);
 export const seen = () => traffic.active.filter((a) => a.shown);
 /** For the charts: what is heard now, and what was heard in the last CHART_HOLD_S (stale: drawn faded at its last bearing or fix). */
 export const CHART_HOLD_S = 60;
-export const chartShips = () => { const now = sim.s.clock; return [...traffic.recent.values()].map((x) => (x.at >= now - 1e-6 ? x.a : { ...x.a, stale: true })); };
+/** How far a ship we lost could have gone: the error of its last known position grows at its top speed (1.2 x its speed, as in the match chance), nm. */
+export const staleGrowNm = (v, ageS) => (v.kt * 1.2 * Math.max(0, ageS)) / 3600;
+/** A lost contact's last fix, its error grown with the time since it was heard (owner, 2026-12-10, B-007: a stale track keeps its place and its uncertainty grows). */
+export const stalePos = (pos, v, ageS) => (pos ? { ...pos, err: (pos.err || 0) + staleGrowNm(v, ageS), stale: true } : pos);
+export const chartShips = () => { const now = sim.s.clock; return [...traffic.recent.values()].map((x) => (x.at >= now - 1e-6 ? x.a : { ...x.a, stale: true, ageS: now - x.at, pos: stalePos(x.a.pos, x.a.v, now - x.at) })); };
 /** Contacts with a position the player may use (AIS, a fix, or seen by eye). */
 export const plotted = () => traffic.active.filter((a) => a.shown && a.pos);
 export const probName = (v) => `Probable: ${v.name} (${Math.round(v.prob * 100)}%)`;
