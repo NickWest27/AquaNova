@@ -45,3 +45,6 @@ A session that starts a child (for example the bugs session starting `fix/<topic
 2. **Paste all notes into one session: the bugs session.** The PED's **Copy all** adds a short header and the game state to every note, so nothing has to be tagged or remembered. The bugs session sorts each note (bug, art, map, story, UI, idea), fixes the bugs, and writes the rest into the right session's doc (`docs/BUGS.md` has the table). If you are unsure where something goes, say it anywhere: the receiving session routes it.
 3. **Decisions:** answer the "Needs the owner" questions when you like. Nothing waits on them.
 The owner never needs git, tags or branch names.
+
+## The session office (owner's live status board)
+An artifact, "Aqua Nova: the session office" (slug `edaac96a-aa64-4c7d-9419-b67956fb62f0`, https://claude.ai/artifact/WMCBUHrHAYYjMPgP2fNrDD), shows one robot per session: typing = working, asleep = idle, question mark = needs the owner, papers = open work. **Only the integration session updates it**, with `db_write` on the artifact: documents `sessions/<id>` (`name, role, color, state` = `work|idle|ask`, `papers`, `last`, `open[]`) and `meta/info` (`text` = build, `ts` = ISO time). Update it every time you check on the sessions (after `list_sessions`), not more often than needed. Existing documents need `ifVersion`; read them with `db_list` first.
