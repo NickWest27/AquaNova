@@ -230,7 +230,7 @@ export function hail() {
   const step = DIAL[cm.band].fine;
   const c = allContacts().find((x) => isActive(x) && x.band === cm.band && Math.abs(x.mhz - cm.mhz) < step * 0.6);
   if (!c) { const x = cm.hailHook && cm.hailHook(cm.band, cm.mhz); return x || { ok: false, msg: 'Only static. Nobody answers on this frequency.' }; }
-  if (distNm(s, c) > rangeOf(c)) return { ok: false, msg: c.band === 'LPI' ? `Too far for LPI (${Math.round(distNm(s, c))} nm, range ${lpiRange()} nm). In the deep sound channel, ${SOFAR_M[0]} to ${SOFAR_M[1]} m, it carries ${LPI_SOFAR_NM} nm.` : `A faint carrier, but too far to answer (${Math.round(distNm(s, c))} nm).` };
+  if (distNm(s, c) > (c.band === 'VHF' ? Math.min(rangeOf(c), vhfNm(s)) : rangeOf(c))) return { ok: false, msg: c.band === 'LPI' ? `Too far for LPI (${Math.round(distNm(s, c))} nm, range ${lpiRange()} nm). In the deep sound channel, ${SOFAR_M[0]} to ${SOFAR_M[1]} m, it carries ${LPI_SOFAR_NM} nm.` : `A faint carrier, but too far to answer (${Math.round(distNm(s, c))} nm).` };
   const entry = { at: s.clock, id: c.id, name: c.name, text: c.reply, secure: cm.secure, band: c.band, mhz: c.mhz, route: c.band === 'UHF' ? 'NORPAC CH 26-H' : c.band === 'LPI' ? 'LPI ACOUSTIC (QUIET)' : `${c.band} DIRECT`, dist: Math.round(distNm(s, c)), distress: !!c.distress };
   cm.log = [entry, ...cm.log].slice(0, 6);
   if (c.vessel) c.vessel.ident = true;   // a ship that answers a hail gives its name

@@ -55,7 +55,7 @@ A confirmed identification (see below) clears "Probable".
 
 ## 4. Certain identification (unchanged)
 - AIS (it says who it is).
-- Within 4 nm of the Aqua Nova.
+- ~~Within 4 nm of the Aqua Nova~~ (changed 2026-12-10, T-01: see section 15).
 - An AURA camera within 2 nm.
 - A ship that answers a hail.
 - A sensor sweep (Sensors station, 20 s) or a scan (SNR page).
@@ -146,3 +146,23 @@ Now there is one record, built in one place (`tablet/js/contactRecord.js`), carr
 - **How a ghost is dropped:** a line of it is explained by a confirmed fix (a confirmed contact cannot make a ghost with its own line, and settling one contact can settle the other); a third listener that should hear something there (within half its range) has no line through it (`ghost_confirm_deg` x 2); the eyes see nothing there (at the surface, inside eyes range); it moves faster than `ghost_max_kt`. Crossings farther than `ghost_max_nm` 18 are ignored.
 - **What changes in play** (handoff): with two contacts and two listeners no contact has a place at first. A lone contact, or contacts only one listener hears, are unchanged. The AURA auto-intercept (needs a place) and a weapon's hit chance (the place's error) wait for the contact to be resolved. A third AURA or the ship's own movement (TMA) resolves it within a minute or two.
 - Test: `tools/tracking_test.py` ("ghost fixes").
+
+## 14. Sound type and signal strength narrow the ghosts (owner, 2026-12-10)
+The crew classes each line by its **sound type** (screw ID: the contact's kind and size, `traffic.js` `soundType`) and knows its **signal strength** (`sig`). A crossing of two lines is **not** a possible ghost when (1) the lines have **different sound types** (a cargo ship's screw and a trawler's are not one contact), or (2) the **signal strength does not fit** one contact at that crossing (`strengthFits`: each line's `sig` should be within `ghost_strength_tol` = 0.35 of the detection chance predicted from its distance to the crossing and the listener's range for that size). Such crossings are never listed and do not make a contact ambiguous. Only contacts with the **same sound type and similar strengths** stay ambiguous (two cargo ships of one size), and are settled as in section 13. A real crossing is never rejected by these tests (only the false ones are), so a contact's own lines are never discarded.
+
+## 15. Backlog group 1 (2026-12-10): T-01, T-04, T-17, T-18
+- **T-01 identification is no longer "being near".** A ship is identified by AIS, a camera (`camSees`), sight (the Aqua Nova's eyes, inside `ident_nm` = 4 nm), or **by ear**: a listener within `ident_nm` of it that hears its screw clearly (`sig` at least `ident_min_sig` = 0.5) classes its sound type. At night, submerged, with the sonar off, a ship 3 nm away is not identified. A hail answered, a scan and a sensor sweep are unchanged.
+- **T-04 bearing error follows the signal.** The bearing noise is scaled by `bearing_floor` (0.5) + `bearing_span` (1.5) x (1 - `sig`), so a strong, close contact is about 3 times better than a weak, far one; an AURA's small array is `bearing_aura_k` = 1.5 times worse than the ship's. The triangulated fix's error follows the lines' noise (`nf`).
+- **T-17 detection is reproducible.** The chance of a check is seeded from the world seed, the vessel, the listener and the time slot (`traffic.js` `seededU`): reloading gives the same sea and the same chance. Tests that set `traffic.rand` keep working.
+- **T-18 height on the mast.** The VHF hail range follows the mast height like AIS and the VHF ESM (`vhfNm`). The laser head is a link to a relay, not a range, so it is unchanged; HF and UHF are not height-limited.
+- **For the waterfall (T-11):** `v.det[listener]` now holds `{ P, d, R, snr, brg }` for every vessel in the bubble, heard or not (`snr` in dB, 0 at the 50% range; `brg` the noisy bearing).
+
+## 16. Sound specs and the waterfall data layer (backlog T-08, T-11/T-12 data; 2026-12-10)
+No display yet (the `ui` and `assets` sessions design it from the owner's concept art); this is the data they read. Nothing here changes how the game plays.
+- **`data/world/sound.json` and `tablet/js/sound.js` (T-08).** One spec per vessel kind: screws, blades, shaft rpm at a reference speed (`rpm_ref` at `kt_ref`; the shaft rate is rpm / 60 and rises with speed), the cavitation speed `cav_kt`, fixed machinery lines `[Hz, level]`, and a broadband hump `[Hz, width, level]`. `tonalsOf(v, kt)` gives the lines (shaft, blade harmonics 1 to 3, machinery) scaled by the vessel's `quiet`; `broadbandOf`; `shaftHz`; `speedFromShaft` (a speed estimate from a shaft line, for a vessel's sound type). A MAKO and a decoy have their own specs.
+- **`v.det[listener]` (traffic.js)**: `{ P, d, R, snr, brg }` for every vessel in the bubble, every step, heard or not: the chance of hearing it, the distance, the listener's 50% range, the signal-to-noise in dB (0 at the 50% range; `30 log10(R / d)`) and the noisy bearing.
+- **`tablet/js/btr.js`** (fed from `sonar.js` `step()`, `sampleBtr`):
+  - `btrRows(listener, n)` gives `{ bins: 180, dt: 5, rows: [Float32Array(180)], times, gaps }`, oldest first: 2 degrees a bin over true bearing (north up), a row every 5 game seconds, 120 rows (`BTR`). A row is the ambient floor (`ambientFloor`: the sea state, and the listener's own flow noise: the ship at speed, an AURA in super cruise) plus a Gaussian lump at each vessel's bearing (width 2.5 bins for the ship, 4 for an AURA) with height from its signal-to-noise (`energyOf`: 0 dB is a third, 30 dB full); vessels below the threshold still show, faintly. A time skip is flagged in `gaps`, not interpolated. Not saved.
+  - `btrTracks(listener)` (in `sonar.js`) gives `[{ id, desig, letter, samples: [[t, brg, sig], ...] }]`: a bearing every 5 s for each contact with a good chance of being heard, 120 samples.
+  - `lofarRow(listener, bearing, width)` gives `{ row: Float32Array(256) over 0 to 500 Hz, fmax, tonals }` for one beam now: the floor, the broadband hump and the tonals of each vessel inside the beam (shifted a little by its radial speed), and the own ship's flow noise and mains hum. `tonalsHeard(listener, bearing, width)` lists the lines picked out (strongest first) with a speed estimate from a shaft line (about 10 percent off).
+- Installations (mines, platforms, colonies) are not in the waterfall yet. The bin counts and cadence are in `BTR` and `sound.json` so the display can ask for other values.

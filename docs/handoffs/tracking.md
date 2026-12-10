@@ -77,6 +77,14 @@ Read `rec` (on a `contactsFor()` contact, `c.rec`; on a `chartShips()` entry, `a
 - **What changes how the game plays (owner to know):** with two or more contacts and two listeners, contacts have no place at first, until a third listener hears them, an AIS/sight/camera/scan identifies them, or TMA/track resolves them (a minute or two with some movement). The AURA auto-intercept (needs a place) and weapons (hit chance uses the place's error) wait for that. A lone contact or contacts only one listener hears are unchanged. TMA now matters more: moving across the bearings is the way to resolve.
 - Not done: the ghosts are not saved (rebuilt every frame); the ghost between a contact and a listener's stored report (delivered late) is not modelled.
 
+## Sound type and signal strength (owner suggestion, 2026-12-10): done
+Section 14 of `docs/CONTACT_TRACKING.md`. Crossings of lines with different sound types (`soundType`: kind and size) or a signal strength that does not fit the crossing's range (`strengthFits`, tolerance `ghost_strength_tol`) are not ghosts and do not make a contact ambiguous, so most pairs of different contacts keep their places; only look-alike contacts stay in doubt. Effect on play: ghost fixes are rarer than section 13 alone suggests (the previous gameplay note, contacts losing their places, now applies mainly to similar ships). Test: `tools/tracking_test.py` ("sound type"). `ui` has nothing new to draw.
+
+## Backlog work (docs/TRACKING_BACKLOG.md), 2026-12-10
+- **Done:** T-01, T-04, T-17, T-18 (section 15), T-08 and the waterfall data layer (section 16: `sound.json`, `sound.js`, `btr.js`, `v.det`, `btrRows`, `btrTracks`, `lofarRow`, `tonalsHeard`).
+- **For `ui`/`assets` (the waterfall pages):** read section 16 of `docs/CONTACT_TRACKING.md`. Tell me the bin counts, the row cadence and the frequency band you want (the concept art decides) and I will change `BTR` and `sound.json`. `ghostsFor()`, `rec` and the stale marks are as in the earlier sections.
+- **Not started (waiting for owner decisions or the order):** T-02, T-03, T-05, T-07, T-09, T-10, T-13; T-06 (the layer and weather: only the ambient floor is in); T-19, T-20; T-14 is `bugs`'; T-15 `ui`'; T-16 waits.
+
 ## Test
 `python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.
 

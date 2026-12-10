@@ -200,6 +200,58 @@ with sync_playwright() as p:
     check("two contacts and two listeners: neither has a place (a bearing only), and the crossings are unconfirmed fixes, real and ghost together", t["xlines"] == 2 and t["ylines"] == 2 and not t["xpos"] and not t["ypos"] and t["xamb"] and t["recFix"] == "bearing" and t["nGhost"] >= 1 and t["nReal"] >= 1 and len(t["ghosts"]) >= 3, r)
     check("a third bearing through one crossing settles that contact, and its lines make no ghosts: the other contact is then settled too", r["third"]["xpos"] and r["third"]["ypos"] and len(r["third"]["ghosts"]) == 0, r)
     check("an ID source (here a scan) gives each its place: the ghosts are gone", r["ids"]["xpos"] and r["ids"]["ypos"] and len(r["ids"]["ghosts"]) == 0, r)
+    # ---- sound type and signal strength resolve most of the ambiguity ----
+    r = js("""const s=sim.s; const k=Math.cos(s.lat*Math.PI/180)*60, at=(e,n)=>({lat:s.lat+n/60,lon:s.lon+e/k}); window.__kt=0; s.sonar=true;
+      const mk=(id,e,n,kind,size)=>{ const A=at(e,n); return {id,kind,faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV '+id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}; };
+      const mkW=(n,e,n2)=>{ const p=at(e,n2); return {n,lat:p.lat,lon:p.lon,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0}; };
+      const W1=mkW(1,-4,0); const out={};
+      const run=(X,Y)=>{ T.traffic.cand=[X,Y]; T.traffic.known.clear(); T.traffic.ghosts=[]; s.auras=[W1]; const w0={lat:W1.lat,lon:W1.lon}; for(let i=0;i<4;i++){ W1.lat=w0.lat; W1.lon=w0.lon; sim.step(1); } const ax=T.traffic.active.find(a=>a.v===X), ay=T.traffic.active.find(a=>a.v===Y); return {xpos:!!(ax&&ax.pos), ypos:!!(ay&&ay.pos), n:T.traffic.ghosts.length}; };
+      out.same=run(mk('t:x',-1,-5,'cargo',3), mk('t:y',-3,-6,'cargo',3));        // the same screw sound: still ambiguous
+      out.diff=run(mk('t:x',-1,-5,'cargo',3), mk('t:y',-3,-6,'trawler',3));      // different sound types: the lines do not match, both have their places at once
+      const f={lat:s.lat-5/60,lon:s.lon}; const near={src:'ship',from:{lat:s.lat,lon:s.lon},sig:0.99}, far={src:'ship',from:{lat:s.lat,lon:s.lon},sig:0.05};
+      out.fit=T.strengthFits([near],f,3); out.nofit=T.strengthFits([far],f,3);
+      T.traffic.cand=[]; s.auras=[]; return out""")
+    check("the same sound type (two cargo ships): the crossings stay ambiguous", not r["same"]["xpos"] and not r["same"]["ypos"] and r["same"]["n"] >= 3, r)
+    check("different sound types (a cargo ship and a trawler): the lines are not one contact, so each has its place at once and there are no ghosts", r["diff"]["xpos"] and r["diff"]["ypos"] and r["diff"]["n"] == 0, r)
+    check("signal strength: a line as strong as the range predicts fits the crossing; a very weak one does not", r["fit"] and not r["nofit"], r)
+    # ---- backlog T-01, T-04, T-17 ----
+    r = js("""const s=sim.s, dk=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:dk.lat-0.3,lon:dk.lon-0.1,depth:20,targetDepth:20,heading:0}); window.__kt=0; s.auras=[]; s.ants.mast.ext=0; s.ants.mast.set=0;
+      const day=Math.floor(s.clock/86400)*86400; s.clock=day+0*3600;   // midnight: no eyes at 20 m anyway
+      const mk=(id,n)=>{ const A={lat:s.lat-n/60,lon:s.lon}; return {id,kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:1.2,name:'MV '+id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}; };
+      const out={};
+      const v=mk('t:i',3); T.traffic.cand=[v]; T.traffic.known.clear(); s.sonar=false; for(let i=0;i<4;i++) sim.step(1); out.sonarOffNear=v.ident;   // 3 nm away at night, deep, sonar off: not identified by being near
+      s.sonar=true; for(let i=0;i<4;i++) sim.step(1); out.sonarOnNear=v.ident;   // heard clearly inside 4 nm: its sound type is classed
+      const w=mk('t:w',9); T.traffic.cand=[w]; T.traffic.known.clear(); for(let i=0;i<4;i++) sim.step(1); out.farHeard=!!T.traffic.active.find(a=>a.v===w&&a.shown); out.farIdent=w.ident;   // heard at 9 nm: not identified
+      // T-04: the bearing error is smaller for a strong, close contact than for a weak, far one
+      const err=(n)=>{ const q=mk('t:e'+n,n); T.traffic.cand=[q]; T.traffic.known.clear(); let m=0, sg=0; for(let i=0;i<60;i++){ sim.step(5); const a=T.traffic.active.find(x=>x.v===q); if(a&&a.lines.length){ const l=a.lines[0], t=((Math.atan2((a.lon-l.from.lon)*Math.cos(s.lat*Math.PI/180),a.lat-l.from.lat)*180/Math.PI)+360)%360; m=Math.max(m,Math.abs(((l.brg-t+540)%360)-180)); sg=l.sig; } } return {m, sg}; };
+      out.near=err(2); out.far=err(10);
+      // T-17: the same chance for the same vessel, listener and time slot
+      const same=[]; for(let k=0;k<2;k++){ T.traffic.rand=null; const q=mk('t:s',11); T.traffic.cand=[q]; T.traffic.known.clear(); q.det=null; const row=[]; for(let i=0;i<20;i++){ s.clock=day+3600+i*5; sim.step(0); T.step(); const a=T.traffic.active.find(x=>x.v===q); row.push(a&&a.shown?1:0); } same.push(row.join('')); }
+      out.same=same; out.n=same[0].length; T.traffic.cand=[]; T.traffic.rand=()=>0.5; return out""")
+    check("T-01: a ship 3 nm away is not identified by being near (night, deep, sonar off); with the sonar on, a clear screw identifies it; heard at 9 nm it is not identified", r["sonarOffNear"] is False and r["sonarOnNear"] is True and r["farHeard"] and r["farIdent"] is False, r)
+    check("T-04: the bearing error is smaller for a strong, close contact than for a weak, far one", r["near"]["sg"] > r["far"]["sg"] and r["near"]["m"] < r["far"]["m"], r)
+    check("T-17: the chance of hearing a vessel is the same each time for the same world seed, vessel, listener and time", r["same"][0] == r["same"][1] and "1" in r["same"][0], r)
+    # ---- T-08 sound specs and the waterfall data layer (btr.js) ----
+    r = js("""const s=sim.s, dk=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:dk.lat-0.3,lon:dk.lon-0.1,depth:20,targetDepth:20,heading:0}); window.__kt=0; s.auras=[]; s.sonar=true; s.ants.mast.ext=0; s.ants.mast.set=0;
+      const B=await import('./js/btr.js'), SN=await import('./js/sound.js'); B.resetBtr(); const out={};
+      const kinds=Object.keys(T.traffic.cfg.kinds); out.specs=kinds.filter(k=>!SN.sound.cfg.kinds[k]);
+      const cargo={kind:'cargo',kt:14,size:3}; const tl=SN.tonalsOf(cargo,14); out.shaft=SN.shaftHz(cargo,14); out.blade=tl.find(t=>t.kind==='blade'&&t.h===1).hz; out.est=SN.speedFromShaft(cargo,out.shaft); out.cav=SN.broadbandOf({kind:'cargo',kt:20,size:3},20).lvl>SN.broadbandOf({kind:'cargo',kt:10,size:3},10).lvl;
+      const mk=(id,n,kind,kt)=>{ const A={lat:s.lat-n/60,lon:s.lon}; return {id,kind,faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0.6,name:'MV '+id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}; };
+      const v=mk('t:w',4,'cargo',14), far=mk('t:f',17,'tanker',10); T.traffic.cand=[v,far]; T.traffic.known.clear();
+      for(let i=0;i<30;i++) sim.step(5);
+      const d=v.det&&v.det.ship; out.det=d?{d:d.d>0,R:d.R>0,snr:typeof d.snr==='number',brg:typeof d.brg==='number'}:null; out.detFar=!!(far.det&&far.det.ship&&far.det.ship.snr!=null);
+      const rows=B.btrRows('ship',20); out.nrows=rows.rows.length; out.bins=rows.bins; const last=rows.rows[rows.rows.length-1], bin=Math.round(d.brg/2)%180; out.peak=Math.max(last[bin],last[(bin+1)%180],last[(bin+179)%180]); out.floor=last[(bin+90)%180]; out.dt=rows.times[rows.times.length-1]-rows.times[rows.times.length-2];
+      const tr=await import('./js/sonar.js'); const trk=tr.btrTracks('ship'); out.tracks=trk.map(x=>({id:x.id,n:x.samples.length,desig:!!x.desig}));
+      const lf=B.lofarRow('ship', d.brg, 10), lo=B.lofarRow('ship', (d.brg+120)%360, 10); out.lofarTonals=lf.tonals.filter(t=>t.vid==='t:w').map(t=>t.kind); out.lofarOther=lo.tonals.length; out.lofarPeak=Math.max(...lf.row), out.lofarQuiet=Math.max(...lo.row);
+      const heard=B.tonalsHeard('ship', d.brg, 10); const sh=heard.find(t=>t.kind==='shaft'); out.estimate=sh?sh.kt:null;
+      s.clock+=100; sim.step(1); sim.step(5); const r2=B.btrRows('ship',3); out.gap=r2.gaps.some(Boolean);
+      window.__kt=100; const fl=B.lofarRow('ship', (d.brg+120)%360, 10); out.flow=Math.max(...fl.row); window.__kt=0;
+      T.traffic.cand=[]; return out""")
+    check("T-08: every vessel kind has a sound spec; a cargo ship at 14 kt turns her shaft at 1.58 Hz (blade rate 7.9 Hz) and the speed comes back from the shaft line; cavitation raises the broadband", not r["specs"] and abs(r["shaft"] - 95 / 60) < 1e-6 and abs(r["blade"] - 5 * 95 / 60) < 1e-6 and abs(r["est"] - 14) < 1e-6 and r["cav"], r)
+    check("the waterfall data: every vessel in range has { d, R, snr, brg } per listener, heard or not (a ship 17 nm away is there too)", r["det"] and all(r["det"].values()) and r["detFar"], r)
+    check("BTR: a row every 5 game seconds, 180 bins; the contact is a lump above the floor at its bearing; a time skip is flagged as a gap", r["nrows"] == 20 and r["bins"] == 180 and abs(r["dt"] - 5) < 0.01 and r["peak"] > r["floor"] + 0.25 and r["gap"], r)
+    check("btrTracks gives a bearing history per contact with its track number", r["tracks"] and any(t["n"] >= 10 and t["desig"] for t in r["tracks"]), r)
+    check("LOFAR: the beam on the contact has her tonals (shaft, blade, machinery) and a peak; a beam elsewhere has none and is quiet; the speed estimate from the shaft line is near the real 14 kt; the ship's own flow noise raises the floor at speed", {"shaft", "blade", "mach"} <= set(r["lofarTonals"]) and r["lofarOther"] == 0 and r["lofarPeak"] > r["lofarQuiet"] + 0.15 and r["estimate"] and 11 < r["estimate"] < 17 and r["flow"] > r["lofarQuiet"] + 0.2, r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;

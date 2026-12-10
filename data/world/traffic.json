@@ -763,6 +763,11 @@
   "ghost_max_kt": 35,
   "ghost_confirm_deg": 4,
   "ghost_hold_s": 60,
+  "ghost_strength_tol": 0.35,
+  "ident_min_sig": 0.5,
+  "bearing_floor": 0.5,
+  "bearing_span": 1.5,
+  "bearing_aura_k": 1.5,
   "bearing_noise_deg": 1.5,
   "sub_visual_max_depth_m": 15
  },

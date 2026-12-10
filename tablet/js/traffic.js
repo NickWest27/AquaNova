@@ -8,6 +8,7 @@
 import { sim, toward, ACTIVE_GAIN, auraDepthFor } from './sim.js';
 import { daylight } from './daylight.js';
 import { recordOf } from './contactRecord.js';
+import { loadSound } from './sound.js';
 import { seafloor } from './seafloor.js';
 import { gameState } from './persist.js';
 import { say } from './notify.js';
@@ -17,7 +18,7 @@ const landBetween = (a, b) => seafloor.ready && seafloor.crossesCoast(a, b, 0.3)
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { ghosts: [], tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { ghosts: [], tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: null, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -32,6 +33,7 @@ const seedOf = () => { let s = gameState.getProperty('world.seed'); if (s == nul
 
 export async function load() {
   traffic.cfg = await (await fetch(new URL('../../data/world/traffic.json', import.meta.url))).json();
+  await loadSound();
   traffic.sunk = new Set(gameState.getProperty('world.sunk') || []);
   traffic.disabled = new Map(Object.entries(gameState.getProperty('world.disabled') || {}));   // ships put out of action (defense.js): they stay where they are, silent
   traffic.health = new Map(Object.entries(gameState.getProperty('world.health') || {}));
@@ -182,7 +184,7 @@ export function triangulate(ears) {
     const bx = (B.from.lon - A.from.lon) * NM * SK, by = (B.from.lat - A.from.lat) * NM;   // from A to B
     const t1 = (bx * Math.cos(a2) - by * Math.sin(a2)) / sinD, t2 = (bx * Math.cos(a1) - by * Math.sin(a1)) / sinD;
     if (t1 <= 0 || t2 <= 0) continue;
-    const err = Math.max(0.05, (Math.max(t1, t2) * 0.035) / Math.abs(sinD));
+    const err = Math.max(0.05, (Math.max(t1, t2) * 0.035 * (((A.nf || 1) + (B.nf || 1)) / 2)) / Math.abs(sinD));   // weaker lines are less certain (T-04)
     if (!fix || err < fix.err) fix = { lat: A.from.lat + (t1 * Math.cos(a1)) / NM, lon: A.from.lon + (t1 * Math.sin(a1)) / (NM * SK), err };
   }
   return fix;
@@ -227,14 +229,19 @@ export function flowFactor(kt) { const sn = traffic.cfg.sensing; return 1 - (1 -
 /** Chance that a listener hears a ship at distance d when its 50% range is r50. */
 export function detectP(d, r50) { const sn = traffic.cfg.sensing; return r50 <= 0 || d >= sn.cutoff_ratio * r50 ? 0 : 1 / (1 + (d / r50) ** sn.detect_exp); }
 /** One listener on one ship: a check every check_s; heard until drop_misses checks in a row miss (beyond the cut-off: dropped at once). */
+/** The chance of a check, from the world seed, the vessel, the listener and the time slot (owner backlog T-17): a reload gives the same sea and the same chance, so a detection cannot be re-rolled. */
+function seededU(id, src, slot) {
+  let h = (seedOf() ^ 0x9e3779b9) >>> 0; for (const ch of `${id}|${src}|${slot}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489909) >>> 0; h ^= h >>> 16; return (h >>> 0) / 4294967296;
+}
 function hears(v, src, d, r50, now) {
   const sn = traffic.cfg.sensing, P = detectP(d, r50), det = v.det || (v.det = {}), st = det[src] || (det[src] = { at: -1e12, ok: false, miss: 0 });
-  st.P = P;   // the chance of hearing it: the signal strength the displays use (B-011)
+  st.P = P; st.d = d; st.R = r50; st.snr = r50 > 0 && d > 0 ? 30 * Math.log10(r50 / d) : -99;   // the chance of hearing it (the signal strength the displays use, B-011); the distance, the 50% range and the signal-to-noise in dB (0 dB at the 50% range) for the waterfall
   if (P === 0) { st.ok = false; st.miss = 0; st.at = now; return false; }
   const jump = r50 > (st.r50 || 0) * 1.4; st.r50 = r50;   // the sweep beam just passed (sensitivity doubled): check now, not at the next 5 s mark
   if (jump || now - st.at >= sn.check_s || now < st.at) {
     st.at = now;
-    if (traffic.rand() < P) { st.ok = true; st.miss = 0; } else if (st.ok && ++st.miss < sn.drop_misses) { /* one miss: still held */ } else { st.ok = false; st.miss = 0; }
+    if ((traffic.rand ? traffic.rand() : seededU(v.id, src, Math.floor(now / sn.check_s))) < P) { st.ok = true; st.miss = 0; } else if (st.ok && ++st.miss < sn.drop_misses) { /* one miss: still held */ } else { st.ok = false; st.miss = 0; }
   }
   return st.ok;
 }
@@ -290,6 +297,13 @@ function fileTrack(v, now, p) {   // keep the ship's entry up to date; write the
 // which is real). A ghost is dropped when a line of it is explained by a confirmed fix, a third listener that should hear something there hears nothing, the eyes see nothing there, or it moves too fast.
 const ghostHist = new Map();   // crossing key -> { t, lat, lon }
 function bearingDiff(a, b) { return Math.abs(((a - b + 540) % 360) - 180); }
+/** The sound type of a contact as a listener's crew would class it (screw ID): its kind and size. Two lines from different listeners with different sound types are not one contact. */
+export const soundType = (v) => (v.kind === 'round' || v.kind === 'decoy' ? v.kind : `${v.kind}:${v.size}`);
+/** Does the signal strength each line has fit one contact at the crossing f? Predicted from the distance to f and the listener's range for this size of contact; a line that is much stronger or weaker than that does not belong. */
+export function strengthFits(lines, f, size) {
+  const sn = traffic.cfg.sensing;
+  return lines.every((l) => { const base = String(l.src) === 'ship' ? sn.sonar_nm : sn.aura_sonar_nm, pred = detectP(dist(l.from, f), base * sn.sonar_size_factor[size]); return l.sig == null || Math.abs(pred - l.sig) <= sn.ghost_strength_tol; });
+}
 function resolveFixes(out, now) {
   const sn = traffic.cfg.sensing, s = sim.s, L = [];
   traffic.ghosts = [];
@@ -299,7 +313,9 @@ function resolveFixes(out, now) {
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
     const p = L[i], q = L[j]; if (p.l.src === q.l.src) continue;
     const f = triangulate([p.l, q.l]); if (!f || dist(s, f) > sn.ghost_max_nm) continue;
-    X.push({ p, q, f, real: p.a === q.a });
+    const real = p.a === q.a;
+    if (!real && (soundType(p.a.v) !== soundType(q.a.v) || !strengthFits([p.l, q.l], f, p.a.v.size))) continue;   // a different screw sound, or a signal too strong or too weak for that range: the two lines are not one contact
+    X.push({ p, q, f, real });
   }
   const intrinsic = (a) => {   // does something other than the crossing settle where it is?
     if (!a.fixOnly) return true;   // AIS, sight, a camera or a scan gives its place
@@ -383,9 +399,10 @@ export function step() {
     // 2. sonar: a bearing only, from the ship and from each AURA in range; bigger and faster vessels are heard from further
     const loud = sn.sonar_size_factor[v.size] * (0.8 + Math.min(v.kt, 20) / 50) * (v.quiet || 1) * (traffic.disabled.has(v.id) ? 0.05 : 1);   // a ship put out of action is silent
     const ears = [];
-    const noise = (k) => (v.bias * (k ? -0.7 : 1) + 0.8 * Math.sin(now / (37 + 16 * k) + v.phase * 3)) * Math.PI / 180;
     const sigOf = (src) => { const q = v.det && v.det[src]; return q && q.P != null ? +q.P.toFixed(3) : 1; };   // 0..1: 0.5 at the 50% range, near 1 close in
-    const bearingFrom = (o, k, src) => { const dy = (p.lat - o.lat) * NM, dx = (p.lon - o.lon) * NM * SK; return { src, sig: sigOf(src), from: { lat: o.lat, lon: o.lon }, brg: ((Math.atan2(dx, dy) + noise(k)) * 180 / Math.PI + 360) % 360, nm: Math.hypot(dx, dy) }; };
+    const nfOf = (k, src) => (sn.bearing_floor + sn.bearing_span * (1 - sigOf(src))) * (k ? sn.bearing_aura_k : 1);   // owner backlog T-04: the bearing error grows as the signal weakens, and an AURA's small array is worse than the ship's
+    const noise = (k, src) => nfOf(k, src) * (v.bias * (k ? -0.7 : 1) + 0.8 * Math.sin(now / (37 + 16 * k) + v.phase * 3)) * Math.PI / 180;
+    const bearingFrom = (o, k, src) => { const dy = (p.lat - o.lat) * NM, dx = (p.lon - o.lon) * NM * SK; return { src, sig: sigOf(src), from: { lat: o.lat, lon: o.lon }, brg: ((Math.atan2(dx, dy) + noise(k, src)) * 180 / Math.PI + 360) % 360, nf: nfOf(k, src), nm: Math.hypot(dx, dy) }; };
     const brgOf = (o) => ((Math.atan2((p.lon - o.lon) * SK, p.lat - o.lat) * 180) / Math.PI + 360) % 360;
     const gain = (src, o) => snrGain(src, v.scanUntil, brgOf(o));   // the SNR page: a full sweep (once its beam has passed the bearing) or a scan doubles the sensitivity
     const bShip = brgOf(s), inB = sim.inBeam(bShip, s);
@@ -394,12 +411,13 @@ export function step() {
     const hide = traffic.npcMask ? traffic.npcMask(v, p) : 1;   /* its own decoy out: we hear the decoy, the ship is lost beside it (arms.js) */
     const mask = (o) => (traffic.mask ? traffic.mask(o) : 1);   // a decoy out: a listener near it hears much less (defense.js)
     const lsw = s.sonar && sim.listenPassed(bShip, s) ? 2 : 1;   // the passive listen sweep, once its beam has passed that bearing
-    if (hears(v, 'ship', d, sonarNm(s) * loud * hide * gain('ship', s) * mask(s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now)) ears.push(bearingFrom(s, 0, 'ship'));
+    { const heardS = hears(v, 'ship', d, sonarNm(s) * loud * hide * gain('ship', s) * mask(s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now); const x = bearingFrom(s, 0, 'ship'); v.det.ship.brg = x.brg; if (heardS) ears.push(x); }
     // an AURA close by always hears it (owner, 2026-12-02: AURAs found a contact, then lost it while right next to it)
     const auraEar = (w, i) => { const dw = dist(w, p), e = w.son, bw = brgOf(w), inW = !e || sim.inBeam(bw, e);   // its own sonar (owner, 2026-12-03): active, focused, listen sweep, like the ship's
       const ka = !e ? 1 : !e.sonar ? 0 : e.sonarActive ? (dw <= sim.activeReach(e) ? (e.beam == null ? ACTIVE_GAIN : inW ? DIRECTED_GAIN : 1) : 1) : (e.beam == null ? 1 : inW ? FOCUS_IN : FOCUS_OUT) * (sim.listenPassed(bw, e) ? 2 : 1);
-      if (dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * hide * gain(w.n, w) * mask(w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) { const x = bearingFrom(w, i + 1, w.n); if (dw <= AURA_CLOSE_NM) x.sig = 1; return x; }
-      return null; };
+      const heardA = dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * hide * gain(w.n, w) * mask(w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now);
+      const x = bearingFrom(w, i + 1, w.n); if (v.det && v.det[w.n]) v.det[w.n].brg = x.brg; if (dw <= AURA_CLOSE_NM) x.sig = 1;
+      return heardA ? x : null; };
     obs.forEach((w, i) => { const x = auraEar(w, i); if (x) ears.push(x); });
     // an AURA with no link hears it too, but nobody here knows: the bearing is stored on the AURA with its time and sent when the link is back (owner, 2026-12-10)
     unlinked.forEach((w, i) => { const x = auraEar(w, 20 + i); if (x && !landBetween(x.from, p)) (w.store || (w.store = {}))['brg:' + v.id] = { kind: 'brg', id: v.id, at: now, from: x.from, brg: x.brg, sig: x.sig }; });
@@ -414,7 +432,8 @@ export function step() {
     // the name belongs to the track: picked up again after track_hold_s without contact, it is only a probable match
     if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const A = v.heardPos ? lostArea(v, now) : null, rival = A && traffic.active.concat(out).some((a) => a.shown && a.v !== v && a.v.size === v.size && dist(a, A) < dist(p, A) && dist(a, A) <= A.err + sn.match_r0_nm), m = A && (rival || dist(p, A) > A.err + sn.match_r0_nm) ? 0 : matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }   // a hit outside the area the old track could be in is a stranger  // association (owner, 2026-12-10): of several ships of the class inside the area, the one nearest the carried-forward place keeps the track; the others are strangers
     if (v.sweepAt && now >= v.sweepAt) { if (d <= sweepNm(v)) v.ident = true; v.sweepAt = 0; }
-    if (ais || d <= sn.ident_nm || obs.some((w) => camSees(w, v, p, now))) v.ident = true;
+    // identification (owner backlog T-01): not by being near. By AIS; by a camera; by sight (inside ident_nm); or by ear: a listener within ident_nm that hears its screw clearly (sig >= ident_min_sig) classes its sound type
+    if (ais || obs.some((w) => camSees(w, v, p, now)) || (vis && d <= sn.ident_nm) || ears.some((e) => e.sig >= sn.ident_min_sig && dist(e.from, p) <= sn.ident_nm)) v.ident = true;
     for (const w of unlinked) if (camSees(w, v, p, now)) (w.store || (w.store = {}))['cam:' + v.id] = { kind: 'cam', id: v.id, at: now, lat: p.lat, lon: p.lon, hdg: p.hdg == null ? null : p.hdg, kt: v.kt, err: 0.03, man: !!v.dyn, name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile', ident: true };
     for (const w of darkObs) if (!v.ident && camSees(w, v, p, now)) (w.loss.saw || (w.loss.saw = {}))[v.id] = { name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile' };
     if (v.ident) v.prob = null;   // a certain identification (also a scan in sonar.js or a hail in commsModel.js) clears "probable"
@@ -424,7 +443,7 @@ export function step() {
     const pos = ais ? { lat: p.lat, lon: p.lon, err: 0, hdg: p.hdg } : v.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1, hdg: p.hdg } : seenBy ? { lat: p.lat, lon: p.lon, err: 0.03, hdg: p.hdg } : fix ? { lat: fix.lat, lon: fix.lon, err: fix.err } : vis ? { lat: p.lat, lon: p.lon, err: 0.05, hdg: p.hdg } : null;
     if (shown) v.heardPos = { lat: p.lat, lon: p.lon, hdg: pos && pos.hdg != null ? pos.hdg : null, err: pos ? pos.err : 0.5, man: !!v.dyn };   // man: it was manoeuvring (reacting to us) when we last had it: it is not carried forward   // what we knew of it: its course (if a sensor gave one) and how well its place
     const fixOnly = !!fix && !ais && !(v.scanFixUntil > now) && !seenBy;   // its place is only a crossing of bearings (ghost fixes: it may be a false crossing)
-    out.push({ v, man: !!v.dyn, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, sig: ears.length ? Math.max(...ears.map((e) => e.sig)) : ais || seenBy || vis ? 1 : 0, fixOnly, fixPos: fixOnly ? { lat: fix.lat, lon: fix.lon, err: fix.err } : null, lines: ears.map((e) => ({ src: e.src, sig: e.sig, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
+    out.push({ v, man: !!v.dyn, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, sig: ears.length ? Math.max(...ears.map((e) => e.sig)) : ais || seenBy || vis ? 1 : 0, fixOnly, fixPos: fixOnly ? { lat: fix.lat, lon: fix.lon, err: fix.err } : null, lines: ears.map((e) => ({ src: e.src, sig: e.sig, nf: e.nf, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
     if ((ais || heard) && (hostile || v.size >= 2 && d < 1) && !v.alerted && (hostile || v.ident)) {
       v.alerted = true; if (hostile && v.ident) v.identSaid = true; const bb = String(Math.round(ears.length ? ears[0].brg : b.brg)).padStart(3, '0');
       say('sensors', hostile ? `Captain, sonar contact bearing ${bb}. ${v.ident ? `${v.label}, ${v.factionName}. Hostile.` : 'Unidentified, no range yet, moving fast. I do not like it.'}` : `Captain, ${v.label.toLowerCase()} bearing ${bb}. Watch the traffic.`, hostile ? 'mission' : '', { notice: hostile ? 'HOSTILE CONTACT' : 'SURFACE TRAFFIC' });
