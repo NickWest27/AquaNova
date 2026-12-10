@@ -24,6 +24,10 @@
   "minesub":  { "screws": 1, "blades": 4, "rpm_ref": 150, "kt_ref": 4,  "cav_kt": 10, "mach": [[60, 0.3]], "broad": [80, 50, 0.3] },
   "harbour":  { "screws": 1, "blades": 4, "rpm_ref": 200, "kt_ref": 4,  "cav_kt": 10, "mach": [[60, 0.4]], "broad": [100, 60, 0.3] },
   "ferry":    { "screws": 2, "blades": 5, "rpm_ref": 260, "kt_ref": 7,  "cav_kt": 12, "mach": [[60, 0.4], [120, 0.3]], "broad": [110, 70, 0.4] },
+  "whale":    { "screws": 0, "blades": 0, "rpm_ref": 0, "kt_ref": 1, "cav_kt": 99, "mach": [[40, 0.5], [180, 0.4]], "broad": [100, 80, 0.2] },
+  "squall":   { "screws": 0, "blades": 0, "rpm_ref": 0, "kt_ref": 1, "cav_kt": 99, "mach": [], "broad": [250, 220, 0.5] },
+  "ice":      { "screws": 0, "blades": 0, "rpm_ref": 0, "kt_ref": 1, "cav_kt": 99, "mach": [], "broad": [120, 100, 0.3] },
+  "seabed":   { "screws": 0, "blades": 0, "rpm_ref": 0, "kt_ref": 1, "cav_kt": 99, "mach": [[20, 0.4]], "broad": [60, 40, 0.2] },
   "round":    { "screws": 1, "blades": 6, "rpm_ref": 3000, "kt_ref": 60, "cav_kt": 20, "mach": [], "broad": [300, 150, 0.9] },
   "decoy":    { "screws": 0, "blades": 0, "rpm_ref": 0,   "kt_ref": 1,  "cav_kt": 99, "mach": [[300, 1], [450, 0.6]], "broad": [350, 120, 0.7] }
  }
