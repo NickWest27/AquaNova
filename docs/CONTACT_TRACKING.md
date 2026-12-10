@@ -55,7 +55,7 @@ A confirmed identification (see below) clears "Probable".
 
 ## 4. Certain identification (unchanged)
 - AIS (it says who it is).
-- Within 4 nm of the Aqua Nova.
+- ~~Within 4 nm of the Aqua Nova~~ (changed 2026-12-10, T-01: see section 15).
 - An AURA camera within 2 nm.
 - A ship that answers a hail.
 - A sensor sweep (Sensors station, 20 s) or a scan (SNR page).
@@ -149,3 +149,10 @@ Now there is one record, built in one place (`tablet/js/contactRecord.js`), carr
 
 ## 14. Sound type and signal strength narrow the ghosts (owner, 2026-12-10)
 The crew classes each line by its **sound type** (screw ID: the contact's kind and size, `traffic.js` `soundType`) and knows its **signal strength** (`sig`). A crossing of two lines is **not** a possible ghost when (1) the lines have **different sound types** (a cargo ship's screw and a trawler's are not one contact), or (2) the **signal strength does not fit** one contact at that crossing (`strengthFits`: each line's `sig` should be within `ghost_strength_tol` = 0.35 of the detection chance predicted from its distance to the crossing and the listener's range for that size). Such crossings are never listed and do not make a contact ambiguous. Only contacts with the **same sound type and similar strengths** stay ambiguous (two cargo ships of one size), and are settled as in section 13. A real crossing is never rejected by these tests (only the false ones are), so a contact's own lines are never discarded.
+
+## 15. Backlog group 1 (2026-12-10): T-01, T-04, T-17, T-18
+- **T-01 identification is no longer "being near".** A ship is identified by AIS, a camera (`camSees`), sight (the Aqua Nova's eyes, inside `ident_nm` = 4 nm), or **by ear**: a listener within `ident_nm` of it that hears its screw clearly (`sig` at least `ident_min_sig` = 0.5) classes its sound type. At night, submerged, with the sonar off, a ship 3 nm away is not identified. A hail answered, a scan and a sensor sweep are unchanged.
+- **T-04 bearing error follows the signal.** The bearing noise is scaled by `bearing_floor` (0.5) + `bearing_span` (1.5) x (1 - `sig`), so a strong, close contact is about 3 times better than a weak, far one; an AURA's small array is `bearing_aura_k` = 1.5 times worse than the ship's. The triangulated fix's error follows the lines' noise (`nf`).
+- **T-17 detection is reproducible.** The chance of a check is seeded from the world seed, the vessel, the listener and the time slot (`traffic.js` `seededU`): reloading gives the same sea and the same chance. Tests that set `traffic.rand` keep working.
+- **T-18 height on the mast.** The VHF hail range follows the mast height like AIS and the VHF ESM (`vhfNm`). The laser head is a link to a relay, not a range, so it is unchanged; HF and UHF are not height-limited.
+- **For the waterfall (T-11):** `v.det[listener]` now holds `{ P, d, R, snr, brg }` for every vessel in the bubble, heard or not (`snr` in dB, 0 at the 50% range; `brg` the noisy bearing).

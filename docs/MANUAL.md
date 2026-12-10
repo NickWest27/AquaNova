@@ -506,7 +506,8 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 
 ### Identifying a ship
 - **AIS:** commercial and friendly ships say who they are (VHF mast up). Keep the mast up if you can. When it goes under, the ship's AIS stays on the list for **ten minutes**, so she does not vanish the moment you dive. After that you have only your ears.
-- Any ship **within 4 nm** is identified.
+- A ship you can **hear clearly within 4 nm** is identified by its screw sound (with the sonar on), and so is one you can **see** within 4 nm (your eyes, from the mast or the hull; not at night or deep). Being near is no longer enough: submerged at night with the sonar off, you do not know who is 3 miles away.
+- **Bearing accuracy follows the signal:** a strong, close contact gives a sharp bearing; a weak, far one a rough one (and an AURA's small array is rougher than the ship's).
 - An **AURA within 2 nm** identifies her, and while it stays that close it **keeps** her: its camera gives an exact position (a silent, stopped ship included). Within **half a mile** it always hears her. (It needs its link to the ship to tell you.)
 - **Scan** (with a contact picked): within 6 nm, or 12 nm if her signature is on file. About 10 seconds.
 - **Hail** her on VHF.

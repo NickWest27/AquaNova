@@ -214,6 +214,23 @@ with sync_playwright() as p:
     check("the same sound type (two cargo ships): the crossings stay ambiguous", not r["same"]["xpos"] and not r["same"]["ypos"] and r["same"]["n"] >= 3, r)
     check("different sound types (a cargo ship and a trawler): the lines are not one contact, so each has its place at once and there are no ghosts", r["diff"]["xpos"] and r["diff"]["ypos"] and r["diff"]["n"] == 0, r)
     check("signal strength: a line as strong as the range predicts fits the crossing; a very weak one does not", r["fit"] and not r["nofit"], r)
+    # ---- backlog T-01, T-04, T-17 ----
+    r = js("""const s=sim.s, dk=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:dk.lat-0.3,lon:dk.lon-0.1,depth:20,targetDepth:20,heading:0}); window.__kt=0; s.auras=[]; s.ants.mast.ext=0; s.ants.mast.set=0;
+      const day=Math.floor(s.clock/86400)*86400; s.clock=day+0*3600;   // midnight: no eyes at 20 m anyway
+      const mk=(id,n)=>{ const A={lat:s.lat-n/60,lon:s.lon}; return {id,kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:1.2,name:'MV '+id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}; };
+      const out={};
+      const v=mk('t:i',3); T.traffic.cand=[v]; T.traffic.known.clear(); s.sonar=false; for(let i=0;i<4;i++) sim.step(1); out.sonarOffNear=v.ident;   // 3 nm away at night, deep, sonar off: not identified by being near
+      s.sonar=true; for(let i=0;i<4;i++) sim.step(1); out.sonarOnNear=v.ident;   // heard clearly inside 4 nm: its sound type is classed
+      const w=mk('t:w',9); T.traffic.cand=[w]; T.traffic.known.clear(); for(let i=0;i<4;i++) sim.step(1); out.farHeard=!!T.traffic.active.find(a=>a.v===w&&a.shown); out.farIdent=w.ident;   // heard at 9 nm: not identified
+      // T-04: the bearing error is smaller for a strong, close contact than for a weak, far one
+      const err=(n)=>{ const q=mk('t:e'+n,n); T.traffic.cand=[q]; T.traffic.known.clear(); let m=0, sg=0; for(let i=0;i<60;i++){ sim.step(5); const a=T.traffic.active.find(x=>x.v===q); if(a&&a.lines.length){ const l=a.lines[0], t=((Math.atan2((a.lon-l.from.lon)*Math.cos(s.lat*Math.PI/180),a.lat-l.from.lat)*180/Math.PI)+360)%360; m=Math.max(m,Math.abs(((l.brg-t+540)%360)-180)); sg=l.sig; } } return {m, sg}; };
+      out.near=err(2); out.far=err(10);
+      // T-17: the same chance for the same vessel, listener and time slot
+      const same=[]; for(let k=0;k<2;k++){ T.traffic.rand=null; const q=mk('t:s',11); T.traffic.cand=[q]; T.traffic.known.clear(); q.det=null; const row=[]; for(let i=0;i<20;i++){ s.clock=day+3600+i*5; sim.step(0); T.step(); const a=T.traffic.active.find(x=>x.v===q); row.push(a&&a.shown?1:0); } same.push(row.join('')); }
+      out.same=same; out.n=same[0].length; T.traffic.cand=[]; T.traffic.rand=()=>0.5; return out""")
+    check("T-01: a ship 3 nm away is not identified by being near (night, deep, sonar off); with the sonar on, a clear screw identifies it; heard at 9 nm it is not identified", r["sonarOffNear"] is False and r["sonarOnNear"] is True and r["farHeard"] and r["farIdent"] is False, r)
+    check("T-04: the bearing error is smaller for a strong, close contact than for a weak, far one", r["near"]["sg"] > r["far"]["sg"] and r["near"]["m"] < r["far"]["m"], r)
+    check("T-17: the chance of hearing a vessel is the same each time for the same world seed, vessel, listener and time", r["same"][0] == r["same"][1] and "1" in r["same"][0], r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;
