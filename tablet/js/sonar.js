@@ -114,9 +114,9 @@ function checkPlayerLabels() {
 }
 /** What AURAs with no link hold on this contact, not yet sent: [{ by, name, kinds: ['cam', 'brg'], at }] (the newest time each was gathered). */
 function storedFor(cid) {
-  const vid = cid.slice(5), out = [];
+  const vid = cid.slice(5), out = [];   // (returns null when nothing is held)
   for (const w of sim.s.auras) if (w.store) { const ks = Object.values(w.store).filter((r) => String(r.id) === vid); if (ks.length) out.push({ by: w.n, name: auraName(w), kinds: ks.map((r) => r.kind || 'cam'), at: Math.max(...ks.map((r) => r.at)) }); }
-  return out;
+  return out.length ? out : null;
 }
 /** For the AURA no-link display: every AURA holding unsent data: [{ n, name, count, oldest, kinds }]. */
 export const auraStores = () => sim.s.auras.filter((w) => w.store && Object.keys(w.store).length).map((w) => { const rs = Object.values(w.store); return { n: w.n, name: auraName(w), count: rs.length, oldest: Math.min(...rs.map((r) => r.at)), kinds: [...new Set(rs.map((r) => r.kind || 'cam'))] }; });
@@ -249,7 +249,7 @@ export function contactsFor(id) {
     const rec = c.rec ? { ...c.rec, ident: live2 ? live2.ident : c.rec.ident, icon: { type: icon.type, aff: icon.aff, faint: lost || (!!pos && !c.ais && pos.err > 0.05 && !(c.rec.src || []).includes('A')) }, pos: pos ? { lat: pos.lat, lon: pos.lon, err: pos.err } : null, fix: !pos ? 'bearing' : pos.tma != null ? 'tma' : 'fix', stale: lost, ageS: lost ? s.clock - c.last : 0, vec: pos && pos.hdg != null ? vectorOf({ v: c.ref }, pos) : c.rec.vec } : undefined;
     const mk = c.kind === 'ship' ? markOf(cid) : null, marked = mk && !(live2 && live2.ident && (c.ref.identReal || !c.ref.aisFake)), why = lost ? whyLost(c) : null;
     if (marked && icon.type === 'unknown') { icon.aff = mk.side; icon.marked = true; if (rec) { rec.icon = { ...rec.icon, aff: mk.side, marked: true }; } }   // the player's own label, until a real source says what she is
-    const stored = c.kind === 'ship' ? storedFor(cid) : [], delivered = c.report ? { by: c.report.by, at: c.report.at, delayS: c.report.delayS } : null;
+    const stored = (c.kind === 'ship' && storedFor(cid)) || null, delivered = c.report ? { by: c.report.by, at: c.report.at, delayS: c.report.delayS } : null;
     if (rec) { rec.stored = stored; rec.delivered = delivered; rec.late = delivered ? delivered.delayS : 0; }
     if (rec) { rec.mark = mk ? { side: mk.side, player: !!marked, truth: !marked && mk.truth ? mk.truth : null, right: !marked && mk.truth ? mk.truth === mk.side : null } : null; rec.why = why; }
     out.push({ ...c, icon, mark: rec && rec.mark, why, stored, delivered, late: delivered ? delivered.delayS : 0, rec, letter: c.kind === 'ship' ? sensorLetter(cid) : 'S', pos, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });

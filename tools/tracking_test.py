@@ -358,8 +358,8 @@ with sync_playwright() as p:
       const out={stores:S.auraStores().map(x=>({n:x.n,count:x.count,kinds:x.kinds})), chartStored:null};
       for(let i=0;i<30;i++){ W.lat=P.lat-12/60; W.lon=P.lon; sim.step(1); }
       out.held=S.auraStores().length; W.lat=s.lat-2/60; W.lon=s.lon; for(let i=0;i<3;i++) sim.step(1);
-      const c=S.contactsFor('ship').find(c=>c.id==='ship:t:q2'); out.after={stored:c.stored.length, delivered:!!c.delivered, late:c.late, rec:!!(c.rec&&c.rec.delivered), recLate:c.rec&&c.rec.late}; out.left=S.auraStores().length;
-      const ch=T.chartShips().find(x=>x.v===v); out.chart=ch?{delivered:!!ch.rec.delivered, stored:ch.rec.stored.length}:null; T.traffic.cand=[]; s.auras=[]; return out""")
+      const c=S.contactsFor('ship').find(c=>c.id==='ship:t:q2'); out.after={stored:(c.stored||[]).length, delivered:!!c.delivered, late:c.late, rec:!!(c.rec&&c.rec.delivered), recLate:c.rec&&c.rec.late}; out.left=S.auraStores().length;
+      const ch=T.chartShips().find(x=>x.v===v); out.chart=ch?{delivered:!!ch.rec.delivered, stored:(ch.rec.stored||[]).length}:null; T.traffic.cand=[]; s.auras=[]; return out""")
     check("ui asks: an AURA out of touch lists what it holds unsent (auraStores); once the link is back the contact says it was delivered and how late (stored, delivered, late on the record and on the chart entry)", r["stores"] and r["stores"][0]["count"] >= 1 and r["held"] >= 1 and r["after"]["delivered"] and r["after"]["late"] >= 25 and r["after"]["rec"] and r["after"]["recLate"] >= 25 and r["left"] == 0 and r["chart"] and r["chart"]["delivered"], r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
