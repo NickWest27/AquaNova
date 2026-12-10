@@ -5,7 +5,7 @@
 // Fed from sonar.js step() (`sampleBtr`), from the per-listener `v.det[src] = { P, d, R, snr, brg }` that traffic.js keeps for every vessel in the bubble. Not saved. Bin counts and the cadence are settings
 // (`BTR`) so the display can tune them. Installations (mines, platforms) are not in the waterfall yet.
 import { sim, seaState } from './sim.js';
-import { traffic, flowFactor } from './traffic.js';
+import { traffic, flowFactor, envInfo } from './traffic.js';
 import { sound, tonalsOf, broadbandOf, shaftHz, speedFromShaft, specOf } from './sound.js';
 
 export const BTR = { bins: 180, rows: 120, dt: 5, shipSigma: 2.5, auraSigma: 4, histN: 120 };   // 2 degrees a bin, 10 minutes of rows, a row every 5 game seconds
@@ -21,7 +21,9 @@ const hashU = (a, b) => { let h = (Math.imul(a | 0, 73856093) ^ Math.imul(b | 0,
 /** The noise floor of a listener now, 0..1: the sea (its state), the shipping, and the listener's own flow noise (the ship at speed, an AURA in super cruise). */
 export function ambientFloor(id, now = sim.s.clock) {
   const s = sim.s, own = String(id) === 'ship' ? 1 - flowFactor(s.speed) : (s.auras || []).some((w) => String(w.n) === String(id) && w.super) ? 0.5 : 0;
-  return clamp(0.08 + 0.12 * seaState(now) + 0.3 * own, 0, 0.9);
+  const e = envInfo(id) || envInfo('ship');   // the sea's ambient noise at the listener (mapping's ocean.js: wind, rain, shipping); the old stand-in if the data is not loaded
+  const sea = e && e.noiseDb != null ? clamp(0.04 + (e.noiseDb - 60) / 80, 0.04, 0.6) : 0.08 + 0.12 * seaState(now);
+  return clamp(sea + 0.3 * own, 0, 0.9);
 }
 const rowOf = (id, now) => {
   const row = new Float32Array(BTR.bins), floor = ambientFloor(id, now), slot = Math.floor(now / BTR.dt);

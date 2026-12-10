@@ -25,7 +25,7 @@ INSTALL = r"""(async()=>{
   const sim=(await import('./js/sim.js')).sim, T=await import('./js/traffic.js'), tr=T.traffic;
   const keep={}; const NM=(s)=>Math.cos(s.lat*Math.PI/180)*60;
   const L={
-    det(){ if(!tr.cfg) return false; tr.rand=()=>0.5; Object.assign(tr.cfg.sensing,{check_s:0,drop_misses:1}); return true; },
+    det(){ if(!tr.cfg) return false; tr.rand=()=>0.5; tr.ocean=null; Object.assign(tr.cfg.sensing,{check_s:0,drop_misses:1}); return true; },
     at(n,e){ const s=sim.s; return {lat:s.lat+n/60, lon:s.lon+e/NM(s)}; },
     quiet(){
       L.det(); const d=tr.cfg.density; if(!keep.density) keep.density={...d};

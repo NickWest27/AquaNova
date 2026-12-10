@@ -5,7 +5,8 @@
 //  - Only vessels inside the active bubble (10 nm, at most 12) are looked at each frame. Collision is tested inside 0.05 nm.
 //  - Outside the Area of Operations (no chart) there is no traffic: a vessel is hidden wherever the chart has no data.
 //  - Hostile vessels carry a boldness from 0 (runs) to 1 (fights). Inside 6 nm the bold ones close in and the timid ones run.
-import { sim, toward, ACTIVE_GAIN, auraDepthFor, seaState } from './sim.js';
+import { sim, toward, ACTIVE_GAIN, auraDepthFor, seaState, timeBase } from './sim.js';
+import { loadOcean } from './ocean.js';
 import { daylight } from './daylight.js';
 import { recordOf } from './contactRecord.js';
 import { loadSound } from './sound.js';
@@ -18,7 +19,7 @@ const landBetween = (a, b) => seafloor.ready && seafloor.crossesCoast(a, b, 0.3)
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { shipBearingAt: null, phrases: null, ghosts: [], storedOf: null, tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: null, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { ocean: null, shipBearingAt: null, phrases: null, ghosts: [], storedOf: null, tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: null, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -34,6 +35,7 @@ const seedOf = () => { let s = gameState.getProperty('world.seed'); if (s == nul
 export async function load() {
   traffic.cfg = await (await fetch(new URL('../../data/world/traffic.json', import.meta.url))).json();
   await loadSound();
+  try { traffic.ocean = await loadOcean(seedOf()); } catch (e) { traffic.ocean = null; }   // the sea's layer, weather and noise (mapping's ocean.js); without it the old stand-ins
   try { traffic.phrases = await (await fetch(new URL('../../data/gen/phrases.json', import.meta.url))).json(); } catch (e) { traffic.phrases = null; }   // story's pools (natureNotes)
   traffic.sunk = new Set(gameState.getProperty('world.sunk') || []);
   traffic.disabled = new Map(Object.entries(gameState.getProperty('world.disabled') || {}));   // ships put out of action (defense.js): they stay where they are, silent
@@ -226,7 +228,7 @@ export function vhfNm(s = sim.s) { const sn = traffic.cfg.sensing, h = s.ants &&
 export const auraAtSurface = (w) => auraDepthFor(w) <= 2;
 /** How far an AURA hears AIS and VHF carriers at the surface (nm): small. Its whip is `aura_antenna_m` high, lowered by the sea (the waves hide it), and it hears a ship's antenna (`ais_antenna_m`) only a fraction (`aura_radio_k`) as far as a mast would. */
 export function auraRadioNm(w) {
-  const sn = traffic.cfg.sensing, h = sn.aura_antenna_m * Math.max(0.2, 1 - 0.8 * seaState(sim.s.clock));
+  const sn = traffic.cfg.sensing, e = envInfo('ship'), sea = e && e.douglas != null ? Math.min(1, e.douglas / 6) : seaState(sim.s.clock), h = sn.aura_antenna_m * Math.max(0.2, 1 - 0.8 * sea);
   return auraAtSurface(w) ? Math.min(traffic.cfg.ais_nm, sn.aura_radio_k * (radioHorizonNm(h) + radioHorizonNm(sn.ais_antenna_m))) : 0;
 }
 /** How far an AURA's camera sees a vessel (nm). Surfaced it sits low in the water and is not made for it: the clear-day range by size less aura_surface_cut_nm (not below aura_cam_min_nm), times the light.
@@ -242,6 +244,31 @@ export function camNm(w, v, now = sim.s.clock) {
 export const camSees = (w, v, p, now = sim.s.clock) => dist(w, p) <= camNm(w, v, now) && !landBetween(w, p);
 sim.trailDepth = (id) => { const v = allVessels().find((x) => String(x.id) === String(id)); return v ? ((v.depth || 0) > 1 ? v.depth : Math.max(2, traffic.cfg.draft_m[v.size] / 2)) : null; };   // the depth an AURA trailing this vessel takes
 sim.camStandoff = (w, id) => { const v = allVessels().find((x) => String(x.id) === String(id)); return v ? Math.max(0.005, Math.min(1, 0.7 * camNm(w, v))) : 1; };   // how close an AURA must close to identify (sim.js trail)
+
+// ---- the sea's effect on hearing (owner backlog T-06; mapping's ocean.js) ----
+// The layer: a source and a listener on opposite sides of the bottom of the mixed layer hear less (the crossing loss, 6 to 20 dB: x 10^(-loss/30) on the range, the same scale as the signal-to-noise).
+// The ambient noise (wind, rain, shipping, at env_freq_hz): louder than env_ref_noise_db shortens the range, quieter lengthens it (within env_noise_min and env_noise_max).
+// Computed once a time slot for each listener. Without the ocean data the factor is 1.
+const envCache = new Map();
+function envOf(L, now) {
+  const o = traffic.ocean, sn = traffic.cfg.sensing, slot = Math.floor(now / (sn.check_s > 0 ? sn.check_s : 5)), key = String(L.id); let e = envCache.get(key);   // (a time slot of 5 s even when a test sets check_s to 0)
+  if (e && e.slot === slot) return e;
+  e = { slot, noiseF: 1, layerDepth: null, lossDb: 0, noiseDb: null, rain: 0, douglas: null, ship: 0 };
+  if (o) {
+    const t = timeBase.epoch + now * 1000, fl = seafloor.ready ? seafloor.depthAt(L.lat, L.lon) : null, ly = o.layer(L.lat, L.lon, t, fl), se = o.seaState(L.lat, L.lon, t), nd = o.noiseDb(L.lat, L.lon, t, sn.env_freq_hz, fl);
+    Object.assign(e, { layerDepth: ly.depth, lossDb: ly.lossDb, noiseDb: nd, rain: se.rainMmH, douglas: se.douglas, ship: o.shipping(L.lat, L.lon, fl) });
+    e.noiseF = clamp01x(10 ** (-(nd - sn.env_ref_noise_db) / 30), sn.env_noise_min, sn.env_noise_max);
+  }
+  envCache.set(key, e); return e;
+}
+const clamp01x = (x, a, b) => Math.max(a, Math.min(b, x));
+const srcDepthOf = (v) => ((v.depth || 0) > 1 ? v.depth : 5);   // a surface ship's screw is a few metres down
+/** The environment of a listener now (the last one worked out): { layerDepth, lossDb, noiseDb, rain, douglas, ship, noiseF } or null. */
+export const envInfo = (id) => envCache.get(String(id)) || null;
+/** The factor on a listener's range for a source at depth srcM, listener at lisM. */
+const envFactor = (e, srcM, lisM) => e.noiseF * (e.layerDepth != null && (srcM < e.layerDepth) !== (lisM < e.layerDepth) ? 10 ** (-e.lossDb / 30) : 1);
+/** True when the source and the listener are on opposite sides of the layer. */
+export const acrossLayer = (e, srcM, lisM) => !!e && e.layerDepth != null && (srcM < e.layerDepth) !== (lisM < e.layerDepth);
 
 // ---- detection chance and tracks (docs/CONTACT_TRACKING.md) ----
 /** Own flow noise: 1 up to flow_quiet_kt, falling in a straight line to flow_min at flow_top_kt (super cruise). */
@@ -461,11 +488,12 @@ export function step() {
     const hide = traffic.npcMask ? traffic.npcMask(v, p) : 1;   /* its own decoy out: we hear the decoy, the ship is lost beside it (arms.js) */
     const mask = (o) => (traffic.mask ? traffic.mask(o) : 1);   // a decoy out: a listener near it hears much less (defense.js)
     const lsw = s.sonar && sim.listenPassed(bShip, s) ? 2 : 1;   // the passive listen sweep, once its beam has passed that bearing
-    { const heardS = hears(v, 'ship', d, sonarNm(s) * loud * hide * gain('ship', s) * mask(s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now); const x = bearingFrom(s, 0, 'ship'); v.det.ship.brg = x.brg; if (heardS) { x.ping = act > 1; ears.push(x); } }
+    const envS = envFactor(envOf({ id: 'ship', lat: s.lat, lon: s.lon }, now), srcDepthOf(v), s.depth);
+    { const heardS = hears(v, 'ship', d, sonarNm(s) * envS * loud * hide * gain('ship', s) * mask(s) * act * focus * lsw * Math.max(flowFactor(s.speed), sim.researched && sim.researched('ship-fast-ears') ? 0.7 : 0), now); const x = bearingFrom(s, 0, 'ship'); v.det.ship.brg = x.brg; if (heardS) { x.ping = act > 1; ears.push(x); } }
     // an AURA close by always hears it (owner, 2026-12-02: AURAs found a contact, then lost it while right next to it)
     const auraEar = (w, i) => { const dw = dist(w, p), e = w.son, bw = brgOf(w), inW = !e || sim.inBeam(bw, e);   // its own sonar (owner, 2026-12-03): active, focused, listen sweep, like the ship's
       const ka = !e ? 1 : !e.sonar ? 0 : e.sonarActive ? (dw <= sim.activeReach(e) ? (e.beam == null ? ACTIVE_GAIN : inW ? DIRECTED_GAIN : 1) : 1) : (e.beam == null ? 1 : inW ? FOCUS_IN : FOCUS_OUT) * (sim.listenPassed(bw, e) ? 2 : 1);
-      const heardA = dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * hide * gain(w.n, w) * mask(w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now);
+      const heardA = dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * envFactor(envOf(w, now), srcDepthOf(v), auraDepthFor(w)) * loud * hide * gain(w.n, w) * mask(w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now);
       const x = bearingFrom(w, i + 1, w.n); if (v.det && v.det[w.n]) v.det[w.n].brg = x.brg; if (dw <= AURA_CLOSE_NM) x.sig = 1; x.ping = !!(e && e.sonar && e.sonarActive && dw <= sim.activeReach(e) && ka > 1);
       return heardA ? x : null; };
     obs.forEach((w, i) => { const x = auraEar(w, i); if (x) ears.push(x); });

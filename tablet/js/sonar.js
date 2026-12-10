@@ -6,8 +6,8 @@
 //   Full sweep: a 360 degree sweep at 10 degrees a second. Sensitivity of the sweeping listener doubles. It stops for 2 s on every contact it passes.
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
-import { sim, toward, auraName, MAP_SWEEP_NM } from './sim.js';
-import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs, flowFactor, gates, eyeHeightM, lightFactor, allVessels, posAt } from './traffic.js';
+import { sim, toward, auraName, MAP_SWEEP_NM, auraDepthFor } from './sim.js';
+import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs, flowFactor, gates, eyeHeightM, lightFactor, allVessels, posAt, envInfo, acrossLayer } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
@@ -130,6 +130,14 @@ export function whyLost(c) {
   if (src.includes('S') && by === 'ship' && flowFactor(s.speed) < 0.8) return `OUR OWN NOISE: ${Math.round(s.speed)} KT`;
   if (src.includes('V') && eyeHeightM() <= 0) return 'NO VISUAL: MAST DOWN';
   if (src.includes('V') && lightFactor(s.clock) < 0.5) return 'TOO DARK TO SEE';
+  { const e = envInfo(by), dd = a && a.v.det && a.v.det[by];   // the sea (T-06): the layer, the weather, the shipping
+    if (e && dd && dd.d > dd.R) {
+      const lis = by === 'ship' ? s.depth : aura ? auraDepthFor(aura) : s.depth, srcM = (a.v.depth || 0) > 1 ? a.v.depth : 5;
+      if (acrossLayer(e, srcM, lis) && e.lossDb >= 6) return lis > e.layerDepth ? `BELOW THE LAYER: ${e.layerDepth.toFixed(0)} M` : 'SHE IS BELOW THE LAYER';
+      if (e.rain >= 2) return 'RAIN NOISE';
+      if (e.douglas >= 4) return 'ROUGH SEA: NOISY';
+      if (e.ship >= 0.7) return 'SHIPPING NOISE';
+    } }
   const d = a && a.v.det && a.v.det[by]; if (d && d.d > d.R) return `BEYOND EAR RANGE: ${d.d.toFixed(0)} NM, WE HEAR ${d.R.toFixed(0)}`;
   if (!a) { const v = allVessels().find((x) => 'ship:' + x.id === c.id); if (v) { const nm = toward(s, posAt(v, s.clock)).nm, ear = sonarNm(s) * 1.2; if (nm > ear) return `BEYOND EAR RANGE: ${nm.toFixed(0)} NM, WE HEAR ${ear.toFixed(0)}`; } }   // out of the bubble altogether
   return 'FADED: SIGNAL TOO WEAK';

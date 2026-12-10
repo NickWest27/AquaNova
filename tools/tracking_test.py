@@ -229,8 +229,8 @@ with sync_playwright() as p:
       const err=(n)=>{ const q=mk('t:e'+n,n); T.traffic.cand=[q]; T.traffic.known.clear(); let m=0, sg=0; for(let i=0;i<60;i++){ sim.step(5); const a=T.traffic.active.find(x=>x.v===q); if(a&&a.lines.length){ const l=a.lines[0], t=((Math.atan2((a.lon-l.from.lon)*Math.cos(s.lat*Math.PI/180),a.lat-l.from.lat)*180/Math.PI)+360)%360; m=Math.max(m,Math.abs(((l.brg-t+540)%360)-180)); sg=l.sig; } } return {m, sg}; };
       out.near=err(2); out.far=err(10);
       // T-17: the same chance for the same vessel, listener and time slot
-      const same=[]; for(let k=0;k<2;k++){ T.traffic.rand=null; const q=mk('t:s',11); T.traffic.cand=[q]; T.traffic.known.clear(); q.det=null; const row=[]; for(let i=0;i<20;i++){ s.clock=day+3600+i*5; sim.step(0); T.step(); const a=T.traffic.active.find(x=>x.v===q); row.push(a&&a.shown?1:0); } same.push(row.join('')); }
-      out.same=same; out.n=same[0].length; T.traffic.cand=[]; T.traffic.rand=()=>0.5; return out""")
+      const same=[]; const cs0=T.traffic.cfg.sensing.check_s; T.traffic.cfg.sensing.check_s=5; for(let k=0;k<2;k++){ T.traffic.rand=null; const q=mk('t:s',8); T.traffic.cand=[q]; T.traffic.known.clear(); q.det=null; const row=[]; for(let i=0;i<20;i++){ s.clock=day+3600+i*5; sim.step(0); T.step(); const a=T.traffic.active.find(x=>x.v===q); row.push(a&&a.shown?1:0); } same.push(row.join('')); }
+      T.traffic.cfg.sensing.check_s=cs0; out.same=same; out.n=same[0].length; T.traffic.cand=[]; T.traffic.rand=()=>0.5;T.traffic.ocean=null; return out""")
     check("T-01: a ship 3 nm away is not identified by being near (night, deep, sonar off); with the sonar on, a clear screw identifies it; heard at 9 nm it is not identified", r["sonarOffNear"] is False and r["sonarOnNear"] is True and r["farHeard"] and r["farIdent"] is False, r)
     check("T-04: the bearing error is smaller for a strong, close contact than for a weak, far one", r["near"]["sg"] > r["far"]["sg"] and r["near"]["m"] < r["far"]["m"], r)
     check("T-17: the chance of hearing a vessel is the same each time for the same world seed, vessel, listener and time", r["same"][0] == r["same"][1] and "1" in r["same"][0], r)
@@ -400,6 +400,25 @@ with sync_playwright() as p:
       W.lat=s.lat-3/60; W.lon=s.lon; W.surfaced=false; s.depth=20; s.targetDepth=20; sim.step(1); sim.step(1);
       const c=S.contactsFor('ship').find(c=>c.id==='ship:t:u2'); out.after=c?{late:c.late, delivered:!!c.delivered, ident:v.ident, real:!!v.identReal, name:c.name, src:c.rec.src}:null; out.left=S.auraStores().length; T.gates.ais=()=>true; T.traffic.cand=[]; s.auras=[]; return out""")
     check("T-20: an unlinked AURA at the surface keeps the AIS and the ESM it hears with their time (not listed on the ship's pages); when the link is back they arrive late: identified by her AIS (not a real identification), with the delay shown", r["keys"] == ["ais:t:u2", "esm:t:u2"] and not r["listed"] and r["after"] and r["after"]["delivered"] and r["after"]["late"] >= 25 and r["after"]["ident"] and not r["after"]["real"] and r["left"] == 0, r)
+    # ---- T-06: the sea's layer, weather and noise (mapping's ocean.js) change what is heard ----
+    r = js("""const s=sim.s, dk=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:dk.lat-0.3,lon:dk.lon-0.1,depth:9,targetDepth:9,heading:0}); window.__kt=0; s.auras=[]; s.sonar=true; sim.setSonarMode('passive'); s.ants.mast.ext=0; s.ants.mast.set=0; const day=Math.floor(s.clock/86400)*86400; s.clock=day+12*3600;
+      const B=await import('./js/btr.js'); const real=!!T.traffic.ocean; const k=Math.cos(s.lat*Math.PI/180)*60;
+      let layer=100, noise=72, rain=0, douglas=2, ship=0.1; const OC={layer:()=>({depth:layer,strength:1,lossDb:20,shadow:false}), seaState:()=>({windKt:10,beaufort:3,waveM:1,douglas,rainMmH:rain}), noiseDb:()=>noise, shipping:()=>ship};
+      const mk=(id,n)=>{ const A={lat:s.lat-n/60,lon:s.lon}; return {id,kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV '+id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}; };
+      const out={real}; const v=mk('t:o',6); T.traffic.cand=[v]; T.traffic.known.clear(); T.traffic.ocean=OC;
+      const go=(n)=>{ for(let i=0;i<n;i++) sim.step(5); const a=T.traffic.active.find(x=>x.v===v); return {R:v.det&&v.det.ship&&v.det.ship.R, shown:!!(a&&a.shown)}; };
+      out.base=go(3); layer=7; out.under=go(3); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:o'); out.whyLayer=c&&c.why; out.lost=c&&c.lost;
+      s.depth=3; s.targetDepth=3; out.above=go(3); s.depth=9; s.targetDepth=9; layer=100;     // above the layer with the surface ship: no loss
+      noise=90; const n90=go(3); noise=60; const n60=go(3); out.noiseRatio=n90.R/n60.R; noise=72;
+      const v2=mk('t:o2',11); T.traffic.cand=[v2]; T.traffic.known.clear(); noise=60; for(let i=0;i<3;i++) sim.step(5); out.far60=!!T.traffic.active.find(x=>x.v===v2&&x.shown); noise=90; rain=5; for(let i=0;i<4;i++) sim.step(5);
+      const w1=S.contactsFor('ship').find(c=>c.id==='ship:t:o2'); out.whyRain=w1&&w1.why; rain=0; douglas=5; for(let i=0;i<2;i++) sim.step(5); out.whyRough=S.contactsFor('ship').find(c=>c.id==='ship:t:o2').why; douglas=2; ship=0.9; for(let i=0;i<2;i++) sim.step(5); out.whyShip=S.contactsFor('ship').find(c=>c.id==='ship:t:o2').why;
+      noise=60; ship=0.1; sim.step(5); const f60=B.ambientFloor('ship'); noise=90; sim.step(5); const f90=B.ambientFloor('ship'); out.floor=[f60,f90];
+      T.traffic.ocean=null; T.traffic.cand=[mk('t:o3',6)]; T.traffic.known.clear(); for(let i=0;i<3;i++) sim.step(5); const a3=T.traffic.active.find(x=>x.v.id==='t:o3'); out.fallback={shown:!!(a3&&a3.shown), R:a3&&a3.v.det.ship.R};
+      T.traffic.cand=[]; return out""")
+    check("T-06: across the layer (the ship below it, a surface ship above) the range falls by its loss (20 dB: to about a fifth), the contact is lost and the crew say BELOW THE LAYER; on the same side nothing changes", r["base"]["shown"] and r["under"]["R"] < 0.3 * r["base"]["R"] and not r["under"]["shown"] and r["lost"] and "BELOW THE LAYER" in (r["whyLayer"] or "") and r["above"]["R"] > 0.9 * r["base"]["R"], r)
+    check("T-06: ambient noise shortens or lengthens the range (loud: about 0.6, quiet: 1.3 times the reference)", 0.4 < r["noiseRatio"] < 0.5, r)
+    check("T-06: a contact lost in a noisy sea is lost to the rain, the rough sea or the shipping, as the crew say", r["far60"] and r["whyRain"] == "RAIN NOISE" and r["whyRough"] == "ROUGH SEA: NOISY" and r["whyShip"] == "SHIPPING NOISE", r)
+    check("T-06: the waterfall's ambient floor follows the sea's noise; without the ocean data nothing changes (the old range, no error)", r["floor"][1] > r["floor"][0] + 0.1 and r["fallback"]["shown"] and abs(r["fallback"]["R"] - r["base"]["R"]) < 0.05 * r["base"]["R"], r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;
