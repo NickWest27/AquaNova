@@ -7,7 +7,7 @@
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
 import { sim, toward, auraName, MAP_SWEEP_NM } from './sim.js';
-import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs } from './traffic.js';
+import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs, flowFactor, gates, eyeHeightM, lightFactor, allVessels, posAt } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
@@ -69,8 +69,63 @@ export function sensorLetter(id) {
 /** A comms scan found these ships' carriers (ESM): each counts as held for ESM_HOLD_S, with the bearing of the carrier. */
 export function esmFound(vessels) { for (const v of vessels) v.esmUntil = sim.s.clock + ESM_HOLD_S; }
 const shown = (id, d) => (d ? sensorLetter(id) + d.slice(1) : null);
-export const desigOf = (id) => shown(id, tracks().cur[id]);
+export const desigOf = (id) => { const T = tracks(); return shown(id, (T.alias && T.alias[id]) || T.cur[id]); };   // a player's link (T-13) shows the older number
 export const trackLog = () => Object.entries(tracks().log).map(([d, r]) => ({ d: tracks().cur[r.id] === d ? shown(r.id, d) : (r.L || 'S') + d.slice(1), ...r })).sort((a, b) => b.last - a.last);
+// ---- the player's hands on the track file (owner backlog T-13) ----
+// The player can LINK a current track to an older lost one ("S7 is S3 again"), SPLIT it back (or give a contact a fresh number), and MARK a contact hostile, friendly, unfriendly or neutral.
+// The labels are the player's own: they can be wrong. A mark is drawn as the player's until an identification by a real source (sight, a camera, a screw, a scan, a sweep, AIS) says what she is:
+// then the truth is shown, and Alex says so if the mark was wrong. A link between two tracks of different ships is shown until both are identified and found to differ, and is then undone.
+const SIDES = ['hostile', 'friendly', 'unfriendly', 'neutral'];
+const marks = () => { let m = gameState.getProperty('progress.marks'); if (!m) { m = {}; gameState.updateProperty('progress.marks', m); } return m; };
+export const markOf = (id) => marks()[id] || null;
+/** Mark a contact (id 'ship:...') hostile, friendly, unfriendly or neutral; null clears it. */
+export function markContact(id, side) {
+  const m = marks(); if (!side) delete m[id]; else if (SIDES.includes(side)) m[id] = { side, at: sim.s.clock, told: false }; else return false;
+  gameState.updateProperty('progress.marks', m); sim.touch(); return true;
+}
+/** Link the live track `id` to an older track `oldDesig` that nothing holds now ('S3'). Returns { ok, same } (same: it really was the same ship, so the tracks are merged) or { ok: false, why }. */
+export function linkTracks(id, oldDesig) {
+  const T = tracks(), cur = T.cur[id], r = T.log[oldDesig]; if (!cur || !r) return { ok: false, why: 'unknown track' };
+  const held = new Set(contactsFor('ship').filter((c) => c.id !== id).map((c) => T.cur[c.id]).filter(Boolean));
+  if (held.has(oldDesig)) return { ok: false, why: 'that track is on the screen' };
+  if (r.id === id) { T.cur[id] = oldDesig; const c = T.log[cur]; if (c && cur !== oldDesig) { r.last = Math.max(r.last, c.last); r.hist = (r.hist || []).concat(c.hist || []).slice(-12); delete T.log[cur]; } delete (T.alias || {})[id]; gameState.updateProperty('progress.tracks', T); sim.touch(); return { ok: true, same: true }; }
+  (T.alias || (T.alias = {}))[id] = oldDesig; T.aliasOf = T.aliasOf || {}; T.aliasOf[id] = r.id; gameState.updateProperty('progress.tracks', T); sim.touch(); return { ok: true, same: false };
+}
+/** Undo a link, or give the contact a fresh track number. */
+export function splitTrack(id) {
+  const T = tracks(); if (T.alias && T.alias[id]) { delete T.alias[id]; if (T.aliasOf) delete T.aliasOf[id]; gameState.updateProperty('progress.tracks', T); sim.touch(); return { ok: true, undone: true }; }
+  if (!T.cur[id]) return { ok: false };
+  const taken = new Set(contactsFor('ship').filter((c) => c.id !== id).map((c) => T.cur[c.id]).filter(Boolean)); let n = 1; while (taken.has('S' + n) || (T.log['S' + n] && T.log['S' + n].id !== id)) n += 1;
+  const old = T.cur[id], d = 'S' + n; T.n = Math.max(T.n || 0, n); T.cur[id] = d; T.log[d] = { id, first: sim.s.clock, last: sim.s.clock, brg: T.log[old] ? T.log[old].brg : 0, name: T.log[old] ? T.log[old].name : '', fix: false, tma: null, hist: [] };
+  gameState.updateProperty('progress.tracks', T); sim.touch(); return { ok: true, undone: false, desig: d };
+}
+/** Each step: a mark meets the truth, and a link between different ships is found out. */
+function checkPlayerLabels() {
+  const m = marks(), T = tracks(), vs = allVessels();
+  for (const [id, mk] of Object.entries(m)) {
+    const v = vs.find((x) => 'ship:' + x.id === id); if (!v || !v.ident || !(v.identReal || !v.aisFake) || mk.told) continue;
+    const truth = (declaredAs(v) || v).stance, side = truth === 'wary' ? 'unfriendly' : truth; mk.told = true; mk.truth = side; gameState.updateProperty('progress.marks', m);
+    if (side !== mk.side) say('sensors', `Captain, ${desigOf(id)} is identified: ${(declaredAs(v) || v).name}, ${side}. You had her marked ${mk.side}.`, '', { notice: 'MARK CORRECTED' });
+  }
+  for (const [id, old] of Object.entries(T.alias || {})) {
+    const v = vs.find((x) => 'ship:' + x.id === id), o = vs.find((x) => 'ship:' + x.id === (T.aliasOf || {})[id]); if (!v || !o) continue;
+    if (v.ident && o.ident && v.id !== o.id) { delete T.alias[id]; delete T.aliasOf[id]; gameState.updateProperty('progress.tracks', T); say('sensors', `Captain, ${shown(id, T.cur[id])} is not ${old} after all: they are different ships. I have split them.`, '', { notice: 'LINK UNDONE' }); }
+  }
+}
+/** Why a lost contact is lost: the crew know their own noise, their mast, their ear and the light. */
+export function whyLost(c) {
+  const s = sim.s; if (c.kind !== 'ship') return 'OUT OF RANGE';
+  const src = (c.rec && c.rec.src) || [], a = traffic.active.find((x) => 'ship:' + x.v.id === c.id), by = c.by, aura = by !== 'ship' ? s.auras.find((w) => String(w.n) === String(by)) : null;
+  if (aura && !sim.auraLink(aura).raw) return `${auraName(aura).toUpperCase()} OUT OF TOUCH`;
+  if (src.includes('A') && !gates.ais()) return 'MAST DOWN: AIS LOST';
+  if (src.includes('S') && !s.sonar) return 'OUR SONAR IS OFF';
+  if (src.includes('S') && by === 'ship' && flowFactor(s.speed) < 0.8) return `OUR OWN NOISE: ${Math.round(s.speed)} KT`;
+  if (src.includes('V') && eyeHeightM() <= 0) return 'EYES UNDER WATER: MAST DOWN';
+  if (src.includes('V') && lightFactor(s.clock) < 0.5) return 'TOO DARK TO SEE';
+  const d = a && a.v.det && a.v.det[by]; if (d && d.d > d.R) return `BEYOND EAR RANGE: ${d.d.toFixed(0)} NM, WE HEAR ${d.R.toFixed(0)}`;
+  if (!a) { const v = allVessels().find((x) => 'ship:' + x.id === c.id); if (v) { const nm = toward(s, posAt(v, s.clock)).nm, ear = sonarNm(s) * 1.2; if (nm > ear) return `BEYOND EAR RANGE: ${nm.toFixed(0)} NM, WE HEAR ${ear.toFixed(0)}`; } }   // out of the bubble altogether
+  return 'FADED: SIGNAL TOO WEAK';
+}
 function assignTrack(id, c, held = []) {
   const T = tracks(), had = T.cur[id];
   const taken = new Set(held.filter((x) => x !== id).map((x) => T.cur[x]).filter(Boolean));
@@ -184,7 +239,10 @@ export function contactsFor(id) {
     const lost = rank < 4, tr = !lost && c.kind === 'ship' ? act.get(cid) : null, pos = lost && c.kind === 'ship' ? stalePos(c.pos, c.ref, s.clock - c.last, c.man) : tr && tr.pos ? tr.pos : c.pos, t = pos ? toward(src, pos) : null;   // a lost ship keeps its last place and the error grows (B-007)   // a live contact's place is the traffic entry's: one place on every page
     const live2 = c.kind === 'ship' ? classOf(c.ref) : null, icon = live2 ? iconOf(live2.aff, live2.type) : c.icon;   // the identity is the track's, as it is now (not as it was when the contact was last heard): one icon on every page
     const rec = c.rec ? { ...c.rec, ident: live2 ? live2.ident : c.rec.ident, icon: { type: icon.type, aff: icon.aff, faint: lost || (!!pos && !c.ais && pos.err > 0.05 && !(c.rec.src || []).includes('A')) }, pos: pos ? { lat: pos.lat, lon: pos.lon, err: pos.err } : null, fix: !pos ? 'bearing' : pos.tma != null ? 'tma' : 'fix', stale: lost, ageS: lost ? s.clock - c.last : 0, vec: pos && pos.hdg != null ? vectorOf({ v: c.ref }, pos) : c.rec.vec } : undefined;
-    out.push({ ...c, icon, rec, letter: c.kind === 'ship' ? sensorLetter(cid) : 'S', pos, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
+    const mk = c.kind === 'ship' ? markOf(cid) : null, marked = mk && !(live2 && live2.ident && (c.ref.identReal || !c.ref.aisFake)), why = lost ? whyLost(c) : null;
+    if (marked && icon.type === 'unknown') { icon.aff = mk.side; icon.marked = true; if (rec) { rec.icon = { ...rec.icon, aff: mk.side, marked: true }; } }   // the player's own label, until a real source says what she is
+    if (rec) { rec.mark = mk ? { side: mk.side, player: !!marked, truth: !marked && mk.truth ? mk.truth : null, right: !marked && mk.truth ? mk.truth === mk.side : null } : null; rec.why = why; }
+    out.push({ ...c, icon, mark: rec && rec.mark, why, rec, letter: c.kind === 'ship' ? sensorLetter(cid) : 'S', pos, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
   }
   out.sort((a, b) => (a.range != null && b.range != null ? a.range - b.range : a.range != null ? -1 : b.range != null ? 1 : a.age - b.age));
   return out;
@@ -274,7 +332,7 @@ function step() {
   const s = sim.s, st = snr(), now = s.clock, sn = traffic.cfg && traffic.cfg.sensing; if (!sn || !traffic.ready) return;
   installHooks();
   const list = sources(), heard = new Set();
-  deliverStores(list, now);
+  deliverStores(list, now); checkPlayerLabels();
   sampleBtr(now, list.filter((x) => x.ok), traffic.active);   // the waterfall's rows (btr.js)
   // noisy installations: ears from each listener, and a fix when two bearings cross
   const insts = [];
