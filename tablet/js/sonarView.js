@@ -11,7 +11,7 @@ import { scanned, fileScan, observe } from './findings.js';
 import { surveySite, surveying, startSurvey, stopSurvey, SURVEY_KT, startPassive, passiveRunning } from './survey.js';
 import { tell } from './notify.js';
 import { drawContact, contactSvg, frameColour } from './contactIcons.js';
-import { sources, source, setSource, contactsFor, selected, select, snr, sweeping, startMapSweep, stopSweep, startScan, canScan, toggleInvestigate, canInvestigate, SCAN_NM, trackLog } from './sonar.js';
+import { sources, source, setSource, contactsFor, sonarContacts, selected, select, snr, sweeping, startMapSweep, stopSweep, startScan, canScan, toggleInvestigate, canInvestigate, SCAN_NM, trackLog } from './sonar.js';
 
 const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];   // the same steps as the NAV chart: one master range for the whole console
 const set = (node, v) => { if (node._v !== v) { node._v = v; node.textContent = v; } };
@@ -200,7 +200,7 @@ export function createSnrView({ bbtn }) {
     });
 
     function update() {
-      const src = source(), st = snr(), cons = contactsFor(src.id), sel = selected(), sw = st.sweep;
+      const src = source(), st = snr(), cons = sonarContacts(src.id), sel = selected(), sw = st.sweep;
       draw(src, cons);
       set(head, `${{ off: 'SONAR OFF', passive: 'PASSIVE SONAR', active: 'ACTIVE SONAR' }[sonarMode(ear(src.id))]} · ${src.name}${src.ok ? '' : ' · NO LINK'}`);
       const live = cons.filter((c) => !c.lost).length;

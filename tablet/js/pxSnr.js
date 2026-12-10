@@ -11,12 +11,12 @@
 // with a focused beam, a tap on open water aims the beam there.
 import { keyBank } from './pxKeys.js';
 import { sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, MAP_SWEEP_NM, AURA_CODES, clockText } from './sim.js';
-import { sources, source, setSource, contactsFor, selected, snr, canScan, canInvestigate, trackLog } from './sonar.js';
+import { sources, source, setSource, sonarContacts, selected, snr, canScan, canInvestigate, trackLog } from './sonar.js';
 import { snrAct, snrRange } from './sonarView.js';
 import { surveying, surveySite, passiveRunning } from './survey.js';
 import { drawCoast } from './pxCoast.js';
 import { cbox } from './pxTac.js';
-import { AFF, markShape, diamond, tri, ownShip } from './pxMarks.js';
+import { AFF, markShape, diamond, tri, ownShip, recordLook } from './pxMarks.js';
 import { tone, strengthOf, fadeAlpha, auraAim, undelivered, lateData } from './pxTrace.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
@@ -31,7 +31,7 @@ const ui = { row: null, log: false, lines: true };   // lines: the bearing lines
 
 export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false on the bridge's screens (the desk pads are the controls); extra: width added to the scope on a wider screen
   const SC = { ...SC0, w: SC0.w + extra };
-  const src = source(), cons = contactsFor(src.id), st = snr(), E = snrAct.ear(src.id), range = snrRange();
+  const src = source(), cons = sonarContacts(src.id), st = snr(), E = snrAct.ear(src.id), range = snrRange();
   const cx = SC.x + (SC.w >> 1), cy = SC.y + (SC.h >> 1) + 1, R = (SC.h >> 1) - 12, hd = src.heading || 0;
   const at = (brg, nm) => { const a = ((brg - hd) * Math.PI) / 180, k = (nm / range) * R; return { x: cx + Math.sin(a) * k, y: cy - Math.cos(a) * k }; };
   const inS = (x, y) => x >= SC.x && x < SC.x + SC.w && y >= SC.y && y < SC.y + SC.h;
@@ -78,8 +78,8 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
     if (lc && (ui.lines || picked)) scr.line(o.x, o.y, edge.x, edge.y, lc, (j, x, y) => (inS(x, y) && (!c.lost || j % 4 < 2) ? lc : null));
     const inside = c.pos && c.range <= range, p = c.pos ? at(c.bearing, inside ? c.range : range) : edge;
     if (!inS(p.x, p.y)) continue;
-    const col = c.pos ? AFF[c.icon.aff] || AFF.unknown : AFF.unknown;
-    markShape(scr, p.x, p.y, c.pos ? KIND[c.icon.type] || 'unid' : 'unid', col, c.lost || lateData(c) || (c.pos && !inside));
+    const lk = recordLook(c, lateData(c) || (c.pos && !inside));   // the one look every page uses
+    markShape(scr, p.x, p.y, lk.kind, lk.col, lk.faint);
     if (picked) { const n = 40; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832; scr.px(Math.round(p.x + Math.sin(a) * 7), Math.round(p.y - Math.cos(a) * 7), C.yel); } }
     tags.push({ t: c.desig || '?',   // the track number alone (owner, 2026-12-09: range and bearing next to every mark were clutter; the list has them)
        x: p.x, y: p.y, col: c.lost ? C.dim : c.pos ? C.white : C.yel });
@@ -167,9 +167,9 @@ function panel(scr, src, cons, st, E) {
   let yy = top;
   for (const c of cons) {
     if (yy + 18 > bottom) break;
-    const col = c.pos ? AFF[c.icon.aff] || AFF.unknown : AFF.unknown, rg = c.range != null ? (c.pos && c.pos.tma ? '~' : '') + c.range.toFixed(1) : ageText(c.age);
+    const lk = recordLook(c), col = lk.col, rg = c.range != null ? (c.pos && c.pos.tma ? '~' : '') + c.range.toFixed(1) : ageText(c.age);
     scr.rect(x, yy, w, 18, C.panel); scr.rect(x, yy, 1, 18, col);
-    markShape(scr, x + 7, yy + 9, c.pos ? KIND[c.icon.type] || 'unid' : 'unid', col, c.lost);
+    markShape(scr, x + 7, yy + 9, lk.kind, lk.col, lk.faint);
     scr.text(scr.fit(`${c.desig ? c.desig + ' ' : ''}${(c.pos ? c.name : 'UNKNOWN').toUpperCase()}`, w - 16), x + 14, yy + 1, c.lost ? C.dim : C.white);
     scr.text(`${pad3(c.bearing)}${c.lost ? ' LOST' : c.remote ? ' ' + String(c.byName || '').toUpperCase().slice(0, 6) : ''}`, x + 14, yy + 9, c.lost ? C.dim : C.txt);
     scr.text(rg, right, yy + 9, c.pos ? C.yel : C.dim, 'right');
@@ -179,9 +179,9 @@ function panel(scr, src, cons, st, E) {
 }
 /** The picked contact's card: name, kind and side, six values, notes. A tap on it closes it (as on the HD page). */
 function card(scr, c, X, y, w) {
-  const col = c.pos ? AFF[c.icon.aff] || AFF.unknown : AFF.unknown;
+  const col = recordLook(c).col;
   scr.text(scr.fit(`${c.desig ? c.desig + ' ' : ''}${String(c.name).toUpperCase()}`, w), X, y, col);
-  const tag = c.lost ? 'LOST' : c.scanned ? 'SCANNED' : '';
+  const tag = c.lost ? `STALE ${Math.round(sim.s.clock - c.last)} S` : c.scanned ? 'SCANNED' : '';   // a lost contact is a stale mark: how old
   scr.text(scr.fit([c.type, tag].filter(Boolean).join(' ').toUpperCase(), w), X, y + 10, C.txt);   // the side is the name's colour
   const vals = [['BRG', pad3(c.bearing)], ['RNG', c.range == null ? 'NO FIX' : (c.pos && c.pos.tma ? '~' : '') + c.range.toFixed(1)], ['SPD', String(c.speed ?? '-')], ['DEP', String(c.depth ?? '-')], ['CRS', c.course == null ? '-' : pad3(c.course)], ['AGE', ageText(c.age)]];
   vals.forEach(([k, v], i) => { const cx = X + (i % 2) * (w >> 1), cy = y + 23 + Math.floor(i / 2) * 18; scr.text(k, cx, cy, C.dim); scr.text(scr.fit(String(v).toUpperCase(), (w >> 1) - 4), cx, cy + 8, C.yel); });

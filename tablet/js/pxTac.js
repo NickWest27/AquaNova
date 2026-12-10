@@ -14,7 +14,7 @@ import { crewStatus } from './crewRescue.js';
 import { def, CELLS, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, readyDecoy } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
 import { drawCoast } from './pxCoast.js';
-import { AFF, markShape, tri, weapon, ownShip } from './pxMarks.js';
+import { AFF, markShape, recordLook, tri, weapon, ownShip } from './pxMarks.js';
 import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState, destructTarget } from './tacView.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
@@ -96,7 +96,7 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
     }
     const inside = c.range <= range, p = atBox(c.bearing, c.range);
     if (picked) ringAt(p.x, p.y, 7, C.yel);
-    markShape(scr, p.x, p.y, KIND[c.icon.type] || 'unid', AFF[c.icon.aff] || AFF.unknown, c.lost || !inside);
+    { const lk = recordLook(c, !inside); markShape(scr, p.x, p.y, lk.kind, lk.col, lk.faint); }   // the one look every page uses
     tags.push({ t: `${c.desig || ''}`.trim(), x: p.x, y: p.y, col: C.white });
     hits.push({ id: c.id, x: p.x, y: p.y });
   }
@@ -156,7 +156,7 @@ function contactList(scr, cons, X, top, bottom, w) {
     if (yy + 22 > bottom) break;
     const col = c.pos ? AFF[c.icon.aff] || AFF.unknown : AFF.unknown, off = traffic.disabled.has(c.ref.id);
     cbox(scr, X, yy, w, 22, [0, 3, 0, 0], 1, C.line, C.panel); scr.rect(X, yy, 2, 22, col);
-    markShape(scr, X + 8, yy + 11, c.pos ? KIND[c.icon.type] || 'unid' : 'unid', col, false);
+    { const lk = recordLook(c); markShape(scr, X + 8, yy + 11, lk.kind, lk.col, lk.faint); }
     scr.text(scr.fit(`${c.desig ? c.desig + ' ' : ''}${(c.pos ? c.name : 'UNKNOWN').toUpperCase()}`, w - 22), X + 18, yy + 4, C.white);
     scr.text(off ? 'OUT OF ACTION' : `BRG ${pad3(c.bearing)}`, X + 18, yy + 13, off ? C.bad : C.txt);
     scr.text(c.range != null ? c.range.toFixed(1) + ' NM' : '-', X + w - 4, yy + 13, c.pos ? C.yel : C.dim, 'right');
@@ -191,7 +191,7 @@ function decoyStatus() {
 
 /** the picked contact's card: name, type, four values in a row, the TMA line, the rounds box, and the LAUNCH switch beside it */
 function card(scr, c, X, t, w) {
-  const col = c.pos ? AFF[c.icon.aff] || AFF.unknown : AFF.unknown;
+  const col = recordLook(c).col;
   scr.hit(X - 2, t - 2, w + 4, 100, () => tacAct.deselect(), false, 'tac.card');   // a tap on the card's space drops the contact (the boxes inside are smaller)
   scr.text(scr.fit(`${c.desig ? c.desig + ' ' : ''}${c.pos ? String(c.name).toUpperCase() : 'UNKNOWN'}`, w), X, t, c.hostile ? C.bad : C.white);
   const side = c.side === 'Unknown' ? '' : String(c.side).split(' · ')[0];

@@ -499,6 +499,8 @@ A quiet, high-frequency mode that maps the sea floor. While the sonar is on and 
 - **Eyes and cameras.** The Aqua Nova sees by eye from her **mast**, or from the hull when she is at the surface: the higher the eyes above the water the further she sees, and at night only a quarter as far (navigation lights). With the mast down and the hull under, she has no eyes. The VHF mast hears AIS only as far as its height gives line of sight (about 11 miles with the mast just out of the water, 17 with it fully up). An **AURA's camera is not a telescope**: underwater it sees tens of metres (so an AURA chasing a contact goes to its depth and closes right up), at the surface about a mile less than the same camera would a ship's eyes, less at night, and never through land.
 
 ### The contact list
+**The SONAR page lists only contacts the sonar hears** (marked **S**), and contacts several sources have when sonar is one of them (**M**). A contact held by AIS, by sight or by ESM alone is not on it: it shows on the NAV and TAC pages. **A contact looks the same on every page** (NAV, TAC, SONAR, AURA): the same icon at the same place; a stranger on a rough fix is a faint **?**. A contact you lost is a **stale mark**: its card says **STALE** and how many seconds.
+
 Each contact shows a **bearing line that fades**: it is brightest while the contact is heard, dimmer for a weak contact, and when the contact is lost it dies away over a time that also follows its strength (a strong contact's line lasts about a minute). **Unknown contacts** are yellow. Once identified the colour shows the side: **blue** friendly, **green** neutral, **orange** unfriendly, **red** hostile.
 
 ### Getting a fix

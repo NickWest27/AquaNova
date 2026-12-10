@@ -14,7 +14,8 @@ const RAMPS = {
 export function tone(a, ramp = 'grey') { if (!(a > 0.08)) return null; const r = RAMPS[ramp]; return r[Math.min(r.length - 1, Math.floor(a * r.length))]; }
 /** how strong a contact is, 0.15..1: its own strength when it has one, else more listeners, a stronger line */
 export function strengthOf(c) {
-  if (c && typeof c.strength === 'number') return Math.max(0.15, Math.min(1, c.strength));
+  const sg = c && (typeof c.sig === 'number' ? c.sig : typeof c.strength === 'number' ? c.strength : null);   // `sig` (0..1) from the tracking session: 0.5 is heard at half its range
+  if (sg != null) return Math.max(0.15, Math.min(1, sg));
   const n = c && c.heardBy ? c.heardBy.length : c && c.lines ? c.lines.length : 1;
   return Math.max(0.15, Math.min(1, 0.45 + 0.25 * (n - 1)));
 }

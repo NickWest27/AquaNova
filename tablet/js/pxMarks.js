@@ -77,3 +77,18 @@ export function markIcon(kind, side) {
   else if (kind === 'own') { tri(scr, X, Y - 7, X - 5, Y + 5, X, Y + 1, '#FFFDF5', ok); tri(scr, X, Y - 7, X + 5, Y + 5, X, Y + 1, '#FFFDF5', ok); scr.px(X, Y, '#3DDC84'); }
   return cv;
 }
+
+/** One look for a contact on every page (owner, B-012): NAV, TAC, SNR and the AURA pages all draw it with this, so the same contact is the same icon.
+ *  Give it the traffic vessel v, its fix pos (or null), whether AIS has it, and whether it is a stale mark or lost. Returns { kind, col, faint } for markShape. */
+export function contactLook(v, pos, { ais = false, stale = false } = {}) {
+  const rough = !!pos && !ais && pos.err > 0.05;   // a rough fix: where it may be, not where it is
+  const kind = !pos || (!v.ident && rough) ? 'unid' : v.sub || v.depth > 15 ? 'sub' : 'ship';   // a stranger on a rough fix, or with none, is a ? (we cannot tell what it is)
+  return { kind, col: AFF[contactAff(v)] || AFF.unknown, faint: stale || rough };
+}
+const contactAff = (v) => (!v.ident ? 'unknown' : v.stance === 'hostile' ? 'hostile' : v.stance === 'wary' ? 'unfriendly' : v.stance === 'friendly' ? 'friendly' : 'neutral');
+/** The same, for a record from contactsFor() (sonar.js): a ship goes through contactLook, an installation is a port in its side's colour. */
+export function recordLook(c, lostOrFaint = false) {
+  if (c.kind === 'inst') return { kind: 'port', col: AFF[c.icon.aff] || AFF.unknown, faint: !!lostOrFaint || !!c.lost };
+  const l = contactLook(c.ref, c.pos, { ais: !!c.ais, stale: !!c.lost || !!lostOrFaint });
+  return l;
+}

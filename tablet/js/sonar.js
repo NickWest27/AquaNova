@@ -159,7 +159,9 @@ export function contactsFor(id) {
   out.sort((a, b) => (a.range != null && b.range != null ? a.range - b.range : a.range != null ? -1 : b.range != null ? 1 : a.age - b.age));
   return out;
 }
-export const selected = () => { const st = snr(); return st.sel ? contactsFor(st.src).find((c) => c.id === st.sel) || null : null; };
+/** What the SNR page lists (owner, B-012): contacts the sonar hears (S), or that several sources have when sonar is one of them (M). AIS-only, sight-only and ESM-only contacts are not on it (they are on NAV and TAC). */
+export const sonarContacts = (id) => contactsFor(id).filter((c) => c.sonar);
+export const selected = () => { const st = snr(); return st.sel ? sonarContacts(st.src).find((c) => c.id === st.sel) || null : null; };
 export function select(id) { const st = snr(); st.sel = st.sel === id ? null : id; sim.touch(); return st.sel; }
 
 // ---- sending an AURA ----
@@ -256,8 +258,8 @@ function step() {
     if (!mem[L.id]) mem[L.id] = new Map();
     const m = mem[L.id];
     if (L.ok) {
-      for (const a of traffic.active) { const line = a.lines.find((l) => l.src === L.id) || (String(a.opt) === String(L.id) || (L.id === 'ship' && (a.ais || esmHeld(a.v) || a.radar)) ? { src: L.id, from: { lat: L.lat, lon: L.lon }, brg: toward(L, a).brg } : null); if (line) {   /* heard, or seen by this listener's camera or eyes, or held by the ship's AIS, ESM or radar */ m.set('ship:' + a.v.id, { ...shipContact(a, L, line), last: now }); heard.add('ship:' + a.v.id); } }
-      for (const e of insts) { const line = e.ears.find((l) => l.src === L.id); if (line) { m.set('inst:' + e.p.id, { ...instContact(e, L, line), last: now }); heard.add('inst:' + e.p.id); } }
+      for (const a of traffic.active) { const line = a.lines.find((l) => l.src === L.id) || (String(a.opt) === String(L.id) || (L.id === 'ship' && (a.ais || esmHeld(a.v) || a.radar)) ? { src: L.id, from: { lat: L.lat, lon: L.lon }, brg: toward(L, a).brg } : null); if (line) {   /* heard, or seen by this listener's camera or eyes, or held by the ship's AIS, ESM or radar */ m.set('ship:' + a.v.id, { ...shipContact(a, L, line), sonar: a.lines.some((l) => l.src === L.id), ais: !!a.ais, last: now }); /* sonar: heard by ear (S, or M when AIS or sight also have it); the SNR page lists only those (owner, B-012) */ heard.add('ship:' + a.v.id); } }
+      for (const e of insts) { const line = e.ears.find((l) => l.src === L.id); if (line) { m.set('inst:' + e.p.id, { ...instContact(e, L, line), sonar: true, last: now }); heard.add('inst:' + e.p.id); } }
     }
     for (const [id, c] of m) if (now - c.last > traffic.cfg.sensing.stale_hold_s) m.delete(id);
   }
