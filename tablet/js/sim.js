@@ -37,7 +37,10 @@ const NM_PER_DEG_LAT = 60;
 const POI_RADIUS_NM = 0.3;
 const KEEL = 8;             // metres the ship needs under it (hull height plus a margin)
 const AO_WARN_NM = 6;       // Area of Operations: how far ahead Helm looks for the limit
-const HARBOR_NM = 2;        // the dredged channel round a dock: no grounding checks inside it
+const HARBOR_NM = 2;        // the dredged channel round the home dock: no grounding checks inside it
+const PORT_NM = 1.5;        // the same round any other dock (harbour rule, owner 2026-12-09: the depth grid cannot show a narrow harbour)
+const DREDGED_NM = 1.0;     // off the detail map the last mile to a dock is passable whatever the coarse grid says (stopgap until Bermuda has finer data)
+const DOCK_RADIUS_NM = 0.5; // arriving at a dock counts from this far (other places: POI_RADIUS_NM)
 
 export const sim = {
   s: {
@@ -218,13 +221,29 @@ function chartSurroundings() {
 }
 
 /** Is this point safe water for the ship? (Inside the dredged harbour only land stops us.) */
+/** The dock whose harbour holds this point (HARBOR_NM at the home dock, PORT_NM at any other), or null. Inside it 3 m of water is passable, the coast line is not checked and arrival is wider. */
+const harborAt = (p) => { const home = sim.dockPoi(); for (const q of sim.s.pois || []) if (q.type === 'dock' && Math.abs(q.lat - p.lat) < 0.04 && toward(p, q).nm < (q === home ? HARBOR_NM : PORT_NM)) return q; return null; };
+sim.harborAt = harborAt;
 sim.shipPassable = (lat, lon) => {
-  const fl = seafloor.depthAt(lat, lon); if (fl == null) return false;
-  const dock = sim.dockPoi(); return fl >= (dock && toward({ lat, lon }, dock).nm < HARBOR_NM ? 3 : KEEL + 2);
+  const fl = sim.floorAt(lat, lon); if (fl == null) return false;
+  return fl >= (harborAt({ lat, lon }) ? 3 : KEEL + 2);
+};
+/** Water depth under a point, with the dredged last mile to a dock where only the coarse grid (0.02 degree, 1.2 nm) exists: it cannot show a harbour at all (Bermuda today). */
+sim.floorAt = (lat, lon) => {
+  const fl = seafloor.depthAt(lat, lon); if (fl == null || fl >= 3) return fl;
+  const h = harborAt({ lat, lon }); return h && !seafloor.inDetail(lat, lon) && toward({ lat, lon }, h).nm < DREDGED_NM ? 4 : fl;
+};
+/** The route planner's test for a 0.3 nm cell: the centre and the four points half a cell away must all be passable, so a leg does not clip a shoal the cell centre missed (the fine layer shows 8 m patches in 10 m water). */
+const routePassable = (lat, lon) => {
+  if (!sim.shipPassable(lat, lon)) return false;
+  if (harborAt({ lat, lon })) return true;   // a harbour is narrower than a cell
+  const d = 0.0025, k = d / Math.cos((lat * Math.PI) / 180);
+  return sim.shipPassable(lat + d, lon) && sim.shipPassable(lat - d, lon) && sim.shipPassable(lat, lon + k) && sim.shipPassable(lat, lon - k);
 };
 /** Turning points to steer through to reach p without crossing land or shoals: [] = straight line, null = no safe route. */
-const ROUTE_OPTS = { clear: (a, b) => !seafloor.crossesCoast(a, b, 0.3) };   // and no leg drawn across the coastline
-sim.routeTo = (p) => (seafloor.ready ? planRoute(sim.s, p, sim.shipPassable, ROUTE_OPTS) : []);
+const ROUTE_OPTS = { clear: (a, b) => !seafloor.crossesCoast(a, b, harborAt(a) ? PORT_NM : 0.3) && !(harborAt(b) && seafloor.crossesCoast(b, a, PORT_NM)), harbor: (p) => !!harborAt(p) };   // and no leg drawn across the coastline (the harbour end of a leg may touch it: piers are drawn on land)
+const plan = (from, to) => planRoute(from, to, routePassable, ROUTE_OPTS) || planRoute(from, to, sim.shipPassable, ROUTE_OPTS);   // a narrow channel that the careful test blocks is tried with the plain one
+sim.routeTo = (p) => (seafloor.ready ? plan(sim.s, p) : []);
 // ---------- the Route ----------
 // s.fixes is the Route: an ordered list of fixes from the ship to the destination. A fix is a charted place or a waypoint (WP1, WP2, ...).
 // Plotting turns it into s.route, which is what the helm steers through: the fixes themselves, plus turn points (tp) added where the
@@ -239,7 +258,7 @@ sim.legsFor = (fixes, from = sim.s) => {
   if (!fixes.length) return { ok: false, why: 'empty' };
   const route = []; let snapped = false;
   for (const f of fixes) {
-    const r = seafloor.ready ? planRoute(from, f, sim.shipPassable, ROUTE_OPTS) : [];
+    const r = seafloor.ready ? plan(from, f) : [];
     if (r === null) return { ok: false, why: 'blocked', fix: f };
     for (const q of r.slice(0, -1)) route.push({ lat: q.lat, lon: q.lon, tp: true });
     const end = r.length ? r[r.length - 1] : f; snapped = snapped || !!r.snapped;
@@ -446,7 +465,7 @@ sim.trailing = (kind, id) => sim.s.auras.filter((w) => w.mode === 'trail' && w.t
 sim.recallAuras = () => { const hear = sim.s.auras.filter((w) => !w.dark); hear.forEach((w) => { w.mode = 'recall'; w.target = null; w.route = null; }); sim.touch(); return hear.length; };   // an AURA with no link does not hear the recall
 const auraPassable = (lat, lon) => (seafloor.depthAt(lat, lon) ?? 0) >= 3;
 /** A move from a to b that crosses the drawn coast line (owner, 2026-12-09: the grid is coarser than the line, so a thin strip of land could be crossed). Within the harbour at the dock the line runs over the pier: allowed. */
-const nearDock = (p) => { const h = sim.dockPoi(); return !!((h && toward(p, h).nm < HARBOR_NM) || (sim.s.pois || []).some((q) => q.type === 'dock' && toward(p, q).nm < 1)); };   // a dock's position can sit a few metres inside the finer coast line
+const nearDock = (p) => !!harborAt(p);   // a dock's position can sit a few metres inside the finer coast line
 const cutsCoast = (a, b) => seafloor.ready && !nearDock(a) && seafloor.crossesCoast(a, b, 0);
 /** Nearest point of water (at least 3 m deep) within about 1.5 nm, searching outward in rings. */
 function nearestWater(lat, lon) {
@@ -653,7 +672,7 @@ sim.safeHeading = (maxNm = 10) => {
     const r = (h * Math.PI) / 180; let free = 0;
     for (let d = 0.1; d <= maxNm; d += 0.1) {
       const fl = seafloor.depthAt(s.lat + (d * Math.cos(r)) / NM_PER_DEG_LAT, s.lon + (d * Math.sin(r)) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)));
-      if (fl == null || fl < (harbor && toward(s, dock).nm < HARBOR_NM && toward({ lat: s.lat + (d * Math.cos(r)) / NM_PER_DEG_LAT, lon: s.lon + (d * Math.sin(r)) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)) }, dock).nm < HARBOR_NM ? 3 : KEEL + 2)) break;   // inside the dredged harbour only land stops us
+      if (fl == null || fl < (harborAt(s) && harborAt({ lat: s.lat + (d * Math.cos(r)) / NM_PER_DEG_LAT, lon: s.lon + (d * Math.sin(r)) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)) }) ? 3 : KEEL + 2)) break;   // inside the dredged harbour only land stops us
       free = d;
     }
     const pref = Math.abs(((h - 180 + 540) % 360) - 180);   // distance from due south
@@ -682,6 +701,7 @@ export function autopilotCap(headingErrDeg, distNm, free = false) {   // free: t
   return Math.min(byHeading, byDistance);
 }
 
+const arriveNm = (w) => (w && w.type === 'dock' ? DOCK_RADIUS_NM : POI_RADIUS_NM);   // how close counts as arrived: wider at a dock
 /** Game hours to reach the current waypoint, from a dry run of the same turn and speed rules (no sea floor checks). null if none. */
 sim.etaHours = (maxHours = 96) => {
   const s = sim.s; if (!s.wpt || s.docked) return null;
@@ -689,7 +709,7 @@ sim.etaHours = (maxHours = 96) => {
   for (let t = 0; t * TIMESCALE / 3600 < maxHours; t += dt) {
     while (route.length > 1 && toward({ lat, lon }, route[0]).nm < 0.25) route.shift();
     const end = toward({ lat, lon }, route.length ? route[route.length - 1] : s.wpt);
-    if (end.nm < POI_RADIUS_NM * 0.6) return (t * TIMESCALE) / 3600;
+    if (end.nm < arriveNm(s.wpt) * 0.6) return (t * TIMESCALE) / 3600;
     const tw = toward({ lat, lon }, route[0] || s.wpt);
     const turn = angDiff(tw.brg, heading), rate = turnDps(speed) * dt * pace();
     heading = norm360(heading + clamp(turn, -rate, rate));
@@ -732,7 +752,7 @@ const stepOnce = (dt) => {
     if (s._routeFor !== s.wpt) { if (s.fixes[s.fixes.length - 1] !== s.wpt) s.fixes = [s.wpt]; if (!sim.plotRoute().ok) s.wpt = null; }   // the destination is always the last fix; after a load the steering points are rebuilt from the Route
     while (s.route.length > 1 && toward(s, s.route[0]).nm < 0.25) { const q = s.route.shift(); if (q.fix) s.fixes = s.fixes.filter((f) => f.id !== q.fix); }   // a fix we have passed leaves the Route
     const end = s.route.length ? s.route[s.route.length - 1] : s.wpt, t = toward(s, end);
-    if (t.nm < POI_RADIUS_NM * 0.6) { s.wpt = null; s.route = []; s.fixes = []; s.plotted = false; const held = !!s.speedFree; s.speedFree = false; if (!held) s.throttle = 0; sim.emit('arrived', { held, kt: s.speed }); }   // an ordered speed (Hold my speed) carries on through the waypoint on the same course; otherwise she stops
+    if (t.nm < arriveNm(s.wpt) * 0.6) { s.wpt = null; s.route = []; s.fixes = []; s.plotted = false; const held = !!s.speedFree; s.speedFree = false; if (!held) s.throttle = 0; sim.emit('arrived', { held, kt: s.speed }); }   // an ordered speed (Hold my speed) carries on through the waypoint on the same course; otherwise she stops
     else { const steer = toward(s, s.route[0] || s.wpt); s.targetHeading = steer.brg; capDist = s.route.length > 1 ? Infinity : t.nm; }
   }
   const turn = angDiff(s.targetHeading, s.heading);
@@ -772,7 +792,7 @@ const stepOnce = (dt) => {
   if (!s.hug && !s.docked && s.autoAvoid !== false && seafloor.ready && seafloor.inside(s.lat, s.lon)) {
     // in the harbour a shallower margin, but never into the floor. The look-ahead is the floor-following one (hugHold): it climbs early for a
     // rise, at the rate the ship can climb at this speed, and slows her on a slope too steep to follow (owner, 2026-11-30)
-    const dock = sim.dockPoi(), harbor = dock && toward(s, dock).nm < HARBOR_NM, h = hugHold(harbor ? HARBOR_GAP : HOLD_GAP), lim = h ? h.t : null;
+    const harbor = !!harborAt(s), h = hugHold(harbor ? HARBOR_GAP : HOLD_GAP), lim = h ? h.t : null;
     s.hugG = h && lim < s.targetDepth ? h.g : 0;
     if (lim != null && lim < s.targetDepth) {
       want = lim;
@@ -793,7 +813,7 @@ const stepOnce = (dt) => {
   s.lat += (nm * Math.cos(r)) / NM_PER_DEG_LAT;
   s.lon += (nm * Math.sin(r)) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180));
   if (seafloor.ready && !s.docked) {
-    const dock = sim.dockPoi(), harbor = dock && toward(s, dock).nm < HARBOR_NM;
+    const harbor = !!harborAt(s);
     let hit = null;
     if (nm > 0) {   // Area of Operations: warn once when the limit is about to be reached (six nautical miles ahead, or two minutes at this speed)
       const look = Math.max(AO_WARN_NM, (s.speed * 2) / 60);
@@ -804,7 +824,7 @@ const stepOnce = (dt) => {
     if (!seafloor.inside(s.lat, s.lon)) hit = nm > 0 ? 'edge' : null;
     else if (nm > 0 && !harbor && !nearDock({ lat: prevLat, lon: prevLon }) && seafloor.crossesCoast({ lat: prevLat, lon: prevLon }, s, 0)) hit = 'shoal';   // across the drawn coast line where the grid shows water: aground, as on a shoal
     else {
-      const fl = seafloor.depthAt(s.lat, s.lon), keel = harbor ? HARBOR_CLEAR : KEEL;
+      const fl = sim.floorAt(s.lat, s.lon), keel = harbor ? HARBOR_CLEAR : KEEL;
       if (!harbor && fl < KEEL) hit = nm > 0 ? 'shoal' : null;   // a ship that is not moving cannot run aground
       else if (s.depth > fl - keel) { s.depth = Math.max(0, fl - keel); if (!sim.onBottom) hit = 'bottom'; sim.onBottom = true; }
       else sim.onBottom = false;
@@ -846,7 +866,7 @@ const stepOnce = (dt) => {
   s.hull = clamp(100 - s.damage - Math.max(0, s.depth - CRUSH_M * 0.8) / 30, 0, 100);   // pressure strain starts at 80% of crush depth
   // arrival at POI
   let here = null;
-  for (const p of s.pois) if (toward(s, p).nm < POI_RADIUS_NM) { here = p; break; }
+  for (const p of s.pois) if (toward(s, p).nm < (p.type === 'dock' ? DOCK_RADIUS_NM : POI_RADIUS_NM)) { here = p; break; }
   if (here && (!s.at || s.at.id !== here.id)) {
     s.at = here;
     document.dispatchEvent(new CustomEvent('location-enter', { detail: { location: here.name.toLowerCase() } }));

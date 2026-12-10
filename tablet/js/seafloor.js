@@ -130,7 +130,46 @@ function buildResid(k, levels) {
   }
   resid.set(ix * 4096 + iy, { lon0, lat0, n, res });
 }
-seafloor.depthAt = (lat, lon) => {
+// ---------- Fine layer (NOAA Coastal Relief Model, steep ground only; tools/make_fine_dem.py) ----------
+// 0.025 degree blocks of 16 x 16 nodes, loaded per 0.5 degree tile with the contour tiles. Where a block exists, it answers (bilinear);
+// at the edge of a kept block with no kept neighbour it is blended into the grid over two nodes so the chart has no seam.
+const dem = new Map();      // global block key (by * 65536 + bx) -> Float32Array(256) of depths in metres
+const demTile = new Map();  // "ix_iy" -> block keys, or null while loading
+const DEM_N = 16;
+const deq = (q) => (q <= 100 ? q / 2 : 50 * Math.pow(1.01, q - 100));
+async function loadDem(k, onLoad) {
+  if (demTile.has(k) || typeof DecompressionStream === 'undefined') return;
+  demTile.set(k, null);
+  try {
+    const r = await fetch(new URL(`fine/${k}.dem`, base)); if (!r.ok) throw new Error(r.status);
+    const buf = await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(), dv = new DataView(buf), n = dv.getUint16(0, true), [ix, iy] = k.split('_').map(Number), T = seafloor.idx.dem.tile, keys = [];
+    let o = 2 + 2 * n;
+    for (let b = 0; b < n; b++) {
+      const bx = dv.getUint8(2 + 2 * b), by = dv.getUint8(3 + 2 * b), v = new Float32Array(DEM_N * DEM_N);
+      for (let row = 0; row < DEM_N; row++) { let q = 0; for (let c = 0; c < DEM_N; c++, o += 2) { const z = dv.getUint16(o, true); q += (z >> 1) ^ -(z & 1); v[row * DEM_N + c] = deq(q); } }
+      const key = (iy * T + by) * 65536 + ix * T + bx; dem.set(key, v); keys.push(key);
+    }
+    demTile.set(k, keys);
+    if (demTile.size > 60) for (const [key, ks] of demTile) { if (ks && key !== k) { for (const q of ks) dem.delete(q); demTile.delete(key); break; } }
+    if (onLoad) onLoad();
+  } catch (e) { demTile.delete(k); }
+}
+function demAt(lat, lon, base) {
+  const d = seafloor.idx && seafloor.idx.dem; if (!d || !dem.size) return base;
+  const { bounds: [W, , , N] } = seafloor.idx, fx = (lon - W) / d.block, fy = (N - lat) / d.block, bx = Math.floor(fx), by = Math.floor(fy), v = dem.get(by * 65536 + bx);
+  if (!v) return base;
+  const u = (fx - bx) * (DEM_N - 1), w = (fy - by) * (DEM_N - 1), i = Math.min(DEM_N - 2, Math.floor(u)), j = Math.min(DEM_N - 2, Math.floor(w)), tx = u - i, ty = w - j;
+  const m = (v[j * DEM_N + i] * (1 - tx) + v[j * DEM_N + i + 1] * tx) * (1 - ty) + (v[(j + 1) * DEM_N + i] * (1 - tx) + v[(j + 1) * DEM_N + i + 1] * tx) * ty;
+  let k = 1;   // blend weight: 0 at an edge with no fine neighbour, 1 two nodes in
+  if (!dem.has(by * 65536 + bx - 1)) k = Math.min(k, u / 2);
+  if (!dem.has(by * 65536 + bx + 1)) k = Math.min(k, (DEM_N - 1 - u) / 2);
+  if (!dem.has((by - 1) * 65536 + bx)) k = Math.min(k, w / 2);
+  if (!dem.has((by + 1) * 65536 + bx)) k = Math.min(k, (DEM_N - 1 - w) / 2);
+  return Math.max(0.5, base * (1 - k) + m * k);
+}
+seafloor.demCount = () => dem.size;
+
+const depthGridResid = (lat, lon) => {
   const g = gridDepth(lat, lon);
   if (g == null || g <= 0 || !resid.size) return g;
   const { bounds: [W, , , N], tile } = seafloor.idx, R = resid.get(Math.floor((lon - W) / tile) * 4096 + Math.floor((N - lat) / tile));
@@ -139,6 +178,7 @@ seafloor.depthAt = (lat, lon) => {
   const r = (R.res[j * n + i] * (1 - tx) + R.res[j * n + i + 1] * tx) * (1 - ty) + (R.res[(j + 1) * n + i] * (1 - tx) + R.res[(j + 1) * n + i + 1] * tx) * ty;
   return Math.max(0.5, g + r);
 };
+seafloor.depthAt = (lat, lon) => { const b = depthGridResid(lat, lon); return b == null || b <= 0 ? b : demAt(lat, lon, b); };
 // residual builds take 15-30 ms each, so they run one at a time, a frame apart, never all in one go
 const residQ = []; let residBusy = false;
 function queueResid(k, dec, done) {
@@ -169,6 +209,7 @@ seafloor.fineFor = (sources, onLoad) => seafloor.loadTiles(sources.flatMap((src)
 seafloor.loadTiles = (keys, onLoad) => {
   const ready = [];
   for (const k of new Set(keys)) {
+    if (seafloor.idx.dem && seafloor.idx.dem.keys.includes(k)) loadDem(k, onLoad);
     if (!seafloor.have.has(k)) continue;
     if (seafloor.tiles.has(k)) { const t = seafloor.tiles.get(k); if (t) ready.push(t); continue; }
     seafloor.tiles.set(k, null);

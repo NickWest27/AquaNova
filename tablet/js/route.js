@@ -6,7 +6,8 @@
 const NM = 60, CELL = 0.005;   // grid cell in degrees of latitude (about 0.3 nm)
 
 // clear(a, b), if given, is a second test for a straight line between two points (sim.js: it must not cross the drawn coastline).
-export function planRoute(from, to, passable, { pad = 0.3, inflate = true, maxSnapCells = 8, clear = null } = {}) {
+// harbor(p), if given, says a point is inside a harbour: there the obstacles are not widened (a harbour is narrower than a cell).
+export function planRoute(from, to, passable, { pad = 0.3, inflate = true, maxSnapCells = 8, clear = null, harbor = null } = {}) {
   const midLat = (from.lat + to.lat) / 2, kx = Math.cos((midLat * Math.PI) / 180);
   // the grid is at most 400 cells each way: on a long trip the cells grow so the whole trip fits (before 2026-11-27 a trip of more than
   // about 120 nm fell off the edge of the grid and was reported as blocked)
@@ -23,6 +24,7 @@ export function planRoute(from, to, passable, { pad = 0.3, inflate = true, maxSn
   const ok = (cx, cy) => {
     if (near(cx, cy, sx, sy, 2)) return inGrid(cx, cy);   // we are here already: never trap ourselves
     if (!rawOk(cx, cy)) return false;
+    if (harbor && harbor(at(cx, cy))) return true;
     if (inflate) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && inGrid(cx + dx, cy + dy) && !rawOk(cx + dx, cy + dy) && !near(cx + dx, cy + dy, sx, sy, 2)) return false;
     return true;
   };
@@ -60,7 +62,7 @@ export function planRoute(from, to, passable, { pad = 0.3, inflate = true, maxSn
       if (ng < g[idx(nx, ny)]) { g[idx(nx, ny)] = ng; prev[idx(nx, ny)] = i; push(ng + h(nx, ny), idx(nx, ny)); }
     }
   }
-  if (!found) return inflate ? planRoute(from, to, passable, { pad: pad * 2, inflate: false, maxSnapCells, clear }) : null;
+  if (!found) return inflate ? planRoute(from, to, passable, { pad: pad * 2, inflate: false, maxSnapCells, clear, harbor }) : null;
   const cells = []; for (let i = idx(gx, gy); i >= 0; i = prev[i]) cells.push(at(i % W, (i / W) | 0)); cells.reverse();
   // string pulling: keep only the turns that matter
   const pts = [from]; let a = 0;

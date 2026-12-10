@@ -28,7 +28,7 @@ export const splashTake = () => { const p = pendingSplash; pendingSplash = null;
 export function splashGate(onChange = () => {}) {
   const y = yardWork(); if (!sim.s.docked || !y.here || y.left <= 0) return false;
   pendingSplash = { onChange };
-  say('engineering', `Captain, Manny Furtado says the yard has not finished. Splashing now would leave ${y.jobs.map((j) => j.name).join(', ')} outstanding. Do we finish the work, or splash now?`, 'mission', { key: 'splash', valid: () => splashPending(), choices: ['Finish the dock work', 'Splash now'] });
+  say('engineering', `Captain, Manny Tavares says the yard has not finished. Splashing now would leave ${y.jobs.map((j) => j.name).join(', ')} outstanding. Do we finish the work, or splash now?`, 'mission', { key: 'splash', valid: () => splashPending(), choices: ['Finish the dock work', 'Splash now'] });
   return true;
 }
 export function toggleDock(onChange = () => {}, splash = false) {

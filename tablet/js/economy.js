@@ -179,7 +179,7 @@ sim.on((type, data) => {
     if (yard.length) {
       say('aria', `The yard is starting work, {captain}: ${yard.join('; ')}. We need to stay alongside until it is done.`, 'mission');
       const h = Math.max(1, Math.ceil(yardWork().left / 3600));
-      setTimeout(() => say('engineering', `Manny Furtado's yard crews are aboard, Captain: welders on the hull plates, fitters in the machinery spaces. Manny and I are keeping an eye on them. The work order is on the engineering computer, under Work list. About ${h} hour${h > 1 ? 's' : ''}. There is nothing for us to do but stay out of their way: a good time to sleep. I will have you called when they are done.`, 'mission'), 4000);
+      setTimeout(() => say('engineering', `Manny Tavares's yard crews are aboard, Captain: welders on the hull plates, fitters in the machinery spaces. Manny and I are keeping an eye on them. The work order is on the engineering computer, under Work list. About ${h} hour${h > 1 ? 's' : ''}. There is nothing for us to do but stay out of their way: a good time to sleep. I will have you called when they are done.`, 'mission'), 4000);
     }
     else if (hullH && !atDryDock()) say('aria', `The hull is at ${Math.round(s.hull)}%, {captain}. Only the dry dock at ${(sim.dockPoi() || {}).name || 'the UOA base'} can mend it: about ${hullH} h there.`, 'mission');
   }

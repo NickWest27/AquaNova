@@ -143,12 +143,12 @@
         },
         "yardForeman": {
             "id": "yardForeman",
-            "name": "Manuel \"Manny\" Furtado",
+            "name": "Manuel \"Manny\" Tavares",
             "company": "U.O.A. Base, Woods Hole",
             "department": "Dry Dock Yard",
             "role": "Yard Foreman",
             "bio": "Fifty-eight, born and raised in New Bedford, where his family has worked the waterfront for four generations; his grandfather came over from Brava on a cargo packet. He started at seventeen as a shipwright's apprentice on scallop boats, spent twelve years on submarine overhauls at the Portsmouth Naval Shipyard, then came home to lead the crew that built the Aqua Nova's hull. He knows every plate in her. He says a patch is not a repair, signs a job off only when he would sail in her himself, and chalks a small anchor on every weld he has passed. He and Chief Doyle argue constantly and would trust each other with their lives.",
-            "image": "images/contacts/manny_furtado.png",
+            "image": "images/contacts/manny_tavares.png",
             "dialogueOptions": {
                 "commands": ["Yard status", "Work order", "Dock schedule"],
                 "emergency": ["Emergency dry dock", "Flood the dock"],
