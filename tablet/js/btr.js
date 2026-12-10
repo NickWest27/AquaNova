@@ -9,7 +9,8 @@ import { traffic, flowFactor } from './traffic.js';
 import { sound, tonalsOf, broadbandOf, shaftHz, speedFromShaft, specOf } from './sound.js';
 
 export const BTR = { bins: 180, rows: 120, dt: 5, shipSigma: 2.5, auraSigma: 4, histN: 120 };   // 2 degrees a bin, 10 minutes of rows, a row every 5 game seconds
-const store = new Map();   // listener id -> { rows: [Float32Array], times: [], gaps: [], last }
+const store = new Map();   // listener id -> { rows: [Float32Array], times: [], gaps: [], hdgs: [], last, lofar: null }
+const instNow = new Map();   // listener id -> [{ brg, snr, kind }]: the installations now (set by sonar.js each step)
 const hist = new Map();    // listener id -> Map(vessel id -> [[t, brg, sig], ...])
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const angDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
@@ -32,10 +33,10 @@ const bump = (row, brg, e, sigma) => {   // a Gaussian lump over the bins around
   for (let k = -w; k <= w; k++) { const i = (((Math.round(c) + k) % BTR.bins) + BTR.bins) % BTR.bins; row[i] = Math.min(1, row[i] + e * Math.exp(-((k + (Math.round(c) - c)) ** 2) / (2 * sigma * sigma))); }
 };
 /** Called every step from sonar.js: adds a row for each listener every BTR.dt game seconds. `listeners`: [{ id }] (the ship, then each AURA); `active`: traffic.active. */
-export function sampleBtr(now, listeners, active) {
+export function sampleBtr(now, listeners, active, insts = null) {
   for (const L of listeners) {
-    const id = String(L.id); let st = store.get(id); if (!st) { st = { rows: [], times: [], gaps: [], last: -1e12 }; store.set(id, st); }
-    if (now < st.last) { st.rows.length = st.times.length = st.gaps.length = 0; st.last = -1e12; }   // the clock went back (a load)
+    const id = String(L.id); let st = store.get(id); if (!st) { st = { rows: [], times: [], gaps: [], hdgs: [], last: -1e12, lofar: null }; store.set(id, st); }
+    if (now < st.last) { st.rows.length = st.times.length = st.gaps.length = st.hdgs.length = 0; st.last = -1e12; st.lofar = null; }   // the clock went back (a load)
     if (now - st.last < BTR.dt) continue;
     const gap = st.last > -1e11 && now - st.last > 3 * BTR.dt;   // a time skip: the row is flagged, not interpolated
     const row = rowOf(id, now), sigma = id === 'ship' ? BTR.shipSigma : BTR.auraSigma;
@@ -45,14 +46,33 @@ export function sampleBtr(now, listeners, active) {
       bump(row, d.brg, 0.9 * energyOf(d.snr), sigma);
       if (d.P > 0.1) { let t = h.get(a.v.id); if (!t) { t = []; h.set(a.v.id, t); } if (t.length && now - t[t.length - 1][0] > 120) t.length = 0; t.push([now, d.brg, d.P]); if (t.length > BTR.histN) t.shift(); }
     }
-    st.rows.push(row); st.times.push(now); st.gaps.push(gap); st.last = now;
-    while (st.rows.length > BTR.rows) { st.rows.shift(); st.times.shift(); st.gaps.shift(); }
+    const il = insts && insts.get(id) || []; instNow.set(id, il);
+    for (const q of il) if (q.snr > -25) bump(row, q.brg, 0.9 * energyOf(q.snr), sigma);   // installations (mines, platforms, colonies) show too
+    st.rows.push(row); st.times.push(now); st.gaps.push(gap); st.hdgs.push(L.heading == null ? 0 : L.heading); st.last = now;
+    if (st.lofar) { if (now - st.lofar.asked > 600) st.lofar = null; else { st.lofar.rows.push(lofarRow(id, st.lofar.brg, st.lofar.width, now).row); st.lofar.times.push(now); } }
+    while (st.rows.length > BTR.rows) { st.rows.shift(); st.times.shift(); st.gaps.shift(); st.hdgs.shift(); }
+    if (st.lofar) while (st.lofar.rows.length > BTR.rows) { st.lofar.rows.shift(); st.lofar.times.shift(); }
     for (const [vid, t] of h) if (t.length && now - t[t.length - 1][0] > 600) h.delete(vid);
   }
 }
-/** The last n rows of a listener's BTR, oldest first: { bins, dt, rows: [Float32Array], times, gaps } (read only). */
-export function btrRows(id, n = BTR.rows) { const st = store.get(String(id)); return { bins: BTR.bins, dt: BTR.dt, rows: st ? st.rows.slice(-n) : [], times: st ? st.times.slice(-n) : [], gaps: st ? st.gaps.slice(-n) : [] }; }
-/** Raw bearing history of the vessels a listener has heard: [{ vid, samples: [[t, brg, sig], ...] }] (sonar.js adds the track number and letter). */
+/** The last n rows of a listener's BTR, oldest first: { bins, dt, rows: [Float32Array], times, gaps, hdgs } (read only). `hdgs` is the listener's heading when each row was taken, so a row can be drawn
+ *  relative to its own heading (a turn then shifts the picture). `step` > 1 gives a coarser picture for long spans: each group of `step` rows becomes one (the strongest energy per bin; its last time and heading; a gap if any was). */
+export function btrRows(id, n = BTR.rows, step = 1) {
+  const st = store.get(String(id)); if (!st) return { bins: BTR.bins, dt: BTR.dt * step, rows: [], times: [], gaps: [], hdgs: [] };
+  const take = Math.min(st.rows.length, n * step), from = st.rows.length - take;
+  if (step <= 1) return { bins: BTR.bins, dt: BTR.dt, rows: st.rows.slice(from), times: st.times.slice(from), gaps: st.gaps.slice(from), hdgs: st.hdgs.slice(from) };
+  const out = { bins: BTR.bins, dt: BTR.dt * step, rows: [], times: [], gaps: [], hdgs: [] };
+  for (let i = from; i < st.rows.length; i += step) { const end = Math.min(st.rows.length, i + step), r = new Float32Array(BTR.bins); let gap = false; for (let k = i; k < end; k++) { for (let b = 0; b < BTR.bins; b++) if (st.rows[k][b] > r[b]) r[b] = st.rows[k][b]; gap = gap || st.gaps[k]; } out.rows.push(r); out.times.push(st.times[end - 1]); out.gaps.push(gap); out.hdgs.push(st.hdgs[end - 1]); }
+  return out;
+}
+/** The LOFAR history of a listener's watched beam: { bins, fmax, dt, rows: [Float32Array], times }. Asking for a beam (bearing, width) starts keeping its spectrum every dt (the ring is reset when the beam changes);
+ *  history from before the page asked is not kept. A beam nobody has asked about for ten minutes is dropped. */
+export function lofarRows(id, brg, n = BTR.rows, width = 10, now = sim.s.clock) {
+  const sid = String(id); let st = store.get(sid); if (!st) { st = { rows: [], times: [], gaps: [], hdgs: [], last: -1e12, lofar: null }; store.set(sid, st); }
+  if (!st.lofar || angDiff(st.lofar.brg, brg) > 2 || st.lofar.width !== width) st.lofar = { brg, width, rows: [lofarRow(sid, brg, width, now).row], times: [now], asked: now };
+  st.lofar.asked = now; const cfg = sound.cfg;
+  return { bins: cfg ? cfg.bins : 256, fmax: cfg ? cfg.freq_max_hz : 500, dt: BTR.dt, rows: st.lofar.rows.slice(-n), times: st.lofar.times.slice(-n) };
+}/** Raw bearing history of the vessels a listener has heard: [{ vid, samples: [[t, brg, sig], ...] }] (sonar.js adds the track number and letter). */
 export const tracksRaw = (id) => { const h = hist.get(String(id)); return h ? [...h].map(([vid, samples]) => ({ vid, samples: samples.slice() })) : []; };
 export function resetBtr() { store.clear(); hist.clear(); }
 
@@ -72,6 +92,11 @@ export function lofarRow(id, brg, width = 10, now = sim.s.clock) {
     const kt = a.v.dyn ? a.v.kt * 1.2 : a.v.kt, vr = lis && a.hdg != null ? kt * Math.cos(((a.hdg - d.brg) * Math.PI) / 180) : 0, shift = 1 - (vr * 0.514) / 1500;   // opening speed lowers the pitch
     for (const t of tonalsOf(a.v, kt)) { const hz = t.hz * shift, lvl = t.lvl * e; if (hz < fmax) { addLine(hz, lvl); tonals.push({ hz, lvl, kind: t.kind, vid: a.v.id }); } }
     const b = broadbandOf(a.v, kt); if (b) addHump(b.hz, b.width, b.lvl * e * 0.6);
+  }
+  for (const q of instNow.get(sid) || []) {   // installations: steady machinery
+    if (angDiff(q.brg, brg) > width / 2 || q.snr < -25) continue; const e = energyOf(q.snr), sp = sound.cfg.kinds[q.kind]; if (!sp) continue;
+    for (const [hz, l] of sp.mach) if (hz < fmax) { addLine(hz, l * e); tonals.push({ hz, lvl: l * e, kind: 'mach', vid: 'inst:' + q.kind }); }
+    addHump(sp.broad[0], sp.broad[1], sp.broad[2] * e * 0.6);
   }
   if (sid === 'ship') { const fl = 1 - flowFactor(s.speed); if (fl > 0) addHump(220, 160, 0.7 * fl); addLine(60, 0.12); }   // her own flow noise in super cruise, and her own mains hum
   return { row, fmax, tonals };

@@ -88,6 +88,9 @@ Section 14 of `docs/CONTACT_TRACKING.md`. Crossings of lines with different soun
 ## Backlog groups A, B and C (2026-12-10): all pushed
 See `docs/CONTACT_TRACKING.md` sections 17 (T-02, T-03, T-05), 18 (T-07, T-10) and 19 (T-09, T-13). Left: T-19 (late bearings that triangulate), T-20 (an AURA with ESM or AIS: a decision), T-06's layer and weather (waits for `mapping`), the display work (`ui`), T-14 (`bugs`), T-16 (assets). **Needs from `ui`:** taps for mark, link, split and the why-lost line; `rec.mismatch`, `rec.active`, `rec.probable`, `rec.nature`, `rec.mark`, `rec.why`, `ownNoise()` to display. **Needs from story:** the Alex lines and mission hooks listed in sections 18 and 19.
 
+## Answers to `ui` (WTRFL page), 2026-12-10: done
+See section 20 of `docs/CONTACT_TRACKING.md`. Field names: `btrRows(id, n, step).hdgs`; `lofarRows(listener, bearing, n, width)`; `desc` in `sound.json` and `descOf(v)`; installations are in `btrRows` and `lofarRow`; `rec.stored`, `rec.delivered`, `rec.late` (also on the contact and the chart entry) and `auraStores()`. A coarser row for long spans: use `step`.
+
 ## Test
 `python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.
 

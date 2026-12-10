@@ -15,7 +15,7 @@ with sync_playwright() as p:
     js = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const T=(await import('./js/traffic.js'));if(T.traffic.cfg&&!window.__det){window.__det=1;T.traffic.rand=()=>0.5;Object.assign(T.traffic.cfg.sensing,{check_s:0,drop_misses:1});}const S=await import('./js/sonar.js');" + code + "})()")
     pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
     if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
-    js("const s=sim.s, c=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:c.lat-0.3,lon:c.lon-0.1,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0,depth:20,targetDepth:20,heading:0,targetHeading:0,auras:[],hull:100}); sim.setTimeScale&&sim.setTimeScale(1)")
+    js("const s=sim.s, c=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:c.lat-0.3,lon:c.lon-0.1,docked:false,at:null,wpt:null,fixes:[],speed:0,throttle:0,depth:20,targetDepth:20,heading:0,targetHeading:0,auras:[],hull:100}); sim.setTimeScale&&sim.setTimeScale(1); (await import('./js/persist.js')).gameState.updateProperty('world.seed', 2026); T.traffic.cells.clear(); T.traffic.cand=[]; T.traffic.candKey=(()=>{const q=T.traffic.cfg.cell_nm;return Math.floor(s.lon/(q/(60*0.82)))+','+Math.floor(s.lat/(q/60))})();")
     check("a new game starts with the sonar off (owner, 2026-11-29)", js("return sim.s.sonar") is False)
     js("sim.setSonarMode('passive'); return 1")   # bring it up, as the Captain does once under way
     pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(500)
