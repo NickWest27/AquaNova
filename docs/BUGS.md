@@ -32,6 +32,8 @@ Branch `bugs` (sub-sessions `fix/<topic>`). Read `CLAUDE.md` and `docs/SESSIONS.
 
 - **B-005, the three code items from `story` (2026-12-10):** (1) the wake-up briefing names the vessel the crew reached or identified (`mission-contact` event from `missionGen.js`, noted in `away.js`); (2) `finish()` sets `def.logOutcome` for the closing log, from `phrases.json` key `logOutcome` (keyed by outcome, `{vessel} {label} {mission} {done} {saved} {n} {pay}` filled in) with a plain fallback, so `story` can write the pool now; (3) the report the mission asks for (`REPORT_FOR`: contact action, patrol position, survey science) is in the objective text, marked ASKED on the Comms picker (`commsView.js`) and first in Nicole's context orders (`crew.js`). Test: `tools/mission_log_test.py` (failed first). Shared code touched: `missionGen.js`, `away.js`, `commsView.js`, `crew.js`, each a small local edit. Test on the iPad: sleep with the Silent Survey Ship mission active and read the briefing; finish it and read the logbook; open Comms > TRANSMIT at the report step.
 
+- **Late arrival pays less (owner, 2026-12-10, from `story`):** non-distress contact missions: near flag (3 nm) in the last quarter of acceptance to `deadlineAt` pays 25% (`LATE_FROM`, `LATE_PAY` in `missionGen.js`; arrival time stored as `arrivedAt`, flag `late`; `finish()` scales the pay and picks the `<outcome>_late` debrief); earlier full; no arrival stays `too_late` (0.15). Phrases added to `phrases.json` (`time.deadline` line, `late.objective`, `late.arrival`, debrief `assist_late`, `document_late`, `warn_off_late`). Test: `tools/late_pay_test.py` (failed first). `story` may check the wording.
+
 ## Sub-sessions
 | Topic | Branch | Handoff file | State |
 |---|---|---|---|

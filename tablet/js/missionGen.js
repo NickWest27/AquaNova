@@ -215,6 +215,10 @@ export function acceptOffer(id) {
     def.objectives.find((x) => x.id === 'arrive').description = `Enter the patrol area (the box ${a.radius * 2} nm across round ${a.name}) before ${clockText(o.startAt)}`;
     sim.tempAOs = [{ id, name: a.name, lat: a.lat, lon: a.lon, radius: a.radius, from: o.startAt, to: o.endAt }];
   }
+  if (def.gen.type === 'contact' && !def.gen.distress && g.offer.deadlineAt) {   // late arrival pays less (owner, 2026-12-10): the last quarter of the window, acceptance to the deadline, pays a quarter
+    const now = sim.s.clock, lateFrom = now + LATE_FROM * (g.offer.deadlineAt - now); def.gen.lateFrom = lateFrom;
+    const go = def.objectives.find((x) => x.id === 'go'); if (go) go.description = `${go.description.replace(/ and close on the contact$/, '')}: ${(P.late && P.late.objective || 'by {late} for the full fee, and by {deadline} at the latest').replace(/\{(late|deadline)\}/g, (m, k) => clockText(k === 'late' ? lateFrom : g.offer.deadlineAt))}`;
+  }
   g.active = id; g.offerAccepted = { ...g.offer, acceptedAt: sim.s.clock }; g.offer = null; save(g);
   missionManager.missions.set(id, def);
   return missionManager.startMission(id);
@@ -257,6 +261,8 @@ export function reportAsked() {
   const o = (gameState.getProperty('mission.objectives') || []).find((x) => x.missionId === id && /_report$/.test(x.id) && x.status === 'active');
   return o ? REPORT_FOR[def.gen.type] || null : null;
 }
+/** Late arrival (owner, 2026-12-10): reaching the contact in the last quarter of the window pays this share of the outcome's fee. */
+export const LATE_FROM = 0.75, LATE_PAY = 0.25;
 const OUTCOME_WORD = { assist: 'helped', document: 'documented', warn_off: 'warned off', withdraw: 'withdrew', too_late: 'too late', quit: 'abandoned', survey: 'surveyed', assist_rescue: 'rescued', patrol: 'patrolled', patrol_partial: 'patrolled in part' };
 const FACTION_EXTRA = { poaching: { warn_off: { poachers: -2 } } };
 function finish(id, outcome, { forced = false, key = null } = {}) {
@@ -264,7 +270,7 @@ function finish(id, outcome, { forced = false, key = null } = {}) {
   const O = outcome, extra = (FACTION_EXTRA[def.gen.reason] || {})[O] || {};
   applyOutcome(key || O, extra, `${def.name}, ${OUTCOME_WORD[O] || O}`);
   { const cs = (g.vessels.find((x) => x.mission === id) || {}).casualty, lives = cs && cs.started && cs.n ? 0.4 + 0.6 * (cs.saved || 0) / cs.n : 1;   // a rescue pays by the people saved
-    const pay = Math.round(((def.gen.pay || 60000) * (OUTCOME_PAY[key || O] ?? OUTCOME_PAY[O] ?? 0.5) * lives) / 1000) * 1000;   // contract money for the outcome
+    const late = !!flag(id, 'late') && !/^(quit|too_late)/.test(key || O), pay = Math.round(((def.gen.pay || 60000) * (OUTCOME_PAY[key || O] ?? OUTCOME_PAY[O] ?? 0.5) * lives * (late ? LATE_PAY : 1)) / 1000) * 1000; def.gen.late = late;   // contract money for the outcome
     if (pay > 0) earn(pay, `Contract: ${def.name} (${OUTCOME_WORD[O] || O})`); else if (def.gen.compulsory && /^quit/.test(key || O)) { earn(-QUIT_FINE, `Penalty: ${def.name} abandoned`); def.gen.fined = QUIT_FINE; }
     def.gen.paid = pay; }
   if (forced) {   // the manager did not finish it (quit or too late): take it down by hand
@@ -278,7 +284,7 @@ function finish(id, outcome, { forced = false, key = null } = {}) {
     def.logOutcome = (tpl || `${vars.mission}: ${mv ? `${vars.vessel}, a ${vars.label}, was found. ` : ''}Outcome: ${vars.done}.${cs && cs.started ? ` Saved: ${cs.saved} of ${cs.n}.` : ''} Contract payment: ${vars.pay}.`).replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
     const live = missionManager.missions.get(id); if (live && live !== def) live.logOutcome = def.logOutcome; }
   removeScripted(g, id); g.patrol = null; sim.tempAOs = []; g.active = null; g.done = [...g.done, { id, outcome: O, c: sim.s.clock }].slice(-40); scheduleNext(g); save(g);
-  const cas = (g.vessels.find((x) => x.mission === id) || {}).casualty, lines = P.debrief[key || O] || P.debrief[O] || P.debrief.document, rng = mulberry(def.gen.seed + 1);
+  const cas = (g.vessels.find((x) => x.mission === id) || {}).casualty, lines = (def.gen.late && P.debrief[`${key || O}_late`]) || P.debrief[key || O] || P.debrief[O] || P.debrief.document, rng = mulberry(def.gen.seed + 1);
   mail({ id: `debrief-${id}`, from: P.requesters[def.gen.requester].from, subject: `Re: ${def.name}`, text: `${fill('{captain}')},\n\n${pick(rng, lines)}${cas && cas.started ? ` Saved: ${cas.saved} of ${cas.n}.` : ''}${def.gen.paid ? `\n\nContract payment: ${money(def.gen.paid)}${def.gen.pay && def.gen.paid < def.gen.pay ? ` of the ${money(def.gen.pay)} offered, for the result we got` : ''}. Your funds stand at ${money(funds())}.` : def.gen.fined ? `\n\nNo payment, and a penalty of ${money(def.gen.fined)} for orders not carried out.` : '\n\nNo payment for this result.'}\n\n${P.requesters[def.gen.requester].sign}` });
   sim.emit('mission-ended', { id, outcome: O });
 }
@@ -313,7 +319,7 @@ function tick() {
   const id = g.active; if (!id) return; const def = g.defs[id], v = g.vessels.find((x) => x.mission === id);
   if (def.gen.type === 'contact' && v) {
     const p = { lat: v.A.lat, lon: v.A.lon };   // scripted contacts stay put (or nearly), so the start point is good enough for "near"
-    if (!flag(id, 'near') && toward(sim.s, p).nm <= 3) { prop(id, 'near', 1); sim.emit('mission-contact', { id, stage: 'reached', name: v.name, label: v.label, mission: def.name }); }   // the wake-up briefing names her (B-005, away.js)
+    if (!flag(id, 'near') && toward(sim.s, p).nm <= 3) { prop(id, 'near', 1); prop(id, 'arrivedAt', now); if (def.gen.lateFrom != null && now >= def.gen.lateFrom && !def.gen.distress) { prop(id, 'late', 1); say('aria', (P.late && P.late.arrival) || 'We are on scene, Captain, but the window was nearly closed. The fee drops to a quarter.', 'mission'); } sim.emit('mission-contact', { id, stage: 'reached', name: v.name, label: v.label, mission: def.name }); }   // the wake-up briefing names her (B-005, away.js)
     if (flag(id, 'near') && v.ident && !flag(id, 'ident')) { prop(id, 'ident', 1); sim.emit('mission-contact', { id, stage: 'identified', name: v.name, label: v.label, mission: def.name }); }
   }
   if (def.gen.type === 'patrol' && g.patrol) patrolTick(g, id, now);

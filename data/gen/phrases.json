@@ -92,7 +92,8 @@
   "time.deadline": [
    "There is time, but not a lot: {hours} at most.",
    "Please be on scene within {hours}.",
-   "Whatever help is needed, it is needed within {hours}."
+   "Whatever help is needed, it is needed within {hours}.",
+   "Please be on scene within {hours}. Arrive in the last quarter of that time and the contract pays a quarter of the fee; after it, almost nothing."
   ],
   "time.soft": [
    "There is no hurry.",
@@ -445,6 +446,15 @@
   "rescue_none": [
    "No one could be reached in time. Rescue Coordination thanks you for trying.",
    "The Aqua Nova reached them, but the margin ran out before anyone could be taken off."
+  ],
+  "assist_late": [
+   "UOA noted that we arrived late. The fee is reduced to reflect it."
+  ],
+  "document_late": [
+   "UOA noted that we arrived late. The fee is reduced to reflect it."
+  ],
+  "warn_off_late": [
+   "UOA noted that we arrived late. The fee is reduced to reflect it."
   ]
  },
  "logOutcome": {
@@ -502,5 +512,9 @@
   "patrol_partial": [
    "{mission}: we were on station for part of the window only. The requester has been told the coverage figure. Contract payment: {pay}."
   ]
+ },
+ "late": {
+  "objective": "by {late} for the full fee, and by {deadline} at the latest",
+  "arrival": "We are on scene, Captain, but the window was nearly closed. The fee drops to a quarter."
  }
 }
