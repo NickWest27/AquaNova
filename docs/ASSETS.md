@@ -1,6 +1,6 @@
 # Assets: pictures, sprites, icons (handoff for the assets session)
 
-Work on branch `assets` (off `tablet`); the main session merges it into `tablet` after the tests pass. Read `CLAUDE.md` first (rules, tests, commit trailers, no PRs). Never edit `temp_backup/`. The owner attaches pictures in the chat of this session: keep every original as handed over.
+Work on branch `assets` (off `tablet`); the main session merges it into `tablet` after the tests pass. Read `CLAUDE.md` and `docs/SESSIONS.md` first (rules, tests, commit trailers, no PRs). Never edit `temp_backup/`. The owner attaches pictures in the chat of this session: keep every original as handed over.
 
 ## The rules (owner)
 - **Art spec:** `Guides/ASSET_SPEC.md` (read all of it). Native 320 x 240 pixels (4:3), only the 64 colours in `data/palette.json` (`docs/RETRO_PALETTE.md`), hard pixels, no text in the art, original designs only.
