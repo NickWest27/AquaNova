@@ -32,6 +32,7 @@ Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The
 - **Warning bars** go red at the critical level in `levels.js` (UI session).
 - **Drydock is a room**, reachable only while docked at Woods Hole and in dry dock, through the airlock door labelled Launch Bay 2 in the Launch Bay room. That door is the way to the outside world: docked, it leads to the harbour, drydock or colony base rooms (to come); underway, the Tern takes the Captain to a dock or port. Build the rest later.
 - **Only crew are on the communicator.** Manny Tavares and every other non-crew person speak only in their place (drydock, port, harbour, colony base). Sprites to tap will come from the owner later. For now, in the drydock: tapping the submarine goes back to the Launch Bay screen with airlock sound effects; tapping anywhere else opens dialogue with Manny (today only the quote toast). So Manny is not a communicator caller.
+- **AURA data link (2026-12-10):** what an AURA gathers reaches the Aqua Nova only while a link exists; otherwise it is stored and sent when the link returns, and stored data keeps its time and is never treated as current (tracking session, `docs/CONTACT_TRACKING.md`).
 - **Azores and Madeira bathymetry:** download and add (mapping session).
 
 ## Half done / not done
