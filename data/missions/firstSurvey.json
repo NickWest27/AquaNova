@@ -87,8 +87,8 @@
       }
     }
   ],
-  "logBriefing": "UOA wants baseline samples from the shelf off Woods Hole: reef water from Mystic Reef and a rock core from Vineyard Ledge, both for Dr. Patel's bench.",
-  "logOutcome": "The reef water and the ledge core are analysed and the findings went to UOA from {location}. They have released a research grant to the science department. Dr. Patel already has a list.",
+  "logBriefing": "UOA wants baseline samples from the shelf off Woods Hole: reef water from Mystic Reef and a rock core from Vineyard Ledge, both for Dr. Patel's bench. The Task list on the Captain's PED has been updated.",
+  "logOutcome": "The reef water and the ledge core are analysed and the findings went to UOA from {location}. UOA has released a research grant to the science department.",
   "onStart": [
     {
       "type": "unlock_room",

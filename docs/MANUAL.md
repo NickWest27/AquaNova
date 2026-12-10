@@ -1097,7 +1097,7 @@ At the top, pick **Time warp** or **Sleep**. **Sleep is the default.** It runs i
 - **When you come back, the ship carries on as you left her:** the same speed and throttle (under way, not stopped), the **ordered depth and course** (so the helm still steers for the depth you asked for, not the one she had at the moment of the save), and super cruise if you were in it. A ship that is docked stays docked.
 - Saves stay on your iPad, in the browser's database storage, which has room for a very long campaign. Nothing is sent anywhere unless you set up the iPhone PED sync.
 - Play from the **Home Screen** icon (see *Installing the game* in chapter 1): Safari clears the saved data of websites left unvisited for a week, but not of games added to the Home Screen.
-- **Logbook:** you can go back to any entry, or **Restart from the beginning** from the first one. When you accept a mission, and again when it is done, a **captain's log** entry is written in your own voice. The tasks are on the PED's **Tasks** page and the orders on its **Missions** page.
+- **Logbook:** you can go back to any entry, or **Restart from the beginning** from the first one. When you accept a mission, and again when it is done, a **mission log** entry is written by ARIA. It is an automatic save point at a critical moment, and a model for your own entries. The tasks are on the PED's **Tasks** page and the orders on its **Missions** page.
 
 ---
 
