@@ -71,6 +71,12 @@ Read `rec` (on a `contactsFor()` contact, `c.rec`; on a `chartShips()` entry, `a
 - **The owner's question (when is there a vector?):** only when a source gives a course (AIS, sight, camera, scan), TMA at q 0.8, or a track of fixes (3 minutes, moved 2.5 x the error). At 7.5 nm with three listeners the contact has a place (best crossing pair), no vector at first; a vector once it has moved for a few minutes. Also in the manual.
 - The `O` letter is gone (V visual, C camera).
 
+## Ghost fixes (owner answer, 2026-12-10): done; for `ui` and what changes in play
+- **Rule:** `docs/CONTACT_TRACKING.md` section 13 (and the manual): lines from different listeners do not associate perfectly; ambiguous crossings are unconfirmed, the contact is bearing-only until a third bearing, an ID source or movement over time (TMA, a steady track of fixes) settles it.
+- **For `ui` (how a ghost is flagged):** `ghostsFor()` in `sonar.js` returns the unconfirmed fixes, each a record `{ id: 'fix?:...', kind: 'unconfirmed', unconfirmed: true, icon: { type: 'unknown', aff: 'unknown', faint: true }, fix: 'unconfirmed', pos: { lat, lon, err }, vec: null, src: ['S'], letter: 'S', hasSonar: true, sig, by: [listener ids] }`. Draw them as a faint unknown mark with an error ring; never as a contact (no list row, not pickable). The game does not say which are real (the real crossing is among them while unconfirmed). On a contact, `rec.ambiguous === true` means its place is withheld (`rec.pos` null, `rec.fix` 'bearing'): draw its bearing line only. Stale marks and everything else are unchanged.
+- **What changes how the game plays (owner to know):** with two or more contacts and two listeners, contacts have no place at first, until a third listener hears them, an AIS/sight/camera/scan identifies them, or TMA/track resolves them (a minute or two with some movement). The AURA auto-intercept (needs a place) and weapons (hit chance uses the place's error) wait for that. A lone contact or contacts only one listener hears are unchanged. TMA now matters more: moving across the bearings is the way to resolve.
+- Not done: the ghosts are not saved (rebuilt every frame); the ghost between a contact and a listener's stored report (delivered late) is not modelled.
+
 ## Test
 `python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.
 

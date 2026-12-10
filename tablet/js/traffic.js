@@ -17,7 +17,7 @@ const landBetween = (a, b) => seafloor.ready && seafloor.crossesCoast(a, b, 0.3)
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { ghosts: [], tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -282,6 +282,56 @@ function fileTrack(v, now, p) {   // keep the ship's entry up to date; write the
   if (!old || old.i !== k.i || now - knownWrite >= 10 || now < knownWrite) { knownWrite = now; gameState.updateProperty('world.known', Object.fromEntries(traffic.known)); }
 }
 
+// ---- ghost fixes (owner, 2026-12-10) ----
+// Bearing lines from different listeners (the Aqua Nova and each AURA) do not know which contact they belong to. With two or more contacts and two listeners, every pair of lines from different
+// listeners crosses somewhere, and only some crossings are real: the others are ghosts. A contact whose place is only a crossing, and which has a line that could also cross another contact's line,
+// is UNCONFIRMED: it has no place (a bearing only) until it is resolved by a third bearing through the crossing, an ID source (AIS, sight, a camera, a scan: those give a place already),
+// the TMA estimate agreeing with it (movement over time), or a steady track of fixes. Each crossing of unconfirmed lines is listed in `traffic.ghosts` as an unconfirmed fix (the game never says
+// which is real). A ghost is dropped when a line of it is explained by a confirmed fix, a third listener that should hear something there hears nothing, the eyes see nothing there, or it moves too fast.
+const ghostHist = new Map();   // crossing key -> { t, lat, lon }
+function bearingDiff(a, b) { return Math.abs(((a - b + 540) % 360) - 180); }
+function resolveFixes(out, now) {
+  const sn = traffic.cfg.sensing, s = sim.s, L = [];
+  traffic.ghosts = [];
+  for (const a of out) { a.cand = null; for (const l of a.lines) L.push({ a, l }); }
+  if (L.length < 3) return;
+  const X = [];
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const p = L[i], q = L[j]; if (p.l.src === q.l.src) continue;
+    const f = triangulate([p.l, q.l]); if (!f || dist(s, f) > sn.ghost_max_nm) continue;
+    X.push({ p, q, f, real: p.a === q.a });
+  }
+  const intrinsic = (a) => {   // does something other than the crossing settle where it is?
+    if (!a.fixOnly) return true;   // AIS, sight, a camera or a scan gives its place
+    const v = a.v, P = a.fixPos; if ((v.fixOkUntil || 0) > now) return true;
+    const third = a.lines.filter((l) => bearingDiff(brgFromTo(l.from, P), l.brg) <= Math.max(sn.ghost_confirm_deg, (Math.atan(P.err / Math.max(0.5, dist(l.from, P))) * 180) / Math.PI)).length >= 3;   // a third bearing through the crossing
+    const tma = traffic.tmaOf && traffic.tmaOf('ship:' + v.id), track = traffic.trackOf && traffic.trackOf('ship:' + v.id);   // movement over time: its TMA agrees, or a steady track of fixes
+    if (third || (tma && dist(tma, P) <= Math.max(tma.err, P.err) * 1.5) || (track && track.kt <= sn.ghost_max_kt)) { v.fixOkUntil = now + sn.ghost_hold_s; return true; }
+    return false;
+  };
+  const conf = new Set(out.filter(intrinsic));
+  // a ghost between two unconfirmed contacts makes both ambiguous; a line explained by a confirmed fix makes none, which can settle the other contact in turn
+  for (let again = true; again;) { again = false; for (const a of out) if (!conf.has(a) && !X.some((x) => !x.real && (x.p.a === a || x.q.a === a) && !conf.has(x.p.a) && !conf.has(x.q.a))) { conf.add(a); again = true; } }
+  const ok = new Map(out.map((a) => [a, conf.has(a)])), amb = new Set(out.filter((a) => !conf.has(a)));
+  for (const a of out) if (a.fixOnly && amb.has(a) && !ok.get(a)) { a.cand = a.fixPos; a.pos = null; }   // an unconfirmed crossing is not a place: the contact is a bearing until it is resolved
+  const listeners = [{ id: 'ship', lat: s.lat, lon: s.lon, nm: sn.sonar_nm }, ...s.auras.filter((w) => !w.dead && !w.arrived && w.lat != null && sim.auraLink(w).raw).map((w) => ({ id: w.n, lat: w.lat, lon: w.lon, nm: sn.aura_sonar_nm }))];
+  const seen = new Set();
+  for (const x of X) {
+    const { p, q, f } = x, key = [p.l.src, q.l.src, out.indexOf(p.a), out.indexOf(q.a)].join('|'); if (seen.has(key)) continue; seen.add(key);
+    if (x.real ? ok.get(p.a) : ok.get(p.a) || ok.get(q.a)) { ghostHist.delete(key); continue; }   // a line explained by a confirmed fix makes no ghost
+    // a third listener that should hear something here and has no line through it
+    let dropped = false;
+    for (const c of listeners) { if (String(c.id) === String(p.l.src) || String(c.id) === String(q.l.src)) continue; if (dist(c, f) > 0.5 * c.nm) continue; if (!L.some((y) => String(y.l.src) === String(c.id) && bearingDiff(brgFromTo(c, f), y.l.brg) <= sn.ghost_confirm_deg * 2)) { dropped = true; break; } }
+    if (!dropped && s.depth <= 3 && dist(s, f) <= eyeNm(1, now) && !out.some((a) => a.opt === 'ship' && dist(a, f) <= 0.5)) dropped = true;   // the eyes see nothing there
+    const h = ghostHist.get(key); if (h && now - h.t >= 5 && now - h.t < 120 && dist(h, f) / ((now - h.t) / 3600) > sn.ghost_max_kt) dropped = true;   // it moves too fast to be a ship
+    if (!h || now - h.t >= 5) ghostHist.set(key, { t: now, lat: f.lat, lon: f.lon });
+    if (dropped || traffic.ghosts.length >= 8) continue;
+    traffic.ghosts.push({ id: 'fix?:' + key, lat: f.lat, lon: f.lon, err: f.err, by: [p.l.src, q.l.src], sig: Math.min(p.l.sig == null ? 1 : p.l.sig, q.l.sig == null ? 1 : q.l.sig), at: now, real: x.real, ships: [p.a.v.id, q.a.v.id] });
+  }
+  for (const [k, h] of ghostHist) if (now - h.t > 300 || now < h.t) ghostHist.delete(k);
+}
+const brgFromTo = (o, t) => ((Math.atan2((t.lon - o.lon) * SK, t.lat - o.lat) * 180) / Math.PI + 360) % 360;
+
 /** Called every frame from the sim. Finds the vessels in the bubble, moves the reacting ones, tests collisions, raises alerts. */
 export function step() {
   if (!traffic.ready || !sim.s.pois.length) return;
@@ -373,7 +423,8 @@ export function step() {
       if ((i > 0 && (shown || !k)) || (k && k.i !== +i.toFixed(3))) fileTrack(v, v.heardAt != null ? v.heardAt : now, v.heardPos || p); }
     const pos = ais ? { lat: p.lat, lon: p.lon, err: 0, hdg: p.hdg } : v.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1, hdg: p.hdg } : seenBy ? { lat: p.lat, lon: p.lon, err: 0.03, hdg: p.hdg } : fix ? { lat: fix.lat, lon: fix.lon, err: fix.err } : vis ? { lat: p.lat, lon: p.lon, err: 0.05, hdg: p.hdg } : null;
     if (shown) v.heardPos = { lat: p.lat, lon: p.lon, hdg: pos && pos.hdg != null ? pos.hdg : null, err: pos ? pos.err : 0.5, man: !!v.dyn };   // man: it was manoeuvring (reacting to us) when we last had it: it is not carried forward   // what we knew of it: its course (if a sensor gave one) and how well its place
-    out.push({ v, man: !!v.dyn, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, sig: ears.length ? Math.max(...ears.map((e) => e.sig)) : ais || seenBy || vis ? 1 : 0, lines: ears.map((e) => ({ src: e.src, sig: e.sig, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
+    const fixOnly = !!fix && !ais && !(v.scanFixUntil > now) && !seenBy;   // its place is only a crossing of bearings (ghost fixes: it may be a false crossing)
+    out.push({ v, man: !!v.dyn, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, sig: ears.length ? Math.max(...ears.map((e) => e.sig)) : ais || seenBy || vis ? 1 : 0, fixOnly, fixPos: fixOnly ? { lat: fix.lat, lon: fix.lon, err: fix.err } : null, lines: ears.map((e) => ({ src: e.src, sig: e.sig, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
     if ((ais || heard) && (hostile || v.size >= 2 && d < 1) && !v.alerted && (hostile || v.ident)) {
       v.alerted = true; if (hostile && v.ident) v.identSaid = true; const bb = String(Math.round(ears.length ? ears[0].brg : b.brg)).padStart(3, '0');
       say('sensors', hostile ? `Captain, sonar contact bearing ${bb}. ${v.ident ? `${v.label}, ${v.factionName}. Hostile.` : 'Unidentified, no range yet, moving fast. I do not like it.'}` : `Captain, ${v.label.toLowerCase()} bearing ${bb}. Watch the traffic.`, hostile ? 'mission' : '', { notice: hostile ? 'HOSTILE CONTACT' : 'SURFACE TRAFFIC' });
@@ -386,6 +437,7 @@ export function step() {
     if (!(v.depth > 15)) watch(v, p, d, c.draft_m[v.size] + c.collide_margin_m);
   }
   if (s.xoAvoid && !out.some((a) => a.v.id === s.xoAvoid.id && a.nm < 1)) { s.targetDepth = s.xoAvoid.prev; sim.emit('xo-avoid-clear', s.xoAvoid); s.xoAvoid = null; }   // she has passed: back to the depth we had
+  resolveFixes(out, now);   // ghost fixes (owner, 2026-12-10): crossings of lines from different listeners may be false
   traffic.active = out; traffic.stats.active = out.length; traffic.stats.ms = performance.now() - t0;
   // the chart's memory: a contact heard in the last CHART_HOLD_S stays on the chart (faded) where it was last placed, so it does not blink at the edge of range
   for (const a of out) if (a.shown) traffic.recent.set(a.v.id, { a, at: now });
