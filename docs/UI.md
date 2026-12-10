@@ -18,7 +18,7 @@ Branch `ui` (off `tablet`); the integration session merges it. Read `CLAUDE.md` 
 3. Redesign one screen at a time, with its test (`bay_test.py` checks the tap-target size for the Main display), screenshots in `tools/shots/` looked at, and the manual updated if a player would notice.
 
 ## Test and finish
-`python3 tools/smoke.py`, the related tests (`main_display nav_view bay pictures retro hlm snr`), the full `python3 tools/run_all.py` before the end (about 26 minutes; do not edit game code while it runs). `python3 tools/update_sw.py` before each commit. Commit with the two trailer lines from the session instructions, push `ui`, never open a PR. Keep a "Needs the owner" list in this file.
+`python3 tools/smoke.py`, the related tests (`main_display nav_view bay pictures retro hlm snr`), Do NOT run the full suite (owner, 2026-12-10: the integration session runs it once on the merged build). `python3 tools/update_sw.py` before each commit. Commit with the two trailer lines from the session instructions, push `ui`, never open a PR. Keep a "Needs the owner" list in this file.
 
 ## Audit (2026-12-10, `python3 tools/ui_audit.py`)
 The tool opens every station and every drawn tab and lists tap areas under 15 art px and areas under the corner buttons. Pixel = one 320 x 240 canvas; HTML = DOM page still to redesign. The state list under "Know this" is out of date: most consoles are pixel pages now.

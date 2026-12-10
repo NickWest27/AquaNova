@@ -41,7 +41,7 @@ Tests: `tools/pictures_test.py`, `crew_sprite_test.py`, `quarters_screen_test.py
 - Delete the unused `tablet/retro/` prototype app?
 
 ## Finish
-`python3 tools/smoke.py`, then the related tests (`pictures crew_sprite quarters_screen palette`), and the full `python3 tools/run_all.py` before the end (about 26 minutes; do not edit game code while it runs). Run `python3 tools/update_sw.py` before each commit (new art files change the service-worker list). Commit with the two trailer lines from the session instructions, push `assets`, never open a PR. Update this file and `docs/HANDOFF.md` (short) when something changes. Anything that needs the owner goes in a "Needs the owner" list in this file.
+`python3 tools/smoke.py`, then the related tests (`pictures crew_sprite quarters_screen palette`), , Do NOT run the full suite (owner, 2026-12-10: the integration session runs it once on the merged build). Run `python3 tools/update_sw.py` before each commit (new art files change the service-worker list). Commit with the two trailer lines from the session instructions, push `assets`, never open a PR. Update this file and `docs/HANDOFF.md` (short) when something changes. Anything that needs the owner goes in a "Needs the owner" list in this file.
 
 
 ## Audit (2026-12-10, start of the assets session)

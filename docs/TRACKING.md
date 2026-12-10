@@ -16,4 +16,4 @@ Write `docs/handoffs/tracking.md` with: how a contact becomes a track today, wha
 - **B-003 (sensors):** "When I do an ESM sweep, make contacts appear as the correct radio band sweeps over their bearing." Contacts show up when the sweep passes their band and bearing, not all at once.
 
 ## Test
-Add `tools/tracking_test.py` (stationary, then fast: tracks must persist; staleness; ESM sweep order). Run `python3 tools/run_all.py contact sonar esm traffic track`, then the full `python3 tools/run_all.py` before you push.
+Add `tools/tracking_test.py` (stationary, then fast: tracks must persist; staleness; ESM sweep order). Run `python3 tools/run_all.py contact sonar esm traffic track`, then push. Do NOT run the full suite (owner, 2026-12-10: the integration session runs it once on the merged build).

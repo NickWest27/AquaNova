@@ -20,7 +20,7 @@ Branch `story` (off `tablet`); the integration session merges it. Read `CLAUDE.m
 4. More missions in the existing format, checked by `tools/*mission*_test.py` and a play-through with Playwright.
 
 ## Test and finish
-`python3 tools/smoke.py`, the related tests (`crew_orders comms_wording mission trigger transcript notices`), the full `python3 tools/run_all.py` before the end (about 26 minutes; do not edit game code while it runs). `python3 tools/update_sw.py` before each commit. Commit with the two trailer lines from the session instructions, push `story`, never open a PR. Keep a "Needs the owner" list in this file.
+`python3 tools/smoke.py`, the related tests (`crew_orders comms_wording mission trigger transcript notices`), Do NOT run the full suite (owner, 2026-12-10: the integration session runs it once on the merged build). `python3 tools/update_sw.py` before each commit. Commit with the two trailer lines from the session instructions, push `story`, never open a PR. Keep a "Needs the owner" list in this file.
 
 ## Map of the story (audit, 2026-12-10)
 **Hand-written missions** (`data/missions/`, order in `index.json`): `meetTheCrew` (First Contact, ARIA, the pin) → `shipTour` (Know Your Ship; Okafor's commissioning mail) → `seaTrials` (12 objectives: Trials AO, 300 m, full speed, super cruise, push-her speed steps; escort ships; Okafor's welcome mail) → `navLesson` (Charting a Course, Vineyard Ledge) → `remoraCheckout` → `labBench` → `firstSurvey` (reef water and ledge core, UOA grant mail) → `mysticReef` (Home by the Reef; dry dock, yard bill, commissioning mail). All are tutorials. Each has `logBriefing` / `logOutcome` (Captain's log voice). Logbooks: `data/logbooks/SeaTrials.json`, `MaidenVoyage.json`.
