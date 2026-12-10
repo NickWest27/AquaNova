@@ -361,7 +361,7 @@ The ship's view **moves with her attitude**, as the HLM's artificial horizon doe
 - **CTR / AHD:** **CTR** keeps the ship in the middle of the chart. **AHD** (look-ahead) draws her back from the middle, away from where she is going, so more of the chart **ahead** shows: heading east, she sits to the left. The range rings stay round the ship.
 - **N UP / HDG:** tap to step through. **N UP**: north at the top. **HDG**: the ship's heading at the top (the chart turns as she turns). A small **N** shows where north is, and the corner of the chart says which view is on.
 - **SHW** turns the desk's right pad into five switches, the same as the **SHW** menu on the NAV page: **Log** (the position log), **Cntr** (contours), **Fill** (depth fill), **Grid** and **Names**. Bright is on.
-- **PAN** slides the chart with the arrow keys; tap PAN again to bring it back to the ship.
+- **PAN** slides the chart with the arrow keys; tap PAN again to bring it back to the ship. The arrows follow the screen: with **N UP**, up is north; with **HDG UP**, up is ahead of the ship, left is to port and right to starboard.
 - The NAV page on the main screen, the centre display and the Main display follow the same settings, and the iPad remembers them.
 
 Also on the desk:
@@ -1081,10 +1081,10 @@ The game runs in **real time** by default. **PED → Settings → General → Ti
 **Mail that will not wait:** a time warp stops for any mission offer, and you wake to it. With the crew keeping the con in real time, a **distress call wakes you**. While you sleep, an offer's answer-by time does not run out: you have at least half an hour after you wake.
 
 ### Sleep (your quarters)
-Both kinds of sleep work the same way: **the XO has the con**, the crew run the ship under their standing orders, and you wake to the XO's **briefing** of the passage, in time order.
+Both kinds of sleep work the same way: **the XO has the con**, the crew run the ship under their standing orders, and you wake to a **briefing** of the passage, in time order. **ARIA gives it on the communicator**, in her own voice (no popup): the line is waiting on the pin, or the line opens at once.
 At the top, pick **Time warp** or **Sleep**. **Sleep is the default.** It runs in **real time**: an hour asleep is an hour of game time. Then tap a length under **How long**; that starts it.
 - **Time warp:** *Until arrival* (when a course is set), or 1, 2, 4, 8 or 12 hours. The time passes at once.
-- **Sleep:** tap how long the crew keep going (4, 8, 12 or 24 hours), then **close the app**. The screen says good night, then fades to black with Zs drifting across it. There is no wake button; to wake with the app still open, **press and hold** the screen. When you open the app again the game catches the ship up to now (and sends the iPhone PED the new position), then asks **Still asleep, Captain**: where you are, your ETA, and **Take the con** (the XO's briefing) or **Keep sleeping** (close the app again).
+- **Sleep:** tap *Until arrival* (when a course is set: the crew keep going until you get there) or how long the crew keep going (4, 8, 12 or 24 hours), then **close the app**. The screen says good night, then fades to black with Zs drifting across it. There is no wake button; to wake with the app still open, **press and hold** the screen. When you open the app again the game catches the ship up to now (and sends the iPhone PED the new position), then asks **Still asleep, Captain**: where you are, your ETA, and **Take the con** (the XO's briefing) or **Keep sleeping** (close the app again).
 
 **The standing orders:** keep your course and speed; stop on arrival, short of the Area of Operations limit, before shallow water, or when a craft is lost; bring her up and hold if air, scrubbers or battery run low, or hold if the hull is weak; stand down at your limit. **If you arrive while asleep, the science team send Remora down at the site after an hour, if they can** (the site you are at, or one within half a mile). An away team takes the Tern for supplies only if a port is near **and supplies are below 60%**.
 

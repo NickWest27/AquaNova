@@ -18,7 +18,7 @@ import { retroConsole } from '../art.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { drawMain, PX_PAGES } from '../pxMain.js';
 import { RANGES, TYPES } from '../pxNav.js';
-import { getNavPan, setNavPan, navDesk, navPrefs, setNavPrefs } from '../pxPage.js';
+import { getNavPan, setNavPan, panCentre, navDesk, navPrefs, setNavPrefs } from '../pxPage.js';
 import { toggleNav } from '../helmKeys.js';
 
 export { MAIN_TABS } from '../pxMain.js';
@@ -151,7 +151,7 @@ function pxNavState(redraw) {
     dest: navDesk.dest ? () => navDesk.dest() : null, route: navDesk.route ? () => navDesk.route() : null,   // the desk's dialogs
     togglePan() { st.panMode = !st.panMode && !getNavPan(); if (!st.panMode) setNavPan(null); st.menu = false; },   // on: tap the chart to centre it there; off: back to the ship
     panTo(p) { setNavPan(p); },
-    panBy(dx, dy) { const k = st.range * 0.25, at = getNavPan() || { lat: sim.s.lat, lon: sim.s.lon }; setNavPan({ lat: at.lat + (dy * k) / 60, lon: at.lon + (dx * k) / (60 * Math.cos((at.lat * Math.PI) / 180)) }); },   // the PAN arrows (pxNav.js): a quarter of the range a push
+    panBy(dx, dy) { setNavPan(panCentre(dx, dy, st.range * 0.25, st.up)); },   // the PAN arrows (pxNav.js): a quarter of the range a push
     pick(x) { if (st.menu) { st.menu = false; return; }   // the SHOW menu open: a chart tap only closes it
       // a second tap on the same one, or a tap on empty chart, closes the box
       const got = x ? (x.kind === 'ship' ? x : { kind: 'poi', p: x }) : null;

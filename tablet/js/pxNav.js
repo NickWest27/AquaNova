@@ -305,7 +305,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   const UPL = { north: 'N UP', hdg: 'HDG' };
   if (withKeys) keyBank(scr, [
     // PAN on (owner, 2026-12-09: as on the bridge desk): the top row becomes the four arrows and PAN OFF; each push moves the chart a quarter of its range
-    st.panMode && act.panBy ? [{ l: 'NORTH', fn: () => act.panBy(0, 1) }, { l: 'SOUTH', fn: () => act.panBy(0, -1) }, { l: 'WEST', fn: () => act.panBy(-1, 0) }, { l: 'EAST', fn: () => act.panBy(1, 0) }, { l: 'PAN', v: 'OFF', fn: act.togglePan, on: () => true }] :
+    st.panMode && act.panBy ? [{ l: st.up === 'hdg' ? 'AHEAD' : 'NORTH', fn: () => act.panBy(0, 1) }, { l: st.up === 'hdg' ? 'ASTERN' : 'SOUTH', fn: () => act.panBy(0, -1) }, { l: st.up === 'hdg' ? 'PORT' : 'WEST', fn: () => act.panBy(-1, 0) }, { l: st.up === 'hdg' ? 'STBD' : 'EAST', fn: () => act.panBy(1, 0) }, { l: 'PAN', v: 'OFF', fn: act.togglePan, on: () => true }] :
     [{ l: 'DEST', fn: act.dest, unusable: () => !act.dest }, { l: 'ROUTE', fn: act.route, unusable: () => !act.route }, { l: 'LNAV', fn: act.lnav, on: () => !!s.wpt, warn: true }, { l: 'PAN', fn: act.togglePan, on: () => !!st.panMode || !!st.pan }],
     [{ l: 'RNG -', fn: () => act.zoom(1) }, { l: 'RNG +', fn: () => act.zoom(-1) }, { l: 'SHW', fn: act.toggleMenu, on: () => !!st.menu }, { l: st.ahead ? 'AHD' : 'CTR', fn: act.toggleAhead, on: () => !!st.ahead }, { l: UPL[st.up] || 'N UP', fn: act.cycleUp }],
   ], box.y + box.h + 2);

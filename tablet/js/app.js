@@ -495,7 +495,7 @@ function sleepDialog() {
   const note = el('p', { class: 'sl-note' }), lens = el('div', { class: 'sl-row' });
   const pick = (k) => {
     warpB.classList.toggle('primary', k === 'warp'); sleepB.classList.toggle('primary', k === 'sleep'); note.textContent = NOTE[k];
-    lens.replaceChildren(...(k === 'warp' ? [eta && big(`Until arrival · ${fmt(eta)}`, () => jump(eta), 'primary'), ...[1, 2, 4, 8, 12].map((h) => big(`${h} h`, () => jump(h)))] : AWAY_CAPS.map((h) => big(`${h} h`, () => real(h)))).filter(Boolean));
+    lens.replaceChildren(...(k === 'warp' ? [eta && big(`Until arrival · ${fmt(eta)}`, () => jump(eta), 'primary'), ...[1, 2, 4, 8, 12].map((h) => big(`${h} h`, () => jump(h)))] : [eta && big(`Until arrival · ${fmt(eta)}`, () => real(eta), 'primary'), ...AWAY_CAPS.map((h) => big(`${h} h`, () => real(h)))]).filter(Boolean));   // owner, B-004: sleep until we get there, as time warp does
   };
   const body = el('div', { class: 'sl' },
     el('p', { class: 'sl-status', text: status }),
@@ -538,10 +538,10 @@ function stillAsleep(rep) {
     actions: [{ label: 'Keep sleeping', run: () => { awayClose = null; awayScreen(Math.max(1, Math.round(left))); } },
       { label: 'Take the con', primary: true, run: () => { awayClose = null; const r = wakeNow(); syncUI(); scene.update(); showBriefing(r); } }] });
 }
+/** The situation report after a sleep or a time warp (owner, B-008): ARIA speaks it on the communicator, in the first person, not a popup. */
 function showBriefing(rep) {
-  if (!rep) { modal({ title: 'Good morning, Captain', body: el('p', { text: 'Nothing to report. The ship is as you left her.' }), actions: [{ label: 'OK', primary: true }] }); return; }
-  const b = briefing(rep);
-  modal({ title: b.title, body: el('div', {}, b.lines.map((t) => el('p', { text: t }))), actions: [{ label: 'OK', primary: true }] });
+  if (!rep) say('aria', 'Good morning, {captain}. Nothing to report. The ship is as you left her.', 'mission', { key: 'briefing' });
+  else say('aria', 'Good morning, {captain}. ' + briefing(rep).lines.join(' '), 'mission', { key: 'briefing' });
   ping(); liveNav(); syncUI(); scene && scene.update();
 }
 
