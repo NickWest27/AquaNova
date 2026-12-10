@@ -12,6 +12,7 @@ import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
 import { sourcesOf, letterOf, classOf, vectorOf, recordOf } from './contactRecord.js';
+import { sampleBtr, tracksRaw } from './btr.js';
 import { gameState } from './persist.js';   // tell: the reply to a tap; say: a report that comes later (it opens the dialogue)
 
 const sonarLastBrg = new Map();   // contact id -> its last bearing, for the 'contact lost' notice
@@ -187,6 +188,9 @@ export function contactsFor(id) {
 /** The unconfirmed fixes (owner, 2026-12-10, ghost fixes): crossings of lines from different listeners that could be a contact or a false intersection. The game never says which; each is drawn faint
  *  and unconfirmed, and is not a contact (it cannot be picked or sent to). Records like a contact's `rec`: { id, kind: 'unconfirmed', unconfirmed: true, icon: { type: 'unknown', aff: 'unknown', faint: true }, fix: 'unconfirmed', pos, vec: null, src: ['S'], letter: 'S', hasSonar: true, sig, by: [listener ids] }. */
 export const ghostsFor = () => (traffic.ghosts || []).map((g) => ({ id: g.id, kind: 'unconfirmed', unconfirmed: true, icon: { type: 'unknown', aff: 'unknown', faint: true }, fix: 'unconfirmed', pos: { lat: g.lat, lon: g.lon, err: g.err }, vec: null, src: ['S'], letter: 'S', hasSonar: true, ident: false, prob: 0, sig: g.sig, by: g.by, stale: false, ageS: 0 }));
+/** Bearing history per track for the waterfall overlay: [{ id, desig, letter, samples: [[t, brg, sig], ...] }] for the listener (one sample every BTR.dt game seconds, the last BTR.histN). */
+export const btrTracks = (listenerId) => tracksRaw(listenerId).map((x) => ({ id: 'ship:' + x.vid, desig: desigOf('ship:' + x.vid), letter: sensorLetter('ship:' + x.vid), samples: x.samples }));
+export { btrRows, lofarRow, tonalsHeard, BTR } from './btr.js';
 export const selected = () => { const st = snr(); return st.sel ? contactsFor(st.src).find((c) => c.id === st.sel) || null : null; };
 export function select(id) { const st = snr(); st.sel = st.sel === id ? null : id; sim.touch(); return st.sel; }
 
@@ -267,6 +271,7 @@ function step() {
   installHooks();
   const list = sources(), heard = new Set();
   deliverStores(list, now);
+  sampleBtr(now, list.filter((x) => x.ok), traffic.active);   // the waterfall's rows (btr.js)
   // noisy installations: ears from each listener, and a fix when two bearings cross
   const insts = [];
   for (const p of s.pois) {

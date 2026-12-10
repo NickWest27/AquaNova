@@ -1,0 +1,30 @@
+{
+ "_about": "Sound specs by vessel kind (owner backlog T-08): what a screw and its machinery sound like, for the LOFAR waterfall and the speed estimate from tonals. rpm_ref is the shaft speed at kt_ref knots; shaft rate in Hz = rpm / 60 and goes with speed. blades: blades on the screw (blade rate = shaft rate x blades). mach: fixed machinery lines [Hz, level 0..1]. broad: [centre Hz, width Hz, level] of the broadband hump. cav_kt: speed above which the screw cavitates (broadband and blade lines rise). Levels are relative: the vessel's own quietness (quiet) and the signal-to-noise scale them.",
+ "freq_max_hz": 500,
+ "bins": 256,
+ "default": { "screws": 1, "blades": 4, "rpm_ref": 150, "kt_ref": 10, "cav_kt": 14, "mach": [[60, 0.4]], "broad": [100, 70, 0.4] },
+ "kinds": {
+  "cargo":    { "screws": 1, "blades": 5, "rpm_ref": 95,  "kt_ref": 14, "cav_kt": 17, "mach": [[50, 0.5], [100, 0.3]], "broad": [70, 60, 0.5] },
+  "tanker":   { "screws": 1, "blades": 4, "rpm_ref": 80,  "kt_ref": 12, "cav_kt": 15, "mach": [[50, 0.5], [25, 0.3]], "broad": [50, 40, 0.5] },
+  "freight":  { "screws": 1, "blades": 5, "rpm_ref": 100, "kt_ref": 10, "cav_kt": 15, "mach": [[50, 0.3]], "broad": [70, 50, 0.3] },
+  "trawler":  { "screws": 1, "blades": 3, "rpm_ref": 240, "kt_ref": 7,  "cav_kt": 9,  "mach": [[60, 0.6], [120, 0.4], [180, 0.2], [8, 0.4]], "broad": [120, 80, 0.4] },
+  "poacher":  { "screws": 1, "blades": 3, "rpm_ref": 230, "kt_ref": 5,  "cav_kt": 8,  "mach": [[60, 0.6], [120, 0.3], [8, 0.4]], "broad": [120, 80, 0.4] },
+  "dredger":  { "screws": 1, "blades": 4, "rpm_ref": 140, "kt_ref": 3,  "cav_kt": 8,  "mach": [[60, 0.6], [30, 0.5]], "broad": [80, 60, 0.4] },
+  "yacht":    { "screws": 2, "blades": 5, "rpm_ref": 420, "kt_ref": 10, "cav_kt": 14, "mach": [[90, 0.3]], "broad": [150, 100, 0.3] },
+  "patrol":   { "screws": 2, "blades": 5, "rpm_ref": 320, "kt_ref": 17, "cav_kt": 20, "mach": [[100, 0.4]], "broad": [160, 100, 0.5] },
+  "navy":     { "screws": 2, "blades": 7, "rpm_ref": 180, "kt_ref": 18, "cav_kt": 24, "mach": [[60, 0.2]], "broad": [90, 60, 0.25] },
+  "navysub":  { "screws": 1, "blades": 7, "rpm_ref": 110, "kt_ref": 10, "cav_kt": 18, "mach": [[50, 0.1]], "broad": [60, 40, 0.1] },
+  "research": { "screws": 2, "blades": 4, "rpm_ref": 150, "kt_ref": 9,  "cav_kt": 12, "mach": [[60, 0.4], [150, 0.3]], "broad": [100, 60, 0.35] },
+  "survey":   { "screws": 2, "blades": 4, "rpm_ref": 130, "kt_ref": 4,  "cav_kt": 10, "mach": [[60, 0.3], [38, 0.3]], "broad": [80, 50, 0.3] },
+  "tender":   { "screws": 1, "blades": 4, "rpm_ref": 200, "kt_ref": 8,  "cav_kt": 11, "mach": [[60, 0.5], [90, 0.4], [8, 0.4]], "broad": [100, 70, 0.4] },
+  "rig":      { "screws": 2, "blades": 4, "rpm_ref": 120, "kt_ref": 10, "cav_kt": 14, "mach": [[60, 0.5], [50, 0.4]], "broad": [80, 60, 0.4] },
+  "raider":   { "screws": 2, "blades": 5, "rpm_ref": 480, "kt_ref": 22, "cav_kt": 15, "mach": [[120, 0.5]], "broad": [200, 120, 0.6] },
+  "smuggler": { "screws": 1, "blades": 4, "rpm_ref": 300, "kt_ref": 9,  "cav_kt": 14, "mach": [[100, 0.3]], "broad": [140, 80, 0.3] },
+  "dsv":      { "screws": 1, "blades": 4, "rpm_ref": 160, "kt_ref": 4,  "cav_kt": 10, "mach": [[60, 0.3], [45, 0.3]], "broad": [90, 50, 0.25] },
+  "minesub":  { "screws": 1, "blades": 4, "rpm_ref": 150, "kt_ref": 4,  "cav_kt": 10, "mach": [[60, 0.3]], "broad": [80, 50, 0.3] },
+  "harbour":  { "screws": 1, "blades": 4, "rpm_ref": 200, "kt_ref": 4,  "cav_kt": 10, "mach": [[60, 0.4]], "broad": [100, 60, 0.3] },
+  "ferry":    { "screws": 2, "blades": 5, "rpm_ref": 260, "kt_ref": 7,  "cav_kt": 12, "mach": [[60, 0.4], [120, 0.3]], "broad": [110, 70, 0.4] },
+  "round":    { "screws": 1, "blades": 6, "rpm_ref": 3000, "kt_ref": 60, "cav_kt": 20, "mach": [], "broad": [300, 150, 0.9] },
+  "decoy":    { "screws": 0, "blades": 0, "rpm_ref": 0,   "kt_ref": 1,  "cav_kt": 99, "mach": [[300, 1], [450, 0.6]], "broad": [350, 120, 0.7] }
+ }
+}

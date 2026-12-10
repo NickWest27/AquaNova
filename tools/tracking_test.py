@@ -231,6 +231,27 @@ with sync_playwright() as p:
     check("T-01: a ship 3 nm away is not identified by being near (night, deep, sonar off); with the sonar on, a clear screw identifies it; heard at 9 nm it is not identified", r["sonarOffNear"] is False and r["sonarOnNear"] is True and r["farHeard"] and r["farIdent"] is False, r)
     check("T-04: the bearing error is smaller for a strong, close contact than for a weak, far one", r["near"]["sg"] > r["far"]["sg"] and r["near"]["m"] < r["far"]["m"], r)
     check("T-17: the chance of hearing a vessel is the same each time for the same world seed, vessel, listener and time", r["same"][0] == r["same"][1] and "1" in r["same"][0], r)
+    # ---- T-08 sound specs and the waterfall data layer (btr.js) ----
+    r = js("""const s=sim.s, dk=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:dk.lat-0.3,lon:dk.lon-0.1,depth:20,targetDepth:20,heading:0}); window.__kt=0; s.auras=[]; s.sonar=true; s.ants.mast.ext=0; s.ants.mast.set=0;
+      const B=await import('./js/btr.js'), SN=await import('./js/sound.js'); B.resetBtr(); const out={};
+      const kinds=Object.keys(T.traffic.cfg.kinds); out.specs=kinds.filter(k=>!SN.sound.cfg.kinds[k]);
+      const cargo={kind:'cargo',kt:14,size:3}; const tl=SN.tonalsOf(cargo,14); out.shaft=SN.shaftHz(cargo,14); out.blade=tl.find(t=>t.kind==='blade'&&t.h===1).hz; out.est=SN.speedFromShaft(cargo,out.shaft); out.cav=SN.broadbandOf({kind:'cargo',kt:20,size:3},20).lvl>SN.broadbandOf({kind:'cargo',kt:10,size:3},10).lvl;
+      const mk=(id,n,kind,kt)=>{ const A={lat:s.lat-n/60,lon:s.lon}; return {id,kind,faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0.6,name:'MV '+id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}; };
+      const v=mk('t:w',4,'cargo',14), far=mk('t:f',17,'tanker',10); T.traffic.cand=[v,far]; T.traffic.known.clear();
+      for(let i=0;i<30;i++) sim.step(5);
+      const d=v.det&&v.det.ship; out.det=d?{d:d.d>0,R:d.R>0,snr:typeof d.snr==='number',brg:typeof d.brg==='number'}:null; out.detFar=!!(far.det&&far.det.ship&&far.det.ship.snr!=null);
+      const rows=B.btrRows('ship',20); out.nrows=rows.rows.length; out.bins=rows.bins; const last=rows.rows[rows.rows.length-1], bin=Math.round(d.brg/2)%180; out.peak=Math.max(last[bin],last[(bin+1)%180],last[(bin+179)%180]); out.floor=last[(bin+90)%180]; out.dt=rows.times[rows.times.length-1]-rows.times[rows.times.length-2];
+      const tr=await import('./js/sonar.js'); const trk=tr.btrTracks('ship'); out.tracks=trk.map(x=>({id:x.id,n:x.samples.length,desig:!!x.desig}));
+      const lf=B.lofarRow('ship', d.brg, 10), lo=B.lofarRow('ship', (d.brg+120)%360, 10); out.lofarTonals=lf.tonals.filter(t=>t.vid==='t:w').map(t=>t.kind); out.lofarOther=lo.tonals.length; out.lofarPeak=Math.max(...lf.row), out.lofarQuiet=Math.max(...lo.row);
+      const heard=B.tonalsHeard('ship', d.brg, 10); const sh=heard.find(t=>t.kind==='shaft'); out.estimate=sh?sh.kt:null;
+      s.clock+=100; sim.step(1); sim.step(5); const r2=B.btrRows('ship',3); out.gap=r2.gaps.some(Boolean);
+      window.__kt=100; const fl=B.lofarRow('ship', (d.brg+120)%360, 10); out.flow=Math.max(...fl.row); window.__kt=0;
+      T.traffic.cand=[]; return out""")
+    check("T-08: every vessel kind has a sound spec; a cargo ship at 14 kt turns her shaft at 1.58 Hz (blade rate 7.9 Hz) and the speed comes back from the shaft line; cavitation raises the broadband", not r["specs"] and abs(r["shaft"] - 95 / 60) < 1e-6 and abs(r["blade"] - 5 * 95 / 60) < 1e-6 and abs(r["est"] - 14) < 1e-6 and r["cav"], r)
+    check("the waterfall data: every vessel in range has { d, R, snr, brg } per listener, heard or not (a ship 17 nm away is there too)", r["det"] and all(r["det"].values()) and r["detFar"], r)
+    check("BTR: a row every 5 game seconds, 180 bins; the contact is a lump above the floor at its bearing; a time skip is flagged as a gap", r["nrows"] == 20 and r["bins"] == 180 and abs(r["dt"] - 5) < 0.01 and r["peak"] > r["floor"] + 0.25 and r["gap"], r)
+    check("btrTracks gives a bearing history per contact with its track number", r["tracks"] and any(t["n"] >= 10 and t["desig"] for t in r["tracks"]), r)
+    check("LOFAR: the beam on the contact has her tonals (shaft, blade, machinery) and a peak; a beam elsewhere has none and is quiet; the speed estimate from the shaft line is near the real 14 kt; the ship's own flow noise raises the floor at speed", {"shaft", "blade", "mach"} <= set(r["lofarTonals"]) and r["lofarOther"] == 0 and r["lofarPeak"] > r["lofarQuiet"] + 0.15 and r["estimate"] and 11 < r["estimate"] < 17 and r["flow"] > r["lofarQuiet"] + 0.2, r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;

@@ -8,6 +8,7 @@
 import { sim, toward, ACTIVE_GAIN, auraDepthFor } from './sim.js';
 import { daylight } from './daylight.js';
 import { recordOf } from './contactRecord.js';
+import { loadSound } from './sound.js';
 import { seafloor } from './seafloor.js';
 import { gameState } from './persist.js';
 import { say } from './notify.js';
@@ -32,6 +33,7 @@ const seedOf = () => { let s = gameState.getProperty('world.seed'); if (s == nul
 
 export async function load() {
   traffic.cfg = await (await fetch(new URL('../../data/world/traffic.json', import.meta.url))).json();
+  await loadSound();
   traffic.sunk = new Set(gameState.getProperty('world.sunk') || []);
   traffic.disabled = new Map(Object.entries(gameState.getProperty('world.disabled') || {}));   // ships put out of action (defense.js): they stay where they are, silent
   traffic.health = new Map(Object.entries(gameState.getProperty('world.health') || {}));
