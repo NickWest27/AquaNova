@@ -9,12 +9,12 @@
 import { keyBank } from './pxKeys.js';
 import { sim, toward } from './sim.js';
 import { traffic } from './traffic.js';
-import { depthText } from './sonar.js';
+import { depthText, ghostsFor } from './sonar.js';
 import { crewStatus } from './crewRescue.js';
 import { def, CELLS, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, readyDecoy } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
 import { drawCoast } from './pxCoast.js';
-import { AFF, markShape, recordLook, tri, weapon, ownShip } from './pxMarks.js';
+import { AFF, markShape, recordLook, ghostMark, tri, weapon, ownShip } from './pxMarks.js';
 import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState, destructTarget } from './tacView.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
@@ -100,6 +100,7 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
     tags.push({ t: `${c.desig || ''}`.trim(), x: p.x, y: p.y, col: C.white });
     hits.push({ id: c.id, x: p.x, y: p.y });
   }
+  for (const g of ghostsFor()) { const tw = toward(s, g.pos); if (tw.nm > range) continue; const p = atBox(tw.brg, tw.nm); ghostMark(scr, p.x, p.y, (g.pos.err / range) * R, inPlot); }   // unconfirmed fixes: faint, never a contact
   // tags: to the right of the mark, or the left near the right edge; a tag that would cover another is left off
   const taken = [];
   for (const g of tags) {

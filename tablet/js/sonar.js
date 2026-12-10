@@ -145,7 +145,8 @@ function shipContact(a, src, line) {
   const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = v.dyn ? v.kt * 1.2 : v.kt;
   const pos = a.pos || (src.id === 'ship' && !a.ais ? tmaFix('ship:' + v.id, line.brg, a.nm, a.hdg, kt) : null), range = pos ? toward(src, pos).nm : null;   // no fix: the ship's TMA estimate, once it has one
   const cls = classOf(v), id = 'ship:' + v.id;
-  if (pos && !pos.tma && !a.ais && pos.err > 0.05 && src.id === 'ship') noteFix(id, pos, s.clock);   // successive fixes make a track (a vector from fixes)
+  const cand = a.cand || pos;   // an unconfirmed crossing still builds the track of fixes (movement over time resolves it)
+  if (cand && !cand.tma && !a.ais && cand.err > 0.05 && src.id === 'ship') noteFix(id, cand, s.clock);   // successive fixes make a track (a vector from fixes)
   return {
     id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: iconOf(cls.aff, cls.type), rec: recordOf({ ...a, pos }, trackOf(id), lastLetter.get(id)), bearing: line.brg, sig: line.sig != null ? line.sig : a.sig != null ? a.sig : 1, range, pos, ident,
     name: ident ? v.name : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), type: ident ? v.label : `Unclassified contact (${SIZE_CLASS[v.size]})`, side: ident ? (v.stance === 'hostile' ? 'Hostile' : v.stance === 'wary' ? 'Unfriendly' : v.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + v.factionName : 'Unknown',
@@ -186,6 +187,9 @@ export function contactsFor(id) {
 /** What the SNR page lists (owner, B-012): contacts the sonar hears (S), or that several sources have when sonar is one of them (M). AIS-only, sight-only and ESM-only contacts are not on it (they are on NAV and TAC). */
 export const sonarContacts = (id) => contactsFor(id).filter((c) => (c.rec ? c.rec.hasSonar : c.sonar));   // the record's `hasSonar` (contactRecord.js); installations have no record and count as sonar
 export const selected = () => { const st = snr(); return st.sel ? sonarContacts(st.src).find((c) => c.id === st.sel) || null : null; };
+/** The unconfirmed fixes (owner, 2026-12-10, ghost fixes): crossings of lines from different listeners that could be a contact or a false intersection. The game never says which; each is drawn faint
+ *  and unconfirmed, and is not a contact (it cannot be picked or sent to). Records like a contact's `rec`: { id, kind: 'unconfirmed', unconfirmed: true, icon: { type: 'unknown', aff: 'unknown', faint: true }, fix: 'unconfirmed', pos, vec: null, src: ['S'], letter: 'S', hasSonar: true, sig, by: [listener ids] }. */
+export const ghostsFor = () => (traffic.ghosts || []).map((g) => ({ id: g.id, kind: 'unconfirmed', unconfirmed: true, icon: { type: 'unknown', aff: 'unknown', faint: true }, fix: 'unconfirmed', pos: { lat: g.lat, lon: g.lon, err: g.err }, vec: null, src: ['S'], letter: 'S', hasSonar: true, ident: false, prob: 0, sig: g.sig, by: g.by, stale: false, ageS: 0 }));
 export function select(id) { const st = snr(); st.sel = st.sel === id ? null : id; sim.touch(); return st.sel; }
 
 // ---- sending an AURA ----

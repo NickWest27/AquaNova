@@ -184,6 +184,22 @@ with sync_playwright() as p:
       T.traffic.cand=[v]; for(let i=0;i<4;i++) sim.step(1); const before=T.chartShips().find(x=>x.v===v); const o={before:before&&before.rec.fix, bpos:before&&before.rec.pos};
       const old=T.traffic.tmaOf; T.traffic.tmaOf=(id)=>id==='ship:t:m'?{lat:A.lat,lon:A.lon,err:0.3,tma:0.6,hdg:null,kt:null}:null; const a=T.chartShips().find(x=>x.v===v); o.fix=a.rec.fix; o.pos=a.rec.pos; o.vec=a.rec.vec; T.traffic.tmaOf=()=>({lat:A.lat,lon:A.lon,err:0.2,tma:0.85,hdg:200,kt:9}); const b=T.chartShips().find(x=>x.v===v); o.vec2=b.rec.vec; T.traffic.tmaOf=old; T.traffic.cand=[]; return o""")
     check("a bearing-only contact has no place or vector; once TMA gives a place the NAV chart has it (fix 'tma'); the vector appears only when TMA reaches course and speed", r["before"] == "bearing" and r["bpos"] is None and r["fix"] == "tma" and r["pos"] and r["vec"] is None and r["vec2"] and r["vec2"]["kind"] == "tma" and abs(r["vec2"]["hdg"] - 200) < 1e-6, r)
+    # ---- ghost fixes (owner, 2026-12-10): lines from different listeners do not associate perfectly ----
+    r = js("""const s=sim.s, dk=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:dk.lat-0.3,lon:dk.lon-0.1,depth:20,targetDepth:20,heading:0}); window.__kt=0; s.sonar=true; s.auras=[]; s.ants.mast.ext=0; s.ants.mast.set=0; T.gates.ais=()=>false;
+      const k=Math.cos(s.lat*Math.PI/180)*60, at=(e,n)=>({lat:s.lat+n/60,lon:s.lon+e/k});
+      const mk=(id,e,n)=>{ const A=at(e,n); return {id,kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Container ship',size:3,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV '+id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}; };
+      const X=mk('t:x',-1,-5), Y=mk('t:y',-3,-6); T.traffic.cand=[X,Y]; T.traffic.known.clear(); T.traffic.ghosts=[];
+      const mkW=(n,e,n2)=>{ const p=at(e,n2); return {n,lat:p.lat,lon:p.lon,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0}; };
+      const W1=mkW(1,-4,0); s.auras=[W1]; const run=(n)=>{ for(let i=0;i<n;i++){ for(const w of s.auras){ const q=w.__at; w.lat=q.lat; w.lon=q.lon; } sim.step(1); } }; W1.__at={lat:W1.lat,lon:W1.lon};
+      const look=()=>{ const ax=T.traffic.active.find(a=>a.v===X), ay=T.traffic.active.find(a=>a.v===Y); return {xpos:!!(ax&&ax.pos), ypos:!!(ay&&ay.pos), xlines:ax?ax.lines.length:0, ylines:ay?ay.lines.length:0, ghosts:T.traffic.ghosts.map(g=>({real:g.real})), nGhost:T.traffic.ghosts.filter(g=>!g.real).length, nReal:T.traffic.ghosts.filter(g=>g.real).length, xamb:T.chartShips().find(a=>a.v===X).rec.ambiguous, recFix:T.chartShips().find(a=>a.v===X).rec.fix}; };
+      run(4); const two=look();
+      const W2=mkW(2,4,0); W2.__at={lat:W2.lat,lon:W2.lon}; s.auras=[W1,W2]; run(4); const third=look();   // a third listener hears X: a third bearing through its crossing
+      s.auras=[W1]; X.scanFixUntil=s.clock+900; Y.scanFixUntil=s.clock+900; run(4); const ids=look();   // or an ID source: a scan gives each its place
+      X.scanFixUntil=0; Y.scanFixUntil=0; T.traffic.cand=[]; s.auras=[]; return {two, third, ids}""")
+    t = r["two"]
+    check("two contacts and two listeners: neither has a place (a bearing only), and the crossings are unconfirmed fixes, real and ghost together", t["xlines"] == 2 and t["ylines"] == 2 and not t["xpos"] and not t["ypos"] and t["xamb"] and t["recFix"] == "bearing" and t["nGhost"] >= 1 and t["nReal"] >= 1 and len(t["ghosts"]) >= 3, r)
+    check("a third bearing through one crossing settles that contact, and its lines make no ghosts: the other contact is then settled too", r["third"]["xpos"] and r["third"]["ypos"] and len(r["third"]["ghosts"]) == 0, r)
+    check("an ID source (here a scan) gives each its place: the ghosts are gone", r["ids"]["xpos"] and r["ids"]["ypos"] and len(r["ids"]["ghosts"]) == 0, r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;

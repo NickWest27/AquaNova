@@ -10,7 +10,8 @@ import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LIN
 const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (as nd.js: not imported)
 import { posText, drawLog } from './pxNavLog.js';
 import { drawFill } from './pxNavFill.js';
-import { AFF, FEATURE, markShape, tri, diamond, ownShip, iconLook } from './pxMarks.js';
+import { AFF, FEATURE, markShape, tri, diamond, ownShip, iconLook, ghostMark } from './pxMarks.js';
+import { ghostsFor } from './sonar.js';
 import { seafloor } from './seafloor.js';
 import { chartShips, shownName } from './traffic.js';
 import { shuttle } from './bayops.js';
@@ -255,6 +256,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     hits.push({ x: q.x, y: q.y, pick: { kind: 'ship', a } }); reserve(q.x, q.y);
     if (st.range <= 16) label((v.ident ? v.name : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
   }
+  for (const g of ghostsFor()) { const q = at(g.pos); if (inChart(q.x, q.y, 3)) ghostMark(scr, q.x, q.y, g.pos.err * scale, inChart); }   // unconfirmed fixes: faint, never a contact
   if (st.bearings) for (const g of fading(live, s.clock)) {   // a contact no longer heard: its line dies away
     const o = at(g.rec.from), th = ((g.rec.brg - upDeg) * Math.PI) / 180, tc = tone(g.alpha); if (!tc) continue;
     scr.line(o.x, o.y, o.x + Math.sin(th) * R * 0.9, o.y - Math.cos(th) * R * 0.9, tc, (j, x, y) => (inChart(x, y) && j % 3 < 2 ? tc : null));

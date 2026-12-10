@@ -30,3 +30,6 @@ Done: `contactLook` and `recordLook` in `pxMarks.js` are the one icon function (
 
 ## B-012 on the shared record (2026-12-10, merged origin/tracking into ui)
 `pxMarks.js` now has `iconLook(icon)` and `recordLook(c)`: the mark comes from the record's `icon` (`rec.icon`, contactRecord.js) on NAV (`a.rec.icon`), SNR, TAC and the old HD `nd.js` chart. The SNR filter is `c.rec.hasSonar` (installations: always). The earlier `contactLook` (my own rule) is gone: the record decides (unknown until identified, so a stranger is always a ?). Merge conflict in `pxNav.js` (one marker line): took the record's icon through `iconLook`. Tests: smoke, `run_all.py sonar tac main_display trace tracking same_icon contact pictures hlm nav` all ok.
+
+## Ghost fixes and ambiguous contacts (2026-12-10, merged origin/tracking again)
+`ghostsFor()` records draw as a faint ? with a dotted error ring (`ghostMark` in `pxMarks.js`) on NAV (and so the AURA and Remora pages) and TAC; no tag, no tap, no list row, not on SNR. An ambiguous contact (`rec.ambiguous`: `a.pos` is null) already takes the bearing-only path on every page: NAV icon at the chart edge only, SNR and AURA a fading line. Tests: `tools/same_icon_test.py` (ghost is no contact, pages draw it; screenshot `tools/shots/same_icon_ghost_tac.png`).

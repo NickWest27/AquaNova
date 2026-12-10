@@ -85,3 +85,10 @@ export function iconLook(icon) {
 }
 /** The same, for a contact from contactsFor() (sonar.js): its record's icon, or its own for an installation. */
 export const recordLook = (c, extraFaint = false) => { const l = iconLook(c.rec ? c.rec.icon : c.icon); return { ...l, faint: l.faint || !!c.lost || !!extraFaint }; };
+
+/** An unconfirmed fix (a crossing of bearings that may be nothing; docs/handoffs/tracking.md ghostsFor): a faint ? with a dotted error ring. Never a contact: no tag, no tap. errPx: its error in pixels. */
+export function ghostMark(scr, x, y, errPx, ok = () => true) {
+  const er = Math.min(60, errPx);
+  if (er >= 5) for (let d = 0; d < 360; d += 6) { const px = Math.round(x + Math.sin((d * Math.PI) / 180) * er), py = Math.round(y - Math.cos((d * Math.PI) / 180) * er); if (ok(px, py) && (d / 6) % 2 === 0) scr.px(px, py, '#76879C'); }
+  markShape(scr, x, y, 'unid', AFF.unknown, true);
+}

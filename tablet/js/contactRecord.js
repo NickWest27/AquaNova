@@ -12,6 +12,7 @@
 //   pos        { lat, lon, err } or null: the same place on every page. Ranges and bearings differ by page (they are from the page's own centre).
 //   vec        { hdg, kt, kind } or null: the vector line. Known only from a sensor that gives a course (AIS, sight, a camera, a scan), from TMA once it reaches course and speed (q 0.8),
 //              or from the track of successive fixes once they are far enough apart (kind 'track'). A bearing-only contact has none.
+//   ambiguous  its place is only an unconfirmed crossing of bearings (ghost fixes): `pos` is null and the crossings are in `ghostsFor()`
 //   sig        0..1 signal strength; stale, ageS: how old (a stale track)
 import { sim } from './sim.js';
 import { affiliation } from './contactIcons.js';
@@ -43,6 +44,7 @@ export function recordOf(a, track = a.track || null, last = 'S') {
     id: 'ship:' + v.id, kind: 'ship', src: k, letter: letterOf(k, last), hasSonar: k.includes('S'),
     ident: c.ident, prob: !c.ident && v.prob ? v.prob : 0, icon: { type: c.type, aff: c.aff, faint: !!a.stale || rough },
     fix: !pos ? 'bearing' : pos.tma != null ? 'tma' : 'fix', pos: pos ? { lat: pos.lat, lon: pos.lon, err: pos.err } : null, vec: vectorOf(a, pos, track),
+    ambiguous: !!a.cand,   // a crossing of bearings that could be false (ghost fixes): no place until it is resolved
     sig: a.sig != null ? a.sig : 1, stale: !!a.stale, ageS: a.ageS || 0,
   };
 }

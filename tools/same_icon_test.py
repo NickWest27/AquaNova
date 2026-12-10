@@ -33,5 +33,20 @@ with sync_playwright() as p:
     js("const c=S.contactsFor('ship').find(c=>c.id==='ship:t:1'); window.__keep=c; return 1")
     r = js("return S.sonarContacts('ship').every(c=>c.kind==='inst'||c.rec.hasSonar)")
     check("the SNR list has only contacts with sonar", r)
+    # ghost fixes: unconfirmed marks are not contacts
+    r = js("""const t=T.traffic; t.ghosts=[{id:'fix?:a:b',lat:sim.s.lat+0.02,lon:sim.s.lon,err:0.4,sig:0.5,by:['ship','1']}]; const g=S.ghostsFor(); const n=S.contactsFor('ship').length; return {g, ids:S.contactsFor('ship').map(c=>c.id), snr:S.sonarContacts('ship').map(c=>c.id), n}""")
+    check("an unconfirmed fix comes from ghostsFor() as a faint unknown, not a contact", r["g"] and r["g"][0]["unconfirmed"] and r["g"][0]["icon"]["faint"] and r["g"][0]["icon"]["type"] == "unknown", str(r["g"]))
+    check("it is not in the contact list or the SNR list (no row, not pickable)", all(not i.startswith("fix?") for i in r["ids"] + r["snr"]), str(r))
+    for st in ("sensors", "nav", "aura"):
+        pg.evaluate(f"window.__aq.open('{st}')"); pg.wait_for_timeout(800)
+    pg.evaluate("window.__aq.open('nav')"); pg.wait_for_timeout(300)
+    pg.screenshot(path=os.path.join(R, "tools", "shots", "same_icon_ghost.png"))
+    js("sim.pause(); T.traffic.ghosts=[{id:'fix?:a:b',lat:sim.s.lat+0.02,lon:sim.s.lon+0.02,err:0.4,sig:0.5,by:['ship','1']}]; return 1")   # paused: the next step would recompute the ghosts
+    pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(500)
+    pg.locator('button.hs[aria-label="MAIN DISPLAY"]').dispatch_event("click"); pg.wait_for_timeout(900)
+    pg.evaluate("""()=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id==='tab.tac'); if(h) cv.dispatchEvent(new MouseEvent('click',{clientX:ox+(h.x+h.w/2)*s,clientY:oy+(h.y+h.h/2)*s,bubbles:true}))}"""); pg.wait_for_timeout(900)
+    pg.screenshot(path=os.path.join(R, "tools", "shots", "same_icon_ghost_tac.png"))
+    check("the pages draw the ghost with no errors (NAV, AURA, SNR and TAC)", not errs, str(errs))
+    js("T.traffic.ghosts=[]; return 1")
     check("no page errors", not errs, str(errs)); b.close()
 print("FAILED: " + ", ".join(fails) if fails else "All checks passed."); raise SystemExit(1 if fails else 0)

@@ -759,6 +759,10 @@
   "sweep_nm": 8,
   "sweep_s": 20,
   "min_cross_deg": 20,
+  "ghost_max_nm": 18,
+  "ghost_max_kt": 35,
+  "ghost_confirm_deg": 4,
+  "ghost_hold_s": 60,
   "bearing_noise_deg": 1.5,
   "sub_visual_max_depth_m": 15
  },
