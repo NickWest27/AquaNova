@@ -5,7 +5,7 @@ import { sim, TIMESCALE } from './sim.js';
 import { toast } from './util.js';
 import { sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
-import { hailContacts, gates, allVessels, posAt } from './traffic.js';
+import { hailContacts, gates, allVessels, posAt, vhfNm } from './traffic.js';
 import { esmFound } from './sonar.js';
 
 const RE = 6371, rad = Math.PI / 180;
@@ -205,7 +205,7 @@ export function esmScan(bands = ESM_BANDS) {
     if (!bands.includes(b)) continue;
     if (!bandOpen(b)) { closed.push(b); continue; }
     for (const c of allContacts()) {
-      if (!isActive(c) || c.band !== b || distNm(s, c) > rangeOf(c)) continue;
+      if (!isActive(c) || c.band !== b || distNm(s, c) > (b === 'VHF' ? Math.min(rangeOf(c), vhfNm(s)) : rangeOf(c))) continue;   // VHF is line of sight: the mast's height above the water limits it (HF skywave and UHF are not)
       found.push({ at: s.clock, id: c.id, band: b, mhz: c.mhz, dB: sig(c, s), brg: Math.round(bearing(s, c)), kind: c.kind || (c.vessel ? 'ship' : 'other'), name: hailed().includes(c.id) || (c.vessel && c.vessel.ident) ? c.name : null, distress: !!c.distress, vessel: c.vessel || null });
     }
   }

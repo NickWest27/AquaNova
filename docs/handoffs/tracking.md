@@ -54,6 +54,17 @@ Touched outside the owned files: `docs/MANUAL.md` (two small hunks), `tools/esm_
 - **Several contacts close together:** tracks are keyed by the ship's true id, so tracks never swap; `matchP` only lowers the match chance for same-size ships heard inside the area ("others"; lost tracks are not counted). Real crews can mis-associate. Proposal (changes play, owner): when two same-class hits fall inside one area, the nearer to the carried-forward place keeps the track, the other is a stranger.
 - No tests for either yet.
 
+## Eyes, cameras, stores (owner, 2026-12-10): done, how I set it
+- **Store everything:** `w.store` holds `cam:` and `brg:` records per ship (the AURA's own sonar bearings too); delivered over the existing AURA link (`sim.auraLink(w).ok`). See `docs/CONTACT_TRACKING.md` section 10. AURAs have no ESM/AIS in the game.
+- **Ship's eyes:** `eyeHeightM` (mast ext minus depth, or the hull's 3 m minus depth) and `eyeNm` = clear-day range by size x `lightFactor` (0.25 night .. 1 noon), capped by the optical horizon of the eyes plus the target's height. Replaces the 15 m rule. I kept `visual_nm` (small craft 0: not seen by eye) as the clear-day range.
+- **Mast sensors by height:** the VHF mast (AIS, VHF ESM) is limited to line of sight `vhfNm` (about 11 nm at 0.5 m up, 17 nm at 12 m). HF and UHF are not height-limited; not modelled: laser head, hails (`commsModel` `rangeOf`).
+- **AURA camera:** surfaced = (clear-day range by size - 1 nm, floor 0.2) x light; underwater = water visibility (25 m lamps + up to 20 m x daylight at depth) x size, in 3D; no land. An AURA trailing a contact takes its depth and closes to 0.7 x camera range (`sim.trailDepth`, `sim.camStandoff`). "Reduce surface ranges by 1": I took it as 1 nm off the camera's surface range; the surfaced link has no range, so nothing else changed. Tell me if you meant something else.
+- **Tests changed:** `sonar_test`, `sonar_modes_test`, `traffic_test` used the old 2 nm camera (AURAs placed 0.2 to 1 nm from a contact): they now put the AURA alongside. The "optical only (O)" track beside an AURA no longer happens: a camera sees tens of metres, inside the AURA's 0.5 nm close hearing.
+- Time of day now matters for eyes and cameras: tests that depend on it set the clock.
+
+## Needs the owner: bearing-line correlation (the gap I saw)
+Every bearing line is tied to the ship's true id, so lines from the Aqua Nova and the AURAs always associate perfectly. With two or more contacts, real triangulation gives **ghost fixes** where lines from different listeners cross by accident, and the crew has to decide which lines belong together (from signal level, time, motion). **Question:** do you want the game to model this (lines are kept as lines until the crew, or the player, correlates them; wrong crossings give ghost marks that go away as the lines move), or keep today's perfect association? If yes, I would make a fix a separate step: a "correlate" test by bearing rate and signal strength (`sig`) with a chance of a wrong pairing when two contacts are near the same bearing.
+
 ## Test
 `python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.
 

@@ -209,18 +209,18 @@ const inArc = (b, a0, a1) => { const x = (((b - a0) % 360) + 360) % 360; return 
 
 // ---- what an AURA kept while it had no link (owner, 2026-12-10, B-010) ----
 // The link used is the game's AURA link (`sim.auraLink(w).ok`: the control link inside AURA_LINK_NM or through a relay, or LPI, or the AURA surfaced and the ship at periscope depth).
-// Without it the AURA keeps each camera sighting with the time it was made (traffic.js `w.store`). When the link is back the reports arrive: the identity carries over, the position
+// Without it the AURA keeps everything it collects (camera sightings, sonar bearings) with the time it was made (traffic.js `w.store`). When the link is back the reports arrive: the identity carries over, the position
 // is a fix from THEN, carried forward by dead reckoning, and is dropped if the track has newer data or the report is older than the stale memory. Each contact carries `report`
 // ({ by, at, delayS }) so the page can say how old it is.
 function deliverStores(list, now) {
   for (const w of sim.s.auras) {
     if (!w.store || w.dead || w.arrived || !sim.auraLink(w).ok) continue;
-    const recs = Object.values(w.store).sort((a, b) => a.at - b.at); w.store = null; const src = list.find((x) => String(x.id) === String(w.n));
+    const recs = Object.values(w.store).sort((a, b) => a.at - b.at); w.store = null; const src = list.find((x) => String(x.id) === String(w.n));  // (oldest first, so an older report of a ship does not override a newer one)
     for (const rec of recs) {
       const res = deliverReport(w, rec); if (!res) continue;
       const id = 'ship:' + rec.id; let desig = desigOf(id);
       if (res.a && src) {
-        const line = { src: w.n, from: { lat: w.lat, lon: w.lon }, brg: res.a.brg, sig: 1 };
+        const line = res.kind === 'brg' ? { src: w.n, from: rec.from, brg: rec.brg, sig: rec.sig } : { src: w.n, from: { lat: w.lat, lon: w.lon }, brg: res.a.brg, sig: 1 };
         if (!mem[w.n]) mem[w.n] = new Map();
         const c = { ...shipContact(res.a, src, line), last: rec.at, report: res.a.report };
         const had = Object.values(mem).some((m) => m.has(id));
@@ -228,7 +228,7 @@ function deliverStores(list, now) {
         if (!desig) { const t = assignTrack(id, c, [...Object.values(mem).flatMap((m) => [...m.keys()])]); desig = shown(id, t.d); }
         if (!had) sim.emit('sonar-contact', { id, brg: c.bearing, desig, regained: false, delayS: res.delayS });
       }
-      sim.emit('aura-report', { aura: w, id, desig, name: rec.name, delayS: res.delayS, applied: res.applied });
+      sim.emit('aura-report', { aura: w, id, desig, name: rec.name, delayS: res.delayS, applied: res.applied, kind: rec.kind || 'cam' });
     }
   }
 }

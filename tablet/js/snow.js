@@ -12,6 +12,7 @@ import { sim } from './sim.js';
 import { shipView } from './helmDisplay.js';
 import { seafloor } from './seafloor.js';
 import { exag, FOV } from './synth.js';
+import { daylight } from './daylight.js';
 
 const RES = 160;                                     // pixels across; the height follows the screen's shape
 const WATER = ['#0B0F1A', '#071324', '#0C213D', '#113259', '#174575', '#1E5B91', '#2673AD', '#2F8EC9', '#3DA8E3'];   // dark to light
@@ -25,11 +26,7 @@ const rgb = (h) => { const n = parseInt(h.slice(1), 16); return 0xFF000000 | ((n
 const GROUND_RGB = GROUND.map(rgb);
 const SINK = 0.06;                                   // m/s, as it looks on the camera
 
-/** 0 (night) to 1 (midday), from the ship's clock (game seconds since Day 1 00:00, local time). */
-export function daylight(clock) {
-  const h = (clock / 3600) % 24, ramp = (a, b) => Math.max(0, Math.min(1, (h - a) / (b - a)));
-  return 0.03 + 0.97 * Math.min(ramp(5, 7.5), 1 - ramp(17.5, 20));   // a little moonlight at night
-}
+export { daylight };   // (daylight.js: the same function, shared with the sensors)
 /** The light that reaches this depth from the sky, 0..1: about a tenth at 140 m. */
 export const ambient = (depth, clock) => daylight(clock) * Math.exp(-Math.max(0, depth) / 60);
 

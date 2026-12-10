@@ -57,7 +57,7 @@ with sync_playwright() as p:
     check("the AURA takes the task", js("return sim.s.auras[0].mode") == "trail")
     js("for(let i=0;i<60;i++) sim.step(10)"); pg.wait_for_timeout(200)
     r = js("const w=sim.s.auras[0], v=T.traffic.cand[0]; return {mode:w.mode, nm:Math.hypot((w.lat-v.A.lat)*60,(w.lon-v.A.lon)*60*Math.cos(w.lat*Math.PI/180)), ident:v.ident}")
-    check("it closes to about a mile, identifies the contact and stays", r["mode"] == "trail" and 0.8 < r["nm"] < 1.3 and r["ident"] is True, str(r))
+    check("it closes to within its camera range (tens of metres underwater), identifies the contact and stays", r["mode"] == "trail" and r["nm"] < 0.05 and r["ident"] is True, str(r))
     tap("Recall AURA"); pg.wait_for_timeout(200)
     check("tapping again releases it to formation", js("return sim.s.auras[0].mode") == "escort")
     tap("Send AURA"); pg.wait_for_timeout(200); js("sim.orderAura(1,'manual')")
