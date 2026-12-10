@@ -7,7 +7,7 @@
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
 import { sim, toward, auraName, MAP_SWEEP_NM } from './sim.js';
-import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos } from './traffic.js';
+import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
@@ -125,7 +125,7 @@ function shipContact(a, src, line) {
   const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = v.dyn ? v.kt * 1.2 : v.kt;
   const pos = a.pos || (src.id === 'ship' && !a.ais ? tmaFix('ship:' + v.id, line.brg, a.nm, a.hdg, kt) : null), range = pos ? toward(src, pos).nm : null;   // no fix: the ship's TMA estimate, once it has one
   return {
-    id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: v.kind === 'round' || v.kind === 'decoy' ? iconOf(v.rcol || 'unknown', v.kind) : iconOf(ident ? affiliation(v) : 'unknown', ident && v.depth > 1 ? 'sub' : 'surface'), bearing: line.brg, range, pos, ident,
+    id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: v.kind === 'round' || v.kind === 'decoy' ? iconOf(v.rcol || 'unknown', v.kind) : iconOf(ident ? affiliation(v) : 'unknown', ident && v.depth > 1 ? 'sub' : 'surface'), bearing: line.brg, sig: line.sig != null ? line.sig : a.sig != null ? a.sig : 1, range, pos, ident,
     name: ident ? v.name : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), type: ident ? v.label : `Unclassified contact (${SIZE_CLASS[v.size]})`, side: ident ? (v.stance === 'hostile' ? 'Hostile' : v.stance === 'wary' ? 'Unfriendly' : v.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + v.factionName : 'Unknown',
     depth: ident ? (v.sub ? `~${Math.round(v.depth / 10) * 10} m` : 'Surface') : 'Unknown', dclass: ident ? (v.sub ? 'sub' : 'surface') : 'unknown', derr: DEPTH_ERR[ident ? (v.sub ? 'sub' : 'surface') : 'unknown'], speed: ident ? `${kt.toFixed(1)} kt` : `~${Math.round(kt / 2) * 2} kt`, course: pos && pos.hdg != null ? Math.round(pos.hdg) : null,
     notes: [ident ? KIND_NOISE[v.kind] : SIZE_NOISE[v.size], ...(onFile(v) && !ident ? ['Signature on file: a sweep reaches 12 nm'] : [])], hostile: ident && v.stance === 'hostile', scanned: v.scanFixUntil > s.clock, size: v.size, man: !!a.man,
@@ -207,10 +207,37 @@ const listener = (id) => sources().find((x) => x.id === id);
 /** Is bearing b inside the sweep step from a0 up to a1 (a1 may pass 360)? */
 const inArc = (b, a0, a1) => { const x = (((b - a0) % 360) + 360) % 360; return x > 0 && x <= a1 - a0; };
 
+// ---- what an AURA kept while it had no link (owner, 2026-12-10, B-010) ----
+// The link used is the game's AURA link (`sim.auraLink(w).ok`: the control link inside AURA_LINK_NM or through a relay, or LPI, or the AURA surfaced and the ship at periscope depth).
+// Without it the AURA keeps each camera sighting with the time it was made (traffic.js `w.store`). When the link is back the reports arrive: the identity carries over, the position
+// is a fix from THEN, carried forward by dead reckoning, and is dropped if the track has newer data or the report is older than the stale memory. Each contact carries `report`
+// ({ by, at, delayS }) so the page can say how old it is.
+function deliverStores(list, now) {
+  for (const w of sim.s.auras) {
+    if (!w.store || w.dead || w.arrived || !sim.auraLink(w).ok) continue;
+    const recs = Object.values(w.store).sort((a, b) => a.at - b.at); w.store = null; const src = list.find((x) => String(x.id) === String(w.n));
+    for (const rec of recs) {
+      const res = deliverReport(w, rec); if (!res) continue;
+      const id = 'ship:' + rec.id; let desig = desigOf(id);
+      if (res.a && src) {
+        const line = { src: w.n, from: { lat: w.lat, lon: w.lon }, brg: res.a.brg, sig: 1 };
+        if (!mem[w.n]) mem[w.n] = new Map();
+        const c = { ...shipContact(res.a, src, line), last: rec.at, report: res.a.report };
+        const had = Object.values(mem).some((m) => m.has(id));
+        mem[w.n].set(id, c);
+        if (!desig) { const t = assignTrack(id, c, [...Object.values(mem).flatMap((m) => [...m.keys()])]); desig = shown(id, t.d); }
+        if (!had) sim.emit('sonar-contact', { id, brg: c.bearing, desig, regained: false, delayS: res.delayS });
+      }
+      sim.emit('aura-report', { aura: w, id, desig, name: rec.name, delayS: res.delayS, applied: res.applied });
+    }
+  }
+}
+
 // ---- every step ----
 function step() {
   const s = sim.s, st = snr(), now = s.clock, sn = traffic.cfg && traffic.cfg.sensing; if (!sn || !traffic.ready) return;
   const list = sources(), heard = new Set();
+  deliverStores(list, now);
   // noisy installations: ears from each listener, and a fix when two bearings cross
   const insts = [];
   for (const p of s.pois) {

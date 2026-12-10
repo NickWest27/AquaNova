@@ -97,6 +97,33 @@ with sync_playwright() as p:
       v.ident=true; v.prob=null; v.heardPos={lat:P.lat,lon:P.lon,hdg:null,err:0.3}; v.heardAt=s.clock-400; v.kt=0.1; v.det=null; for(let i=0;i<3;i++) sim.step(1);
       const out={ident:v.ident, prob:v.prob}; T.traffic.cand=T.traffic.cand.filter(x=>x!==R); return out""")
     check("two ships in the area: the one farther from the carried-forward place is a stranger", r["ident"] is False and not r["prob"], r)
+    # ---- B-010: what an AURA gathers reaches the track list only while there is a link; without one it is stored with its time and sent when the link is back ----
+    js("window.__kt=0; sim.s.auras=[]; sim.s.sonar=true; window.__ev=[]; if(!window.__evh){ window.__evh=1; sim.on((t,d)=>{ if(t==='aura-report') window.__ev.push({id:d.id,delayS:d.delayS,applied:d.applied,desig:d.desig}); }); } return 1")
+    r = js("""const s=sim.s, k=Math.cos(s.lat*Math.PI/180)*60; const v={id:'t:q',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:0,kt:10,A:s,B:s,L:12,phase:0,boldness:0,ais:false,bias:0,name:'MV Q',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9,quiet:0.02}; T.traffic.cand.push(v); T.traffic.known.delete('t:q');
+      const P={lat:s.lat-26/60,lon:s.lon}; v.A=P; v.B={lat:P.lat-0.2,lon:P.lon}; v.L=12; v.phase=(2-((s.clock*10/3600)/12)%2)%2;   // (her place is a function of the clock: start at the near end) 26 nm out: beyond the link (10 nm) and LPI (25 nm); she sails south at 10 kt
+      const W={n:1,lat:P.lat+0.8/60,lon:P.lon,mode:'escort',target:null,busy:0,bat:100,heading:0}; s.auras=[W];
+      for(let i=0;i<5;i++){ W.lat=P.lat+0.8/60; W.lon=P.lon; sim.step(1); }
+      const aq=T.traffic.active.find(x=>x.v.id==='t:q'); const out={act:aq?+aq.nm.toFixed(1):null, wd:+(Math.hypot((W.lat-aq.lat)*60,(W.lon-aq.lon)*60*0.75)).toFixed(2), link:sim.auraLink(W).ok, store:!!W.store&&Object.keys(W.store).length, listed:!!S.contactsFor('ship').find(c=>c.id==='ship:t:q'), ident:v.ident};
+      for(let i=0;i<60;i++){ W.lat=P.lat-6/60; W.lon=P.lon; sim.step(1); }   // the AURA moves off (6 nm farther out, beyond its camera range and still beyond LPI) and a minute passes; the ship sails on
+      out.stillOut=!S.contactsFor('ship').find(c=>c.id==='ship:t:q'); out.identStill=v.ident;
+      out.recAt=W.store?W.store['t:q'].at:null; out.t0=sim.s.clock;
+      W.lat=s.lat-2/60; W.lon=s.lon; for(let i=0;i<3;i++) sim.step(1);   // the AURA comes back inside the link
+      const c=S.contactsFor('ship').find(c=>c.id==='ship:t:q'); out.after={link:sim.auraLink(W).raw, listed:!!c, ident:!!c&&c.ident, name:c&&c.name, lost:c&&c.lost, hasPos:!!(c&&c.pos), desig:c&&c.desig, delayS:c&&c.report&&c.report.delayS, storeLeft:!!W.store, vident:v.ident};
+      out.chart=!!T.chartShips().find(x=>x.v===v); out.ev=window.__ev.slice(); return out""")
+    check("no link: nothing reaches the list while the AURA is out of touch (the ship does not know what its camera saw)", r["store"] and not r["listed"] and r["stillOut"] and not r["ident"] and not r["identStill"], r)
+    a = r["after"]
+    check("link back: the identity and the track arrive, as a stale track (a fix from then), with its designation", a["listed"] and a["ident"] and a["lost"] and a["hasPos"] and a["desig"] and r["chart"] and a["vident"] and not a["storeLeft"], r)
+    check("the delay is shown: about the minute it was out of touch", a["delayS"] is not None and 55 <= a["delayS"] <= 75 and r["ev"] and r["ev"][0]["applied"] == "carried" and 55 <= r["ev"][0]["delayS"] <= 75, r)
+    r = js("""const s=sim.s, v=T.traffic.cand.find(x=>x.id==='t:q'), W={n:1,lat:s.lat,lon:s.lon}; const now=s.clock; v.heardAt=now; v.heardPos={lat:s.lat-1,lon:s.lon,hdg:null,err:0.1};
+      const newer=T.deliverReport(W,{id:'t:q',at:now-30,lat:s.lat-9,lon:s.lon,hdg:0,kt:10,err:0.03,ident:true}), old=T.deliverReport(W,{id:'t:q',at:now-900,lat:s.lat-9,lon:s.lon,hdg:0,kt:10,err:0.03,ident:true});
+      return {newer:newer.applied, old:old.applied, posKept:v.heardPos.lat===s.lat-1, ident:v.ident}""")
+    check("a report older than the track's newest data does not move the track; one older than the stale memory is not drawn; the identity carries over either way", r["newer"] == "older" and r["old"] == "older" and r["posKept"] and r["ident"], r)
+    js("sim.s.auras=[]; T.traffic.cand=T.traffic.cand.filter(x=>x.id!=='t:q'); return 1")
+    # ---- B-011: signal strength for the displays ----
+    r = js("""const s=sim.s, v=T.traffic.cand[0]; v.size=2; v.quiet=1; v.dyn=null; v.kt=10; v.det=null; v.heardAt=null; v.heardPos=null; const out={};
+      for(const d of [2,5,8]){ const A={lat:s.lat-d/60,lon:s.lon}; v.A=A; v.B=A; v.kt=0.1; v.det=null; for(let i=0;i<3;i++) sim.step(1); const a=T.traffic.active.find(x=>x.v===v); out[d]=a&&a.shown?{sig:a.sig, line:a.lines[0]&&a.lines[0].sig}:null; }
+      return out""")
+    check("each contact carries a signal strength 0..1 (sig, and sig on each bearing line): stronger when closer", r["2"] and r["5"] and r["8"] and r["2"]["sig"] > r["5"]["sig"] > r["8"]["sig"] and 0 < r["8"]["sig"] < 1 and r["2"]["line"] == r["2"]["sig"], r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;

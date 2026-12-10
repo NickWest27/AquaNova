@@ -56,3 +56,8 @@ Touched outside the owned files: `docs/MANUAL.md` (two small hunks), `tools/esm_
 
 ## Test
 `python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.
+
+## B-010 and B-011 (from the integration session, 2026-12-10): done
+- **B-010:** see `docs/CONTACT_TRACKING.md` section 10. Link used: `sim.auraLink(w)`: `raw` (10 nm or a relay) is the live feed; stored reports are sent when `.ok` (raw, LPI 25 nm, or surfaced). Reports are stored on the AURA (`w.store`, saved) with their time; on delivery `traffic.deliverReport` carries the position forward by dead reckoning, ignores it if the track has newer data, drops it past 5 minutes, and the identity always carries over. The cap on traffic now keeps ships nearest any listener. Test: `tools/tracking_test.py` (no link, a minute passes, link back: delay about 60 s shown in `report.delayS` and the `aura-report` event; an older report does not move the track).
+- **B-011 (for `ui`):** the field is **`sig`** (0..1). On a contact from `contactsFor()` (`c.sig`), on each active ship (`traffic.active[i].sig`, `chartShips()[i].sig`) and on each bearing line (`lines[i].sig`). Suggested: line brightness and length = `sig`, fading with `c.age`/`ageS` once the contact is lost. 0.5 means "heard at its 50% range".
+- **Not done:** sonar bearings from an unlinked AURA are not stored (only camera sightings). The UI for `report` ("4 MIN OLD") is for `ui`.

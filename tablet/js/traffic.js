@@ -202,6 +202,7 @@ export function detectP(d, r50) { const sn = traffic.cfg.sensing; return r50 <= 
 /** One listener on one ship: a check every check_s; heard until drop_misses checks in a row miss (beyond the cut-off: dropped at once). */
 function hears(v, src, d, r50, now) {
   const sn = traffic.cfg.sensing, P = detectP(d, r50), det = v.det || (v.det = {}), st = det[src] || (det[src] = { at: -1e12, ok: false, miss: 0 });
+  st.P = P;   // the chance of hearing it: the signal strength the displays use (B-011)
   if (P === 0) { st.ok = false; st.miss = 0; st.at = now; return false; }
   const jump = r50 > (st.r50 || 0) * 1.4; st.r50 = r50;   // the sweep beam just passed (sensitivity doubled): check now, not at the next 5 s mark
   if (jump || now - st.at >= sn.check_s || now < st.at) {
@@ -215,6 +216,23 @@ export function matchP(v, now) {
   const sn = traffic.cfg.sensing, hrs = Math.max(0, now - v.heardAt) / 3600, A = v.heardPos ? lostArea(v, now) : null, R = A && A.dr ? sn.match_r0_nm + A.err : sn.match_r0_nm + v.kt * 1.2 * hrs;   // course known: the carried-forward area
   const others = traffic.active.filter((a) => a.shown && a.v !== v && a.v.size === v.size && A && dist(a, A) <= R).length;
   return (v.ident ? 1 : v.prob || 0) / (1 + (R / sn.match_ok_nm) ** 2) / (1 + others);
+}
+/** An AURA's stored report arrives (the link is back: owner, 2026-12-10, B-010). The identity carries over. The position is a fix from THEN: it becomes the track's last known place at its own
+ *  time (carried forward to now by dead reckoning, the error growing), unless the track already has newer data, or it is older than the stale memory. Never a fresh sighting at the time of delivery.
+ *  Returns { ident, applied: 'carried' | 'older' | 'expired', delayS, a } (a: the track entry for the lists and the chart). */
+export function deliverReport(w, rec) {
+  const v = allVessels().find((x) => String(x.id) === String(rec.id)), now = sim.s.clock, sn = traffic.cfg.sensing; if (!v) return null;
+  v.ident = true; v.prob = null; v.kr = 1;
+  const delayS = Math.max(0, now - rec.at), fresh = v.heardAt != null && v.heardAt >= rec.at, expired = delayS > sn.stale_hold_s;
+  const out = { ident: true, delayS, applied: fresh ? 'older' : expired ? 'expired' : 'carried', a: null };
+  if (fresh || expired) { if (!v.heardAt || v.heardAt < rec.at) { /* nothing newer: keep only the identity */ } return out; }
+  v.heardAt = rec.at; v.heardPos = { lat: rec.lat, lon: rec.lon, hdg: rec.hdg, err: rec.err, man: !!rec.man };
+  SK = Math.cos((sim.s.lat * Math.PI) / 180);
+  const pos = { lat: rec.lat, lon: rec.lon, err: rec.err, hdg: rec.hdg }, b = toward(sim.s, pos);
+  out.a = { v, man: !!rec.man, lat: rec.lat, lon: rec.lon, hdg: rec.hdg, nm: b.nm, brg: b.brg, shown: true, ais: false, pos, opt: w.n, lines: [], ear: null, sig: 1, report: { by: w.n, at: rec.at, delayS } };
+  traffic.recent.set(v.id, { a: out.a, at: rec.at });
+  traffic.known.set(v.id, { t: rec.at, lat: +rec.lat.toFixed(4), lon: +rec.lon.toFixed(4), i: 1 }); gameState.updateProperty('world.known', Object.fromEntries(traffic.known));
+  return out;
 }
 export const onFile = (v) => traffic.known.has(v.id);
 const sweepNm = (v) => (onFile(v) ? traffic.cfg.sensing.sweep_nm_known : traffic.cfg.sensing.sweep_nm);
@@ -258,9 +276,13 @@ export function step() {
     if (!seafloor.inside(p.lat, p.lon)) continue;   // beyond the chart edge nothing is there
     near.push({ v, p, d });
   }
-  near.sort((a, b) => a.d - b.d); near.length = Math.min(near.length, c.cap);
+  // the cap keeps the ships nearest to ANY listener, not only to the ship: an AURA far out must keep what it is looking at (B-010)
+  const listeners = [s, ...s.auras.filter((w) => !w.dead && !w.arrived && w.lat != null)];
+  for (const n of near) n.dl = Math.min(n.d, ...listeners.map((l) => dist(l, n.p)));
+  near.sort((a, b) => a.dl - b.dl); near.length = Math.min(near.length, c.cap);
   const sn = c.sensing, aisUp = gates.ais(), out = [];
   const obs = s.auras.filter((w) => !w.dead && !w.arrived && w.lat != null && sim.auraLink(w).raw);   // AURAs the control link reaches add their own ears
+  const unlinked = s.auras.filter((w) => !w.dead && !w.arrived && w.lat != null && !sim.auraLink(w).raw);   // no control link: what its camera sees is kept in its store, with the time, and sent when the link is back (owner, 2026-12-10)
   const darkObs = s.auras.filter((w) => w.dark && w.loss && !w.dead && w.lat != null);   // a lost AURA still sees with its camera, but can only tell us when its telemetry is back (owner, 2026-11-30)
   for (const { v, p, d } of near) {
     if (v.kr == null) { v.kr = 1; const k = traffic.known.get(v.id); if (k) { v.heardAt = k.t; v.heardPos = { lat: k.lat, lon: k.lon }; if (k.i === 1) v.ident = true; else if (k.i > 0) v.prob = k.i; } }   // a ship rebuilt after a reload picks up its saved track
@@ -273,7 +295,8 @@ export function step() {
     const loud = sn.sonar_size_factor[v.size] * (0.8 + Math.min(v.kt, 20) / 50) * (v.quiet || 1) * (traffic.disabled.has(v.id) ? 0.05 : 1);   // a ship put out of action is silent
     const ears = [];
     const noise = (k) => (v.bias * (k ? -0.7 : 1) + 0.8 * Math.sin(now / (37 + 16 * k) + v.phase * 3)) * Math.PI / 180;
-    const bearingFrom = (o, k, src) => { const dy = (p.lat - o.lat) * NM, dx = (p.lon - o.lon) * NM * SK; return { src, from: { lat: o.lat, lon: o.lon }, brg: ((Math.atan2(dx, dy) + noise(k)) * 180 / Math.PI + 360) % 360, nm: Math.hypot(dx, dy) }; };
+    const sigOf = (src) => { const q = v.det && v.det[src]; return q && q.P != null ? +q.P.toFixed(3) : 1; };   // 0..1: 0.5 at the 50% range, near 1 close in
+    const bearingFrom = (o, k, src) => { const dy = (p.lat - o.lat) * NM, dx = (p.lon - o.lon) * NM * SK; return { src, sig: sigOf(src), from: { lat: o.lat, lon: o.lon }, brg: ((Math.atan2(dx, dy) + noise(k)) * 180 / Math.PI + 360) % 360, nm: Math.hypot(dx, dy) }; };
     const brgOf = (o) => ((Math.atan2((p.lon - o.lon) * SK, p.lat - o.lat) * 180) / Math.PI + 360) % 360;
     const gain = (src, o) => snrGain(src, v.scanUntil, brgOf(o));   // the SNR page: a full sweep (once its beam has passed the bearing) or a scan doubles the sensitivity
     const bShip = brgOf(s), inB = sim.inBeam(bShip, s);
@@ -286,7 +309,7 @@ export function step() {
     // an AURA close by always hears it (owner, 2026-12-02: AURAs found a contact, then lost it while right next to it)
     obs.forEach((w, i) => { const dw = dist(w, p), e = w.son, bw = brgOf(w), inW = !e || sim.inBeam(bw, e);   // its own sonar (owner, 2026-12-03): active, focused, listen sweep, like the ship's
       const ka = !e ? 1 : !e.sonar ? 0 : e.sonarActive ? (dw <= sim.activeReach(e) ? (e.beam == null ? ACTIVE_GAIN : inW ? DIRECTED_GAIN : 1) : 1) : (e.beam == null ? 1 : inW ? FOCUS_IN : FOCUS_OUT) * (sim.listenPassed(bw, e) ? 2 : 1);
-      if (dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * hide * gain(w.n, w) * mask(w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) ears.push(bearingFrom(w, i + 1, w.n)); });
+      if (dw <= AURA_CLOSE_NM || hears(v, w.n, dw, sn.aura_sonar_nm * loud * hide * gain(w.n, w) * mask(w) * ka * (w.super ? (sim.researched && sim.researched('aura-fast-ears') ? 0.7 : sn.flow_min) : 1), now)) { const e = bearingFrom(w, i + 1, w.n); if (dw <= AURA_CLOSE_NM) e.sig = 1; ears.push(e); } });
     const seenBy = obs.find((w) => dist(w, p) <= sn.aura_camera_nm);   // and its camera sees it: a contact and an optical position, even a silent ship
     // land blocks sound and sight (owner, 2026-12-09): a listener whose line to the contact crosses the coast hears nothing from it. A ship at a pier sits on the coastline, so a crossing within 0.3 nm of either end does not count
     for (let i = ears.length - 1; i >= 0; i--) if (landBetween(ears[i].from, p)) ears.splice(i, 1);
@@ -299,6 +322,7 @@ export function step() {
     if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const A = v.heardPos ? lostArea(v, now) : null, rival = A && traffic.active.concat(out).some((a) => a.shown && a.v !== v && a.v.size === v.size && dist(a, A) < dist(p, A) && dist(a, A) <= A.err + sn.match_r0_nm), m = A && (rival || dist(p, A) > A.err + sn.match_r0_nm) ? 0 : matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }   // a hit outside the area the old track could be in is a stranger  // association (owner, 2026-12-10): of several ships of the class inside the area, the one nearest the carried-forward place keeps the track; the others are strangers
     if (v.sweepAt && now >= v.sweepAt) { if (d <= sweepNm(v)) v.ident = true; v.sweepAt = 0; }
     if (ais || d <= sn.ident_nm || obs.some((w) => dist(w, p) <= sn.aura_camera_nm)) v.ident = true;
+    for (const w of unlinked) if (dist(w, p) <= sn.aura_camera_nm) (w.store || (w.store = {}))[v.id] = { id: v.id, at: now, lat: p.lat, lon: p.lon, hdg: p.hdg == null ? null : p.hdg, kt: v.kt, err: 0.03, man: !!v.dyn, name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile', ident: true };
     for (const w of darkObs) if (!v.ident && dist(w, p) <= sn.aura_camera_nm) (w.loss.saw || (w.loss.saw = {}))[v.id] = { name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile' };
     if (v.ident) v.prob = null;   // a certain identification (also a scan in sonar.js or a hail in commsModel.js) clears "probable"
     if (shown) { v.heardAt = now; v.heardPos = { lat: p.lat, lon: p.lon }; }
@@ -306,7 +330,7 @@ export function step() {
       if ((i > 0 && (shown || !k)) || (k && k.i !== +i.toFixed(3))) fileTrack(v, v.heardAt != null ? v.heardAt : now, v.heardPos || p); }
     const pos = ais ? { lat: p.lat, lon: p.lon, err: 0, hdg: p.hdg } : v.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1, hdg: p.hdg } : seenBy ? { lat: p.lat, lon: p.lon, err: 0.03, hdg: p.hdg } : fix ? { lat: fix.lat, lon: fix.lon, err: fix.err } : vis ? { lat: p.lat, lon: p.lon, err: 0.05, hdg: p.hdg } : null;
     if (shown) v.heardPos = { lat: p.lat, lon: p.lon, hdg: pos && pos.hdg != null ? pos.hdg : null, err: pos ? pos.err : 0.5, man: !!v.dyn };   // man: it was manoeuvring (reacting to us) when we last had it: it is not carried forward   // what we knew of it: its course (if a sensor gave one) and how well its place
-    out.push({ v, man: !!v.dyn, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, lines: ears.map((e) => ({ src: e.src, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
+    out.push({ v, man: !!v.dyn, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, sig: ears.length ? Math.max(...ears.map((e) => e.sig)) : ais || seenBy || vis ? 1 : 0, lines: ears.map((e) => ({ src: e.src, sig: e.sig, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
     if ((ais || heard) && (hostile || v.size >= 2 && d < 1) && !v.alerted && (hostile || v.ident)) {
       v.alerted = true; if (hostile && v.ident) v.identSaid = true; const bb = String(Math.round(ears.length ? ears[0].brg : b.brg)).padStart(3, '0');
       say('sensors', hostile ? `Captain, sonar contact bearing ${bb}. ${v.ident ? `${v.label}, ${v.factionName}. Hostile.` : 'Unidentified, no range yet, moving fast. I do not like it.'}` : `Captain, ${v.label.toLowerCase()} bearing ${bb}. Watch the traffic.`, hostile ? 'mission' : '', { notice: hostile ? 'HOSTILE CONTACT' : 'SURFACE TRAFFIC' });
