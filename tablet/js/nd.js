@@ -356,7 +356,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
         const th = ((a.pos.hdg - upDeg()) * Math.PI) / 180, L = r + (6 + v.kt * 1.6) * ik;
         ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(q.x + Math.sin(th) * r, q.y - Math.cos(th) * r); ctx.lineTo(q.x + Math.sin(th) * L, q.y - Math.cos(th) * L); ctx.stroke(); ctx.restore();
       }
-      ctx.save(); ctx.translate(q.x, q.y); drawContact(ctx, 'surface', aff, r, { faint: fixOnly }); ctx.restore();
+      ctx.save(); ctx.translate(q.x, q.y); drawContact(ctx, a.rec ? (a.rec.icon.type === 'sub' ? 'sub' : a.rec.icon.type === 'unknown' ? 'unknown' : 'surface') : 'surface', a.rec ? a.rec.icon.aff : aff, r, { faint: a.rec ? a.rec.icon.faint : fixOnly });   /* the shared record's icon (contactRecord.js, B-012) */ ctx.restore();
       if (isSel) { ctx.strokeStyle = '#FFFDF5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, r + 7 * ik, 0, 6.2832); ctx.stroke(); }
       if (nd.range <= 16 && nd.show.labels) {
         // three short lines: the name; where it is from us (BRG, range); and where it is going (CRS is its course, the same as its vector, then its speed)

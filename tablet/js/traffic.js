@@ -7,6 +7,7 @@
 //  - Hostile vessels carry a boldness from 0 (runs) to 1 (fights). Inside 6 nm the bold ones close in and the timid ones run.
 import { sim, toward, ACTIVE_GAIN, auraDepthFor } from './sim.js';
 import { daylight } from './daylight.js';
+import { recordOf } from './contactRecord.js';
 import { seafloor } from './seafloor.js';
 import { gameState } from './persist.js';
 import { say } from './notify.js';
@@ -16,7 +17,7 @@ const landBetween = (a, b) => seafloor.ready && seafloor.crossesCoast(a, b, 0.3)
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: Math.random, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -449,7 +450,8 @@ export const stalePos = (pos, v, ageS, man = false) => {
 };
 /** Where a ship heard before could be now: its last fix carried forward and the error circle. Needs v.heardAt and v.heardPos. */
 export const lostArea = (v, now) => { const h = v.heardPos; return stalePos({ lat: h.lat, lon: h.lon, err: h.err || 0, hdg: h.hdg != null ? h.hdg : null }, v, now - v.heardAt, !!h.man); };
-export const chartShips = () => { const now = sim.s.clock; return [...traffic.recent.values()].map((x) => (x.at >= now - 1e-6 ? x.a : { ...x.a, stale: true, ageS: now - x.at, pos: stalePos(x.a.pos, x.a.v, now - x.at, x.a.man) })); };
+export const chartShips = () => { const now = sim.s.clock; return [...traffic.recent.values()].map((x) => { let e = x.at >= now - 1e-6 ? x.a : { ...x.a, stale: true, ageS: now - x.at, pos: stalePos(x.a.pos, x.a.v, now - x.at, x.a.man) }; if (!e.pos && traffic.tmaOf) { const t = traffic.tmaOf('ship:' + e.v.id); if (t) e = { ...e, pos: t }; }   // the TMA estimate is this contact's place on the chart as on the SNR page
+    e.rec = recordOf(e, traffic.trackOf ? traffic.trackOf('ship:' + e.v.id) : null); return e; }); };   // each entry carries the shared record `rec` (contactRecord.js): the same icon, class, place and vector as the SNR contact
 /** Contacts with a position the player may use (AIS, a fix, or seen by eye). */
 export const plotted = () => traffic.active.filter((a) => a.shown && a.pos);
 export const probName = (v) => `Probable: ${v.name} (${Math.round(v.prob * 100)}%)`;

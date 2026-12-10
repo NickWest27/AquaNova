@@ -78,17 +78,10 @@ export function markIcon(kind, side) {
   return cv;
 }
 
-/** One look for a contact on every page (owner, B-012): NAV, TAC, SNR and the AURA pages all draw it with this, so the same contact is the same icon.
- *  Give it the traffic vessel v, its fix pos (or null), whether AIS has it, and whether it is a stale mark or lost. Returns { kind, col, faint } for markShape. */
-export function contactLook(v, pos, { ais = false, stale = false } = {}) {
-  const rough = !!pos && !ais && pos.err > 0.05;   // a rough fix: where it may be, not where it is
-  const kind = !pos || (!v.ident && rough) ? 'unid' : v.sub || v.depth > 15 ? 'sub' : 'ship';   // a stranger on a rough fix, or with none, is a ? (we cannot tell what it is)
-  return { kind, col: AFF[contactAff(v)] || AFF.unknown, faint: stale || rough };
+/** One look for a contact on every page (owner, B-012): the record's icon { type, aff, faint } (contactRecord.js) becomes the mark. Unknown until identified: a ?. */
+export function iconLook(icon) {
+  const t = icon.type;
+  return { kind: t === 'sub' ? 'sub' : t === 'surface' ? 'ship' : t === 'installation' ? 'port' : 'unid', col: AFF[icon.aff] || AFF.unknown, faint: !!icon.faint };
 }
-const contactAff = (v) => (!v.ident ? 'unknown' : v.stance === 'hostile' ? 'hostile' : v.stance === 'wary' ? 'unfriendly' : v.stance === 'friendly' ? 'friendly' : 'neutral');
-/** The same, for a record from contactsFor() (sonar.js): a ship goes through contactLook, an installation is a port in its side's colour. */
-export function recordLook(c, lostOrFaint = false) {
-  if (c.kind === 'inst') return { kind: 'port', col: AFF[c.icon.aff] || AFF.unknown, faint: !!lostOrFaint || !!c.lost };
-  const l = contactLook(c.ref, c.pos, { ais: !!c.ais, stale: !!c.lost || !!lostOrFaint });
-  return l;
-}
+/** The same, for a contact from contactsFor() (sonar.js): its record's icon, or its own for an installation. */
+export const recordLook = (c, extraFaint = false) => { const l = iconLook(c.rec ? c.rec.icon : c.icon); return { ...l, faint: l.faint || !!c.lost || !!extraFaint }; };
