@@ -28,13 +28,18 @@ Owner's words and decisions, 2026-12-09. Work on branch `mapping` (off `tablet`)
 - Needs `scipy` and `pillow` for the tools (`pip install scipy`).
 - Pipeline order now: `make_seafloor.py`, `make_coast.py`, `make_fine_dem.py`, `fit_to_coast.py` (make_fine_dem rewrites `index.json`, so run it last; `make_seafloor.py` drops the `dem` key).
 - Contour spacing by slope is **not done**: the 10 m lines stay as they are.
-- Not done yet: Bermuda and the Azores/Madeira (EMODnet WCS at `ows.emodnet-bathymetry.eu` answers, no download tried yet); marking GEBCO-only areas as less certain.
+- Not done yet: Bermuda; marking GEBCO-only areas as less certain.
 - Seam check: the worst CRM-versus-grid blocks include 40.004 N, -69.006 (the volume 1 / volume 2 join at 40.0 N and the box corner). Look at it by eye.
 - The fine layer needs `DecompressionStream('deflate-raw')` (Safari 16.4 and later). Without it the game uses the grid alone.
 
+- **Azores and Madeira done (2026-12-10).** EMODnet Bathymetry (about 115 m, WCS `ows.emodnet-bathymetry.eu`, `tools/fetch_emodnet.py`) for Madeira and three Azores boxes (`tools/regions.json`: Flores/Corvo, central group, Sao Miguel/Santa Maria). `make_coast.py` keeps the fine OSM coast in those boxes (land polygons zip from osmdata.openstreetmap.de, unzipped to a scratch folder), `coastmask.py` has fine land rasters there, `make_fine_dem.py crm1.npy crm2.npy --emodnet DIR` cuts them with stricter rules (slope over 0.1, error over max(40 m, 20 %)) because the wide grid (0.02 degree) is far worse there: 62 % of Madeira water cells are over 25 m off, 41 % over 50 m (`docs/MAPPING_ERRORS.md`). Blocks where the grid reads land but the fine data has water are kept too (harbours); `seafloor.js` `demAt` now answers there. The Pico-Faial yacht no longer sails over land: `traffic.js` samples legs more closely (small edit outside the mapping files) and `traffic_test` allows 0 again.
+- **Data size now:** `data/seafloor` 13.48 to 15.09 MB raw, 6.19 to 7.77 MB gzipped (+1.6 MB; the fine layer is 1.59 MB in 140 `.dem` files, deflated already, so Pages does not shrink them). US 0.85 MB, Azores and Madeira about 0.7 MB.
+- **Tests (2026-12-10):** full run 117 of 119 ok; `crew_sprite_test` and `dock_sleep_test` failed in the full run but pass alone and in small batches (timing under load; `dock_sleep_test` also failed in an earlier batch run). Integration: please watch them. Traffic, tern, remora, bay, air and callin pass.
+- Pipeline (all four need the scratch downloads): `make_seafloor.py`, `make_coast.py --src <land-polygons-split-4326>`, `make_fine_dem.py crm1.npy crm2.npy --emodnet DIR`, `fit_to_coast.py`.
+
 ## Needs the owner
 - Hosts blocked for this session: `www.ncei.noaa.gov`, `gis.ngdc.noaa.gov`, `coastwatch.pfeg.noaa.gov` (NOAA harbour surveys and ERDDAP). Allow them if you want those sources.
-- Bermuda has only the coarse grid, so its harbour uses the 4 m stopgap (ships can cross the island's last mile). Better data for Bermuda needs a source I have not found (EMODnet does not cover it).
+- Bermuda has only the coarse grid, so its harbour uses the 4 m stopgap (ships can cross the island's last mile). Better data for Bermuda needs a source I have not found (EMODnet does not cover it; NOAA hosts are open now, so a NOAA/NCEI Bermuda DEM could be tried).
 - Is the 0.82 MB for the US coast fine? Adding EMODnet (Azores, Madeira) will add a little more.
 
 ## To do, in this order
