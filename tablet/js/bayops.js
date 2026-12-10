@@ -258,15 +258,19 @@ function stepTubes(g) { for (const t of Object.values(bay().tubes)) { t.t += g; 
 /** AURAs that have come alongside are taken aboard once the bay is free and the ship is slow enough. */
 function receive() {
   const s = sim.s;
+  if (!s.auras.some((w) => w.arrived)) bay().slowOrder = false;   // nothing waits any more: the Captain's "slow for the recovery" is over, the ordered speed returns
   for (const w of s.auras) {
     if (!w.arrived || tubeBusy(w.n)) continue;   // each AURA comes in through its own docking port
     if (s.speed <= BAY_SAFE_KT) { startOp({ kind: 'recover', craft: 'aura', n: w.n }); return; }
-    if (sim.away) { crewSlows(); return; }   // the crew have the con: Marcus brings the ship down to bay speed
+    if (sim.away || bay().slowOrder) { crewSlows(); return; }   // the crew have the con, or the Captain said "slow for the recovery": Marcus brings the ship down to bay speed
     if (!w.hinted) { w.hinted = true; sim.emit('bay-wait', w); }
   }
 }
 
 /** While the crew have the con a bay job waits on speed, Marcus holds the ship at bay speed until it is done. The standing speed comes back after. */
+/** B-006: an AURA is alongside and the ship is too fast. The Captain's answer to Marcus; the throttle is not touched, so the old speed comes back by itself. */
+export const aurasWaiting = () => sim.s.auras.some((w) => w.arrived && !tubeBusy(w.n)) && sim.s.speed > BAY_SAFE_KT;
+export function slowForRecovery() { if (!aurasWaiting()) return false; bay().slowOrder = true; sim.touch(); return true; }
 const crewSlows = () => { bay().slow = true; };
 sim.speedCaps.push(Object.assign(() => (bay().broken ? Math.min(MAX_KT, DOOR_DAMAGE_KT) : null), { why: 'doordmg' }));   // broken doors: no super cruise, 15 kt at most, until the dry dock mends them
 (sim.cruiseGate ||= []).push(() => (bay().broken ? 'doors' : null));
