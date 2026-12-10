@@ -1484,3 +1484,4 @@ body.px-station .ped-lbl { font-size: 0.9rem; }
 
 /* the dry dock (2026-12-10): the sparks canvas lies over the picture; it never takes a tap */
 .scene.drydock .dd-fx { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+.scene.drydock .dd-line { position: absolute; left: 6%; right: 6%; bottom: 5%; padding: 18px 26px; background: rgba(7, 19, 36, 0.88); border: 3px solid var(--cyan); border-radius: 18px; color: #D8E6F2; font: 700 44px/1.3 var(--font); pointer-events: none; }
