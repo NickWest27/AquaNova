@@ -267,7 +267,7 @@ export function step() {
     const hostile = v.stance === 'hostile' && !traffic.disabled.has(v.id);
     if (hostile && !v.dyn && d < 6) v.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg };
     // 1. AIS: friendly and commercial traffic tells us who and where it is, if the VHF mast is up
-    if (v.ais && aisUp && d <= c.ais_nm) v.aisUntil = s.clock + 600;   // AIS never blinks out (owner, 2026-12-05): a fix is held for ten minutes after the mast goes under
+    if (v.ais && aisUp && d <= c.ais_nm) v.aisUntil = s.clock + sn.ais_hold_s;   // a short grace so a wave over the mast does not blink it (owner, 2026-12-05); a lost AIS fix then fades like any lost source: a stale track, carried forward (owner, 2026-12-10)
     const ais = v.ais && d <= c.ais_nm && (aisUp || (v.aisUntil || 0) > s.clock) && !landBetween(s, p);   // AIS is line of sight too: land hides it
     // 2. sonar: a bearing only, from the ship and from each AURA in range; bigger and faster vessels are heard from further
     const loud = sn.sonar_size_factor[v.size] * (0.8 + Math.min(v.kt, 20) / 50) * (v.quiet || 1) * (traffic.disabled.has(v.id) ? 0.05 : 1);   // a ship put out of action is silent
@@ -296,7 +296,7 @@ export function step() {
     const vis = s.depth <= sn.visual_max_depth_m && (v.depth || 0) <= sn.sub_visual_max_depth_m && d <= sn.visual_nm[v.size] && !landBetween(s, p);   // a submarine below 15 m is not seen
     const b = toward(s, p), heard = ears.length > 0 || vis || !!seenBy, shown = ais || heard || (v.esmUntil || 0) > s.clock;   // ESM: a carrier found by a comms scan (owner, 2026-12-03)
     // the name belongs to the track: picked up again after track_hold_s without contact, it is only a probable match
-    if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const A = v.heardPos ? lostArea(v, now) : null, m = A && dist(p, A) > A.err + sn.match_r0_nm ? 0 : matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }   // a hit outside the area the old track could be in is a stranger
+    if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const A = v.heardPos ? lostArea(v, now) : null, rival = A && traffic.active.concat(out).some((a) => a.shown && a.v !== v && a.v.size === v.size && dist(a, A) < dist(p, A) && dist(a, A) <= A.err + sn.match_r0_nm), m = A && (rival || dist(p, A) > A.err + sn.match_r0_nm) ? 0 : matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }   // a hit outside the area the old track could be in is a stranger  // association (owner, 2026-12-10): of several ships of the class inside the area, the one nearest the carried-forward place keeps the track; the others are strangers
     if (v.sweepAt && now >= v.sweepAt) { if (d <= sweepNm(v)) v.ident = true; v.sweepAt = 0; }
     if (ais || d <= sn.ident_nm || obs.some((w) => dist(w, p) <= sn.aura_camera_nm)) v.ident = true;
     for (const w of darkObs) if (!v.ident && dist(w, p) <= sn.aura_camera_nm) (w.loss.saw || (w.loss.saw = {}))[v.id] = { name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile' };
@@ -305,8 +305,8 @@ export function step() {
     { const k = traffic.known.get(v.id), i = v.ident ? 1 : v.prob || 0;   // keep the file: a live track while it is heard; the identity state whenever it changes
       if ((i > 0 && (shown || !k)) || (k && k.i !== +i.toFixed(3))) fileTrack(v, v.heardAt != null ? v.heardAt : now, v.heardPos || p); }
     const pos = ais ? { lat: p.lat, lon: p.lon, err: 0, hdg: p.hdg } : v.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1, hdg: p.hdg } : seenBy ? { lat: p.lat, lon: p.lon, err: 0.03, hdg: p.hdg } : fix ? { lat: fix.lat, lon: fix.lon, err: fix.err } : vis ? { lat: p.lat, lon: p.lon, err: 0.05, hdg: p.hdg } : null;
-    if (shown) v.heardPos = { lat: p.lat, lon: p.lon, hdg: pos && pos.hdg != null ? pos.hdg : null, err: pos ? pos.err : 0.5 };   // what we knew of it: its course (if a sensor gave one) and how well its place
-    out.push({ v, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, lines: ears.map((e) => ({ src: e.src, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
+    if (shown) v.heardPos = { lat: p.lat, lon: p.lon, hdg: pos && pos.hdg != null ? pos.hdg : null, err: pos ? pos.err : 0.5, man: !!v.dyn };   // man: it was manoeuvring (reacting to us) when we last had it: it is not carried forward   // what we knew of it: its course (if a sensor gave one) and how well its place
+    out.push({ v, man: !!v.dyn, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, lines: ears.map((e) => ({ src: e.src, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
     if ((ais || heard) && (hostile || v.size >= 2 && d < 1) && !v.alerted && (hostile || v.ident)) {
       v.alerted = true; if (hostile && v.ident) v.identSaid = true; const bb = String(Math.round(ears.length ? ears[0].brg : b.brg)).padStart(3, '0');
       say('sensors', hostile ? `Captain, sonar contact bearing ${bb}. ${v.ident ? `${v.label}, ${v.factionName}. Hostile.` : 'Unidentified, no range yet, moving fast. I do not like it.'}` : `Captain, ${v.label.toLowerCase()} bearing ${bb}. Watch the traffic.`, hostile ? 'mission' : '', { notice: hostile ? 'HOSTILE CONTACT' : 'SURFACE TRAFFIC' });
@@ -322,7 +322,7 @@ export function step() {
   traffic.active = out; traffic.stats.active = out.length; traffic.stats.ms = performance.now() - t0;
   // the chart's memory: a contact heard in the last CHART_HOLD_S stays on the chart (faded) where it was last placed, so it does not blink at the edge of range
   for (const a of out) if (a.shown) traffic.recent.set(a.v.id, { a, at: now });
-  for (const [id, x] of traffic.recent) if (now - x.at > CHART_HOLD_S || now < x.at || traffic.sunk.has(id)) traffic.recent.delete(id);
+  for (const [id, x] of traffic.recent) if (now - x.at > sn.stale_hold_s || now < x.at || traffic.sunk.has(id)) traffic.recent.delete(id);
 }
 
 // The watch (owner, 2026-12-02: the XO had the con and we struck a surface ship). A ship closing on us inside half a mile while we are
@@ -368,7 +368,7 @@ export function sweep(v) { const sn = traffic.cfg.sensing, a = traffic.active.fi
 export const canSweep = (a) => a.nm <= sweepNm(a.v);
 export const seen = () => traffic.active.filter((a) => a.shown);
 /** For the charts: what is heard now, and what was heard in the last CHART_HOLD_S (stale: drawn faded at its last bearing or fix). */
-export const CHART_HOLD_S = 60;
+export const CHART_HOLD_S = 300;   // (the real value is sensing.stale_hold_s; owner, 2026-12-10: 5 minutes, the same on the lists and the chart)
 /** How far a ship we lost could have gone: the error of its last known position grows at its top speed (1.2 x its speed, as in the match chance), nm. With its course and speed
  *  known (DR_GROW) the error grows much slower, because the track is carried forward. */
 export const staleGrowNm = (v, ageS, dr = false) => (v.kt * (dr ? DR_GROW : 1.2) * Math.max(0, ageS)) / 3600;
@@ -376,14 +376,14 @@ export const DR_GROW = 0.3;   // dead reckoning: the uncertainty of a carried-fo
 /** A lost contact's last fix carried forward (owner, 2026-12-10, B-007: dead reckoning, "done realistically"). If its course was known (a fix with a heading: AIS, a scan, a camera,
  *  sight) it is carried on that course at its speed, and the error grows slowly. A ship that was reacting to us (v.dyn) or whose course was never known keeps its last place and the
  *  error grows at top speed. Any sensor hit inside the area is the same track (step(): lostArea). */
-export const stalePos = (pos, v, ageS) => {
+export const stalePos = (pos, v, ageS, man = false) => {
   if (!pos) return pos;
-  const age = Math.max(0, ageS), dr = pos.hdg != null && !v.dyn && v.kt > 0.2, nm = dr ? (v.kt * age) / 3600 : 0, h = ((pos.hdg || 0) * Math.PI) / 180, k = Math.max(0.2, Math.cos((pos.lat * Math.PI) / 180));
+  const age = Math.max(0, ageS), dr = pos.hdg != null && !man && v.kt > 0.2, nm = dr ? (v.kt * age) / 3600 : 0, h = ((pos.hdg || 0) * Math.PI) / 180, k = Math.max(0.2, Math.cos((pos.lat * Math.PI) / 180));
   return { ...pos, lat: pos.lat + (Math.cos(h) * nm) / NM, lon: pos.lon + (Math.sin(h) * nm) / (NM * k), err: (pos.err || 0) + staleGrowNm(v, age, dr), stale: true, dr };
 };
 /** Where a ship heard before could be now: its last fix carried forward and the error circle. Needs v.heardAt and v.heardPos. */
-export const lostArea = (v, now) => { const h = v.heardPos; return stalePos({ lat: h.lat, lon: h.lon, err: h.err || 0, hdg: h.hdg != null ? h.hdg : null }, v, now - v.heardAt); };
-export const chartShips = () => { const now = sim.s.clock; return [...traffic.recent.values()].map((x) => (x.at >= now - 1e-6 ? x.a : { ...x.a, stale: true, ageS: now - x.at, pos: stalePos(x.a.pos, x.a.v, now - x.at) })); };
+export const lostArea = (v, now) => { const h = v.heardPos; return stalePos({ lat: h.lat, lon: h.lon, err: h.err || 0, hdg: h.hdg != null ? h.hdg : null }, v, now - v.heardAt, !!h.man); };
+export const chartShips = () => { const now = sim.s.clock; return [...traffic.recent.values()].map((x) => (x.at >= now - 1e-6 ? x.a : { ...x.a, stale: true, ageS: now - x.at, pos: stalePos(x.a.pos, x.a.v, now - x.at, x.a.man) })); };
 /** Contacts with a position the player may use (AIS, a fix, or seen by eye). */
 export const plotted = () => traffic.active.filter((a) => a.shown && a.pos);
 export const probName = (v) => `Probable: ${v.name} (${Math.round(v.prob * 100)}%)`;

@@ -740,6 +740,8 @@
   "flow_top_kt": 100,
   "flow_min": 0.4,
   "track_hold_s": 120,
+  "stale_hold_s": 300,
+  "ais_hold_s": 30,
   "match_r0_nm": 0.5,
   "match_ok_nm": 5,
   "match_min": 0.25,

@@ -42,6 +42,7 @@ Dead reckoning (owner decision of 2026-12-10): `traffic.js` `stalePos` (carries 
 Touched outside the owned files: `docs/MANUAL.md` (two small hunks), `tools/esm_test.py`.
 
 ## Needs the owner
+**Answered 2026-12-10 and built (see `docs/CONTACT_TRACKING.md` §9):** 1 five minutes; 2 AIS fades; 3 association by dead reckoning, nearest wins; 4 the was-manoeuvring flag; 5 flow noise kept. Still open: 5 (UI) below, and widening the error near a leg's end (not asked).
 1. **How long does a stale track live?** Now 120 s (list) and 60 s (chart). Proposal: both 5 minutes (with the name kept 120 s then "probable"), the stale mark drawn with its error ring. Real crews hold a track for minutes. It changes how crowded the chart gets.
 2. **Should the mast be pulled in at 8 kt?** That is what ends AIS at speed. Option: AIS stays held for as long as the contact is inside AIS range after the mast is down (the ship still "knows" the last AIS fix as a stale track).
 3. ~~Dead reckoning~~ **Decided by the owner (via the integration session, 2026-12-10) and built:** a faded contact is carried on its last course and speed, the error grows, a sensor hit inside the area re-acquires the same track, outside it is a stranger. Rule in `docs/CONTACT_TRACKING.md` §8. Open point: the stale mark should look different from a live one (`ui`: faded, with the error ring).

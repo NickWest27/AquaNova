@@ -78,6 +78,25 @@ with sync_playwright() as p:
     r = js("""const s=sim.s, v=T.traffic.cand[0], ar=window.__area; const k=Math.cos(s.lat*Math.PI/180)*60, P={lat:s.lat-6/60,lon:s.lon}; v.A=P; v.B=P; v.kt=10; v.ident=true; v.prob=null; s.heading=0;
       v.heardPos={lat:P.lat,lon:P.lon+3/k,hdg:null,err:0.1}; v.heardAt=s.clock-300; window.__kt=0; for(let i=0;i<3;i++) sim.step(1); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); return {ident:c&&c.ident, prob:c&&c.prob, vident:v.ident}""")
     check("a hit far outside the area is a stranger (identity not carried over)", r["vident"] is False and not r["prob"], r)
+    # ---- AIS fades like any lost source (owner, 2026-12-10) ----
+    r = js("""const s=sim.s, v=T.traffic.cand[0]; window.__kt=0; s.auras=[]; v.ais=true; v.ident=true; v.scanFixUntil=0; v.dyn=null; s.sonar=false; const P={lat:s.lat-8/60,lon:s.lon}; v.A=P; v.B={lat:P.lat-0.3,lon:P.lon}; v.L=18; v.phase=0; v.kt=10;
+      T.gates.ais=()=>true; for(let i=0;i<4;i++) sim.step(1); const up=T.traffic.active.find(a=>a.v===v); const o={up:!!up&&up.shown&&up.ais};
+      T.gates.ais=()=>false; for(let i=0;i<10;i++) sim.step(1); const a1=T.traffic.active.find(a=>a.v===v); o.grace=!!a1&&a1.shown&&a1.ais;
+      for(let i=0;i<40;i++) sim.step(1); const a2=T.traffic.active.find(a=>a.v===v); o.faded=!a2.shown&&!a2.ais; const c=S.contactsFor('ship').find(c=>c.id==='ship:t:a'); o.stale=!!c&&c.lost&&!!c.pos&&c.pos.dr===true&&c.pos.err>0;
+      T.gates.ais=()=>true; s.sonar=true; return o""")
+    check("AIS held with the mast up; a short grace after it goes down; then it fades into a stale, carried-forward track", r["up"] and r["grace"] and r["faded"] and r["stale"], r)
+    # ---- a manoeuvring ship is not carried forward ----
+    r = js("""const v=T.traffic.cand[0], pos={lat:41,lon:-70,err:0.1,hdg:90}; const m=T.stalePos(pos,v,120,true), n=T.stalePos(pos,v,120,false); return {man:m.dr, steady:n.dr, ml:m.lon===pos.lon, nl:n.lon>pos.lon, me:m.err, ne:n.err}""")
+    check("a ship that was manoeuvring is not carried forward (the error grows at top speed instead)", r["man"] is False and r["steady"] is True and r["ml"] and r["nl"] and r["me"] > r["ne"], r)
+    r = js("""const s=sim.s, v=T.traffic.cand[0]; v.ais=false; v.A={lat:s.lat-5/60,lon:s.lon}; v.B=v.A; v.dyn=null; sim.step(1); const a=T.traffic.active.find(x=>x.v===v).man; v.dyn={lat:v.A.lat,lon:v.A.lon,hdg:0}; sim.step(1); const b=T.traffic.active.find(x=>x.v===v).man; v.dyn=null; return {a,b}""")
+    check("the contact records that it was manoeuvring (reacting to us)", r["a"] is False and r["b"] is True, r)
+    # ---- association: of two ships inside one lost track's area, the nearest to the carried-forward place keeps it ----
+    r = js("""const s=sim.s, v=T.traffic.cand[0], k=Math.cos(s.lat*Math.PI/180)*60; v.dyn=null; v.ais=false; v.kt=10; window.__kt=0; s.auras=[];
+      const P={lat:s.lat-6/60,lon:s.lon}, mk=(id,e)=>({id,kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:2,kt:0.1,A:{lat:P.lat,lon:P.lon+e/k},B:{lat:P.lat,lon:P.lon+e/k},L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV '+id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9});
+      const R=mk('t:r',0.1); T.traffic.cand.push(R); v.A={lat:P.lat,lon:P.lon+0.6/k}; v.B=v.A; v.kt=0.1; for(let i=0;i<3;i++) sim.step(1);   // the rival is heard; our ship is also there, 0.5 nm further from the place
+      v.ident=true; v.prob=null; v.heardPos={lat:P.lat,lon:P.lon,hdg:null,err:0.3}; v.heardAt=s.clock-400; v.kt=0.1; v.det=null; for(let i=0;i<3;i++) sim.step(1);
+      const out={ident:v.ident, prob:v.prob}; T.traffic.cand=T.traffic.cand.filter(x=>x!==R); return out""")
+    check("two ships in the area: the one farther from the carried-forward place is a stranger", r["ident"] is False and not r["prob"], r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;

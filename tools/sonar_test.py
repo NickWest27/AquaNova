@@ -106,8 +106,8 @@ with sync_playwright() as p:
     r = js("""const s=sim.s; s.auras=[]; const A=window.__at(-3,0); const v={id:'t:h',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:2,kt:0,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'Hold',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9};
       T.traffic.cand.push(v); for(let i=0;i<3;i++) sim.step(1); const on=()=>T.chartShips().find(a=>a.v===v); const heard=!!on()&&!on().stale;
       const far=window.__at(40,0); v.A=far; v.B=far; for(let i=0;i<20;i++) sim.step(1); const mid=on(); const midStale=!!(mid&&mid.stale);
-      for(let i=0;i<60;i++) sim.step(1); const gone=!on(); T.traffic.cand=T.traffic.cand.filter(x=>x!==v); return {heard, midStale, gone}""")
-    check("chart memory: a contact that drops out stays on the chart, faded, then goes after a minute", r["heard"] and r["midStale"] and r["gone"], r)
+      for(let i=0;i<290;i++) sim.step(1); const gone=!on(); T.traffic.cand=T.traffic.cand.filter(x=>x!==v); return {heard, midStale, gone}""")
+    check("chart memory: a contact that drops out stays on the chart, faded, then goes after five minutes (owner, 2026-12-10)", r["heard"] and r["midStale"] and r["gone"], r)
     # the full sweep is a mapping sweep (owner, 2026-11-27): a big power draw, the chart filled in to 12 nm, done in about 36 s; it does not help hearing
     r = js("""const s=sim.s; s.at=null; S.setSource('ship'); S.stopSweep(); sim.setSonarMode('passive'); sim.step(1); const p0=s.power, f0=sim.fineNm();
       S.startMapSweep(); sim.step(1); const p1=s.power, f1=sim.fineNm(); const t0=s.clock; for(let i=0;i<120&&S.snr().sweep;i++) sim.step(1);

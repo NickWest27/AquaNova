@@ -57,19 +57,19 @@ with sync_playwright() as p:
     js("sim.s.lat-=0.4; sim.setSonarMode('passive'); return 1")
     js("window.__notes=[]; document.addEventListener('notice', e=>window.__notes.push(e.detail.text+'/'+(e.detail.sub||''))); return 1")
     pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(300)
-    js("T.traffic.cand=[]; for(let i=0;i<130;i++) sim.step(1); return 1")   # let the earlier contact fade first, so this one is new
+    js("T.traffic.cand=[]; for(let i=0;i<310;i++) sim.step(1); return 1")   # let the earlier contact fade first, so this one is new
     js(SHIP % ("6", "0", "cargo", "neutral"))   # outside 4 nm: heard but not identified
     r = js("const c=S.contactsFor('ship').find(c=>c.id==='ship:t:9'); return {d: c && c.desig, log: S.trackLog().map(t=>t.d), notes: window.__notes}")
     check("a new contact gets the next Sierra number", r["d"] and r["d"].startswith("S"), r)
     check("the notice names it, with the bearing below", any(n.startswith("NEW CONTACT S") and "/BEARING" in n for n in r["notes"]), r)
     check("it is in the track log", r["d"] in r["log"], r)
     d1 = r["d"]
-    r = js("T.traffic.cand=[]; for(let i=0;i<130;i++) sim.step(1); return window.__notes")
+    r = js("T.traffic.cand=[]; for(let i=0;i<310;i++) sim.step(1); return window.__notes")
     check("when it fades, the notice names the track", any(n.startswith(f"{d1} FADED") for n in r), r[-3:])
     r = js((SHIP % ("6", "0", "cargo", "neutral")).replace("return 1", "const L=S.contactsFor('ship'), held=new Set(L.filter(c=>c.id!=='ship:t:9').map(c=>c.desig)); let n=1; while(held.has('S'+n)) n++; return {d: L.find(c=>c.id==='ship:t:9').desig, want: 'S'+n}"))
     check("a new contact takes the lowest free number (numbers are reused once dropped)", r["d"] == r["want"], r)
     # Target Motion Analysis: a bearing-only contact gains a range from the ship's movement across the bearing
-    js("T.traffic.cand=[]; for(let i=0;i<130;i++) sim.step(1); sim.setBeam(null); return 1")
+    js("T.traffic.cand=[]; for(let i=0;i<310;i++) sim.step(1); sim.setBeam(null); return 1")
     js(SHIP % ("8", "0", "cargo", "neutral"))
     r = js("for(let i=0;i<150;i++) sim.step(1); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:9'); return {pos: !!(c&&c.pos), t: S.tmaFor('ship:t:9')}")
     check("holding still, bearings alone give no range yet", r["pos"] is False, r)
