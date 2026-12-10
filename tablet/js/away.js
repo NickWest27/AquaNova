@@ -107,6 +107,7 @@ const listener = (type, data) => {
   else if (type === 'aura-dead') { note(`${auraName(data)} lost power and is adrift.`); hold('craft'); if (a.stop) a.stop.name = auraName(data); }
   else if (type === 'shuttle-dead' || type === 'shuttle-o2-out') { note(`${SHUTTLE_NAME} is adrift.`); hold('craft'); if (a.stop) a.stop.name = SHUTTLE_NAME; }
   else if (type === 'mission-offer') { note(`A mission offer arrived: ${data.name}. The XO held the ship for your decision.`); hold('offer'); }
+  else if (type === 'mission-contact') note(data.stage === 'reached' ? `We reached ${data.name || 'the contact'} (${String(data.label || 'vessel').toLowerCase()}) for "${data.mission}". The crew held there.` : `The crew identified ${data.name || 'the contact'} for "${data.mission}".`);
   else if (type === 'bay-door-damage') note('The bay doors took damage.');
   else if (type === 'rov-snapped') { note('Remora\'s tether parted. She is out of contact.'); hold('craft'); if (a.stop) a.stop.name = 'Remora'; }
   else if (type === 'rov-blocked' && a.rovHold) note('Remora stopped at shoal water on her way back. The crew held the ship for you.');
