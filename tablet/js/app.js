@@ -330,10 +330,18 @@ const play = (name, vol = 1, room) => (heardHere(name, room) ? sfx(name, vol) : 
 function roomSound(name) {
   if (!ROOMS.includes(name)) return;
   const walk = (r) => r === 'walkway' || r === 'walkway2';   // the two walkways join with no door between them
-  if (lastRoom && lastRoom !== name && !(walk(lastRoom) && walk(name))) { sfx('doorOpen'); setTimeout(() => sfx('doorClose'), 1300); }   // through the door, and it shuts behind (owner, 2026-11-27)
+  if (lastRoom && lastRoom !== name && !(walk(lastRoom) && walk(name)) && lastRoom !== 'drydock' && name !== 'drydock') { sfx('doorOpen'); setTimeout(() => sfx('doorClose'), 1300); }   // through the door, and it shuts behind (owner, 2026-11-27)
   lastRoom = name;
   if (name === 'engineering' && !engineLoop) engineLoop = sfxLoop('engineRoom', 0.8);
   else if (name !== 'engineering' && engineLoop) { engineLoop.stop(); engineLoop = null; }
+}
+/** Through the airlock between the launch bay and the dock (owner, 2026-12-10): the pressure sound, the hatch, then the other room. */
+const MANNY_LINES = ['Manny Tavares: "A patch is not a repair."', 'Manny Tavares: "Nothing to quote you today. Mind the sparks."', 'Manny Tavares: "We\'ll set her right."', 'Manny Tavares: "Every weld gets my anchor before she goes back in."'];
+let airlockBusy = false;
+function airlockTo(room) {
+  if (airlockBusy) return; airlockBusy = true;
+  sfx('airlockDrain', 0.8); setTimeout(() => sfx('hatchOpen', 0.9), 1300);
+  setTimeout(() => { airlockBusy = false; openScene(room); }, 2400);
 }
 function openScene(name) {
   if (name === 'bridge' && !isOpen('bridge')) name = 'enter-bridge';   // the bridge's doors open it directly: before the pin they are locked (rooms.js)
@@ -365,7 +373,12 @@ function openScene(name) {
   else if (name === 'launchbay') { closeStation(); scene.show('launchbay'); }
   else if (name === 'medbay') { closeStation(); scene.show('medbay'); }
   else if (name === 'medbay-station') say('aria', 'The medbay equipment is not commissioned yet, Captain.');
-  else if (name === 'bay-airlock') say('engineering', 'The inner airlock is not wired up yet, Captain. Use the control console.');
+  else if (name === 'bay-airlock') {   // the airlock door LAUNCH BAY 2: the way out to the dock (owner, 2026-12-10). Only in the dry dock for now; harbours and ports come later.
+    if (!(sim.outOfWater && sim.outOfWater())) say('engineering', 'The outer door leads to a pier, Captain, and we are not alongside one that is dry. Underway the Tern takes you to a port.');
+    else airlockTo('drydock');
+  }
+  else if (name === 'drydock-sub') airlockTo('launchbay');   // tap the submarine: back aboard
+  else if (name === 'drydock-talk') { if (!openQuote({ where: (sim.dockPoi() || {}).name || 'the yard', kind: 'ship' })) scene.drydockSay(MANNY_LINES[Math.floor(Math.random() * MANNY_LINES.length)]); }   // the yard foreman (today the quote toast)
   else if (name === 'lab-samples' || name === 'lab-analysis' || name === 'lab-research') { ctx.labTab = name.slice(4); ctx.labOnly = true; openStation('lab'); }   // a bench shows only its own page
   else if (name === 'lab') { ctx.labTab = 'samples'; ctx.labOnly = false; openStation('lab'); }
   else if (name.startsWith('main-')) { ctx.mainTab = name.slice(5); openStation('main'); }   // the centre display: the Main display page, on the page the desk shows   // the main computer offers all three
@@ -721,7 +734,7 @@ async function boot() {
       else if (type === 'round-incoming') play('depthAlarm', 0.9);   // a round has been sent at us
       else if (type === 'ship-hit') play('impact', 1);
       else if (type === 'quote-accepted') play('chaChing', 0.9);
-      else if (type === 'docked-resupply') { if (!sim.away) { if (sim.outOfWater && sim.outOfWater()) openScene('drydock'); setTimeout(() => openQuote({ where: data.where, kind: 'ship' }), 1500); } }   // in the dry dock the picture of the yard is the background of the quote (owner, 2026-12-10); only the ship's quote, never the Tern's   // the quote waits for the lines to be made fast
+      else if (type === 'docked-resupply') { if (!sim.away) { setTimeout(() => openQuote({ where: data.where, kind: 'ship' }), 1500); } }   // the quote waits for the lines to be made fast
       else if (type === 'decoy-away') play('decoyLaunch', 0.9);   // the decoy is meant to be heard from anywhere in the ship
       else if (type === 'bay-launched') play(data && data.craft === 'aura' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // an AURA leaves its tube; the Tern or Remora clears the bay
       else if (type === 'aura-recovered') { play('bubbles', 0.8, 'launchbay'); setTimeout(() => play('dockClamps', 0.7, 'launchbay'), 1200); }   // an AURA is back in its tube: the water drains, the clamps latch (owner, 2026-12-09)

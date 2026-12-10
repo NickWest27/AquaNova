@@ -167,11 +167,15 @@ export function createScene(stage, { onOpen }) {
     hs('TO THE HUB ▼', 500, 1230, 920, 210, () => onOpen('walkway2'), 'mid'));      // walk on to the next section
   // Walkway AN-1 (the owner's picture of 2026-11-27): the left end door is the Launch Bay, the near right door Engineering, the wall screen
   // aft of it the ship map (the right end door and the near left door are not used yet). The floor at the bottom goes back to A1.
-  // The dry dock (owner, 2026-12-10; a placeholder picture): the far door of the hub opens on the dock gangway, only while the ship is in the dry dock.
-  const ddDoor = hs('DRY DOCK ▸', 1060, 560, 250, 400, () => onOpen('drydock'), 'mid'); ddDoor.hidden = true;
+  // The dry dock (owner, 2026-12-10; a placeholder picture): a room, reached through the airlock door (LAUNCH BAY 2) of the launch bay while the ship is in the dry dock at Woods Hole.
+  // Tap the submarine: back to the launch bay (airlock sounds). Tap anywhere else: talk to Manny, the yard foreman (the quote). Sprites to tap come later (owner).
   const ddFx = createDryDockFx(); window.__ddFx = ddFx;   // tests
   const drydock = el('div', { class: 'scene drydock', hidden: true });
-  drydock.append(artImg('drydock'), ddFx.el, hs('◂ BACK ABOARD', 0, 1130, 330, 310, () => onOpen('walkway2'), 'mid'));
+  const talk = hs('MANNY', 0, 0, 1920, 1440, () => onOpen('drydock-talk'), 'top'); talk.classList.add('dd-talk');
+  const subBtn = hs('THE AQUA NOVA', 0, 0, 1920, 1440, () => onOpen('drydock-sub'), 'mid'); subBtn.classList.add('dd-sub');   // clipped to the hull below
+  subBtn.style.clipPath = 'polygon(' + [[78, 545], [130, 440], [300, 350], [520, 315], [780, 305], [1040, 300], [1110, 320], [1060, 420], [900, 470], [700, 560], [500, 625], [250, 610], [110, 590]].map(([x, y]) => `${(x / 11.52).toFixed(1)}% ${(y / 8.64).toFixed(1)}%`).join(',') + ')';
+  const ddLine = el('div', { class: 'dd-line', hidden: true }); let ddT = 0;   // Manny's words, on the picture (no pop-up)
+  drydock.append(artImg('drydock'), ddFx.el, talk, subBtn, ddLine);
   const walkway2 = el('div', { class: 'scene walkway2', hidden: true });
   // the wall screen aft of the Engineering door (owner, 2026-12-06): a ship map at the room's own pixel size (art 245-261 x 90-109; its glass is
   // 16 x 18 art pixels), the ship bow to the right with a blinking dot at the hub. A tap opens the full ship map (stations/shipmap.js).
@@ -194,7 +198,6 @@ export function createScene(stage, { onOpen }) {
     door('ENGINEERING', 1697, 376, 206, 620, 'enter-engineering'),
     slanted('lock-box', mapCv, 16, 18, [[1473, 558], [1566, 540], [1566, 654], [1473, 654]]),
     hs('SHIP MAP', 1455, 525, 130, 150, () => onOpen('shipmap'), 'bottom'),
-    ddDoor,
     hs('TO THE MAIN CORRIDOR ▼', 500, 1230, 920, 210, () => onOpen('walkway'), 'mid'));
   // science lab (science.png, 1920x1080): five cut-outs hold live screens that open the stations they show. The door leads out to the walkway.
   const sci = { banner: el('div', { class: 'sciscr' }), samples: el('div', { class: 'sciscr' }), analysis: el('div', { class: 'sciscr' }), research: el('div', { class: 'sciscr' }), remora: el('div', { class: 'sciscr' }) };
@@ -228,6 +231,7 @@ export function createScene(stage, { onOpen }) {
   // launch bay (TempLaunchbay art, 1920x1080, a temporary frame): the control console is on the left, the door to the walkway beyond it,
   // the inner airlock straight ahead, Remora and a second craft on their racks to the right. The ceiling map will show door and tether status.
   const bay = el('div', { class: 'scene bay', hidden: true });
+  const bayLock = hs('INNER DOOR', 730, 490, 470, 350, () => onOpen('bay-airlock'), 'mid', 'locked');
   // the owner's picture (1024x765; art px x 1.875 across, x 1.88 down, 2026-11-27): a live screen on the console, the bay's sign (now LAUNCH BAY 2) on the black
   // panel above the inner airlock, and the light tube right of the airlock door shows the pressure difference (fills while the lock floods).
   const lbScr = el('div', { class: 'escr main lbscr' });
@@ -249,7 +253,7 @@ export function createScene(stage, { onOpen }) {
     lockBar,
     hs('BAY CONTROL', 0, 690, 525, 630, () => onOpen('bay'), 'mid'),                       // the console: doors, craft, charging
     hs('◂ WALKWAY', 425, 460, 145, 320, () => onOpen('walkway2'), 'mid'),                  // the door right of the fire extinguisher
-    hs('INNER DOOR', 730, 490, 470, 350, () => onOpen('bay-airlock'), 'mid', 'locked'), // not built yet
+    bayLock,   // the inner airlock door (LAUNCH BAY 2): the way out to the dock; locked unless the ship is in the dry dock
     hs('REMORA', 1275, 640, 645, 375, () => onOpen('remora'), 'mid'));                     // the craft on the racks
   // Crew in their rooms (owner, 2026-11-29: so Engineering and the launch bay are not deserted). Sprites from tools/sprite_art.py: [w, h, feet x]
   // per pose (the whole 5 x 2 sheet), all at one scale. A crew member is placed only when nobody can see it happen: on entering the room, and while
@@ -516,14 +520,14 @@ export function createScene(stage, { onOpen }) {
       if (api.where === 'science') { updateScience(); return; }
       if (api.where === 'engineering') { updateEng(); return; }
       if (api.where === 'quarters') { qscreen.update(); return; }
-      if (api.where === 'launchbay') { updateBay(); return; }
-      if (api.where === 'walkway2') { ddDoor.hidden = !(sim.outOfWater && sim.outOfWater()); return; }
-      if (api.where === 'drydock' && !(sim.outOfWater && sim.outOfWater())) { onOpen('walkway2'); return; }   // the ship has left the dock
+      if (api.where === 'launchbay') { bayLock.classList.toggle('locked', !(sim.outOfWater && sim.outOfWater())); updateBay(); return; }
+      if (api.where === 'drydock' && !(sim.outOfWater && sim.outOfWater())) { onOpen('launchbay'); return; }   // the ship has left the dock
       if (api.where !== 'bridge') return;
       const s = sim.s;
       consoleApi.update(); updateStations(); { const on = consoleApi.warning || E.alarmOn() || !!(E.eng().casualty), st = on && !consoleApi.sounding && !E.alarmOn(); if (alarmLamp.classList.contains('on') !== on) alarmLamp.classList.toggle('on', on); if (alarmLamp.classList.contains('steady') !== st) alarmLamp.classList.toggle('steady', st); }
     },
     console: consoleApi,
+    drydockSay(text) { ddLine.textContent = text; ddLine.hidden = false; clearTimeout(ddT); ddT = setTimeout(() => { ddLine.hidden = true; }, 5000); },
     quartersScreen: qscreen,
     showItems({ pin, ped }) { pinVis.hidden = pinGrab.hidden = !pin; pedVis.hidden = pedGrab.hidden = !ped; },
     lock(label, on) { stage.querySelectorAll('.hs').forEach((b) => { if (b.textContent === label) b.classList.toggle('locked', on); }); },
