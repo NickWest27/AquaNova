@@ -113,7 +113,7 @@ function briefCard(name, b, close) {
     el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Got it', onclick: close }),
       el('button', { class: 'btn', text: 'Read the manual', onclick: () => { close(); ctx.manualAt = b.ch; openStation('manual'); } })));
 }
-const WHERE = { bridge: 'Bridge', quarters: 'Quarters', walkway: 'Main corridor', walkway2: 'The hub', science: 'Science Lab', medbay: 'Medbay', launchbay: 'Launch Bay', engineering: 'Engineering' };   // the back button returns to the room you came from
+const WHERE = { bridge: 'Bridge', quarters: 'Quarters', walkway: 'Main corridor', walkway2: 'The hub', science: 'Science Lab', medbay: 'Medbay', launchbay: 'Launch Bay', engineering: 'Engineering', drydock: 'Dry dock' };   // the back button returns to the room you came from
 const SYSTEM_TEXT = {
   communicator_tutorial: ['Communicator ready', 'Pin on. Tap the badge in the top-right corner to talk to your crew. ARIA, your executive officer, is waiting to hear from you.'],
 };
@@ -319,7 +319,7 @@ function updateChips() {
   if (current.chips.textContent !== txt) current.chips.textContent = txt;
 }
 // a power-assisted door between rooms (opens, then shuts behind), and the engine room's own noise while the Captain is in it
-const ROOMS = ['bridge', 'walkway', 'walkway2', 'quarters', 'science', 'medbay', 'launchbay', 'engineering'];
+const ROOMS = ['bridge', 'walkway', 'walkway2', 'quarters', 'science', 'medbay', 'launchbay', 'engineering', 'drydock'];
 let lastRoom = null, engineLoop = null;
 // Where each sound is heard (owner, 2026-11-27): a room's own sounds only in that room (sonar blips and the depth warning on the bridge,
 // the hatches, flooding and launches in the launch bay); the hull, the alarms, the drive, doors and the communicator everywhere.
@@ -370,6 +370,7 @@ function openScene(name) {
   else if (name === 'lab') { ctx.labTab = 'samples'; ctx.labOnly = false; openStation('lab'); }
   else if (name.startsWith('main-')) { ctx.mainTab = name.slice(5); openStation('main'); }   // the centre display: the Main display page, on the page the desk shows   // the main computer offers all three
   else if (name === 'engineering') { closeStation(); scene.show('engineering'); }
+  else if (name === 'drydock') { closeStation(); scene.show('drydock'); }
   else if (name === 'eng-bench') say('engineering', 'The workbench is not set up yet, Captain. Use the console for the ship\'s systems.');
   else if (name === 'pickup-ped') { gameState.updateProperty('progress.got_ped', true); setTimeout(() => { const b = $('#ped-btn'); if (!b) return; b.classList.add('first-pulse'); setTimeout(() => b.classList.remove('first-pulse'), 4600); }, 300); }   // the PED icon appears and pulses a few times (owner, 2026-12-05)
   else if (name === 'pickup') document.dispatchEvent(new CustomEvent('item-pickup', { detail: { itemId: 'communicator' } }));
@@ -720,7 +721,7 @@ async function boot() {
       else if (type === 'round-incoming') play('depthAlarm', 0.9);   // a round has been sent at us
       else if (type === 'ship-hit') play('impact', 1);
       else if (type === 'quote-accepted') play('chaChing', 0.9);
-      else if (type === 'docked-resupply') { if (!sim.away) setTimeout(() => openQuote({ where: data.where, kind: 'ship' }), 1500); }   // the quote waits for the lines to be made fast
+      else if (type === 'docked-resupply') { if (!sim.away) { if (sim.outOfWater && sim.outOfWater()) openScene('drydock'); setTimeout(() => openQuote({ where: data.where, kind: 'ship' }), 1500); } }   // in the dry dock the picture of the yard is the background of the quote (owner, 2026-12-10); only the ship's quote, never the Tern's   // the quote waits for the lines to be made fast
       else if (type === 'decoy-away') play('decoyLaunch', 0.9);   // the decoy is meant to be heard from anywhere in the ship
       else if (type === 'bay-launched') play(data && data.craft === 'aura' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // an AURA leaves its tube; the Tern or Remora clears the bay
       else if (type === 'aura-recovered') { play('bubbles', 0.8, 'launchbay'); setTimeout(() => play('dockClamps', 0.7, 'launchbay'), 1200); }   // an AURA is back in its tube: the water drains, the clamps latch (owner, 2026-12-09)

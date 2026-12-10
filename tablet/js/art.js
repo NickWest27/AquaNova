@@ -10,7 +10,7 @@ export const ART = {
   // the overhead light bars in red, shown over the bridge during general alarm (tools/alarm_lights.py; owner, 2026-12-01)
   bridgeAlarm: { original: { src: 'retro/assets/bridge_alarm_original.png', smooth: true }, retro: { src: 'retro/assets/bridge_alarm.png', smooth: false } },
   // each room: the owner's original (smooth) and the 320x240 palette copy made by tools/snap_picture.py
-  ...Object.fromEntries(['walkway', 'walkway2', 'quarters', 'science', 'launchbay', 'medbay', 'engineering'].map((n) => [n, { original: { src: `retro/assets/${n}_original.jpg`, smooth: true }, retro: { src: `retro/assets/${n}.png`, smooth: false } }])),
+  ...Object.fromEntries(['walkway', 'walkway2', 'quarters', 'science', 'launchbay', 'medbay', 'engineering', 'drydock'].map((n) => [n, { original: { src: `retro/assets/${n}_original.jpg`, smooth: true }, retro: { src: `retro/assets/${n}.png`, smooth: false } }])),
 };
 
 export const getQuality = () => { try { return localStorage.getItem(KEY) === 'retro' ? 'retro' : 'original'; } catch (e) { return 'original'; } };
