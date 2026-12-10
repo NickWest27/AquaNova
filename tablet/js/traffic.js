@@ -5,7 +5,7 @@
 //  - Only vessels inside the active bubble (10 nm, at most 12) are looked at each frame. Collision is tested inside 0.05 nm.
 //  - Outside the Area of Operations (no chart) there is no traffic: a vessel is hidden wherever the chart has no data.
 //  - Hostile vessels carry a boldness from 0 (runs) to 1 (fights). Inside 6 nm the bold ones close in and the timid ones run.
-import { sim, toward, ACTIVE_GAIN, auraDepthFor } from './sim.js';
+import { sim, toward, ACTIVE_GAIN, auraDepthFor, seaState } from './sim.js';
 import { daylight } from './daylight.js';
 import { recordOf } from './contactRecord.js';
 import { loadSound } from './sound.js';
@@ -222,6 +222,13 @@ export function eyeHeightM(s = sim.s) { const sn = traffic.cfg.sensing, mast = s
 export function eyeNm(size, now = sim.s.clock) { const sn = traffic.cfg.sensing, h = eyeHeightM(); return h <= 0 ? 0 : Math.min(sn.visual_nm[size] * lightFactor(now), optHorizonNm(h) + optHorizonNm(sn.target_h_m[size])); }
 /** How far the VHF mast hears AIS (and VHF emitters): line of sight from the mast to a ship's antenna. */
 export function vhfNm(s = sim.s) { const sn = traffic.cfg.sensing, h = s.ants && s.ants.mast ? s.ants.mast.ext - s.depth : 0; return radioHorizonNm(Math.max(0.5, h)) + radioHorizonNm(sn.ais_antenna_m); }
+/** An AURA at the surface (surfaced to call in): its depth is 2 m or less. Only then do its AIS and ESM work (owner, 2026-12-10: no mast). */
+export const auraAtSurface = (w) => auraDepthFor(w) <= 2;
+/** How far an AURA hears AIS and VHF carriers at the surface (nm): small. Its whip is `aura_antenna_m` high, lowered by the sea (the waves hide it), and it hears a ship's antenna (`ais_antenna_m`) only a fraction (`aura_radio_k`) as far as a mast would. */
+export function auraRadioNm(w) {
+  const sn = traffic.cfg.sensing, h = sn.aura_antenna_m * Math.max(0.2, 1 - 0.8 * seaState(sim.s.clock));
+  return auraAtSurface(w) ? Math.min(traffic.cfg.ais_nm, sn.aura_radio_k * (radioHorizonNm(h) + radioHorizonNm(sn.ais_antenna_m))) : 0;
+}
 /** How far an AURA's camera sees a vessel (nm). Surfaced it sits low in the water and is not made for it: the clear-day range by size less aura_surface_cut_nm (not below aura_cam_min_nm), times the light.
  *  Underwater it is the water's visibility (lamps, plus the light that reaches its depth), measured in 3D: its depth against the vessel's. */
 export function camNm(w, v, now = sim.s.clock) {
@@ -275,16 +282,16 @@ export function matchP(v, now) {
  *  time (carried forward to now by dead reckoning, the error growing), unless the track already has newer data, or it is older than the stale memory. Never a fresh sighting at the time of delivery.
  *  Returns { ident, applied: 'carried' | 'older' | 'expired', delayS, a } (a: the track entry for the lists and the chart). */
 export function deliverReport(w, rec) {
-  if (rec.kind === 'brg') return deliverBearing(w, rec);
+  if (rec.kind === 'brg' || rec.kind === 'esm') return deliverBearing(w, rec);
   const v = allVessels().find((x) => String(x.id) === String(rec.id)), now = sim.s.clock, sn = traffic.cfg.sensing; if (!v) return null;
-  v.ident = true; v.prob = null; v.kr = 1;
+  v.ident = true; v.prob = null; v.kr = 1; if (rec.kind !== 'ais') v.identReal = true;   // AIS is only what she says she is
   const delayS = Math.max(0, now - rec.at), fresh = v.heardAt != null && v.heardAt >= rec.at, expired = delayS > sn.stale_hold_s;
   const out = { ident: true, delayS, applied: fresh ? 'older' : expired ? 'expired' : 'carried', a: null };
   if (fresh || expired) { if (!v.heardAt || v.heardAt < rec.at) { /* nothing newer: keep only the identity */ } return out; }
   v.heardAt = rec.at; v.heardPos = { lat: rec.lat, lon: rec.lon, hdg: rec.hdg, err: rec.err, man: !!rec.man };
   SK = Math.cos((sim.s.lat * Math.PI) / 180);
   const pos = { lat: rec.lat, lon: rec.lon, err: rec.err, hdg: rec.hdg }, b = toward(sim.s, pos);
-  out.a = { v, man: !!rec.man, lat: rec.lat, lon: rec.lon, hdg: rec.hdg, nm: b.nm, brg: b.brg, shown: true, ais: false, pos, opt: w.n, lines: [], ear: null, sig: 1, report: { by: w.n, at: rec.at, delayS } };
+  out.a = { v, man: !!rec.man, lat: rec.lat, lon: rec.lon, hdg: rec.hdg, nm: b.nm, brg: b.brg, shown: true, ais: rec.kind === 'ais', aisBy: rec.kind === 'ais' ? w.n : null, pos, opt: rec.kind === 'ais' ? null : w.n, lines: [], ear: null, sig: 1, report: { by: w.n, at: rec.at, delayS } };
   traffic.recent.set(v.id, { a: out.a, at: rec.at });
   traffic.known.set(v.id, { t: rec.at, lat: +rec.lat.toFixed(4), lon: +rec.lon.toFixed(4), i: 1 }); gameState.updateProperty('world.known', Object.fromEntries(traffic.known));
   return out;
@@ -296,7 +303,7 @@ function deliverBearing(w, rec) {
   const delayS = Math.max(0, now - rec.at), have = traffic.recent.get(v.id), out = { ident: false, delayS, applied: delayS > sn.stale_hold_s ? 'expired' : have && have.at - rec.at > 2 ? 'older' : 'carried', a: null, kind: 'brg' };
   if (out.applied !== 'carried') return out;
   const b = toward(sim.s, rec.from);
-  out.a = { v, man: false, lat: rec.from.lat, lon: rec.from.lon, hdg: null, nm: b.nm, brg: rec.brg, shown: true, ais: false, pos: null, opt: null, lines: [{ src: w.n, sig: rec.sig, from: rec.from, brg: rec.brg }], ear: rec.brg, sig: rec.sig, report: { by: w.n, at: rec.at, delayS } };
+  out.a = { v, man: false, lat: rec.from.lat, lon: rec.from.lon, hdg: null, nm: b.nm, brg: rec.brg, shown: true, ais: false, pos: null, opt: null, lines: [{ src: w.n, sig: rec.sig, esm: rec.kind === 'esm', from: rec.from, brg: rec.brg }], ear: rec.brg, sig: rec.sig, report: { by: w.n, at: rec.at, delayS } };
   // T-19: the ship held a bearing on the same vessel at about that time: the two lines make a fix from THEN (a place, no course), at the time of the older bearing
   const sb = traffic.shipBearingAt && traffic.shipBearingAt(v.id, rec.at), fx = sb && triangulate([{ from: sb.from, brg: sb.brg, nf: 1 }, { from: rec.from, brg: rec.brg, nf: rec.nf || 1 }]);
   if (fx && dist(sim.s, fx) <= sn.ghost_max_nm) { const pos = { lat: fx.lat, lon: fx.lon, err: fx.err + 0.05, hdg: null }; out.a.pos = pos; out.a.lat = fx.lat; out.a.lon = fx.lon; out.fixed = true; v.heardAt = rec.at; v.heardPos = { lat: fx.lat, lon: fx.lon, hdg: null, err: pos.err, man: false }; }
@@ -438,7 +445,7 @@ export function step() {
     if (hostile && !v.dyn && d < 6) v.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg };
     // 1. AIS: friendly and commercial traffic tells us who and where it is, if the VHF mast is up
     if (v.ais && aisUp && d <= aisR) v.aisUntil = s.clock + sn.ais_hold_s;   // a short grace so a wave over the mast does not blink it (owner, 2026-12-05); a lost AIS fix then fades like any lost source: a stale track, carried forward (owner, 2026-12-10)
-    const ais = v.ais && d <= aisR && (aisUp || (v.aisUntil || 0) > s.clock) && !landBetween(s, p);   // AIS is line of sight too: land hides it
+    const aisShip = v.ais && d <= aisR && (aisUp || (v.aisUntil || 0) > s.clock) && !landBetween(s, p), aisA = !aisShip && v.ais ? obs.find((w) => { const r = auraRadioNm(w); return r > 0 && dist(w, p) <= r && !landBetween(w, p); }) : null, ais = aisShip || !!aisA;   // an AURA at the surface hears AIS too, a short way (T-20)   // AIS is line of sight too: land hides it
     // 2. sonar: a bearing only, from the ship and from each AURA in range; bigger and faster vessels are heard from further
     const loud = sn.sonar_size_factor[v.size] * (0.8 + Math.min(v.kt, 20) / 50) * (v.quiet || 1) * (traffic.disabled.has(v.id) ? 0.05 : 1);   // a ship put out of action is silent
     const ears = [];
@@ -462,6 +469,8 @@ export function step() {
       const x = bearingFrom(w, i + 1, w.n); if (v.det && v.det[w.n]) v.det[w.n].brg = x.brg; if (dw <= AURA_CLOSE_NM) x.sig = 1; x.ping = !!(e && e.sonar && e.sonarActive && dw <= sim.activeReach(e) && ka > 1);
       return heardA ? x : null; };
     obs.forEach((w, i) => { const x = auraEar(w, i); if (x) ears.push(x); });
+    // T-20: an AURA at the surface hears a ship's VHF carrier (ESM): a bearing, a short way
+    obs.forEach((w, i) => { const r = auraRadioNm(w), dw = dist(w, p); if (r > 0 && v.mhz > 0 && !v.falseContact && dw <= r && !landBetween(w, p)) { const x = bearingFrom(w, 40 + i, 'esm:' + w.n); x.src = w.n; x.esm = true; x.sig = +(1 - dw / r).toFixed(3); ears.push(x); } });
     // an AURA with no link hears it too, but nobody here knows: the bearing is stored on the AURA with its time and sent when the link is back (owner, 2026-12-10)
     unlinked.forEach((w, i) => { const x = auraEar(w, 20 + i); if (x && !landBetween(x.from, p)) (w.store || (w.store = {}))['brg:' + v.id] = { kind: 'brg', id: v.id, at: now, from: x.from, brg: x.brg, sig: x.sig }; });
     const seenBy = obs.find((w) => camSees(w, v, p, now));   // and its camera sees it: a contact and an optical position, even a silent ship
@@ -479,7 +488,7 @@ export function step() {
     if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const A = v.heardPos ? lostArea(v, now) : null, rival = A && traffic.active.concat(out).some((a) => a.shown && a.v !== v && a.v.size === v.size && dist(a, A) < dist(p, A) && dist(a, A) <= A.err + sn.match_r0_nm), m = A && (rival || dist(p, A) > A.err + sn.match_r0_nm) ? 0 : matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }   // a hit outside the area the old track could be in is a stranger  // association (owner, 2026-12-10): of several ships of the class inside the area, the one nearest the carried-forward place keeps the track; the others are strangers
     if (v.sweepAt && now >= v.sweepAt) { if (d <= sweepNm(v)) { v.ident = true; v.identReal = true; } v.sweepAt = 0; }
     // identification (owner backlog T-01): not by being near. By AIS; by a camera; by sight (inside ident_nm); or by ear: a listener within ident_nm that hears its screw clearly (sig >= ident_min_sig) classes its sound type
-    const strongId = obs.some((w) => camSees(w, v, p, now)) || (vis && d <= sn.ident_nm) || v.scanFixUntil > now, earId = ears.some((e) => e.sig >= sn.ident_min_sig && dist(e.from, p) <= sn.ident_nm), fc = c.false_contacts;   // strongId: a source that sees what she really is
+    const strongId = obs.some((w) => camSees(w, v, p, now)) || (vis && d <= sn.ident_nm) || v.scanFixUntil > now, earId = ears.some((e) => !e.esm && e.sig >= sn.ident_min_sig && dist(e.from, p) <= sn.ident_nm), fc = c.false_contacts;   // strongId: a source that sees what she really is
     let realId = strongId || earId;
     if (v.falseContact) {   // owner backlog T-09: not a ship. The crew grow surer the longer they listen; a better source settles it at once
       if (ears.length) v.natureHeard = (v.natureHeard || 0) + Math.max(0, Math.min(dt, 30));
@@ -498,6 +507,9 @@ export function step() {
     if (v.aisFake && ais && !v.identReal && !v.aisMismatch && ears.some((e) => e.sig >= 0.4 && dist(e.from, p) <= 10)) {   // her AIS says one thing and her screw says another
       v.aisMismatch = true; sim.emit('ais-mismatch', { id: v.id, name: v.aisFake.name, declared: v.aisFake.label });
       say('sensors', `Captain, the contact bearing ${String(Math.round(ears[0].brg)).padStart(3, '0')} says on AIS that she is ${v.aisFake.name}, a ${v.aisFake.label.toLowerCase()}, but she does not sound like one. Her screw is wrong for that ship. I would not trust her AIS.`, 'mission', { notice: 'AIS DOES NOT MATCH' }); }
+    for (const w of unlinked) { const r = auraRadioNm(w), dw = dist(w, p); if (r > 0 && dw <= r && !landBetween(w, p)) {   // at the surface with no link: AIS and ESM are kept with their time (T-20)
+      if (v.ais) (w.store || (w.store = {}))['ais:' + v.id] = { kind: 'ais', id: v.id, at: now, lat: p.lat, lon: p.lon, hdg: p.hdg == null ? null : p.hdg, kt: v.kt, err: 0.02, man: !!v.dyn, name: v.name, label: v.label, faction: v.factionName };
+      if (v.mhz > 0 && !v.falseContact) { const x = bearingFrom(w, 40, 'esm:' + w.n); (w.store || (w.store = {}))['esm:' + v.id] = { kind: 'esm', id: v.id, at: now, from: x.from, brg: x.brg, sig: +(1 - dw / r).toFixed(3), nf: x.nf }; } } }
     for (const w of unlinked) if (camSees(w, v, p, now)) (w.store || (w.store = {}))['cam:' + v.id] = { kind: 'cam', id: v.id, at: now, lat: p.lat, lon: p.lon, hdg: p.hdg == null ? null : p.hdg, kt: v.kt, err: 0.03, man: !!v.dyn, name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile', ident: true };
     for (const w of darkObs) if (!v.ident && camSees(w, v, p, now)) (w.loss.saw || (w.loss.saw = {}))[v.id] = { name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile' };
     if (v.ident) v.prob = null;   // a certain identification (also a scan in sonar.js or a hail in commsModel.js) clears "probable"
@@ -507,7 +519,7 @@ export function step() {
     const pos = ais ? { lat: p.lat, lon: p.lon, err: 0, hdg: p.hdg } : v.scanFixUntil > now ? { lat: p.lat, lon: p.lon, err: 0.1, hdg: p.hdg } : seenBy ? { lat: p.lat, lon: p.lon, err: 0.03, hdg: p.hdg } : fix ? { lat: fix.lat, lon: fix.lon, err: fix.err } : vis ? { lat: p.lat, lon: p.lon, err: 0.05, hdg: p.hdg } : null;
     if (shown) v.heardPos = { lat: p.lat, lon: p.lon, hdg: pos && pos.hdg != null ? pos.hdg : null, err: pos ? pos.err : 0.5, man: !!v.dyn };   // man: it was manoeuvring (reacting to us) when we last had it: it is not carried forward   // what we knew of it: its course (if a sensor gave one) and how well its place
     const fixOnly = !!fix && !fix.active && !ais && !(v.scanFixUntil > now) && !seenBy;   // its place is only a crossing of bearings (ghost fixes: it may be a false crossing)
-    out.push({ v, man: !!v.dyn, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, sig: ears.length ? Math.max(...ears.map((e) => e.sig)) : ais || seenBy || vis ? 1 : 0, fixOnly, active: !!(fix && fix.active), fixPos: fixOnly ? { lat: fix.lat, lon: fix.lon, err: fix.err } : null, lines: ears.map((e) => ({ src: e.src, sig: e.sig, nf: e.nf, ping: !!e.ping, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
+    out.push({ v, man: !!v.dyn, lat: p.lat, lon: p.lon, hdg: p.hdg, nm: d, brg: b.brg, shown, ais, pos, opt: seenBy ? seenBy.n : vis ? 'ship' : null, sig: ears.length ? Math.max(...ears.map((e) => e.sig)) : ais || seenBy || vis ? 1 : 0, fixOnly, aisBy: aisA ? aisA.n : null, active: !!(fix && fix.active), fixPos: fixOnly ? { lat: fix.lat, lon: fix.lon, err: fix.err } : null, lines: ears.map((e) => ({ src: e.src, sig: e.sig, nf: e.nf, esm: !!e.esm, ping: !!e.ping, from: e.from, brg: e.brg })), ear: ears.length ? ears[0].brg : null });
     if ((ais || heard) && (hostile || v.size >= 2 && d < 1) && !v.alerted && (hostile || v.ident)) {
       v.alerted = true; if (hostile && v.ident) v.identSaid = true; const bb = String(Math.round(ears.length ? ears[0].brg : b.brg)).padStart(3, '0');
       say('sensors', hostile ? `Captain, sonar contact bearing ${bb}. ${v.ident ? `${v.label}, ${v.factionName}. Hostile.` : 'Unidentified, no range yet, moving fast. I do not like it.'}` : `Captain, ${v.label.toLowerCase()} bearing ${bb}. Watch the traffic.`, hostile ? 'mission' : '', { notice: hostile ? 'HOSTILE CONTACT' : 'SURFACE TRAFFIC' });

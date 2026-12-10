@@ -3,6 +3,7 @@
 //
 // The record `rec` (also on contacts from sonar.js `contactsFor()` and on `chartShips()` entries as `a.rec`):
 //   src[]      the sources now holding it: S sonar (a bearing line), A AIS, V visual (the Aqua Nova's eyes), E ESM, C camera (an AURA's), R radar
+//   srcBy      who holds each source: { S: ['ship', 1], A: ['ship'] or [an AURA's number], E: [..], C: [AURA numbers] } (T-20: an AURA at the surface hears AIS and ESM)
 //   letter     S, A, V, E, C, R when one source holds it, M when more than one
 //   hasSonar   sonar contributed (letter S, or M with an S in src): the SNR page lists only these
 //   ident, prob, name, label, side, aff   the classification: who/what it is, and the side
@@ -25,12 +26,20 @@ const esmHeld = (v) => (v.esmUntil || 0) > sim.s.clock;
 /** The sources holding the contact, as letters. */
 export function sourcesOf(a) {
   const k = [];
-  if (a.lines && a.lines.length) k.push('S');
+  if (a.lines && a.lines.some((l) => !l.esm)) k.push('S');
   if (a.opt === 'ship') k.push('V'); else if (a.opt != null) k.push('C');
-  if (a.ais) k.push('A'); if (esmHeld(a.v)) k.push('E'); if (a.radar) k.push('R');
+  if (a.ais) k.push('A'); if (esmHeld(a.v) || (a.lines && a.lines.some((l) => l.esm))) k.push('E'); if (a.radar) k.push('R');
   return k;
 }
 export const letterOf = (k, last = 'S') => (k.length >= 2 ? 'M' : k.length === 1 ? k[0] : last);
+/** Who holds each source (T-20: an AURA at the surface hears AIS and ESM): { S: ['ship', 1], A: ['ship'] or [AURA n], E: [...], C: [AURA n] }. */
+export function sourcesBy(a) {
+  const by = {}, add = (k, id) => { (by[k] || (by[k] = [])).includes(id) || by[k].push(id); };
+  for (const l of a.lines || []) add(l.esm ? 'E' : 'S', l.src);
+  if (a.opt === 'ship') add('V', 'ship'); else if (a.opt != null) add('C', a.opt);
+  if (a.ais) add('A', a.aisBy != null ? a.aisBy : 'ship');
+  return by;
+}
 /** What we know of what it is, from the track's identity state: unknown until identified. */
 export function classOf(v) {
   const ident = !!v.ident, round = v.kind === 'round' || v.kind === 'decoy', d = ident ? declared(v) : null;
@@ -46,7 +55,7 @@ export function vectorOf(a, pos, track = null) {
 export function recordOf(a, track = a.track || null, last = 'S') {
   const v = a.v, pos = a.pos || null, k = sourcesOf(a), c = classOf(v), rough = !!pos && !a.ais && pos.err > 0.05;
   return {
-    id: 'ship:' + v.id, kind: 'ship', src: k, letter: letterOf(k, last), hasSonar: k.includes('S'),
+    id: 'ship:' + v.id, kind: 'ship', src: k, srcBy: sourcesBy(a), letter: letterOf(k, last), hasSonar: k.includes('S'),
     ident: c.ident, prob: !c.ident && v.prob ? v.prob : 0, icon: { type: c.type, aff: c.aff, faint: !!a.stale || rough },
     fix: !pos ? 'bearing' : pos.tma != null ? 'tma' : 'fix', pos: pos ? { lat: pos.lat, lon: pos.lon, err: pos.err } : null, vec: vectorOf(a, pos, track),
     active: !!a.active,   // its place is an active echo (range and bearing from one listener)

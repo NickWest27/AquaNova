@@ -95,6 +95,9 @@ See section 20 of `docs/CONTACT_TRACKING.md`. Field names: `btrRows(id, n, step)
 - **Story's wording is in:** 'TRACKS SPLIT', 'NO VISUAL: MAST DOWN'. **`natureNotes`** in `data/gen/phrases.json` (keys `whale`, `rain squall`, `ice`, `seabed`; a string or a list) appended to Alex's natural-sound line.
 - **The waterfall requests from `ui` are done** (heading per BTR row `hdgs`, `lofarRows`, memory and `step`, `desc` per kind, installations, `stored`/`delivered`/`late`): see section 20 of `docs/CONTACT_TRACKING.md`. T-19 is done (section 21). T-20 (AURA ESM and AIS at the surface) is next.
 
+## T-20 (AURA AIS and ESM at the surface): done
+Section 22 of `docs/CONTACT_TRACKING.md`. For `ui`: an AURA's AIS or ESM source is flagged on the record: `rec.src` has `A` or `E`; `rec.srcBy` (`{ A: [aura n], E: [aura n], ... }`) says who holds it; show it as coming from the AURA.
+
 ## Test
 `python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.
 

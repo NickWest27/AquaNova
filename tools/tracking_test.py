@@ -373,6 +373,31 @@ with sync_playwright() as p:
       out.c=c?{pos:!!c.pos, fix:c.rec.fix, lost:c.lost, late:c.late, off:c.pos?Math.hypot((c.pos.lat-P.lat)*60,(c.pos.lon-P.lon)*k2):null, err:c.pos&&c.pos.err, delivered:!!c.delivered}:null;
       out.ev=(window.__ev||[]).slice(-3); out.store=!!W.store; T.traffic.cand=[]; s.auras=[]; return out""")
     check("T-19: an AURA's late bearing makes a fix with the ship's bearing from the same moment: a place from then (near the contact's real place, with an error), stale, with its delay, not a live sighting", r["have"] and r["c"] and r["c"]["pos"] and r["c"]["fix"] == "fix" and r["c"]["lost"] and r["c"]["delivered"] and r["c"]["late"] >= 25 and r["c"]["off"] < 2.5 * r["c"]["err"] + 0.3, r)
+    # ---- T-20: AURAs hear AIS and ESM, only at the surface, a short way; stored while unlinked ----
+    r = js("""const s=sim.s, dk=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:dk.lat-0.3,lon:dk.lon-0.1,depth:20,targetDepth:20,heading:0}); window.__kt=0; s.auras=[]; s.sonar=false; s.ants.mast.ext=0; s.ants.mast.set=0; T.gates.ais=()=>false; const day=Math.floor(s.clock/86400)*86400; s.clock=day+12*3600;
+      const k=Math.cos(s.lat*Math.PI/180)*60, at=(e,n)=>({lat:s.lat+n/60,lon:s.lon+e/k});
+      const mk=(id,e,n,ais)=>{ const A=at(e,n); return {id,kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:0.1,A,B:A,L:1,phase:0,boldness:0,ais,bias:0,name:'MV '+id,mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9,quiet:0.001}; };
+      const out={}; const mkW=(e,n)=>{ const p=at(e,n); return {n:1,lat:p.lat,lon:p.lon,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0}; };
+      const look=(W,v,surf)=>{ s.auras=[W]; W.surfaced=surf; T.traffic.cand=[v]; T.traffic.known.clear(); v.det=null; v.ident=false; v.identReal=false; T.step(); const a=T.traffic.active.find(x=>x.v===v); const rec=T.chartShips().find(x=>x.v===v); return a?{ais:a.ais, by:a.aisBy, esm:a.lines.some(l=>l.esm), pos:!!a.pos, src:rec&&rec.rec.src, srcBy:rec&&rec.rec.srcBy, ident:v.ident, real:!!v.identReal}:null; };
+      const Wn=mkW(0,-3); Wn.surfaced=false; s.auras=[Wn]; out.range=[T.auraRadioNm(Wn)]; Wn.surfaced=true; out.range.push(T.auraRadioNm(Wn));
+      out.sub=look(mkW(0,-3), mk('t:a1',0,-5,true), false);      // submerged: nothing
+      out.ais=look(mkW(0,-3), mk('t:a2',0,-5,true), true);        // 2 nm from an AURA at the surface: AIS
+      out.far=look(mkW(0,-3), mk('t:a3',0,-14,true), true);       // 11 nm: out of its short range
+      out.esm=look(mkW(0,-3), mk('t:a4',0,-5,false), true);       // no AIS, a VHF carrier: ESM, a bearing
+      T.gates.ais=()=>true; T.traffic.cand=[]; s.auras=[]; return out""")
+    check("T-20: an AURA's AIS and ESM work only at the surface and only a short way (a few nm, less than a mast's): nothing submerged", r["range"][0] == 0 and 0.5 < r["range"][1] < 5 and r["sub"] and not r["sub"]["ais"] and not r["sub"]["esm"], r)
+    check("T-20: at the surface a ship 2 nm off is held by the AURA's AIS (a place, identified as she says, not a real identification) and the record says it is the AURA's (src A, srcBy A = [1]); 11 nm off it is not heard", r["ais"]["ais"] and r["ais"]["by"] == 1 and r["ais"]["pos"] and r["ais"]["ident"] and not r["ais"]["real"] and "A" in r["ais"]["src"] and r["ais"]["srcBy"]["A"] == [1] and not r["far"]["ais"], r)
+    check("T-20: a ship with no AIS but a VHF carrier gives the surfaced AURA an ESM bearing: letter E (not S), srcBy E = [1], no place", r["esm"]["esm"] and r["esm"]["src"] == ["E"] and r["esm"]["srcBy"]["E"] == [1] and not r["esm"]["pos"], r)
+    r = js("""const s=sim.s, dk=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:dk.lat-0.3-12/60,lon:dk.lon-0.1,depth:40,targetDepth:40,heading:0}); window.__kt=0; s.sonar=false; T.gates.ais=()=>false; const day=Math.floor(s.clock/86400)*86400; s.clock=day+12*3600; window.__ev=[];
+      const k=Math.cos(s.lat*Math.PI/180)*60, at=(e,n)=>({lat:s.lat+n/60,lon:s.lon+e/k});
+      const A=at(0,-24.5); const v={id:'t:u2',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:0.1,A,B:A,L:1,phase:0,boldness:0,ais:true,bias:0,name:'MV U2',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9,quiet:0.001};
+      const W0=at(0,-26.5); const W={n:1,lat:W0.lat,lon:W0.lon,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0,surfaced:true}; s.auras=[W]; T.traffic.cand=[v]; T.traffic.known.clear();
+      for(let i=0;i<6;i++){ W.lat=W0.lat; W.lon=W0.lon; W.surfaced=true; sim.step(5); }
+      const out={link:sim.auraLink(W).ok, keys:Object.keys(W.store||{}).sort(), listed:!!S.contactsFor('ship').find(c=>c.id==='ship:t:u2')};
+      for(let i=0;i<5;i++){ W.lat=W0.lat-6/60; W.lon=W0.lon; W.surfaced=true; sim.step(5); }   // the AURA drifts off, out of its short radio range and still unlinked
+      W.lat=s.lat-3/60; W.lon=s.lon; W.surfaced=false; s.depth=20; s.targetDepth=20; sim.step(1); sim.step(1);
+      const c=S.contactsFor('ship').find(c=>c.id==='ship:t:u2'); out.after=c?{late:c.late, delivered:!!c.delivered, ident:v.ident, real:!!v.identReal, name:c.name, src:c.rec.src}:null; out.left=S.auraStores().length; T.gates.ais=()=>true; T.traffic.cand=[]; s.auras=[]; return out""")
+    check("T-20: an unlinked AURA at the surface keeps the AIS and the ESM it hears with their time (not listed on the ship's pages); when the link is back they arrive late: identified by her AIS (not a real identification), with the delay shown", r["keys"] == ["ais:t:u2", "esm:t:u2"] and not r["listed"] and r["after"] and r["after"]["delivered"] and r["after"]["late"] >= 25 and r["after"]["ident"] and not r["after"]["real"] and r["left"] == 0, r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;
