@@ -36,12 +36,19 @@ export function landMask(box, toLL, coast, S) {
   }
   const q = new Int32Array(W * H); let head = 0, tail = 0, R2 = S * 2;
   const nearWall = (x, y) => { for (let j = Math.max(0, y - R2); j <= Math.min(H - 1, y + R2); j++) for (let i = Math.max(0, x - R2); i <= Math.min(W - 1, x + R2); i++) if (st[j * W + i] === 1) return true; return false; };   // a seed within 2 pixels of the line could sit on its land side where the grid and the line differ by a pixel: it would flood the island
-  const step = Math.max(2, S * 2);
+  const step = Math.max(2, S * 2), cols = Math.ceil(W / step), depC = new Float32Array(cols * Math.ceil(H / step));
+  // Off the chart (past the map's edge, or no source data) there is no coast line, so the sea would run round the end of the wall there and flood the
+  // land (Boston, 2026-12-10: the coast is cut at the map's north edge). Those cells are a wall too.
+  for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
+    const p = toLL(box.x + (x + 0.5) / S, box.y + (y + 0.5) / S), dep = seafloor.depthAt(p.lat, p.lon);
+    depC[(y / step) * cols + x / step] = dep == null ? -1 : dep;
+    if (dep == null) for (let j = y; j < Math.min(H, y + step); j++) for (let i = x; i < Math.min(W, x + step); i++) if (!st[j * W + i]) st[j * W + i] = 1;
+  }
   for (const deep of [SEA_SEED_M, LAND_M + 1]) {   // deep water first; only a view of shallows alone (a harbour) falls back to 3 m
     for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
       if (st[y * W + x]) continue;
-      const p = toLL(box.x + (x + 0.5) / S, box.y + (y + 0.5) / S), dep = seafloor.depthAt(p.lat, p.lon);
-      if (dep != null && dep > deep && outsideRings(p.lat, p.lon) && !nearWall(x, y)) { st[y * W + x] = 2; q[tail++] = y * W + x; }
+      const p = toLL(box.x + (x + 0.5) / S, box.y + (y + 0.5) / S), dep = depC[(y / step) * cols + x / step];
+      if (dep > deep && outsideRings(p.lat, p.lon) && !nearWall(x, y)) { st[y * W + x] = 2; q[tail++] = y * W + x; }
     }
     if (tail) break;
   }

@@ -49,7 +49,16 @@ Tablet overrides in `data/seafloor/pois.json`: **Deep Trench Alpha = Hudson Cany
 ## Tests
 `tools/seafloor_test.py`, `tools/seafloor_wide_test.py` (two grids, bounds 74.63W to 0W, abyssal depth, Azores land, Portugal coast, NODATA block, no seam at 37°N, fine tile at Deep Trench Alpha, old chart string aligns, new string has its width, draw times) and `tools/ao_test.py`.
 
+## Mapping session, 2026-12-09/10 (details and tools: `docs/MAPPING.md`)
+- **Coast** is OpenStreetMap (`make_coast.py`); the NAV land fill is built from the same lines (`pxNavFill.js`); craft stop at the line (`sim.js`).
+- **Fine layer** (`fine/*.dem`, 0.82 MB): NOAA Coastal Relief Model (about 90 m) in 0.025 degree blocks where the ground is steep (slope over 0.05) or the grid is off by more than max(25 m, 10 %), US East Coast only (37 to 42.4 N). Loaded with the contour tiles near the ship; `depthAt` = grid + contour residual, then the fine layer on top (`seafloor.js` `demAt`). `make_fine_dem.py`, errors listed in `docs/MAPPING_ERRORS.md`.
+- **Fit to the coast** (`coastmask.py`, `fit_to_coast.py`, last pipeline step): land nodes 0, water nodes at least 3 m (5 m at 1 km), contours cut at the coast.
+- **Harbour rule** (`sim.js` `harborAt`): within 1.5 nm of any dock (2 nm home) 3 m is passable, no coast check, no widening of obstacles in the route planner, arrival from 0.5 nm. Bermuda: stopgap (`floorAt`, 1 nm), no fine data.
+- **Land fill fix:** the coast is cut at the map's north edge, so the sea ran round the end of the wall and flooded Boston's mainland; cells off the chart are now a wall too (`landMask`).
+- Pipeline: `make_seafloor.py`, `make_coast.py`, `make_fine_dem.py`, `fit_to_coast.py`. Tests: `land_fill`, `fine_dem`, `fit_coast`, `harbor`, `seafloor`. Screenshots: `tools/coast_shots.py`.
+
 ## Not done yet
+- Fine data for Bermuda, the Azores and Madeira (EMODnet for the last two); contour spacing by slope; marking GEBCO-only areas as less certain.
 - The two missing tiles above; echo-sounder strip on the Sensors station; mission triggers such as `area_mapped`.
 - A finer detail box round other deep sites (for example the Mid-Atlantic Ridge) if the story goes there; the 10 m files for those tiles are in the owner's folder and would be staged on request.
 - Missions that redraw the Area of Operations.
