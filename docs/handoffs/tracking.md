@@ -85,6 +85,19 @@ Section 14 of `docs/CONTACT_TRACKING.md`. Crossings of lines with different soun
 - **For `ui`/`assets` (the waterfall pages):** read section 16 of `docs/CONTACT_TRACKING.md`. Tell me the bin counts, the row cadence and the frequency band you want (the concept art decides) and I will change `BTR` and `sound.json`. `ghostsFor()`, `rec` and the stale marks are as in the earlier sections.
 - **Not started (waiting for owner decisions or the order):** T-02, T-03, T-05, T-07, T-09, T-10, T-13; T-06 (the layer and weather: only the ambient floor is in); T-19, T-20; T-14 is `bugs`'; T-15 `ui`'; T-16 waits.
 
+## Backlog groups A, B and C (2026-12-10): all pushed
+See `docs/CONTACT_TRACKING.md` sections 17 (T-02, T-03, T-05), 18 (T-07, T-10) and 19 (T-09, T-13). Left: T-19 (late bearings that triangulate), T-20 (an AURA with ESM or AIS: a decision), T-06's layer and weather (waits for `mapping`), the display work (`ui`), T-14 (`bugs`), T-16 (assets). **Needs from `ui`:** taps for mark, link, split and the why-lost line; `rec.mismatch`, `rec.active`, `rec.probable`, `rec.nature`, `rec.mark`, `rec.why`, `ownNoise()` to display. **Needs from story:** the Alex lines and mission hooks listed in sections 18 and 19.
+
+## Answers to `ui` (WTRFL page), 2026-12-10: done
+See section 20 of `docs/CONTACT_TRACKING.md`. Field names: `btrRows(id, n, step).hdgs`; `lofarRows(listener, bearing, n, width)`; `desc` in `sound.json` and `descOf(v)`; installations are in `btrRows` and `lofarRow`; `rec.stored`, `rec.delivered`, `rec.late` (also on the contact and the chart entry) and `auraStores()`. A coarser row for long spans: use `step`.
+
+## For story and for the integration session (2026-12-10)
+- **Story's wording is in:** 'TRACKS SPLIT', 'NO VISUAL: MAST DOWN'. **`natureNotes`** in `data/gen/phrases.json` (keys `whale`, `rain squall`, `ice`, `seabed`; a string or a list) appended to Alex's natural-sound line.
+- **The waterfall requests from `ui` are done** (heading per BTR row `hdgs`, `lofarRows`, memory and `step`, `desc` per kind, installations, `stored`/`delivered`/`late`): see section 20 of `docs/CONTACT_TRACKING.md`. T-19 is done (section 21). T-20 (AURA ESM and AIS at the surface) is next.
+
+## T-20 (AURA AIS and ESM at the surface): done
+Section 22 of `docs/CONTACT_TRACKING.md`. For `ui`: an AURA's AIS or ESM source is flagged on the record: `rec.src` has `A` or `E`; `rec.srcBy` (`{ A: [aura n], E: [aura n], ... }`) says who holds it; show it as coming from the AURA.
+
 ## Test
 `python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.
 

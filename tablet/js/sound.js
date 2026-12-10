@@ -26,3 +26,5 @@ export function broadbandOf(v, kt = v.kt) {
 }
 /** Speed in knots from a shaft line, for this vessel's sound type (the crew class it by its sound). */
 export function speedFromShaft(v, shaft) { const sp = specOf(v); return !sp || !sp.rpm_ref ? null : ((shaft * 60) / sp.rpm_ref) * sp.kt_ref; }
+/** A line of words for what she sounds like (the displays build their descriptions from it). */
+export const descOf = (v) => { const sp = specOf(v); return sp ? sp.desc || '' : ''; };

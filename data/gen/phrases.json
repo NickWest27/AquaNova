@@ -518,5 +518,23 @@
  "late": {
   "objective": "by {late} for the full fee, and by {deadline} at the latest",
   "arrival": "We are on scene, Captain. The window was nearly closed, so the contract will pay only a quarter of the fee."
+ },
+ "natureNotes": {
+  "whale": [
+   "I have saved the recording for Dr. Patel. A whale, singing, with no ship under it.",
+   "A whale. Dr. Patel will want the recording."
+  ],
+  "rain squall": [
+   "It sounded like a ship until I checked it against the weather. Rain, nothing more.",
+   "Rain on the surface. No ship."
+  ],
+  "ice": [
+   "Ice, grinding. Not a ship, and not somewhere we want to be loud.",
+   "Ice moving to the north. I will keep an ear on it."
+  ],
+  "seabed": [
+   "Seabed noise: a slump or a seep. I will give Dr. Patel the position.",
+   "The sea floor, moving. Dr. Patel asked to hear about this sort of thing."
+  ]
  }
 }

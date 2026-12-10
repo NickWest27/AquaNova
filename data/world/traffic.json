@@ -714,6 +714,16 @@
   ]
  },
  "ais_nm": 20,
+ "false_contacts": {
+  "per_cell": 0.3, "listen_s": 240, "misclass_share": 0.1,
+  "kinds": {
+   "whale":  { "label": "Whale", "size": 1, "kt": [1, 4], "quiet": 0.5, "depth": 80 },
+   "squall": { "label": "Rain squall", "size": 2, "kt": [6, 12], "quiet": 0.6, "depth": 0 },
+   "ice":    { "label": "Ice", "size": 2, "kt": [0.2, 1], "quiet": 0.5, "depth": 0 },
+   "seabed": { "label": "Seabed noise", "size": 1, "kt": [0, 0.3], "quiet": 0.4, "depth": 0 }
+  },
+  "misclass": { "cargo": "tanker", "tanker": "cargo", "trawler": "poacher", "poacher": "trawler", "patrol": "navy", "navy": "patrol" }
+ },
  "ais_spoof": { "kinds": ["raider", "smuggler", "dredger"], "share": 0.5, "as": [ { "kind": "cargo", "factionName": "Merchant" }, { "kind": "trawler", "factionName": "Fishing fleet" } ] },
  "sensing": {
   "sonar_size_factor": [
@@ -766,6 +776,8 @@
   "ghost_hold_s": 60,
   "ghost_strength_tol": 0.35,
   "ident_min_sig": 0.5,
+  "aura_antenna_m": 0.4,
+  "aura_radio_k": 0.4,
   "own_noise_base": 0.15,
   "own_noise_speed": 0.5,
   "own_noise_cruise_from": 0.65,
