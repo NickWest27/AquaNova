@@ -155,6 +155,35 @@ with sync_playwright() as p:
       for(const d of [2,5,8]){ const A={lat:s.lat-d/60,lon:s.lon}; v.A=A; v.B=A; v.kt=0.1; v.det=null; for(let i=0;i<3;i++) sim.step(1); const a=T.traffic.active.find(x=>x.v===v); out[d]=a&&a.shown?{sig:a.sig, line:a.lines[0]&&a.lines[0].sig}:null; }
       return out""")
     check("each contact carries a signal strength 0..1 (sig, and sig on each bearing line): stronger when closer", r["2"] and r["5"] and r["8"] and r["2"]["sig"] > r["5"]["sig"] > r["8"]["sig"] and 0 < r["8"]["sig"] < 1 and r["2"]["line"] == r["2"]["sig"], r)
+    # ---- B-012: ONE contact record on every page: the same icon, class, place and vector ----
+    r = js("""const s=sim.s, dk=s.pois.find(p=>p.type==='dock'); Object.assign(s,{lat:dk.lat-0.3,lon:dk.lon-0.1,depth:20,targetDepth:20,heading:0}); window.__kt=0; s.auras=[]; s.sonar=true; s.ants.mast.ext=0; s.ants.mast.set=0; T.gates.ais=()=>false;
+      const k=Math.cos(s.lat*Math.PI/180)*60; const S0={lat:s.lat-5/60,lon:s.lon+3/k}, B0={lat:S0.lat,lon:S0.lon-33/k};
+      const v={id:'t:r',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Container ship',size:3,kt:15,A:S0,B:B0,L:33,phase:(2-((s.clock*15/3600)/33)%2)%2,boldness:0,ais:false,bias:0,name:'MV Rec',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9};
+      T.traffic.cand=[v]; T.traffic.known.delete('t:r'); const W={n:1,lat:s.lat,lon:s.lon+3/k,mode:'manual',thr:0,target:null,busy:0,bat:100,heading:0}; s.auras=[W];
+      const both=()=>{ const c=S.contactsFor('ship').find(c=>c.id==='ship:t:r'), a=T.chartShips().find(x=>x.v===v); return {c,a}; };
+      const out={}; for(let i=0;i<4;i++){ W.lat=s.lat; W.lon=s.lon+3/k; sim.step(1); } let {c,a}=both();
+      out.dbg={cpos:c&&c.pos&&[c.pos.lat,c.pos.lon,c.pos.err], apos:a&&a.pos&&[a.pos.lat,a.pos.lon,a.pos.err], sameObj: c&&a&&c.pos===a.pos, atrack:!!(a&&a.track), by:c&&c.by, live:c&&!c.lost, clock:s.clock, last:c&&c.last}; out.unid={sonicIcon:c&&c.icon.type, navIcon:a&&a.rec.icon.type, rec:c&&c.rec.icon.type, same:!!(c&&a&&c.pos&&a.pos&&Math.abs(c.pos.lat-a.pos.lat)<1e-9&&Math.abs(c.pos.lon-a.pos.lon)<1e-9), letter:c&&c.letter, recLetter:c&&c.rec.letter, hasSonar:c&&c.rec.hasSonar, src:c&&c.rec.src, fix:c&&c.rec.fix, vec:c&&c.rec.vec};
+      for(let i=0;i<110;i++){ W.lat=s.lat; W.lon=s.lon+3/k; sim.step(5); } ({c,a}=both());    // 9 minutes of fixes from two listeners
+      out.track={vec:c&&c.rec.vec, navVec:a&&a.rec.vec, speed:v.kt, fix:c&&c.rec.fix, navPos:a&&a.pos&&{tma:a.pos.tma,hdg:a.pos.hdg}, navFix:a&&a.rec.fix, n:(window.__n=0)};
+      v.ident=true; sim.step(1); ({c,a}=both()); out.ident={sonicIcon:c.icon.type, navIcon:a.rec.icon.type, aff:[c.icon.aff,a.rec.icon.aff]};
+      T.traffic.cand=[]; s.auras=[]; return out""")
+    u = r["unid"]
+    check("an unidentified contact with a fix has the SAME icon on the SNR record and the NAV chart: unknown (it could be a ship, a submarine or a structure)", u["sonicIcon"] == "unknown" and u["navIcon"] == "unknown" and u["rec"] == "unknown", r)
+    check("...and the same place on both", u["same"], r)
+    check("sources: S for sonar; hasSonar for the SNR filter; a bearing line from the ship and an AURA gives a fix, no vector yet", u["letter"] == "S" and u["recLetter"] == "S" and u["hasSonar"] and u["src"] == ["S"] and u["fix"] == "fix" and u["vec"] is None, r)
+    t = r["track"]
+    check("a vector from successive fixes: after minutes of fixes the contact has a course (west, 270) and a speed near 15 kt, the same on both pages", t["vec"] and abs(((t["vec"]["hdg"] - 270 + 540) % 360) - 180) < 20 and 9 < t["vec"]["kt"] < 22 and t["navVec"] and abs(t["navVec"]["hdg"] - t["vec"]["hdg"]) < 1e-6 and t["vec"]["kind"] == "track", r)
+    check("identified: the same icon on both (a surface ship) and the same side", r["ident"]["sonicIcon"] == "surface" and r["ident"]["navIcon"] == "surface" and r["ident"]["aff"][0] == r["ident"]["aff"][1], r)
+    r = js("""const s=sim.s, k=Math.cos(s.lat*Math.PI/180)*60; window.__kt=0; s.auras=[]; s.sonar=false; s.depth=0; s.targetDepth=0; const day=Math.floor(s.clock/86400)*86400; s.clock=day+12*3600;
+      const A={lat:s.lat-1/60,lon:s.lon}, v={id:'t:v',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:0.1,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV V',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9,quiet:0.001}; T.traffic.cand=[v]; sim.step(1);
+      const a=T.traffic.active.find(x=>x.v===v); const out={v:a&&S.sensorsOf(a)};
+      T.traffic.cand=[]; s.sonar=true; return out""")
+    check("by eye the source is V (visual); an AURA's camera is C; the SNR filter does not list a V-only contact", r["v"] == ["V"], r)
+    # the NAV chart takes the TMA estimate as the contact's place (it is the same record as the SNR page)
+    r = js("""const s=sim.s; window.__kt=0; s.auras=[]; s.sonar=true; const A={lat:s.lat-9/60,lon:s.lon}, v={id:'t:m',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV M',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9};
+      T.traffic.cand=[v]; for(let i=0;i<4;i++) sim.step(1); const before=T.chartShips().find(x=>x.v===v); const o={before:before&&before.rec.fix, bpos:before&&before.rec.pos};
+      const old=T.traffic.tmaOf; T.traffic.tmaOf=(id)=>id==='ship:t:m'?{lat:A.lat,lon:A.lon,err:0.3,tma:0.6,hdg:null,kt:null}:null; const a=T.chartShips().find(x=>x.v===v); o.fix=a.rec.fix; o.pos=a.rec.pos; o.vec=a.rec.vec; T.traffic.tmaOf=()=>({lat:A.lat,lon:A.lon,err:0.2,tma:0.85,hdg:200,kt:9}); const b=T.chartShips().find(x=>x.v===v); o.vec2=b.rec.vec; T.traffic.tmaOf=old; T.traffic.cand=[]; return o""")
+    check("a bearing-only contact has no place or vector; once TMA gives a place the NAV chart has it (fix 'tma'); the vector appears only when TMA reaches course and speed", r["before"] == "bearing" and r["bpos"] is None and r["fix"] == "tma" and r["pos"] and r["vec"] is None and r["vec2"] and r["vec2"]["kind"] == "tma" and abs(r["vec2"]["hdg"] - 200) < 1e-6, r)
     # ---- ESM sweep order (B-003) ----
     r = js("""const m=await import('./js/commsModel.js'), E=await import('./js/esmView.js'); sim.pause&&sim.pause(); E.esmState.auto=false; E.esmState.sweeping=null; E.esmState.band='ALL'; m.cm.esm=null;
       E.esmAct.sweep(); const sw=E.esmState.sweeping, t0=sw.from, dur=sw.dur;

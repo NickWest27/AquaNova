@@ -1,0 +1,48 @@
+// ONE contact record (owner, 2026-12-10, B-012): the NAV, TAC, SNR and AURA pages share it, so a contact has the same icon, class, position and vector on every page.
+// Pure functions of a traffic entry `a` (traffic.js: { v, pos, lines, opt, ais, sig, stale, ... }) and of the ship's identity state `v`; nothing here draws.
+//
+// The record `rec` (also on contacts from sonar.js `contactsFor()` and on `chartShips()` entries as `a.rec`):
+//   src[]      the sources now holding it: S sonar (a bearing line), A AIS, V visual (the Aqua Nova's eyes), E ESM, C camera (an AURA's), R radar
+//   letter     S, A, V, E, C, R when one source holds it, M when more than one
+//   hasSonar   sonar contributed (letter S, or M with an S in src): the SNR page lists only these
+//   ident, prob, name, label, side, aff   the classification: who/what it is, and the side
+//   icon       { type: 'unknown' | 'surface' | 'sub' | 'round' | 'decoy', aff, faint }: type is 'unknown' until it is identified (it could be a surface ship, a submarine or a structure);
+//              faint: a stale mark or a rough fix (drawn dashed)
+//   fix        'none' (nothing) | 'bearing' (a line only) | 'fix' (two bearings, a scan, AIS, sight, a camera) | 'tma' (target motion analysis)
+//   pos        { lat, lon, err } or null: the same place on every page. Ranges and bearings differ by page (they are from the page's own centre).
+//   vec        { hdg, kt, kind } or null: the vector line. Known only from a sensor that gives a course (AIS, sight, a camera, a scan), from TMA once it reaches course and speed (q 0.8),
+//              or from the track of successive fixes once they are far enough apart (kind 'track'). A bearing-only contact has none.
+//   sig        0..1 signal strength; stale, ageS: how old (a stale track)
+import { sim } from './sim.js';
+import { affiliation } from './contactIcons.js';
+
+const esmHeld = (v) => (v.esmUntil || 0) > sim.s.clock;
+/** The sources holding the contact, as letters. */
+export function sourcesOf(a) {
+  const k = [];
+  if (a.lines && a.lines.length) k.push('S');
+  if (a.opt === 'ship') k.push('V'); else if (a.opt != null) k.push('C');
+  if (a.ais) k.push('A'); if (esmHeld(a.v)) k.push('E'); if (a.radar) k.push('R');
+  return k;
+}
+export const letterOf = (k, last = 'S') => (k.length >= 2 ? 'M' : k.length === 1 ? k[0] : last);
+/** What we know of what it is, from the track's identity state: unknown until identified. */
+export function classOf(v) {
+  const ident = !!v.ident, round = v.kind === 'round' || v.kind === 'decoy';
+  return { ident, aff: round ? v.rcol || 'unknown' : affiliation(v), type: round ? v.kind : ident ? (v.depth > 1 ? 'sub' : 'surface') : 'unknown' };
+}
+/** The vector, or null. `track` is the estimate from successive fixes, if any. */
+export function vectorOf(a, pos, track = null) {
+  if (pos && pos.hdg != null) return { hdg: pos.hdg, kt: pos.kt != null ? pos.kt : a.v.dyn ? a.v.kt * 1.2 : a.v.kt, kind: pos.tma != null ? 'tma' : 'sensor' };
+  return track ? { hdg: track.hdg, kt: track.kt, kind: 'track' } : null;
+}
+/** The record for one traffic entry (live or stale). `pos` is the entry's best position (a.pos, or the TMA estimate written into it). */
+export function recordOf(a, track = a.track || null, last = 'S') {
+  const v = a.v, pos = a.pos || null, k = sourcesOf(a), c = classOf(v), rough = !!pos && !a.ais && pos.err > 0.05;
+  return {
+    id: 'ship:' + v.id, kind: 'ship', src: k, letter: letterOf(k, last), hasSonar: k.includes('S'),
+    ident: c.ident, prob: !c.ident && v.prob ? v.prob : 0, icon: { type: c.type, aff: c.aff, faint: !!a.stale || rough },
+    fix: !pos ? 'bearing' : pos.tma != null ? 'tma' : 'fix', pos: pos ? { lat: pos.lat, lon: pos.lon, err: pos.err } : null, vec: vectorOf(a, pos, track),
+    sig: a.sig != null ? a.sig : 1, stale: !!a.stale, ageS: a.ageS || 0,
+  };
+}

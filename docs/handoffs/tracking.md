@@ -65,6 +65,12 @@ Touched outside the owned files: `docs/MANUAL.md` (two small hunks), `tools/esm_
 ## Needs the owner: bearing-line correlation (the gap I saw)
 Every bearing line is tied to the ship's true id, so lines from the Aqua Nova and the AURAs always associate perfectly. With two or more contacts, real triangulation gives **ghost fixes** where lines from different listeners cross by accident, and the crew has to decide which lines belong together (from signal level, time, motion). **Question:** do you want the game to model this (lines are kept as lines until the crew, or the player, correlates them; wrong crossings give ghost marks that go away as the lines move), or keep today's perfect association? If yes, I would make a fix a separate step: a "correlate" test by bearing rate and signal strength (`sig`) with a chance of a wrong pairing when two contacts are near the same bearing.
 
+## B-012: one contact record (done) and the field list for `ui`
+Read `rec` (on a `contactsFor()` contact, `c.rec`; on a `chartShips()` entry, `a.rec`; built in `tablet/js/contactRecord.js`). Fields: `id`, `kind`, `src[]` (S sonar, A AIS, V visual, E ESM, C camera, R radar), `letter` (S, A, V, E, C, R, or M for more than one), `hasSonar` (use it for the SNR/AURA lists: show only contacts with `hasSonar`: S, or M with S), `ident`, `prob`, `icon {type: 'unknown'|'surface'|'sub'|'round'|'decoy', aff, faint}` (map `unknown` to the "?" mark; `faint` = dashed), `fix` ('bearing'|'fix'|'tma'), `pos {lat, lon, err}`|null, `vec {hdg, kt, kind}`|null (draw the vector line only when it is not null), `sig`, `stale`, `ageS`. Page-specific values stay on the contact (range, bearing from the page's centre).
+- What I changed in `ui` files: `pxNav.js` one line (the mark now comes from `a.rec.icon`). `pxSnr.js` / `pxTac.js` already use `c.icon` (now `unknown` until identified; their `KIND` map falls back to the unknown mark): please check they draw it and add the `hasSonar` filter. `nd.js` (the old chart) still uses its own decision.
+- **The owner's question (when is there a vector?):** only when a source gives a course (AIS, sight, camera, scan), TMA at q 0.8, or a track of fixes (3 minutes, moved 2.5 x the error). At 7.5 nm with three listeners the contact has a place (best crossing pair), no vector at first; a vector once it has moved for a few minutes. Also in the manual.
+- The `O` letter is gone (V visual, C camera).
+
 ## Test
 `python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.
 
