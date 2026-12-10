@@ -6,9 +6,9 @@
 //   Keys (one row): 5 MIN, 30 MIN, 60 MIN, CLEAR.
 // Data: btr.js (btrRows: energy per 2 degree bin of true bearing, a row every 5 game seconds; btrTracks in sonar.js; lofarRow and tonalsHeard for the audio profile), sound.js for the sound text.
 import { sim } from './sim.js';
-import { source, btrRows, btrTracks, lofarRow, tonalsHeard, BTR, contactsFor } from './sonar.js';
+import { source, btrRows, btrTracks, lofarRows, tonalsHeard, BTR } from './sonar.js';
 import { traffic, ownNoise } from './traffic.js';
-import { specOf } from './sound.js';
+import { specOf, descOf } from './sound.js';
 import { keyBank } from './pxKeys.js';
 import { cbox } from './pxTac.js';
 
@@ -24,7 +24,7 @@ const wrap360 = (d) => ((d % 360) + 360) % 360;
 export const WF = { x: 4, y: 37, w: 214, h: 116 }, AP = { x: 222, y: 37, w: 94, h: 116 }, SIDE = { x: 4, y: 157, w: 74, h: 37 }, TXT = { x: 84, y: 158, w: 232 };
 const SPANS = [300, 1800, 3600];
 export const ui = { side: 'fwd', span: 300, brg: null, cid: null };   // brg: the picked bearing (true); cid: the track number's contact it snapped to
-const prof = { key: '', rows: [], times: [], last: -1e12 };   // the audio profile's own history: the picked bearing's spectrum every 5 s, kept while the page is open
+const prof = { rows: [], times: [] };   // the picked bearing's spectrum history (btr.js lofarRows)
 
 export const wtrAct = {
   side(s) { ui.side = s; ui.brg = null; ui.cid = null; sim.touch(); },
@@ -68,9 +68,9 @@ export function soundText(listener, brg) {
   const v = a.v, sp = specOf(v), kt = a.v.dyn ? v.kt * 1.2 : v.kt, shaft = heard.find((t) => t.kind === 'shaft' && t.vid === vid);
   const turn = kt < 5 ? 'SLOW' : kt < 12 ? 'STEADY' : 'FAST', cav = sp && kt >= sp.cav_kt;
   const heavy = (v.size || 2) >= 3 || (sp && sp.rpm_ref < 110), winch = sp && sp.mach.some(([hz]) => hz <= 12);
-  const l1 = `${turn} TURNING, ${heavy ? 'HEAVY' : 'LIGHT'} ${sp && sp.screws > 1 ? 'TWIN SCREW' : 'SCREW'}${winch ? ' WITH WINCH' : ''}${cav ? ', CAVITATING' : ''}`;
+  const d = descOf(v) ? String(descOf(v)).toUpperCase() : '', l1 = `${turn} TURNING, ${heavy ? 'HEAVY' : 'LIGHT'} ${sp && sp.screws > 1 ? 'TWIN SCREW' : 'SCREW'}${winch && !/WINCH/.test(d) ? ' WITH WINCH' : ''}${cav ? ', CAVITATING' : ''}`;   // the screw from the spec, then the machinery in tracking's words (sound.json desc)
   const bits = [sp ? `${sp.blades} BLADES` : null, shaft ? `SHAFT ${shaft.hz.toFixed(1)} HZ` : null, shaft && shaft.kt != null ? `EST ${Math.round(shaft.kt)} KT` : null].filter(Boolean);
-  return [l1, bits.join('  ')];
+  return [l1, d, bits.join('  ')].filter(Boolean);
 }
 
 export function drawWtrfl(scr, { keys = true } = {}) {
@@ -84,12 +84,12 @@ export function drawWtrfl(scr, { keys = true } = {}) {
   bold(scr, WF.x, WF.y, WF.w, WF.h, [0, 10, 0, 0]);
   const PX = WF.x + 5, PY = WF.y + 12, PW = WF.w - 10, PH = WF.h - 17;   // the plot inside the frame; the top strip carries the bearing numbers
   const brgOfX = (x) => wrap360(centre + ((x - PX) / PW) * 180 - 90), xOfRel = (r) => PX + ((r + 90) / 180) * PW;
-  const bins = new Int16Array(PW); for (let x = 0; x < PW; x++) bins[x] = Math.floor(brgOfX(PX + x + 0.5) / (360 / BTR.bins)) % BTR.bins;
-  const data = btrRows(id, Math.ceil(ui.span / BTR.dt) + 2), out = new Float32Array(PW * PH).fill(-1);
+  const step = Math.max(1, Math.round(ui.span / BTR.dt / PH)), data = btrRows(id, Math.ceil(ui.span / (BTR.dt * step)) + 2, step), out = new Float32Array(PW * PH).fill(-1);   // long spans: coarser rows (the strongest energy per bin), so an hour is cheap
   for (let i = 0; i < data.rows.length; i++) {
     const age = now - data.times[i]; if (age < 0 || age > ui.span) continue;
+    const rowCentre = wrap360((data.hdgs[i] == null ? hd : data.hdgs[i]) + (ui.side === 'aft' ? 180 : 0));   // each row is drawn relative to the heading it was taken on: a turn shifts the track
     const j = Math.min(PH - 1, Math.floor((age / ui.span) * PH)), row = data.rows[i], o = j * PW;
-    for (let x = 0; x < PW; x++) { const v = row[bins[x]]; if (v > out[o + x]) out[o + x] = v; }
+    for (let x = 0; x < PW; x++) { const bn = Math.floor(wrap360(rowCentre + ((x + 0.5) / PW) * 180 - 90) / (360 / BTR.bins)) % BTR.bins, v = row[bn]; if (v > out[o + x]) out[o + x] = v; }
   }
   for (let j = 1; j < PH; j++) { const o = j * PW; let any = false; for (let x = 0; x < PW; x++) if (out[o + x] >= 0) { any = true; break; } if (!any && out[o - PW] >= 0 && j * (ui.span / PH) <= (data.times.length ? now - data.times[0] : 0)) out.copyWithin(o, o - PW, o); }   // rows between two samples repeat the one above
   scr.rect(PX, PY, PW, PH, '#071324');
@@ -122,9 +122,8 @@ export function drawWtrfl(scr, { keys = true } = {}) {
   scr.text('TONALS', AP.x + 6, AP.y + 3, C.lbl); scr.text(ui.brg == null ? '---' : pad3(ui.brg), AP.x + AP.w - 5, AP.y + 3, C.yel, 'right');
   scr.rect(QX, QY, QW, QH, '#071324');
   if (ui.brg != null) {
-    const key = `${id}:${Math.round(ui.brg)}`;
-    if (prof.key !== key) { prof.key = key; prof.rows = []; prof.times = []; prof.last = -1e12; }
-    if (now - prof.last >= BTR.dt || now < prof.last) { prof.last = now; const lf = lofarRow(id, ui.brg, 10, now); prof.rows.push(lf.row); prof.times.push(now); while (prof.times.length && now - prof.times[0] > ui.span) { prof.rows.shift(); prof.times.shift(); } }
+    const lf = lofarRows(id, ui.brg, Math.ceil(ui.span / BTR.dt) + 2, 10, now);   // tracking keeps the beam's spectrum while it is asked for (from the first ask)
+    prof.rows = lf.rows; prof.times = lf.times;
     const outp = new Float32Array(QW * QH).fill(-1);
     for (let i = 0; i < prof.rows.length; i++) { const age = now - prof.times[i], j = Math.min(QH - 1, Math.floor((age / ui.span) * QH)), row = prof.rows[i]; for (let x = 0; x < QW; x++) { const v = row[Math.floor((x / QW) * row.length)]; if (v > outp[j * QW + x]) outp[j * QW + x] = v; } }
     for (let j = 1; j < QH; j++) { let any = false; for (let x = 0; x < QW; x++) if (outp[j * QW + x] >= 0) { any = true; break; } if (!any && outp[(j - 1) * QW] >= 0) outp.copyWithin(j * QW, (j - 1) * QW, j * QW); }
@@ -136,7 +135,7 @@ export function drawWtrfl(scr, { keys = true } = {}) {
   toggle(scr, SIDE.x, SIDE.y + 21, 36, 16, 'FWD', ui.side === 'fwd', [0, 6, 0, 0], () => wtrAct.side('fwd'), 'wtr.fwd');
   toggle(scr, SIDE.x + 38, SIDE.y + 21, 36, 16, 'AFT', ui.side === 'aft', [0, 0, 0, 6], () => wtrAct.side('aft'), 'wtr.aft');
   // ---- the sound information, below the waterfall in the centre (blank when nothing is heard on the bearing) ----
-  if (ui.brg != null) soundText(id, ui.brg).forEach((l, i) => scr.text(scr.fit(l, TXT.w), TXT.x, TXT.y + 4 + i * 11, i ? C.txt : C.white));
+  if (ui.brg != null) soundText(id, ui.brg).forEach((l, i) => scr.text(scr.fit(l, TXT.w), TXT.x, TXT.y + 2 + i * 10, i === 0 ? C.white : i === 1 ? C.lbl : C.txt));
   if (keys) keyBank(scr, [[
     { l: '5 MIN', fn: () => wtrAct.span(SPANS[0]), on: () => ui.span === SPANS[0] }, { l: '30 MIN', fn: () => wtrAct.span(SPANS[1]), on: () => ui.span === SPANS[1] },
     { l: '60 MIN', fn: () => wtrAct.span(SPANS[2]), on: () => ui.span === SPANS[2] }, { l: 'CLEAR', fn: wtrAct.clear, off: () => ui.brg == null }], []], 196);

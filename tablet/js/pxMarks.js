@@ -84,7 +84,8 @@ export function markIcon(kind, side) {
 export function iconLook(icon, rec = null) {
   const t = icon.type;
   if (rec && rec.nature) return { kind: 'nat', col: '#5CD1D4', faint: !!icon.faint };   // a natural sound is never a ship's mark (T-09)
-  return { kind: t === 'sub' ? 'sub' : t === 'surface' ? 'ship' : t === 'installation' ? 'port' : 'unid', col: AFF[icon.aff] || AFF.unknown, faint: !!icon.faint };
+  const late = !!(rec && rec.late > 0);   // data an AURA delivered late: the stale look
+  return { kind: t === 'sub' ? 'sub' : t === 'surface' ? 'ship' : t === 'installation' ? 'port' : 'unid', col: AFF[icon.aff] || AFF.unknown, faint: !!icon.faint || late };
 }
 /** The same, for a contact from contactsFor() (sonar.js): its record's icon, or its own for an installation. */
 export const recordLook = (c, extraFaint = false) => { const l = iconLook(c.rec ? c.rec.icon : c.icon, c.rec); return { ...l, faint: l.faint || !!c.lost || !!extraFaint }; };

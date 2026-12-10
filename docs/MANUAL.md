@@ -537,6 +537,7 @@ The **WTRFL** tab sits beside **SONAR** on the Sensors station. It is the sonar'
 - **Track tags:** the contacts the sonar holds show their number (S1, S2) at the head of their line.
 - **Tap the waterfall** to pick a bearing (a tap near a track picks the track). A yellow line marks it, and the box on the right, **TONALS**, shows the **audio profile** of that bearing: frequency across (0 to 500 Hz), time down. The steady lines are the sound of the screw and the machinery.
 - **NOISE:** the small bar at the top right shows **how loud the Aqua Nova is**: short at rest, longer with speed, full and red in super cruise. A hostile hears you in proportion: the louder you are, the farther away it can hear you.
+- **Turns and long spans:** each row of the waterfall is drawn on the heading you had when it was heard, so when you turn, the lines slide across the screen. The 30 and 60 minute views keep the strongest sound of each stretch of time. Mines, platforms and colonies are in the waterfall too (a lump at their bearing and their machinery in the tonals).
 - **The sound information** below the waterfall says what the ear makes of it, for example *Steady turning, light screw with winch*, then the number of blades, the **shaft rate** and an **estimated speed**. A heavy screw and a fast shaft are a big, fast ship; a winch line is a fishing boat. It is blank when nothing is heard on the bearing. **CLEAR** drops the bearing.
 
 ### Buttons on the sonar page
@@ -717,6 +718,7 @@ As soon as the AURA has a link again, the protocol ends and it **picks up its or
 **Short drop-outs do not count.** Comms counts an AURA as lost only after **30 seconds** with no link of any kind, and as back only after **15 seconds** of steady link, so an AURA at the very edge of range does not set off a string of reports. Alex offers a relay once for each loss.
 
 **What you know while it is lost.** Nothing, except what the protocol says. With no telemetry you do not know where the AURA is or which step it has reached:
+- **While the link is down an AURA stores what it hears** (its own sonar, its camera) and sends it when the link is back. Its tile says **STORED n: NO LINK**. What it holds does not appear on your NAV or SONAR pages until it is delivered; when it is, a contact that arrives late is drawn faded, as old data, not as current.
 - On every map it stays at its **last known position**, as a grey diamond with a **?**. Its card on the AURA page (and the cut-out when it is selected) says **NO TELEMETRY** and for how long, the last known position and time, and what the protocol says it should be doing by now. Its view is blank.
 - It cannot hear orders, including a recall.
 - Its camera still works. Anything it identifies is reported when its telemetry is back.

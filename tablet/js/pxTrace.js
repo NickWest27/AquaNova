@@ -48,7 +48,6 @@ export function auraAim(w) {
   return nm > 0.02 ? { brg: w.heading, nm } : null;
 }
 
-/** Data an AURA holds but has not delivered (no link) is not a live contact on the NAV and SNR pages (owner rule, 2026-12-10). The tracking session sets
- *  `stored: true` on such a record; until its field exists nothing is hidden. `delivered: true` with an old fix: draw it with the stale look. */
-export const undelivered = (c) => !!(c && c.stored && !c.delivered);
-export const lateData = (c) => !!(c && c.delivered && c.late);
+/** Data an AURA delivered late (after the link came back): the record says how many seconds old (`rec.late`); drawn with the stale look, not as current. What an AURA still holds, with no link, never
+ *  reaches the contact list at all (tracking keeps it in the AURA's store: `auraStores()`), so there is nothing to hide: the AURA page says "STORED n: NO LINK". */
+export const lateData = (c) => { const r = c && (c.rec || c); return !!(r && r.late > 0); };
