@@ -480,6 +480,8 @@ A new game starts with the **sonar off** at the pier. Once you are under way Ale
 
 **An active ping gives a range.** Passive, one listener gives a bearing only; with the sonar active, the echo from a ship the ripple has passed gives its **range as well as its bearing**: a position from one listener, with a small error ring, and no second listener or ghost to sort out. It is the quickest fix there is, and the price is below.
 
+**You are audible too.** The noise you make is a cost as well as the pings. Quiet and slow (a few knots) you are hard to hear; at 14 knots a hostile warship six miles off can hear you and come to look (or a poacher run); in **super cruise** you are heard from much further, and noisier the faster you go (the quiet-cruise research halves it). Alex tells you when a hostile you can see has heard you.
+
 **The cost of going active:** everyone who hears the ping learns you are there. **Poachers within 24 nm run.** **Other hostile ships within 36 nm turn toward you.** Alex says so when he can see it.
 
 **Passive sweep** (360°, passive): the beam turns once round from north, about 40 seconds. Each bearing is heard **twice as far** once the beam has passed it, so faint contacts come up one by one.
@@ -509,6 +511,7 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 ### Identifying a ship
 - **AIS:** commercial and friendly ships say who they are (VHF mast up). Keep the mast up if you can. When it goes under, the ship's AIS holds for **half a minute** (a wave over the mast does not blink it); after that she fades into a stale track, carried forward on her last course. How far AIS reaches depends on how high the mast stands above the water.
 - A ship you can **hear clearly within 4 nm** is identified by its screw sound (with the sonar on), and so is one you can **see** within 4 nm (your eyes, from the mast or the hull; not at night or deep). Being near is no longer enough: submerged at night with the sonar off, you do not know who is 3 miles away.
+- **AIS can lie.** Some dark ships (raiders, smugglers, dredgers) broadcast the AIS of an honest merchant or trawler. You see the honest ship until something real says otherwise: when you hear her screw and it does not fit the ship her AIS claims, Alex says so ("AIS does not match"); closer in, your eyes, an AURA's camera, her screw at a clear signal or a scan show who she really is.
 - **Bearing accuracy follows the signal:** a strong, close contact gives a sharp bearing; a weak, far one a rough one (and an AURA's small array is rougher than the ship's).
 - An **AURA whose camera sees her** identifies her (tens of metres underwater, further at the surface, and never through land), and while it stays that close it **keeps** her: its camera gives an exact position (a silent, stopped ship included). Within **half a mile** it always hears her. (It needs its link to the ship to tell you.)
 - **Scan** (with a contact picked): within 6 nm, or 12 nm if her signature is on file. About 10 seconds.

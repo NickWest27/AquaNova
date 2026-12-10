@@ -12,7 +12,7 @@ import { posText, drawLog } from './pxNavLog.js';
 import { drawFill } from './pxNavFill.js';
 import { AFF, FEATURE, markShape, tri, diamond, ownShip } from './pxMarks.js';
 import { seafloor } from './seafloor.js';
-import { chartShips, shownName } from './traffic.js';
+import { chartShips, shownName, idName, declaredAs } from './traffic.js';
 import { shuttle } from './bayops.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { keyBank } from './pxKeys.js';
@@ -253,7 +253,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     markShape(scr, q.x, q.y, a.rec.icon.type === 'unknown' ? 'unid' : a.rec.icon.type === 'sub' ? 'sub' : 'ship', AFF[a.rec.icon.aff] || C.yel, a.rec.icon.faint);   // one record on every page (B-012): the same mark as the SNR page   // a rough fix on a stranger: we cannot tell what it is
     if (isSel || (st.picked && st.picked.kind === 'ship' && st.picked.a.v.id === v.id)) ring(scr, q.x, q.y, 6, '#FFFDF5', inChart);
     hits.push({ x: q.x, y: q.y, pick: { kind: 'ship', a } }); reserve(q.x, q.y);
-    if (st.range <= 16) label((v.ident ? v.name : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
+    if (st.range <= 16) label((v.ident ? idName(v) : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
   }
   if (st.bearings) for (const g of fading(live, s.clock)) {   // a contact no longer heard: its line dies away
     const o = at(g.rec.from), th = ((g.rec.brg - upDeg) * Math.PI) / 180, tc = tone(g.alpha); if (!tc) continue;
@@ -354,7 +354,7 @@ function infoBox(scr, st, act, x, y) {
     rows.push(['BRG', pad3(t.brg)], ['RNG', t.nm.toFixed(1) + ' NM'], ['FLOOR', fl != null ? Math.round(fl) + ' M' : '-']);
   } else {
     const a = p.a, v = a.v, t = toward(s, a.pos || a);
-    name = shownName(a); type = v.ident ? [v.label, v.factionName].filter(Boolean).join(' ') : 'Surface contact';
+    name = shownName(a); type = v.ident ? [(declaredAs(v) || v).label, (declaredAs(v) || v).factionName].filter(Boolean).join(' ') : 'Surface contact';
     rows.push(['BRG', pad3(t.brg)], ['RNG', t.nm.toFixed(1) + ' NM'], ['SPEED', v.ident && v.kt != null ? v.kt.toFixed(0) + ' KT' : '-'], ['AIS', a.ais ? 'ON' : 'OFF']);
   }
   const notes = p.kind === 'poi' && p.p.text ? wrap(String(p.p.text).toUpperCase(), 20).slice(0, 3) : [];

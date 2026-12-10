@@ -12,11 +12,13 @@
 //   pos        { lat, lon, err } or null: the same place on every page. Ranges and bearings differ by page (they are from the page's own centre).
 //   vec        { hdg, kt, kind } or null: the vector line. Known only from a sensor that gives a course (AIS, sight, a camera, a scan), from TMA once it reaches course and speed (q 0.8),
 //              or from the track of successive fixes once they are far enough apart (kind 'track'). A bearing-only contact has none.
+//   mismatch   AIS says one thing and the sound another: do not trust the AIS (T-10)
 //   active     its place is an active echo: range and bearing from one listener (the ping gives you away)
 //   ambiguous  its place is only an unconfirmed crossing of bearings (ghost fixes): `pos` is null and the crossings are in `ghostsFor()`
 //   sig        0..1 signal strength; stale, ageS: how old (a stale track)
 import { sim } from './sim.js';
 import { affiliation } from './contactIcons.js';
+const declared = (v) => (v.aisFake && !v.identReal ? v.aisFake : null);   // (traffic.js declaredAs: what AIS says while nothing real has identified her)
 
 const esmHeld = (v) => (v.esmUntil || 0) > sim.s.clock;
 /** The sources holding the contact, as letters. */
@@ -30,8 +32,8 @@ export function sourcesOf(a) {
 export const letterOf = (k, last = 'S') => (k.length >= 2 ? 'M' : k.length === 1 ? k[0] : last);
 /** What we know of what it is, from the track's identity state: unknown until identified. */
 export function classOf(v) {
-  const ident = !!v.ident, round = v.kind === 'round' || v.kind === 'decoy';
-  return { ident, aff: round ? v.rcol || 'unknown' : affiliation(v), type: round ? v.kind : ident ? (v.depth > 1 ? 'sub' : 'surface') : 'unknown' };
+  const ident = !!v.ident, round = v.kind === 'round' || v.kind === 'decoy', d = ident ? declared(v) : null;
+  return { ident, aff: round ? v.rcol || 'unknown' : d ? affiliation({ ident: true, stance: d.stance }) : affiliation(v), type: round ? v.kind : ident ? ((d || v).depth > 1 ? 'sub' : 'surface') : 'unknown' };
 }
 /** The vector, or null. `track` is the estimate from successive fixes, if any. */
 export function vectorOf(a, pos, track = null) {
@@ -46,6 +48,7 @@ export function recordOf(a, track = a.track || null, last = 'S') {
     ident: c.ident, prob: !c.ident && v.prob ? v.prob : 0, icon: { type: c.type, aff: c.aff, faint: !!a.stale || rough },
     fix: !pos ? 'bearing' : pos.tma != null ? 'tma' : 'fix', pos: pos ? { lat: pos.lat, lon: pos.lon, err: pos.err } : null, vec: vectorOf(a, pos, track),
     active: !!a.active,   // its place is an active echo (range and bearing from one listener)
+    mismatch: !!v.aisMismatch && !v.identReal,   // her AIS says one thing and her screw another (T-10)
     ambiguous: !!a.cand,   // a crossing of bearings that could be false (ghost fixes): no place until it is resolved
     sig: a.sig != null ? a.sig : 1, stale: !!a.stale, ageS: a.ageS || 0,
   };

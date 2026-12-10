@@ -7,7 +7,7 @@
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
 import { sim, toward, auraName, MAP_SWEEP_NM } from './sim.js';
-import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport } from './traffic.js';
+import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
@@ -147,14 +147,14 @@ export function depthText(c) {
   const k = c.dclass; if (k === 'surface') return 'SURFACE'; if (k === 'seabed') return 'SEABED'; if (k === 'sub') return `~${Math.round(c.ref.depth / 10) * 10} M`; return 'UNKNOWN';
 }
 function shipContact(a, src, line) {
-  const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = v.dyn ? v.kt * 1.2 : v.kt;
+  const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = v.dyn ? v.kt * 1.2 : v.kt, D = (ident && declaredAs(v)) || v;   // D: who she says she is (T-10: a spoofed AIS), else who she is
   const pos = a.pos || (!a.ais ? tmaFix('ship:' + v.id, line.brg, toward(src, a).nm, a.hdg, kt, src, line.sig != null ? line.sig : 1, 'ship:' + v.id + '|' + src.id) : null), range = pos ? toward(src, pos).nm : null;   // no fix: the ship's TMA estimate, once it has one
   const cls = classOf(v), id = 'ship:' + v.id;
   const cand = a.cand || pos;   // an unconfirmed crossing still builds the track of fixes (movement over time resolves it)
   if (cand && !cand.tma && !a.ais && cand.err > 0.05 && src.id === 'ship') noteFix(id, cand, s.clock);   // successive fixes make a track (a vector from fixes)
   return {
     id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: iconOf(cls.aff, cls.type), rec: recordOf({ ...a, pos }, trackOf(id), lastLetter.get(id)), bearing: line.brg, sig: line.sig != null ? line.sig : a.sig != null ? a.sig : 1, range, pos, ident,
-    name: ident ? v.name : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), type: ident ? v.label : `Unclassified contact (${SIZE_CLASS[v.size]})`, side: ident ? (v.stance === 'hostile' ? 'Hostile' : v.stance === 'wary' ? 'Unfriendly' : v.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + v.factionName : 'Unknown',
+    name: ident ? D.name : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), mismatch: !!v.aisMismatch && !v.identReal, type: ident ? D.label : `Unclassified contact (${SIZE_CLASS[v.size]})`, side: ident ? (D.stance === 'hostile' ? 'Hostile' : D.stance === 'wary' ? 'Unfriendly' : D.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + D.factionName : 'Unknown',
     depth: ident ? (v.sub ? `~${Math.round(v.depth / 10) * 10} m` : 'Surface') : 'Unknown', dclass: ident ? (v.sub ? 'sub' : 'surface') : 'unknown', derr: DEPTH_ERR[ident ? (v.sub ? 'sub' : 'surface') : 'unknown'], speed: ident ? `${kt.toFixed(1)} kt` : `~${Math.round(kt / 2) * 2} kt`, course: pos && pos.hdg != null ? Math.round(pos.hdg) : null,
     notes: [ident ? KIND_NOISE[v.kind] : SIZE_NOISE[v.size], ...(onFile(v) && !ident ? ['Signature on file: a sweep reaches 12 nm'] : [])], hostile: ident && v.stance === 'hostile', scanned: v.scanFixUntil > s.clock, size: v.size, man: !!a.man,
   };

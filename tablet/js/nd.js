@@ -4,7 +4,7 @@ import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LIN
 import { frameThrottle } from './util.js';
 const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (not imported: survey.js imports the sim before the charts are wanted)
 import { seafloor } from './seafloor.js';
-import { chartShips } from './traffic.js';
+import { chartShips, idName } from './traffic.js';
 import { shuttle } from './bayops.js';
 import { affiliation, frameColour, drawContact, placeAffiliation } from './contactIcons.js';
 
@@ -361,7 +361,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
       if (nd.range <= 16 && nd.show.labels) {
         // three short lines: the name; where it is from us (BRG, range); and where it is going (CRS is its course, the same as its vector, then its speed)
         const lx = q.x + r + 6, tag = a.ais ? 'AIS ' : fixOnly ? 'FIX ' : '', t = toward(s, a.pos), pad = (n) => String(Math.round(n)).padStart(3, '0');
-        ctx.fillStyle = col; ctx.font = `700 ${12 * kf}px system-ui`; ctx.textAlign = 'left'; ctx.fillText(v.ident ? v.name : 'UNKNOWN', lx, q.y - 1);
+        ctx.fillStyle = col; ctx.font = `700 ${12 * kf}px system-ui`; ctx.textAlign = 'left'; ctx.fillText(v.ident ? idName(v) : 'UNKNOWN', lx, q.y - 1);
         ctx.font = `${11 * kf}px ui-monospace, Menlo, monospace`; ctx.fillStyle = '#BAC8D9';
         ctx.fillText(`${tag}BRG ${pad(t.brg)}° ${t.nm.toFixed(1)}nm`, lx, q.y + 11 * kf + 1);
         if (a.pos.hdg != null) ctx.fillText(`CRS ${pad(a.pos.hdg)}° ${Math.round(v.kt)}kt`, lx, q.y + 22 * kf + 2);
