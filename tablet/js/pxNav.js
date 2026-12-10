@@ -251,7 +251,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     const fixOnly = !a.ais && a.pos.err > 0.05, aff = affiliation(v), isSel = s.selContact === 'ship:' + v.id;
     if (a.pos.hdg != null && v.kt > 0.3) { const th = ((a.pos.hdg - upDeg) * Math.PI) / 180, L = 4 + Math.min(10, v.kt * 0.6); scr.line(q.x + Math.sin(th) * 3, q.y - Math.cos(th) * 3, q.x + Math.sin(th) * L, q.y - Math.cos(th) * L, col, clipPick(col)); }
     if (a.stale && a.pos.err > 0.1) { const er = Math.min(60, a.pos.err * scale); if (er >= 5) for (let d = 0; d < 360; d += 5) { const px = Math.round(q.x + Math.sin((d * Math.PI) / 180) * er), py = Math.round(q.y - Math.cos((d * Math.PI) / 180) * er); if (inChart(px, py) && (d / 5) % 2 === 0) scr.px(px, py, '#637387'); } }   // a dead-reckoned mark: where it may be by now (B-007)
-    { const lk = iconLook(a.rec.icon); markShape(scr, q.x, q.y, lk.kind, lk.col, lk.faint); }   // one record on every page (contactRecord.js, B-012): the same mark as the SNR and TAC pages
+    { const lk = iconLook(a.rec.icon, a.rec); markShape(scr, q.x, q.y, lk.kind, lk.col, lk.faint); }   // one record on every page (contactRecord.js, B-012): the same mark as the SNR and TAC pages
     if (isSel || (st.picked && st.picked.kind === 'ship' && st.picked.a.v.id === v.id)) ring(scr, q.x, q.y, 6, '#FFFDF5', inChart);
     hits.push({ x: q.x, y: q.y, pick: { kind: 'ship', a } }); reserve(q.x, q.y);
     if (st.range <= 16) label((v.ident ? idName(v) : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);

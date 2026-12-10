@@ -523,6 +523,13 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 - **Scan** (with a contact picked): within 6 nm, or 12 nm if her signature is on file. About 10 seconds.
 - **Hail** her on VHF.
 
+### The contact card: your own labels, links and splits
+Tap a contact on the SONAR page and its card opens. Along the foot are three keys:
+- **MARK** is your own label on the contact: tap for **hostile**, again for **friendly**, again to clear it. The crew check your label against the truth once they know it, and tell you if you were wrong.
+- **LINK** says "this is the same ship as an older track" (**S3**, say): the list shows the tracks nothing holds now; tap one. If you were right the two tracks merge; if they turn out to be different ships the crew split them again and say so.
+- **SPLIT** undoes a link, or gives the contact a fresh track number if the crew joined two ships that are not one.
+A **lost** contact's card says **why** you lost it (your own noise at that speed, the mast down, the sonar off, an AURA out of touch, the light, or the range). While the crew are unsure what it is, the card shows their best guess as a percentage (**PROBABLE: WHALE 48%**); the longer they listen the surer they get. A **natural sound** (a whale, a squall, ice, the sea floor) has a mark of its own, **two waves**, never a ship's mark; it has no MARK, LINK or SPLIT keys and cannot be hailed.
+
 ### The WTRFL page (the waterfall)
 The **WTRFL** tab sits beside **SONAR** on the Sensors station. It is the sonar's **waterfall**: **bearing across** (from -90 to +90 degrees either side of the bow, or of the stern), **time down** (now at the top, then 5, 30 or 60 minutes back), and **brightness is how loud** the sound was. A ship shows as a bright line that drifts across the screen as it moves; a faint line is a faint sound. Quiet water is dark blue noise.
 - **FORWARD PASSIVE / AFT PASSIVE:** the header says which hemisphere you are looking at. The small **Aqua Nova** at the bottom left, seen from above, has the **FWD** and **AFT** buttons: tap one to look forward or aft (the lit half of the ship is the one you are listening to).

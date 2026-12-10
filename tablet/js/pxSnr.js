@@ -11,7 +11,7 @@
 // with a focused beam, a tap on open water aims the beam there.
 import { keyBank } from './pxKeys.js';
 import { sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, MAP_SWEEP_NM, AURA_CODES, clockText } from './sim.js';
-import { sources, source, setSource, sonarContacts, selected, snr, canScan, canInvestigate, trackLog } from './sonar.js';
+import { sources, source, setSource, sonarContacts, selected, snr, canScan, canInvestigate, trackLog, markContact, linkTracks, splitTrack } from './sonar.js';
 import { snrAct, snrRange } from './sonarView.js';
 import { surveying, surveySite, passiveRunning } from './survey.js';
 import { drawCoast } from './pxCoast.js';
@@ -27,7 +27,7 @@ const ageText = (s) => (s < 90 ? `${Math.round(s)} S` : `${Math.floor(s / 60)} M
 const KIND = { surface: 'ship', sub: 'sub', installation: 'port' };
 const SC0 = { x: 0, y: 17, w: 184, h: 177 };
 export const SC = SC0, PN = { x: 186, y: 17, w: 134, h: 177 }, KY = 196;
-const ui = { row: null, log: false, lines: true };   // lines: the bearing lines on the scope (a small switch on it; the picked contact's line always shows)   // which key row shows (null, 'mode', 'map', 'src'); the track log in the side panel
+const ui = { row: null, log: false, lines: true, link: null };   // lines: the bearing lines on the scope (a small switch on it; the picked contact's line always shows)   // which key row shows (null, 'mode', 'map', 'src'); the track log in the side panel
 
 export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false on the bridge's screens (the desk pads are the controls); extra: width added to the scope on a wider screen
   const SC = { ...SC0, w: SC0.w + extra };
@@ -150,7 +150,9 @@ function panel(scr, src, cons, st, E) {
   scr.text('LOG', lx + (lw >> 1), y + 16, ui.log ? C.ink : C.white, 'center'); scr.hit(lx, y + 12, lw, 16, () => { ui.log = !ui.log; }, false, 'snr.log');
   scr.rect(x, y + 30, w, 1, C.keyHi);
   const top = y + 33, bottom = y + PN.h - 1, sel = selected();
-  if (sel) return card(scr, sel, X, top, w - 4);
+  if (sel && ui.link === sel.id) return linkPicker(scr, sel, X, top, w - 4, x, w);
+  if (ui.link) ui.link = null;
+  if (sel) return card(scr, sel, X, top, w - 4, x, w);
   if (ui.log) {
     const L = trackLog(); if (!L.length) { scr.text('NO TRACKS YET', X, top + 4, C.dim); return; }
     let yy = top;
@@ -178,19 +180,40 @@ function panel(scr, src, cons, st, E) {
   }
 }
 /** The picked contact's card: name, kind and side, six values, notes. A tap on it closes it (as on the HD page). */
-function card(scr, c, X, y, w) {
+function card(scr, c, X, y, w, bx, bw) {
   const col = recordLook(c).col;
   scr.text(scr.fit(`${c.desig ? c.desig + ' ' : ''}${String(c.name).toUpperCase()}`, w), X, y, col);
-  const tag = c.lost ? `STALE ${Math.round(sim.s.clock - c.last)} S` : c.scanned ? 'SCANNED' : '';   // a lost contact is a stale mark: how old
+  const tag = c.lost ? `STALE ${Math.round(sim.s.clock - c.last)} S` : c.scanned ? 'SCANNED' : '';
+  const rec = c.rec || {}, prob = rec.probable ? `PROBABLE: ${String(rec.probable.text).replace(/^Probable:\s*/i, '').toUpperCase()}` : rec.nature ? 'NATURAL SOUND' : '';   // a lost contact is a stale mark: how old
   scr.text(scr.fit([c.type, tag].filter(Boolean).join(' ').toUpperCase(), w), X, y + 10, C.txt);   // the side is the name's colour
   const vals = [['BRG', pad3(c.bearing)], ['RNG', c.range == null ? 'NO FIX' : (c.pos && c.pos.tma ? '~' : '') + c.range.toFixed(1)], ['SPD', String(c.speed ?? '-')], ['DEP', String(c.depth ?? '-')], ['CRS', c.course == null ? '-' : pad3(c.course)], ['AGE', ageText(c.age)]];
   vals.forEach(([k, v], i) => { const cx = X + (i % 2) * (w >> 1), cy = y + 23 + Math.floor(i / 2) * 18; scr.text(k, cx, cy, C.dim); scr.text(scr.fit(String(v).toUpperCase(), (w >> 1) - 4), cx, cy + 8, C.yel); });
-  const notes = [...(c.notes || []), ...(c.rec && c.rec.mismatch ? ['AIS DOES NOT MATCH HER SCREW'] : []), ...(c.rec && c.rec.active ? ['ECHO RANGED'] : []), c.inv && c.inv.length ? `${c.inv.join(', ')} investigating` : c.remote ? `Heard by ${c.byName}` : ''].filter(Boolean).join(' ').toUpperCase();
+  const notes = [...(c.lost && c.why ? [c.why] : []), ...(prob ? [prob] : []), ...(c.notes || []), ...(c.rec && c.rec.mismatch ? ['AIS DOES NOT MATCH HER SCREW'] : []), ...(c.rec && c.rec.active ? ['ECHO RANGED'] : []), c.inv && c.inv.length ? `${c.inv.join(', ')} investigating` : c.remote ? `Heard by ${c.byName}` : ''].filter(Boolean).join(' ').toUpperCase();
   let yy = y + 79; const words = notes.split(/\s+/); let ln = '';
-  for (const wd of words) { const t = ln ? ln + ' ' + wd : wd; if (scr.textW(t) > w) { if (yy > PN.y + PN.h - 10) break; scr.text(ln, X, yy, C.white); yy += 9; ln = wd; } else ln = t; }
-  if (ln && yy <= PN.y + PN.h - 10) scr.text(ln, X, yy, C.white);
-  scr.hit(PN.x, y, PN.w, PN.y + PN.h - y, () => snrAct.deselect(), false, 'snr.card');
+  for (const wd of words) { const t = ln ? ln + ' ' + wd : wd; if (scr.textW(t) > w) { if (yy > PN.y + PN.h - 26) break; scr.text(ln, X, yy, C.white); yy += 9; ln = wd; } else ln = t; }
+  if (ln && yy <= PN.y + PN.h - 26) scr.text(ln, X, yy, C.white);
+  cardButtons(scr, c, bx, bw);
+  scr.hit(PN.x, y, PN.w, PN.y + PN.h - y - 17, () => snrAct.deselect(), false, 'snr.card');
 }
+
+/** MARK (the player's own label: hostile, friendly, clear), LINK ("same ship as S3") and SPLIT: three touch keys along the foot of the card (owner, 2026-12-10, T-13) */
+function cardButtons(scr, c, x, w) {
+  if (c.kind !== 'ship' || (c.rec && c.rec.nature)) return;
+  const y = PN.y + PN.h - 16, bw = Math.floor((w - 4) / 3), side = c.mark && c.mark.side;
+  const btn = (i, label, on, fn, id) => { const bx = x + i * (bw + 2); scr.rect(bx, y, bw, 15, on ? C.on : C.key); scr.rect(bx, y, bw, 1, on ? C.yel : C.keyHi); scr.text(label, bx + (bw >> 1), y + 4, on ? C.ink : C.white, 'center'); scr.hit(bx, y, bw, 15, fn, false, id); };
+  btn(0, side === 'hostile' ? 'HOST' : side === 'friendly' ? 'FRND' : 'MARK', !!side, () => markContact(c.id, side === 'hostile' ? 'friendly' : side === 'friendly' ? null : 'hostile'), 'snr.mark');
+  btn(1, 'LINK', false, () => { ui.link = c.id; }, 'snr.link');
+  btn(2, 'SPLIT', false, () => { splitTrack(c.id); }, 'snr.split');
+}
+/** LINK: pick the older track this one is the same ship as (the tracks nothing holds now), a row each */
+function linkPicker(scr, c, X, y, w, x, bw) {
+  scr.text('SAME SHIP AS...', X, y + 1, C.yel);
+  const free = trackLog().filter((r) => r.id !== c.id && sim.s.clock - r.last >= 5 && r.d !== c.desig).slice(0, 7);
+  if (!free.length) scr.text('NO OLDER TRACKS', X, y + 14, C.dim);
+  free.forEach((r, i) => { const yy = y + 12 + i * 16; scr.rect(x, yy, bw, 15, C.key); scr.rect(x, yy, bw, 1, C.keyHi); scr.text(scr.fit(`${r.d} ${String(r.name || '').toUpperCase()}`, bw - 4), x + 3, yy + 4, C.white); scr.hit(x, yy, bw, 15, () => { linkTracks(c.id, 'S' + String(r.d).slice(1)); ui.link = null; }, false, 'snr.link.' + r.d); });
+  scr.rect(x, PN.y + PN.h - 16, bw, 15, C.key); scr.text('BACK', x + (bw >> 1), PN.y + PN.h - 12, C.white, 'center'); scr.hit(x, PN.y + PN.h - 16, bw, 15, () => { ui.link = null; }, false, 'snr.link.back');
+}
+
 
 // ---- the keys: two banks of five (pxKeys.js). Top: the actions (MODE, BEAM, LISTEN, ID SCAN, SEND AURA). Bottom: the view (MAP, SOURCE, DESELECT, RNG).
 // MODE's choices take the top row; MAP's and SOURCE's take the bottom row, where their keys are. ----
