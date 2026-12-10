@@ -72,3 +72,15 @@ Branch `story` (off `tablet`); the integration session merges it. Read `CLAUDE.m
 
 ## Needs the owner (added)
 - Silent Survey Ship deadline: now "be on scene by". Should lateness also scale the contract pay (for example arriving in the last quarter of the window pays less), or is `too_late` enough?
+
+## Words for the tracking session (2026-12-10)
+Checked against `docs/STORY_BIBLE.md` (Alex reports only when sure; plain naval speech), the first-person rule and the no-popups rule (both lines go through `say(...)` to the communicator, with a notice banner only):
+- **WE ARE HEARD** (`reactToNoise`): keep as written. Poacher: "The trawler bearing 045 has heard us under way, Captain. She is running." Others: "Captain, the cutter bearing 045 has heard us under way. She has turned toward us." Both are first person, say what Alex knows (she reacted) and not what he guesses.
+- **AIS DOES NOT MATCH**: keep as written ("...says on AIS that she is X, a trawler, but she does not sound like one. Her screw is wrong for that ship. I would not trust her AIS."). Alex only speaks once the screw is heard clearly, which fits his rule. No code change needed.
+- `comms_wording_test.py` does not cover these two lines (it checks report names and the yard bill). Nothing to change; they are not tested for wording.
+- False contacts and "probable": waiting for group C. Alex's voice there: he says "probably" aloud and names what would make him sure (see the "probably" topic in `topics.js`).
+
+## Ideas (not built)
+- **The Honest Merchant** (needs T-10, spoofed AIS). UOA Operations asks the Captain to confirm a bulk carrier's passage: her AIS says she is the *Cape Resolve*, on a lawful route through a sanctuary. Alex hears her screw and it is wrong. The Captain may shadow her quietly (passive only; a ping warns her), hail her, or report her to the harbour authority. Outcomes: the real *Cape Resolve* turns up elsewhere and is cleared (a small thank-you from Cdr. Mitchell, who knows every vessel by sound); the impostor is a smuggler or a poacher fleet's mother ship; or she slips away and the log records what was seen. Theme: what is the sea floor being used for, and who is allowed to look.
+- **Ghost Ship** (needs T-10 and a sanctuary). The Harbour Authority asks about a trawler that is logged in two places at once. Alex finds one honest boat and one dark vessel carrying her AIS over a closed area. Decision, as in the poaching missions: warn her off, document her, or withdraw. The honest crew say thanks, because their licence was at risk.
+Both reuse the existing contact type (go, identify, decide, report) with a new `reason` and a phrase pool in `data/gen/phrases.json`; the vessel record needs the spoof flag from `tracking`.
