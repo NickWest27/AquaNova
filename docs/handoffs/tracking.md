@@ -1,6 +1,15 @@
 # tracking
 Branch: tracking (from tablet)   Parent: integration session   Written 2026-12-10
 
+## FINAL STATE (2026-12-10; read this first, the sections below are the history)
+- **Branch `tracking` is pushed and merged with `origin/tablet`; nothing is half done.** Rules and numbers: `docs/CONTACT_TRACKING.md` sections 8 to 22. The backlog and its status: `docs/TRACKING_BACKLOG.md`.
+- **Done:** B-003, B-007, B-010, B-011, B-012; stale tracks with dead reckoning (5 min); AIS fade; association; ghost fixes narrowed by sound type and signal strength; eyes by mast height and light; the AURA camera; AURA data stored while unlinked and delivered late (everything, camera, sonar, AIS, ESM); one contact record `rec`; the waterfall data layer for `ui` (`btr.js`, `sound.js`, `sound.json`); T-01, T-02, T-03, T-04, T-05 (as a consistency fix), T-07, T-08, T-09, T-10, T-13, T-17, T-18, T-19, T-20.
+- **Left (not mine to start):** T-06 layer and weather (waits for `mapping`), T-14 test helper (`bugs`), T-15 display work (`ui`), T-16 the manual diagram (assets). The owner's pending questions are all answered.
+- **Needs from other sessions:** `ui`: taps for mark, link and split; the why-lost line; draw `rec.probable`, `rec.nature`, `rec.mismatch`, `rec.active`, `rec.mark`, `rec.srcBy`, stale marks with their error ring, and the ghost marks (`ghostsFor()`). `story`: Alex's new lines and the `natureNotes` pool (sections 18, 19, 21).
+- **Tests:** `python3 tools/tracking_test.py` (about 100 checks, 5 minutes of sim time each run) plus `python3 tools/run_all.py contact sonar esm traffic track aura nav tac comms`. The full suite was last run on 2026-12-10 before groups A to C; the integration session runs it on the merged build.
+- **Things to know:** the traffic step now runs before the sonar step (`sim.afterStep.unshift`); tests fix the world seed (a random seed made runs differ); eyes and cameras depend on the time of day, so a test that needs them sets the clock; `rec.stored` is null (not an empty list) when nothing is held, because `pxTrace.undelivered` reads it as a flag.
+
+
 ## How a contact becomes a track today (`traffic.js` `step()`)
 1. **Who listens:** the ship, and each AURA the control link reaches. Each has a 50% range `R50 = base × size × loudness × gains × flow` (12 nm ship, 6 nm AURA). Gains: scan ×2, active ×2 (directed ×3), focused beam ×1.6 in / ×0.6 out, listen sweep ×2, decoys (`mask`) and a ship's own decoy (`hide`).
 2. **Chance, not a wall:** `P = 1/(1+(d/R50)^6)`, nothing beyond 2×R50. A check every 5 s per ship and listener; heard until 2 checks in a row miss (`hears()`). An AURA within 0.5 nm (`AURA_CLOSE_NM`) always hears. Land between listener and contact hides it (sound, sight, AIS).
