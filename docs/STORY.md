@@ -72,3 +72,41 @@ Branch `story` (off `tablet`); the integration session merges it. Read `CLAUDE.m
 
 ## Needs the owner (added)
 - Silent Survey Ship deadline: now "be on scene by". Should lateness also scale the contract pay (for example arriving in the last quarter of the window pays less), or is `too_late` enough?
+
+## Words for the tracking session (2026-12-10)
+Checked against `docs/STORY_BIBLE.md` (Alex reports only when sure; plain naval speech), the first-person rule and the no-popups rule (both lines go through `say(...)` to the communicator, with a notice banner only):
+- **WE ARE HEARD** (`reactToNoise`): keep as written. Poacher: "The trawler bearing 045 has heard us under way, Captain. She is running." Others: "Captain, the cutter bearing 045 has heard us under way. She has turned toward us." Both are first person, say what Alex knows (she reacted) and not what he guesses.
+- **AIS DOES NOT MATCH**: keep as written ("...says on AIS that she is X, a trawler, but she does not sound like one. Her screw is wrong for that ship. I would not trust her AIS."). Alex only speaks once the screw is heard clearly, which fits his rule. No code change needed.
+- `comms_wording_test.py` does not cover these two lines (it checks report names and the yard bill). Nothing to change; they are not tested for wording.
+- False contacts and "probable": waiting for group C. Alex's voice there: he says "probably" aloud and names what would make him sure (see the "probably" topic in `topics.js`).
+
+## Ideas (not built)
+- **The Honest Merchant** (needs T-10, spoofed AIS). UOA Operations asks the Captain to confirm a bulk carrier's passage: her AIS says she is the *Cape Resolve*, on a lawful route through a sanctuary. Alex hears her screw and it is wrong. The Captain may shadow her quietly (passive only; a ping warns her), hail her, or report her to the harbour authority. Outcomes: the real *Cape Resolve* turns up elsewhere and is cleared (a small thank-you from Cdr. Mitchell, who knows every vessel by sound); the impostor is a smuggler or a poacher fleet's mother ship; or she slips away and the log records what was seen. Theme: what is the sea floor being used for, and who is allowed to look.
+- **Ghost Ship** (needs T-10 and a sanctuary). The Harbour Authority asks about a trawler that is logged in two places at once. Alex finds one honest boat and one dark vessel carrying her AIS over a closed area. Decision, as in the poaching missions: warn her off, document her, or withdraw. The honest crew say thanks, because their licence was at risk.
+Both reuse the existing contact type (go, identify, decide, report) with a new `reason` and a phrase pool in `data/gen/phrases.json`; the vessel record needs the spoof flag from `tracking`.
+
+## Words for tracking group C (2026-12-10)
+Checked against the bible (Alex reports only when sure; plain naval speech), first person, and no popups (all go through `say(...)`, banner only). Final text:
+- **NOT A SHIP** (`traffic.js`): keep. "Captain, the contact bearing 045 is not a ship. It is a whale: a natural sound." Optional trim: "It is a whale. Natural sound." Alex says it only after the contact is identified, so he is sure. Fits his rule.
+- **CLASS CORRECTED**: keep. "Captain, a correction on the contact bearing 045: she is not a trawler. She is MV Cape Resolve, a bulk carrier." A sonar operator owning a mistake in one line is right for him.
+- **MARK CORRECTED** (`sonar.js`): keep. "Captain, S3 is identified: MV Cape Resolve, Neutral. You had her marked Hostile." (Track numbers are crew speech; the bible uses S1, S2.)
+- **LINK UNDONE**: the speech is fine ("S2 is not S1 after all: they are different ships. I have split them."). **Change the banner** to **TRACKS SPLIT**: "link" and "undone" are the code's words.
+- **Lost-contact reasons** (display text, `sonar.js`): `MAST DOWN: AIS LOST`, `OUR OWN NOISE: 100 KT`, `TOO DARK TO SEE`, `BEYOND EAR RANGE: 30 NM, WE HEAR 12`, `FADED: SIGNAL TOO WEAK` read well as a watch officer's board. **Change** `EYES UNDER WATER: MAST DOWN` to `NO VISUAL: MAST DOWN` (the first reads as a pun and sits beside `MAST DOWN: AIS LOST`). No other change.
+- **"Probable: whale (48%)" then "Natural sound"**: fine as display text. Alex's spoken "probably" line is already in `topics.js`.
+
+## Ideas (added, not built)
+- **Natural sounds as log text.** When a false contact is resolved, ARIA could add one line to the log or Alex's talk. Draft lines, one per kind: whale: "Alex heard a whale at 045, singing, with no ship under it. I have saved the recording for Dr. Patel." Rain squall: "A rain squall at 090: it sounded like a ship until Alex checked it against the weather. No ship." Ice: "Ice, grinding, to the north. Not a ship, and not somewhere we want to be loud." Seabed noise: "Seabed noise off the shelf, a slump or a seep. Dr. Patel asked for the position." Needs a phrase pool in `data/gen/phrases.json` (for example `natureNotes`, keyed by kind) and one code hook where `natureSaid` is set; wording is ready on request.
+- **Who Is She Really** (misclassified ship, needs group C). A harbour request: "A ship has been reported as a trawler, and the fishing licence does not match her track." Alex first hears "probable trawler (60%)", then corrects to a research vessel or a patrol boat. Decision: tell the harbour, or keep quiet because she is a friend. Theme: who gets to look at whom.
+- **The Two Ships With One Name** (spoofed AIS; see The Honest Merchant and Ghost Ship above). A twist: the honest ship is the one that asks the Captain to keep quiet, because her owner has a reason to hide her route.
+
+## Late arrival pays less (owner's answer, 2026-12-10): handoff for the code
+The owner: arriving late on the Silent Survey Ship must **greatly reduce the pay**. The pay maths is in code, not in the mission data (`OUTCOME_PAY` in `economy.js`; `finish()` and the `tick()` deadline check in `missionGen.js`), so I have not changed it, and I have not changed the offer text either: it would promise a rule the game does not yet apply. For the integration session to route to `bugs`:
+- **Rule.** The window runs from acceptance to `deadlineAt`. If the Aqua Nova reaches the site (the `near` flag, 3 nm) **in the last quarter of the window**, the contract pays **25%** of what the outcome would pay (so `assist` pays 0.25, not 1; `document` and `warn_off` scale the same way). Earlier arrival: full pay. After `deadlineAt` with no arrival: `too_late` stays (0.15). Record the arrival time when `near` is first set.
+- **Scope.** Apply to contact missions with a `deadlineH` that are **not distress calls** (Vessel in trouble, Silent survey ship, Poachers in the closed area). Distress calls keep their casualty clock (`too_late_rescue`, saved/lost). Surveys and patrols have no deadline, so they are unchanged. Hand-written story missions have no deadlines.
+- **Words to add to `data/gen/phrases.json` when the code lands** (I will write them in the same push on request; the variable `{late}` would be the clock time of the last-quarter start):
+  - `time.deadline`, one added line: "Please be on scene within {hours}. Arrive in the last quarter of that time and the contract pays a quarter of the fee; after it, almost nothing."
+  - The objective text for `go` (`missionGen.js`): "Reach the reported position by {late} for the full fee, and by {deadline} at the latest."
+  - ARIA on arrival, if late: "We are on scene, Captain, but the window was nearly closed. The fee drops to a quarter."
+  - Debrief: one line per late arrival in `P.debrief` (key `assist_late`, `document_late`, `warn_off_late`): "UOA noted that we arrived late. The fee is reduced to reflect it." No "game time" anywhere.
+- **Test to add:** accept a contact mission, set the clock to 80% of the window, set `near`, finish with `assist`: `def.gen.paid` equals 0.25 of the full amount; at 50%: full amount.
+- **MANUAL.md:** update the Orders chapter in the same commit as the code (what the player will notice): "Be on scene by the time in the letter. Arrive in the last quarter of the window and the contract pays a quarter." I will write that paragraph then; I have not put it in now, because the manual must not describe a rule the game does not apply.

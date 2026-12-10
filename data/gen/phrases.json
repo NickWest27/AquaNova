@@ -90,9 +90,9 @@
    "{place} lies {where}. Nobody has good data there."
   ],
   "time.deadline": [
-   "There is time, but not a lot: {hours} at most.",
-   "Please be on scene within {hours}.",
-   "Whatever help is needed, it is needed within {hours}."
+   "There is time, but not a lot: {hours} at most. Arrive in the last quarter of that time and the fee drops to a quarter; after it, almost nothing.",
+   "Please be on scene within {hours}. Arrive in the last quarter of that time and the fee drops to a quarter; after it, almost nothing.",
+   "Whatever help is needed, it is needed within {hours}. Arrive in the last quarter of that time and the fee drops to a quarter; after it, almost nothing."
   ],
   "time.soft": [
    "There is no hurry.",
@@ -445,6 +445,96 @@
   "rescue_none": [
    "No one could be reached in time. Rescue Coordination thanks you for trying.",
    "The Aqua Nova reached them, but the margin ran out before anyone could be taken off."
+  ],
+  "assist_late": [
+   "Help was given and the crew are safe, but you reached them late in the window. The fee is cut sharply for it."
+  ],
+  "document_late": [
+   "Your record is on file, but you reached the contact late in the window. The fee is cut sharply for it."
+  ],
+  "warn_off_late": [
+   "The vessel was warned off, but you arrived late in the window. The fee is cut sharply for it."
+  ],
+  "withdraw_late": [
+   "You arrived late in the window and then withdrew. The fee is cut for both. We have your report and we thank you for it."
+  ]
+ },
+ "logOutcome": {
+  "assist": [
+   "{mission}: we found {vessel}, a {label}, and the Captain chose to help. The crew went across and set her right. Contract payment: {pay}. I note that the Captain did not ask what it would cost before offering.",
+   "{mission}: {vessel} was where UOA said she would be. We gave her crew what they needed and they thanked us. Contract payment: {pay}."
+  ],
+  "document": [
+   "{mission}: we found {vessel}, a {label}. The Captain chose to record what we saw and pass it on, not to intervene. The record is with the requester. Contract payment: {pay}.",
+   "{mission}: {vessel} was identified and logged, and nothing more. I have kept the sensor record in case anyone asks later. Contract payment: {pay}."
+  ],
+  "warn_off": [
+   "{mission}: we found {vessel}, a {label}, working where she should not be. The Captain made it clear she had been seen, and she left. Nobody was hurt. Contract payment: {pay}.",
+   "{mission}: {vessel} was warned off. I recorded her position, her heading and the time she turned away. Contract payment: {pay}."
+  ],
+  "withdraw": [
+   "{mission}: we found {vessel}, a {label}, and the Captain chose to break contact. I have noted that it was the Captain's decision. Contract payment: {pay}.",
+   "{mission}: we withdrew from {vessel}. The requester has been told what we saw. Contract payment: {pay}."
+  ],
+  "too_late": [
+   "{mission}: we were not on scene by the time the requester set. The situation resolved without us. I have logged our route and speed, in case the Captain wants to see where the hours went. Contract payment: {pay}.",
+   "{mission}: others reached the place before we did. UOA has been told we are available for the next request. Contract payment: {pay}."
+  ],
+  "too_late_rescue": [
+   "{mission}: we did not reach the casualty in time. Other vessels came. I have logged our route and speed. Contract payment: {pay}.",
+   "{mission}: the window closed before we were on scene. The people were taken off by someone else. I have kept our track for the review. Contract payment: {pay}."
+  ],
+  "quit": [
+   "{mission}: the Captain stood the mission down. The requester has been told. Contract payment: {pay}.",
+   "{mission}: abandoned at the Captain's order. I have logged the reason as given. Contract payment: {pay}."
+  ],
+  "quit_distress": [
+   "{mission}: the Captain broke off to answer a distress call. That was the right order, and UOA will not fine us for it."
+  ],
+  "survey": [
+   "{mission}: the survey is done and sent to UOA. The numbers are on file. Contract payment: {pay}.",
+   "{mission}: we held station, took the data and sent it from the report page. Contract payment: {pay}."
+  ],
+  "assist_rescue": [
+   "{mission}: we reached {vessel} and brought everyone off. Saved: {saved} of {n}. I will keep the count in the log where the Captain can find it. Contract payment: {pay}.",
+   "{mission}: all {n} were taken off {vessel} and are safe. Dr. Patel saw to them. Contract payment: {pay}."
+  ],
+  "rescue_partial": [
+   "{mission}: we reached {vessel}, and {saved} of {n} were taken off. We did not reach the others in time. I have recorded the times, so the Captain can see exactly what the window allowed. Contract payment: {pay}.",
+   "{mission}: saved {saved} of {n}. It is a number I would like to have been larger. Contract payment: {pay}."
+  ],
+  "rescue_none": [
+   "{mission}: we were on scene at {vessel}, but no one could be taken off. Saved: 0 of {n}. I have kept the sensor record. Contract payment: {pay}.",
+   "{mission}: we reached {vessel} too late to save anyone. I will not tell the Captain that nothing could have been done: I will say what the log shows."
+  ],
+  "patrol": [
+   "{mission}: the patrol is complete. We held the area for the whole window and the requester has our report. Contract payment: {pay}.",
+   "{mission}: the area was quiet or we kept it that way. The coverage record is on file. Contract payment: {pay}."
+  ],
+  "patrol_partial": [
+   "{mission}: we were on station for part of the window only. The requester has been told the coverage figure. Contract payment: {pay}."
+  ]
+ },
+ "late": {
+  "objective": "by {late} for the full fee, and by {deadline} at the latest",
+  "arrival": "We are on scene, Captain. The window was nearly closed, so the contract will pay only a quarter of the fee."
+ },
+ "natureNotes": {
+  "whale": [
+   "I have saved the recording for Dr. Patel. A whale, singing, with no ship under it.",
+   "A whale. Dr. Patel will want the recording."
+  ],
+  "rain squall": [
+   "It sounded like a ship until I checked it against the weather. Rain, nothing more.",
+   "Rain on the surface. No ship."
+  ],
+  "ice": [
+   "Ice, grinding. Not a ship, and not somewhere we want to be loud.",
+   "Ice moving to the north. I will keep an ear on it."
+  ],
+  "seabed": [
+   "Seabed noise: a slump or a seep. I will give Dr. Patel the position.",
+   "The sea floor, moving. Dr. Patel asked to hear about this sort of thing."
   ]
  }
 }

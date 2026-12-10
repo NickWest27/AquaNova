@@ -4,6 +4,7 @@ import os, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("smoke", os.path.join(ROOT, "tools", "smoke.py")); smoke = importlib.util.module_from_spec(spec); spec.loader.exec_module(smoke)
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import detlab
 fails = []
 def check(n, ok, d=""):
     print(("ok   " if ok else "FAIL ") + n + ("" if ok else f"  {d}")); (ok or fails.append(n))
@@ -14,6 +15,8 @@ with sync_playwright() as p:
     page.goto(f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?open=1"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
     page.tap("#board-btn"); page.wait_for_timeout(1200)
     if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
+    detlab.install(page)   # fixed dice, the real sea silenced (tools/detlab.py, T-14)
+    page.evaluate("window.__lab.quiet(); window.__lab.noon()")
     page.evaluate("window.__aq.open('comms')"); page.wait_for_timeout(700)
     t = page.inner_text("#station")
     check("Comms has no Scan band button", "Scan band" not in t and "Carriers found" not in t, t[:200])
