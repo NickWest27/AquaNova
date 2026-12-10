@@ -48,5 +48,10 @@ Touched outside the owned files: `docs/MANUAL.md` (two small hunks), `tools/esm_
 4. **Own flow noise at 15 to 100 kt.** Straight line to 0.4. Keep?
 5. **UI (ui session):** draw the error ring for stale marks on `pxNav.js` (the old `nd.js` draws it already); show "STALE n s" on the contact card (`pxSnr.js`, `pxTac.js`).
 
+## Known limits of the dead reckoning (asked by the owner, 2026-12-10)
+- **Manoeuvring:** a ship that reacts to us (`v.dyn`) is not carried forward (the circle grows at 1.2 x speed). A ship on a leg that turns at the leg's end while unheard can be outside the area: a hit on it is then a stranger. Also `stalePos` reads `v.dyn` now, not as it was when the contact was lost (it uses the ship's true state). Proposal: capture course, speed and "was manoeuvring" at the moment of loss; widen the error near a leg end.
+- **Several contacts close together:** tracks are keyed by the ship's true id, so tracks never swap; `matchP` only lowers the match chance for same-size ships heard inside the area ("others"; lost tracks are not counted). Real crews can mis-associate. Proposal (changes play, owner): when two same-class hits fall inside one area, the nearer to the carried-forward place keeps the track, the other is a stranger.
+- No tests for either yet.
+
 ## Test
 `python3 tools/run_all.py contact sonar esm traffic track` (6 tests, 42 s: all ok). Full `python3 tools/run_all.py` before pushing: see below.
