@@ -209,7 +209,7 @@ const ORDERS = {
     return no((r.why === 'already' ? 'We already have a relay up, Captain.' : r.why === 'none' ? 'No AURAs are out, Captain. Say the word and I will launch one.' : 'Every AURA is busy, Captain. Recall one or let it finish.'));
   },
   'Finish the dock work': () => { const p = splashTake(); return p ? 'Aye, Captain, continuing the dock work. I will tell you when the yard has signed her off.' : no('There is nothing to finish, Captain.'); },
-  'Splash now': () => { const p = splashTake(); if (!p) return no('Nothing is waiting on the yard, Captain.'); setTimeout(() => toggleDock(p.onChange, true), 6000); return "Aye, Captain. I'll tell Manny Furtado to put a patch on it and get her splashed. He'll hate it. Give us a minute, wicked quick, would ya?"; },
+  'Splash now': () => { const p = splashTake(); if (!p) return no('Nothing is waiting on the yard, Captain.'); setTimeout(() => toggleDock(p.onChange, true), 6000); return "Aye, Captain. I'll tell Manny Tavares to put a patch on it and get her splashed. He'll hate it. Give us a minute, wicked quick, would ya?"; },
   'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${auraName(r.aura)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
   'Send a repair crew': () => (crewDoors() ? `Aye, Captain. A repair crew is going to the doors. ${bayDoorsOpen() ? 'They cannot work while the doors are open: they start as soon as the doors close.' : ''} ${bayState().broken ? 'They are jammed open, so the crew can only take them so far: the dry dock does the rest.' : 'About two to three hours for a bad one, and they will be good as new.'}` : no('The doors need nothing, Captain, or the crew are on them already.')),
   'Send a science report': () => sendReport('science'),
@@ -286,7 +286,7 @@ ORDERS['Keep slowing'] = () => { sim.s.speedAsk = null; return 'Keeping her easi
 ORDERS['Hold my speed'] = () => { const a = sim.s.speedAsk, kt = a ? Math.round(a.v * sim.maxKt() * 10) / 10 : 0; if (!sim.holdSpeed()) return no('There is no speed order waiting, Captain.'); return `Holding ${kt} knots, Captain. I will keep it through the waypoint.`; };
 ORDERS['Reel in the comm buoy'] = async () => { const C = await import('../commsModel.js'); C.stowBuoy(); return 'Reeling the buoy in, Captain.'; };
 // What the Captain says when picking an order: conversational, not a menu item (owner, 2026-11-27). The key is the order's id.
-const SPLASH_ASK = 'Hold on, Captain. Let me check with Manny Furtado at the yard, and I will tell you where the work stands.';
+const SPLASH_ASK = 'Hold on, Captain. Let me check with Manny Tavares at the yard, and I will tell you where the work stands.';
 const SAY = {
   'Finish the dock work': 'Finish the dock work.', 'Splash now': 'Splash her now.',
   'Keep slowing': 'Keep slowing, and stop at the waypoint.', 'Hold my speed': 'Hold the speed I ordered.',
