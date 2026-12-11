@@ -19,7 +19,7 @@ const landBetween = (a, b) => seafloor.ready && seafloor.crossesCoast(a, b, 0.3)
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { ocean: null, shipBearingAt: null, phrases: null, ghosts: [], storedOf: null, tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: null, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { level: null, ocean: null, shipBearingAt: null, phrases: null, ghosts: [], storedOf: null, tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: null, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -34,6 +34,7 @@ const seedOf = () => { let s = gameState.getProperty('world.seed'); if (s == nul
 
 export async function load() {
   traffic.cfg = await (await fetch(new URL('../../data/world/traffic.json', import.meta.url))).json();
+  { const saved = gameState.getProperty('settings.detection'), k = resolveDetection(gameState.getProperty('world.seed') != null, saved); detKey = k; if (saved !== k) gameState.updateProperty('settings.detection', k); }   // before the world seed is made
   await loadSound();
   try { traffic.ocean = await loadOcean(seedOf()); } catch (e) { traffic.ocean = null; }   // the sea's layer, weather and noise (mapping's ocean.js); without it the old stand-ins
   try { traffic.phrases = await (await fetch(new URL('../../data/gen/phrases.json', import.meta.url))).json(); } catch (e) { traffic.phrases = null; }   // story's pools (natureNotes)
@@ -243,7 +244,19 @@ export function camNm(w, v, now = sim.s.clock) {
 /** Does this AURA's camera see this vessel at p now? Range, light, depth, and no land in between. */
 export const camSees = (w, v, p, now = sim.s.clock) => dist(w, p) <= camNm(w, v, now) && !landBetween(w, p);
 sim.trailDepth = (id) => { const v = allVessels().find((x) => String(x.id) === String(id)); return v ? ((v.depth || 0) > 1 ? v.depth : Math.max(2, traffic.cfg.draft_m[v.size] / 2)) : null; };   // the depth an AURA trailing this vessel takes
+/** The bottom of the mixed layer at a place now (m), or null without the ocean data (sim.js puts one AURA on the other side of it from the ship). */
+sim.layerAt = (lat, lon) => { const o = traffic.ocean; if (!o) return null; const fl = seafloor.ready ? seafloor.depthAt(lat, lon) : null; return o.layer(lat, lon, timeBase.epoch + sim.s.clock * 1000, fl).depth; };
 sim.camStandoff = (w, id) => { const v = allVessels().find((x) => String(x.id) === String(id)); return v ? Math.max(0.005, Math.min(1, 0.7 * camNm(w, v))) : 1; };   // how close an AURA must close to identify (sim.js trail)
+
+// ---- the detection level (owner, 2026-12-10): the game is set 50 years on, so sonar is better by default ----
+// Standard: elevated detection (`range` x the ship's and the AURAs' ranges, half the layer loss, half the noise effect, hostiles hear us at 70 percent of the range). Expert: the harsh sea as built (all 1).
+// The multipliers are in `detection_levels` in traffic.json. Saved as settings.detection; a save that already has a world and no setting keeps what it had (Expert); a new game is Standard.
+let detKey = 'standard';
+export const detectionLevels = () => traffic.cfg.detection_levels;
+export const getDetection = () => traffic.level || detKey;   // traffic.level: a test's override (not saved)
+export function setDetection(k) { if (!traffic.cfg.detection_levels[k]) return false; detKey = k; gameState.updateProperty('settings.detection', k); envCache.clear(); sim.touch(); return true; }
+const dk = () => traffic.cfg.detection_levels[getDetection()];
+export function resolveDetection(hasWorld, saved) { return saved === 'standard' || saved === 'expert' ? saved : hasWorld ? 'expert' : 'standard'; }
 
 // ---- the sea's effect on hearing (owner backlog T-06; mapping's ocean.js) ----
 // The layer: a source and a listener on opposite sides of the bottom of the mixed layer hear less (the crossing loss, 6 to 20 dB: x 10^(-loss/30) on the range, the same scale as the signal-to-noise).
@@ -266,7 +279,14 @@ const srcDepthOf = (v) => ((v.depth || 0) > 1 ? v.depth : 5);   // a surface shi
 /** The environment of a listener now (the last one worked out): { layerDepth, lossDb, noiseDb, rain, douglas, ship, noiseF } or null. */
 export const envInfo = (id) => envCache.get(String(id)) || null;
 /** The factor on a listener's range for a source at depth srcM, listener at lisM. */
-const envFactor = (e, srcM, lisM) => e.noiseF * (e.layerDepth != null && (srcM < e.layerDepth) !== (lisM < e.layerDepth) ? 10 ** (-e.lossDb / 30) : 1);
+const envFactor = (e, srcM, lisM) => {
+  const k = dk(), sn = traffic.cfg.sensing; let f = k.range;
+  if (e.noiseDb != null) f *= clamp01x(10 ** (-k.noise_k * (e.noiseDb - sn.env_ref_noise_db) / 30), sn.env_noise_min, sn.env_noise_max);
+  if (e.layerDepth != null && (srcM < e.layerDepth) !== (lisM < e.layerDepth)) f *= 10 ** (-(e.lossDb * k.layer_k) / 30);
+  return f;
+};
+/** The loss across the layer at this level, dB. */
+export const layerLossDb = (e) => (e ? e.lossDb * dk().layer_k : 0);
 /** True when the source and the listener are on opposite sides of the layer. */
 export const acrossLayer = (e, srcM, lisM) => !!e && e.layerDepth != null && (srcM < e.layerDepth) !== (lisM < e.layerDepth);
 
@@ -468,7 +488,7 @@ export function step() {
   for (const { v, p, d } of near) {
     if (v.kr == null) { v.kr = 1; const k = traffic.known.get(v.id); if (k) { v.heardAt = k.t; v.heardPos = { lat: k.lat, lon: k.lon }; if (k.i === 1) v.ident = true; else if (k.i > 0) v.prob = k.i; } }   // a ship rebuilt after a reload picks up its saved track
     const hostile = v.stance === 'hostile' && !traffic.disabled.has(v.id);
-    if (hostile) { const slot = Math.floor(now / sn.check_s); if (v.youSlot !== slot) { v.youSlot = slot; const R = earNm(v) * ownNoise(s).level; if (R > 0 && d < 2 * R && (traffic.rand ? traffic.rand() : seededU(v.id, 'you', slot)) < detectP(d, R)) reactToNoise(v, p, now); } }   // she hears us (T-07)
+    if (hostile) { const slot = Math.floor(now / sn.check_s); if (v.youSlot !== slot) { v.youSlot = slot; const R = earNm(v) * ownNoise(s).level * dk().ear_k; if (R > 0 && d < 2 * R && (traffic.rand ? traffic.rand() : seededU(v.id, 'you', slot)) < detectP(d, R)) reactToNoise(v, p, now); } }   // she hears us (T-07)
     if (hostile && !v.dyn && d < 6) v.dyn = { lat: p.lat, lon: p.lon, hdg: p.hdg };
     // 1. AIS: friendly and commercial traffic tells us who and where it is, if the VHF mast is up
     if (v.ais && aisUp && d <= aisR) v.aisUntil = s.clock + sn.ais_hold_s;   // a short grace so a wave over the mast does not blink it (owner, 2026-12-05); a lost AIS fix then fades like any lost source: a stale track, carried forward (owner, 2026-12-10)

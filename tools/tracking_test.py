@@ -230,7 +230,7 @@ with sync_playwright() as p:
       out.near=err(2); out.far=err(10);
       // T-17: the same chance for the same vessel, listener and time slot
       const same=[]; const cs0=T.traffic.cfg.sensing.check_s; T.traffic.cfg.sensing.check_s=5; for(let k=0;k<2;k++){ T.traffic.rand=null; const q=mk('t:s',8); T.traffic.cand=[q]; T.traffic.known.clear(); q.det=null; const row=[]; for(let i=0;i<20;i++){ s.clock=day+3600+i*5; sim.step(0); T.step(); const a=T.traffic.active.find(x=>x.v===q); row.push(a&&a.shown?1:0); } same.push(row.join('')); }
-      T.traffic.cfg.sensing.check_s=cs0; out.same=same; out.n=same[0].length; T.traffic.cand=[]; T.traffic.rand=()=>0.5;T.traffic.ocean=null; return out""")
+      T.traffic.cfg.sensing.check_s=cs0; out.same=same; out.n=same[0].length; out.lv=T.getDetection(); out.oc=!!T.traffic.ocean; T.traffic.cand=[]; T.traffic.rand=()=>0.5;T.traffic.ocean=null;T.traffic.level='expert'; return out""")
     check("T-01: a ship 3 nm away is not identified by being near (night, deep, sonar off); with the sonar on, a clear screw identifies it; heard at 9 nm it is not identified", r["sonarOffNear"] is False and r["sonarOnNear"] is True and r["farHeard"] and r["farIdent"] is False, r)
     check("T-04: the bearing error is smaller for a strong, close contact than for a weak, far one", r["near"]["sg"] > r["far"]["sg"] and r["near"]["m"] < r["far"]["m"], r)
     check("T-17: the chance of hearing a vessel is the same each time for the same world seed, vessel, listener and time", r["same"][0] == r["same"][1] and "1" in r["same"][0], r)
@@ -413,7 +413,7 @@ with sync_playwright() as p:
       const v2=mk('t:o2',11); T.traffic.cand=[v2]; T.traffic.known.clear(); noise=60; for(let i=0;i<3;i++) sim.step(5); out.far60=!!T.traffic.active.find(x=>x.v===v2&&x.shown); noise=90; rain=5; for(let i=0;i<4;i++) sim.step(5);
       const w1=S.contactsFor('ship').find(c=>c.id==='ship:t:o2'); out.whyRain=w1&&w1.why; rain=0; douglas=5; for(let i=0;i<2;i++) sim.step(5); out.whyRough=S.contactsFor('ship').find(c=>c.id==='ship:t:o2').why; douglas=2; ship=0.9; for(let i=0;i<2;i++) sim.step(5); out.whyShip=S.contactsFor('ship').find(c=>c.id==='ship:t:o2').why;
       noise=60; ship=0.1; sim.step(5); const f60=B.ambientFloor('ship'); noise=90; sim.step(5); const f90=B.ambientFloor('ship'); out.floor=[f60,f90];
-      T.traffic.ocean=null; T.traffic.cand=[mk('t:o3',6)]; T.traffic.known.clear(); for(let i=0;i<3;i++) sim.step(5); const a3=T.traffic.active.find(x=>x.v.id==='t:o3'); out.fallback={shown:!!(a3&&a3.shown), R:a3&&a3.v.det.ship.R};
+      T.traffic.ocean=null;T.traffic.level='expert'; T.traffic.cand=[mk('t:o3',6)]; T.traffic.known.clear(); for(let i=0;i<3;i++) sim.step(5); const a3=T.traffic.active.find(x=>x.v.id==='t:o3'); out.fallback={shown:!!(a3&&a3.shown), R:a3&&a3.v.det.ship.R};
       T.traffic.cand=[]; return out""")
     check("T-06: across the layer (the ship below it, a surface ship above) the range falls by its loss (20 dB: to about a fifth), the contact is lost and the crew say BELOW THE LAYER; on the same side nothing changes", r["base"]["shown"] and r["under"]["R"] < 0.3 * r["base"]["R"] and not r["under"]["shown"] and r["lost"] and "BELOW THE LAYER" in (r["whyLayer"] or "") and r["above"]["R"] > 0.9 * r["base"]["R"], r)
     check("T-06: ambient noise shortens or lengthens the range (loud: about 0.6, quiet: 1.3 times the reference)", 0.4 < r["noiseRatio"] < 0.5, r)
@@ -441,6 +441,33 @@ with sync_playwright() as p:
       const ids=()=>m.cm.esm.list.map(x=>x.id).sort().join(','); sim.step(sw.dur*0.25); sim.emit('tick'); const early=ids(); sim.step(sw.dur*0.5); sim.emit('tick'); const mid=ids(); sim.step(sw.dur); sim.emit('tick'); return {early, mid, end:ids(), done:!E.esmState.sweeping, E:E.esmState.band}""")
     check("one band: the other bands keep what they found, the old finding stays until the arm is done", r["early"] == "hf,old" and r["mid"] == "hf,n1,old", r)
     check("one band: when the sweep ends, what that band found before and did not find again is dropped", r["end"] == "hf,n1" and r["done"], r)
+    # ---- detection level (owner, 2026-12-10): Standard is elevated, Expert is the harsh sea ----
+    r = js("""const s=sim.s; Object.assign(s,{lat:s.lat,lon:s.lon,depth:9,targetDepth:9}); s.auras=[]; const k=Math.cos(s.lat*Math.PI/180)*60;
+      let layer=100, noise=72; const OC={layer:()=>({depth:layer,strength:1,lossDb:20,shadow:false}), seaState:()=>({windKt:10,beaufort:3,waveM:1,douglas:2,rainMmH:0}), noiseDb:()=>noise, shipping:()=>0.1};
+      const A={lat:s.lat-6/60,lon:s.lon}; const v={id:'t:lv',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:10,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV lv',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9};
+      T.traffic.cand=[v]; T.traffic.known.clear(); T.traffic.ocean=OC;
+      const R=(lv)=>{ T.traffic.level=lv; T.traffic.cand=[v]; for(let i=0;i<3;i++) sim.step(5); return v.det.ship.R; };
+      const out={}; out.ex=R('expert'); out.st=R('standard'); layer=7; const exL=R('expert'), stL=R('standard'); out.layerEx=exL/out.ex; out.layerSt=stL/out.st; layer=100; noise=80; const exN=R('expert'), stN=R('standard'); out.noiseEx=exN/out.ex; out.noiseSt=stN/out.st; noise=72;
+      out.levels=Object.keys(T.detectionLevels()); out.def=[T.resolveDetection(false,undefined),T.resolveDetection(true,undefined),T.resolveDetection(true,'standard'),T.resolveDetection(false,'expert')];
+      T.traffic.level=null; out.set=T.setDetection('expert'); const g=(await import('./js/persist.js')).gameState; out.saved=g.getProperty('settings.detection'); out.get=T.getDetection(); T.setDetection('standard'); out.get2=T.getDetection(); out.bad=T.setDetection('nope');
+      T.traffic.ocean=null; T.traffic.level='expert'; T.traffic.cand=[]; return out""")
+    check("detection: Standard hears 35 percent further than Expert", abs(r["st"] / r["ex"] - 1.35) < 0.02, r)
+    check("detection: across the layer Standard loses half the dB (Expert: 20 dB, a fifth; Standard: 10 dB, about a half)", r["layerEx"] < 0.25 and 0.4 < r["layerSt"] < 0.5, r)
+    check("detection: the sea's noise matters half as much in Standard", r["noiseEx"] < r["noiseSt"] < 1 and r["noiseEx"] > 0.59, r)
+    check("detection: the level is saved; a new game is Standard, a save that has a world and no setting stays Expert", r["levels"] == ["standard", "expert"] and r["def"] == ["standard", "expert", "standard", "expert"] and r["set"] and r["saved"] == "expert" and r["get"] == "expert" and r["get2"] == "standard" and not r["bad"], r)
+    # ---- the AURA formation: tight is 1 to 2 nm; one escort is across the layer from the ship (owner, 2026-12-10) ----
+    r = js("""const SM=await import('./js/sim.js'); const s=sim.s; const dk=s.pois.find(p=>p.type==='dock'); const SF=(await import('./js/seafloor.js')).seafloor; let best={lat:dk.lat,lon:dk.lon,d:0}; for(let i=-60;i<=60;i+=4) for(let j=-60;j<=60;j+=4){ const la=dk.lat+i/60, lo=dk.lon+j/60/0.76, d=SF.depthAt(la,lo)||0; if(d>best.d) best={lat:la,lon:lo,d}; } Object.assign(s,{lat:best.lat,lon:best.lon,depth:60,targetDepth:60,docked:false,at:null}); window.__deep=best.d; window.__kt=0; s.speed=0; s.throttle=0;
+      const mkw=(n,d)=>({n,lat:s.lat+(n-2)*0.01,lon:s.lon+0.02,mode:'escort',thr:0,target:null,busy:0,bat:100,heading:0,dark:false,dead:false,surfaced:false}); s.auras=[mkw(1),mkw(2),mkw(3)];
+      const out={floor:Math.round(window.__deep)}; out.tight=SM.formationRadius('tight',s.auras[0]); out.loose=SM.formationRadius('loose',s.auras[0]);
+      const set=(L)=>{ T.traffic.ocean={layer:()=>({depth:L,strength:1,lossDb:20,shadow:false}), seaState:()=>({windKt:10,beaufort:3,waveM:1,douglas:2,rainMmH:0}), noiseDb:()=>72, shipping:()=>0.1}; };
+      const ds=()=>s.auras.map(w=>SM.auraDepthFor(w));
+      const sc=(shipD,L)=>{ s.depth=shipD; s.targetDepth=shipD; set(L); const d=ds(); const across=d.some(x=>shipD<L?x>L:x<L); return {d,across}; };
+      out.noLayer=(()=>{ T.traffic.ocean=null; return ds(); })();
+      out.shipAbove=sc(20,40); out.shipBelow=sc(120,40); out.shipBelow2=sc(120,100);
+      T.traffic.ocean=null; s.auras=[]; return out""")
+    check("formation: tight is 1 to 2 nm from the ship (was 3.4), loose stays wider", 0.99 < r["tight"] <= 2.0 and r["loose"] > 2 * r["tight"], r)
+    check("formation: with the ship below the layer an escort AURA is above it; with the ship above the layer one is below it", r["shipAbove"]["across"] and r["shipBelow"]["across"] and r["shipBelow2"]["across"], r)
+    check("formation: no layer data leaves the depths as they were", all(d > 0 for d in r["noLayer"]) and len(set(r["noLayer"])) == len(r["noLayer"]), r)
     check("no page errors", not errs, errs)
     b.close()
 server.shutdown(); print("\nAll checks passed." if not fails else f"\n{len(fails)} FAILED: {fails}")

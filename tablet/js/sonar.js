@@ -7,7 +7,7 @@
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
 import { sim, toward, auraName, MAP_SWEEP_NM, auraDepthFor } from './sim.js';
-import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs, flowFactor, gates, eyeHeightM, lightFactor, allVessels, posAt, envInfo, acrossLayer } from './traffic.js';
+import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs, flowFactor, gates, eyeHeightM, lightFactor, allVessels, posAt, envInfo, acrossLayer, layerLossDb } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
@@ -133,7 +133,7 @@ export function whyLost(c) {
   { const e = envInfo(by), dd = a && a.v.det && a.v.det[by];   // the sea (T-06): the layer, the weather, the shipping
     if (e && dd && dd.d > dd.R) {
       const lis = by === 'ship' ? s.depth : aura ? auraDepthFor(aura) : s.depth, srcM = (a.v.depth || 0) > 1 ? a.v.depth : 5;
-      if (acrossLayer(e, srcM, lis) && e.lossDb >= 6) return lis > e.layerDepth ? `BELOW THE LAYER: ${e.layerDepth.toFixed(0)} M` : 'SHE IS BELOW THE LAYER';
+      if (acrossLayer(e, srcM, lis) && layerLossDb(e) >= 3) return lis > e.layerDepth ? `BELOW THE LAYER: ${e.layerDepth.toFixed(0)} M` : 'SHE IS BELOW THE LAYER';
       if (e.rain >= 2) return 'RAIN NOISE';
       if (e.douglas >= 4) return 'ROUGH SEA: NOISY';
       if (e.ship >= 0.7) return 'SHIPPING NOISE';

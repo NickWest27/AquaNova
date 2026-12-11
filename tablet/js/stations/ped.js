@@ -9,6 +9,7 @@ import { editOn, setEditOn, clearRewrites, rewriteCount } from '../editText.js';
 import { sim, clockText, TIMESCALE, TIME_SCALES, setTimeScale } from '../sim.js';
 import { gameState, saveManager } from '../persist.js';
 import { DIFFICULTY, getDifficulty, setDifficulty } from '../arms.js';
+import { detectionLevels, getDetection, setDetection } from '../traffic.js';
 import { syncNow, requestSync, syncState, onSyncChange } from '../sync.js';
 import { getConfig, connect as connectSync, clearConfig, makeJournalEntry, newTask, isJournal } from '../../../utils/ledgerSync.js';
 import { getSound, setSound, chirp, ping, mailZoom, testSound, audioState, audioOut, initAudio, sfx } from '../audio.js';
@@ -178,6 +179,13 @@ export function mount(body, ctx) {
         el('div', { class: 'row' }, ...Object.entries(DIFFICULTY).map(([k, d]) => el('button', { class: 'btn' + (k === dif ? ' primary' : ''), text: d.label + (k === 'normal' ? ' (default)' : ''), onclick: () => { setDifficulty(k); render(); } }))),
         el('p', { text: 'It sets how good the MAKOs are that other ships launch at the Aqua Nova. Decoys, damage and your own MAKOs do not change.' }));
 
+      // detection level: how well sonar hears (owner, 2026-12-10). Standard is the year 2074's better sonar; Expert is the harsh sea.
+      const dl = getDetection(), dls = detectionLevels();
+      const det = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Sonar: detection level' }),
+        el('p', { text: dls[dl].note }),
+        el('div', { class: 'row' }, ...Object.entries(dls).map(([k, d]) => el('button', { class: 'btn' + (k === dl ? ' primary' : ''), text: d.label + (k === 'standard' ? ' (default)' : ''), onclick: () => { setDetection(k); render(); } }))),
+        el('p', { text: 'It sets how far the Aqua Nova and the AURAs hear, how much the layer and the sea noise hide, and how far hostile ships hear you. It can change any time.' }));
+
       // sound mixer: Master scales everything. A slider plays its sound when you let go.
       const snd = getSound();
       const slider = (label, key, preview) => {
@@ -266,7 +274,7 @@ export function mount(body, ctx) {
         el('p', { text: 'A rewrite applies to that speaker and that exact sentence. Keep names and numbers as they are. Tap the pencil, type the new wording, Save. It shows on this device at once, and a REWRITE note goes into the bug notes. Copy all and paste it into the chat: the change is then made in the game for everyone.' }));
 
       // sections (owner, 2026-12-02: "settings need child pages: a developer section, one for audio")
-      const SECTIONS = [['general', 'General', [diff, time, sync, version]], ['display', 'Display', [screen, rooms]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, consoles, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
+      const SECTIONS = [['general', 'General', [diff, det, time, sync, version]], ['display', 'Display', [screen, rooms]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, consoles, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
       if (!SECTIONS.some(([k]) => k === setTab)) setTab = 'general';
       const nav = el('div', { class: 'row set-tabs' }, ...SECTIONS.map(([k, t]) => el('button', { class: `btn chip ${k === setTab ? 'on' : ''}`, text: t, onclick: () => { setTab = k; render(); } })));
       return [nav, ...SECTIONS.find(([k]) => k === setTab)[2]];

@@ -351,7 +351,8 @@ export const auraRingNm = (w) => AURA_CHART_NM + (auraPerk(w).chart || 0);
 /** The control link in super cruise (ship and escorts both at speed): a quarter of AURA_LINK_NM, half with high-speed hearing on both. */
 export const cruiseLinkNm = () => AURA_LINK_NM * (sim.researched && sim.researched('ship-fast-ears') && sim.researched('aura-fast-ears') ? 0.5 : 0.25);
 /** Ring distance of the screen. From the moment super cruise is ordered the escorts close in to keep their link (owner, 2026-11-30). */
-export const formationRadius = (form, w) => { const d = ringDistance(sim.fineNm(sim.s), auraRingNm(w), AURA_OVERLAP[form] ?? AURA_OVERLAP.loose); return sim.s.cruise ? Math.min(d, cruiseLinkNm() * 0.7) : d; };
+export const AURA_TIGHT_NM = 1.5;   // owner, 2026-12-10: a tight formation is 1 to 2 nm from the ship (it was 3.4)
+export const formationRadius = (form, w) => { let d = ringDistance(sim.fineNm(sim.s), auraRingNm(w), AURA_OVERLAP[form] ?? AURA_OVERLAP.loose); if (form === 'tight') d = Math.min(d, AURA_TIGHT_NM); return sim.s.cruise ? Math.min(d, cruiseLinkNm() * 0.7) : d; };
 export const AURA_DEPTHS = { auto: 'Auto', shallow: 'Shallow', deep: 'Deep' };
 export const AURA_NAMES = ['Scout', 'Lantern', 'Drifter', 'Sprat'];
 export const AURA_CODES = ['Sc', 'La', 'Dr', 'Sp'];   // two-letter labels on the navigation display   // placeholders, our own names
@@ -374,7 +375,23 @@ export function auraDepthFor(w) {
   let lo = 2, hi = bot;
   if (st.auraDepth === 'shallow') hi = Math.min(bot, Math.max(lo + 4, st.depth + AURA_STAGGER_M));
   else if (st.auraDepth === 'deep') lo = Math.min(bot, Math.max(2, st.depth - AURA_STAGGER_M));
-  return Math.max(2, Math.min(bot, Math.round(lo + ((hi - lo) * (i + 0.5)) / N)));
+  const base = Math.max(2, Math.min(bot, Math.round(lo + ((hi - lo) * (i + 0.5)) / N)));
+  return layerScout(w, base, list);
+}
+/** The AURAs are meant to cover every layer profile (owner, 2026-12-10): when they hold formation (escort) and the layer is known, at least one is on the other side of it from the ship:
+ *  above it if the ship is below, below it if the ship is above (kept above the sea floor and 2 m or more from the surface). If the formation depths already put one across, nothing changes.
+ *  The one that moves is the escort whose own depth is nearest the depth it needs. */
+function layerScout(w, base, list) {
+  if (w.mode !== 'escort' || !sim.layerAt) return base;
+  const st = sim.s, L = sim.layerAt(st.lat, st.lon); if (L == null) return base;
+  const esc = list.filter((q) => q.mode === 'escort' && !q.dead && !q.surfaced); if (!esc.length) return base;
+  const shipAbove = st.depth < L, depthOf = (q) => { const fl = seafloor.ready ? seafloor.depthAt(q.lat, q.lon) : null; return fl == null ? 10 : Math.max(2, fl - 3); };
+  const baseOf = (q) => { const N = list.length || 1, i = Math.max(0, list.indexOf(q)), bt = depthOf(q); let lo = 2, hi = bt; if (st.auraDepth === 'shallow') hi = Math.min(bt, Math.max(lo + 4, st.depth + AURA_STAGGER_M)); else if (st.auraDepth === 'deep') lo = Math.min(bt, Math.max(2, st.depth - AURA_STAGGER_M)); return Math.max(2, Math.min(bt, Math.round(lo + ((hi - lo) * (i + 0.5)) / N))); };
+  const across = (d) => (shipAbove ? d > L : d < L);
+  if (esc.some((q) => across(baseOf(q)))) return base;
+  const need = (q) => (shipAbove ? Math.min(depthOf(q), L + 10) : Math.max(2, L - 6)), ok = (q) => (shipAbove ? need(q) > L : need(q) < L);
+  const cand = esc.filter(ok).sort((a, b) => Math.abs(baseOf(a) - need(a)) - Math.abs(baseOf(b) - need(b)) || a.n - b.n)[0];
+  return cand === w ? Math.round(need(w)) : base;
 }
 export const auraCraft = (w) => ({ lat: w.lat, lon: w.lon, heading: w.heading == null ? sim.s.heading : w.heading, depth: auraDepthFor(w), kt: w.moving ? (w.super ? w.superKt || AURA_SUPER_KT : w.kt || auraBaseKt(w)) : 0 });
 sim.recallAura = (n) => { const w = sim.s.auras.find((q) => q.n === n); if (!w || w.dark) return false; w.mode = 'recall'; w.target = null; w.route = null; sim.touch(); return true; };
