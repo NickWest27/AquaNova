@@ -265,13 +265,15 @@ export function contactsFor(id) {
   out.sort((a, b) => (a.range != null && b.range != null ? a.range - b.range : a.range != null ? -1 : b.range != null ? 1 : a.age - b.age));
   return out;
 }
+/** What the SNR page lists (owner, B-012): contacts the sonar hears (S), or that several sources have when sonar is one of them (M). AIS-only, sight-only and ESM-only contacts are not on it (they are on NAV and TAC). */
+export const sonarContacts = (id) => contactsFor(id).filter((c) => (c.rec ? c.rec.hasSonar : c.sonar));   // the record's `hasSonar` (contactRecord.js); installations have no record and count as sonar
+export const selected = () => { const st = snr(); return st.sel ? sonarContacts(st.src).find((c) => c.id === st.sel) || null : null; };
 /** The unconfirmed fixes (owner, 2026-12-10, ghost fixes): crossings of lines from different listeners that could be a contact or a false intersection. The game never says which; each is drawn faint
  *  and unconfirmed, and is not a contact (it cannot be picked or sent to). Records like a contact's `rec`: { id, kind: 'unconfirmed', unconfirmed: true, icon: { type: 'unknown', aff: 'unknown', faint: true }, fix: 'unconfirmed', pos, vec: null, src: ['S'], letter: 'S', hasSonar: true, sig, by: [listener ids] }. */
 export const ghostsFor = () => (traffic.ghosts || []).map((g) => ({ id: g.id, kind: 'unconfirmed', unconfirmed: true, icon: { type: 'unknown', aff: 'unknown', faint: true }, fix: 'unconfirmed', pos: { lat: g.lat, lon: g.lon, err: g.err }, vec: null, src: ['S'], letter: 'S', hasSonar: true, ident: false, prob: 0, sig: g.sig, by: g.by, stale: false, ageS: 0 }));
 /** Bearing history per track for the waterfall overlay: [{ id, desig, letter, samples: [[t, brg, sig], ...] }] for the listener (one sample every BTR.dt game seconds, the last BTR.histN). */
 export const btrTracks = (listenerId) => tracksRaw(listenerId).map((x) => ({ id: 'ship:' + x.vid, desig: desigOf('ship:' + x.vid), letter: sensorLetter('ship:' + x.vid), samples: x.samples }));
 export { btrRows, lofarRow, lofarRows, tonalsHeard, BTR } from './btr.js';
-export const selected = () => { const st = snr(); return st.sel ? contactsFor(st.src).find((c) => c.id === st.sel) || null : null; };
 export function select(id) { const st = snr(); st.sel = st.sel === id ? null : id; sim.touch(); return st.sel; }
 
 // ---- sending an AURA ----
@@ -371,8 +373,8 @@ function step() {
     if (!mem[L.id]) mem[L.id] = new Map();
     const m = mem[L.id];
     if (L.ok) {
-      for (const a of traffic.active) { const line = a.lines.find((l) => l.src === L.id) || (String(a.opt) === String(L.id) || String(a.aisBy) === String(L.id) || (L.id === 'ship' && (a.ais || esmHeld(a.v) || a.radar)) ? { src: L.id, from: { lat: L.lat, lon: L.lon }, brg: toward(L, a).brg } : null); if (line) {   /* heard, or seen by this listener's camera or eyes, or held by the ship's AIS, ESM or radar */ m.set('ship:' + a.v.id, { ...shipContact(a, L, line), last: now }); heard.add('ship:' + a.v.id); } }
-      for (const e of insts) { const line = e.ears.find((l) => l.src === L.id); if (line) { m.set('inst:' + e.p.id, { ...instContact(e, L, line), last: now }); heard.add('inst:' + e.p.id); } }
+      for (const a of traffic.active) { const line = a.lines.find((l) => l.src === L.id) || (String(a.opt) === String(L.id) || String(a.aisBy) === String(L.id) || (L.id === 'ship' && (a.ais || esmHeld(a.v) || a.radar)) ? { src: L.id, from: { lat: L.lat, lon: L.lon }, brg: toward(L, a).brg } : null); if (line) {   /* heard, or seen by this listener's camera or eyes, or held by the ship's AIS, ESM or radar */ m.set('ship:' + a.v.id, { ...shipContact(a, L, line), sonar: a.lines.some((l) => l.src === L.id), ais: !!a.ais, last: now }); heard.add('ship:' + a.v.id); } }
+      for (const e of insts) { const line = e.ears.find((l) => l.src === L.id); if (line) { m.set('inst:' + e.p.id, { ...instContact(e, L, line), sonar: true, last: now }); heard.add('inst:' + e.p.id); } }
     }
     for (const [id, c] of m) if (now - c.last > traffic.cfg.sensing.stale_hold_s) m.delete(id);
   }

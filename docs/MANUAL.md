@@ -515,6 +515,8 @@ A quiet, high-frequency mode that maps the sea floor. While the sonar is on and 
 - **Eyes and cameras.** The Aqua Nova sees by eye from her **mast**, or from the hull when she is at the surface: the higher the eyes above the water the further she sees, and at night only a quarter as far (navigation lights). With the mast down and the hull under, she has no eyes. The VHF mast hears AIS only as far as its height gives line of sight (about 11 miles with the mast just out of the water, 17 with it fully up). An **AURA's camera is not a telescope**: underwater it sees tens of metres (so an AURA chasing a contact goes to its depth and closes right up), at the surface about a mile less than the same camera would a ship's eyes, less at night, and never through land.
 
 ### The contact list
+**The SONAR page lists only contacts the sonar hears** (marked **S**), and contacts several sources have when sonar is one of them (**M**). A contact held by AIS, by sight or by ESM alone is not on it: it shows on the NAV and TAC pages. **An unconfirmed fix** (two lines from different listeners cross, and it may be a contact or only a false crossing) is drawn as a faint **?** inside a dotted ring on the NAV, TAC and AURA pages. It is not a contact: it has no track number and you cannot pick it. **A contact looks the same on every page** (NAV, TAC, SONAR, AURA): the same icon at the same place; a stranger on a rough fix is a faint **?**. A contact you lost is a **stale mark**: its card says **STALE** and how many seconds.
+
 Each contact shows a **bearing line that fades**: it is brightest while the contact is heard, dimmer for a weak contact, and when the contact is lost it dies away over a time that also follows its strength (a strong contact's line lasts about a minute). **Unknown contacts** are yellow. Once identified the colour shows the side: **blue** friendly, **green** neutral, **orange** unfriendly, **red** hostile.
 
 ### Getting a fix
@@ -528,6 +530,25 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 - An **AURA whose camera sees her** identifies her (tens of metres underwater, further at the surface, and never through land), and while it stays that close it **keeps** her: its camera gives an exact position (a silent, stopped ship included). Within **half a mile** it always hears her. (It needs its link to the ship to tell you.)
 - **Scan** (with a contact picked): within 6 nm, or 12 nm if her signature is on file. About 10 seconds.
 - **Hail** her on VHF.
+
+### The contact card: your own labels, links and splits
+Tap a contact on the SONAR page and its card opens. Along the foot are three keys:
+- **MARK** is your own label on the contact: tap for **hostile**, again for **friendly**, again to clear it. The crew check your label against the truth once they know it, and tell you if you were wrong.
+- **LINK** says "this is the same ship as an older track" (**S3**, say): the list shows the tracks nothing holds now; tap one. If you were right the two tracks merge; if they turn out to be different ships the crew split them again and say so.
+- **SPLIT** undoes a link, or gives the contact a fresh track number if the crew joined two ships that are not one.
+The card also says **who is holding** a source when it is an AURA and not the ship, for example **AIS VIA AURA 2**: an AURA hears AIS and ESM only when it is at the surface, and only a short way (three or four miles). Submerged, it hears neither.
+
+A **lost** contact's card says **why** you lost it (your own noise at that speed, the mast down, the sonar off, an AURA out of touch, the light, or the range). While the crew are unsure what it is, the card shows their best guess as a percentage (**PROBABLE: WHALE 48%**); the longer they listen the surer they get. A **natural sound** (a whale, a squall, ice, the sea floor) has a mark of its own, **two waves**, never a ship's mark; it has no MARK, LINK or SPLIT keys and cannot be hailed.
+
+### The WTRFL page (the waterfall)
+The **WTRFL** tab sits beside **SONAR** on the Sensors station. It is the sonar's **waterfall**: **bearing across** (from -90 to +90 degrees either side of the bow, or of the stern), **time down** (now at the top, then 5, 30 or 60 minutes back), and **brightness is how loud** the sound was. A ship shows as a bright line that drifts across the screen as it moves; a faint line is a faint sound. Quiet water is dark blue noise.
+- **FORWARD PASSIVE / AFT PASSIVE:** the header says which hemisphere you are looking at. The small **Aqua Nova** at the bottom left, seen from above, has the **FWD** and **AFT** buttons: tap one to look forward or aft (the lit half of the ship is the one you are listening to).
+- **5 MIN, 30 MIN, 60 MIN:** how far back the waterfall reaches. The record is kept all the time, so an hour is there when you ask for it (a new game has none until the time has passed).
+- **Track tags:** the contacts the sonar holds show their number (S1, S2) at the head of their line.
+- **Tap the waterfall** to pick a bearing (a tap near a track picks the track). A yellow line marks it, and the box on the right, **TONALS**, shows the **audio profile** of that bearing: frequency across (0 to 500 Hz), time down. The steady lines are the sound of the screw and the machinery.
+- **NOISE:** the small bar at the top right shows **how loud the Aqua Nova is**: short at rest, longer with speed, full and red in super cruise. A hostile hears you in proportion: the louder you are, the farther away it can hear you.
+- **Turns and long spans:** each row of the waterfall is drawn on the heading you had when it was heard, so when you turn, the lines slide across the screen. The 30 and 60 minute views keep the strongest sound of each stretch of time. Mines, platforms and colonies are in the waterfall too (a lump at their bearing and their machinery in the tonals).
+- **The sound information** below the waterfall says what the ear makes of it, for example *Steady turning, light screw with winch*, then the number of blades, the **shaft rate** and an **estimated speed**. A heavy screw and a fast shaft are a big, fast ship; a winch line is a fishing boat. It is blank when nothing is heard on the bearing. **CLEAR** drops the bearing.
 
 ### Buttons on the sonar page
 **Centre pad:** each button shows the name of its setting in small letters above what it is set to now (MODE *Passive*, BEAM *360°*, LISTEN *Off*, MAPPING *On*, SOURCE *Ship*).
@@ -709,6 +730,7 @@ As soon as the AURA has a link again, the protocol ends and it **picks up its or
 **Short drop-outs do not count.** Comms counts an AURA as lost only after **30 seconds** with no link of any kind, and as back only after **15 seconds** of steady link, so an AURA at the very edge of range does not set off a string of reports. Alex offers a relay once for each loss.
 
 **What you know while it is lost.** Nothing, except what the protocol says. With no telemetry you do not know where the AURA is or which step it has reached:
+- **While the link is down an AURA stores what it hears** (its own sonar, its camera) and sends it when the link is back. Its tile says **STORED n: NO LINK**. What it holds does not appear on your NAV or SONAR pages until it is delivered; when it is, a contact that arrives late is drawn faded, as old data, not as current.
 - On every map it stays at its **last known position**, as a grey diamond with a **?**. Its card on the AURA page (and the cut-out when it is selected) says **NO TELEMETRY** and for how long, the last known position and time, and what the protocol says it should be doing by now. Its view is blank.
 - It cannot hear orders, including a recall.
 - Its camera still works. Anything it identifies is reported when its telemetry is back.

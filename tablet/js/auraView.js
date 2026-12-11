@@ -78,7 +78,7 @@ export function bigInfo(n) {
   if (!q) return { name, lost: false, lines: [{ t: tl || bayText(n), warn: !!tl }, { t: '' }, { t: '' }] };
   const m = auraMinutes(q), bat = Math.round(q.bat == null ? 100 : q.bat), l = sim.auraLink(q);
   if (q.dark) { const k = sim.auraSeen(q); return { name, lost: true, lines: [{ t: `LAST ${hhmm(k.at)} ${latc(k.lat)}` }, { t: `NO TELEMETRY ${darkMin(q)} MIN`, warn: true }, { t: expect(q), warn: true }] }; }
-  return { name, lost: false, lines: [{ t: tl || orderText(q), warn: !!tl }, { t: linkShort(q), warn: !l.raw }, { t: `BAT ${bat}% ${hmShort(m.empty)}`, bad: bat <= AURA_LOW_PCT }] };
+  return { name, lost: false, lines: [{ t: tl || orderText(q), warn: !!tl }, { t: !l.raw && q.store && Object.keys(q.store).length ? `STORED ${Object.keys(q.store).length}: NO LINK` : linkShort(q), warn: !l.raw }, { t: `BAT ${bat}% ${hmShort(m.empty)}`, bad: bat <= AURA_LOW_PCT }] };
 }
 export const bayLine = (n) => tubeLine(n) || bayText(n);
 export const gps = () => ({ out: sim.s.auras.length, fix: sim.hasGps() });
