@@ -257,7 +257,7 @@ export function emf(s = sim.s) {
 /** Nicole hails the nearest station that can hear us now, on whichever band reaches it (owner, 2026-11-29). */
 export function hailNearest() {
   const s = sim.s, all = allContacts().filter((c) => isActive(c) && c.band in DIAL).sort((a, b) => distNm(s, a) - distNm(s, b));
-  const ok = all.find((c) => bandOpen(c.band) && distNm(s, c) <= rangeOf(c));
+  const ok = all.find((c) => bandOpen(c.band) && distNm(s, c) <= (c.band === 'VHF' ? Math.min(rangeOf(c), vhfNm(s)) : rangeOf(c)));   // VHF is line of sight: the mast's height limits it, as in hail()
   if (!ok) {
     const near = all[0];
     if (!near) return { ok: false, text: 'There is nobody on the directory to call, Captain.' };

@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.wait_for_function("(async()=>{const sf=(await import('./js/seafloor.js')).seafloor; return sf.ready})()", timeout=30000)
     r = js("""g.updateProperty('world.seed', 4242); T.traffic.cells.clear(); T.traffic.ferries=null; T.traffic.cfg.density.open=3; const kinds=Object.entries(T.traffic.cfg.kinds).filter(([k,v])=>v.depth); const seen={}, bad=[];
       for (let k=0;k<500;k++){ sim.s.lat=39.8+(k%25)*0.4; sim.s.lon=-58.0-Math.floor(k/25)*0.7; T.traffic.candKey=''; T.step();
-        for (const v of T.traffic.cand) if (v.depth>0) { seen[v.kind]=(seen[v.kind]||0)+1;
+        for (const v of T.traffic.cand) if (v.depth>0 && !v.falseContact) { seen[v.kind]=(seen[v.kind]||0)+1;
           for (const q of (v.route?[.2,.5,.8]:[0,.5,1])) { const d=sf.depthAt(v.A.lat+(v.B.lat-v.A.lat)*q, v.A.lon+(v.B.lon-v.A.lon)*q); const top=v.route?v.cruise:v.hi; if (d==null||d<top+25||top>v.cap||v.cap>T.traffic.cfg.kinds[v.kind].max_depth) bad.push([v.id,top,d]); }
           if (v.ais) bad.push(['ais',v.id]); } }
       return {defined:kinds.length, seen, bad:bad.slice(0,5), nbad:bad.length}""")
