@@ -110,3 +110,27 @@ The owner: arriving late on the Silent Survey Ship must **greatly reduce the pay
   - Debrief: one line per late arrival in `P.debrief` (key `assist_late`, `document_late`, `warn_off_late`): "UOA noted that we arrived late. The fee is reduced to reflect it." No "game time" anywhere.
 - **Test to add:** accept a contact mission, set the clock to 80% of the window, set `near`, finish with `assist`: `def.gen.paid` equals 0.25 of the full amount; at 50%: full amount.
 - **MANUAL.md:** update the Orders chapter in the same commit as the code (what the player will notice): "Be on scene by the time in the letter. Arrive in the last quarter of the window and the contract pays a quarter." I will write that paragraph then; I have not put it in now, because the manual must not describe a rule the game does not apply.
+
+## Pattern: what is automatic and what is a nudge (B-024, 2026-12-12, for the owner's review)
+**Rule.** A crew member **acts by themselves** (one short line, no questions) when the step is routine, safe, and follows an order the Captain already gave. A crew member **asks** (a held line with answer orders) when the step needs the Captain's choice: it spends time, power or the bay, risks something, or can wait. They **never order the Captain**; the orders on the menu are for the Captain to answer. With the Captain asleep or away, the crew take the routine answer and say so in the briefing.
+
+| Event | Who speaks | Automatic or nudge | Orders (the Captain's answers) |
+|---|---|---|---|
+| Remora comes alongside | Dr. Patel | Nudge: "Request to bring her aboard?" | Bring her aboard / Remora: stand by |
+| Remora's samples unloaded, one by one | Dr. Patel | Automatic (short action line) | none |
+| All samples on the bench | Dr. Patel | Nudge: offers to start the analysis | Start analysis / Analyse later |
+| An analysis finishes | Dr. Patel | Automatic (finding filed, grant noted) | none |
+| Tern comes alongside | Nicole, for Lt. Washington on the Tern | Nudge: "requests to dock" | Cleared to dock / Tern: stand by |
+| Tern on scene, tied up, repairs or survivors, the way home | Nicole | Automatic: a few play-by-play lines | none |
+| Survivors aboard the Tern | Nicole, then asks for the medical bay | Automatic report; the bay request is a statement the Captain may act on | none |
+| AURA alongside, ship too fast | Marcus | Nudge (built, B-006) | Slow for the recovery |
+| AURA alongside, ship slow enough | none | Automatic (taken aboard) | none |
+| AURA link lost or back | Alex | Automatic report, short | none |
+| A generated mission closes | Nicole | Nudge: offers the debrief | Send the debrief / No debrief |
+| New orders or a distress call arrive | Nicole | Nudge (existing offer) | Accept / Decline in Comms |
+Applied in this session: Remora, Tern, lab, debrief. AURA recoveries already follow it.
+
+## Done (2026-12-12)
+B-017 (Alex: "...is not a ship. It is a rain squall."; the `natureNotes` pool is removed). B-019 and B-023 (requests with orders; Tern play-by-play pools under `crew.tern` in `phrases.json`). B-024 (lab offer; pattern above). B-025 (the debrief: `crew.debrief` pool, `mission.lastEnded`, orders; the comms message format is the UI session's). B-030 (the AURA "telemetry back" line is short; the rule in it matches `docs/AURAS.md`: LPI means orders only, no manual flying, until it is inside the control link; the "depth makes no difference, speed does" rule is for tracking to confirm, and the line says nothing about it).
+**How to test, one line each:** `tools/alongside_request_test.py` (B-019 request, B-023, B-024, B-025 offer and text); `tools/bay_test.py` (the Tern waits for clearance); `tools/crew_orders_test.py` (every new order is in all four tables); play: send the Tern on a rescue and watch Nicole's lines.
+**Code touched outside story files:** `traffic.js` (one line), `bayops.js` (`awaitClear`, `clearToDock`), `app.js` (handlers, one new import), `missionGen.js` (lines now read from `crew.tern`, `mission.lastEnded`), `reports.js` (the debrief), `stations/crew.js` (orders), new `crewLines.js`.

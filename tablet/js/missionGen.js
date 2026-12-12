@@ -8,6 +8,7 @@ import { sim, toward, clockText, SUPER_KT, MAX_KT } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { traffic } from './traffic.js';
 import { gameState } from './persist.js';
+import { line as crewLine } from './crewLines.js';
 import { applyOutcome, rep, enemyDock } from './reputation.js';
 import { shuttle, bay, aboard, dockList, SHUTTLE_SEATS, SHUTTLE_KT } from './bayops.js';
 import { bestSource, canTransmit, LINKS, SOURCES } from './commsModel.js';
@@ -344,14 +345,14 @@ function rescueTick(g, id, v, now) {
   const sh = shuttle(), dt = Math.min(c.last == null ? 0 : now - c.last, 120); c.last = now;
   if (c.waiting > 0 && now < c.endsAt && sh.state === 'out') {
     const there = toward(sh, v.A).nm <= (c.mode === 'dock' ? 0.12 : 0.2) && !sh.moving && (c.mode === 'dock' ? Math.abs((sh.depth || 0) - c.depth) <= 15 : (sh.depth || 0) <= 3);
-    if (there && !c.onScene) { c.onScene = true; say('comms', `Captain, the Tern reports on scene with the ${v.label || 'casualty'}. ${c.mode === 'dock' ? 'They are mating to her escape hatch' : 'They are alongside'} and starting to bring survivors across.`, 'mission'); }   // the Tern's radio, through Nicole (owner, 2026-12-02)
+    if (there && !c.onScene) { c.onScene = true; const why = (g.defs[id] && g.defs[id].gen && g.defs[id].gen.reason) || 'adrift'; say('comms', crewLine('tern.onScene', { sees: crewLine(`tern.sees.${why}`, {}, `the ${v.label || 'casualty'}`, id) }, `Captain, the Tern reports on scene with the ${v.label || 'casualty'}.`, id), 'mission'); say('comms', crewLine('tern.tiedRescue', { mating: c.mode === 'dock' ? 'mating to her escape hatch' : 'tied up alongside her' }, `Captain, the Tern reports ${c.mode === 'dock' ? 'mating to her escape hatch' : 'tied up alongside her'}.`, id), 'mission'); }   // the Tern's radio, through Nicole (owner, 2026-12-02)
     if (!there) c.onScene = false;
     c.alongside = there ? c.alongside + dt : 0;
     if (c.alongside >= (c.mode === 'dock' ? 90 : 60)) {
       const free = SHUTTLE_SEATS - aboard(sh), k = Math.min(c.waiting, free); c.alongside = 0;
       if (k > 0) { sh.pax = (sh.pax || 0) + k; c.waiting -= k; c.aboard += k; const m = Math.max(1, Math.round((toward(sh, sim.s).nm / SHUTTLE_KT) * 60));
-        say('comms', `Captain, the Tern reports ${k} survivor${k > 1 ? 's' : ''} aboard. ${c.waiting ? `${c.waiting} still waiting. Call her home to land them, then send her back.` : 'That is everyone.'} From here she is about ${m} minutes from us.`, 'mission'); }
-      else if (!c.fullSaid) { c.fullSaid = true; say('comms', 'Captain, the Tern reports she is full. She needs to land this load before she can take more.', 'mission'); }
+        say('comms', crewLine('tern.aboard', { k, s: k > 1 ? 's' : '', m, rest: `${c.waiting ? `${c.waiting} still waiting.` : 'That is everyone.'} ${crewLine('tern.aboardMsg', {}, '', id + k)}`.trim() }, `Captain, the Tern reports ${k} survivor${k > 1 ? 's' : ''} aboard. ${c.waiting ? `${c.waiting} still waiting.` : 'That is everyone.'} From here she is about ${m} minutes from us.`, id + c.aboard), 'mission'); if (!c.waiting) say('comms', crewLine('tern.medbay', {}, 'The Tern asks that Dr. Patel stands by in the medical bay.', id), 'mission'); }
+      else if (!c.fullSaid) { c.fullSaid = true; say('comms', crewLine('tern.full', {}, 'The Tern reports she is full. She needs to land this load before she can take more.', id), 'mission'); }
     }
   }
   if (c.aboard > 0) {
@@ -380,12 +381,12 @@ function assistTick(g, id, v, now) {
   if (a.stage === 1) {
     if (sh.state === 'bay' && !bay().ops.shuttle) { a.stage = 0; return; }   // she is back aboard without doing it (or the launch fell through): try again
     if (sh.state !== 'out') return;
-    if (toward(sh, v.A).nm <= 0.3) { a.stage = 2; a.t0 = now; save(g); say('comms', `Captain, the Tern is alongside ${v.label || 'her'}. ${doyle} are crossing now.`, 'mission'); }
+    if (toward(sh, v.A).nm <= 0.3) { a.stage = 2; a.t0 = now; save(g); say('comms', crewLine('tern.tiedAssist', { label: v.label || 'her', crew: doyle }, `Captain, the Tern is alongside ${v.label || 'her'}. ${doyle} are crossing now.`, id), 'mission'); }
     return;
   }
   if (a.stage === 2) {
     if (sh.state !== 'out' || toward(sh, v.A).nm > 0.6) { a.stage = 1; return; }   // she was called away: wait for her to be back
-    if (now - a.t0 >= ASSIST_S) { a.stage = 3; save(g); say('comms', `Captain, ${doyle} are done: the antenna is fitted and her people are signalling UOA. The Tern is coming home.`, 'mission'); orderTern({ kind: 'home' }); prop(id, 'assisted', 1); }
+    if (now - a.t0 >= ASSIST_S) { a.stage = 3; save(g); say('comms', crewLine('tern.repairsDone', { eta: clockWords(toward(sh, sim.s).nm / SHUTTLE_KT * 3600) }, `Captain, ${doyle} are done: the antenna is fitted and her people are signalling UOA. The Tern is coming home.`, id), 'mission'); orderTern({ kind: 'home' }); prop(id, 'assisted', 1); }
   }
 }
 /** On station: time inside the area counts only inside the window. Poachers show up an hour or two in. 80% coverage serves the patrol. */

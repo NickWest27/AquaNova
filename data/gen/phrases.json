@@ -533,6 +533,67 @@
    ],
    "docking": [
     "The Tern is coming into the bay, Captain."
+   ],
+   "sees": {
+    "adrift": [
+     "a boat dead in the water, no engine turning",
+     "a boat low in the swell with her crew waving"
+    ],
+    "lost_survey": [
+     "her radio mast destroyed and her antenna down",
+     "her radio mast gone, her crew signalling by lamp"
+    ],
+    "sinking": [
+     "a yacht down by the bow with her crew in the cockpit",
+     "a yacht low in the water and listing"
+    ],
+    "survivors": [
+     "a life raft with its people sitting close together",
+     "a raft, orange and low, with people waving"
+    ],
+    "disabled_ship": [
+     "a hole in her forward hull above the waterline and her crew on deck",
+     "her engine room dark and a hole in her forward hull"
+    ],
+    "disabled_sub": [
+     "her hatch light on the bottom, steady",
+     "a hatch light and no other sign of life"
+    ],
+    "poaching": [
+     "an unmarked hull and nobody on deck"
+    ]
+   },
+   "onScene": [
+    "Captain, the Tern reports on scene. She sees {sees}.",
+    "The Tern is on scene, Captain. She sees {sees}."
+   ],
+   "tiedAssist": [
+    "The Tern reports tied up alongside {label}. {crew} are crossing now.",
+    "The Tern is alongside {label}, Captain. {crew} are crossing now."
+   ],
+   "tiedRescue": [
+    "The Tern reports {mating}. They are starting to bring people across.",
+    "The Tern is {mating}, Captain. They are bringing the survivors across."
+   ],
+   "repairsDone": [
+    "The Tern reports repairs complete: the antenna is fitted and her people are signalling UOA. She is coming home, ETA {eta}.",
+    "Repairs are complete, Captain. The antenna is fitted and her people are signalling UOA. The Tern is coming home, ETA {eta}."
+   ],
+   "aboard": [
+    "The Tern reports {k} survivor{s} aboard. {rest} From here she is about {m} minutes from us.",
+    "{k} survivor{s} are aboard the Tern, Captain. {rest} She is about {m} minutes from us."
+   ],
+   "aboardMsg": [
+    "One of them asks us to tell UOA they are grateful.",
+    "They say they did not think anyone was coming.",
+    "They ask us to tell their families they are safe."
+   ],
+   "medbay": [
+    "The Tern asks that Dr. Patel stands by in the medical bay.",
+    "The Tern asks if Dr. Patel can be ready in the medical bay."
+   ],
+   "full": [
+    "The Tern reports she is full. She needs to land this load before she can take more."
    ]
   },
   "lab": {

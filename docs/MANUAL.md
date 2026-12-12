@@ -172,6 +172,8 @@ Tap the **pin** to open it. Pick a crew member to talk. **When you start the con
 
 **When they call you**, you see only the choices that answer what they said (Alex's sonar briefing: *Go passive*, *Go active*), and **That is all.** to close. Pick one and the conversation carries on as usual.
 
+**The crew ask; they never order you.** When a craft comes alongside (the Tern asking to dock, Remora ready to come aboard) or the samples are on the bench, the crew member calls with a question and the answers are your orders: *Cleared to dock / Tern: stand by*, *Bring her aboard / Remora: stand by*, *Start analysis / Analyse later*. If you are asleep, the crew do the routine thing and tell you in the briefing.
+
 The choices are one list. If there are more than fit, a **▼** shows at the bottom of the box: swipe up, or tap the ▼, to see the rest.
 
 **Orders go when you close the communicator.** Think of a restaurant menu: you give your orders, change your mind if you like, and the kitchen gets them when you finish. The crew member says "Aye" at once; when the communicator closes, you watch the orders being carried out.
@@ -1086,6 +1088,8 @@ Once the Aqua Nova is commissioned, UOA sends **offers** by mail: unknown contac
 - **Positions are given, not plotted for you:** lat/long, or bearing and distance from a known place. Plot them yourself.
 - **There are no failed missions, only different outcomes.** A peaceful outcome is preferred.
 - **Request new orders** on Comms (Orders) when you have none.
+- **The Tern reports through Nicole.** While the Tern works, Lt. Washington radios Comms and Nicole passes it on: on scene and what the Tern sees (a mast gone, a hole in a hull, a raft), tied up alongside, repairs complete or survivors aboard with a word from them, and the way home with its time. When she is back alongside she **asks to dock**: answer **Cleared to dock** or **Tern: stand by**. When survivors are aboard she asks that Dr. Patel stand by in the medical bay.
+- **The debrief.** When a generated mission closes, Nicole offers to send the requester **a debrief**: **Send the debrief** or **No debrief**. It is short, in your voice, and names the mission, the vessel and how it ended.
 - **The mission log.** When a generated mission ends, ARIA closes it with a log line of its own (the vessel found, what you did, who was saved if it was a rescue, and the contract paid), saved in the logbook beside the entry she wrote when you accepted it.
 
 ### The factions
