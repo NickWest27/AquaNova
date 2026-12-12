@@ -55,7 +55,7 @@ export const orderText = (w) => {
 };
 const darkMin = (w) => Math.max(0, Math.floor((sim.s.clock - (w.loss ? w.loss.at : w.lostAt || sim.s.clock)) / 60));
 // No link: the ship does not know where the AURA is or which step of the protocol it is on, only how long it has been and what the protocol says it should be doing by now
-const expect = (w) => { const m = w.lostAt != null ? (sim.s.clock - w.lostAt) / 60 : 0; return m >= 2 * AURA_LOST_MIN ? 'SHOULD PING EVERY ' + AURA_LOST_MIN + ' MIN' : m >= AURA_LOST_MIN ? 'SHOULD SURFACE TO CALL' : 'SHOULD RETURN TO INTERCEPT'; };
+const expect = (w) => { const m = w.deadAt != null ? (sim.s.clock - w.deadAt) / 60 : 0; return m >= 2 * AURA_LOST_MIN ? 'SHOULD PING EVERY ' + AURA_LOST_MIN + ' MIN' : m >= AURA_LOST_MIN ? 'SHOULD SURFACE TO CALL' : 'SHOULD RETURN TO INTERCEPT'; };
 export const linkShort = (w) => { const l = sim.auraLink(w); return l.raw ? `LINK ${l.nm.toFixed(1)}/${l.max} NM` : l.via === 'lpi' ? `LPI ${l.nm.toFixed(1)} NM` : l.via === 'surface' ? 'SURFACE LINK' : 'NO TELEMETRY'; };
 const tubeLine = (n) => { const t = tubeStatus(n); return t ? `${t.kind === 'launch' ? 'LAUNCHING' : 'RECOVERING'} ${t.step} ${t.left}S`.toUpperCase() : null; };
 const bayText = (n) => { const b = rackBat(n); return b >= 99.5 ? 'IN BAY, FULLY CHARGED' : `IN BAY, CHARGING ${Math.round(b)}%`; };

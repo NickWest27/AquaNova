@@ -40,7 +40,7 @@ def main():
             js("const s=sim.s, w=s.auras[0]; Object.assign(s,{speed:0,throttle:0}); w.mode='manual'; w.thr=0; w.lat=s.lat; w.lon=s.lon+12/(60*Math.cos(s.lat*Math.PI/180)); w.lostAt=null; w.surfaced=false; return 1"); page.wait_for_timeout(1500)
             r=js("const w=sim.s.auras[0]; return {lost:w.lostAt!=null, surf:!!w.surfaced, ok:sim.auraLink(w).ok, via:sim.auraLink(w).via}")
             check("out of range starts the loss timer; within 25 nm it talks on LPI (lost-link protocol, 2026-11-30)", r["lost"] and not r["surf"] and r["ok"] and r["via"]=="lpi", str(r))
-            js("const s=sim.s, w=s.auras[0]; w.lon=s.lon+30/(60*Math.cos(s.lat*Math.PI/180)); w.thr=0; w.lostAt=sim.s.clock-601; return 1"); page.wait_for_timeout(1500)
+            js("const s=sim.s, w=s.auras[0]; w.lon=s.lon+30/(60*Math.cos(s.lat*Math.PI/180)); w.thr=0; w.lostAt=sim.s.clock-601; w.deadAt=sim.s.clock-601; return 1"); page.wait_for_timeout(1500)
             r=js("const w=sim.s.auras[0]; return {surf:!!w.surfaced, depth:T.auraDepthFor(w), lost:w.lost}")
             check("beyond LPI, after 10 minutes it surfaces to call in", r["surf"] and r["depth"]<=2 and r["lost"]=="surface", str(r))
             js("const s=sim.s, w=s.auras[0]; w.lat=s.lat; w.lon=s.lon+1/(60*Math.cos(s.lat*Math.PI/180)); return 1"); page.wait_for_timeout(1500)

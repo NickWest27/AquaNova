@@ -20,11 +20,11 @@ def main():
         if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
         pre = """const T=await import('./js/sim.js'); const sim=T.sim, s=sim.s; Object.assign(s,{docked:false,depth:200,targetDepth:200,speed:20,throttle:1,cruise:false,wpt:null,route:null}); const c=s.pois.find(p=>p.name==='Deep Trench Alpha'); Object.assign(s,{lat:c.lat,lon:c.lon,heading:0,targetHeading:0});"""
         # A: ship in super cruise, AURA lost: it intercepts in super cruise (not quiet base speed) and relinks
-        r = pg.evaluate("(async()=>{" + pre + """ s.auras=[{n:1,name:'A1',lat:s.lat+0.12,lon:s.lon,mode:'escort',bat:100,heading:0}]; sim.setCruise ? sim.setCruise(true) : sim.engageCruise();
+        r = pg.evaluate("(async()=>{" + pre + """ s.auras=[{n:1,name:'A1',lat:s.lat+0.12,lon:s.lon,mode:'escort',bat:100,heading:0}]; sim.setCruise ? sim.setCruise(true) : sim.engageCruise(); s.cruiseAt=-1e9; /* no screen hold (B-028): this test is about an AURA that is already lost */
           let sup=0, dark=false, back=false, n=0; for(let i=0;i<3000;i++){ sim.step(0.5); const w=s.auras[0]; if(w.lost==='return'&&w.super&&w.moving) sup++; if(w.dark) dark=true; if(dark&&!w.dark&&!w.lost){back=true;break;} n=i; } const w=s.auras[0]; return {sup, dark, back, lost:w.lost, nm:T.toward?0:0, steps:w.loss&&w.loss.steps, spd:s.speed}})()""")
         check("a lost AURA intercepts in super cruise when the ship was in super cruise", r["sup"] > 0, r)
         # B: beam ping fix
-        r = pg.evaluate("(async()=>{" + pre + """ s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon,mode:'escort',bat:100,heading:0}]; sim.setCruise ? sim.setCruise(true) : sim.engageCruise(); let beams=0, hits=0; sim.on((t,d)=>{ if(t==='aura-ping'&&d.beam){beams++; if(d.beamHit)hits++;} });
+        r = pg.evaluate("(async()=>{" + pre + """ s.auras=[{n:1,name:'A1',lat:s.lat-0.5,lon:s.lon,mode:'escort',bat:100,heading:0}]; sim.setCruise ? sim.setCruise(true) : sim.engageCruise(); s.cruiseAt=-1e9; /* no screen hold (B-028): this test is about an AURA that is already lost */ let beams=0, hits=0; sim.on((t,d)=>{ if(t==='aura-ping'&&d.beam){beams++; if(d.beamHit)hits++;} });
           for(let i=0;i<1500;i++){ sim.step(0.5); } return {beams,hits,lf:!!s.auras[0].lostFrom}})()""")
         check("a lost AURA behind a noisy super cruise ship sounds beam pings", r["beams"] >= 1, r)
         # C: a quiet ship at normal speed: no beam pings, no super cruise
@@ -32,7 +32,7 @@ def main():
           for(let i=0;i<800;i++){ sim.step(0.5); const w=s.auras[0]; if(w.super&&w.lost) sup++; } return {beams,sup,lost:s.auras[0].lost}})()""")
         check("a lost AURA behind a quiet ship does not super cruise or ping", r["beams"] == 0 and r["sup"] == 0, r)
         # D: relay reach stays inside the super cruise link
-        r = pg.evaluate("(async()=>{" + pre + """ s.auras=[{n:1,name:'A1',lat:s.lat+1,lon:s.lon,mode:'escort',bat:100,heading:0,dark:true,known:{lat:s.lat+1,lon:s.lon,at:s.clock}},{n:2,name:'A2',lat:s.lat,lon:s.lon+0.01,mode:'escort',bat:100,heading:0}]; sim.setCruise ? sim.setCruise(true) : sim.engageCruise(); sim.reachFor(2,1); let mx=0; for(let i=0;i<600;i++){ sim.step(0.5); const w=s.auras[1]; if(w.mode==='reach'){ mx=Math.max(mx, T.toward ? T.toward(s,w).nm : 0);} } return {mx, mode:s.auras[1].mode, link:T.cruiseLinkNm()}})()""")
+        r = pg.evaluate("(async()=>{" + pre + """ s.auras=[{n:1,name:'A1',lat:s.lat+1,lon:s.lon,mode:'escort',bat:100,heading:0,dark:true,known:{lat:s.lat+1,lon:s.lon,at:s.clock}},{n:2,name:'A2',lat:s.lat,lon:s.lon+0.01,mode:'escort',bat:100,heading:0}]; sim.setCruise ? sim.setCruise(true) : sim.engageCruise(); s.cruiseAt=-1e9; /* no screen hold (B-028): this test is about an AURA that is already lost */ sim.reachFor(2,1); let mx=0; for(let i=0;i<600;i++){ sim.step(0.5); const w=s.auras[1]; if(w.mode==='reach'){ mx=Math.max(mx, T.toward ? T.toward(s,w).nm : 0);} } return {mx, mode:s.auras[1].mode, link:T.cruiseLinkNm()}})()""")
         check("a relay reaching out in super cruise stays within the shorter link", r["mx"] <= r["link"] + 0.3, r)
         b.close()
     server.shutdown()
