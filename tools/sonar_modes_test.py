@@ -105,6 +105,7 @@ with sync_playwright() as p:
     js("S.select(S.snr().sel); return 1")
     # each AURA runs its own sonar: pick it as Source, then Mode and Beam work on it
     js("T.traffic.cand=[]; sim.setBeam(null); sim.setSonarMode('passive'); const r=sim.deployAura(); S.setSource(r.n||sim.s.auras[0].n); return 1"); pg.wait_for_timeout(400)
+    js("for(let i=0;i<120;i++) sim.step(0.5); return 1")   # the AURA eases out to its place in the screen (it no longer jumps: owner B-016)
     tap("Passive"); pg.wait_for_timeout(150); tap("Active"); pg.wait_for_timeout(200)
     r = js("const n=S.snr().src, e=sim.ear(n); return {n, a: e && e.sonarActive, ship: sim.s.sonarActive}")
     check("with an AURA as Source, Active makes that AURA active (not the ship)", r["n"] != "ship" and r["a"] is True and r["ship"] is False, r)

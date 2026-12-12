@@ -45,7 +45,7 @@ export async function load() {
   const kn = gameState.getProperty('world.known');
   traffic.known = new Map(Array.isArray(kn) ? kn.map((id) => [id, { t: -1e12, lat: 0, lon: 0, i: 0 }]) : Object.entries(kn || {}));
   for (const w of gameState.getProperty('world.wrecks') || []) if (!sim.s.pois.some((p) => p.name === w.name)) sim.s.pois.push({ id: sim.s.pois.length, type: 'wreck', text: w.text, name: w.name, lat: w.lat, lon: w.lon, sunkId: w.id });
-  traffic.cells.clear(); traffic.ferries = null; traffic.candKey = ''; traffic.ready = true;
+  traffic.cells.clear(); nameUse.clear(); traffic.ferries = null; traffic.candKey = ''; traffic.ready = true;
 }
 
 // ---- one cell's vessels ----
@@ -76,7 +76,7 @@ function buildFerries() {
       if (!ok) continue;
       const fac = (sim.world.factions || {})[site.faction] || (sim.world.factions || {})[k.faction] || {}, hi = Math.max(lo, Math.min(cap, floorMin - 25)), kt = between(rng, k.kt);
       const v = { id, kind: 'ferry', depth: 0, quiet: k.quiet, sub: true, lo, hi, cap, dive: k.dive_mps, turn: k.turn, route: true, cruise: Math.round(lo + (hi - lo) * (0.6 + 0.4 * rng())), dA: dockDepth(site), dB: dockDepth(q), faction: site.faction || k.faction, factionName: fac.name || k.faction, stance: fac.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, d), phase: rng() * 2, boldness: 0,
-        ais: false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: pick(rng, k.names), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
+        ais: false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: uniqueName(pick(rng, k.names), id), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
       v.depth = Math.round(subDepth(v, 0)); out.push(v);
     }
   }
@@ -101,6 +101,17 @@ function buildMeridian() {
 }
 /** Every vessel that can be a contact: the cells' vessels, the ferries, mission vessels and escorts. */
 export const allVessels = () => traffic.cand.concat(traffic.ferries || [], traffic.scripted || [], traffic.escorts || [], traffic.ordnance || []);
+// Names are unique (owner B-013, 2026-12-12): the name pools are short and two kinds share a prefix, so the same name came up twice. Every vessel (and every AIS spoof) claims its name here; a taken name gets a numeral
+// (II, III, ...) chosen from the vessel's own hash first, then the next free one. The same vessel gets the same name again when its cell is rebuilt. A duplicate is now only ever a flagged spoof's declared name, never the generator's.
+export const nameUse = new Map();
+const roman = (n) => { const t = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let o = ''; for (const [v, r] of t) while (n >= v) { o += r; n -= v; } return o; };
+export function uniqueName(base, id, tag = '') {
+  const key = (n) => n.toLowerCase(), owner = (n) => nameUse.get(key(n));
+  if (!owner(base) || owner(base) === id + tag) { nameUse.set(key(base), id + tag); return base; }
+  const start = 2 + Math.floor(seededU(id, 'nm' + tag, 0) * 30);
+  for (let i = 0; i < 400; i++) { const n = `${base} ${roman(2 + ((start - 2 + i) % 398))}`; if (!owner(n) || owner(n) === id + tag) { nameUse.set(key(n), id + tag); return n; } }
+  return base;
+}
 function buildCell(cx, cy) {
   const c = traffic.cfg, rng = mulberry(mix(seedOf(), cx, cy)), cellDegLat = c.cell_nm / NM, cellDegLon = toLon(c.cell_nm);
   const lat0 = cy * cellDegLat, lon0 = cx * cellDegLon, out = [], mid = { lat: lat0 + cellDegLat / 2, lon: lon0 + cellDegLon / 2 };
@@ -126,10 +137,10 @@ function buildCell(cx, cy) {
     const hi = sub ? Math.max(lo, Math.min(cap, floorMin - 25)) : 0;
     const hostile = f2.stance === 'hostile', unreg = kind === 'raider' || kind === 'poacher' || !!k.unreg;
     const vs = { id: `${cx}:${cy}:${i}`, kind, depth: 0, quiet: k.quiet || 1, sub, lo, hi, cap, dive: k.dive_mps || 1, turn: k.turn || 0, route: false, cruise: 0, dA: 0, dB: 0, faction: group, factionName: f2.name || group, stance: f2.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, leg), phase: rng() * 2, boldness: hostile && f2.boldness ? between(rng, f2.boldness) : 0,
-      ais: k.ais !== false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: unreg ? (kind === 'poacher' ? 'Unmarked trawler' : pick(rng, k.names)) : (k.pre + ' ' + pick(rng, k.names)).trim(), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
+      ais: k.ais !== false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: kind === 'poacher' ? 'Unmarked trawler' : uniqueName(unreg ? pick(rng, k.names) : (k.pre + ' ' + pick(rng, k.names)).trim(), `${cx}:${cy}:${i}`), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
     { const sp = c.ais_spoof;   // owner backlog T-10: some dark vessels broadcast the AIS of an honest merchant or trawler (decided by a hash, so the generator's draws and the world do not change)
       if (sp && sp.kinds.includes(kind) && seededU(vs.id, 'spoof', 0) < sp.share) { const as = sp.as[Math.floor(seededU(vs.id, 'spoofas', 0) * sp.as.length)], ak = c.kinds[as.kind], nm = ak.names[Math.floor(seededU(vs.id, 'spoofname', 0) * ak.names.length)];
-        vs.ais = true; vs.aisFake = { kind: as.kind, name: (ak.pre + ' ' + nm).trim(), label: ak.label, size: ak.size, stance: 'neutral', factionName: as.factionName, sub: false, depth: 0 }; } }
+        vs.ais = true; vs.aisFake = { kind: as.kind, name: uniqueName((ak.pre + ' ' + nm).trim(), vs.id, ':spoof'), label: ak.label, size: ak.size, stance: 'neutral', factionName: as.factionName, sub: false, depth: 0 }; } }
     vs.depth = Math.round(subDepth(vs, 0)); return vs;
   };
   for (let i = 0; i < n; i++) {
@@ -320,6 +331,8 @@ function hears(v, src, d, r50, now) {
   return st.ok;
 }
 /** Chance that a ship heard again after its track was lost is the one on file: the circle it could be in grows with time; same-size ships inside it confuse the match. */
+/** How long a lost track is kept (owner B-033, 2026-12-12): an identified one 15 minutes, any other 5. */
+export const staleHoldS = (v) => (v && v.ident ? traffic.cfg.sensing.stale_hold_ident_s || traffic.cfg.sensing.stale_hold_s : traffic.cfg.sensing.stale_hold_s);
 export function matchP(v, now) {
   const sn = traffic.cfg.sensing, hrs = Math.max(0, now - v.heardAt) / 3600, A = v.heardPos ? lostArea(v, now) : null, R = A && A.dr ? sn.match_r0_nm + A.err : sn.match_r0_nm + v.kt * 1.2 * hrs;   // course known: the carried-forward area
   const others = traffic.active.filter((a) => a.shown && a.v !== v && a.v.size === v.size && A && dist(a, A) <= R).length;
@@ -533,7 +546,7 @@ export function step() {
     const vis = (v.depth || 0) <= sn.sub_visual_max_depth_m && d <= eyeNm(v.size, now) && !landBetween(s, p);   // her eyes: the mast (or the hull at the surface) above the water, by the light; a submarine below 15 m is not seen   // a submarine below 15 m is not seen
     const b = toward(s, p), heard = ears.length > 0 || vis || !!seenBy, shown = ais || heard || (v.esmUntil || 0) > s.clock;   // ESM: a carrier found by a comms scan (owner, 2026-12-03)
     // the name belongs to the track: picked up again after track_hold_s without contact, it is only a probable match
-    if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const A = v.heardPos ? lostArea(v, now) : null, rival = A && traffic.active.concat(out).some((a) => a.shown && a.v !== v && a.v.size === v.size && dist(a, A) < dist(p, A) && dist(a, A) <= A.err + sn.match_r0_nm), m = A && (rival || dist(p, A) > A.err + sn.match_r0_nm) ? 0 : matchP(v, now); v.ident = false; v.prob = m >= sn.match_min ? m : null; }   // a hit outside the area the old track could be in is a stranger  // association (owner, 2026-12-10): of several ships of the class inside the area, the one nearest the carried-forward place keeps the track; the others are strangers
+    if (shown && v.heardAt != null && now - v.heardAt > sn.track_hold_s && (v.ident || v.prob)) { const A = v.heardPos ? lostArea(v, now) : null, rival = A && traffic.active.concat(out).some((a) => a.shown && a.v !== v && a.v.size === v.size && dist(a, A) < dist(p, A) && dist(a, A) <= A.err + sn.match_r0_nm), m = A && (rival || dist(p, A) > A.err + sn.match_r0_nm) ? 0 : matchP(v, now); if (v.ident && !rival && m >= sn.match_keep) { /* the only ship of her class that could be her: she keeps her name (owner B-033) */ } else { v.ident = false; v.prob = m >= sn.match_min ? m : null; } }   // a hit outside the area the old track could be in is a stranger  // association (owner, 2026-12-10): of several ships of the class inside the area, the one nearest the carried-forward place keeps the track; the others are strangers
     if (v.sweepAt && now >= v.sweepAt) { if (d <= sweepNm(v)) { v.ident = true; v.identReal = true; } v.sweepAt = 0; }
     // identification (owner backlog T-01): not by being near. By AIS; by a camera; by sight (inside ident_nm); or by ear: a listener within ident_nm that hears its screw clearly (sig >= ident_min_sig) classes its sound type
     const strongId = obs.some((w) => camSees(w, v, p, now)) || (vis && d <= sn.ident_nm) || v.scanFixUntil > now, earId = ears.some((e) => !e.esm && e.sig >= sn.ident_min_sig && dist(e.from, p) <= sn.ident_nm), fc = c.false_contacts;   // strongId: a source that sees what she really is
@@ -584,7 +597,7 @@ export function step() {
   traffic.active = out; traffic.stats.active = out.length; traffic.stats.ms = performance.now() - t0;
   // the chart's memory: a contact heard in the last CHART_HOLD_S stays on the chart (faded) where it was last placed, so it does not blink at the edge of range
   for (const a of out) if (a.shown) traffic.recent.set(a.v.id, { a, at: now });
-  for (const [id, x] of traffic.recent) if (now - x.at > sn.stale_hold_s || now < x.at || traffic.sunk.has(id)) traffic.recent.delete(id);
+  for (const [id, x] of traffic.recent) if (now - x.at > staleHoldS(x.a && x.a.v) || now < x.at || traffic.sunk.has(id)) traffic.recent.delete(id);
 }
 
 // The watch (owner, 2026-12-02: the XO had the con and we struck a surface ship). A ship closing on us inside half a mile while we are

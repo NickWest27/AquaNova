@@ -7,7 +7,7 @@
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
 import { sim, toward, auraName, MAP_SWEEP_NM, auraDepthFor } from './sim.js';
-import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs, flowFactor, gates, eyeHeightM, lightFactor, allVessels, posAt, envInfo, acrossLayer, layerLossDb } from './traffic.js';
+import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs, flowFactor, gates, eyeHeightM, lightFactor, allVessels, posAt, envInfo, acrossLayer, layerLossDb, staleHoldS } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
@@ -138,8 +138,8 @@ export function whyLost(c) {
       if (e.douglas >= 4) return 'ROUGH SEA: NOISY';
       if (e.ship >= 0.7) return 'SHIPPING NOISE';
     } }
-  const d = a && a.v.det && a.v.det[by]; if (d && d.d > d.R) return `BEYOND EAR RANGE: ${d.d.toFixed(0)} NM, WE HEAR ${d.R.toFixed(0)}`;
-  if (!a) { const v = allVessels().find((x) => 'ship:' + x.id === c.id); if (v) { const nm = toward(s, posAt(v, s.clock)).nm, ear = sonarNm(s) * 1.2; if (nm > ear) return `BEYOND EAR RANGE: ${nm.toFixed(0)} NM, WE HEAR ${ear.toFixed(0)}`; } }   // out of the bubble altogether
+  const d = a && a.v.det && a.v.det[by]; if (d && d.d > d.R) return `BEYOND EAR RANGE: SHE IS ${d.d.toFixed(0)} NM OFF, OUR EARS REACH ${d.R.toFixed(0)} NM`;
+  if (!a) { const v = allVessels().find((x) => 'ship:' + x.id === c.id); if (v) { const nm = toward(s, posAt(v, s.clock)).nm, ear = sonarNm(s) * 1.2; if (nm > ear) return `BEYOND EAR RANGE: SHE IS ${nm.toFixed(0)} NM OFF, OUR EARS REACH ${ear.toFixed(0)} NM`; } }   // out of the bubble altogether
   return 'FADED: SIGNAL TOO WEAK';
 }
 function assignTrack(id, c, held = []) {
@@ -376,7 +376,7 @@ function step() {
       for (const a of traffic.active) { const line = a.lines.find((l) => l.src === L.id) || (String(a.opt) === String(L.id) || String(a.aisBy) === String(L.id) || (L.id === 'ship' && (a.ais || esmHeld(a.v) || a.radar)) ? { src: L.id, from: { lat: L.lat, lon: L.lon }, brg: toward(L, a).brg } : null); if (line) {   /* heard, or seen by this listener's camera or eyes, or held by the ship's AIS, ESM or radar */ m.set('ship:' + a.v.id, { ...shipContact(a, L, line), sonar: a.lines.some((l) => l.src === L.id), ais: !!a.ais, last: now }); heard.add('ship:' + a.v.id); } }
       for (const e of insts) { const line = e.ears.find((l) => l.src === L.id); if (line) { m.set('inst:' + e.p.id, { ...instContact(e, L, line), sonar: true, last: now }); heard.add('inst:' + e.p.id); } }
     }
-    for (const [id, c] of m) if (now - c.last > traffic.cfg.sensing.stale_hold_s) m.delete(id);
+    for (const [id, c] of m) if (now - c.last > staleHoldS(c.ref)) m.delete(id);
   }
   for (const id of [...since.keys()]) if (!heard.has(id)) since.delete(id);
   for (const id of heard) if (!since.has(id)) since.set(id, now);
@@ -436,3 +436,6 @@ sim.hooks.push(() => {
   w.auto = true; s.auraChased = [...(s.auraChased || []), c.id].slice(-200);
   say('sensors', `${auraName(w)} is closing on an unidentified contact, bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, Captain.`, '', { key: 'aura-contact-' + w.n });
 });
+
+/** The place of a ship's track in the shared contact record (the same one every page draws), for an AURA sent to investigate it when nobody hears it now (owner B-014). Null when there is no place. */
+sim.recordPos = (id) => { const c = contactsFor('ship').find((x) => x.kind === 'ship' && x.ref && String(x.ref.id) === String(id)); return c && c.pos && Number.isFinite(c.pos.lat) ? { lat: c.pos.lat, lon: c.pos.lon } : null; };

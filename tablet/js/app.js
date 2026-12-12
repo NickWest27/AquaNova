@@ -7,7 +7,7 @@ import './arms.js';   // other ships' rounds and decoys (owner, 2026-12-03)
 import { openQuote, takeCargo } from './quote.js';   // the port quote pop-up (owner, 2026-12-03)
 import { initGenerator } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
-import { sim, clockText, toward, auraName, shipCruising, AURA_LOST_MIN, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
+import { sim, clockText, toward, auraName, shipCruising, AURA_LOST_MIN, AURA_LPI_NM, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
 import { createScene } from './scene.js';
 import { say, hush, unreadCount, waitingCallers, openCrewId, callChirp, inPerson as crewHere, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
@@ -469,11 +469,11 @@ function auraComms({ aura: w, kind, via, loss }) {
     if (others.length) found += ` On the way it also saw ${others.join(' and ')}.`;
     const pingTxt = f.pings > 1 ? `sending ${f.pings} pings` : 'sending a single ping';
     const later = [st.includes('surface') && 'surfacing', (f.pings || st.includes('ping')) && pingTxt].filter(Boolean);
-    const triedTxt = st.includes('return') ? ` It then tried unsuccessfully to re-establish a link via LPI${later.length ? `, before ${later.join(' and then ')}` : ''}.` : later.length ? ` It got through only after ${later.join(' and then ')}.` : '';
+    const triedTxt = st.includes('return') ? ` It then tried unsuccessfully to re-establish a link via LPI${later.length ? `, before ${later.join(' and then ')}` : ''}.` : later.length && via !== 'lpi' ? ` It got through only after ${later.join(' and then ')}.` : '';   // (via LPI the surfacing did not matter: LPI has no depth limit, only a speed one, so do not say it did)
     const what = c && (c.desig != null || c.id != null) ? `investigating a contact we detected${c.brg != null ? ` at bearing ${pad3b(c.brg)}°` : ''}${c.desig ? ` (${c.desig})` : ''}` : c && c.site ? `investigating ${c.site}${c.brg != null ? `, bearing ${pad3b(c.brg)}°` : ''}` : auraDoing(f);
     if (w.mode === 'trail' && f.contact && (f.saw || {})[f.contact.id]) { w.mode = 'escort'; w.trail = null; w.route = null; }   // its look is done: back to the screen
     const now = w.mode === 'recall' ? `is now coming home${w.low ? ' on a low battery' : ''}` : `is now returning to ${auraDoing(w)}`;
-    say('sensors', `Captain, ${n} has re-established a telemetry link ${means} and ${now}. ${n} lost its link while it was ${what}: ${f.why || 'it fell outside our link range'}.${found}${triedTxt}${via === 'lpi' ? ' It is on LPI, so no manual control until it is inside the control link.' : via === 'surface' ? ' It is talking from the surface, so stay shallow or keep a relay up.' : ''}`, 'mission', { notice: `${n.toUpperCase()}: TELEMETRY BACK` });
+    say('sensors', `Captain, ${n} has re-established a telemetry link ${means} and ${now}. ${n} lost its link while it was ${what}: ${f.why || 'it fell outside our link range'}.${found}${triedTxt}${via === 'lpi' ? ` It is on LPI (${AURA_LPI_NM * sim.lpiFactor(w)} miles, any depth, shorter at speed): orders only, no manual flying inside ${sim.auraLink(w).max} miles.` : via === 'surface' ? ' It is talking from the surface, so stay shallow or keep a relay up.' : ''}`, 'mission', { notice: `${n.toUpperCase()}: TELEMETRY BACK` });
   }
 }
 

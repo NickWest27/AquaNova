@@ -65,8 +65,8 @@ with sync_playwright() as p:
     check("tapping again releases it to formation", js("return sim.s.auras[0].mode") == "escort")
     tap("Send AURA"); pg.wait_for_timeout(200); js("sim.orderAura(1,'manual')")
     check("another task ends the investigation", js("return sim.s.auras[0].mode") == "manual" and js("return sim.trailing('ship','t:1').length") == 0)
-    js("sim.orderAura(1,'escort'); sim.trailAura({kind:'ship',id:'t:1'},1); T.traffic.cand[0].dyn=null; T.traffic.cand=[]; for(let i=0;i<14;i++) sim.step(10)")
-    check("a contact lost for two minutes is given up", js("return sim.s.auras[0].mode") == "escort")
+    js("sim.orderAura(1,'escort'); sim.trailAura({kind:'ship',id:'t:1'},1); T.traffic.cand[0].dyn=null; T.traffic.cand=[]; for(let i=0;i<115;i++) sim.step(10)")
+    check("a contact lost for fifteen minutes (the track is gone from the record) is given up", js("return sim.s.auras[0].mode") == "escort")
     js("T.traffic.cand.push({id:'t:1',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Container ship',size:3,kt:10,A:window.__at(2.5,0),B:window.__at(2.5,0),L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV Test',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}); S.snr().sel=null; sim.s.auras=[]")
     # active sonar (owner, 2026-11-27) doubles the hearing once its ripple has passed: a small ship at 10 nm (out of the passive ear) is found
     js("const A=window.__at(-10,0); const v=T.traffic.cand[0]; v.A=A; v.B=A; v.size=0; v.ident=false; T.traffic.known.delete(v.id); v.scanFixUntil=0; sim.s.auras=[]; for(let i=0;i<3;i++) sim.step(1)")
@@ -109,8 +109,8 @@ with sync_playwright() as p:
     r = js("""const s=sim.s; s.auras=[]; const A=window.__at(-3,0); const v={id:'t:h',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:2,kt:0,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'Hold',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9};
       T.traffic.cand.push(v); for(let i=0;i<3;i++) sim.step(1); const on=()=>T.chartShips().find(a=>a.v===v); const heard=!!on()&&!on().stale;
       const far=window.__at(40,0); v.A=far; v.B=far; for(let i=0;i<20;i++) sim.step(1); const mid=on(); const midStale=!!(mid&&mid.stale);
-      for(let i=0;i<290;i++) sim.step(1); const gone=!on(); T.traffic.cand=T.traffic.cand.filter(x=>x!==v); return {heard, midStale, gone}""")
-    check("chart memory: a contact that drops out stays on the chart, faded, then goes after five minutes (owner, 2026-12-10)", r["heard"] and r["midStale"] and r["gone"], r)
+      for(let i=0;i<900;i++) sim.step(1); const gone=!on(); T.traffic.cand=T.traffic.cand.filter(x=>x!==v); return {heard, midStale, gone}""")
+    check("chart memory: a contact that drops out stays on the chart, faded, then goes after fifteen minutes: she was identified by ear at 3 nm (owner B-033; five minutes for an unidentified track)", r["heard"] and r["midStale"] and r["gone"], r)
     # the full sweep is a mapping sweep (owner, 2026-11-27): a big power draw, the chart filled in to 12 nm, done in about 36 s; it does not help hearing
     r = js("""const s=sim.s; s.at=null; S.setSource('ship'); S.stopSweep(); sim.setSonarMode('passive'); sim.step(1); const p0=s.power, f0=sim.fineNm();
       S.startMapSweep(); sim.step(1); const p1=s.power, f1=sim.fineNm(); const t0=s.clock; for(let i=0;i<120&&S.snr().sweep;i++) sim.step(1);

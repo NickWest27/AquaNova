@@ -301,7 +301,7 @@ sim.cancelCourse = (o = {}) => { const was = !!sim.s.wpt; sim.s.wpt = null; sim.
 // AURA speeds (owner, 2026-11-30): base 20 kt (Sprat 24); research 'aura-drive' doubles it. Super cruise is 120 kt for every AURA, so it
 // keeps up with the Aqua Nova's 100 kt; it is loud unless 'aura-quiet-cruise' has been researched.
 const AURA_KT = 20, AURA_BOOST = 1.25, AURA_RING_NM = 1.5, AURA_INVESTIGATE_S = 90;
-export const AURA_LINK_NM = 10, SEARCH_LEG_NM = 0.45, SEARCH_LEGS = 14, AURA_TURN_DPS = 30;
+export const AURA_LINK_NM = 10, SEARCH_LEG_NM = 0.45, SEARCH_LEGS = 14, AURA_TURN_DPS = 30, AURA_TURN_SUPER_DPS = 12, AURA_ACC_KTS = 3, AURA_ACC_SUPER_KTS = 12;   // turn (deg/s) and acceleration (kt/s) limits of an AURA (owner B-016)
 /** Orders: escort (hold formation), manual (touch control, link range 3 nm from the ship or a relay), search (expanding square),
  *  relay (follows the ship just below the surface and carries comms and a GPS fix when Aqua Nova is deep), task, recall.
  *  Depth is one fleet setting, staggered so no two AURAs share a layer: auto (the whole water column in equal layers),
@@ -477,11 +477,22 @@ const trailNm = (w) => (sim.camStandoff && w.trail ? sim.camStandoff(w, w.trail.
 function trailPoint(w) {
   const s = sim.s, tr = w.trail; if (!tr) return null;
   const p = tr.kind === 'ship' ? ((sim.traffic && sim.traffic.active) || []).find((a) => String(a.v.id) === tr.id) : s.pois.find((q) => String(q.id) === tr.id);
-  if (p) { tr.last = { lat: p.lat, lon: p.lon }; tr.seen = s.clock; return tr.last; }
+  if (p && (p.shown || tr.kind !== 'ship')) { tr.last = { lat: p.lat, lon: p.lon }; tr.seen = s.clock; return tr.last; }   // heard now: where it is
+  // not heard now (owner B-014, 2026-12-12): it goes where the contact's track is in the shared record (the dead-reckoned or stale place the ship's own lists show), not to where the vessel really is
+  const rp = tr.kind === 'ship' && sim.recordPos ? sim.recordPos(tr.id) : null;
+  if (rp) { tr.last = { lat: rp.lat, lon: rp.lon }; tr.seen = s.clock; return tr.last; }
   return s.clock - tr.seen < 120 ? tr.last : null;
 }
 sim.trailing = (kind, id) => sim.s.auras.filter((w) => w.mode === 'trail' && w.trail && w.trail.kind === kind && w.trail.id === String(id));
 sim.recallAuras = () => { const hear = sim.s.auras.filter((w) => !w.dark); hear.forEach((w) => { w.mode = 'recall'; w.target = null; w.route = null; }); sim.touch(); return hear.length; };   // an AURA with no link does not hear the recall
+/** Where a relay AURA sits (owner B-015, 2026-12-12). With an AURA investigating a contact it goes on the line from the ship to that AURA (the one farthest out), halfway, but never further from the ship than 80 percent
+ *  of the control link, so it always stays in the ship's link range and the investigator is nearer to it than to the ship. With nothing investigating it keeps close to the ship. */
+function relayGoal(w) {
+  const s = sim.s, far = s.auras.filter((q) => q !== w && q.mode === 'trail' && !q.dead && !q.arrived).sort((a, b) => toward(s, b).nm - toward(s, a).nm)[0];
+  if (!far) return s;
+  const t = toward(s, far), d = Math.min(t.nm * 0.5, AURA_LINK_NM * sim.lpiFactor(w) * 0.8), a = (t.brg * Math.PI) / 180;
+  return { lat: s.lat + (Math.cos(a) * d) / NM_PER_DEG_LAT, lon: s.lon + (Math.sin(a) * d) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)) };
+}
 const auraPassable = (lat, lon) => (seafloor.depthAt(lat, lon) ?? 0) >= 3;
 /** A move from a to b that crosses the drawn coast line (owner, 2026-12-09: the grid is coarser than the line, so a thin strip of land could be crossed). Within the harbour at the dock the line runs over the pier: allowed. */
 const nearDock = (p) => !!harborAt(p);   // a dock's position can sit a few metres inside the finer coast line
@@ -498,7 +509,7 @@ function nearestWater(lat, lon) {
  *  position, course and speed at the moment the link was lost forward, and picks the first point on that track it can reach in time
  *  (at most two hours ahead: after that she has surely changed something). A stopped ship: her position. */
 const shipState = () => { const s = sim.s; return { lat: s.lat, lon: s.lon, heading: s.heading, kt: s.speed, at: s.clock, cruise: !!s.cruise, route: s.cruise && s.route && s.route.length ? s.route.map((q) => ({ lat: q.lat, lon: q.lon })) : null }; };
-const AURA_BEAM_S = 180, AURA_BEAM_DEG = 15;   // owner, 2026-12-03: an AURA chasing a ship in noisy super cruise may sound a beam ping along its intercept bearing every 3 minutes to get a fix
+const AURA_BEAM_S = 300, AURA_BEAM_DEG = 15;   // owner, 2026-12-03: an AURA chasing a ship in noisy super cruise may sound a beam ping along its intercept bearing every 3 minutes to get a fix
 function shipIntercept(w) {
   const f = w.lostFrom; if (!f) return sim.s;
   const fkt = f.cruise ? SUPER_KT : f.kt;   // in super cruise (or just engaged): she is assumed to run at super cruise speed (owner, 2026-12-03)
@@ -530,7 +541,7 @@ function stepAuras(dt) {
   const s = sim.s; if (!s.auras.length) return;
   const esc = s.auras.filter((w) => w.mode === 'escort').sort((a, b) => (auraPerk(b).lead ? 1 : 0) - (auraPerk(a).lead ? 1 : 0));
   s.auras = s.auras.filter((w) => {
-    w.moving = false;
+    const wasMoving = !!w.moving; w.moving = false;
     if (w.bat == null) w.bat = 100;
     if (w.arrived) { w.lat = s.lat; w.lon = s.lon; return true; }   // alongside the bay, waiting to be taken aboard (bayops.js)
     if (w.dead) { if (toward(s, w).nm < 0.15) w.arrived = true; return true; }   // adrift: the ship must come to it
@@ -555,10 +566,12 @@ function stepAuras(dt) {
       // What the ship knows (owner, 2026-11-30): only what the AURA last reported. While no link is up we do not know where it is or which
       // step it has reached: the maps show it at its last known position with a '?', and Comms reports by the protocol's clock ('aura-comms').
       const lk = sim.auraLink(w), wasLpi = w.lost === 'lpi';
-      if (lk.raw) { w.lostAt = null; w.lostFrom = null; if (w.lost || w.surfaced) { w.lost = null; w.surfaced = false; w.route = null; if (!w.dark && s.clock - (w.backSaid || -1e9) > 300) { w.backSaid = s.clock; sim.emit('aura-link-back', w); } } }
+      if (lk.raw && w.lost && lk.nm > lk.max * 0.9) { /* at the edge of the range: the lost state holds until it is well inside (owner B-027: it flipped every half second) */ }
+      else if (lk.raw) { w.lostAt = null; w.deadAt = null; w.lostFrom = null; if (w.lost || w.surfaced) { w.lost = null; w.surfaced = false; w.route = null; if (!w.dark && s.clock - (w.backSaid || -1e9) > 300) { w.backSaid = s.clock; sim.emit('aura-link-back', w); } } }
       else {
-        if (w.lostAt == null) { w.lostAt = s.clock; w.lostFrom = shipState(); sim.emit('aura-link-lost', w); }
-        const mins = (s.clock - w.lostAt) / 60, was = w.lost;
+        if (w.lostAt == null) { w.lostAt = s.clock; w.beamAt = s.clock; w.lostFrom = shipState(); sim.emit('aura-link-lost', w); }   // (the first beam ping comes AURA_BEAM_S after the loss, not at once: owner B-027)
+        if (lk.lpi) w.deadAt = null; else if (w.deadAt == null) w.deadAt = s.clock;   // the 10 and 20 minute steps count from the moment there is neither the control link nor LPI (owner B-028, 2026-12-12: the clock used to start with the control link, so a long LPI spell made the notices fall due at once)
+        const mins = (s.clock - (w.deadAt == null ? s.clock : w.deadAt)) / 60, was = w.lost;
         if (lk.lpi) { w.lost = 'lpi'; w.surfaced = false; }
         else if (lk.via === 'surface') w.lost = 'surface';
         else if (mins >= 2 * AURA_LOST_MIN) { w.lost = 'ping'; w.surfaced = false; if (w.pingAt == null || s.clock - w.pingAt >= AURA_LOST_MIN * 60) { w.pingAt = s.clock; const heard = s.sonar && toward(s, w).nm <= AURA_PING_NM; if (w.loss) w.loss.pings++; if (heard) w.known = { lat: w.lat, lon: w.lon, at: s.clock, ping: true }; sim.emit('aura-ping', Object.assign(w, { pingHeard: heard })); } }
@@ -585,7 +598,7 @@ function stepAuras(dt) {
         w.dark = true; w.loss = { at: s.clock, mode: w.mode, target: w.target, trail: w.trail ? { ...w.trail } : null, from: { ...(w.known || { lat: w.lat, lon: w.lon, at: s.clock }) }, steps: [w.lost], pings: 0, said: 0 };
         sim.emit('aura-comms', { aura: w, kind: 'lost' });
       } else if (w.loss) {   // still dark: an update when the protocol says it should be surfacing (10 min) and pinging (20 min)
-        const mins = (s.clock - w.lostAt) / 60, due = mins >= 2 * AURA_LOST_MIN ? 2 : mins >= AURA_LOST_MIN ? 1 : 0;
+        const mins = (s.clock - (w.deadAt == null ? s.clock : w.deadAt)) / 60, due = mins >= 2 * AURA_LOST_MIN ? 2 : mins >= AURA_LOST_MIN ? 1 : 0;
         if (due > w.loss.said) { w.loss.said = due; sim.emit('aura-comms', { aura: w, kind: due === 1 ? 'overdue-surface' : 'overdue-ping' }); }
       }
     }
@@ -616,7 +629,7 @@ function stepAuras(dt) {
       if (!lost || !lost.dark || lost.dead || toward(s, w).nm > reachMax() + 1) { const why = !lost || lost.dead ? 'gone' : !lost.dark ? 'found' : 'leash'; w.mode = 'escort'; w.reachFor = null; w.route = null; sim.emit('aura-reach-done', { aura: w, lost, why }); return true; }
       goal = reachPoint(w) || s;
     }
-    else if (w.mode === 'relay') goal = s;                          // follows the ship, just under the surface
+    else if (w.mode === 'relay') goal = relayGoal(w);           // under the surface: between the ship and the AURA investigating (owner B-015), else with the ship
     else if (w.mode === 'trail') { goal = trailPoint(w); if (!goal) { w.mode = 'escort'; w.trail = null; w.route = null; sim.emit('aura-trail-lost', w); return true; } }
     else if (w.mode === 'task') { goal = s.pois.find((p) => p.id === w.target); if (!goal) { w.mode = 'escort'; return true; } }
     else goal = s;
@@ -624,7 +637,7 @@ function stepAuras(dt) {
     if (homing) goal = shipIntercept(w);
     w.super = !!s.cruise || toward(w, goal).nm > AURA_FAR_NM;      // far to go, or the ship is in super cruise: super cruise too
     if (homing && w.lost === 'return' && w.lostFrom && w.lostFrom.cruise) w.super = true;   // the ship was in super cruise: the intercept is authorised in super cruise (owner, 2026-12-03)
-    else if ((homing || w.lost) && !auraQuietCruise()) w.super = false;   // lost, or holding on through the LPI fallback (owner, 2026-12-01: Scout came back in super cruise on LPI): quietly at base speed, as super cruise is loud and drowns the LPI link; unless its super cruise is the quiet kind
+    else if ((homing || (w.lost && !sim.auraLink(w).raw)) && !auraQuietCruise()) w.super = false;   // lost, or holding on through the LPI fallback (owner, 2026-12-01: Scout came back in super cruise on LPI): quietly at base speed, as super cruise is loud and drowns the LPI link; unless its super cruise is the quiet kind
     w.kt = baseKt;
     if (w.super) { const far = clamp((toward(w, goal).nm - 0.5) / 3, 0, 1); w.superKt = Math.min(AURA_SUPER_KT, Math.max(AURA_SUPER_MIN_KT + (AURA_SUPER_KT - AURA_SUPER_MIN_KT) * far, w.mode === 'escort' && s.cruise ? s.speed + 10 : 0)); /* an escort never falls behind a ship in super cruise */ step = (w.superKt * kf * dt * TIMESCALE) / 3600; }
     else {
@@ -659,13 +672,22 @@ function stepAuras(dt) {
       if (onSite || w.pat.t > 1800) { w.pat.k++; w.pat.t = 0; w.route = null; if (w.pat.k > patternPoints(w.pat).length) { w.mode = 'escort'; w.pat = null; sim.emit('aura-search-done', w); } return true; }
     }
     const aim = w.route[0] || goal, ta = toward(w, aim);
+    // owner B-016 (2026-12-12): speed and heading no longer snap. The speed eases toward its target (AURA_ACC_KTS knots a second, AURA_ACC_SUPER_KTS in super cruise) and the heading turns at most AURA_TURN_DPS (AURA_TURN_SUPER_DPS in super cruise) a second;
+    // it goes slower while the heading is off the way it wants to go, and moves along its heading, never further than the aim point.
+    { const gs = dt * TIMESCALE, tgt = gs > 0 ? (step * 3600) / gs : 0, supr = !!w.super;
+      if (w.heading == null || !Number.isFinite(w.heading)) w.heading = ta.brg;
+      const err = ((ta.brg - w.heading + 540) % 360) - 180, lim = (supr ? AURA_TURN_SUPER_DPS : AURA_TURN_DPS) * gs;
+      if (ta.nm > 0.005) w.heading = (w.heading + clamp(err, -lim, lim) + 360) % 360;
+      const align = ta.nm > 0.05 ? Math.max(0.15, Math.cos(Math.min(Math.PI / 2, (Math.abs(((ta.brg - w.heading + 540) % 360) - 180) * Math.PI) / 180))) : 1;
+      const acc = (supr ? AURA_ACC_SUPER_KTS : AURA_ACC_KTS) * gs, goalKt = tgt * align; w.vNow = !wasMoving || w.vNow == null ? Math.min(goalKt, acc) : w.vNow + clamp(goalKt - w.vNow, -acc * 2, acc);
+      step = Math.min((w.vNow * gs) / 3600, ta.nm); w.speedNow = w.vNow; }
     if (ta.nm > (w.mode === 'trail' ? Math.min(0.02, trailNm(w) / 2) : 0.02) && !(w.mode === 'escort' && t.nm < 0.05) && !(w.mode === 'relay' && t.nm < 0.1) && !(w.mode === 'trail' && t.nm < trailNm(w))) {
-      const f = Math.min(1, step / ta.nm), lat = w.lat + (aim.lat - w.lat) * f, lon = w.lon + (aim.lon - w.lon) * f;
+      const hr = (w.heading * Math.PI) / 180, lat = w.lat + (Math.cos(hr) * step) / NM_PER_DEG_LAT, lon = w.lon + (Math.sin(hr) * step) / (NM_PER_DEG_LAT * Math.cos((w.lat * Math.PI) / 180));
       // walk the step in small pieces so a thin strip of land cannot be jumped; no data yet means hold still
       let clear = seafloor.ready; const pieces = Math.max(1, Math.ceil(Math.min(step, ta.nm) / 0.02));
       for (let k = 1; clear && k <= pieces; k++) clear = auraPassable(w.lat + ((lat - w.lat) * k) / pieces, w.lon + ((lon - w.lon) * k) / pieces);
       clear = clear && !cutsCoast(w, { lat, lon });
-      if (clear) { w.heading = toward(w, { lat, lon }).brg; w.moving = true; w.lat = lat; w.lon = lon; w.blocked = 0; }
+      if (clear) { w.moving = true; w.lat = lat; w.lon = lon; w.blocked = 0; }
       else {
         // blocked by the coast: slide along it (the nearest clear direction either side of the way it wants to go), and plan again now and then
         const len = Math.min(step, ta.nm), brg = ta.brg, kx = Math.cos((w.lat * Math.PI) / 180);
@@ -787,7 +809,9 @@ const stepOnce = (dt) => {
   // super cruise spools up first (like a turbo: SPOOL_S seconds at full jets before the drive bites), then speed eases in and out:
   // fast while far from the target, gentle as it closes (owner, 2026-11-27)
   // the helm holds the drive at the jets (at most CRUISE_HOLD_S) while the AURA screen closes up inside the super-cruise link (owner, 2026-11-30)
-  const screenOut = false;   // owner, 2026-12-03: no waiting for the AURAs. Super cruise engages at once; AURAs that are out of range lose the link and plot an intercept of the route at super cruise speed (shipIntercept)
+  // owner, 2026-12-12 (B-028): losing the link in super cruise was the normal case, because the link shrinks to a quarter the moment the ship passes 30 kt while the screen is still wide. So the drive is held at the jets for up to
+  // CRUISE_HOLD_S while an escort is still outside 90 percent of the super-cruise link; the helm says so (cruise-hold) and it ends the moment the screen is in. AURAs that are still out of range then plot an intercept (shipIntercept).
+  const screenOut = !!s.cruise && s.clock - (s.cruiseAt || 0) < CRUISE_HOLD_S && s.auras.some((w) => w.mode === 'escort' && !w.dead && !w.dark && !w.surfaced && toward(s, w).nm > cruiseLinkNm() * 0.9);
   if (screenOut && !s.holdSaid) { s.holdSaid = true; sim.emit('cruise-hold', {}); }
   if (s.cruise) { const was = s.spool || 0; s.spool = screenOut ? Math.min(was, 0.95) + Math.min(0.95 - Math.min(was, 0.95), (dt * pace()) / SPOOL_S) : Math.min(1, was + (dt * pace()) / SPOOL_S); if (was < 1 && s.spool >= 1) sim.emit('cruise-spooled', {}); if (s.spool < 1) wantKt = Math.min(wantKt, MAX_KT); }
   else s.spool = 0;

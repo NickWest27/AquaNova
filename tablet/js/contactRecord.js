@@ -17,6 +17,7 @@
 //   mismatch   AIS says one thing and the sound another: do not trust the AIS (T-10)
 //   active     its place is an active echo: range and bearing from one listener (the ping gives you away)
 //   ambiguous  its place is only an unconfirmed crossing of bearings (ghost fixes): `pos` is null and the crossings are in `ghostsFor()`
+//   lines      [{ src, brg, from, sig }] the sonar bearing lines now: with no `pos` (fix 'bearing') NAV draws these, so a contact heard on the sonar display is on NAV too (B-032)
 //   sig        0..1 signal strength; stale, ageS: how old (a stale track)
 import { sim } from './sim.js';
 import { affiliation } from './contactIcons.js';
@@ -64,5 +65,6 @@ export function recordOf(a, track = a.track || null, last = 'S') {
     mismatch: !!v.aisMismatch && !v.identReal,   // her AIS says one thing and her screw another (T-10)
     ambiguous: !!a.cand,   // a crossing of bearings that could be false (ghost fixes): no place until it is resolved
     sig: a.sig != null ? a.sig : 1, stale: !!a.stale, ageS: a.ageS || 0,
+    lines: (a.lines || []).filter((l) => !l.esm && l.from && l.brg != null).map((l) => ({ src: l.src, brg: l.brg, from: { lat: l.from.lat, lon: l.from.lon }, sig: l.sig })),   // the bearing lines: a contact with no place (fix 'bearing') is drawn by NAV as these lines (owner B-032)
   };
 }
