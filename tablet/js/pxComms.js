@@ -196,24 +196,31 @@ function zoomFrames(scr, r, p) {
     scr.rect(x, y, w, 2, col); scr.rect(x, y + h - 2, w, 2, col); scr.rect(x, y, 2, h, col); scr.rect(x + w - 2, y, 2, h, col);
   }
 }
+/** the IN / OUT badge, the same on the list and on the open message: IN blue with the arrow pointing in, OUT amber with it pointing out */
+function dirBadge(scr, x, y, out, h = 19) {
+  const col = out ? C.amber : BLUE;
+  scr.rect(x, y, 25, h, col); scr.text(out ? 'OUT>' : '<IN', x + 12, y + (h >> 1) - 3, C.ink, 'center');
+}
 const VIA_COL = { SATELLITE: C.line, LASER: C.green, 'HF RADIO': C.amber, VLF: C.lbl };
 function messageList(scr) {
   const msgs = V.messages(), un = V.unread(), t = canTransmit();
   panel(scr, 1, 19, 318, 173, 'COMMUNICATIONS');
   scr.text(`${msgs.length} MESSAGE${msgs.length === 1 ? '' : 'S'}${un ? `, ${un} NEW` : ''}`, 7, 27, un ? C.yel : C.dim);
   scr.text(t.ok ? `LINK UP ${t.L.label} ${t.st.dB} DB` : `NO LINK: ${t.L.label} ${t.st.status}`, 313, 27, t.ok ? C.ok : C.bad, 'right');
-  [['FROM', 18], ['DATE', 118], ['TIME', 160], ['VIA', 196]].forEach(([l, x]) => scr.text(l, x, 36, C.lbl));
+  [['', 6], ['WITH', 34], ['DATE', 128], ['TIME', 168], ['VIA', 204]].forEach(([l, x]) => scr.text(l, x, 36, C.lbl));
   scr.rect(4, 45, 304, 1, C.ring);
   if (!msgs.length) scr.text('NO MESSAGES YET.', 14, 54, C.dim);
+  // one format for every message (owner, B-025): a badge says which way it went (IN, blue, arrow in; OUT, amber, arrow out), then who it is with, the date, the time, the link, and the subject under
   msgs.slice(V.ui.mailTop, V.ui.mailTop + V.MAIL_ROWS).forEach((m, i) => {
-    const y = 49 + i * 23, unread = !m.out && !m.read, via = V.viaOf(m), edge = unread ? BLUE : m.out ? C.green : C.ring;
-    frame(scr, chamfer(4, y, 300, 21, [5, 0, 0, 0]), 1, edge, C.panel);   // a card for each message: blue outline unread, green sent, dim read
-    scr.rect(5, y + 4, 2, 14, edge);
-    if (unread) { scr.rect(10, y + 4, 5, 5, BLUE); scr.rect(9, y + 5, 7, 3, BLUE); }
-    scr.text(scr.fit(m.out ? `TO ${String(m.to || 'UOA').replace(/ operations$/i, '').toUpperCase()}` : String(m.from).toUpperCase(), 16 * 6), 18, y + 3, unread ? C.yel : m.out ? C.green : C.white);
-    scr.text(V.dateOf(m), 118, y + 3, C.lbl); scr.text(V.timeOf(m), 160, y + 3, C.white);
-    if (via !== '--') { const vw = scr.textW(via) + 6; scr.rect(196, y + 2, vw, 9, VIA_COL[via] || C.lbl); scr.text(via, 199, y + 3, C.ink); }
-    scr.text(scr.fit(String(V.fillText(m.subject)).toUpperCase(), 46 * 6), 18, y + 12, unread ? C.white : C.txt);
+    const y = 49 + i * 23, unread = !m.out && !m.read, via = V.viaOf(m), edge = m.out ? C.amber : unread ? BLUE : C.line;
+    frame(scr, chamfer(4, y, 300, 21, [5, 0, 0, 0]), 1, edge, C.panel);
+    dirBadge(scr, 6, y + 1, !!m.out);
+    if (unread) { scr.rect(296, y + 4, 5, 5, C.yel); }   // new: a yellow dot at the end of the card
+    const who = m.out ? String(m.to || 'UOA').replace(/ operations$/i, '').toUpperCase() : String(m.from).toUpperCase();
+    scr.text(scr.fit(who, 15 * 6), 34, y + 3, unread ? C.yel : m.out ? C.amber : C.white);
+    scr.text(V.dateOf(m), 128, y + 3, C.lbl); scr.text(V.timeOf(m), 168, y + 3, C.white);
+    if (via !== '--') { const vw = scr.textW(via) + 6; scr.rect(204, y + 2, vw, 9, VIA_COL[via] || C.lbl); scr.text(via, 207, y + 3, C.ink); }
+    scr.text(scr.fit(String(V.fillText(m.subject)).toUpperCase(), 44 * 6), 34, y + 12, unread ? C.white : C.txt);
     scr.hit(4, y, 300, 22, () => V.openMessage(m.id, { x: 4, y, w: 300, h: 21 }), false, 'mail.' + m.id);
   });
   scrollBar(scr, { x: 308, y: 47, h: 138, total: msgs.length, view: V.MAIL_ROWS, pos: V.ui.mailTop, set: V.mailTo, id: 'mailbar' });
@@ -253,7 +260,7 @@ function letter(scr, L) {
   const words = String(m.from).replace(/[^A-Za-z. ]/g, '').split(/[ .]+/).filter(Boolean), seal = (m.out ? 'AQN' : /^[A-Z]{2,3}$/.test(words[0] || '') ? words[0] : words.map((w) => w[0]).join('').slice(0, 3) || '?').toUpperCase();
   frame(scr, chamfer(278, 26, 34, 28, [5, 5, 5, 5]), 1, C.ring, C.panel); scr.text(seal, 295, 36, C.yel, 'center', seal.length > 2 ? 1 : 2);
   if (subj.length <= 16) scr.text(subj, X, 26, C.white, 'left', 2); else scr.text(scr.fit(subj, 204), X, 30, C.white);
-  scr.text(scr.fit(m.out ? `TO ${to}` : `FROM ${from.split(',')[0]}`, 204), X, 44, C.txt);
+  dirBadge(scr, X, 42, !!m.out, 11); scr.text(scr.fit(m.out ? `TO ${to}` : `FROM ${from.split(',')[0]}`, 176), X + 29, 44, m.out ? C.amber : C.white);   // the same badge as the list
   scr.text(scr.fit(`${date}  VIA ${L.via}`, 240), X, 53, m.compulsory || m.distress ? C.bad : C.lbl);
   scr.rect(68, 63, 247, 2, C.ringOut);
   const top = Math.min(V.ui.top, Math.max(0, L.lines.length - V.LPP));
