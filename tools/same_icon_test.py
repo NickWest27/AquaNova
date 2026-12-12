@@ -48,5 +48,24 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(R, "tools", "shots", "same_icon_ghost_tac.png"))
     check("the pages draw the ghost with no errors (NAV, AURA, SNR and TAC)", not errs, str(errs))
     js("T.traffic.ghosts=[]; return 1")
+
+    # B-032: NAV draws the same contact, at the same place, as the sonar lists (also one the chart has let go but the sonar still holds)
+    js("""const s=sim.s; Object.assign(s,{lat:40.2,lon:-72.0,depth:0,targetDepth:0,speed:0,throttle:0,heading:0,sonar:true}); s.ants.mast.ext=12; s.ants.mast.set=12; sim.setSonarMode('passive');
+      const traffic=T.traffic; const k=Math.cos(s.lat*Math.PI/180)*60; const at=(n,e)=>({lat:s.lat+n/60,lon:s.lon+e/k});
+      traffic.cand=[{id:'t:9',kind:'tanker',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Tanker',size:3,kt:8,A:at(2,-3),B:at(2,3),L:1,phase:0,boldness:0,ais:true,bias:0,name:'MV Tank',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9}];
+      traffic.candKey=(()=>{const c=traffic.cfg.cell_nm;return Math.floor(s.lon/(c/(60*0.82)))+','+Math.floor(s.lat/(c/60))})(); sim.pause(); for(let i=0;i<60;i++) sim.step(1); return 1""")
+    pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(500)
+    pg.locator('button.hs[aria-label="MAIN DISPLAY"]').dispatch_event("click"); pg.wait_for_timeout(900)
+    CLICKT = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/cv._aw,r.height/cv._ah),ox=r.left+(r.width-cv._aw*s)/2,oy=r.top+(r.height-cv._ah*s)/2;const h=cv.hitBoxes().find(b=>b.id===id); return h?[ox+(h.x+h.w/2)*s, oy+(h.y+h.h/2)*s]:null}"""
+    pg.mouse.click(*pg.evaluate(CLICKT, "tab.nav")); pg.wait_for_timeout(500)
+    def MARKS():
+        pg.evaluate("()=>{window.__pxMarks=[]}"); pg.mouse.click(*pg.evaluate(CLICKT, "tab.nav")); pg.wait_for_timeout(400)   # a tap on the tab draws the page again
+        return pg.evaluate("()=>{const m=window.__pxMarks; window.__pxMarks=null; return m}")
+    m = MARKS()
+    check("NAV draws the tanker the sonar lists, with its ship mark", any(x["id"] == "ship:t:9" and x["kind"] in ("ship", "unid") for x in m), m)
+    js("T.traffic.cand=[]; for(let i=0;i<100;i++) sim.step(1); sim.touch(); return 1")
+    r = js("const c=S.contactsFor('ship').find(c=>c.id==='ship:t:9'); return {chart:T.chartShips().length, listed: !!c, lost: c&&c.lost, pos: !!(c&&c.pos)}")
+    pg.wait_for_timeout(300); m = MARKS()
+    check("a contact the chart has let go but the sonar still holds is still on NAV (faded)", (r["chart"] > 0 or any(x["id"] == "ship:t:9" for x in m)) and any(x["id"] == "ship:t:9" for x in m), str((r, m)))
     check("no page errors", not errs, str(errs)); b.close()
 print("FAILED: " + ", ".join(fails) if fails else "All checks passed."); raise SystemExit(1 if fails else 0)

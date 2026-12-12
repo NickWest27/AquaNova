@@ -15,6 +15,7 @@ import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth
 import { startReport, transferring, logSent } from './transfer.js';
 import missions from '../../game/systems/missionManager.js';
 import { logAccepted } from './missionLog.js';
+import { debriefsDue, sendDebrief } from './debrief.js';
 import { isGenerated, acceptOffer, declineOffer, pendingOffer, activeDef, quitMission, requestOrders, reportAsked } from './missionGen.js';
 
 export const BUOY = BUOY_KT;
@@ -60,6 +61,11 @@ export function transmit(kind = 'science') {   // 'science' | 'position' | 'acti
   const r = startReport(kind);
   if (!r.ok) tell('comms', r.why === 'busy' ? 'A transmission is already under way' : `Cannot transmit: ${r.L.label} is ${r.st.status.toLowerCase()}`, 'warn');
   sim.touch();
+}
+/** DEBRIEF: shown on the Comms page while a completed mission has its debrief to send (debrief.js) */
+function debriefKey() {
+  const due = debriefsDue(), l = canTransmit().ok;
+  return { l: 'DEBRIEF', v: due.length ? 'SEND' : null, off: !due.length || !l, on: false, fn: () => { const r = sendDebrief(); tell('comms', r.ok ? `Debrief sent: ${r.name}.` : r.why === 'link' ? 'No link: bring an antenna up first.' : 'No debrief to send.', r.ok ? '' : 'warn'); sim.touch(); } };
 }
 export function ordersState() {
   const act = activeDef(), off = pendingOffer(), t = canTransmit();
@@ -243,6 +249,6 @@ export function commands() {
     return { top: [], bottom: [key('UP', null, () => letterBy(-1), false, ui.top <= 0), key('DOWN', null, () => letterBy(1), false, !L || ui.top >= L.lines.length - LPP)] };
   }
   if (ui.rep) { const ask = reportAsked(), pk = (l, k) => key(l, ask === k ? 'ASKED' : null, () => transmit(k), ask === k); return { top: [pk('SCIENCE', 'science'), pk('POSITION', 'position'), pk('ACTION', 'action'), key('CANCEL', null, () => { ui.rep = false; sim.touch(); })], bottom: [] }; }   // which report (owner, 2026-12-09); the one the mission asks for is marked ASKED (B-005)
-  return { top: [key('TRANSMIT', 'REPORT', () => { ui.rep = true; sim.touch(); }, false, !canTransmit().ok || transferring()), ordersKey()], bottom: [key('UP', null, () => mailScroll(-1), false, ui.mailTop <= 0), key('DOWN', null, () => mailScroll(1), false, ui.mailTop >= Math.max(0, messages().length - MAIL_ROWS))] };
+  return { top: [key('TRANSMIT', 'REPORT', () => { ui.rep = true; sim.touch(); }, false, !canTransmit().ok || transferring()), ordersKey(), ...(debriefsDue().length ? [debriefKey()] : [])], bottom: [key('UP', null, () => mailScroll(-1), false, ui.mailTop <= 0), key('DOWN', null, () => mailScroll(1), false, ui.mailTop >= Math.max(0, messages().length - MAIL_ROWS))] };
 }
 export { clockText };

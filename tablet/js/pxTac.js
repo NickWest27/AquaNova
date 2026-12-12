@@ -10,6 +10,7 @@ import { keyBank } from './pxKeys.js';
 import { sim, toward } from './sim.js';
 import { traffic } from './traffic.js';
 import { depthText, ghostsFor } from './sonar.js';
+import { viaAuras } from './pxSnr.js';
 import { crewStatus } from './crewRescue.js';
 import { def, CELLS, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, readyDecoy } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
@@ -201,7 +202,7 @@ function card(scr, c, X, t, w) {
   const vals = [['BRG', pad3(c.bearing)], ['RNG', c.range == null ? 'NO FIX' : c.range.toFixed(1)], ['SPD', traffic.disabled.has(c.ref.id) ? 'OUT' : String(c.speed ?? '-').replace(' kt', '')], ['CRS', c.course == null ? '-' : pad3(c.course)]];
   vals.forEach(([k, v], i) => { const vx = X + i * 33; scr.text(k, vx, t + 19, C.dim); scr.text(scr.fit(String(v), 27), vx, t + 27, C.yel); });
   const cs = crewStatus(c.ref.id), e = c.pos && c.pos.err != null ? c.pos.err : null;
-  scr.text(scr.fit(cs || (e == null ? 'TMA SOLUTION NONE' : `TMA +/-${e.toFixed(1)} NM ${e < 0.3 ? 'GOOD' : e < 1 ? 'FAIR' : 'POOR'}`), w), X, t + 37, C.txt);
+  scr.text(scr.fit(cs || viaAuras(c.rec)[0] || (e == null ? 'TMA SOLUTION NONE' : `TMA +/-${e.toFixed(1)} NM ${e < 0.3 ? 'GOOD' : e < 1 ? 'FAIR' : 'POOR'}`), w), X, t + 37, C.txt);
   // the rounds box: a row per cell, its status and its rounds left (a tap picks the cell); the SEND switch beside it
   const bx = X, by = t + 47, bw = w, bh = 70, d = def();
   cbox(scr, bx, by, bw, bh, [0, 4, 0, 0], 1, C.line, C.panel);

@@ -11,7 +11,8 @@ const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (as nd.js: not importe
 import { posText, drawLog } from './pxNavLog.js';
 import { drawFill } from './pxNavFill.js';
 import { AFF, FEATURE, markShape, tri, diamond, ownShip, iconLook, ghostMark } from './pxMarks.js';
-import { ghostsFor } from './sonar.js';
+import { ghostsFor, contactsFor } from './sonar.js';
+import { viaAuras } from './pxSnr.js';
 import { seafloor } from './seafloor.js';
 import { chartShips, shownName, idName, declaredAs } from './traffic.js';
 import { shuttle } from './bayops.js';
@@ -236,22 +237,26 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   }
   // ---- traffic: a ship ring, a sub bowl or a ? (what it is) in its side's colour (whose it is), a course vector, the name ----
   const live = new Set();
-  for (const a of chartShips()) {
-    const v = a.v, col = AFF[affiliation(v)] || C.yel;
-    if (!a.pos) {   // bearing only: the icon where the bearing meets the edge of the chart. No bearing line or number on the NAV page (owner, B-011); the AURA and Remora pages (st.bearings) draw a fading line
+  // the same contacts as the SONAR and TAC pages (owner, B-032): the chart's ships, each with its record from the sonar's list (a position the sonar has worked out by tracking it, its vector),
+  // and the contacts the sonar still holds that the chart has let go (lost a minute ago: drawn faded where they may be)
+  const recOf = new Map(contactsFor('ship').map((c) => [c.id, c])), items = chartShips().map((a) => ({ a, c: recOf.get('ship:' + a.v.id) }));
+  for (const c of recOf.values()) if (c.kind === 'ship' && c.pos && c.rec && !items.some((it) => 'ship:' + it.a.v.id === c.id)) items.push({ a: { v: c.ref, pos: c.pos, rec: c.rec, stale: true, ageS: c.rec.ageS || 0, ais: !!c.ais, lines: [] }, c });
+  for (const { a, c } of items) {
+    const v = a.v, col = AFF[affiliation(v)] || C.yel, pos = a.pos || (c && c.pos) || null, rec = (c && c.rec) || a.rec, stale = a.stale || !!(c && c.lost);
+    if (!pos) {   // bearing only: the icon where the bearing meets the edge of the chart. No bearing line or number on the NAV page (owner, B-011); the AURA and Remora pages (st.bearings) draw a fading line
       const ln = a.lines.find((l) => l.src === 'ship') || a.lines[0]; if (!ln) continue;
       const o = at(ln.from), th = ((ln.brg - upDeg) * Math.PI) / 180, ux = Math.sin(th), uy = -Math.cos(th);
       let k = R * 0.9; for (const [p0, d, a0, a1] of [[o.x, ux, ox + 8, ox + W - 8], [o.y, uy, oy + 8, oy + H - 8]]) if (d) { const t = ((d > 0 ? a1 : a0) - p0) / d; if (t > 0) k = Math.min(k, t); }
       const lx = o.x + ux * k, ly = o.y + uy * k;
       if (st.bearings) { const stg = strengthOf(a); noteLine('ship:' + v.id, { from: ln.from, brg: ln.brg, col: col, strength: stg }, s.clock); live.add('ship:' + v.id); const tc = tone(stg); if (tc) scr.line(o.x, o.y, lx, ly, tc, (j, x, y) => (inChart(x, y) ? tc : null)); }
-      markShape(scr, lx, ly, 'unid', col, false);
+      markShape(scr, lx, ly, 'unid', col, false); if (scr.marks) scr.marks.push({ id: 'ship:' + v.id, x: lx, y: ly, kind: 'edge' });
       continue;
     }
-    const q = at(a.pos); if (!inChart(q.x, q.y, 3)) continue;
-    const fixOnly = !a.ais && a.pos.err > 0.05, aff = affiliation(v), isSel = s.selContact === 'ship:' + v.id;
-    if (a.pos.hdg != null && v.kt > 0.3) { const th = ((a.pos.hdg - upDeg) * Math.PI) / 180, L = 4 + Math.min(10, v.kt * 0.6); scr.line(q.x + Math.sin(th) * 3, q.y - Math.cos(th) * 3, q.x + Math.sin(th) * L, q.y - Math.cos(th) * L, col, clipPick(col)); }
-    if (a.stale && a.pos.err > 0.1) { const er = Math.min(60, a.pos.err * scale); if (er >= 5) for (let d = 0; d < 360; d += 5) { const px = Math.round(q.x + Math.sin((d * Math.PI) / 180) * er), py = Math.round(q.y - Math.cos((d * Math.PI) / 180) * er); if (inChart(px, py) && (d / 5) % 2 === 0) scr.px(px, py, '#637387'); } }   // a dead-reckoned mark: where it may be by now (B-007)
-    { const lk = iconLook(a.rec.icon, a.rec); markShape(scr, q.x, q.y, lk.kind, lk.col, lk.faint); }   // one record on every page (contactRecord.js, B-012): the same mark as the SNR and TAC pages
+    const q = at(pos); if (!inChart(q.x, q.y, 3)) continue;
+    const isSel = s.selContact === 'ship:' + v.id, vec = rec && rec.vec;   // the record's vector: from a sensor, from TMA, or from the track of successive fixes
+    if (vec && vec.hdg != null && vec.kt > 0.3) { const th = ((vec.hdg - upDeg) * Math.PI) / 180, L = 4 + Math.min(10, vec.kt * 0.6); scr.line(q.x + Math.sin(th) * 3, q.y - Math.cos(th) * 3, q.x + Math.sin(th) * L, q.y - Math.cos(th) * L, col, clipPick(col)); }
+    if (stale && pos.err > 0.1) { const er = Math.min(60, pos.err * scale); if (er >= 5) for (let d = 0; d < 360; d += 5) { const px = Math.round(q.x + Math.sin((d * Math.PI) / 180) * er), py = Math.round(q.y - Math.cos((d * Math.PI) / 180) * er); if (inChart(px, py) && (d / 5) % 2 === 0) scr.px(px, py, '#637387'); } }   // a dead-reckoned mark: where it may be by now (B-007)
+    { const lk = iconLook(rec.icon, rec); markShape(scr, q.x, q.y, lk.kind, lk.col, lk.faint); if (scr.marks) scr.marks.push({ id: 'ship:' + v.id, x: q.x, y: q.y, kind: lk.kind, col: lk.col, faint: lk.faint }); }   // one record on every page (contactRecord.js, B-012): the same mark as the SNR and TAC pages
     if (isSel || (st.picked && st.picked.kind === 'ship' && st.picked.a.v.id === v.id)) ring(scr, q.x, q.y, 6, '#FFFDF5', inChart);
     hits.push({ x: q.x, y: q.y, pick: { kind: 'ship', a } }); reserve(q.x, q.y);
     if (st.range <= 16) label((v.ident ? idName(v) : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
@@ -361,6 +366,7 @@ function infoBox(scr, st, act, x, y) {
     const a = p.a, v = a.v, t = toward(s, a.pos || a);
     name = shownName(a); type = v.ident ? [(declaredAs(v) || v).label, (declaredAs(v) || v).factionName].filter(Boolean).join(' ') : 'Surface contact';
     rows.push(['RNG', t.nm.toFixed(1) + ' NM'], ['SPEED', v.ident && v.kt != null ? v.kt.toFixed(0) + ' KT' : '-'], ['AIS', a.rec && a.rec.mismatch ? 'SPOOFED?' : a.ais ? 'ON' : 'OFF']);   // no bearing on the NAV page (owner, B-011); AIS that does not match the screw is a warning (T-10)
+    for (const t of viaAuras(a.rec)) rows.push(['VIA', t.replace(/ VIA AURA /, ' ')]);   // AIS or ESM an AURA holds: "AIS 2"
     if (a.rec && a.rec.active) rows.push(['FIX', 'ECHO']);   // a range from an active ping
     if (a.stale) rows.push(['STALE', Math.round(a.ageS || 0) + ' S']);
   }

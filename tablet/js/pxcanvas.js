@@ -22,6 +22,7 @@ export function createScreen(onTap, { hd = false } = {}) {
   let hits = [], holds = [], swipes = [];
   const api = {
     canvas: cv, g, hd, S,
+    get marks() { return globalThis.__pxMarks || null; },   // tests: set window.__pxMarks = [] and the pages record what they drew there
     get w() { return aw; }, get h() { return ah; },
     /** change the screen's size in art pixels (clears it: draw again) */
     resize(w, h) { if (w === aw && h === ah) return false; aw = w; ah = h; cv._aw = w; cv._ah = h; cv.width = w * S; cv.height = h * S; g.imageSmoothingEnabled = hd; if (hd) g.setTransform(S, 0, 0, S, 0, 0); return true; },
@@ -113,6 +114,7 @@ export function createScreen(onTap, { hd = false } = {}) {
     }
     if (pick) { ev.stopPropagation(); pick.fn(x, y); if (onTap) onTap(); }
   });
+  cv.api = api;   // for the tests (scr.marks: pages record what they drew there when a test sets it)
   cv._resize = api.resize;   // for pxFit (a flex screen)
   return api;
 }
