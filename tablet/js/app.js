@@ -16,7 +16,7 @@ import './survey.js';   // site surveys run on the sim clock
 import * as E from './engineering.js';   // the ship's systems, damage and repairs
 import './trials.js';   // pushing the trials in the Trials AO: records, and a risk of light damage
 import './rov.js';
-import { SHUTTLE_NAME, BAY_SAFE_KT, bay, opPlan, bayWhy, bayDoorsOpen, aurasWaiting } from './bayops.js';
+import { SHUTTLE_NAME, shuttle, BAY_SAFE_KT, bay, opPlan, bayWhy, bayDoorsOpen, aurasWaiting } from './bayops.js';
 import './tern.js';
 import './commsModel.js';
 import './transfer.js';   // report replies wait in its incoming queue and download over the link
@@ -34,6 +34,7 @@ import { isCommissioned, excuse, startLocked } from './unlocks.js';
 import { isOpen, visit, LOCKED } from './rooms.js';
 sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned('cruise') ? null : 'commission'));   // super cruise is commissioned in the trials area
 import { initMissionLog } from './missionLog.js';
+import { line as crewLine, loadCrewLines } from './crewLines.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim } from './persist.js';
 import './guard.js';   // the guard watch on 156.8, 121.5 and 243.0 (comms)
@@ -669,7 +670,7 @@ async function boot() {
     await syncAtBoot();                     // pick up journal notes and tasks from the phone
     try {
       missions = (await import('../../game/systems/missionManager.js')).default;
-      await missions.init(); initMissionLog(); startAria(); try { await initGenerator(); } catch (e) { console.warn('Generator unavailable', e); }
+      await loadCrewLines(); await missions.init(); initMissionLog(); startAria(); try { await initGenerator(); } catch (e) { console.warn('Generator unavailable', e); }
       {   // The Captain has been on the bridge (an older save, or the tour is done): the whole bridge crew is reachable
         const un = (gameState.getProperty('progress.stationsUnlocked') || []).map((x) => String(x).toLowerCase());
         const onBridge = un.includes('helm') || un.includes('sys') || (gameState.getProperty('mission.completedIds') || []).includes('shipTour') || objStatus('shipTour_bridge') === 'completed';
@@ -833,7 +834,7 @@ async function boot() {
       else if (type === 'shuttle-fetched') say('comms', `Captain, the Tern reports Remora recovered and secure in her cradle. They are returning to us, ETA ${etaText(data.eta)}.`, 'mission', { key: 'tern-fetch' });
       else if (type === 'tether-repair-start') say('science', 'Engineering have Remora. A new tether takes about two hours, Captain.', '');
       else if (type === 'tether-repaired') say('science', 'Engineering: the new tether is fitted and tested. Remora is ready.', '');
-      else if (type === 'rov-home') say('science', 'Remora is alongside, Captain. She is ready to be taken aboard.', '', { action: true });
+      else if (type === 'rov-home') say('science', crewLine('remora.alongside', {}, 'Remora is alongside, Captain. Request to bring her aboard?'), 'mission', { key: 'rov-home', valid: () => !!(sim.s.rov && sim.s.rov.home), choices: ['Bring her aboard', 'Remora: stand by'] });   // a request, not an order to the Captain (B-023)
       else if (type === 'rov-blocked') say('science', 'Remora has hit shoal water on her way back, Captain. She has stopped. Somebody needs to pilot her round it.', 'error');
       else if (type === 'rov-reading') say('science', `Magnetometer reading from ${data.site} is in the lab, live over the tether.`, '', { action: true });
       else if (type === 'remora-unloaded') say('science', `Sample unloaded and in the lab.${data.left ? ` ${data.left} to go.` : ''}`, '', { action: true });
@@ -893,8 +894,8 @@ async function boot() {
       else if (type === 'shuttle-landed') say('helm', `The away team is ashore at ${(data.dest || {}).name || 'the pier'}, ${SHUTTLE_NAME} is moored and charging. Recall her when they are ready.`);
       else if (type === 'shuttle-nolink') say('helm', `${SHUTTLE_NAME} has lost her radio link with one pilot aboard, Captain. She is turning back.`, 'mission');
       else if (type === 'shuttle-exchanged') say('helm', `Crew and supplies are across. ${SHUTTLE_NAME} is coming home.`);
-      else if (type === 'shuttle-alongside') { if (!data.slow) say('security', `${SHUTTLE_NAME} is alongside, Captain. Get us below ${BAY_SAFE_KT} knots and I will bring her in.`, '', { key: 'tern-alongside' }); }   // slow already: he just brings her in (next line)
-      else if (type === 'shuttle-bringing-in') say('security', `${SHUTTLE_NAME} is alongside, Captain. Bringing her aboard.`, '', { key: 'tern-alongside' });
+      else if (type === 'shuttle-alongside') { if (data.ask) say('comms', crewLine('tern.alongside', {}, 'Captain, the Tern reports alongside and requests to dock.'), 'mission', { key: 'tern-alongside', valid: () => !!shuttle().awaitClear, choices: ['Cleared to dock', 'Tern: stand by'] }); }   // Washington is on the Tern: he radios Nicole, who asks the Captain (B-019)
+      else if (type === 'shuttle-bringing-in') say('comms', crewLine('tern.docking', {}, 'The Tern is coming into the bay, Captain.'), '', { key: 'tern-alongside' });
       else if (type === 'shuttle-aboard') say('security', `${SHUTTLE_NAME} is aboard, Captain. The bay is dry and she is on charge.`);
       else if (type === 'shuttle-low') say('helm', `${SHUTTLE_NAME} is down to her reserve, Captain. Bringing her home.`, 'mission');
       else if (type === 'shuttle-o2-low') say('helm', `${SHUTTLE_NAME}'s air is down to her reserve, Captain. Bringing her home.`, 'mission');
