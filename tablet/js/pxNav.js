@@ -306,7 +306,10 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   // ---- the information box for a tapped site or ship (tap the box to close it) ----
   if (st.picked) infoBox(scr, st, act, ox + W - 131, oy + 13);   // top right: the log has the top left
   // ---- taps on the chart: the nearest site or ship within a finger's reach, else nothing (closes the box) ----
-  scr.hit(ox, oy, W, H, (x, y) => { if (st.panMode && act.panTo) { if (st.menu) { act.toggleMenu(); return; } const u = unrot(x, y); act.panTo({ lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }); return; }   // PAN: a tap centres the chart there
+  scr.hit(ox, oy, W, H, (x, y) => { if (st.panMode && act.panTo) { if (st.menu) { act.toggleMenu(); return; }
+    let near = null, nd = 12; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < nd) { nd = d; near = h.pick; } }
+    if (near) { act.pick(near); return; }   // while panning a tap on a contact or a place still opens its information (owner, B-022); open water recentres the chart
+    const u = unrot(x, y); act.panTo({ lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }); return; }   // PAN: a tap centres the chart there
     let best = null, bd = 12; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h.pick; } } act.pick(best); }, false, 'chart');
 
   // ---- keys ----
@@ -317,7 +320,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   const UPL = { north: 'N UP', hdg: 'HDG' };
   if (withKeys) keyBank(scr, [
     // PAN on (owner, 2026-12-09: as on the bridge desk): the top row becomes the four arrows and PAN OFF; each push moves the chart a quarter of its range
-    st.panMode && act.panBy ? [{ l: st.up === 'hdg' ? 'AHEAD' : 'NORTH', fn: () => act.panBy(0, 1) }, { l: st.up === 'hdg' ? 'ASTERN' : 'SOUTH', fn: () => act.panBy(0, -1) }, { l: st.up === 'hdg' ? 'PORT' : 'WEST', fn: () => act.panBy(-1, 0) }, { l: st.up === 'hdg' ? 'STBD' : 'EAST', fn: () => act.panBy(1, 0) }, { l: 'PAN', v: 'OFF', fn: act.togglePan, on: () => true }] :
+    st.panMode && act.panBy ? [{ l: 'UP', id: 'pan.up', arrow: 'up', fn: () => act.panBy(0, 1) }, { l: 'DOWN', id: 'pan.down', arrow: 'down', fn: () => act.panBy(0, -1) }, { l: 'LEFT', id: 'pan.left', arrow: 'left', fn: () => act.panBy(-1, 0) }, { l: 'RIGHT', id: 'pan.right', arrow: 'right', fn: () => act.panBy(1, 0) }, { l: 'PAN', v: 'OFF', fn: act.togglePan, on: () => true }] :
     [{ l: 'DEST', fn: act.dest, unusable: () => !act.dest }, { l: 'ROUTE', fn: act.route, unusable: () => !act.route }, { l: 'LNAV', fn: act.lnav, on: () => !!s.wpt, warn: true }, { l: 'PAN', fn: act.togglePan, on: () => !!st.panMode || !!st.pan }],
     [{ l: 'RNG -', fn: () => act.zoom(1) }, { l: 'RNG +', fn: () => act.zoom(-1) }, { l: 'SHW', fn: act.toggleMenu, on: () => !!st.menu }, { l: st.ahead ? 'AHD' : 'CTR', fn: act.toggleAhead, on: () => !!st.ahead }, { l: UPL[st.up] || 'N UP', fn: act.cycleUp }],
   ], box.y + box.h + 2);

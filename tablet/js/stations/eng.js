@@ -8,7 +8,8 @@ import { isCritical, level } from '../levels.js';
 import { sim, MAX_KT, HULL_YARD_PH, clockText } from '../sim.js';
 import { el } from '../util.js';
 import { retroConsole } from '../art.js';
-import { installs, supplies, reorder, yardWork } from '../economy.js';
+import { installs, supplies, reorder, yardWork, researching, atDryDock } from '../economy.js';
+import { TOPICS, research } from '../science.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { loadHull, loadHullHD, drawShip, SHIP, C, fillPoly } from '../engShip.js';
 import { scrollBar } from '../pxScroll.js';
@@ -168,25 +169,35 @@ export function mount(body) {
     else if (sim.s.hull < 99.5) rows.push({ kind: 'yard', sev: 'low', key: 'hull', title: `HULL ${Math.round(sim.s.hull)}%`, state: 'DRY DOCK ONLY', frac: sim.s.hull / 100, teams: 0, pips: 0, eta: null, note: `YARD NEEDS ${eta((100 - sim.s.hull) / HULL_YARD_PH * 3600)}` });
     return rows;
   }
+  // FITTED (owner, B-020): what the Upgrade page has put in the ship, and what is on the way (research, then the fitting), in place of the repair list; the HULL tile is the switch (hull is in the header line)
+  let boardMode = 'repairs';
+  const fitted = () => TOPICS.filter((t) => research.has(t.id));
+  function fittedRows() {
+    const rows = fitted().map((t) => ({ kind: 'fitted', sev: 'low', key: t.id, title: t.name.toUpperCase(), state: 'FITTED', frac: null, teams: 0, pips: 0, eta: null, note: String(t.text || '').replace(/\s+/g, ' ').toUpperCase() }));
+    for (const r of researching()) rows.push({ kind: 'fitted', sev: 'low', key: 'res.' + r.id, title: String(r.name).toUpperCase(), state: r.waiting ? 'RESEARCH WAITS' : 'RESEARCH', frac: Math.max(0, Math.min(1, 1 - r.left / r.total)), teams: 0, pips: 0, eta: r.waiting ? null : r.left, note: 'LAB' });
+    for (const j of installs()) rows.push({ kind: 'fitted', sev: 'low', key: 'inst.' + j.id, title: String(j.name).toUpperCase(), state: j.where === 'dock' && !atDryDock() ? 'WAITS FOR THE DRY DOCK' : j.paused ? 'WAITS FOR TEAMS' : j.stalled ? 'NO SUPPLIES' : 'FITTING', frac: Math.max(0, Math.min(1, 1 - j.left / j.total)), teams: 0, pips: 0, eta: j.where === 'dock' && !atDryDock() ? null : j.left, note: j.where === 'dock' ? 'DRY DOCK' : 'AT SEA' });
+    return rows;
+  }
   function tile(x, w, label, fill) {
     scr.rect(x, 15, w, 24, C.dark); scr.box(x, 15, w, 24, C.faint); scr.text(label, x + 3, 17, C.dim); fill(x + 3, 26, w - 6);
   }
   function workList() {
     const e = eng(), s = sim.s, pl = teamPlan(), onRep = pl.repair.reduce((a, b) => a + b, 0), free = Math.max(0, TEAMS - onRep - pl.fit), blink = (f >> 2) % 2 === 0;
     scr.rect(0, 11, W, 134, C.bg);
-    const all = boardRows(), crit = all.filter((r) => r.sev === 'crit');
+    const issuesAll = boardRows(), all = boardMode === 'fitted' ? fittedRows() : issuesAll, crit = issuesAll.filter((r) => r.sev === 'crit');
     tile(4, 74, 'TEAMS', (x, y) => { for (let i = 0; i < TEAMS; i++) { const busy = i < onRep + pl.fit; scr.rect(x + i * 11, y, 9, 9, busy ? C.amber : C.cyan); scr.box(x + i * 11, y, 9, 9, C.white); } scr.text(`${free} FREE`, x + 26, y + 1, free ? C.cyan : C.amber); });
     tile(82, 74, 'SUPPLIES', (x, y, w) => { const v = Math.round(supplies()); scr.box(x, y + 1, 36, 7, C.faint); scr.rect(x + 1, y + 2, Math.round(34 * v / 100), 5, v < 25 ? C.bad : C.cyan); scr.text(`${v}%`, x + 40, y + 1, C.text); });
-    tile(160, 74, 'HULL', (x, y) => { const v = Math.round(s.hull); scr.box(x, y + 1, 36, 7, C.faint); scr.rect(x + 1, y + 2, Math.round(34 * v / 100), 5, level('hull', v) === 'critical' ? C.bad : level('hull', v) === 'caution' ? C.warn : C.ok); scr.text(`${v}%`, x + 40, y + 1, C.text); });
-    tile(238, 78, 'SHIP', (x, y, w) => { const t = crit.length ? crit[0].title : all.length ? `${all.length} ISSUE${all.length > 1 ? 'S' : ''}` : 'ALL CLEAR'; scr.text(scr.fit(t, w), x, y + 1, crit.length ? (blink ? C.bad : '#8A1F31') : all.length ? C.warn : C.ok); });
+    { const n = fitted().length, on = boardMode === 'fitted'; tile(160, 74, 'UPGRADES', (x, y) => { scr.text(on ? 'TAP: BOARD' : `${n} FITTED`, x, y + 1, on ? C.amber : n ? C.cyan : C.dim); });   // tap: the list of what is fitted
+      scr.hit(160, 15, 74, 24, () => { boardMode = on ? 'repairs' : 'fitted'; workTop = 0; }, false, 'fitted'); }
+    tile(238, 78, 'SHIP', (x, y, w) => { const t = crit.length ? crit[0].title : issuesAll.length ? `${issuesAll.length} ISSUE${issuesAll.length > 1 ? 'S' : ''}` : 'ALL CLEAR'; scr.text(scr.fit(t, w), x, y + 1, crit.length ? (blink ? C.bad : '#8A1F31') : issuesAll.length ? C.warn : C.ok); });
     const top = Math.min(workTop, Math.max(0, all.length - WROWS)), bar = all.length > WROWS, RW = bar ? 300 : 312;
-    if (!all.length) { scr.rect(4, WY, 312, 40, C.dark); scr.box(4, WY, 312, 40, C.ok); scr.text('NOTHING TO REPAIR', 160, WY + 15, C.ok, 'center'); }
+    if (!all.length) { scr.rect(4, WY, 312, 40, C.dark); scr.box(4, WY, 312, 40, C.ok); scr.text(boardMode === 'fitted' ? 'NO UPGRADES FITTED YET' : 'NOTHING TO REPAIR', 160, WY + 15, boardMode === 'fitted' ? C.dim : C.ok, 'center'); }
     all.slice(top, top + WROWS).forEach((r, i) => {
       const y = WY + i * (WH + 1), c = SEV[r.sev], hot = r.sev === 'crit' && blink;
       scr.rect(4, y, RW, WH, hot ? '#5C1622' : C.dark); scr.box(4, y, RW, WH, c);
       scr.rect(6, y + 2, 12, WH - 4, c); scr.text(String(top + i + 1), 12, y + 6, C.bg, 'center');
       scr.text(scr.fit(r.title, 124), 22, y + 2, C.white);
-      for (let k = 0; k < TEAMS; k++) { const on = k < r.pips; scr.rect(150 + k * 9, y + 2, 7, 7, on ? ((f >> 2) % 2 ? C.amber : '#D66B27') : C.bg); scr.box(150 + k * 9, y + 2, 7, 7, on ? C.amber : C.faint); }
+      if (r.kind !== 'fitted') for (let k = 0; k < TEAMS; k++) { const on = k < r.pips; scr.rect(150 + k * 9, y + 2, 7, 7, on ? ((f >> 2) % 2 ? C.amber : '#D66B27') : C.bg); scr.box(150 + k * 9, y + 2, 7, 7, on ? C.amber : C.faint); }
       scr.text(scr.fit(r.state, 80), 172, y + 2, c);
       if (r.eta != null) scr.text(`ETA ${eta(r.eta)}`, 4 + RW - 4, y + 2, '#FFEC27', 'right');
       if (r.frac != null) { scr.box(22, y + 10, 74, 6, C.faint); scr.rect(23, y + 11, Math.max(0, Math.round(72 * r.frac)), 4, r.kind === 'flood' ? C.cyan : hcol(r.frac * 100)); }
