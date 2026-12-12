@@ -14,7 +14,7 @@ import { createQuartersScreen } from './quartersScreen.js';
 import { createDryDockFx } from './drydockFx.js';
 import { samples, sampleName, jobs, points, research, LABS, SAMPLE_KINDS } from './science.js';
 import { tetherLen, tetherOut } from './rov.js';
-import { bay as bayState, shuttle } from './bayops.js';
+import { bay as bayState, shuttle, awayCrew } from './bayops.js';
 import { LINKS, linkState, activeLink } from './commsModel.js';
 
 const box = (cls, x, y, w, h, kids) => el('div', { class: `disp ${cls}`, style: `left:${x}px;top:${y}px;width:${w}px;height:${h}px` }, kids);
@@ -375,6 +375,7 @@ export function createScene(stage, { onOpen }) {
   }
   const doyle = crewSprite('engineering', 'CHIEF DOYLE'), washington = crewSprite('security', 'LT. WASHINGTON'), patel = crewSprite('science', 'DR. PATEL');
   window.__crewSprites = { engineering: doyle, security: washington, science: patel };   // tests
+  const syncAway = () => { const gone = awayCrew(); doyle.hidden = gone.has('engineering'); washington.hidden = gone.has('security'); patel.hidden = gone.has('science'); };   // on an away mission: in no room (B-021)
   science.append(patel);
   { // Dr. Patel in the lab (owner, 2026-12-01). Her walk is drawn facing the front, to the left or the right, so she never walks away from us:
     // only sideways or toward the front. The island table (TABLE) is walked round by the front aisle (AISLE_Y).
@@ -512,6 +513,7 @@ export function createScene(stage, { onOpen }) {
       cache.clear(); api.update();
     },
     update() {
+      syncAway();
       if (api.where === 'medbay') {
         const t = `EXTERNAL VIEW · ${Math.round(sim.s.depth)} m`;
         if (cache.get('mb') !== t) { cache.set('mb', t); mbRead.textContent = t; mbView.style.setProperty('--dark', Math.min(0.92, 0.25 + sim.s.depth / 700).toFixed(2)); }

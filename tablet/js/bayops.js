@@ -47,6 +47,14 @@ function withOps(b) {
 }
 export const bay = () => { const b = sim.s.bay || (sim.s.bay = { doorDmg: 0, base: 0, rearm: null, relaunch: {}, launchAll: false }); if (!b.tubes) b.tubes = {}; return withOps(b); };
 export const rack = () => sim.s.rack || (sim.s.rack = {});
+/** Who is away on a mission (owner, 2026-12-12, B-021): the Tern carries crew as numbers, not names, so the away team is taken in a fixed order:
+ *  Lt. Washington first, then Chief Doyle, then Dr. Patel. Counted: the Tern's pilots and passengers while she is out, the people ashore,
+ *  and the team of an away trip while the Captain sleeps. Sprites for those crew are hidden in their rooms (scene.js) until they are back. */
+export function awayCrew() {
+  const sh = sim.s.shuttle, out = sh && sh.state !== 'bay' ? (sh.pilots == null ? SHUTTLE_COCKPIT : sh.pilots) + (sh.pax || 0) : 0;
+  const trip = sim.away && sim.away.trip && !sim.away.trip.fin ? 2 : 0;
+  return new Set(['security', 'engineering', 'science'].slice(0, Math.min(3, out + ((sh && sh.ashore) || 0) + trip)));
+}
 export const shuttle = () => sim.s.shuttle || (sim.s.shuttle = { state: 'bay', bat: 100, mode: 'follow' });
 const mannedDefaults = (sh) => { if (sh.depth == null) sh.depth = 0; if (sh.o2 == null) sh.o2 = 100; if (sh.pilots == null) sh.pilots = SHUTTLE_COCKPIT; if (sh.pax == null) sh.pax = 0; if (sh.ashore == null) sh.ashore = 0; return sh; };
 /** Who rides: pilots 0 to 2, passengers 0 to 6. Only while the shuttle is in the bay. */

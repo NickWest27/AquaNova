@@ -83,3 +83,8 @@ All: 4:3, no text in the art, one look per person, Original (smooth, as the owne
 - Concept art (the owner's, not used in the game): `art_src/concept/aqua_nova_concept_original.png` (side view on transparency), `art_src/concept/aqua_nova_canyon_concept.jpg` (the ship in a canyon). Use for the manual's "Aqua Nova from the side" when the owner agrees.
 - Touched shared files (small): `app.js`, `scene.js`, `art.js`, `sfx.js`, `tablet.css`, `MANUAL.md`.
 - Needs the owner: tap sprites for the dry dock (the hull tap area is a rough polygon).
+
+## Crew away on a mission (B-021, 2026-12-12)
+- Doyle, Washington and Dr. Patel are hidden in their rooms while away (`awayCrew()` in `bayops.js`, `syncAway()` in `scene.js`, run on every scene update); they are back when the Tern is back. The Tern's crew are only numbers (pilots, passengers, people ashore), so the away team is taken in a fixed order: **Washington, then Doyle, then Patel** (1, 2, 3 people out). Away trips while the Captain sleeps count as 2. This is my assumption: if the owner wants named crews (who goes in the Tern), that needs names in `setManning`. Test: `tools/crew_away_test.py`.
+## Ship blueprint art (B-026, for `ui`)
+- Top-down blueprint: `art_src/ship/aqua_nova_blueprint.jpg` (1152x864) and `aqua_nova_blueprint_dims.png` (2304x1868, with dimensions). Ask me for a 320x240 or smaller palette copy (`snap_picture.py` or a hull-only crop) at the size the Sensors page needs, and say whether FWD/AFT go in the art (the rule: no text in the art).
