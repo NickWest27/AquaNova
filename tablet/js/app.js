@@ -16,11 +16,11 @@ import './survey.js';   // site surveys run on the sim clock
 import * as E from './engineering.js';   // the ship's systems, damage and repairs
 import './trials.js';   // pushing the trials in the Trials AO: records, and a risk of light damage
 import './rov.js';
-import { SHUTTLE_NAME, BAY_SAFE_KT, bay, opPlan, bayWhy, bayDoorsOpen, aurasWaiting } from './bayops.js';
+import { SHUTTLE_NAME, shuttle, BAY_SAFE_KT, bay, opPlan, bayWhy, bayDoorsOpen, aurasWaiting } from './bayops.js';
 import './tern.js';
 import './commsModel.js';
 import './transfer.js';   // report replies wait in its incoming queue and download over the link
-import { tickLab, SAMPLE_KINDS, awardSurveyBonus } from './science.js';
+import { tickLab, SAMPLE_KINDS, awardSurveyBonus, samples as labSamples } from './science.js';
 import { el, $, toast, pad, modal, frameThrottle, viewProbe, TAP_GUARD_MS, autoRetroScroll } from './util.js';
 import { ICONS } from './ui.js';
 import { startSync, syncAtBoot } from './sync.js';
@@ -34,6 +34,8 @@ import { isCommissioned, excuse, startLocked } from './unlocks.js';
 import { isOpen, visit, LOCKED } from './rooms.js';
 sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned('cruise') ? null : 'commission'));   // super cruise is commissioned in the trials area
 import { initMissionLog } from './missionLog.js';
+import { line as crewLine, loadCrewLines } from './crewLines.js';
+import { debriefReady, lastEnded } from './reports.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim } from './persist.js';
 import './guard.js';   // the guard watch on 156.8, 121.5 and 243.0 (comms)
@@ -467,13 +469,10 @@ function auraComms({ aura: w, kind, via, loss }) {
     else if (c && c.id != null && !c.name) found = ` ${n} did not get close enough to identify the contact.`;
     const others = saw.filter(([id]) => !c || String(id) !== String(c.id)).map(([, v]) => `the ${v.name}`);
     if (others.length) found += ` On the way it also saw ${others.join(' and ')}.`;
-    const pingTxt = f.pings > 1 ? `sending ${f.pings} pings` : 'sending a single ping';
-    const later = [st.includes('surface') && 'surfacing', (f.pings || st.includes('ping')) && pingTxt].filter(Boolean);
-    const triedTxt = st.includes('return') ? ` It then tried unsuccessfully to re-establish a link via LPI${later.length ? `, before ${later.join(' and then ')}` : ''}.` : later.length && via !== 'lpi' ? ` It got through only after ${later.join(' and then ')}.` : '';   // (via LPI the surfacing did not matter: LPI has no depth limit, only a speed one, so do not say it did)
     const what = c && (c.desig != null || c.id != null) ? `investigating a contact we detected${c.brg != null ? ` at bearing ${pad3b(c.brg)}°` : ''}${c.desig ? ` (${c.desig})` : ''}` : c && c.site ? `investigating ${c.site}${c.brg != null ? `, bearing ${pad3b(c.brg)}°` : ''}` : auraDoing(f);
     if (w.mode === 'trail' && f.contact && (f.saw || {})[f.contact.id]) { w.mode = 'escort'; w.trail = null; w.route = null; }   // its look is done: back to the screen
     const now = w.mode === 'recall' ? `is now coming home${w.low ? ' on a low battery' : ''}` : `is now returning to ${auraDoing(w)}`;
-    say('sensors', `Captain, ${n} has re-established a telemetry link ${means} and ${now}. ${n} lost its link while it was ${what}: ${f.why || 'it fell outside our link range'}.${found}${triedTxt}${via === 'lpi' ? ` It is on LPI (${AURA_LPI_NM * sim.lpiFactor(w)} miles, any depth, shorter at speed): orders only, no manual flying inside ${sim.auraLink(w).max} miles.` : via === 'surface' ? ' It is talking from the surface, so stay shallow or keep a relay up.' : ''}`, 'mission', { notice: `${n.toUpperCase()}: TELEMETRY BACK` });
+    say('sensors', `Captain, ${n} is back ${means} and ${now}. It lost the link while it was ${what}: ${f.why || 'it fell outside our link range'}.${found}${via === 'lpi' ? ` On LPI (${AURA_LPI_NM * sim.lpiFactor(w)} miles, any depth, shorter at speed) it takes orders only: no manual flying until it is inside the control link.` : via === 'surface' ? ' It is calling from the surface, so we hear it only near periscope depth or with a relay up.' : ''}`, 'mission', { notice: `${n.toUpperCase()}: TELEMETRY BACK` });
   }
 }
 
@@ -669,7 +668,7 @@ async function boot() {
     await syncAtBoot();                     // pick up journal notes and tasks from the phone
     try {
       missions = (await import('../../game/systems/missionManager.js')).default;
-      await missions.init(); initMissionLog(); startAria(); try { await initGenerator(); } catch (e) { console.warn('Generator unavailable', e); }
+      await loadCrewLines(); await missions.init(); initMissionLog(); startAria(); try { await initGenerator(); } catch (e) { console.warn('Generator unavailable', e); }
       {   // The Captain has been on the bridge (an older save, or the tour is done): the whole bridge crew is reachable
         const un = (gameState.getProperty('progress.stationsUnlocked') || []).map((x) => String(x).toLowerCase());
         const onBridge = un.includes('helm') || un.includes('sys') || (gameState.getProperty('mission.completedIds') || []).includes('shipTour') || objStatus('shipTour_bridge') === 'completed';
@@ -796,6 +795,7 @@ async function boot() {
         const b = `BAT ${Math.round(s.battery)}%`; if (st.bat.textContent !== b) st.bat.textContent = b;
       } else if (type === 'enter') { say('helm', `We are at ${data.name}, Captain.`, '', { notice: `Arrival at ${data.name}` }); firstVisit(data); }
       else if (type === 'sleep-start') flag('slept');
+      else if (type === 'mission-ended') setTimeout(() => { if (debriefReady()) say('comms', crewLine('debrief.offer', { mission: (lastEnded() || {}).name }, 'Captain, the mission is closed. Do you want me to send them a debrief?'), 'mission', { key: 'debrief', valid: debriefReady, choices: ['Send the debrief', 'No debrief'] }); }, 1500);   // an offer after a generated mission ends (B-025)
       else if (type === 'rov-sample' && data && data.kind === 'rock') flag('cored');
       else if (type === 'remora-aboard') flag('rov_aboard');
       else if (type === 'arrived') { flag('arrived'); say('helm', data && data.held ? `We are at the waypoint, Captain. Holding course and ${Math.round(data.kt)} knots. Give me the word and I will stop her.` : 'Destination reached, Captain.'); }
@@ -833,10 +833,10 @@ async function boot() {
       else if (type === 'shuttle-fetched') say('comms', `Captain, the Tern reports Remora recovered and secure in her cradle. They are returning to us, ETA ${etaText(data.eta)}.`, 'mission', { key: 'tern-fetch' });
       else if (type === 'tether-repair-start') say('science', 'Engineering have Remora. A new tether takes about two hours, Captain.', '');
       else if (type === 'tether-repaired') say('science', 'Engineering: the new tether is fitted and tested. Remora is ready.', '');
-      else if (type === 'rov-home') say('science', 'Remora is alongside, Captain. She is ready to be taken aboard.', '', { action: true });
+      else if (type === 'rov-home') say('science', crewLine('remora.alongside', {}, 'Remora is alongside, Captain. Request to bring her aboard?'), 'mission', { key: 'rov-home', valid: () => !!(sim.s.rov && sim.s.rov.home), choices: ['Bring her aboard', 'Remora: stand by'] });   // a request, not an order to the Captain (B-023)
       else if (type === 'rov-blocked') say('science', 'Remora has hit shoal water on her way back, Captain. She has stopped. Somebody needs to pilot her round it.', 'error');
       else if (type === 'rov-reading') say('science', `Magnetometer reading from ${data.site} is in the lab, live over the tether.`, '', { action: true });
-      else if (type === 'remora-unloaded') say('science', `Sample unloaded and in the lab.${data.left ? ` ${data.left} to go.` : ''}`, '', { action: true });
+      else if (type === 'remora-unloaded') { if (data.left) say('science', `Sample unloaded and in the lab. ${data.left} to go.`, '', { action: true }); else say('science', crewLine('lab.samples', {}, 'The samples are in the lab, Captain. Shall I start the analysis?'), 'mission', { key: 'lab-samples', valid: () => labSamples().some((q) => q.status === 'raw'), choices: ['Start analysis', 'Analyse later'] }); }   // an offer, not an order (B-024)
       else if (type === 'hug-off') say('helm', data.why === 'docked' ? 'Following the floor ended, Captain.' : 'The water is too shallow to follow the floor, Captain. Holding this depth.', 'mission', { hold: false });
       else if (type === 'shuttle-standoff') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. You are below 800 metres, past our safe depth. We are holding off your beam at a safe distance and a safe depth. Bring her up above 800 metres and we will come in.`, 'mission');
       else if (type === 'shuttle-lostlink') say('comms', `Captain, we have lost radio contact with ${SHUTTLE_NAME}. She is continuing her mission, and she will surface to try a check-in every hour. Orders for her will wait until we have contact.`, 'mission');
@@ -893,8 +893,8 @@ async function boot() {
       else if (type === 'shuttle-landed') say('helm', `The away team is ashore at ${(data.dest || {}).name || 'the pier'}, ${SHUTTLE_NAME} is moored and charging. Recall her when they are ready.`);
       else if (type === 'shuttle-nolink') say('helm', `${SHUTTLE_NAME} has lost her radio link with one pilot aboard, Captain. She is turning back.`, 'mission');
       else if (type === 'shuttle-exchanged') say('helm', `Crew and supplies are across. ${SHUTTLE_NAME} is coming home.`);
-      else if (type === 'shuttle-alongside') { if (!data.slow) say('security', `${SHUTTLE_NAME} is alongside, Captain. Get us below ${BAY_SAFE_KT} knots and I will bring her in.`, '', { key: 'tern-alongside' }); }   // slow already: he just brings her in (next line)
-      else if (type === 'shuttle-bringing-in') say('security', `${SHUTTLE_NAME} is alongside, Captain. Bringing her aboard.`, '', { key: 'tern-alongside' });
+      else if (type === 'shuttle-alongside') { if (data.ask) say('comms', crewLine('tern.alongside', {}, 'Captain, the Tern reports alongside and requests to dock.'), 'mission', { key: 'tern-alongside', valid: () => !!shuttle().awaitClear, choices: ['Cleared to dock', 'Tern: stand by'] }); }   // Washington is on the Tern: he radios Nicole, who asks the Captain (B-019)
+      else if (type === 'shuttle-bringing-in') say('comms', crewLine('tern.docking', {}, 'The Tern is coming into the bay, Captain.'), '', { key: 'tern-alongside' });
       else if (type === 'shuttle-aboard') say('security', `${SHUTTLE_NAME} is aboard, Captain. The bay is dry and she is on charge.`);
       else if (type === 'shuttle-low') say('helm', `${SHUTTLE_NAME} is down to her reserve, Captain. Bringing her home.`, 'mission');
       else if (type === 'shuttle-o2-low') say('helm', `${SHUTTLE_NAME}'s air is down to her reserve, Captain. Bringing her home.`, 'mission');

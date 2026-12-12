@@ -10,6 +10,7 @@ import { SYSTEMS, eng } from './engineering.js';
 import { contactsFor } from './sonar.js';
 import { disabledMarks, roundsAway, firedCount } from './defense.js';
 import { pendingGrants, money } from './economy.js';
+import { line } from './crewLines.js';
 
 export const KINDS = { science: 'Science report', position: 'Position report', action: 'Action report' };
 const REPORTED = 'mission.reportedFindings';
@@ -73,5 +74,16 @@ export function reportReady(kind) {
   return s.hull < 99.5 || SYSTEMS.some((x) => (h[x.id] ?? 100) < 100) || contactsFor('ship').some((c) => c.icon && c.icon.aff === 'hostile' && !c.lost) || roundsAway().length > 0 || disabledMarks().length > 0 || firedCount().ctr + firedCount().lrc + firedCount().decoy > 0;
 }
 
+/** B-025: the Captain's debrief of the mission that just ended (generated missions; `mission.lastEnded`, set when it closes). */
+export const lastEnded = () => gameState.getProperty('mission.lastEnded') || null;
+export const debriefReady = () => { const m = lastEnded(); return !!m && !m.sent && !/^(quit_distress|expired|declined)/.test(m.outcome); };
+export function markDebriefSent() { const m = lastEnded(); if (m) gameState.updateProperty('mission.lastEnded', { ...m, sent: true }); }
+function debriefReport(link) {
+  const m = lastEnded() || { name: 'the last mission', outcome: 'document', to: 'UOA Operations' };
+  const v = { mission: m.name, to: m.to, vessel: m.vessel, label: m.label, saved: m.saved, n: m.n, pay: m.pay };
+  const body = line(`debrief.${m.outcome}`, v, '') || line(`debrief.${m.base}`, v, '') || line('debrief.document', v, 'The mission is closed.');
+  return { subject: `Debrief: ${m.name}`, text: [`MISSION DEBRIEF\nAqua Nova to ${m.to}, ${clockText(sim.s.clock)}, via ${link}.\nSent from ${pos(sim.s.lat, sim.s.lon)}.\n`, line('debrief.open', v, `Debrief for ${m.name}.`), body, line('debrief.close', v, '')].filter(Boolean).join('\n') };
+}
+
 /** { subject, text, ids? } for one kind of report, sent over the link named */
-export function buildReport(kind, link) { return (kind === 'position' ? positionReport : kind === 'action' ? actionReport : scienceReport)(link); }
+export function buildReport(kind, link) { return (kind === 'position' ? positionReport : kind === 'action' ? actionReport : kind === 'debrief' ? debriefReport : scienceReport)(link); }

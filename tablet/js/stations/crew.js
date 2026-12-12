@@ -7,7 +7,7 @@ const snrSelBearing = () => { try { const c = snrSelected(); return c && c.beari
 import { sim, toward, auraName, HUG_ALT, HUG_MIN_FLOOR, PERISCOPE_M, cruiseWhy, MAX_KT } from '../sim.js';
 import { jetTop } from '../trials.js';
 import { GATES_ON } from '../unlocks.js';
-import { research, TOOLS } from '../science.js';
+import { research, TOOLS, startAnalysis, samples as labSamples } from '../science.js';
 import { el, toast } from '../util.js';
 import { gameState } from '../persist.js';
 import { editOn, rewrite, saveRewrite } from '../editText.js';
@@ -19,10 +19,10 @@ import { askDepth } from '../depthPad.js';
 import { SIZE_IDS, SIZES, KIND_IDS, startSearch, planText, contactDatum } from '../searchPlan.js';
 import { KINDS } from '../searchPattern.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
-import { TERN_SAFE_M, BAY_SAFE_KT, crewDoors, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, slowForRecovery, aurasWaiting, bay as bayState } from '../bayops.js';
+import { clearToDock, recoverRemora, TERN_SAFE_M, BAY_SAFE_KT, crewDoors, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, slowForRecovery, aurasWaiting, bay as bayState } from '../bayops.js';
 import { toggleDock, splashGate, splashTake, splashPending } from '../dock.js';
 import { supplies, pendingGrants } from '../economy.js';
-import { reportReady } from '../reports.js';
+import { reportReady, debriefReady, markDebriefSent } from '../reports.js';
 import { reportAsked } from '../missionGen.js';
 import { openQuote } from '../quote.js';
 import { incomingNow } from '../arms.js';
@@ -217,6 +217,8 @@ const ORDERS = {
   'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${auraName(r.aura)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
   'Send a repair crew': () => (crewDoors() ? `Aye, Captain. A repair crew is going to the doors. ${bayDoorsOpen() ? 'They cannot work while the doors are open: they start as soon as the doors close.' : ''} ${bayState().broken ? 'They are jammed open, so the crew can only take them so far: the dry dock does the rest.' : 'About two to three hours for a bad one, and they will be good as new.'}` : no('The doors need nothing, Captain, or the crew are on them already.')),
   'Send a science report': () => sendReport('science'),
+  'Send the debrief': () => { if (!debriefReady()) return no('There is no debrief waiting, Captain.'); const r = sendReport('debrief'); if (typeof r === 'string') markDebriefSent(); return r; },
+  'No debrief': () => { if (!debriefReady()) return no('There is no debrief waiting, Captain.'); markDebriefSent(); return 'No debrief, Captain. The reply from them stands as the record.'; },
   'Send a position report': () => sendReport('position'),
   'Send an action report': () => sendReport('action'),
   'Listen all round': () => { if (!sim.s.sonar) return no('The sonar is off, Captain.'); sim.setBeam(null); return 'Listening all round, Captain.'; },
@@ -287,6 +289,12 @@ ORDERS['Remora: drill a core'] = rovDo('drill', null, 'Drilling a core');
 ORDERS['Remora: come home now'] = () => { const r = sim.rovHomeNow(); return r.ok ? `${r.dropped ? 'Dropping the job and bringing' : 'Bringing'} her home now, Captain. About ${Math.max(1, Math.round(r.hours * 60))} minutes; she will be alongside, and we take her aboard.` : { ok: false, text: rovNo[r.why] || 'She cannot come home now, Captain.' }; };
 // the comm buoy (owner, 2026-12-01): Nicole floats it on its 1,100 m tether, or reels it in
 ORDERS['Float the comm buoy'] = async () => { const C = await import('../commsModel.js'); const st = C.buoyState(); if (st === 'fixing' || st === 'broken') return { ok: false, text: 'The buoy is lost, Captain. Chief Doyle is fitting the spare.' }; if (sim.s.speed > C.BUOY_KT) { C.ant('buoy').pending = true; return { ok: false, text: `We are too fast, Captain. Slow to ${C.BUOY_KT} knots or less and I will float it then.` }; } C.deployBuoy(); return `Floating the comm buoy, aye. ${Math.round(Math.min(300, C.buoyNeed()))} metres of tether to reach the surface. Keep us at ${C.BUOY_KT} knots or less while it is out.`; };
+ORDERS['Bring her aboard'] = () => { const r = recoverRemora(); return r.ok ? `Aye, Captain. Bringing Remora aboard, about ${Math.round(r.secs)} seconds.` : no(r.why === 'busy' ? 'The bay is busy, Captain. I will wait for it.' : 'She is not close enough to the ship yet, Captain.'); };
+ORDERS['Remora: stand by'] = () => 'Remora stays alongside, Captain. Tell me when you want her aboard.';
+ORDERS['Cleared to dock'] = () => { if (!clearToDock()) return no('Nothing is waiting to dock, Captain.'); return sim.s.speed > BAY_SAFE_KT ? `Tern, you are cleared to dock. She will come in once we are below ${BAY_SAFE_KT} knots, Captain.` : 'Tern, you are cleared to dock.'; };
+ORDERS['Tern: stand by'] = () => (shuttle().awaitClear ? 'Tern, stand by alongside. Tell me when to clear her to dock, Captain.' : no('Nothing is waiting to dock, Captain.'));
+ORDERS['Start analysis'] = () => { const raw = labSamples().filter((q) => q.status === 'raw'); if (!raw.length) return no('There is nothing waiting on the bench, Captain.'); let n = 0; for (const q of raw) if (startAnalysis(q.id)) n++; return n ? `Starting the analysis now, Captain. ${n} sample${n > 1 ? 's' : ''} on the instruments${n < raw.length ? '; the rest wait for a free instrument' : ''}.` : no('Every instrument is busy, Captain. The rest wait their turn.'); };
+ORDERS['Analyse later'] = () => 'Understood, Captain. The samples keep. Tell me when you want them started.';
 ORDERS['Slow for the recovery'] = () => (slowForRecovery() ? `Aye, Captain. Easing her down to ${BAY_SAFE_KT} knots for the recovery. Once the bay doors are closed I will bring her back to your speed.` : no('Nothing is waiting to come aboard, Captain, or we are slow enough already.'));
 ORDERS['Keep slowing'] = () => { sim.s.speedAsk = null; return 'Keeping her easing down, Captain. We stop at the waypoint.'; };
 ORDERS['Hold my speed'] = () => { const a = sim.s.speedAsk, kt = a ? Math.round(a.v * sim.maxKt() * 10) / 10 : 0; if (!sim.holdSpeed()) return no('There is no speed order waiting, Captain.'); return `Holding ${kt} knots, Captain. I will keep it through the waypoint.`; };
@@ -300,7 +308,7 @@ const SAY = {
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
   'Full sensor sweep': 'Give me a full map sweep.', 'Listen all round': 'Listen all round.', 'Run a listen sweep': 'Run a listen sweep.', 'Mapping on': 'Mapping sonar on.', 'Mapping off': 'Mapping sonar off.', 'Focus the sonar': 'Focus the sonar …', 'Launch all AURAs': 'Launch the AURAs.', 'Recall all AURAs': 'Bring the AURAs home.',
   'Go passive': 'Go passive.', 'Go active': 'Go active.', 'Sonar off': 'Switch the sonar off.', 'Set up a relay': 'Put an AURA up as a relay.', 'Stand down the relay': 'Bring the relay down.',
-  'Resupply the ship': 'Open the port quote.', 'Send a repair crew': 'Repair the bay doors.', 'Slow for the recovery': 'Slow down for the AURA recovery.', 'Send a science report': 'Send a science report.', 'Send a position report': 'Send a position report.', 'Send an action report': 'Send an action report.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
+  'Resupply the ship': 'Open the port quote.', 'Send a repair crew': 'Repair the bay doors.', 'Slow for the recovery': 'Slow down for the AURA recovery.', 'Bring her aboard': 'Bring Remora aboard.', 'Start analysis': 'Start the analysis.', 'Send the debrief': 'Send them the debrief.', 'No debrief': 'No debrief this time.', 'Analyse later': 'Later. Keep the samples.', 'Remora: stand by': 'Have Remora stand by.', 'Cleared to dock': 'Tern, cleared to dock.', 'Tern: stand by': 'Tern, stand by.', 'Send a science report': 'Send a science report.', 'Send a position report': 'Send a position report.', 'Send an action report': 'Send an action report.', 'Hail the nearest contact': 'Call the nearest station.', 'Float the comm buoy': 'Float the comm buoy.', 'Remora: take a water sample': 'Have Remora take a water sample.', 'Remora: drill a core': 'Have Remora drill a core.', 'Remora: come home now': 'Bring Remora home now.', 'Reel in the comm buoy': 'Reel the buoy in.', 'Order the Tern to': 'Tell the Tern to …', 'Call back the Tern': 'Bring the Tern home.', 'Report on the Tern': "How's the Tern doing?",
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Plot a search pattern': 'Plot a search pattern …', 'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
@@ -327,8 +335,8 @@ const canSail = () => docked() || nearBerth();
 const CONTEXT = {
   helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...(s.speedAsk ? ['Keep slowing', 'Hold my speed'] : []), ...(aurasWaiting() ? ['Slow for the recovery'] : []), ...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
   sensors: () => (!sim.s.docked && !sim.s.sonar ? ['Go passive', 'Go active'] : []),
-  communications: () => [...(reportAsked() ? [`Send a${reportAsked() === 'action' ? 'n' : ''} ${reportAsked()} report`] : []), ...(pendingGrants() > 0 && reportAsked() !== 'science' ? ['Send a science report'] : [])],   // the report the mission asks for comes first (B-005)
-  science: () => (sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home ? ['Remora: come home now'] : []),
+  communications: () => [...(shuttle().awaitClear ? ['Cleared to dock', 'Tern: stand by'] : []), ...(debriefReady() ? ['Send the debrief', 'No debrief'] : []), ...(reportAsked() ? [`Send a${reportAsked() === 'action' ? 'n' : ''} ${reportAsked()} report`] : []), ...(pendingGrants() > 0 && reportAsked() !== 'science' ? ['Send a science report'] : [])],   // the report the mission asks for comes first (B-005)
+  science: () => (sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home ? ['Remora: come home now'] : sim.s.rov && sim.s.rov.home ? ['Bring her aboard', 'Remora: stand by'] : labSamples().some((q) => q.status === 'raw') ? ['Start analysis'] : []),
 };
 const TREE = {
   executiveOfficer: () => [
@@ -350,10 +358,10 @@ const TREE = {
     F('Ship', O('Status report')),
   ],
   engineering: () => [F('Dry dock', O('Finish the dock work', splashPending), O('Splash now', splashPending)), F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
-  science: () => [F('Remora', O('Remora: take a water sample', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: drill a core', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: come home now', () => !!(sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home))), F('Ship', O('Status report'), O('Crew health report'))],
+  science: () => [F('Remora', O('Remora: take a water sample', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: drill a core', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: come home now', () => !!(sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home)), O('Bring her aboard', () => !!(sim.s.rov && sim.s.rov.home)), O('Remora: stand by', () => !!(sim.s.rov && sim.s.rov.home))), F('Lab', O('Start analysis', () => labSamples().some((q) => q.status === 'raw')), O('Analyse later', () => labSamples().some((q) => q.status === 'raw'))), F('Ship', O('Status report'), O('Crew health report'))],
   communications: () => [
-    F('Radio', O('Hail the nearest contact'), O('Send a science report', () => reportReady('science')), O('Send a position report'), O('Send an action report', () => reportReady('action')), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),
-    F('The Tern', O('Order the Tern to', ternOut), O('Call back the Tern', ternOut), O('Report on the Tern', ternOut)),
+    F('Radio', O('Hail the nearest contact'), O('Send the debrief', debriefReady), O('No debrief', debriefReady), O('Send a science report', () => reportReady('science')), O('Send a position report'), O('Send an action report', () => reportReady('action')), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),
+    F('The Tern', O('Cleared to dock', () => !!shuttle().awaitClear), O('Tern: stand by', () => !!shuttle().awaitClear), O('Order the Tern to', ternOut), O('Call back the Tern', ternOut), O('Report on the Tern', ternOut)),
     F('Ship', O('Status report')),
   ],
   security: () => [F('The Tern', O('Launch the Tern to', () => !ternOut() && underway())), F('Ship', O('Status report'))],

@@ -519,22 +519,142 @@
   "objective": "by {late} for the full fee, and by {deadline} at the latest",
   "arrival": "We are on scene, Captain. The window was nearly closed, so the contract will pay only a quarter of the fee."
  },
- "natureNotes": {
-  "whale": [
-   "I have saved the recording for Dr. Patel. A whale, singing, with no ship under it.",
-   "A whale. Dr. Patel will want the recording."
-  ],
-  "rain squall": [
-   "It sounded like a ship until I checked it against the weather. Rain, nothing more.",
-   "Rain on the surface. No ship."
-  ],
-  "ice": [
-   "Ice, grinding. Not a ship, and not somewhere we want to be loud.",
-   "Ice moving to the north. I will keep an ear on it."
-  ],
-  "seabed": [
-   "Seabed noise: a slump or a seep. I will give Dr. Patel the position.",
-   "The sea floor, moving. Dr. Patel asked to hear about this sort of thing."
-  ]
+ "crew": {
+  "remora": {
+   "alongside": [
+    "Remora is alongside, Captain. Request to bring her aboard?",
+    "Remora is on station at the ship, Captain. Do you want her aboard?"
+   ]
+  },
+  "tern": {
+   "alongside": [
+    "Captain, the Tern reports alongside and requests to dock.",
+    "The Tern is alongside, Captain, and asks to dock."
+   ],
+   "docking": [
+    "The Tern is coming into the bay, Captain."
+   ],
+   "sees": {
+    "adrift": [
+     "a boat dead in the water, no engine turning",
+     "a boat low in the swell with her crew waving"
+    ],
+    "lost_survey": [
+     "her radio mast destroyed and her antenna down",
+     "her radio mast gone, her crew signalling by lamp"
+    ],
+    "sinking": [
+     "a yacht down by the bow with her crew in the cockpit",
+     "a yacht low in the water and listing"
+    ],
+    "survivors": [
+     "a life raft with its people sitting close together",
+     "a raft, orange and low, with people waving"
+    ],
+    "disabled_ship": [
+     "a hole in her forward hull above the waterline and her crew on deck",
+     "her engine room dark and a hole in her forward hull"
+    ],
+    "disabled_sub": [
+     "her hatch light on the bottom, steady",
+     "a hatch light and no other sign of life"
+    ],
+    "poaching": [
+     "an unmarked hull and nobody on deck"
+    ]
+   },
+   "onScene": [
+    "Captain, the Tern reports on scene. She sees {sees}.",
+    "The Tern is on scene, Captain. She sees {sees}."
+   ],
+   "tiedAssist": [
+    "The Tern reports tied up alongside {label}. {crew} are crossing now.",
+    "The Tern is alongside {label}, Captain. {crew} are crossing now."
+   ],
+   "tiedRescue": [
+    "The Tern reports {mating}. They are starting to bring people across.",
+    "The Tern is {mating}, Captain. They are bringing the survivors across."
+   ],
+   "repairsDone": [
+    "The Tern reports repairs complete: the antenna is fitted and her people are signalling UOA. She is coming home, ETA {eta}.",
+    "Repairs are complete, Captain. The antenna is fitted and her people are signalling UOA. The Tern is coming home, ETA {eta}."
+   ],
+   "aboard": [
+    "The Tern reports {k} survivor{s} aboard. {rest} From here she is about {m} minutes from us.",
+    "{k} survivor{s} are aboard the Tern, Captain. {rest} She is about {m} minutes from us."
+   ],
+   "aboardMsg": [
+    "One of them asks us to tell UOA they are grateful.",
+    "They say they did not think anyone was coming.",
+    "They ask us to tell their families they are safe."
+   ],
+   "medbay": [
+    "The Tern asks that Dr. Patel stands by in the medical bay.",
+    "The Tern asks if Dr. Patel can be ready in the medical bay."
+   ],
+   "full": [
+    "The Tern reports she is full. She needs to land this load before she can take more."
+   ]
+  },
+  "lab": {
+   "samples": [
+    "The samples are in the lab, Captain. Shall I start the analysis?",
+    "Everything Remora brought up is on the bench, Captain. Do you want me to start the analysis?"
+   ]
+  },
+  "debrief": {
+   "title": "Mission debrief",
+   "open": [
+    "Aqua Nova to {to}. This is the Captain's debrief for {mission}.",
+    "Aqua Nova to {to}, closing out {mission}."
+   ],
+   "assist": [
+    "We reached {vessel}, a {label}, and gave her crew the help they needed. They are safe."
+   ],
+   "document": [
+    "We reached {vessel}, a {label}, and recorded what we found. The record is attached to our log."
+   ],
+   "warn_off": [
+    "We found {vessel}, a {label}, where she should not have been. She has been warned off and has left."
+   ],
+   "withdraw": [
+    "We found {vessel}, a {label}, and withdrew. I made that decision and I stand by it."
+   ],
+   "assist_rescue": [
+    "We reached {vessel} and took everyone off. Saved: {saved} of {n}."
+   ],
+   "rescue_partial": [
+    "We reached {vessel}. Saved: {saved} of {n}. We could not reach the others in time."
+   ],
+   "rescue_none": [
+    "We reached {vessel} too late to save anyone. Saved: 0 of {n}."
+   ],
+   "survey": [
+    "The survey is complete and the data is with you."
+   ],
+   "patrol": [
+    "The patrol is complete. We held the area for the whole window."
+   ],
+   "patrol_partial": [
+    "We were on station for part of the window only."
+   ],
+   "too_late": [
+    "We were not on scene by the time you set. I regret it."
+   ],
+   "too_late_rescue": [
+    "We did not reach the casualty in time. Others came."
+   ],
+   "quit": [
+    "I stood the mission down. The reason is in our log."
+   ],
+   "close": [
+    "Contract payment: {pay}.",
+    "End of debrief."
+   ],
+   "offer": [
+    "Captain, {mission} is closed. Do you want me to send them a debrief?",
+    "The {mission} mission is closed, Captain. Shall I send the debrief?"
+   ]
+  }
  }
 }

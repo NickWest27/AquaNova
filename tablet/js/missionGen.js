@@ -8,6 +8,7 @@ import { sim, toward, clockText, SUPER_KT, MAX_KT } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { traffic } from './traffic.js';
 import { gameState } from './persist.js';
+import { line as crewLine } from './crewLines.js';
 import { applyOutcome, rep, enemyDock } from './reputation.js';
 import { shuttle, bay, aboard, dockList, SHUTTLE_SEATS, SHUTTLE_KT } from './bayops.js';
 import { bestSource, canTransmit, LINKS, SOURCES } from './commsModel.js';
@@ -282,7 +283,8 @@ function finish(id, outcome, { forced = false, key = null } = {}) {
     const vars = { mission: def.name, vessel: (mv && mv.name) || 'the vessel', label: ((mv && mv.label) || 'vessel').toLowerCase(), done: OUTCOME_WORD[O] || O, saved: cs ? cs.saved : 0, n: cs ? cs.n : 0, pay: def.gen.paid ? money(def.gen.paid) : 'nothing' };
     const pool = P.logOutcome && (P.logOutcome[key || O] || P.logOutcome[O]), tpl = pool && pool.length ? pick(mulberry(def.gen.seed + 2), pool) : null;
     def.logOutcome = (tpl || `${vars.mission}: ${mv ? `${vars.vessel}, a ${vars.label}, was found. ` : ''}Outcome: ${vars.done}.${cs && cs.started ? ` Saved: ${cs.saved} of ${cs.n}.` : ''} Contract payment: ${vars.pay}.`).replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
-    const live = missionManager.missions.get(id); if (live && live !== def) live.logOutcome = def.logOutcome; }
+    const live = missionManager.missions.get(id); if (live && live !== def) live.logOutcome = def.logOutcome;
+    gameState.updateProperty('mission.lastEnded', { id, name: def.name, outcome: key || O, base: O, to: P.requesters[def.gen.requester].from, vessel: vars.vessel, label: vars.label, saved: vars.saved, n: vars.n, pay: vars.pay, sent: false }); }   // the Captain's debrief (B-025) is built from this
   removeScripted(g, id); g.patrol = null; sim.tempAOs = []; g.active = null; g.done = [...g.done, { id, outcome: O, c: sim.s.clock }].slice(-40); scheduleNext(g); save(g);
   const cas = (g.vessels.find((x) => x.mission === id) || {}).casualty, lines = (def.gen.late && P.debrief[`${key || O}_late`]) || P.debrief[key || O] || P.debrief[O] || P.debrief.document, rng = mulberry(def.gen.seed + 1);
   mail({ id: `debrief-${id}`, from: P.requesters[def.gen.requester].from, subject: `Re: ${def.name}`, text: `${fill('{captain}')},\n\n${pick(rng, lines)}${cas && cas.started ? ` Saved: ${cas.saved} of ${cas.n}.` : ''}${def.gen.paid ? `\n\nContract payment: ${money(def.gen.paid)}${def.gen.pay && def.gen.paid < def.gen.pay ? ` of the ${money(def.gen.pay)} offered, for the result we got` : ''}. Your funds stand at ${money(funds())}.` : def.gen.fined ? `\n\nNo payment, and a penalty of ${money(def.gen.fined)} for orders not carried out.` : '\n\nNo payment for this result.'}\n\n${P.requesters[def.gen.requester].sign}` });
@@ -343,14 +345,14 @@ function rescueTick(g, id, v, now) {
   const sh = shuttle(), dt = Math.min(c.last == null ? 0 : now - c.last, 120); c.last = now;
   if (c.waiting > 0 && now < c.endsAt && sh.state === 'out') {
     const there = toward(sh, v.A).nm <= (c.mode === 'dock' ? 0.12 : 0.2) && !sh.moving && (c.mode === 'dock' ? Math.abs((sh.depth || 0) - c.depth) <= 15 : (sh.depth || 0) <= 3);
-    if (there && !c.onScene) { c.onScene = true; say('comms', `Captain, the Tern reports on scene with the ${v.label || 'casualty'}. ${c.mode === 'dock' ? 'They are mating to her escape hatch' : 'They are alongside'} and starting to bring survivors across.`, 'mission'); }   // the Tern's radio, through Nicole (owner, 2026-12-02)
+    if (there && !c.onScene) { c.onScene = true; const why = (g.defs[id] && g.defs[id].gen && g.defs[id].gen.reason) || 'adrift'; say('comms', crewLine('tern.onScene', { sees: crewLine(`tern.sees.${why}`, {}, `the ${v.label || 'casualty'}`, id) }, `Captain, the Tern reports on scene with the ${v.label || 'casualty'}.`, id), 'mission'); say('comms', crewLine('tern.tiedRescue', { mating: c.mode === 'dock' ? 'mating to her escape hatch' : 'tied up alongside her' }, `Captain, the Tern reports ${c.mode === 'dock' ? 'mating to her escape hatch' : 'tied up alongside her'}.`, id), 'mission'); }   // the Tern's radio, through Nicole (owner, 2026-12-02)
     if (!there) c.onScene = false;
     c.alongside = there ? c.alongside + dt : 0;
     if (c.alongside >= (c.mode === 'dock' ? 90 : 60)) {
       const free = SHUTTLE_SEATS - aboard(sh), k = Math.min(c.waiting, free); c.alongside = 0;
       if (k > 0) { sh.pax = (sh.pax || 0) + k; c.waiting -= k; c.aboard += k; const m = Math.max(1, Math.round((toward(sh, sim.s).nm / SHUTTLE_KT) * 60));
-        say('comms', `Captain, the Tern reports ${k} survivor${k > 1 ? 's' : ''} aboard. ${c.waiting ? `${c.waiting} still waiting. Call her home to land them, then send her back.` : 'That is everyone.'} From here she is about ${m} minutes from us.`, 'mission'); }
-      else if (!c.fullSaid) { c.fullSaid = true; say('comms', 'Captain, the Tern reports she is full. She needs to land this load before she can take more.', 'mission'); }
+        say('comms', crewLine('tern.aboard', { k, s: k > 1 ? 's' : '', m, rest: `${c.waiting ? `${c.waiting} still waiting.` : 'That is everyone.'} ${crewLine('tern.aboardMsg', {}, '', id + k)}`.trim() }, `Captain, the Tern reports ${k} survivor${k > 1 ? 's' : ''} aboard. ${c.waiting ? `${c.waiting} still waiting.` : 'That is everyone.'} From here she is about ${m} minutes from us.`, id + c.aboard), 'mission'); if (!c.waiting) say('comms', crewLine('tern.medbay', {}, 'The Tern asks that Dr. Patel stands by in the medical bay.', id), 'mission'); }
+      else if (!c.fullSaid) { c.fullSaid = true; say('comms', crewLine('tern.full', {}, 'The Tern reports she is full. She needs to land this load before she can take more.', id), 'mission'); }
     }
   }
   if (c.aboard > 0) {
@@ -379,12 +381,12 @@ function assistTick(g, id, v, now) {
   if (a.stage === 1) {
     if (sh.state === 'bay' && !bay().ops.shuttle) { a.stage = 0; return; }   // she is back aboard without doing it (or the launch fell through): try again
     if (sh.state !== 'out') return;
-    if (toward(sh, v.A).nm <= 0.3) { a.stage = 2; a.t0 = now; save(g); say('comms', `Captain, the Tern is alongside ${v.label || 'her'}. ${doyle} are crossing now.`, 'mission'); }
+    if (toward(sh, v.A).nm <= 0.3) { a.stage = 2; a.t0 = now; save(g); say('comms', crewLine('tern.tiedAssist', { label: v.label || 'her', crew: doyle }, `Captain, the Tern is alongside ${v.label || 'her'}. ${doyle} are crossing now.`, id), 'mission'); }
     return;
   }
   if (a.stage === 2) {
     if (sh.state !== 'out' || toward(sh, v.A).nm > 0.6) { a.stage = 1; return; }   // she was called away: wait for her to be back
-    if (now - a.t0 >= ASSIST_S) { a.stage = 3; save(g); say('comms', `Captain, ${doyle} are done: the antenna is fitted and her people are signalling UOA. The Tern is coming home.`, 'mission'); orderTern({ kind: 'home' }); prop(id, 'assisted', 1); }
+    if (now - a.t0 >= ASSIST_S) { a.stage = 3; save(g); say('comms', crewLine('tern.repairsDone', { eta: clockWords(toward(sh, sim.s).nm / SHUTTLE_KT * 3600) }, `Captain, ${doyle} are done: the antenna is fitted and her people are signalling UOA. The Tern is coming home.`, id), 'mission'); orderTern({ kind: 'home' }); prop(id, 'assisted', 1); }
   }
 }
 /** On station: time inside the area counts only inside the window. Poachers show up an hour or two in. 80% coverage serves the patrol. */

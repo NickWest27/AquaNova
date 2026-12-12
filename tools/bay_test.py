@@ -104,7 +104,12 @@ def main():
                 if js("return sim.s.shuttle.mode") == "follow": break
             r = js("const sh=sim.s.shuttle; return {mode:sh.mode, pax:sh.pax, bat:sh.bat}")
             check("team boards and the shuttle is back alongside the ship", r["mode"] == "follow" and r["pax"] == 2, str(r))
-            # owner, 2026-12-01: back alongside with the ship slow, Washington brings her in himself
+            # B-019 (owner, 2026-12-12): she asks to dock through Nicole and waits; cleared, Washington brings her in
+            check("the Tern asks to dock and waits for the Captain", js("return !!sim.s.shuttle.awaitClear && !sim.s.bay.op"))
+            check("clearing her to dock works", js("return (await import('./js/bayops.js')).clearToDock()"))
+            for _ in range(20):
+                if js("return !!sim.s.bay.op"): break
+                page.wait_for_timeout(300)
             r = js("const o=sim.s.bay.op; return o ? {kind:o.kind, craft:o.craft, secs:(o.dur+(o.air||0))} : null")
             check("back alongside and slow: Washington brings her aboard (one bay cycle, airlock included, as long as Remora's)", r and r["kind"] == "recover" and r["craft"] == "shuttle" and r["secs"] >= 60, str(r))
             page.wait_for_timeout(2500)

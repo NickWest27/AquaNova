@@ -565,7 +565,7 @@ export function step() {
     if (ais || realId) v.ident = true;
     if (realId) v.identReal = true;
     if (v.ident && v.probText) { v.probText = null; if (v.prob === 0.6) v.prob = null; }
-    if (v.ident && v.falseContact && !v.natureSaid) { v.natureSaid = true; say('sensors', `Captain, the contact bearing ${String(Math.round(b.brg)).padStart(3, '0')} is not a ship. It is ${/^[aeiou]/i.test(v.label) ? 'an' : 'a'} ${v.label.toLowerCase()}: a natural sound.${natureNote(v)}`, '', { notice: 'NOT A SHIP' }); }
+    if (v.ident && v.falseContact && !v.natureSaid) { v.natureSaid = true; say('sensors', `Captain, the contact bearing ${String(Math.round(b.brg)).padStart(3, '0')} is not a ship. It is ${/^[aeiou]/i.test(v.label) ? 'an' : 'a'} ${v.label.toLowerCase()}.`, '', { notice: 'NOT A SHIP' }); }
     if (v.ident && v.misFixed && v.misAs && !v.misSaid) { v.misSaid = true; say('sensors', `Captain, a correction on the contact bearing ${String(Math.round(b.brg)).padStart(3, '0')}: she is not a ${c.kinds[v.misAs].label.toLowerCase()}. She is ${v.name}, ${v.label.toLowerCase()}.`, '', { notice: 'CLASS CORRECTED' }); }
     if (v.aisFake && ais && !v.identReal && !v.aisMismatch && ears.some((e) => e.sig >= 0.4 && dist(e.from, p) <= 10)) {   // her AIS says one thing and her screw says another
       v.aisMismatch = true; sim.emit('ais-mismatch', { id: v.id, name: v.aisFake.name, declared: v.aisFake.label });

@@ -343,10 +343,12 @@ function steer(sh, g) {
 function bringIn(sh) {
   const s = sim.s;
   if (!sh.bringIn) return;
-  if (sh.state !== 'out' || sh.mode !== 'follow' || sh.dead) { sh.bringIn = false; return; }
-  if (s.speed > BAY_SAFE_KT || sh.standoff || bay().ops.shuttle) return;
+  if (sh.state !== 'out' || sh.mode !== 'follow' || sh.dead) { sh.bringIn = false; sh.awaitClear = false; return; }
+  if (sh.awaitClear || s.speed > BAY_SAFE_KT || sh.standoff || bay().ops.shuttle) return;
   const r = recoverShuttle(); if (r.ok) { sh.bringIn = false; sim.emit('shuttle-bringing-in', sh); }
 }
+/** The Captain clears the Tern to dock (answer to her request through Comms). Returns false when nothing is waiting. */
+export function clearToDock() { const sh = shuttle(); if (!sh.awaitClear) return false; sh.awaitClear = false; sim.touch(); return true; }
 function stepShuttle(g) {
   const s = sim.s, sh = shuttle();
   if (sh.state === 'bay') { mannedDefaults(sh); if (sh.bat < 100) sh.bat = Math.min(100, sh.bat + fromBattery((100 / (SHUTTLE_CHARGE_H * 3600)) * g, 'tern')); if (sh.o2 < 100) sh.o2 = Math.min(100, sh.o2 + (100 / (O2_CHARGE_H * 3600)) * g); return; }
@@ -392,7 +394,8 @@ function stepShuttle(g) {
       else if (sh.mode === 'goto') { sh.mode = 'station'; sh.route = null; sim.emit('shuttle-onstation', sh); }
       else if (sh.mode === 'search') { sh.pat.k++; sh.route = null; if (sh.pat.k >= sh.pat.wps.length) { sh.mode = 'station'; sh.holdDepth = Math.round(sh.depth || 0); sim.emit('shuttle-search-done', sh); sh.pat = null; } }
       else if (sh.mode === 'relay') { /* stays up with the ship */ }
-      else { sh.mode = 'follow'; sh.lat = s.lat; sh.lon = s.lon; sh.route = null; if (s.depth <= TERN_SAFE_M) { sh.bringIn = true; sim.emit('shuttle-alongside', { ...sh, slow: s.speed <= BAY_SAFE_KT }); } }
+      // she asks to dock and waits to be cleared (B-019); with the Captain away the crew clear her
+      else { sh.mode = 'follow'; sh.lat = s.lat; sh.lon = s.lon; sh.route = null; if (s.depth <= TERN_SAFE_M) { sh.bringIn = true; sh.awaitClear = !sim.away; sim.emit('shuttle-alongside', { ...sh, slow: s.speed <= BAY_SAFE_KT, ask: !sim.away }); } }
     } else {
       const a = aim(sh, goal);
       if (!a) { sh.mode = 'station'; sh.route = null; sim.emit('shuttle-noroute', sh); }
