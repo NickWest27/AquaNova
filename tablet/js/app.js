@@ -469,13 +469,10 @@ function auraComms({ aura: w, kind, via, loss }) {
     else if (c && c.id != null && !c.name) found = ` ${n} did not get close enough to identify the contact.`;
     const others = saw.filter(([id]) => !c || String(id) !== String(c.id)).map(([, v]) => `the ${v.name}`);
     if (others.length) found += ` On the way it also saw ${others.join(' and ')}.`;
-    const pingTxt = f.pings > 1 ? `sending ${f.pings} pings` : 'sending a single ping';
-    const later = [st.includes('surface') && 'surfacing', (f.pings || st.includes('ping')) && pingTxt].filter(Boolean);
-    const triedTxt = st.includes('return') ? ` It then tried unsuccessfully to re-establish a link via LPI${later.length ? `, before ${later.join(' and then ')}` : ''}.` : later.length ? ` It got through only after ${later.join(' and then ')}.` : '';
     const what = c && (c.desig != null || c.id != null) ? `investigating a contact we detected${c.brg != null ? ` at bearing ${pad3b(c.brg)}°` : ''}${c.desig ? ` (${c.desig})` : ''}` : c && c.site ? `investigating ${c.site}${c.brg != null ? `, bearing ${pad3b(c.brg)}°` : ''}` : auraDoing(f);
     if (w.mode === 'trail' && f.contact && (f.saw || {})[f.contact.id]) { w.mode = 'escort'; w.trail = null; w.route = null; }   // its look is done: back to the screen
     const now = w.mode === 'recall' ? `is now coming home${w.low ? ' on a low battery' : ''}` : `is now returning to ${auraDoing(w)}`;
-    say('sensors', `Captain, ${n} has re-established a telemetry link ${means} and ${now}. ${n} lost its link while it was ${what}: ${f.why || 'it fell outside our link range'}.${found}${triedTxt}${via === 'lpi' ? ' It is on LPI, so no manual control until it is inside the control link.' : via === 'surface' ? ' It is talking from the surface, so stay shallow or keep a relay up.' : ''}`, 'mission', { notice: `${n.toUpperCase()}: TELEMETRY BACK` });
+    say('sensors', `Captain, ${n} is back ${means} and ${now}. It lost the link while it was ${what}: ${f.why || 'it fell outside our link range'}.${found}${via === 'lpi' ? ' On LPI it takes orders only: no manual flying until it is inside the control link.' : via === 'surface' ? ' It is calling from the surface, so we hear it only near periscope depth or with a relay up.' : ''}`, 'mission', { notice: `${n.toUpperCase()}: TELEMETRY BACK` });
   }
 }
 
