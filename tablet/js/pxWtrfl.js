@@ -11,6 +11,7 @@ import { traffic, ownNoise } from './traffic.js';
 import { specOf, descOf } from './sound.js';
 import { keyBank } from './pxKeys.js';
 import { cbox } from './pxTac.js';
+import { drawAquaNova } from './craftIcons.js';
 
 BTR.rows = 720;   // an hour of rows at one every 5 s (the display's longest span); set here so the record is kept whether or not this page is open
 
@@ -41,24 +42,20 @@ export function noiseMeter(scr, x, y) {
 /** a chamfered frame, bold (3 px): the concept art's boxes */
 const bold = (scr, x, y, w, h, cut) => cbox(scr, x, y, w, h, cut, 3, C.line, C.bg);
 
-/** the Aqua Nova from above, bow to the right; the picked hemisphere is lit */
-function shipFromAbove(scr, x, y, w, h) {
-  const L = w - 8, x0 = x + 4, cy = y + (h >> 1), half = (px) => { const f = px / L; return f > 0.78 ? 6 * (1 - f) / 0.22 : f < 0.06 ? 3 + 3 * f / 0.06 : 6; };
-  const mid = x0 + (L >> 1);
-  for (let px = 0; px <= L; px++) {
-    const hw = Math.round(half(px)), xx = x0 + px, front = xx >= mid, lit = (ui.side === 'fwd') === front;
-    scr.rect(xx, cy - hw, 1, hw * 2 + 1, lit ? C.ring : '#283040');
-    scr.px(xx, cy - hw, lit ? C.teal : '#637387'); scr.px(xx, cy + hw, lit ? C.teal : '#637387');
+/** The Aqua Nova from above, as on the owner's blueprint (the traced outline, craftIcons.js), bow to the right, framed by the two hemispheres: AFT round the stern, FWD round the bow (owner, B-026).
+ *  The picked hemisphere's frame is lit in the comms ACCEPT style (beige label, bright edge); a tap on either frame picks it. */
+function shipPicture(scr, x, y, w, h) {
+  const cw = (w >> 1) - 1, lh = 10, bh = h - lh;   // a cell: the body above, its label strip under
+  const cells = [['aft', 'AFT', x, [0, 0, 0, 7]], ['fwd', 'FWD', x + cw + 2, [0, 7, 0, 0]]];
+  for (const [side, label, cx, cut] of cells) {
+    const on = ui.side === side;
+    cbox(scr, cx, y, cw, h, cut, 1, on ? C.mark : C.amber, on ? '#12303F' : C.panel);
+    scr.rect(cx + 1, y + bh, cw - 2, lh - 1, on ? C.mark : '#1D2330');
+    scr.text(label, cx + (cw >> 1), y + bh + 1, on ? C.ink : C.amber, 'center');
+    scr.hit(cx, y, cw, h, () => wtrAct.side(side), false, 'wtr.' + side);
   }
-  scr.rect(x0 + (L * 0.4 | 0), cy - 2, 9, 5, '#8A9BB0'); scr.rect(x0 - 3, cy - 1, 3, 3, '#76879C');   // the sail and the screw
-  scr.line(mid, cy - 8, mid, cy + 8, C.dim);   // the beam: the two hemispheres meet here
-}
-
-/** a FWD / AFT button in the style of the comms ACCEPT and DECLINE: the lit one beige with a cut corner, the other dark with an amber edge */
-function toggle(scr, x, y, w, h, label, on, cut, fn, id) {
-  cbox(scr, x, y, w, h, cut, 1, C.amber, on ? C.mark : C.panel);
-  scr.text(label, x + (w >> 1), y + (h >> 1) - 3, on ? C.ink : C.amber, 'center');
-  scr.hit(x, y, w, h, fn, false, id);
+  drawAquaNova(scr.g, x + (w >> 1), y + (bh >> 1) + 1, 50, 90);   // the whole ship across both frames, nose to the right
+  scr.rect(x + (w >> 1), y + 2, 1, bh - 3, '#3DA8E3');   // the line where the hemispheres meet (amidships)
 }
 
 /** what the sound on a bearing says about the contact, from its sound spec (sound.json) and the lines picked out: SLOW TURNING, HEAVY SCREW WITH WINCH */
@@ -131,9 +128,7 @@ export function drawWtrfl(scr, { keys = true } = {}) {
     scr.text('0', QX + 1, AP.y + AP.h - 12, C.dim); scr.text('500HZ', QX + QW - 1, AP.y + AP.h - 12, C.dim, 'right');
   } else scr.text('TAP A BEARING', AP.x + (AP.w >> 1), AP.y + (AP.h >> 1), C.dim, 'center');
   // ---- the Aqua Nova and the toggle ----
-  shipFromAbove(scr, SIDE.x, SIDE.y, SIDE.w, 18);
-  toggle(scr, SIDE.x, SIDE.y + 21, 36, 16, 'FWD', ui.side === 'fwd', [0, 6, 0, 0], () => wtrAct.side('fwd'), 'wtr.fwd');
-  toggle(scr, SIDE.x + 38, SIDE.y + 21, 36, 16, 'AFT', ui.side === 'aft', [0, 0, 0, 6], () => wtrAct.side('aft'), 'wtr.aft');
+  shipPicture(scr, SIDE.x, SIDE.y, SIDE.w, SIDE.h);
   // ---- the sound information, below the waterfall in the centre (blank when nothing is heard on the bearing) ----
   if (ui.brg != null) soundText(id, ui.brg).forEach((l, i) => scr.text(scr.fit(l, TXT.w), TXT.x, TXT.y + 2 + i * 10, i === 0 ? C.white : i === 1 ? C.lbl : C.txt));
   if (keys) keyBank(scr, [[

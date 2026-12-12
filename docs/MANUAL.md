@@ -542,7 +542,7 @@ A **lost** contact's card says **why** you lost it (your own noise at that speed
 
 ### The WTRFL page (the waterfall)
 The **WTRFL** tab sits beside **SONAR** on the Sensors station. It is the sonar's **waterfall**: **bearing across** (from -90 to +90 degrees either side of the bow, or of the stern), **time down** (now at the top, then 5, 30 or 60 minutes back), and **brightness is how loud** the sound was. A ship shows as a bright line that drifts across the screen as it moves; a faint line is a faint sound. Quiet water is dark blue noise.
-- **FORWARD PASSIVE / AFT PASSIVE:** the header says which hemisphere you are looking at. The small **Aqua Nova** at the bottom left, seen from above, has the **FWD** and **AFT** buttons: tap one to look forward or aft (the lit half of the ship is the one you are listening to).
+- **FORWARD PASSIVE / AFT PASSIVE:** the header says which hemisphere you are looking at. At the bottom left is the **Aqua Nova from above**, as on the ship's blueprint, with **AFT** framing her stern half and **FWD** her bow half: tap a frame to look aft or forward (the lit frame is the one you are listening to).
 - **5 MIN, 30 MIN, 60 MIN:** how far back the waterfall reaches. The record is kept all the time, so an hour is there when you ask for it (a new game has none until the time has passed).
 - **Track tags:** the contacts the sonar holds show their number (S1, S2) at the head of their line.
 - **Tap the waterfall** to pick a bearing (a tap near a track picks the track). A yellow line marks it, and the box on the right, **TONALS**, shows the **audio profile** of that bearing: frequency across (0 to 500 Hz), time down. The steady lines are the sound of the screw and the machinery.
