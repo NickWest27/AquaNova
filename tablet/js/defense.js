@@ -92,6 +92,7 @@ export function send(id, c = null) {
   const k = KINDS[spec.kind]; t.sentAt = sim.s.clock;
   if (d.stock[spec.kind] > 0) { d.stock[spec.kind]--; t.state = 'cycling'; t.until = sim.s.clock + k.reload; } else { t.state = 'empty'; return { ok: false, why: 'EMPTY' }; }
   if (spec.kind === 'decoy') launchDecoy(id); else launchRound(id, c, spec.kind);
+  { const d = def(); d.fired = d.fired || {}; d.fired[spec.kind] = (d.fired[spec.kind] || 0) + 1; }   // every launch, for the action report (B-037): rounds away are only the ones still running
   sim.emit('rack-send', { cell: id, kind: spec.kind, track: c ? c.id : null }); sim.touch();
   return { ok: true };
 }
@@ -222,6 +223,8 @@ export function disable(v, r, by = null, byUs = by == null) {
   if (byUs) standing(v);   // we did it: how the factions take it
 }
 /** For the plot: rounds away, the grey marks of spent ones, and the ships out of action (with their place). */
+/** How many of each kind have been launched in all: { ctr, lrc, decoy } (B-037). */
+export const firedCount = () => ({ ctr: 0, lrc: 0, decoy: 0, ...((sim.s.def && sim.s.def.fired) || {}) });
 export const roundsAway = () => (sim.s.def ? sim.s.def.rounds.filter((r) => r.state === 'run') : []);
 export const spentMarks = () => (sim.s.def ? sim.s.def.rounds.filter((r) => r.state === 'dead') : []);
 export const disabledMarks = () => [...traffic.disabled.entries()].map(([id, m]) => ({ id, ...m }));
@@ -245,10 +248,10 @@ export function addRounds(kind, n) { const d = def(); d.stock[kind] = Math.min(S
 /** Take on the rounds the quote names (alongside a friendly pier): returns the quote. The caller takes the money. */
 export function restock(budget = Infinity) { const q = restockQuote(budget), d = def(); for (const it of q.items) d.stock[it.kind] += it.n; for (const t of CELLS) if (d.cells[t.id].state === 'empty' && d.stock[t.kind] > 0) d.cells[t.id].state = 'ready'; sim.touch(); return q; }
 /** Save and load (persist.js keeps this under navigation.def). */
-export const saveDef = () => { const d = sim.s.def; return d ? { stock: { ...d.stock }, n: d.n, cells: Object.fromEntries(CELLS.map((t) => [t.id, { state: d.cells[t.id].state, until: d.cells[t.id].until }])), rounds: d.rounds.map((r) => ({ ...r })), decoys: (d.decoys || []).map((x) => ({ ...x })), npc: (d.npc || []).map((x) => ({ ...x })), arms: JSON.parse(JSON.stringify(d.arms || {})) } : null; };
+export const saveDef = () => { const d = sim.s.def; return d ? { fired: { ...(d.fired || {}) }, stock: { ...d.stock }, n: d.n, cells: Object.fromEntries(CELLS.map((t) => [t.id, { state: d.cells[t.id].state, until: d.cells[t.id].until }])), rounds: d.rounds.map((r) => ({ ...r })), decoys: (d.decoys || []).map((x) => ({ ...x })), npc: (d.npc || []).map((x) => ({ ...x })), arms: JSON.parse(JSON.stringify(d.arms || {})) } : null; };
 export function loadDef(o) {
   if (!o || !o.stock) { sim.s.def = null; return; }
-  sim.s.def = null; const d = def(); Object.assign(d.stock, o.stock); d.n = o.n || 0; last = null;
+  sim.s.def = null; const d = def(); Object.assign(d.stock, o.stock); d.n = o.n || 0; d.fired = { ...(o.fired || {}) }; last = null;
   for (const t of CELLS) if (o.cells && o.cells[t.id]) Object.assign(d.cells[t.id], o.cells[t.id]);
   d.rounds = Array.isArray(o.rounds) ? o.rounds.map((r) => ({ ...r })) : [];
   d.decoys = Array.isArray(o.decoys) ? o.decoys.map((x) => ({ ...x })) : [];

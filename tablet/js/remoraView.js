@@ -108,7 +108,6 @@ export function commands() {
   const busy = !r || !!r.job || lost;
   if (ui.goPick && r) {   // a site to drive to: four nearest, as keys (no dialog)
     const list = sites(), go = (x) => { const g = sim.rovGo(x.p); say(g.ok ? `${ROV_NAME} is driving to ${x.p.name}, about ${Math.max(1, Math.round(g.hours * 60))} minutes. Lower her to the floor when she stops.` : 'She cannot go there now.', g.ok ? '' : 'error'); ui.goPick = false; sim.touch(); };
-    if (!list.length) say('No site is within her tether.', 'error');
     return { top: [...list.map((x) => key(x.p.name.toUpperCase().slice(0, 10), `${x.nm.toFixed(2)}NM ${pad3(x.brg)}`, () => go(x))), ...Array(Math.max(0, 5 - list.length)).fill(null)],
       bottom: [null, null, null, null, key('CANCEL', null, () => { ui.goPick = false; sim.touch(); })] };
   }
@@ -122,7 +121,7 @@ export function commands() {
     return {
       top: [tap('SLOWER', () => sim.rovSpeed(-0.25)), tap('FASTER', () => sim.rovSpeed(0.25)), tap('YAW L', () => sim.rovYaw(-10)), tap('YAW R', () => sim.rovYaw(10)), tap('STOP', () => sim.rovStop(), null, { stop: true })],
       bottom: [push('UP', -1, null, busy), push('DOWN', 1, null, busy),
-        tap('TO FLOOR', () => { if (sim.rovToFloor() == null) say('No sea floor chart here.', 'error'); }), tap('GO TO', () => { ui.goPick = true; }), more],
+        tap('TO FLOOR', () => { if (sim.rovToFloor() == null) say('No sea floor chart here.', 'error'); }), tap('GO TO', () => { if (!sites().length) { say('No site is within her tether.', 'error'); return; } ui.goPick = true; })   /* said once, on the tap: commands() runs every frame (B-018) */, more],
     };
   }
   // tools

@@ -183,6 +183,8 @@ export function subDepth(v, t) {
 /** How well a vessel turns (0 to 1): its turn rate falls as it goes faster. Used for a reacting submarine's turns and its hit chance. */
 export const turnRate = (v) => (v.turn || 2) * Math.max(0.25, 1 - v.kt / 20);
 export const maneuver = (v) => Math.min(1, turnRate(v) / 8);
+/** Her speed over the ground: a ship put out of action lies dead in the water (B-035). */
+export const sogKt = (v) => (traffic.disabled.has(v.id) ? 0 : v.kt);
 /** Where a vessel is at game time t. */
 export function posAt(v, t) {
   const dd = traffic.disabled.get(v.id); if (dd) return { lat: dd.lat, lon: dd.lon, hdg: dd.hdg };
@@ -321,7 +323,7 @@ function hears(v, src, d, r50, now) {
 }
 /** Chance that a ship heard again after its track was lost is the one on file: the circle it could be in grows with time; same-size ships inside it confuse the match. */
 export function matchP(v, now) {
-  const sn = traffic.cfg.sensing, hrs = Math.max(0, now - v.heardAt) / 3600, A = v.heardPos ? lostArea(v, now) : null, R = A && A.dr ? sn.match_r0_nm + A.err : sn.match_r0_nm + v.kt * 1.2 * hrs;   // course known: the carried-forward area
+  const sn = traffic.cfg.sensing, hrs = Math.max(0, now - v.heardAt) / 3600, A = v.heardPos ? lostArea(v, now) : null, R = A && A.dr ? sn.match_r0_nm + A.err : sn.match_r0_nm + sogKt(v) * 1.2 * hrs;   // course known: the carried-forward area
   const others = traffic.active.filter((a) => a.shown && a.v !== v && a.v.size === v.size && A && dist(a, A) <= R).length;
   return (v.ident ? 1 : v.prob || 0) / (1 + (R / sn.match_ok_nm) ** 2) / (1 + others);
 }
@@ -556,7 +558,7 @@ export function step() {
       v.aisMismatch = true; sim.emit('ais-mismatch', { id: v.id, name: v.aisFake.name, declared: v.aisFake.label });
       say('sensors', `Captain, the contact bearing ${String(Math.round(ears[0].brg)).padStart(3, '0')} says on AIS that she is ${v.aisFake.name}, a ${v.aisFake.label.toLowerCase()}, but she does not sound like one. Her screw is wrong for that ship. I would not trust her AIS.`, 'mission', { notice: 'AIS DOES NOT MATCH' }); }
     for (const w of unlinked) { const r = auraRadioNm(w), dw = dist(w, p); if (r > 0 && dw <= r && !landBetween(w, p)) {   // at the surface with no link: AIS and ESM are kept with their time (T-20)
-      if (v.ais) (w.store || (w.store = {}))['ais:' + v.id] = { kind: 'ais', id: v.id, at: now, lat: p.lat, lon: p.lon, hdg: p.hdg == null ? null : p.hdg, kt: v.kt, err: 0.02, man: !!v.dyn, name: v.name, label: v.label, faction: v.factionName };
+      if (v.ais) (w.store || (w.store = {}))['ais:' + v.id] = { kind: 'ais', id: v.id, at: now, lat: p.lat, lon: p.lon, hdg: p.hdg == null ? null : p.hdg, kt: sogKt(v), err: 0.02, man: !!v.dyn, name: v.name, label: v.label, faction: v.factionName };
       if (v.mhz > 0 && !v.falseContact) { const x = bearingFrom(w, 40, 'esm:' + w.n); (w.store || (w.store = {}))['esm:' + v.id] = { kind: 'esm', id: v.id, at: now, from: x.from, brg: x.brg, sig: +(1 - dw / r).toFixed(3), nf: x.nf }; } } }
     for (const w of unlinked) if (camSees(w, v, p, now)) (w.store || (w.store = {}))['cam:' + v.id] = { kind: 'cam', id: v.id, at: now, lat: p.lat, lon: p.lon, hdg: p.hdg == null ? null : p.hdg, kt: v.kt, err: 0.03, man: !!v.dyn, name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile', ident: true };
     for (const w of darkObs) if (!v.ident && camSees(w, v, p, now)) (w.loss.saw || (w.loss.saw = {}))[v.id] = { name: v.name, label: v.label, faction: v.factionName, hostile: v.stance === 'hostile' };
@@ -633,14 +635,14 @@ export const seen = () => traffic.active.filter((a) => a.shown);
 export const CHART_HOLD_S = 300;   // (the real value is sensing.stale_hold_s; owner, 2026-12-10: 5 minutes, the same on the lists and the chart)
 /** How far a ship we lost could have gone: the error of its last known position grows at its top speed (1.2 x its speed, as in the match chance), nm. With its course and speed
  *  known (DR_GROW) the error grows much slower, because the track is carried forward. */
-export const staleGrowNm = (v, ageS, dr = false) => (v.kt * (dr ? DR_GROW : 1.2) * Math.max(0, ageS)) / 3600;
+export const staleGrowNm = (v, ageS, dr = false) => (sogKt(v) * (dr ? DR_GROW : 1.2) * Math.max(0, ageS)) / 3600;
 export const DR_GROW = 0.3;   // dead reckoning: the uncertainty of a carried-forward track grows at 0.3 x its speed (a turn or a change of speed is the risk)
 /** A lost contact's last fix carried forward (owner, 2026-12-10, B-007: dead reckoning, "done realistically"). If its course was known (a fix with a heading: AIS, a scan, a camera,
  *  sight) it is carried on that course at its speed, and the error grows slowly. A ship that was reacting to us (v.dyn) or whose course was never known keeps its last place and the
  *  error grows at top speed. Any sensor hit inside the area is the same track (step(): lostArea). */
 export const stalePos = (pos, v, ageS, man = false) => {
   if (!pos) return pos;
-  const age = Math.max(0, ageS), dr = pos.hdg != null && !man && v.kt > 0.2, nm = dr ? (v.kt * age) / 3600 : 0, h = ((pos.hdg || 0) * Math.PI) / 180, k = Math.max(0.2, Math.cos((pos.lat * Math.PI) / 180));
+  const age = Math.max(0, ageS), dr = pos.hdg != null && !man && sogKt(v) > 0.2, nm = dr ? (sogKt(v) * age) / 3600 : 0, h = ((pos.hdg || 0) * Math.PI) / 180, k = Math.max(0.2, Math.cos((pos.lat * Math.PI) / 180));
   return { ...pos, lat: pos.lat + (Math.cos(h) * nm) / NM, lon: pos.lon + (Math.sin(h) * nm) / (NM * k), err: (pos.err || 0) + staleGrowNm(v, age, dr), stale: true, dr };
 };
 /** Where a ship heard before could be now: its last fix carried forward and the error circle. Needs v.heardAt and v.heardPos. */

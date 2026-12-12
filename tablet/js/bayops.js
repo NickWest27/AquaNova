@@ -50,7 +50,7 @@ export const rack = () => sim.s.rack || (sim.s.rack = {});
 export const shuttle = () => sim.s.shuttle || (sim.s.shuttle = { state: 'bay', bat: 100, mode: 'follow' });
 const mannedDefaults = (sh) => { if (sh.depth == null) sh.depth = 0; if (sh.o2 == null) sh.o2 = 100; if (sh.pilots == null) sh.pilots = SHUTTLE_COCKPIT; if (sh.pax == null) sh.pax = 0; if (sh.ashore == null) sh.ashore = 0; return sh; };
 /** Who rides: pilots 0 to 2, passengers 0 to 6. Only while the shuttle is in the bay. */
-export function setManning(pilots, pax) { const sh = mannedDefaults(shuttle()); if (sh.state !== 'bay') return { ok: false, why: 'out' }; sh.pilots = Math.max(0, Math.min(SHUTTLE_COCKPIT, pilots)); sh.pax = Math.max(0, Math.min(SHUTTLE_SEATS, pax)); sim.touch(); return { ok: true, pilots: sh.pilots, pax: sh.pax }; }
+export function setManning(pilots, pax, byCaptain = true) { const sh = mannedDefaults(shuttle()); if (sh.state !== 'bay') return { ok: false, why: 'out' }; if (byCaptain) sh.manSet = true; sh.pilots = Math.max(0, Math.min(SHUTTLE_COCKPIT, pilots)); sh.pax = Math.max(0, Math.min(SHUTTLE_SEATS, pax)); sim.touch(); return { ok: true, pilots: sh.pilots, pax: sh.pax }; }
 /** Radio link for a single pilot: within range of the ship, or of a shore station at a dock. */
 export const shuttleLink = (sh) => toward(sim.s, sh).nm <= SHUTTLE_LINK_NM || docks().some((p) => toward(sh, p).nm <= SHUTTLE_LINK_NM);
 export const rackBat = (n) => (rack()[n] == null ? 100 : rack()[n]);
@@ -194,7 +194,7 @@ function finishOp(op) {
   }
   if (op.craft === 'aura' && op.kind === 'launch') { const r = sim.deployAura(op.n); if (r.ok) sim.emit('bay-launched', { craft: 'aura', n: r.n }); }
   else if (op.craft === 'aura') { const i = s.auras.findIndex((w) => w.n === op.n); if (i >= 0) { const w = s.auras[i]; s.auras.splice(i, 1); rack()[w.n] = w.bat == null ? 100 : w.bat; sim.emit('aura-recovered', w); } }
-  else if (op.kind === 'launch') { const sh = shuttle(); Object.assign(sh, { depth: s.depth, mission: null, holdDepth: undefined, ordKt: undefined, ordHdg: undefined, queue: [], lost: false, missed: 0, nextCheck: s.clock + 3600, lastContact: s.clock, state: 'out', mode: 'follow', lat: s.lat, lon: s.lon, dest: null, route: null, dead: false }); sim.emit('bay-launched', { craft: 'shuttle' }); }
+  else if (op.kind === 'launch') { const sh = shuttle(); Object.assign(sh, { depth: s.depth, mission: null, holdDepth: undefined, ordKt: undefined, ordHdg: undefined, queue: [], lost: false, missed: 0, nextCheck: s.clock + 3600, lastContact: s.clock, state: 'out', mode: 'follow', lat: s.lat, lon: s.lon, dest: null, route: null, dead: false, manSet: false }); sim.emit('bay-launched', { craft: 'shuttle' }); }   // the Captain's crew and passenger counts are used by this flight only
   else {
     const sh = shuttle(); Object.assign(sh, { state: 'bay', mode: 'follow', dest: null, route: null }); sim.emit('shuttle-aboard', sh);
     if (sh.carry && sh.carry.aura) { rack()[sh.carry.aura] = sh.carry.bat; sim.emit('aura-recovered', { n: sh.carry.aura, bat: sh.carry.bat }); sh.carry = null; }   // a fetched AURA goes back on the rack

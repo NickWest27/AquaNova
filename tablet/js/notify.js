@@ -84,8 +84,8 @@ export function say(role, text, kind = '', opts = {}) {
   if (keepIt) {
     // waiting messages stay short (owner, 2026-12-01: a long run of old lines about the same thing): a newer line with the same key replaces
     // the older; ordinary lines more than 10 minutes old go once a newer one comes; at most three wait (mission and warning lines are kept first)
-    const id = CREW_ID[role] || role, l = (held.get(id) || []).filter((m) => !(opts.key && m.key === opts.key) && (m.keepIt || now - m.at < 600000));
-    l.push({ text: opts.keep || text, at: now, key: opts.key, valid: opts.valid, ttl: opts.ttl, keepIt: kind === 'mission' || refusal, choices: opts.choices });   // choices: the orders that answer it (crew.js shows them when the crew member opens the line)
+    const id = CREW_ID[role] || role, hkey = opts.key || (refusal ? `refusal:${text}` : undefined), l = (held.get(id) || []).filter((m) => !(hkey && m.key === hkey) && (m.keepIt || now - m.at < 600000));   // the same refusal twice shows once (owner, B-018)
+    l.push({ text: opts.keep || text, at: now, key: hkey, valid: opts.valid, ttl: opts.ttl, keepIt: kind === 'mission' || refusal, choices: opts.choices });   // choices: the orders that answer it (crew.js shows them when the crew member opens the line)
     while (l.length > 3) { const i = l.findIndex((m) => !m.keepIt); l.splice(i >= 0 && i < l.length - 1 ? i : 0, 1); }
     held.set(id, l); emitChange();
     const urgent = !!opts.urgent || (kind === 'error' && !opts.feedback);   // damage, fire, flooding, alarms: may interrupt a conversation in progress
