@@ -534,6 +534,66 @@
    "docking": [
     "The Tern is coming into the bay, Captain."
    ]
+  },
+  "lab": {
+   "samples": [
+    "The samples are in the lab, Captain. Shall I start the analysis?",
+    "Everything Remora brought up is on the bench, Captain. Do you want me to start the analysis?"
+   ]
+  },
+  "debrief": {
+   "title": "Mission debrief",
+   "open": [
+    "Aqua Nova to {to}. This is the Captain's debrief for {mission}.",
+    "Aqua Nova to {to}, closing out {mission}."
+   ],
+   "assist": [
+    "We reached {vessel}, a {label}, and gave her crew the help they needed. They are safe."
+   ],
+   "document": [
+    "We reached {vessel}, a {label}, and recorded what we found. The record is attached to our log."
+   ],
+   "warn_off": [
+    "We found {vessel}, a {label}, where she should not have been. She has been warned off and has left."
+   ],
+   "withdraw": [
+    "We found {vessel}, a {label}, and withdrew. I made that decision and I stand by it."
+   ],
+   "assist_rescue": [
+    "We reached {vessel} and took everyone off. Saved: {saved} of {n}."
+   ],
+   "rescue_partial": [
+    "We reached {vessel}. Saved: {saved} of {n}. We could not reach the others in time."
+   ],
+   "rescue_none": [
+    "We reached {vessel} too late to save anyone. Saved: 0 of {n}."
+   ],
+   "survey": [
+    "The survey is complete and the data is with you."
+   ],
+   "patrol": [
+    "The patrol is complete. We held the area for the whole window."
+   ],
+   "patrol_partial": [
+    "We were on station for part of the window only."
+   ],
+   "too_late": [
+    "We were not on scene by the time you set. I regret it."
+   ],
+   "too_late_rescue": [
+    "We did not reach the casualty in time. Others came."
+   ],
+   "quit": [
+    "I stood the mission down. The reason is in our log."
+   ],
+   "close": [
+    "Contract payment: {pay}.",
+    "End of debrief."
+   ],
+   "offer": [
+    "Captain, {mission} is closed. Do you want me to send them a debrief?",
+    "The {mission} mission is closed, Captain. Shall I send the debrief?"
+   ]
   }
  }
 }

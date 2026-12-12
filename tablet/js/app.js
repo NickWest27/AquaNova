@@ -20,7 +20,7 @@ import { SHUTTLE_NAME, shuttle, BAY_SAFE_KT, bay, opPlan, bayWhy, bayDoorsOpen, 
 import './tern.js';
 import './commsModel.js';
 import './transfer.js';   // report replies wait in its incoming queue and download over the link
-import { tickLab, SAMPLE_KINDS, awardSurveyBonus } from './science.js';
+import { tickLab, SAMPLE_KINDS, awardSurveyBonus, samples as labSamples } from './science.js';
 import { el, $, toast, pad, modal, frameThrottle, viewProbe, TAP_GUARD_MS, autoRetroScroll } from './util.js';
 import { ICONS } from './ui.js';
 import { startSync, syncAtBoot } from './sync.js';
@@ -35,6 +35,7 @@ import { isOpen, visit, LOCKED } from './rooms.js';
 sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned('cruise') ? null : 'commission'));   // super cruise is commissioned in the trials area
 import { initMissionLog } from './missionLog.js';
 import { line as crewLine, loadCrewLines } from './crewLines.js';
+import { debriefReady, lastEnded } from './reports.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim } from './persist.js';
 import './guard.js';   // the guard watch on 156.8, 121.5 and 243.0 (comms)
@@ -797,6 +798,7 @@ async function boot() {
         const b = `BAT ${Math.round(s.battery)}%`; if (st.bat.textContent !== b) st.bat.textContent = b;
       } else if (type === 'enter') { say('helm', `We are at ${data.name}, Captain.`, '', { notice: `Arrival at ${data.name}` }); firstVisit(data); }
       else if (type === 'sleep-start') flag('slept');
+      else if (type === 'mission-ended') setTimeout(() => { if (debriefReady()) say('comms', crewLine('debrief.offer', { mission: (lastEnded() || {}).name }, 'Captain, the mission is closed. Do you want me to send them a debrief?'), 'mission', { key: 'debrief', valid: debriefReady, choices: ['Send the debrief', 'No debrief'] }); }, 1500);   // an offer after a generated mission ends (B-025)
       else if (type === 'rov-sample' && data && data.kind === 'rock') flag('cored');
       else if (type === 'remora-aboard') flag('rov_aboard');
       else if (type === 'arrived') { flag('arrived'); say('helm', data && data.held ? `We are at the waypoint, Captain. Holding course and ${Math.round(data.kt)} knots. Give me the word and I will stop her.` : 'Destination reached, Captain.'); }
@@ -837,7 +839,7 @@ async function boot() {
       else if (type === 'rov-home') say('science', crewLine('remora.alongside', {}, 'Remora is alongside, Captain. Request to bring her aboard?'), 'mission', { key: 'rov-home', valid: () => !!(sim.s.rov && sim.s.rov.home), choices: ['Bring her aboard', 'Remora: stand by'] });   // a request, not an order to the Captain (B-023)
       else if (type === 'rov-blocked') say('science', 'Remora has hit shoal water on her way back, Captain. She has stopped. Somebody needs to pilot her round it.', 'error');
       else if (type === 'rov-reading') say('science', `Magnetometer reading from ${data.site} is in the lab, live over the tether.`, '', { action: true });
-      else if (type === 'remora-unloaded') say('science', `Sample unloaded and in the lab.${data.left ? ` ${data.left} to go.` : ''}`, '', { action: true });
+      else if (type === 'remora-unloaded') { if (data.left) say('science', `Sample unloaded and in the lab. ${data.left} to go.`, '', { action: true }); else say('science', crewLine('lab.samples', {}, 'The samples are in the lab, Captain. Shall I start the analysis?'), 'mission', { key: 'lab-samples', valid: () => labSamples().some((q) => q.status === 'raw'), choices: ['Start analysis', 'Analyse later'] }); }   // an offer, not an order (B-024)
       else if (type === 'hug-off') say('helm', data.why === 'docked' ? 'Following the floor ended, Captain.' : 'The water is too shallow to follow the floor, Captain. Holding this depth.', 'mission', { hold: false });
       else if (type === 'shuttle-standoff') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. You are below 800 metres, past our safe depth. We are holding off your beam at a safe distance and a safe depth. Bring her up above 800 metres and we will come in.`, 'mission');
       else if (type === 'shuttle-lostlink') say('comms', `Captain, we have lost radio contact with ${SHUTTLE_NAME}. She is continuing her mission, and she will surface to try a check-in every hour. Orders for her will wait until we have contact.`, 'mission');
