@@ -8,7 +8,7 @@ import { gameState } from './persist.js';
 import { posText, whereText } from './pxNavLog.js';
 import { SYSTEMS, eng } from './engineering.js';
 import { contactsFor } from './sonar.js';
-import { disabledMarks, roundsAway } from './defense.js';
+import { disabledMarks, roundsAway, firedCount } from './defense.js';
 import { pendingGrants, money } from './economy.js';
 
 export const KINDS = { science: 'Science report', position: 'Position report', action: 'Action report' };
@@ -60,7 +60,8 @@ function actionReport(link) {
   const hostile = contactsFor('ship').filter((c) => c.icon && c.icon.aff === 'hostile' && !c.lost);
   out.push(hostile.length ? `\nHOSTILE CONTACTS: ${hostile.length}.\n${hostile.map((c) => `  ${c.desig || 'track'} ${c.name || ''}`.trimEnd() + `: bearing ${pad3(c.bearing)}${c.range != null ? `, ${c.range.toFixed(1)} nm` : ', range unknown'}`).join('\n')}` : '\nHOSTILE CONTACTS: none held.');
   const away = roundsAway().length, down = disabledMarks();
-  out.push(away || down.length ? `\nENGAGEMENTS: ${away} round${away === 1 ? '' : 's'} away; ${down.length} ship${down.length === 1 ? '' : 's'} put out of action${down.length ? ` (${down.map((m) => m.name || m.id).join(', ')})` : ''}.` : '\nENGAGEMENTS: none.');
+  const fired = firedCount(), shots = fired.ctr + fired.lrc, parts = [fired.ctr && `${fired.ctr} MAKO`, fired.lrc && `${fired.lrc} MAKO-V`].filter(Boolean);   // every launch, not only the rounds still running (B-037)
+  out.push(away || shots || fired.decoy || down.length ? `\nENGAGEMENTS: ${shots} round${shots === 1 ? '' : 's'} launched${parts.length ? ` (${parts.join(', ')})` : ''}${fired.decoy ? `, ${fired.decoy} decoy${fired.decoy === 1 ? '' : 's'}` : ''}; ${away} still away; ${down.length} ship${down.length === 1 ? '' : 's'} put out of action${down.length ? ` (${down.map((m) => m.name || m.id).join(', ')})` : ''}.` : '\nENGAGEMENTS: none.');
   return { subject: 'Action report', text: out.join('\n') };
 }
 
@@ -69,7 +70,7 @@ export function reportReady(kind) {
   if (kind === 'position') return true;
   if (kind === 'science') return unreported().length > 0;
   const s = sim.s, h = eng().health || {};
-  return s.hull < 99.5 || SYSTEMS.some((x) => (h[x.id] ?? 100) < 100) || contactsFor('ship').some((c) => c.icon && c.icon.aff === 'hostile' && !c.lost) || roundsAway().length > 0 || disabledMarks().length > 0;
+  return s.hull < 99.5 || SYSTEMS.some((x) => (h[x.id] ?? 100) < 100) || contactsFor('ship').some((c) => c.icon && c.icon.aff === 'hostile' && !c.lost) || roundsAway().length > 0 || disabledMarks().length > 0 || firedCount().ctr + firedCount().lrc + firedCount().decoy > 0;
 }
 
 /** { subject, text, ids? } for one kind of report, sent over the link named */

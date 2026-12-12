@@ -150,6 +150,9 @@ function sendReport(kind) {   // science | position | action (owner, 2026-12-09)
   if (r.why === 'busy') return no('A transmission is already under way, Captain.');
   return no(`No ${r.L.label} link, Captain: ${r.st.status.toLowerCase()}. The antenna must be near the surface. Raise it, or pick another source on the Comms controls.`);
 }
+/** "Captain, " goes in front of a held line, so its first letter drops to lower case, unless the first word is an acronym (MAKO, MAKO-V, AURA, ARIA, UOA) or a name
+ *  (B-034: "MAKO-V away" read "mAKO-V away"). */
+export const lcFirst = (h) => (/^(?:[A-Z]{2,}|Remora|Tern|Aqua|Chief|Dr\b|Lt\b|Marcus|Alex|Nicole|Doyle|Washington|Patel|Meridian)/.test(h) ? h : h.charAt(0).toLowerCase() + h.slice(1));
 const ORDERS = {
   'Undock': () => { if (!docked()) return no('We are already undocked, Captain.'); if (splashGate()) return SPLASH_ASK; setTimeout(() => toggleDock(), 600); return 'Undocking. Disconnecting shore power and releasing the clamps.'; },
   'Dock': () => {
@@ -230,6 +233,7 @@ const ORDERS = {
 };
 // Orders that need a number. Each option runs when picked.
 const PARAM = {
+  'Set the super cruise speed': () => ({ title: 'Super cruise at …', opts: [['40 knots', 40], ['60 knots', 60], ['80 knots', 80], ['Full: 100 knots', 100]].map(([l, kt]) => [l, () => { const r = sim.setCruise(true, kt); return r.ok ? `Super cruise at ${kt} knots, aye.${sim.s.spool >= 1 || (sim.s.speed > 30) ? '' : ' Spooling up the drive: eight seconds.'}` : no(cruiseWhy(r.why)); }]) }),   // B-029: the speed is chosen, not only on or off
   'Make your depth': () => ({ title: 'Make your depth …', opts: [['Surface', 0], ['30 m', 30], ['100 m', 100], ['300 m', 300], ['500 m', 500], ['1000 m', 1000], ['2000 m', 2000]].map(([l, v]) => [l, () => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.'))]).concat([['Custom depth …', null, (give) => askDepth((v) => give(stage(() => (docked() ? 'We are docked, Captain.' : v ? dive(v, 'Aye.') : (sim.setDepth(0), 'Coming to the surface, aye.')))), 'Make your depth')]]) }),
   'Come left': () => ({ title: 'Come left …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading - d); sim.cancelCourse({ quiet: true }); return `Coming left to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
   'Come right': () => ({ title: 'Come right …', opts: [5, 10, 20, 45, 90].map((d) => [`${d}°`, () => { sim.setHeading(sim.s.targetHeading + d); sim.cancelCourse({ quiet: true }); return `Coming right to ${hdgText(sim.s.targetHeading)}, aye.`; }]) }),
@@ -300,7 +304,7 @@ const SAY = {
   'Launch the Tern to': 'Get the Tern ready to go to …', 'Request departure clearance': 'Ask the harbour for departure clearance.',
   'Plot a search pattern': 'Plot a search pattern …', 'Make your depth': 'Take us to …', 'Make your heading': 'Steer …', 'Make your speed': 'Make our speed …', 'Make periscope depth': 'Periscope depth.', 'Navigate the route': 'Navigate the route.', 'Steer by hand': 'Take her off NAV. Steer by hand.',
   'Override the bay speed limit': 'Ignore the bay speed limit.', 'Restore the bay speed limit': 'Back to the bay speed limit.',
-  'Open the bulkheads': 'Open the bulkheads.', 'Engage super cruise': 'Super cruise.', 'Disengage super cruise': 'Out of super cruise.',
+  'Open the bulkheads': 'Open the bulkheads.', 'Engage super cruise': 'Super cruise.', 'Set the super cruise speed': 'Super cruise at …', 'Disengage super cruise': 'Out of super cruise.',
 };
 const STATUS_SAY = { helm: 'How are things at the helm?', sensors: 'Anything out there, Alex?', communications: 'Any traffic, Nicole?', security: 'All quiet, Lieutenant?', science: 'How is the lab?' };
 const sayFor = (t, id) => { const l = (t === 'Status report' && STATUS_SAY[id]) || SAY[t] || t; return t in PARAM && !l.endsWith('…') ? `${l} …` : l; };   // an order that asks for a value opens a menu: it ends with …
@@ -334,7 +338,7 @@ const TREE = {
   helm: () => [
     F('Depth', O('Make periscope depth', () => underway() && Math.abs(sim.s.depth - PERISCOPE_M) > 1.5), O('Make your depth', underway), O('Hug the floor', () => underway() && !sim.s.hug), O('Stop hugging the floor', () => !!sim.s.hug)),
     F('Heading', O('Navigate the route', () => underway() && !sim.s.wpt && sim.s.fixes.length > 0), O('Steer by hand', () => !!sim.s.wpt), O('Make your heading', underway), O('Come left', underway), O('Come right', underway)),
-    F('Speed', O('Slow for the recovery', aurasWaiting), O('Keep slowing', () => !!sim.s.speedAsk), O('Hold my speed', () => !!sim.s.speedAsk), O('Make your speed', underway), O('All stop', () => underway() && (sim.s.speed > 0.1 || sim.s.throttle > 0)), O('Override the bay speed limit', () => bayDoorsOpen() && !bayState().override), O('Restore the bay speed limit', () => bayDoorsOpen() && !!bayState().override), O('Engage super cruise', () => underway() && !sim.s.cruise), O('Disengage super cruise', () => !!sim.s.cruise)),
+    F('Speed', O('Slow for the recovery', aurasWaiting), O('Keep slowing', () => !!sim.s.speedAsk), O('Hold my speed', () => !!sim.s.speedAsk), O('Make your speed', underway), O('All stop', () => underway() && (sim.s.speed > 0.1 || sim.s.throttle > 0)), O('Override the bay speed limit', () => bayDoorsOpen() && !bayState().override), O('Restore the bay speed limit', () => bayDoorsOpen() && !!bayState().override), O('Engage super cruise', () => underway() && !sim.s.cruise), O('Set the super cruise speed', underway), O('Disengage super cruise', () => !!sim.s.cruise)),
     F('Docking', O('Undock', docked), O("Let's take her to sea", canSail), O('Dock', () => underway() && atDock())),
     F('Navigation', O("Let's go home", () => underway() && !!sim.dockPoi() && !atDock()), O('Plot a search pattern', underway)),
     F('Ship', O('Status report')),
@@ -476,7 +480,7 @@ export function mount(body, ctx, opts = {}) {
       const arriving = c.id === 'security' && !!opts.face && (gameState.getProperty('mission.objectives') || []).some((o) => o.id === 'meetTheCrew_pickup_communicator' && o.status !== 'completed');   // the pin not picked up yet (app.js commsLocked)
       const intro = INTRO[c.id] + (arriving ? ' ' + ARRIVAL_DIRECTIONS : ''); logLine(c.id, 'crew', fill(intro)); reply = { said: null, text: fill(intro) }; page = 'reply'; markRead(); render(); return; }
     const answers = heldChoices(c.id), held = takeHeld(c.id);   // what they tried to tell the Captain while he was elsewhere, and the orders that answer it
-    if (held.length) { greeted = true; reply = { said: null, text: held.map((h, i) => (i || /\bCaptain\b/.test(h) ? h : `Captain, ${h.charAt(0).toLowerCase()}${h.slice(1)}`)).join('\n\n'), held: true, called: !!opts.called, answers }; page = 'reply'; } else page = 'cat';
+    if (held.length) { greeted = true; reply = { said: null, text: held.map((h, i) => (i || /\bCaptain\b/.test(h) ? h : `Captain, ${lcFirst(h)}`)).join('\n\n'), held: true, called: !!opts.called, answers }; page = 'reply'; } else page = 'cat';
     markRead(); render();
   }
   // developer: rewrite the line on screen (editText.js). The box has the keyboard; Save keeps it here and writes a bug note for Claude.

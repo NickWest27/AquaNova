@@ -130,7 +130,7 @@ export function launchTern(spec) {
   } else { dest = spec.dest; label = dest.name; mission = 'goto'; }
   if (!seafloor.inside(dest.lat, dest.lon)) return { ok: false, text: `${dest.name} is outside our Area of Operations, Captain. We are not cleared.` };
   if (tripNm(s, dest) > shuttleRangeNm()) return { ok: false, text: `${dest.name} is too far for the Tern and back, Captain. Her range is ${shuttleRangeNm().toFixed(0)} miles.` };
-  setManning(2, spec.kind === 'supply' ? 2 : 1);
+  if (!sh.manSet) setManning(2, spec.kind === 'supply' ? 2 : 1, false);   // the standing crew, unless the Captain set the counts himself (B-036)
   const r = launchShuttle();
   if (!r.ok) return { ok: false, why: r.why, text: { busy: 'Her docking port is still cycling', doors: 'The outer doors are too damaged to open', charge: 'She needs more charge', o2: 'She needs more air', tether: "Remora's tether is holding the doors open", out: 'She is already out' }[r.why] || 'Cannot launch now' };
   sh.pending = { kind: mission, dest, label, n: spec.n };

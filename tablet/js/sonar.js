@@ -218,7 +218,7 @@ export function depthText(c) {
   const k = c.dclass; if (k === 'surface') return 'SURFACE'; if (k === 'seabed') return 'SEABED'; if (k === 'sub') return `~${Math.round(c.ref.depth / 10) * 10} M`; return 'UNKNOWN';
 }
 function shipContact(a, src, line) {
-  const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = v.dyn ? v.kt * 1.2 : v.kt, D = (ident && declaredAs(v)) || v;   // D: who she says she is (T-10: a spoofed AIS), else who she is
+  const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = traffic.disabled.has(v.id) ? 0 : v.dyn ? v.kt * 1.2 : v.kt, D = (ident && declaredAs(v)) || v;   // D: who she says she is (T-10: a spoofed AIS), else who she is
   const pos = a.pos || (!a.ais ? tmaFix('ship:' + v.id, line.brg, toward(src, a).nm, a.hdg, kt, src, line.sig != null ? line.sig : 1, 'ship:' + v.id + '|' + src.id) : null), range = pos ? toward(src, pos).nm : null;   // no fix: the ship's TMA estimate, once it has one
   const cls = classOf(v), id = 'ship:' + v.id;
   const cand = a.cand || pos;   // an unconfirmed crossing still builds the track of fixes (movement over time resolves it)

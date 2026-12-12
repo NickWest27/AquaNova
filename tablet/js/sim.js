@@ -94,14 +94,18 @@ export function toward(a, b) {
 sim.speedCaps = [];   // functions (s) => fastest allowed speed (kt) or null; f.why names the limit for the helm's report ('bay', 'jets', ...)
 sim.depthCaps = [];   // functions (s) => deepest allowed depth or null (the Tern's limit while she is out)
 sim.jetTop = sim.jetTop || (() => MAX_KT);   // the jets' top speed found in the Sea Trials (trials.js replaces this)
-sim.maxKt = () => { const od = sim.s.overdrive; return sim.s.cruise ? SUPER_KT : od && od.kind === 'speed' ? MAX_KT * od.f : sim.jetTop(); };   // overdrive: a trials push past the top speed (trials.js)
+/** Super cruise is a speed you can choose (B-029): 40 kt up to the full 100. */
+export const CRUISE_MIN_KT = 40;
+sim.maxKt = () => { const od = sim.s.overdrive; return sim.s.cruise ? (sim.s.cruiseKt || SUPER_KT) : od && od.kind === 'speed' ? MAX_KT * od.f : sim.jetTop(); };   // overdrive: a trials push past the top speed (trials.js)
 /** Engage or drop super cruise. Needs deep water under and ahead of the ship, and not docked. */
 /** Why super cruise was refused, as the helm says it. */
 export const cruiseWhy = (why) => ({ docked: 'We are docked, Captain.', power: 'We have no power for super cruise, Captain.', fusion: 'The fusion drive is down, Captain. Engineering can bring it back.', commission: 'Super cruise has not been commissioned yet, Captain. UOA wants it tested in the trials area first.', doors: 'The outer doors are damaged, Captain. No super cruise until the dry dock mends them.', surface: `She needs ${CRUISE_MIN_DEPTH} metres of water over her for super cruise, Captain. Take her down first.` })[why] || 'Not enough deep water ahead, Captain. Super cruise needs 120 m under us for the next 9 miles.';
-sim.setCruise = (on) => {
+sim.setCruise = (on, kt = null) => {
   const s = sim.s;
   if (!on) { if (s.cruise) { s.cruise = false; sim.touch(); } return { ok: true }; }
   if (s.docked) return { ok: false, why: 'docked' };
+  if (s.cruise && kt != null) { s.cruiseKt = clamp(kt, CRUISE_MIN_KT, SUPER_KT); sim.touch(); return { ok: true, kt: s.cruiseKt }; }   // already in super cruise: just the speed changes, no new spool-up
+  s.cruiseKt = clamp(kt == null ? SUPER_KT : kt, CRUISE_MIN_KT, SUPER_KT);
   if (s.battery <= 0) return { ok: false, why: 'power' };
   for (const f of sim.cruiseGate || []) { const why = f(); if (why) return { ok: false, why }; }   // e.g. the fusion drive offline (engineering.js)
   if (s.depth < CRUISE_MIN_DEPTH - 1) return { ok: false, why: 'surface' };
@@ -497,11 +501,11 @@ function nearestWater(lat, lon) {
 /** Where a lost AURA steers to meet the ship (owner, 2026-11-30: 'return to us on an intercept of our course'). It runs the ship's
  *  position, course and speed at the moment the link was lost forward, and picks the first point on that track it can reach in time
  *  (at most two hours ahead: after that she has surely changed something). A stopped ship: her position. */
-const shipState = () => { const s = sim.s; return { lat: s.lat, lon: s.lon, heading: s.heading, kt: s.speed, at: s.clock, cruise: !!s.cruise, route: s.cruise && s.route && s.route.length ? s.route.map((q) => ({ lat: q.lat, lon: q.lon })) : null }; };
+const shipState = () => { const s = sim.s; return { lat: s.lat, lon: s.lon, heading: s.heading, kt: s.speed, at: s.clock, cruise: !!s.cruise, cruiseKt: s.cruiseKt, route: s.cruise && s.route && s.route.length ? s.route.map((q) => ({ lat: q.lat, lon: q.lon })) : null }; };
 const AURA_BEAM_S = 180, AURA_BEAM_DEG = 15;   // owner, 2026-12-03: an AURA chasing a ship in noisy super cruise may sound a beam ping along its intercept bearing every 3 minutes to get a fix
 function shipIntercept(w) {
   const f = w.lostFrom; if (!f) return sim.s;
-  const fkt = f.cruise ? SUPER_KT : f.kt;   // in super cruise (or just engaged): she is assumed to run at super cruise speed (owner, 2026-12-03)
+  const fkt = f.cruise ? (f.cruiseKt || SUPER_KT) : f.kt;   // in super cruise (or just engaged): she is assumed to run at super cruise speed (owner, 2026-12-03)
   const poly = f.route && f.route.length ? [{ lat: f.lat, lon: f.lon }, ...f.route] : null;   // ...along the plotted route, if there is one
   const at = (t) => {
     if (poly) { let d = (fkt * Math.min(7200, t - f.at)) / 3600; for (let i = 1; i < poly.length; i++) { const L = toward(poly[i - 1], poly[i]).nm; if (d <= L || i === poly.length - 1) { const k = L > 0 ? Math.min(1, d / L) : 1; return { lat: poly[i - 1].lat + (poly[i].lat - poly[i - 1].lat) * k, lon: poly[i - 1].lon + (poly[i].lon - poly[i - 1].lon) * k }; } d -= L; } }
@@ -716,7 +720,10 @@ sim.dockPoi = () => sim.s.pois.find((p) => p.type === 'dock');
  *  reached in one turn and never orbited. */
 export function autopilotCap(headingErrDeg, distNm, free = false) {   // free: the Captain ordered a speed on this course, so the approach no longer slows her (the turns still do)
   const byHeading = headingErrDeg > 60 ? 1 : headingErrDeg > 25 ? 1.5 : headingErrDeg > 10 ? 3 : sim.maxKt();
-  const byDistance = free ? Infinity : Math.max(1, distNm * 6.3);
+  // super cruise brakes by its real stopping distance (B-029): the drive eases down at 12% of the gap a second, so from v the ship covers about (v - 14) x TIMESCALE / 432 nm; twice that, for margin. The old
+  // 6.3 kt per mile started slowing a 100 kt ship 16 miles out whatever the clock.
+  const brake = sim.s.cruise ? MAX_KT + (distNm * 432) / (2 * Math.max(1, TIMESCALE)) : 0;
+  const byDistance = free ? Infinity : Math.max(1, distNm * 6.3, brake);
   return Math.min(byHeading, byDistance);
 }
 
