@@ -112,3 +112,6 @@ Screens and windows that sit in a room picture are now transparent holes in the 
 | launchbay | the console screen, the airlock gauge, the LAUNCH BAY 2 sign |
 | engineering | the main screen and the two side screens |
 Not changed: the reactor cores in Engineering (glow over the art, blended), the dry dock (no screens), crew sprites. Not cut: console and PED frames (`pda-frame*.webp`, `comm-pin*.webp`) are separate frames; say if they need openings too. A new room screen: add its polygon to `HOLES` in `cut_windows.py`, mark the element `under`, run the tool.
+
+## Crew faces: native sides (owner, 2026-12-13)
+`PORTRAITS.communications` and `PORTRAITS.helm` are native LEFT, `PORTRAITS.sensors` native RIGHT (how they sit relative to the Captain), not mirror-safe, so the game never flips them (`art.js`, test `art_side_test.py`). The crew scene pictures (`SCENES`) are unchanged: all three show the figure on the left and keep their `SCENE_BOX` text place. `docs/ASSET_BRIEFS.md` has the crew side rule for future crew prompts.
