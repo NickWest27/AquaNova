@@ -1,5 +1,5 @@
-// Which side the picture and the text go on in a dialogue (owner, 2026-12-13): a contact's picture stands on its own side (art.js pictureSide: random per contact, stable for the whole conversation, the
-// picture mirrored for it where that is safe) and the text box and the answers go on the opposite side (art.js textSide), so a face is never under the words. One place for the markup, used by the
+// Which side the picture and the text go on in a dialogue (owner, 2026-12-13): a picture stands on its own fixed side (art.js pictureSide: the side it was drawn on; pictures never flip)
+// and the text box and the answers go on the opposite side (art.js textSide), so a face is never under the words. One place for the markup, used by the
 // communicator's dialogue screen and portrait rows (stations/crew.js) and the station briefing card (app.js). A crew picture with no chosen side keeps its place (art.js SCENE_BOX).
 import { el } from './util.js';
 import { PORTRAITS, pictureSide, textSide, scenePic, SCENE_BOX } from './art.js';

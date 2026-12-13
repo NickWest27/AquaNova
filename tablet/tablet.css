@@ -1491,5 +1491,4 @@ body.px-station .ped-lbl { font-size: 0.9rem; }
 .scene.drydock .dd-dlg-face { width: 110px; height: 110px; border-radius: 10px; border: 3px solid var(--cyan); object-fit: cover; }
 .scene.drydock .dd-dlg-btns { display: flex; gap: 16px; margin-top: 18px; }
 .scene.drydock .dd-dlg-btns .btn { flex: 1; font-size: 34px; padding: 14px 8px; }
-.flip-x { transform: scaleX(-1); }
 .scene.drydock .dd-dlg-box.side-left { left: 3%; right: 56%; }

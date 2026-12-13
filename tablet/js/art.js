@@ -69,20 +69,20 @@ function pic(set, id, cls) {
   const key = cls + '|' + id; let img = pics.get(key);
   if (!img) {
     img = el('img', { class: cls, alt: '', draggable: 'false', decoding: 'async' });
-    const apply = () => { const q = getQuality(); img.classList.toggle('px', q === 'retro'); img.classList.toggle('flip-x', pictureMirror(id, set)); const src = p[q]; if (!img.src.endsWith(src)) img.src = src; };
+    const apply = () => { const q = getQuality(); img.classList.toggle('px', q === 'retro'); const src = p[q]; if (!img.src.endsWith(src)) img.src = src; };
     apply(); window.addEventListener('art-change', apply); pics.set(key, img);
   }
   return img;
 }
 /** A crew member's portrait (or null when there is none yet). */
-// Crew sit round the Captain, so their pictures stand the way they sit (owner, 2026-12-13): Nicole and Marcus on the LEFT, Alex on the RIGHT. Registered as `native` (not mirror-safe: the game never flips them).
-for (const [id, side] of [['communications', 'left'], ['helm', 'left'], ['sensors', 'right']]) Object.assign(PORTRAITS[id], { native: side, mirrorSafe: false });
+// Crew sit round the Captain, so their pictures stand the way they sit (owner, 2026-12-13): Nicole and Marcus on the LEFT, Alex on the RIGHT. Registered as `native` (pictures never flip).
+for (const [id, side] of [['communications', 'left'], ['helm', 'left'], ['sensors', 'right']]) Object.assign(PORTRAITS[id], { native: side });
 // Portraits of the people who write or call the ship (the owner's pictures of 2026-12-13, tools/contact_art.py). file: [the id the game uses, the side the subject
-// stands on as drawn]. No readable text in the art, so the game may mirror them (mirrorSafe). Each of the 16 senders of docs/ASSET_BRIEFS.md joins this table.
+// stands on as drawn]. Pictures never flip: the side drawn is the side kept. Each of the 16 senders of docs/ASSET_BRIEFS.md joins this table.
 const CONTACT_PORTRAITS = { okafor: ['operationsDirector', 'right'], uoa_accounts: ['uoa_accounts', 'left'], webb: ['researchCoordinator', 'right'], grey_net: ['grey_net', 'right'] };
-for (const [file, [id, native]] of Object.entries(CONTACT_PORTRAITS)) PORTRAITS[id] = { original: `retro/assets/contacts/${file}_original.jpg`, retro: `retro/assets/contacts/${file}.png`, native, mirrorSafe: true };
+for (const [file, [id, native]] of Object.entries(CONTACT_PORTRAITS)) PORTRAITS[id] = { original: `retro/assets/contacts/${file}_original.jpg`, retro: `retro/assets/contacts/${file}.png`, native };
 // Manny Tavares, the yard foreman (a contact, not a crew id; owner's art of 2026-12-13, tools/manny_art.py): speaks only in the dry dock
-PORTRAITS.yardForeman = { original: 'retro/assets/crew/yardForeman_original.jpg', retro: 'retro/assets/crew/yardForeman.png', native: 'left', mirrorSafe: false };   // a readable TAVARES patch: never mirrored
+PORTRAITS.yardForeman = { original: 'retro/assets/crew/yardForeman_original.jpg', retro: 'retro/assets/crew/yardForeman.png', native: 'left' };   // 
 export const portrait = (id, cls = 'portrait') => pic(PORTRAITS, id, cls);
 
 // Crew scene pictures (owner, 2026-11-26): talking with this crew member, the communicator becomes a 90s-style dialogue screen: the picture
@@ -91,28 +91,30 @@ export const SCENES = {
   communications: { original: 'retro/assets/crew/communications_scene_original.jpg', retro: 'retro/assets/crew/communications_scene.png' },   // Nicole at the comms station (a stand-in until the owner has the over-the-shoulder pose)
   ...Object.fromEntries(['helm', 'executiveOfficer', 'science', 'engineering', 'security', 'sensors'].map((id) => [id, { original: `retro/assets/crew/${id}_scene_original.jpg`, retro: `retro/assets/crew/${id}_scene.png` }])),   // the owner's pictures, 2026-11-27
 };
-SCENES.yardForeman = { original: 'retro/assets/crew/yardForeman_scene_original.jpg', retro: 'retro/assets/crew/yardForeman_scene.png', native: 'left', mirrorSafe: false };   // his dialogue frame in the dry dock room
+SCENES.yardForeman = { original: 'retro/assets/crew/yardForeman_scene_original.jpg', retro: 'retro/assets/crew/yardForeman_scene.png', native: 'left' };   // his dialogue frame in the dry dock room
 /** Where the text box goes on each scene picture: on the empty side. 'right' (default), 'left', 'side-left' (narrow, beside a standing figure),
  *  'right-short' (right, stopping above a hand at the bottom) or 'bottom' (across the lower third, when the figure fills the middle). */
 export const SCENE_BOX = { helm: 'right-short', science: 'side-left', security: 'left', engineering: 'bottom' };
 
-// Which side a picture stands on, and where the text goes (owner, 2026-12-13). A picture entry may say where its subject stands (`native`: 'left' or 'right')
-// and whether the game may mirror it (`mirrorSafe`: true when it has no readable text and nothing else that would read backwards). The game picks a side
-// per id, random but stable (a hash of the id: the same on every visit and for the whole conversation); a mirror-safe picture is flipped when its native side
-// is not the chosen one, a picture that is not mirror-safe keeps its own side. Crew (no `native`) keep their SCENE_BOX place.
-const hashId = (t) => { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+// Which side a picture stands on, and where the text goes (owner, 2026-12-13). Pictures never flip (owner: "once a side has been chosen, it is fixed; only
+// sprites can flip"): the side you draw is the side it keeps. A picture entry says where its subject stands (`native`: 'left' or 'right'), and the dialogue
+// text box goes on the opposite side. A picture with no `native` gets a default that matches today's look (listed by `sidesDefaulted()`, logged in docs/ASSETS.md):
+// a face defaults to 'left'; a crew scene follows SCENE_BOX below.
 const entryOf = (id, set) => (set || SCENES)[id] || SCENES[id] || PORTRAITS[id] || null;
-/** The side a contact's subject stands on in its picture now: 'left' or 'right' (null for a picture with no `native`, such as a crew picture). */
+/** The side a picture's subject stands on: its `native` side; a face with none registered is 'left'; a scene with none registered gives null (SCENE_BOX decides the text place). */
 export function pictureSide(id, set) {
-  const p = entryOf(id, set); if (!p || !p.native) return null;
-  return p.mirrorSafe ? ((hashId('side:' + id) & 1) ? 'left' : 'right') : p.native;
+  const p = entryOf(id, set); if (p && p.native) return p.native;
+  return set === PORTRAITS && p ? 'left' : null;
 }
-/** True when the game flips this picture left to right to put the subject on its chosen side. */
-export const pictureMirror = (id, set) => { const p = entryOf(id, set); const side = pictureSide(id, set); return !!(p && side && p.mirrorSafe && side !== p.native); };
+/** Pictures never mirror. (Kept so older callers keep working; always false.) */
+export const pictureMirror = () => false;
 /** Where the dialogue text box goes: 'left' or 'right' (the empty side, opposite the subject), or 'bottom' for a crew picture that fills the middle.
- *  For a crew picture it follows SCENE_BOX ('left', 'side-left' -> 'left'; 'bottom'; else 'right'). The UI lays the text box out on this side. */
+ *  For a crew picture with no registered side it follows SCENE_BOX ('left', 'side-left' -> 'left'; 'bottom'; else 'right'). The UI lays the text box out on this side. */
 export function textSide(id) {
   const side = pictureSide(id); if (side) return side === 'left' ? 'right' : 'left';
   const b = SCENE_BOX[id] || 'right'; return b === 'left' || b === 'side-left' ? 'left' : b === 'bottom' ? 'bottom' : 'right';
-}/** A crew member's scene picture (or null). */
+}
+/** Pictures with no `native` side registered, and the default each uses now (so we can see which need a side). */
+export const sidesDefaulted = () => [...Object.keys(PORTRAITS).filter((id) => !PORTRAITS[id].native).map((id) => ['face', id, 'left']), ...Object.keys(SCENES).filter((id) => !SCENES[id].native).map((id) => ['scene', id, 'text ' + textSide(id)])];
+/** A crew member's scene picture (or null). */
 export const scenePic = (id, cls = 'rd-pic') => pic(SCENES, id, cls);
