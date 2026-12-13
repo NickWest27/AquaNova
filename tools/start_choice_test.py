@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The start choice, Campaign or Mission: on the title screen and in PED > Settings > General. A first run with no progress starts the other kind at once; a game with progress asks first.
-python3 tools/start_choice_test.py   (screenshots: tools/shots/start_choice.png, start_choice_ped.png, start_choice_confirm.png)"""
+"""The start choice, Campaign or Mission: on the title screen only (PED > Settings holds no NEW GAME: a standing rule). A first run with no progress starts the other kind at once; a game with progress asks first.
+python3 tools/start_choice_test.py   (screenshots: tools/shots/start_choice.png, start_choice_confirm.png)"""
 import os, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,14 +27,12 @@ def main():
         act = pg.evaluate("()=>[...document.querySelectorAll('#start-choice .kind-btn.on')].map(b=>b.dataset.kind)")
         check("after the start the Mission button is the lit one", act == ["mission"], act)
         check("the active logbook says it is a Mission game", pg.evaluate("(async()=>{const P=await import('./js/persist.js'); return (P.saveManager.getActiveLogbook()||{}).kind})()") == "mission")
-        # board, then PED > Settings has the choice too
+        # board; PED > Settings must NOT hold a new-game button (standing rule, ped_test)
         pg.tap("#board-btn"); pg.wait_for_timeout(1500)
         if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
         pg.evaluate("window.__aq.open('ped')"); pg.wait_for_timeout(600)
         pg.evaluate("()=>{const t=[...document.querySelectorAll('#ped-pop .tabs .btn, #ped-pop button')].find(b=>/Settings/i.test(b.textContent)); if(t) t.click()}"); pg.wait_for_timeout(500)
-        check("PED > Settings > General has the same two buttons", pg.locator("#ped-pop .kind-btn").count() == 2, pg.locator("#ped-pop .kind-btn").count())
-        pg.evaluate("()=>{const k=document.querySelector('#ped-pop .kind-pick'); if(k) k.scrollIntoView({block:'center'})}"); pg.wait_for_timeout(300)
-        pg.screenshot(path=os.path.join(ROOT, "tools", "shots", "start_choice_ped.png"))
+        check("PED > Settings has no Campaign / Mission buttons (a destructive button does not sit in Settings)", pg.locator("#ped-pop .kind-btn").count() == 0)
         # a game with progress asks before it is replaced
         pg.evaluate("(async()=>{const P=await import('./js/persist.js'); const l=P.saveManager.getActiveLogbook(); l.entries=[...(l.entries||[]), {}, {}];})()")
         pg.evaluate("(async()=>{const N=await import('./js/newGame.js'); window.__chosen = N.chooseKind('campaign');})()"); pg.wait_for_timeout(500)
