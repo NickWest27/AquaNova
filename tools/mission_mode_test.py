@@ -28,6 +28,8 @@ with sync_playwright() as p:
     r = js("const S=(await import('./js/seafloor.js')).seafloor; return {d:S.depthAt(s.lat,s.lon), docked:s.docked, depth:s.depth}")
     check("the ship is at sea over deep water (3000 m or more under her)", r["d"] is not None and r["d"] >= 3000 and not r["docked"] and r["depth"] < 300, r)
     check("no story mission is running or waiting", js("const m=await import('../game/systems/missionManager.js'); return m.default.activeMissions.size") == 0)
+    r = js("const E=await import('./js/economy.js'); return {funds:E.funds(), start:E.START_FUNDS, supplies:E.supplies()}")
+    check("money is the default and supplies are full (the seed does not touch them)", r["funds"] == r["start"] and r["supplies"] >= 99.9, r)   # full, less a few seconds at sea
     r = js("const g=G.getProperty('mission.gen')||{}; return {nextAt:g.nextAt, now:s.clock, offer:!!g.offer}")
     check("the generator has the first offer one game minute after the start", r["nextAt"] is not None and 0 < r["nextAt"] - r["now"] <= 75, r)
     js("s.speed=0; for(let i=0;i<30;i++) sim.step(30); return 1"); pg.wait_for_timeout(500)
