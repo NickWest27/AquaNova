@@ -313,7 +313,8 @@ class GameState {
             contacts: JSON.parse(JSON.stringify(this.state.contacts)),
             progress: JSON.parse(JSON.stringify(this.state.progress)),
             inventory: JSON.parse(JSON.stringify(this.state.inventory)),
-            settings: JSON.parse(JSON.stringify(this.state.settings))
+            settings: JSON.parse(JSON.stringify(this.state.settings)),
+            world: JSON.parse(JSON.stringify(this.state.world || {}))   // the world seed, sunk and disabled ships: without it every reload builds new traffic (B-038)
         };
     }
 
