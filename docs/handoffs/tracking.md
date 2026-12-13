@@ -32,6 +32,11 @@ Branch: tracking (from tablet)   Parent: integration session   Written 2026-12-1
 - **B-045:** `rec.sound` (and `c.notes[0]`) is the one sound line. `ui`: show `rec.sound` in the info box; do not add "WITH WINCH" for a natural sound (`rec.nature`). The box layout is `ui`'s.
 - **Tests:** `tracking_test` B-039, B-044, B-045 checks.
 
+## UPDATE 2026-12-13 (later): no drive hold, robust intercept, AURA ELT (section 27)
+- **Super cruise engages at once** (hold removed, as the owner decided). `shipIntercept` is more robust (real chase speed with a 10 percent margin, battery limit, nearest-approach fallback). `playtest_1203_test` is back to "engages at once, no hold".
+- **B-046 design: the ELT.** One mechanism: an AURA under 5 percent, or adrift, has `w.elt`; it surfaces and stops. `sim.eltBeacon` makes the place the AURA's last-known place (`w.known.beacon === true`) as soon as the ship can hear (link, LPI, or its own comms), and sends `aura-elt` (`via: 'ship'` at once, `via: 'uoa'` when late, Nicole's held line with bearing and range). **For `ui`:** draw an AURA with `w.elt` (or `w.known.beacon`) as a recovery marker (a beacon symbol at `w.known`), also on NAV and the AURA page; `w.dead` ones are adrift with the same beacon.
+- **Tests:** `tracking_test` has the new B-028 check (engages at once) and the B-046 check.
+
 ## How a contact becomes a track today (`traffic.js` `step()`)
 1. **Who listens:** the ship, and each AURA the control link reaches. Each has a 50% range `R50 = base × size × loudness × gains × flow` (12 nm ship, 6 nm AURA). Gains: scan ×2, active ×2 (directed ×3), focused beam ×1.6 in / ×0.6 out, listen sweep ×2, decoys (`mask`) and a ship's own decoy (`hide`).
 2. **Chance, not a wall:** `P = 1/(1+(d/R50)^6)`, nothing beyond 2×R50. A check every 5 s per ship and listener; heard until 2 checks in a row miss (`hears()`). An AURA within 0.5 nm (`AURA_CLOSE_NM`) always hears. Land between listener and contact hides it (sound, sight, AIS).

@@ -37,8 +37,8 @@ def main():
         r = pg.evaluate("""(async()=>{const T=await import('./js/sim.js'); const sim=T.sim, s=sim.s; Object.assign(s,{docked:false,depth:200,targetDepth:200,speed:20,throttle:1,cruise:false,wpt:null});
           const c=s.pois.find(p=>p.name==='Deep Trench Alpha'); Object.assign(s,{lat:c.lat,lon:c.lon,heading:0,targetHeading:0}); s.auras=[{n:1,name:'A1',lat:s.lat+0.2,lon:s.lon,mode:'escort',bat:100,heading:0}];
           const r0=sim.engageCruise ? sim.engageCruise() : (sim.setCruise ? sim.setCruise(true) : null);
-          for(let i=0;i<600;i++){sim.step(0.1);} const held={spool:s.spool, hold:s.holdSaid}; for(let i=0;i<1800;i++){sim.step(0.1);} const w=s.auras[0]; return {r0, held, cruise:s.cruise, spool:s.spool, speed:s.speed, hold:s.holdSaid, lostFrom:w&&w.lostFrom?{cruise:w.lostFrom.cruise}:null, lost:w&&w.lost}})()""")
-        check("super cruise engages with an AURA far off: the drive is held at the jets for up to two minutes (B-028), then bites; the AURA, out of link, plans for a ship in super cruise", r["cruise"] and r["held"]["hold"] and r["held"]["spool"] <= 0.96 and r["spool"] >= 0.99 and r["speed"] > 40 and bool(r["lostFrom"]) and r["lostFrom"]["cruise"], r)
+          for(let i=0;i<600;i++){sim.step(0.1);} const w=s.auras[0]; return {r0, cruise:s.cruise, spool:s.spool, speed:s.speed, hold:s.holdSaid, lostFrom:w&&w.lostFrom?{cruise:w.lostFrom.cruise}:null, lost:w&&w.lost}})()""")
+        check("super cruise engages at once and spools with an AURA far off (no hold, owner 2026-12-13); the AURA, out of link, plans for a ship in super cruise", r["cruise"] and r["spool"] >= 0.99 and r["speed"] > 40 and bool(r["lostFrom"]) and r["lostFrom"]["cruise"], r)
         # 12: speed, depth, heading stack on each AURA card (the Sensors/AURA station)
         pg.evaluate("window.__aq.open('aura')"); pg.wait_for_timeout(900)   # the AURA page is a canvas now: the stack's text cannot be read, only that each AURA has a card
         r = pg.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(x => x && x.startsWith('tile.'))")

@@ -860,13 +860,16 @@ async function boot() {
       else if (type === 'avoid-off') say('helm', `The floor has dropped away, Captain. Continuing to ${data.ordered} metres.`, '', { hold: false });
       else if (type === 'cruise-depth') say('helm', `Holding ${data.depth} metres, Captain. Any shallower and super cruise breaks the surface. Drop out of super cruise first if you want her higher.`, 'mission');
       else if (type === 'cruise-off') say('helm', data.why === 'shallow' ? 'Shallow water ahead, Captain. Dropping out of super cruise.' : data.why === 'docked' ? 'Super cruise disengaged.' : 'Power is gone. Super cruise is off.', 'mission');
-      else if (type === 'cruise-hold') say('helm', 'Holding the drive at the jets while the AURAs close up, Captain. A minute or two at most.', '', { hold: false });
       else if (type === 'aura-manual-lost') auraComms({ aura: data.aura, kind: 'manual-lost', loss: data.cruise });
       else if (type === 'aura-comms') auraComms(data);   // the lost-link reports (Comms; owner, 2026-11-30)
       else if (type === 'aura-ping') { const t = toward(sim.s, data), helper = sim.s.auras.find((q) => q.mode === 'reach' && q.reachFor === data.n); if (data.pingHeard) say('sensors', `Single ping, bearing ${String(Math.round(t.brg)).padStart(3, '0')}, ${Math.round(t.nm)} miles, Captain. That will be ${auraName(data)}. It is a position, not a link: still no telemetry. I have moved its mark on the chart${helper ? ` and ${auraName(helper)} is shifting toward it` : ''}. Anyone close to it heard it too.`, 'mission'); }
       else if (type === 'aura-reach-done' && data.why === 'leash') say('comms', `${auraName(data.aura)} cannot keep up with us and still reach for ${auraName(data.lost)}, Captain. I have brought it back into formation rather than lose it too.`);
       else if (type === 'aura-link-back') say('comms', `${auraName(data)} is back on the control link, Captain.`);
       else if (type === 'aura-low') say('sensors', `${auraName(data)} is down to its last charge, Captain. Recalling it.`, 'mission');
+      else if (type === 'aura-elt-on') { if (sim.auraLink(data).ok) say('sensors', `${auraName(data)} is under 5 percent, Captain. It has surfaced and stopped, and its beacon is on.`, 'mission'); }   // (owner B-046: the ship only knows if it hears the AURA; otherwise UOA tells it, below)
+      else if (type === 'aura-elt') { const w = data.aura, k = toward(sim.s, w), where = `bearing ${pad3b(k.brg)}, ${k.nm.toFixed(1)} miles`, late = data.lateS > 90 ? ` It has been transmitting for ${Math.max(1, Math.round(data.lateS / 60))} minutes.` : '';
+        if (data.via === 'ship') say('sensors', `We have ${auraName(w)}'s beacon, Captain: ${where}, at the surface and stopped.${late} It is marked on the chart for recovery.`, 'mission');
+        else say('comms', `Captain, UOA picked up the beacon of ${auraName(w)}: ${where} from us, at the surface and stopped.${late} It is marked on the chart for recovery.`, 'mission', { notice: `${auraName(w).toUpperCase()}: BEACON` }); }
       else if (type === 'aura-dead') say('sensors', `${auraName(data)} has lost power and is adrift, Captain. Bring the ship alongside to recover it.`, 'mission');
       else if (type === 'shuttle-search-done') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. Search pattern finished. Holding position and waiting for orders.`, 'mission');
       else if (type === 'aura-search-done') say('sensors', `${auraName(data)} has finished its search pattern and is rejoining the formation.`);
