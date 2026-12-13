@@ -18,6 +18,8 @@ import { drawCoast } from './pxCoast.js';
 import { cbox } from './pxTac.js';
 import { AFF, markShape, diamond, tri, ownShip, recordLook } from './pxMarks.js';
 import { tone, strengthOf, fadeAlpha, auraAim, lateData } from './pxTrace.js';
+import { contactFacts, viaAuras } from './contactFacts.js';
+export { viaAuras };
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
   yel: '#FFE066', teal: '#5CD1D4', line: '#637387', lost: '#424E63', aura: '#008751', grey: '#A1B1C4', bad: '#E04358', key: '#1D2B53', keyHi: '#263B59',
@@ -180,14 +182,12 @@ function panel(scr, src, cons, st, E) {
 }
 /** The picked contact's card: name, kind and side, six values, notes. A tap on it closes it (as on the HD page). */
 function card(scr, c, X, y, w, bx, bw) {
-  const col = recordLook(c).col;
-  scr.text(scr.fit(`${c.desig ? c.desig + ' ' : ''}${String(c.name).toUpperCase()}`, w), X, y, col);
-  const tag = c.lost ? `STALE ${Math.round(sim.s.clock - c.last)} S` : c.scanned ? 'SCANNED' : '';
-  const rec = c.rec || {}, prob = rec.probable ? `PROBABLE: ${String(rec.probable.text).replace(/^Probable:\s*/i, '').toUpperCase()}` : rec.nature ? 'NATURAL SOUND' : '';   // a lost contact is a stale mark: how old
-  scr.text(scr.fit([c.type, tag].filter(Boolean).join(' ').toUpperCase(), w), X, y + 10, C.txt);   // the side is the name's colour
+  const col = recordLook(c).col, F = contactFacts(c);   // one clear picture (contactFacts.js, B-045)
+  scr.text(scr.fit(F.title, w), X, y, col);
+  scr.text(scr.fit(F.line2, w), X, y + 10, C.txt);   // the side is the name's colour
   const vals = [['BRG', pad3(c.bearing)], ['RNG', c.range == null ? 'NO FIX' : (c.pos && c.pos.tma ? '~' : '') + c.range.toFixed(1)], ['SPD', String(c.speed ?? '-')], ['DEP', String(c.depth ?? '-')], ['CRS', c.course == null ? '-' : pad3(c.course)], ['AGE', ageText(c.age)]];
   vals.forEach(([k, v], i) => { const cx = X + (i % 2) * (w >> 1), cy = y + 23 + Math.floor(i / 2) * 18; scr.text(k, cx, cy, C.dim); scr.text(scr.fit(String(v).toUpperCase(), (w >> 1) - 4), cx, cy + 8, C.yel); });
-  const notes = [...(c.lost && c.why ? [c.why] : []), ...viaAuras(c.rec), ...(prob ? [prob] : []), ...(c.notes || []), ...(c.rec && c.rec.mismatch ? ['AIS DOES NOT MATCH HER SCREW'] : []), ...(c.rec && c.rec.active ? ['ECHO RANGED'] : []), c.inv && c.inv.length ? `${c.inv.join(', ')} investigating` : c.remote ? `Heard by ${c.byName}` : ''].filter(Boolean).join(' ').toUpperCase();
+  const notes = F.notes.join(' ');
   let yy = y + 79; const words = notes.split(/\s+/); let ln = '';
   for (const wd of words) { const t = ln ? ln + ' ' + wd : wd; if (scr.textW(t) > w) { if (yy > PN.y + PN.h - 26) break; scr.text(ln, X, yy, C.white); yy += 9; ln = wd; } else ln = t; }
   if (ln && yy <= PN.y + PN.h - 26) scr.text(ln, X, yy, C.white);
@@ -195,12 +195,6 @@ function card(scr, c, X, y, w, bx, bw) {
   scr.hit(PN.x, y, PN.w, PN.y + PN.h - y - 17, () => snrAct.deselect(), false, 'snr.card');
 }
 
-/** who holds each source, when it is an AURA and not the ship: "AIS VIA AURA 2" (an AURA at the surface hears AIS and ESM a short way; T-20) */
-export function viaAuras(rec) {
-  const by = (rec && rec.srcBy) || {}, out = [];
-  for (const [k, label] of [['A', 'AIS'], ['E', 'ESM'], ['C', 'CAMERA'], ['V', 'SIGHT']]) { const n = (by[k] || []).filter((x) => x !== 'ship'); if (n.length) out.push(`${label} VIA AURA ${n.join(', ')}`); }
-  return out;
-}
 /** MARK (the player's own label: hostile, friendly, clear), LINK ("same ship as S3") and SPLIT: three touch keys along the foot of the card (owner, 2026-12-10, T-13) */
 function cardButtons(scr, c, x, w) {
   if (c.kind !== 'ship' || (c.rec && c.rec.nature)) return;

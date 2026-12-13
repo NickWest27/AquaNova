@@ -12,7 +12,7 @@ import { posText, drawLog } from './pxNavLog.js';
 import { drawFill } from './pxNavFill.js';
 import { AFF, FEATURE, markShape, tri, diamond, ownShip, iconLook, ghostMark } from './pxMarks.js';
 import { ghostsFor, contactsFor } from './sonar.js';
-import { viaAuras } from './pxSnr.js';
+import { viaAuras } from './contactFacts.js';
 import { seafloor } from './seafloor.js';
 import { chartShips, shownName, idName, declaredAs } from './traffic.js';
 import { shuttle } from './bayops.js';

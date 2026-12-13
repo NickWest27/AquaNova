@@ -10,6 +10,7 @@ import { artImg, getQuality } from './art.js';
 import * as E from './engineering.js';
 import { say } from './notify.js';
 import { createBridgeConsole } from './bridge.js';
+import { createSnow } from './snow.js';
 import { createQuartersScreen } from './quartersScreen.js';
 import { createDryDockFx } from './drydockFx.js';
 import { samples, sampleName, jobs, points, research, LABS, SAMPLE_KINDS } from './science.js';
@@ -94,6 +95,25 @@ export function createScene(stage, { onOpen }) {
     else E.soundAlarm('captain');
   };
   const tpLamp = el('div', { class: 'tp-lamp' + (consoleApi.dsp ? ' on' : ''), style: 'left:1339px;top:1169px;width:34px;height:9px' });   // the little lamp above the trackpad: lit while DSP is on
+  // The two side windows are camera views too (owner, B-040): the left and the right half of the forward view (snow.js), on the painted glass: marine snow drifts out to the left on the left window and to the
+  // right on the right one as the ship goes ahead, in the same light, and with the view lights on it shows in the dark. Drawn about ten times a second while the bridge is up.
+  function sideWindows() {
+    const GL = [[0, 296], [32, 296], [59, 324], [59, 520], [38, 546], [0, 546]], BW = 61, BH = 250;   // the left window's glass (stage pixels); the right one is its mirror
+    const mk = (pts, x0) => { const cv = el('canvas', { width: BW, height: BH, class: 'bwin-cv' }), d = el('div', { class: 'bwin', style: `left:${x0}px;top:296px;width:${BW}px;height:${BH}px;clip-path:polygon(${pts.map(([x, y]) => `${x - (x0 ? x0 : 0)}px ${y - 296}px`).join(',')})` }, cv); return { d, g: cv.getContext('2d') }; };
+    const L = mk(GL, 0), R = mk(GL.map(([x, y]) => [1920 - x, y]), 1920 - BW);
+    const snowCv = document.createElement('canvas'), snow = createSnow(snowCv, undefined, { aspect: (BW * 2) / BH });
+    let last = 0;
+    const tick = (t) => {
+      requestAnimationFrame(tick);
+      if (!L.d.offsetParent || t - last < 100) return;
+      const dt = last ? Math.min(0.2, (t - last) / 1000) : 0; last = t;
+      snow.draw(dt);
+      const sw = snowCv.width, sh = snowCv.height;
+      for (const [w, sx] of [[L, 0], [R, sw >> 1]]) { w.g.imageSmoothingEnabled = false; w.g.drawImage(snowCv, sx, 0, sw >> 1, sh, 0, 0, BW, BH); }
+    };
+    requestAnimationFrame(tick);
+    return [L.d, R.d];
+  }
   bridge.append(
     el('div', { class: 'bridge-base' }),
     box('bmainbox', 244, 196, 1430, 524, [mainD]),                                                       // the big window
@@ -108,6 +128,7 @@ export function createScene(stage, { onOpen }) {
     slanted('', ctrD, 690, 125, [[723, 1310], [1193, 1310], [1220, 1406], [698, 1406]]),                                 // centre pad: the page's own controls
     slanted('', rightD, 590, 125, [[1230, 1310], [1620, 1310], [1679, 1406], [1260, 1406]]),                                // right pad: range, display and more
     frame, alarmBars,
+    ...sideWindows(),
     hs('COMMS', 250, 690, 270, 300, () => onOpen('comms'), 'top'),        // the comms console, left
     hs('SENSORS', 1400, 690, 270, 300, () => onOpen('sensors'), 'top'),   // the sensors console, right
     hs('NICOLE', 0, 590, 250, 520, () => onOpen('talk-communications'), 'top'),   // Nicole at comms: tap her to talk
