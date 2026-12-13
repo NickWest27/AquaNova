@@ -96,3 +96,14 @@ export function ghostMark(scr, x, y, errPx, ok = () => true) {
   if (er >= 5) for (let d = 0; d < 360; d += 6) { const px = Math.round(x + Math.sin((d * Math.PI) / 180) * er), py = Math.round(y - Math.cos((d * Math.PI) / 180) * er); if (ok(px, py) && (d / 6) % 2 === 0) scr.px(px, py, '#76879C'); }
   markShape(scr, x, y, 'unid', AFF.unknown, true);
 }
+
+/** A recovery beacon (an AURA with its ELT on, low on battery or adrift; B-046): a ring with a cross in it, in the alert colour. faint: the position is old. */
+export function beaconMark(scr, x, y, faint = false, ok = () => true) {
+  x = Math.round(x); y = Math.round(y);
+  const c = faint ? '#873B1E' : '#FF004D';
+  scr.rect(x - 5, y - 5, 11, 11, BG);
+  for (let d = 0; d < 360; d += 24) { const px = Math.round(x + Math.sin((d * Math.PI) / 180) * 5), py = Math.round(y - Math.cos((d * Math.PI) / 180) * 5); if (ok(px, py) && (!faint || (d / 24) % 2 === 0)) scr.px(px, py, c); }
+  scr.rect(x - 2, y, 5, 1, c); scr.rect(x, y - 2, 1, 5, c);
+}
+/** how old a position is: "40 S", "5 M", "2 H" */
+export const ageShort = (sec) => (sec < 90 ? `${Math.max(1, Math.round(sec))} S` : sec < 5400 ? `${Math.round(sec / 60)} M` : `${Math.round(sec / 3600)} H`);

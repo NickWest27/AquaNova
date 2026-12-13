@@ -15,7 +15,7 @@ import { crewStatus } from './crewRescue.js';
 import { def, CELLS, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, readyDecoy } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
 import { drawCoast } from './pxCoast.js';
-import { AFF, markShape, recordLook, ghostMark, tri, weapon, ownShip } from './pxMarks.js';
+import { AFF, markShape, recordLook, ghostMark, beaconMark, ageShort, tri, weapon, ownShip } from './pxMarks.js';
 import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState, destructTarget } from './tacView.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
@@ -100,6 +100,12 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
     { const lk = recordLook(c, !inside); markShape(scr, p.x, p.y, lk.kind, lk.col, lk.faint); }   // the one look every page uses
     tags.push({ t: `${c.desig || ''}`.trim(), x: p.x, y: p.y, col: C.white });
     hits.push({ id: c.id, x: p.x, y: p.y });
+  }
+  for (const w of s.auras || []) {   // an AURA's recovery beacon (B-046): where it was last heard, ELT and the age of the position
+    if (!(w.elt || (w.known && w.known.beacon))) continue;
+    const seen = sim.auraSeen(w), tw = toward(s, seen); if (tw.nm > range) continue;
+    const p = atBox(tw.brg, tw.nm), age = Math.max(0, s.clock - (seen.at != null ? seen.at : s.clock));
+    beaconMark(scr, p.x, p.y, age > 600, inPlot); scr.text(`ELT ${ageShort(age)}`, Math.round(p.x) + 8, Math.round(p.y) - 3, '#FF004D');
   }
   for (const g of ghostsFor()) { const tw = toward(s, g.pos); if (tw.nm > range) continue; const p = atBox(tw.brg, tw.nm); ghostMark(scr, p.x, p.y, (g.pos.err / range) * R, inPlot); }   // unconfirmed fixes: faint, never a contact
   // tags: to the right of the mark, or the left near the right edge; a tag that would cover another is left off

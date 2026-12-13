@@ -100,9 +100,9 @@ function navPage(view) {
   const wrap = el('div', { class: 'main-map main-fill' }), info = el('div', { class: 'main-info', hidden: true });
   view.append(wrap);
 let picked = null;   // { kind: 'poi', p } | { kind: 'ship', a }
-  const keyOf = (x) => (!x ? '' : x.kind === 'ship' ? 'ship:' + x.a.v.id : 'poi:' + x.p.id);
+  const keyOf = (x) => (!x ? '' : x.kind === 'ship' ? 'ship:' + x.a.v.id : x.kind === 'beacon' ? 'beacon:' + x.n : 'poi:' + x.p.id);
   const nd = createND(wrap, { stage: false, units: 1, contours: true, rings: false, pickShips: true, onPick: (x) => {
-    const got = x ? (x.kind === 'ship' ? x : { kind: 'poi', p: x }) : null;
+    const got = x ? (x.kind === 'ship' || x.kind === 'beacon' ? x : { kind: 'poi', p: x }) : null;
     picked = !got || keyOf(got) === keyOf(picked) ? null : got;   // a second tap on the same one closes the box
     nd.sel = picked && picked.kind === 'poi' ? picked.p : null; fill(); nd.draw();
   } });
@@ -139,7 +139,7 @@ function pxNavState(redraw) {
     panMode: false, get pan() { return getNavPan(); } };   // PAN: shared with the bridge desk's PAN (pxPage.js)
   const save = () => setNavPrefs({ up: st.up, ahead: st.ahead, log: st.log, contours: st.contours, fill: st.fill, grid: st.grid, names: st.names });
   liveRange = (r) => { st.range = r; redraw(); };
-  const keyOf = (x) => (!x ? '' : x.kind === 'ship' ? 'ship:' + x.a.v.id : 'poi:' + x.p.id);
+  const keyOf = (x) => (!x ? '' : x.kind === 'ship' ? 'ship:' + x.a.v.id : x.kind === 'beacon' ? 'beacon:' + x.n : 'poi:' + x.p.id);
   const act = {
     zoom(d) { const i = RANGES.indexOf(st.range); st.range = RANGES[Math.max(0, Math.min(RANGES.length - 1, (i < 0 ? 4 : i) + d))]; setSnrRangeAll(st.range); },
     cycleUp() { st.up = { north: 'hdg', hdg: 'north' }[st.up]; save(); },
@@ -154,7 +154,7 @@ function pxNavState(redraw) {
     panBy(dx, dy) { setNavPan(panCentre(dx, dy, st.range * 0.25, st.up)); },   // the PAN arrows (pxNav.js): a quarter of the range a push
     pick(x) { if (st.menu) { st.menu = false; return; }   // the SHOW menu open: a chart tap only closes it
       // a second tap on the same one, or a tap on empty chart, closes the box
-      const got = x ? (x.kind === 'ship' ? x : { kind: 'poi', p: x }) : null;
+      const got = x ? (x.kind === 'ship' || x.kind === 'beacon' ? x : { kind: 'poi', p: x }) : null;
       st.picked = !got || keyOf(got) === keyOf(st.picked) ? null : got; st.sel = st.picked && st.picked.kind === 'poi' ? st.picked.p : null;
     },
   };

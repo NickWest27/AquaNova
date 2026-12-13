@@ -71,3 +71,6 @@ WTRFL now uses `btrRows(id, n, step).hdgs` (each row drawn on its own heading; l
 
 ## B-041 built: option B (2026-12-13)
 The owner picked B. `bridge.js`: the chart first, then the info bars (`main.append(viewWrap, il, ir)`); `tablet.css` v6 block: `.bm-view` fills the window, `.bm-info` absolute over the corners, no z-index (stack order is the layering: chart, info and profile boxes, the two mini consoles, the frame). The profile canvas is redrawn at 170 x 330 (not stretched). The pixel NAV page keeps its position log clear of the left bar (`scr.infoBars`, `logDx` in `pxNav.js`; set by `mountPxPage(..., { infoBars })`). Test: `tools/bridge_layers_test.py`. Not done: the old DOM NAV (`nd.js`, used only in retro) keeps its old log place.
+
+## B-046 AURA beacon (2026-12-13)
+`beaconMark()` and `ageShort()` in `pxMarks.js`; drawn on NAV (and so the AURA page and Remora chart) in the AURA loop of `pxNav.js` for `w.elt` or `w.known.beacon` at `sim.auraSeen(w)` with "ELT 2 M"; a tap on the NAV page shows an info box (`kind: 'beacon'` in `infoBox` and `mainDisplay.js` pick): name, range, battery, heard ago. TAC draws the marker and label (`pxTac.js`). Test: `tools/beacon_test.py`. Not done: a tap on the beacon on TAC and on the AURA page (the AURA page's own tap selects the AURA, which shows its card).

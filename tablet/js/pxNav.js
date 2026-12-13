@@ -6,11 +6,11 @@
 //   keys y 196-238 in two banks (pxKeys.js): top DEST, ROUTE, LNAV, PAN (the actions); bottom RNG -, RNG +, SHW, CTR/AHD, N UP/HDG (the view). A lat/lon grid, and the position log (pxNavLog.js) after the owner's concept art.
 // Readability decisions (owner's rules in pxMain.js): one line of text per contact (its name; the rest is in the box a tap opens),
 // site names only out to 16 nm, labels skipped where they would overlap, numbers in 1x glyphs.
-import { sim, toward, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
+import { sim, toward, auraName, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
 const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (as nd.js: not imported)
 import { posText, drawLog } from './pxNavLog.js';
 import { drawFill } from './pxNavFill.js';
-import { AFF, FEATURE, markShape, tri, diamond, ownShip, iconLook, ghostMark } from './pxMarks.js';
+import { AFF, FEATURE, markShape, tri, diamond, ownShip, iconLook, ghostMark, beaconMark, ageShort } from './pxMarks.js';
 import { ghostsFor, contactsFor } from './sonar.js';
 import { viaAuras } from './contactFacts.js';
 import { seafloor } from './seafloor.js';
@@ -275,6 +275,12 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     const aim = auraAim(q0); if (aim && seen.known) { const th = ((aim.brg - upDeg) * Math.PI) / 180, L = Math.max(6, aim.nm * scale), ex = p.x + Math.sin(th) * L, ey = p.y - Math.cos(th) * L, hc = col;   // what it is doing: a heading line as long as its next 5 minutes (B-009)
       scr.line(p.x + Math.sin(th) * (dr + 1), p.y - Math.cos(th) * (dr + 1), ex, ey, hc, (j, x, y) => (inChart(x, y) ? hc : null));
       for (const sd of [-0.5, 0.5]) scr.line(ex, ey, ex - Math.sin(th + sd) * 3, ey + Math.cos(th + sd) * 3, hc, (j, x, y) => (inChart(x, y) ? hc : null)); }
+    if (q0.elt || (q0.known && q0.known.beacon)) {   // a beacon: low battery or adrift, sending from where it was last heard (B-046): the recovery marker, ELT and how old the position is
+      const age = Math.max(0, s.clock - (seen.at != null ? seen.at : s.clock)); beaconMark(scr, p.x, p.y, age > 600, inChart); reserve(p.x, p.y);
+      label(`ELT ${ageShort(age)}`, p.x + 8, p.y - 3, '#FF004D', 'left', 2);
+      if (!auras) hits.push({ x: p.x, y: p.y, pick: { kind: 'beacon', n: q0.n } });
+      continue;
+    }
     diamond(scr, p.x, p.y, dr, col, inChart); reserve(p.x, p.y); label((AURA_CODES[q0.n - 1] || 'A' + q0.n) + (seen.known ? '' : '?'), p.x + dr + 2, p.y - 3, seen.known ? '#008751' : '#A1B1C4', 'left', 3);   // names in dark green (owner, 2026-12-06)
   }
   if (s.rov) {
@@ -359,7 +365,13 @@ const lastSpot = new Map();   // label text -> the spot it used last frame (stop
 function infoBox(scr, st, act, x, y) {
   const s = sim.s, p = st.picked, rows = [];
   let name, type;
-  if (p.kind === 'poi') {
+  if (p.kind === 'beacon') {   // an AURA's recovery beacon: who, how much battery it had, when it was heard
+    const w = (s.auras || []).find((q) => q.n === p.n), seen = w ? sim.auraSeen(w) : null;
+    if (!w) { act.pick(null); return; }
+    const t = toward(s, seen), age = Math.max(0, s.clock - (seen.at != null ? seen.at : s.clock));
+    name = auraName(w); type = 'AURA BEACON (ELT)';
+    rows.push(['RNG', t.nm.toFixed(1) + ' NM'], ['BATTERY', Math.round(w.bat == null ? 0 : w.bat) + '%'], ['HEARD', ageShort(age) + ' AGO'], ['POSITION', age > 600 ? 'OLD' : 'FRESH']);
+  } else if (p.kind === 'poi') {
     const t = toward(s, p.p), fl = seafloor.ready ? seafloor.depthAt(p.p.lat, p.p.lon) : null;
     name = p.p.name; type = TYPES[p.p.type] || p.p.type || '';
     rows.push(['BRG', pad3(t.brg)], ['RNG', t.nm.toFixed(1) + ' NM'], ['FLOOR', fl != null ? Math.round(fl) + ' M' : '-']);

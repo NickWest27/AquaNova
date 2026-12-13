@@ -746,6 +746,7 @@ As soon as the AURA has a link again, the protocol ends and it **picks up its or
 
 **What you know while it is lost.** Nothing, except what the protocol says. With no telemetry you do not know where the AURA is or which step it has reached:
 - **While the link is down an AURA stores what it hears** (its own sonar, its camera) and sends it when the link is back. Its tile says **STORED n: NO LINK**. What it holds does not appear on your NAV or SONAR pages until it is delivered; when it is, a contact that arrives late is drawn faded, as old data, not as current.
+- **A beacon:** an AURA under 5 percent battery surfaces, stops and sends its **ELT beacon**; one that is adrift does the same. On NAV, TAC and the AURA page it is a **red ring with a cross**, labelled **ELT** and how old the position is (it fades when the position is over ten minutes old). On NAV, tap it for its information: the AURA's name, range, battery and when it was last heard.
 - On every map it stays at its **last known position**, as a grey diamond with a **?**. Its card on the AURA page (and the cut-out when it is selected) says **NO TELEMETRY** and for how long, the last known position and time, and what the protocol says it should be doing by now. Its view is blank.
 - It cannot hear orders, including a recall.
 - Its camera still works. Anything it identifies is reported when its telemetry is back.
