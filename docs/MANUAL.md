@@ -1027,6 +1027,7 @@ The **engineering computer** (the console in Engineering) shows ten systems, eac
 | System | What it does |
 |---|---|
 | **Power relays** | A propulsion, B life support, C sensors and comms, D hotel |
+- **Relay C (sensors and comms).** When relay C is **degraded** (its power relays below half health), the ship's own **sonar** and the **radio** have half their range, and the **AURA control link** is halved. AURA sonar is not changed. When relay C is **off, or failed**, the ship's sonar is out, there is no radio carrier, and the AURAs **lose their control link**: they fall back on the lost-link rules and come home. Doyle tells you once when relay C changes state.
 | **Propulsion** | Two conformal hydro-jet engines, one in each wing root (one out: half speed), and the fusion drive (out: no super cruise) |
 | **CO2 scrubbers** | Normal, boost (clears CO2 fast, double use), off |
 | **O2** | Electrolysis generator and a reserve tank |

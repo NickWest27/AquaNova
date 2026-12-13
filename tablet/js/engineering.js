@@ -296,3 +296,16 @@ export function stateLine(s = sim.s) {
 /** The most a system can be repaired to at sea (100 in the dry dock). Shown on the board under the health bar. */
 export const seaCapOf = (id) => (sim.s.docked ? 100 : SEA_CAP[id] ?? 100);
 
+// ---- relay C (damage step 3, owner's decisions 2026-12-13) ----
+// Relay C carries the sensors and the comms. Until each relay has its own health, its health is the power relays' (one relay board).
+// Degraded (under 50%): the ship's own sonar range is half, the radio range is half, the AURA control link is half. Failed (off, or the relays
+// are out): the ship's sonar is out, there is no radio carrier and no AURA control link; the AURAs fall back on the lost-link rules.
+export const relayCState = () => { const e = eng(); if (!e.relays.C || e.health.relays <= 0) return 'failed'; return e.health.relays < 50 ? 'degraded' : 'ok'; };
+export const relayCFactor = () => { const st = relayCState(); return st === 'failed' ? 0 : st === 'degraded' ? 0.5 : 1; };
+sim.commFactor = relayCFactor;
+sim.hooks.push(() => {   // tell the Captain, once, when relay C changes state
+  const st = relayCState(), e = eng();
+  if (e.relayCSaid === undefined) { e.relayCSaid = st; return; }
+  if (st !== e.relayCSaid) { e.relayCSaid = st; sim.emit('eng-relayc', { state: st, hull: Math.round(sim.s.hull) }); }
+});
+

@@ -225,7 +225,7 @@ export function snrGain(src, scanUntil = 0, brg = null) {
   return scanUntil > sim.s.clock ? 2 : 1;
 }
 /** How far the ship's passive sonar hears a vessel of loudness 1: sonar powered 12 nm, off 1 nm. (Active sonar doubles it once its first ripple has passed: step().) */
-export const sonarNm = (s) => (s.sonar ? traffic.cfg.sensing.sonar_nm : 1);
+export const sonarNm = (s) => (s.sonar ? traffic.cfg.sensing.sonar_nm : 1) * sim.commFactor();   // relay C: half when degraded, none when failed (owner, 2026-12-13)
 
 // ---- eyes, cameras and the radio horizon (owner, 2026-12-10) ----
 /** How well light lets us see, 0.25 (night: nav lights only) to 1 (midday). */
@@ -422,7 +422,7 @@ function resolveFixes(out, now) {
   for (let again = true; again;) { again = false; for (const a of out) if (!conf.has(a) && !X.some((x) => !x.real && (x.p.a === a || x.q.a === a) && !conf.has(x.p.a) && !conf.has(x.q.a))) { conf.add(a); again = true; } }
   const ok = new Map(out.map((a) => [a, conf.has(a)])), amb = new Set(out.filter((a) => !conf.has(a)));
   for (const a of out) if (a.fixOnly && amb.has(a) && !ok.get(a)) { a.cand = a.fixPos; a.pos = null; }   // an unconfirmed crossing is not a place: the contact is a bearing until it is resolved
-  const listeners = [{ id: 'ship', lat: s.lat, lon: s.lon, nm: sn.sonar_nm }, ...s.auras.filter((w) => !w.dead && !w.arrived && w.lat != null && sim.auraLink(w).raw).map((w) => ({ id: w.n, lat: w.lat, lon: w.lon, nm: sn.aura_sonar_nm }))];
+  const listeners = [{ id: 'ship', lat: s.lat, lon: s.lon, nm: sn.sonar_nm * sim.commFactor() }, ...s.auras.filter((w) => !w.dead && !w.arrived && w.lat != null && sim.auraLink(w).raw).map((w) => ({ id: w.n, lat: w.lat, lon: w.lon, nm: sn.aura_sonar_nm }))];
   const seen = new Set();
   for (const x of X) {
     const { p, q, f } = x, key = [p.l.src, q.l.src, out.indexOf(p.a), out.indexOf(q.a)].join('|'); if (seen.has(key)) continue; seen.add(key);
