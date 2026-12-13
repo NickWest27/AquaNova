@@ -248,7 +248,7 @@ export function wakeNow() { const a = sim.away; if (!a) return null; return fini
 
 // ---------- ARIA's briefing ----------
 const dur = (sec) => { const m = Math.round(sec / 60); return m < 90 ? `${m} minutes` : `${Math.round(m / 6) / 10} hours`; };
-const clk = (c) => clockText(c).replace(/^Day \d+ /, '');
+const clk = (c) => clockText(c);   // the date and time (game time), so a sleep across midnight reads right
 export function briefing(rep) {
   const a = rep.away, n = rep.now, lines = [];
   const slept = rep.elapsedS || 0;

@@ -31,7 +31,8 @@ def main():
 
         # --- docked at the start ---
         check("new game starts docked at the dock", js("return [sim.s.docked, sim.s.at && sim.s.at.type]") == [True, "dock"])
-        check("dock status shows the clock and DOCKED", "DAY 1 06:" in page.inner_text(".dock-status").upper() and "DOCKED" in page.inner_text(".dock-status"))
+        import re
+        check("dock status shows the game date and time (not Day N) and DOCKED", re.search(r"\d\d [A-Z]{3} 06:", page.inner_text(".dock-status").upper()) and "DAY" not in page.inner_text(".dock-status").upper() and "DOCKED" in page.inner_text(".dock-status"))
         js("sim.setThrottle(1)"); check("throttle is refused while docked", js("return sim.s.throttle") == 0)
 
         # --- sleep while docked: time passes, shore power charges, a save comes first ---

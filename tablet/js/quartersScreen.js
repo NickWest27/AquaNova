@@ -4,7 +4,7 @@
 // Low definition on purpose (owner, 2026-11-27): canvases drawn at about a third of the resolution and shown in big pixels, in the pixel font.
 import { shipView } from './helmDisplay.js';
 import { ledger, funds, supplies, money } from './economy.js';
-import { sim, toward, auraName } from './sim.js';
+import { sim, toward, auraName, clockText } from './sim.js';
 import { el } from './util.js';
 import { createND } from './nd.js';
 import { createSynth } from './synth.js';
@@ -72,7 +72,7 @@ export function createQuartersScreen(W, H) {
   // ACCOUNTS (owner, 2026-11-30): the Captain's ledger. Funds and supplies, and the latest money in and out.
   { const node = el('div', { class: 'qs-page qs-ledger' });
     pages.push({ id: 'ledger', title: 'ACCOUNTS', node, ok: () => true, update() {
-      const L = ledger().slice(-7).reverse(), t = (c) => `D${Math.floor(c / 86400) + 1} ${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
+      const L = ledger().slice(-7).reverse(), t = (c) => clockText(c);
       node.innerHTML = `<div class="qs-col">${row('FUNDS', money(funds()), funds() < 0 ? 'bad' : 'ok')}${row('SUPPLIES', Math.round(supplies()) + '%', supplies() < 25 ? 'bad' : '')}</div>`
         + `<div class="qs-ledg">${L.length ? L.map((x) => `<div class="qs-lr"><span>${t(x.c)}</span><b class="${x.a < 0 ? 'out' : 'in'}">${x.a < 0 ? '−' : '+'}${money(Math.abs(x.a))}</b><i>${x.why.replace(/[<>&]/g, '')}</i></div>`).join('') : '<div class="qs-none">NO ENTRIES YET</div>'}</div>`;
     } }); }
