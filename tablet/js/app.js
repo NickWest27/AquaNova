@@ -724,6 +724,10 @@ async function boot() {
       else if (type === 'cruise-on') play('powerUp');
       else if (type === 'cruise-spooled') play('cruiseEngage');
       else if (type === 'eng-blow') play('ballastBlow');
+      else if (type === 'eng-hull') {   // the hull under 60% and deep water (engineering.js): Doyle says what is happening and what helps
+        if (data.kind === 'flood') say('engineering', `Captain, the hull is at ${data.hull} percent and we are ${data.depth} metres down. Water is getting in, and she will climb more slowly. Come up above 100 metres, or the crew will keep the damage down as far as they can.`, 'mission');
+        else if (data.kind === 'sinking') say('engineering', `Captain, the hull can no longer hold her at ${data.depth} metres. We are sinking, and the helm cannot stop her. Emergency blow brings her to the surface.`, 'error', { urgent: true });
+      }
       else if (type === 'sonar-ping' && Date.now() - (sfxAt.ping || 0) > 5000) { sfxAt.ping = Date.now(); play('sonarPing'); }   // active sonar pings (a full sweep is a quiet mapping sweep now)
       // more of the library wired in (owner, 2026-11-27)
       else if (type === 'cruise-off') play('powerDown');

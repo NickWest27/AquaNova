@@ -92,6 +92,8 @@ export function toward(a, b) {
 }
 
 sim.speedCaps = [];   // functions (s) => fastest allowed speed (kt) or null; f.why names the limit for the helm's report ('bay', 'jets', ...)
+sim.depthMods = [];   // functions (s, mv, dt) => the depth change this step (m), after the ordered change; engineering.js: hull below 60% under 100 m (flooding, a slower climb, sinking), the emergency blow
+sim.rand = sim.rand || Math.random;   // every chance roll in the game (a test sets it)
 sim.depthCaps = [];   // functions (s) => deepest allowed depth or null (the Tern's limit while she is out)
 sim.jetTop = sim.jetTop || (() => MAX_KT);   // the jets' top speed found in the Sea Trials (trials.js replaces this)
 /** Super cruise is a speed you can choose (B-029): 40 kt up to the full 100. */
@@ -867,7 +869,8 @@ const stepOnce = (dt) => {
   s.wantDepth = want;   // what the helm is steering for now (the order, or less to clear the floor): the vertical profile draws the path to it
   const dd = want - s.depth;
   const vz = vzWanted(dd, s.speed, s.cruise, s.avoiding || s.hug) * dt * pace();
-  s.depth = clamp(s.depth + clamp(dd, -vz, vz), 0, 6000);
+  let mv = clamp(dd, -vz, vz); for (const f of sim.depthMods) mv = f(s, mv, dt);
+  s.depth = clamp(s.depth + mv, 0, 6000);
   // move, then check the sea floor
   const prevLat = s.lat, prevLon = s.lon;
   const nm = (s.speed * dt * TIMESCALE) / 3600;

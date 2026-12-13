@@ -263,3 +263,25 @@ export function issues() {
   const R = { crit: 0, high: 1, med: 2, low: 3 };
   return out.sort((a, b) => R[a.sev] - R[b.sev] || (a.frac ?? 0) - (b.frac ?? 0));
 }
+
+// ---- the hull under 60% and deep water (B-step 1 of docs/DAMAGE_MODEL.md, the owner's decisions 2026-12-13) ----
+// Below 100 m with the hull under 60%: water comes in (the hull takes more damage, faster the lower it is), she climbs more slowly, and she
+// can start to sink (a chance each hour: 10% at 60% hull, 40% at 0%). A sinking ignores the helm and goes down at SINK_MPS until the Captain
+// orders the Emergency blow, which takes her up at BLOW_MPS to the surface. Hull at or above 60%, or shallower than 100 m: no change.
+export const HULL_DEEP_HULL = 60, HULL_DEEP_M = 100, CLIMB_FACTOR = 0.5, SINK_MPS = 0.5, BLOW_MPS = 2;
+export const floodPerH = (hull) => 2 + (HULL_DEEP_HULL - hull) / 10;   // % of hull damage an hour
+export const sinkChancePerH = (hull) => 0.1 + (HULL_DEEP_HULL - hull) / 60 * 0.3;
+export const deepDanger = (s = sim.s) => s.hull < HULL_DEEP_HULL && s.depth > HULL_DEEP_M;
+sim.depthMods.push((s, mv, dt) => {
+  const e = eng();
+  if (e.blowing) { e.sinking = false; return -Math.min(BLOW_MPS * dt, s.depth); }   // the emergency blow: up at the blow rate, and it stops a sinking
+  if (!deepDanger(s) && !e.sinking) e.hullWater = false;
+  if (s.docked || !deepDanger(s)) { if (e.sinking) return SINK_MPS * dt; return mv; }
+  const h = dt / 3600;
+  if (!e.hullWater) { e.hullWater = true; sim.emit('eng-hull', { kind: 'flood', hull: Math.round(s.hull), depth: Math.round(s.depth) }); }
+  s.damage = Math.min(100, s.damage + floodPerH(s.hull) * h);   // the water gets in
+  if (!e.sinking && sim.rand() < sinkChancePerH(s.hull) * h) { e.sinking = true; sim.emit('eng-hull', { kind: 'sinking', hull: Math.round(s.hull), depth: Math.round(s.depth) }); }
+  if (e.sinking) return SINK_MPS * dt;   // she goes down whatever the helm orders
+  return mv < 0 ? mv * CLIMB_FACTOR : mv;   // a slower climb
+});
+
