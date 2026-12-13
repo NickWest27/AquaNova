@@ -96,8 +96,20 @@ Notes: the hull rules are the only new ones. Every other row uses a rule that th
 
 Each step has one test and one manual update, and is pushed on its own.
 
-## 4. Questions for the owner
+## 4. Decisions (the owner, 2026-12-13)
 
-1. Should the hull limit (3f step 1) cap the depth at 100 m below 60% hull? That is a real change to dives; is it wanted?
-2. How much sonar range is lost when relay C is degraded: a quarter, a half, or everything?
-3. Should a failed relay C cut the AURA control link entirely, or only shorten it?
+1. **Hull under 60%, below 100 m.** Not a depth cap. Below 100 m the ship takes extra damage over time (**flooding**), climbs more slowly (her positive vertical speed is reduced), and has a real chance of **sinking**. The Captain stops a sinking with the **Emergency blow**, which brings her to the surface. Hull at or above 60%: no change.
+2. **Relay C degraded:** the ship's own sonar range is **half**. AURA sonar is unaffected. The **AURA control link range is halved**.
+3. **Relay C failed or off:** the ship's sonar is **effectively inoperative**, and the AURA link is **lost entirely**. The AURAs auto-return for retrieval, using the existing lost-link and recall behaviour (no second system; ELT beacon and `aura_lost` as they are).
+
+Build order, as the owner set it: step 1 (hull, below 100 m), step 2 (engineering states on the board and the bridge strip), step 3 (sensors and comms by relay C, with the half-range rule), step 4 (AURA link by relay C). Steps 5 and 6 wait.
+
+Plain wording throughout: "flooding", "damage", "repair". Nothing graphic.
+
+## 5. Build notes (2026-12-13)
+- **Degraded means under 50%**, the threshold the code already uses for systems (`status()`). The table in section 3a said 60%; that was a mistake, and 50% stands.
+- **Relay C's health is the power relays' health** until each relay has its own health. Power relays are the one relay board in the model. So a damaged power relay system also halves the sonar and the radio. This is an assumption to check with the owner.
+- **Relay C off** (the switch) counts as failed.
+- **Step 1, the sinking chance** is rolled through `sim.rand` (a test can make it certain). The emergency blow now climbs at 2 m/s, not the planes' normal rate: the crew's text already said "going up fast".
+- **Built so far:** step 1 (`hull_deep_test`), step 2 (`eng_states_test`), steps 3 and 4 (`relay_c_test`, `relay_c_aura_test`). Steps 5 and 6 wait.
+

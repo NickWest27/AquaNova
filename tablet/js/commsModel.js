@@ -108,7 +108,7 @@ export const distNm = (a, b) => central(a, b) * RE / 1.852;
 const angDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 
 export function linkState(L, s = sim.s) {
-  const eff = antDepth(L.ant, s), far = eff / L.max;
+  const cf = sim.commFactor(), eff = antDepth(L.ant, s), far = cf > 0 ? eff / L.max / cf : Infinity;   // relay C: a degraded relay halves the reach; failed: no carrier
   const tgt = L.relay || L.station, g = central(s, tgt), brg = bearing(s, tgt);
   let dist, elev = null;
   if (L.relay) { const r = RE + L.relay.alt; dist = Math.sqrt(RE * RE + r * r - 2 * RE * r * Math.cos(g)); elev = Math.atan2(Math.cos(g) - RE / r, Math.sin(g)) / rad; } else dist = g * RE;
@@ -157,7 +157,7 @@ export const DIAL = {   // per band: tuning range, coarse and fine steps (MHz)
 export const LPI_NM = 25, LPI_SOFAR_NM = 120, SOFAR_M = [600, 1200];
 export const lpiRange = (s = sim.s) => Math.round((s.depth >= SOFAR_M[0] && s.depth <= SOFAR_M[1] ? LPI_SOFAR_NM : LPI_NM) * (s === sim.s && sim.lpiFactor ? sim.lpiFactor(null) : 1));   // super cruise drowns it (sim.lpiFactor)
 const UNDERSEA = new Set(['colony', 'mine']);   // places that live on the sea floor answer on LPI as well as VHF
-export const rangeOf = (c) => (c.band === 'LPI' ? lpiRange() : c.range);
+export const rangeOf = (c) => (c.band === 'LPI' ? lpiRange() : c.range * sim.commFactor());   // relay C halves the radio range; failed: none
 export async function loadContacts() {
   if (cm.contacts) return cm.contacts;
   try {

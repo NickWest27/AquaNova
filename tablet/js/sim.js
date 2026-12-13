@@ -92,6 +92,9 @@ export function toward(a, b) {
 }
 
 sim.speedCaps = [];   // functions (s) => fastest allowed speed (kt) or null; f.why names the limit for the helm's report ('bay', 'jets', ...)
+sim.depthMods = [];   // functions (s, mv, dt) => the depth change this step (m), after the ordered change; engineering.js: hull below 60% under 100 m (flooding, a slower climb, sinking), the emergency blow
+sim.rand = sim.rand || Math.random;   // every chance roll in the game (a test sets it)
+sim.commFactor = () => 1;   // relay C (engineering.js): 1 working, 0.5 degraded (the ship's sonar and the AURA control link at half range), 0 failed or off
 sim.depthCaps = [];   // functions (s) => deepest allowed depth or null (the Tern's limit while she is out)
 sim.jetTop = sim.jetTop || (() => MAX_KT);   // the jets' top speed found in the Sea Trials (trials.js replaces this)
 /** Super cruise is a speed you can choose (B-029): 40 kt up to the full 100. */
@@ -439,7 +442,7 @@ sim.lpiFactor = (w) => {
   return (!ship || r('ship-fast-ears')) && (!aura || r('aura-fast-ears')) ? 0.5 : 0.25;
 };
 const shipHearsSurface = () => sim.s.depth <= PERISCOPE_M || (sim.relayUp ? sim.relayUp() : false);
-sim.auraLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.auras) if (r !== w && (r.mode === 'relay' || r.mode === 'reach') && !r.dead && !r.dark) nm = Math.min(nm, toward(r, at).nm); const linkMax = AURA_LINK_NM * sim.lpiFactor(w), raw = nm <= linkMax, lpi = !raw && toward(s, at).nm <= AURA_LPI_NM * sim.lpiFactor(w), surf = !raw && !lpi && !!w.surfaced && shipHearsSurface();
+sim.auraLink = (w, at = w) => { const s = sim.s; let nm = toward(s, at).nm; for (const r of s.auras) if (r !== w && (r.mode === 'relay' || r.mode === 'reach') && !r.dead && !r.dark) nm = Math.min(nm, toward(r, at).nm); const cf = sim.commFactor(), linkMax = AURA_LINK_NM * sim.lpiFactor(w) * cf, raw = cf > 0 && nm <= linkMax, lpi = cf > 0 && !raw && toward(s, at).nm <= AURA_LPI_NM * sim.lpiFactor(w), surf = cf > 0 && !raw && !lpi && !!w.surfaced && shipHearsSurface();   // relay C failed: no control link at all (owner, 2026-12-13)
   return { nm, max: +linkMax.toFixed(1), raw, lpi, ok: raw || lpi || surf, surfaced: !!w.surfaced, via: raw ? 'link' : lpi ? 'lpi' : surf ? 'surface' : null }; };
 /** A relay AURA following within link range lets the ship use its antennas as if it were at the surface (comms) and gives a GPS fix. */
 sim.relayUp = () => { const s = sim.s, t = s.shuttle; return s.depth <= 2000 && (s.auras.some((w) => w.mode === 'relay' && !w.dead && toward(s, w).nm <= AURA_LINK_NM) || !!(t && t.state === 'out' && t.mode === 'relay' && !t.dead && (t.depth || 0) < 3 && toward(s, t).nm <= AURA_LINK_NM)); };   // a relay AURA, or the Tern up at the surface as a relay
@@ -867,7 +870,8 @@ const stepOnce = (dt) => {
   s.wantDepth = want;   // what the helm is steering for now (the order, or less to clear the floor): the vertical profile draws the path to it
   const dd = want - s.depth;
   const vz = vzWanted(dd, s.speed, s.cruise, s.avoiding || s.hug) * dt * pace();
-  s.depth = clamp(s.depth + clamp(dd, -vz, vz), 0, 6000);
+  let mv = clamp(dd, -vz, vz); for (const f of sim.depthMods) mv = f(s, mv, dt);
+  s.depth = clamp(s.depth + mv, 0, 6000);
   // move, then check the sea floor
   const prevLat = s.lat, prevLon = s.lon;
   const nm = (s.speed * dt * TIMESCALE) / 3600;
