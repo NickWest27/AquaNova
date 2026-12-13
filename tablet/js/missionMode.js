@@ -24,7 +24,8 @@ export async function applyMissionSeed() {
   const lb = saveManager.getActiveLogbook(), seed = lb && lb.seed;
   if (!seed || gameState.getProperty('progress.seedApplied') === true) return null;
   setPath('progress.mode', seed.mode || 'mission'); setPath('progress.seedApplied', true);
-  if (seed.player) setPlayer(seed.player.first, seed.player.surname);
+  // the Captain signs in on the PED (intake.js, mission wording) and gives his own name; automated tests have no one to sign in, so they get the test name
+  if (navigator.webdriver && !/[?&]intake=1/.test(location.search) && seed.testPlayer) setPlayer(seed.testPlayer.first, seed.testPlayer.surname);
   for (const [k, v] of Object.entries(seed.flags || {})) setPath(k, v);
   if (seed.crew === 'all') for (const id of Object.keys(gameState.getProperty('contacts.crew') || {})) gameState.unlockCrewMember(id);
   if (seed.rooms === 'all') setPath('progress.roomsOpen', ALL_ROOMS);

@@ -312,10 +312,7 @@
     "rooms": "all",
     "stations": "all",
     "crew": "all",
-    "player": {
-      "first": "Alex",
-      "surname": "Mercer"
-    },
+    "player": "sign-in",
     "storyMissions": "completed",
     "flags": {
       "progress.seaTrialsComplete": true,
@@ -358,6 +355,10 @@
         -65.0
       ]
     },
-    "firstOfferMinutes": 10
+    "firstOfferMinutes": 1,
+    "testPlayer": {
+      "first": "Alex",
+      "surname": "Mercer"
+    }
   }
 }
