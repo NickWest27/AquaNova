@@ -77,6 +77,10 @@ function pic(set, id, cls) {
 /** A crew member's portrait (or null when there is none yet). */
 // Crew sit round the Captain, so their pictures stand the way they sit (owner, 2026-12-13): Nicole and Marcus on the LEFT, Alex on the RIGHT. Registered as `native` (not mirror-safe: the game never flips them).
 for (const [id, side] of [['communications', 'left'], ['helm', 'left'], ['sensors', 'right']]) Object.assign(PORTRAITS[id], { native: side, mirrorSafe: false });
+// Portraits of the people who write or call the ship (the owner's pictures of 2026-12-13, tools/contact_art.py). file: [the id the game uses, the side the subject
+// stands on as drawn]. No readable text in the art, so the game may mirror them (mirrorSafe). Each of the 16 senders of docs/ASSET_BRIEFS.md joins this table.
+const CONTACT_PORTRAITS = { okafor: ['operationsDirector', 'right'], uoa_accounts: ['uoa_accounts', 'left'], webb: ['researchCoordinator', 'right'], grey_net: ['grey_net', 'right'] };
+for (const [file, [id, native]] of Object.entries(CONTACT_PORTRAITS)) PORTRAITS[id] = { original: `retro/assets/contacts/${file}_original.jpg`, retro: `retro/assets/contacts/${file}.png`, native, mirrorSafe: true };
 // Manny Tavares, the yard foreman (a contact, not a crew id; owner's art of 2026-12-13, tools/manny_art.py): speaks only in the dry dock
 PORTRAITS.yardForeman = { original: 'retro/assets/crew/yardForeman_original.jpg', retro: 'retro/assets/crew/yardForeman.png', native: 'left', mirrorSafe: false };   // a readable TAVARES patch: never mirrored
 export const portrait = (id, cls = 'portrait') => pic(PORTRAITS, id, cls);
