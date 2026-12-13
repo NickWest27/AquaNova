@@ -1,0 +1,54 @@
+# Asset briefs: prompts for the image generator
+
+For the owner to paste. Written 2026-12-13 by the assets session. The senders come from `data/contacts.json`, `data/commsContacts.json`, `data/world/factions.json` and `data/gen/phrases.json`; the story session wrote who they are and how they look (`docs/STORY.md`, "Portrait briefs"), and the prompts below use that. Everything is plain and non-graphic.
+
+## 1. The style paragraph (put this in front of every portrait prompt)
+
+> Head-and-shoulders portrait, square 1:1, about 1250 x 1250 pixels. 90s sci-fi game portrait in a painterly pixel-art style: visible chunky pixels, a thin black outline round the figure, rich dark navy and cobalt blues for clothes and shadows, warm orange and amber rim light and background lamps, skin in warm brown and ochre tones. Slightly turned three-quarter pose, eyes to the camera, a calm working expression, a stub of the person's work in the frame (tool, clipboard, mug, headset). A dim, blurred, believable working background that says who they are (a dock, a bridge, an office, a platform) with a few warm lights. A small name patch or badge on the clothes where it fits, in plain capital letters. No other text, no logo, no watermark, no weapons, no gore.
+
+Family rules: same lighting direction (warm light from the upper left), same outline weight, same dark blue base, one amber accent colour per person. Keep every face different in age, build and hair, as in the Manny Tavares picture. Give the image tool the finished **Manny Tavares portrait** (`art_src/crew/manny/manny_tavares_portrait.png`) as a style reference with "same style, different person".
+
+**What to hand back:** the PNG, attached in the assets session chat. Name it as in the table. The session keeps the original in `art_src/contacts/<file>.png`, makes the 512 x 512 face and the 64 x 64 Retro copy (`tools/manny_art.py` is the pattern), and registers it.
+
+## 2. The 16 portraits
+
+Who they are, the look and the background come from the story session (`docs/STORY.md`, "Portrait briefs", 2026-12-13); the format and style are from section 1. Add the style paragraph before each prompt. Older drafts: Sable Offshore Energy was dropped (no sender yet); Manny Tavares is done. File = `art_src/contacts/<file>.png`.
+
+| # | Sender | Who they are | File | Prompt |
+|---|---|---|---|---|
+| 1 | UOA Operations: Admiral Catherine Okafor | Retired rear admiral, early sixties; chose the Captain. Calm, exact. | `okafor` | A woman in her early sixties with short grey hair, deep brown skin and a straight back, reading glasses pushed up on her head, a dark navy jacket with a small U.O.A. badge and no medals, a level, patient gaze. Background: a plain office wall with a chart of the Atlantic and a window with grey harbour light. |
+| 2 | UOA Accounts | Desk clerk, mid-thirties to forties; sends payments and bills. Brisk, tired but friendly. | `uoa_accounts` | A man or woman in their late thirties with neat short dark hair, rolled sleeves and a lanyard with a U.O.A. badge, a half smile over a mug. Background: a tidy desk with a monitor of figures and a pot plant. |
+| 3 | Dr. Thomas Webb | Marine ecologist, fifties; wants data, not discoveries. Polite, long-winded. | `webb` | A man in his fifties with thinning sandy hair and round glasses, a tweed jacket over a lab shirt, a pen in his hand, a patient, slightly impatient frown. Background: a shelf of binders and sample jars, a whiteboard of graphs. |
+| 4 | Cdr. Sarah Mitchell, Harbour Master, Woods Hole | Retired Coast Guard, fifties to sixties; knows every vessel by sound. Dry, watchful. | `mitchell` | A woman with a weathered face and grey-blonde hair under a navy cap, a quarter-zip harbour jacket with a patch reading MITCHELL, binoculars on a strap, a dry watchful look. Background: the harbour office window, moored boats and a signal mast. |
+| 5 | Nantucket Harbor Office | Deputy harbour clerk, twenties to thirties; cheerful, talks about the weather. | `harbour_office` | A young person with freckles in a weathered cap and a sailing jacket, a radio at the shoulder, an easy grin. Background: a small wooden harbour office with a wall of tide tables and a ferry through the window. |
+| 6 | Coast Guard Rescue Coordination | Watch officer, thirties to forties; steady voice, tired eyes. | `coast_guard` | A person with dark hair tied back, a headset round one ear, an orange-and-navy duty jacket with a RESCUE patch, focused and calm. Background: a dim operations room with screens of chart lines and a clock on the wall. |
+| 7 | Concord Naval Command | Foreign navy liaison, forties to fifties; courteous, formal, gives nothing away. | `concord_navy` | A person with close-cut hair in a dark naval uniform with plain rank bars and no decoration, perfect posture, a still expression. Background: a bare grey office with a small invented plain flag in the corner (not a real national flag). |
+| 8 | Fisheries Enforcement Office | Senior fisheries officer, forties; fair, careful with words. | `fisheries_enforcement` | A person with a short practical haircut in a pale green uniform shirt with an epaulette and a fish-and-wave badge, a clipboard, a level, slightly sceptical look. Background: a quay with fish crates and a patrol boat tied up. |
+| 9 | RV Gannet: the chief scientist | University research vessel chief scientist, thirties; enthusiastic, overworked. | `institute_scientist` | A person with untidy dark curls in a fleece jacket with a university patch, a notebook and a mug, a bright hurried smile. Background: a cluttered ship's lab with a CTD rosette on deck through the door. |
+| 10 | FV Marguerite: the trawler skipper | Fishing skipper, fifties, third generation on the water; short on patience for paperwork. | `fishing_skipper` | A deeply tanned person with white stubble, a faded wool cap and an oilskin bib, one raised eyebrow, a tired honest face. Background: a wheelhouse with a worn wheel, nets, and a grey sea through the window. |
+| 11 | Atlantic Freight Lines: operations desk | Operations controller, forties; big ships, tight schedules. | `freight_dispatcher` | A person in a pressed white shirt with a company lanyard and a headset round the neck, tired eyes, a polite flat smile. Background: a wall of vessel-tracking screens with a container ship lit on one. |
+| 12 | Deepcut Mining Consortium: operations manager | Seabed mining station manager, forties to fifties; blunt, well funded. | `mining_supervisor` | A person with a square jaw and short hair in a company-orange work shirt under a vest, a hard hat under one arm, a flat impatient look that is not unfriendly. Background: a control room with status screens and a map of leases on the wall. |
+| 13 | Abyssal Metals Cooperative: spokesperson | Spokesperson for a small vent-sulphide co-op, thirties; idealistic, nervous. | `abyssal_coop` | A person with braided hair in a patched co-op jacket, a tablet held a little too tight, a hopeful, guarded look. Background: a cramped station corridor with pipes and a hand-painted co-op sign. |
+| 14 | Meridian Free Colony: the administrator | Administrator of an undersea colony, fifties; proud, careful, wary of governments. | `meridian_colony` | A person with close-cropped grey hair in a high-collared pale blue jumpsuit with a small colony badge, calm hands folded, a measured warm look. Background: a curved window with blue water outside and soft light, a pot of green plants. |
+| 15 | Grey Net Fleet: a poacher skipper | Illegal-fishing skipper, forties to fifties; wary, short answers, not a villain in the face. | `grey_net` | A person with a rough, tired, unshaven face, a hood or pulled-down cap shading the eyes, a plain grey work jacket, a closed expression. No weapons. Background: a dim wheelhouse with no name or markings and a grey sea at the window. |
+| 16 | Black Tide Syndicate: a go-between | Speaks for a gang that sells passage and silence, thirties to forties; smooth, patient. | `black_tide` | A person with a dark scarf round the neck, a quiet smile that does not reach the eyes, a faded jacket with the badge cut off. No weapons. Background: a shadowed cabin with a single lamp and the edge of a chart on a table. |
+
+(Not in the 16: Sable Offshore Energy and private yachts, which can reuse #11 or #12 until they have a sender. Characters marked invented in the story brief may get a surname later: keep their look.)
+
+## 3. Other outstanding assets
+
+| Asset | State | What the owner can do |
+|---|---|---|
+| **Manny Tavares** portrait and dry dock frame | Done (2026-12-13), in the game. | Nothing. Tap sprites for the dry dock when you have them. |
+| **Dry dock** room picture | Placeholder (`drydock_original.jpg`). | Optional: a cleaner dock picture. Prompt: *"Interior of a huge dry dock, a grey submarine on blocks, scaffolds, welders with sparks, steel trusses, warm lamps, painterly pixel art, 4:3, a clear dark foreground."* |
+| **Nicole Brooks**, over-the-shoulder at the comms console | The dialogue picture is a stand-in. | Prompt: *"Over-the-shoulder view of a woman with a low brown ponytail and a headset with a mic boom, seen from behind and to the left at a communications console, hand on the console, glowing screens, 4:3, painterly pixel art, the right third dark and empty for a text box."* Reference: the Marcus helm picture. |
+| **Lt. Washington without the vest**, and **back views** of the standing crew | Missing sprite sheets. | Hard to do in an image generator (5 x 2 pose sheets on transparency). Say if you want a different approach; ask the assets session. |
+| **Walk sheets** (Doyle, Washington, Dr. Patel) | The generated sheets had the wrong order of movements; walking is off. | Same: sprite sheets. Needs the correct order (contact, passing, contact other foot, passing). |
+| **Harbour, port and colony-base rooms** | Not built (the airlock door leads there in time). | One 4:3 picture each, same look as the dry dock: a harbour quay at dusk with the ship alongside; a port pier and crane; the colony's glass docking hall. |
+| **Sonar waterfall display and SNR page** | The owner's concept art goes to the assets and `ui` sessions; `ui` builds the page. | Attach the concept art in the assets session chat: the session lists the frames, icons and palette use. |
+| **Aqua Nova from the side, labelled** (manual) | Concept art exists (`art_src/concept/`), not labelled. | Optional. The manual's rule: no text in the art, so labels are added by the game. |
+| **Manual pictures** | 18 can be made from the game, 10 diagrams are open (`docs/ASSETS.md`). | Say which to do first. |
+
+## 4. After the portraits arrive
+
+The assets session registers each one, wires it in where that sender appears, and checks a screenshot. Only crew are on the communicator (owner, 2026-12-10); where a contact's portrait shows (mail, their own place) is for the integration and `ui` sessions to decide.
