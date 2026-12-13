@@ -549,8 +549,8 @@ function showBriefing(rep) {
 function buildDock() {
   const dock = $('#dock');
   const status = el('div', { class: 'dock-status' });
-  const st = { clock: el('span'), pos: el('span'), obj: el('span'), bat: el('span') };
-  status.append(st.clock, st.pos, el('span', { class: 'sp' }), st.obj, st.bat);
+  const st = { clock: el('span'), pos: el('span'), obj: el('span'), eng: el('span'), bat: el('span') };
+  status.append(st.clock, st.pos, el('span', { class: 'sp' }), st.obj, st.eng, st.bat);   // the hull and the systems in a few words (damage step 2)
   dock.replaceChildren(status);
   return st;
 }
@@ -798,6 +798,7 @@ async function boot() {
         const o = ctx.objectives().find((x) => !x.done); const ot = o ? 'Objective: ' + o.text : '';
         if (st.obj.textContent !== ot) st.obj.textContent = ot;
         const b = `BAT ${Math.round(s.battery)}%`; if (st.bat.textContent !== b) st.bat.textContent = b;
+        const eg = E.stateLine(s); if (st.eng.textContent !== eg) st.eng.textContent = eg;
       } else if (type === 'enter') { say('helm', `We are at ${data.name}, Captain.`, '', { notice: `Arrival at ${data.name}` }); firstVisit(data); }
       else if (type === 'sleep-start') flag('slept');
       else if (type === 'mission-ended') setTimeout(() => { if (debriefReady()) say('comms', crewLine('debrief.offer', { mission: (lastEnded() || {}).name }, 'Captain, the mission is closed. Do you want me to send them a debrief?'), 'mission', { key: 'debrief', valid: debriefReady, choices: ['Send the debrief', 'No debrief'] }); }, 1500);   // an offer after a generated mission ends (B-025)

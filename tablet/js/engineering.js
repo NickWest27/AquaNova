@@ -285,3 +285,14 @@ sim.depthMods.push((s, mv, dt) => {
   return mv < 0 ? mv * CLIMB_FACTOR : mv;   // a slower climb
 });
 
+// ---- the states on the bridge strip (damage step 2): the hull and the systems in a few words ----
+/** One line for the bridge's status strip: the hull, how many systems are not OK, and what the hull rule is doing. */
+export function stateLine(s = sim.s) {
+  const e = eng(), bad = SYSTEMS.filter((x) => status(x.id) !== 'ok').length;
+  const hull = s.hull < HULL_DEEP_HULL ? `HULL ${Math.round(s.hull)}% DAMAGED` : `HULL ${Math.round(s.hull)}%`;
+  const sys = bad ? `${bad} SYSTEM${bad > 1 ? 'S' : ''} NOT OK` : 'SYSTEMS OK';
+  return `${hull} · ${sys}${e.sinking ? ' · SINKING' : deepDanger(s) ? ' · WATER GETTING IN' : ''}`;
+}
+/** The most a system can be repaired to at sea (100 in the dry dock). Shown on the board under the health bar. */
+export const seaCapOf = (id) => (sim.s.docked ? 100 : SEA_CAP[id] ?? 100);
+
