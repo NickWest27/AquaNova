@@ -1,0 +1,9 @@
+/* The start choice (js/newGame.js): Campaign or Mission, on the title screen and in PED > Settings. Its own file so it cannot be lost in a merge of tablet.css. */
+.start-choice { display: flex; flex-direction: column; align-items: center; gap: .4rem; margin-top: .6rem; }
+.kind-lbl { margin: 0; font-size: .8rem; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+.kind-pick { display: flex; gap: .8rem; justify-content: center; flex-wrap: wrap; }
+.kind-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-width: 13rem; max-width: 15rem; min-height: 4.2rem; padding: .6rem .9rem; font: inherit; color: var(--text); background: #12161F; border: 2px solid #2F8EC9; border-radius: .6rem; cursor: pointer; }
+.kind-btn b { font-size: 1.15rem; letter-spacing: .12em; text-transform: uppercase; } .kind-btn small { font-size: .78rem; line-height: 1.25; color: var(--dim); text-align: center; }
+.kind-btn.on { background: #1E5B91; border-color: #FFE066; } .kind-btn.on small { color: #D8E6F2; }
+.kind-btn:disabled { opacity: .45; }
+.card.setting .kind-pick { justify-content: flex-start; } .card.setting .kind-btn { min-width: 10rem; flex: 1; }
