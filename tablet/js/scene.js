@@ -6,7 +6,7 @@ import { enemyDock } from './reputation.js';
 import { money, installs, researching } from './economy.js';
 import { sim, toward, gameDateText } from './sim.js';
 import { el } from './util.js';
-import { artImg, getQuality, scenePic, portrait } from './art.js';
+import { artImg, getQuality, scenePic, portrait, textSide } from './art.js';
 import * as E from './engineering.js';
 import { say } from './notify.js';
 import { createBridgeConsole } from './bridge.js';
@@ -198,7 +198,7 @@ export function createScene(stage, { onOpen }) {
   // Manny's dialogue (owner, 2026-12-13): his picture fills the room, a text box lower right carries his words and two answers. In the room, no pop-up.
   const ddText = el('div', { class: 'dd-dlg-text' }), ddNote = el('div', { class: 'dd-dlg-btns' });
   const ddDlg = el('div', { class: 'dd-dialogue', hidden: true }, scenePic('yardForeman', 'dd-dlg-pic'),
-    el('div', { class: 'dd-dlg-box' }, el('div', { class: 'dd-dlg-who' }, portrait('yardForeman', 'dd-dlg-face'), el('b', { text: 'MANNY TAVARES · YARD FOREMAN' })), ddText, ddNote));
+    el('div', { class: 'dd-dlg-box side-' + textSide('yardForeman') }, el('div', { class: 'dd-dlg-who' }, portrait('yardForeman', 'dd-dlg-face'), el('b', { text: 'MANNY TAVARES · YARD FOREMAN' })), ddText, ddNote));
   const ddBtn = (t, fn) => el('button', { class: 'btn', text: t, onclick: fn });
   ddNote.append(ddBtn('Yard quote', () => { ddDlg.hidden = true; onOpen('drydock-quote'); }), ddBtn('Done', () => { ddDlg.hidden = true; }));
   drydock.append(artImg('drydock'), ddFx.el, talk, subBtn, ddDlg);

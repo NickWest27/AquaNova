@@ -13,7 +13,7 @@ import { TOPICS, research } from '../science.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { loadHull, loadHullHD, drawShip, SHIP, C, fillPoly } from '../engShip.js';
 import { scrollBar } from '../pxScroll.js';
-import { issues, discharge, repairCap, teamPlan, SYSTEMS, COMPS, TEAMS, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, repair, standDown } from '../engineering.js';
+import { seaCapOf, issues, discharge, repairCap, teamPlan, SYSTEMS, COMPS, TEAMS, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, repair, standDown } from '../engineering.js';
 
 const NAME = { relays: 'POWER RELAYS', propulsion: 'PROPULSION', reactor: 'REACTOR', scrubbers: 'CO2 SCRUBBERS', o2: 'O2', water: 'WATER', hvac: 'HEATING/COOLING', fire: 'FIRE SUPPRESSION', bulkheads: 'BULKHEADS', ballast: 'BALLAST', air: 'AIR CHARGE' };
 const TAB = { scrubbers: 'CO2', o2: 'O2', water: 'WATER', hvac: 'HEAT', ballast: 'BALLAST', air: 'AIR', fire: 'FIRE', bulkheads: 'BULKHEADS' };
@@ -108,6 +108,7 @@ export function mount(body) {
     scr.text(scr.fit(m ? m.s : sum, 254), 3, y + 10, m ? m.c : C.cyan);
     // health bar
     scr.text('HEALTH', 3, y + 19, C.dim); scr.box(42, y + 20, 162, 6, C.faint); scr.rect(43, y + 21, Math.round(160 * h / 100), 4, hcol(h));
+    { const cap = seaCapOf(sid); if (cap < 100) scr.rect(43 + Math.round(160 * cap / 100), y + 18, 1, 8, C.warn); }   // the most the crew can mend at sea (damage step 2)
     scr.text(`${Math.floor(h)}%`, 208, y + 19, C.text); if (team) scr.text('TEAM', 257, y + 19, (f >> 2) % 2 ? C.amber : C.faint, 'right');
     // REPAIR / STAND DOWN
     const cap = repairCap(sid), full = h >= 100, dock = !full && h >= cap, busy = !team && busyTeams() >= TEAMS;

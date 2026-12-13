@@ -10,7 +10,7 @@
 // Taps: a mark or near a line picks the contact (with a focused beam it also turns the beam onto it); an AURA's diamond makes it the Source;
 // with a focused beam, a tap on open water aims the beam there.
 import { keyBank } from './pxKeys.js';
-import { sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, MAP_SWEEP_NM, AURA_CODES, clockText } from './sim.js';
+import { sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, MAP_SWEEP_NM, AURA_CODES, clockHM } from './sim.js';
 import { sources, source, setSource, sonarContacts, selected, snr, canScan, canInvestigate, trackLog, markContact, linkTracks, splitTrack } from './sonar.js';
 import { snrAct, snrRange } from './sonarView.js';
 import { surveying, surveySite, passiveRunning } from './survey.js';
@@ -161,7 +161,7 @@ function panel(scr, src, cons, st, E) {
       if (yy + 18 > bottom) break;
       const heard = sim.s.clock - r.last < 5;
       scr.text(scr.fit(`${r.d} ${String(r.name).toUpperCase()}`, w - 4), X, yy + 1, heard ? C.white : C.txt);
-      scr.text(scr.fit(`${heard ? 'NOW' : clockText(r.last).replace(/^Day \d+ /, '')} ${pad3(r.brg)} ${r.fix ? 'FIX' : r.tma ? 'TMA ' + r.tma + '%' : 'BRG ONLY'}`, w - 4), X, yy + 9, C.dim);
+      scr.text(scr.fit(`${heard ? 'NOW' : clockHM(r.last)} ${pad3(r.brg)} ${r.fix ? 'FIX' : r.tma ? 'TMA ' + r.tma + '%' : 'BRG ONLY'}`, w - 4), X, yy + 9, C.dim);
       yy += 19;
     }
     return;

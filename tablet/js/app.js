@@ -34,6 +34,7 @@ import { isCommissioned, excuse, startLocked } from './unlocks.js';
 import { isOpen, visit, LOCKED } from './rooms.js';
 sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned('cruise') ? null : 'commission'));   // super cruise is commissioned in the trials area
 import { initMissionLog } from './missionLog.js';
+import { startChoice } from './newGame.js';
 import { line as crewLine, loadCrewLines } from './crewLines.js';
 import { applyMissionSeed, isMissionMode } from './missionMode.js';
 import { debriefReady, lastEnded } from './reports.js';
@@ -440,7 +441,7 @@ function offerReach(w) {
 // ---- AURA lost telemetry (owner, 2026-11-30). Uncrewed craft have telemetry; the Tern has comms. Nicole reports what the ship knows:
 // when the link went, what the protocol says the AURA should be doing by now, and, when it is back, the AURA's own account. ----
 function auraComms({ aura: w, kind, via, loss }) {
-  const n = auraName(w), hhmm = (t) => clockText(t).slice(-5);
+  const n = auraName(w), hhmm = (t) => clockText(t);
   // Alex reports the control link (owner, 2026-12-09: not Nicole). Routine link changes are not worth a call each: none while the ship is in super cruise
   // (the flow noise drowns the link, it is expected), and the rest at most one every ten minutes, in different words each time.
   if (kind === 'manual-lost' || kind === 'lpi') {
@@ -550,8 +551,8 @@ function showBriefing(rep) {
 function buildDock() {
   const dock = $('#dock');
   const status = el('div', { class: 'dock-status' });
-  const st = { clock: el('span'), pos: el('span'), obj: el('span'), bat: el('span') };
-  status.append(st.clock, st.pos, el('span', { class: 'sp' }), st.obj, st.bat);
+  const st = { clock: el('span'), pos: el('span'), obj: el('span'), eng: el('span'), bat: el('span') };
+  status.append(st.clock, st.pos, el('span', { class: 'sp' }), st.obj, st.eng, st.bat);   // the hull and the systems in a few words (damage step 2)
   dock.replaceChildren(status);
   return st;
 }
@@ -681,6 +682,7 @@ async function boot() {
     } catch (e) { console.warn('Missions unavailable', e); }
     if (!sim.s.at && !gameState.getProperty('navigation.location')) { const d = sim.dockPoi(); if (d) { sim.s.lat = d.lat; sim.s.lon = d.lon; sim.s.at = d; sim.s.docked = true; } }
     btn.disabled = false; btn.textContent = 'Board the Aqua Nova'; info.textContent = '';
+    try { const sc = $('#start-choice'); if (sc) { sc.append(startChoice()); sc.hidden = false; } } catch (e) { console.warn('Start choice not shown', e); }   // Campaign or Mission (newGame.js)
   } catch (e) { console.error('Boot failed', e); info.textContent = 'Startup failed. Triple-tap the top-left corner for the log.'; return; }
 
   btn.addEventListener('click', () => {
@@ -727,6 +729,15 @@ async function boot() {
       else if (type === 'cruise-on') play('powerUp');
       else if (type === 'cruise-spooled') play('cruiseEngage');
       else if (type === 'eng-blow') play('ballastBlow');
+      else if (type === 'eng-relayc') {   // the sensors and comms relay (engineering.js relayCState): what it does to the sonar, the radio and the AURA link
+        if (data.state === 'degraded') say('engineering', 'Captain, the sensors and comms relay is degraded. Our own sonar and the radio have half their range, and the AURA control link is halved.', 'mission');
+        else if (data.state === 'failed') say('engineering', 'Captain, the sensors and comms relay has failed. Our sonar is out, we have no radio carrier, and the AURAs have lost their control link. They will come home.', 'error', { urgent: true });
+        else say('engineering', 'The sensors and comms relay is back, Captain. Sonar, radio and the AURA link are at full range.');
+      }
+      else if (type === 'eng-hull') {   // the hull under 60% and deep water (engineering.js): Doyle says what is happening and what helps
+        if (data.kind === 'flood') say('engineering', `Captain, the hull is at ${data.hull} percent and we are ${data.depth} metres down. Water is getting in, and she will climb more slowly. Come up above 100 metres, or the crew will keep the damage down as far as they can.`, 'mission');
+        else if (data.kind === 'sinking') say('engineering', `Captain, the hull can no longer hold her at ${data.depth} metres. We are sinking, and the helm cannot stop her. Emergency blow brings her to the surface.`, 'error', { urgent: true });
+      }
       else if (type === 'sonar-ping' && Date.now() - (sfxAt.ping || 0) > 5000) { sfxAt.ping = Date.now(); play('sonarPing'); }   // active sonar pings (a full sweep is a quiet mapping sweep now)
       // more of the library wired in (owner, 2026-11-27)
       else if (type === 'cruise-off') play('powerDown');
@@ -797,6 +808,7 @@ async function boot() {
         const o = ctx.objectives().find((x) => !x.done); const ot = o ? 'Objective: ' + o.text : '';
         if (st.obj.textContent !== ot) st.obj.textContent = ot;
         const b = `BAT ${Math.round(s.battery)}%`; if (st.bat.textContent !== b) st.bat.textContent = b;
+        const eg = E.stateLine(s); if (st.eng.textContent !== eg) st.eng.textContent = eg;
       } else if (type === 'enter') { say('helm', `We are at ${data.name}, Captain.`, '', { notice: `Arrival at ${data.name}` }); firstVisit(data); }
       else if (type === 'sleep-start') flag('slept');
       else if (type === 'mission-ended') setTimeout(() => { if (debriefReady()) say('comms', crewLine('debrief.offer', { mission: (lastEnded() || {}).name }, 'Captain, the mission is closed. Do you want me to send them a debrief?'), 'mission', { key: 'debrief', valid: debriefReady, choices: ['Send the debrief', 'No debrief'] }); }, 1500);   // an offer after a generated mission ends (B-025)
@@ -931,10 +943,10 @@ async function boot() {
     if (fresh) startLocked();   // a new game: stations open as the story commissions them (the developer switch in Settings opens them all)
     if (isMissionMode() && !getPlayer() && !skip) {   // a Mission start: the Captain signs in on the PED, then the bridge (no quarters, no logbook errand)
       scene.show('bridge');
-      runIntake({ dateText: clockText(), mission: true, onDone: () => { checkpoint(); syncUI(); } });
+      runIntake({ dateText: clockText(undefined, { year: true }), mission: true, onDone: () => { checkpoint(); syncUI(); } });
     } else if (fresh && !skip) {
       openScene('launchbay');
-      runIntake({ dateText: clockText(), onDone: () => { checkpoint(); syncUI(); setTimeout(() => toggleComm('security', true), 1200); } });   // Washington greets him in the bay and sends him to his quarters
+      runIntake({ dateText: clockText(undefined, { year: true }), onDone: () => { checkpoint(); syncUI(); setTimeout(() => toggleComm('security', true), 1200); } });   // Washington greets him in the bay and sends him to his quarters
     } else {
       if (fresh) { setPlayer('Alex', 'Mercer'); gameState.updateProperty('progress.got_ped', true); }
       const resume = !fresh && !seeded && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask
