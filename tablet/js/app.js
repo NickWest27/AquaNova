@@ -734,6 +734,7 @@ async function boot() {
         else if (data.state === 'failed') say('engineering', 'Captain, the sensors and comms relay has failed. Our sonar is out, we have no radio carrier, and the AURAs have lost their control link. They will come home.', 'error', { urgent: true });
         else say('engineering', 'The sensors and comms relay is back, Captain. Sonar, radio and the AURA link are at full range.');
       }
+      else if (type === 'eng-repair-start') { if (!data.away) say('engineering', `Aye, Captain. A team is on the ${data.name}. ${data.cap < 100 ? `They will bring it to ${data.cap} percent at sea, and the rest needs the dry dock.` : 'They will have it back to full.'}`); }   // the crew say they have started; while the Captain sleeps the briefing says what was done
       else if (type === 'eng-hull') {   // the hull under 60% and deep water (engineering.js): Doyle says what is happening and what helps
         if (data.kind === 'flood') say('engineering', `Captain, the hull is at ${data.hull} percent and we are ${data.depth} metres down. Water is getting in, and she will climb more slowly. Come up above 100 metres, or the crew will keep the damage down as far as they can.`, 'mission');
         else if (data.kind === 'sinking') say('engineering', `Captain, the hull can no longer hold her at ${data.depth} metres. We are sinking, and the helm cannot stop her. Emergency blow brings her to the surface.`, 'error', { urgent: true });

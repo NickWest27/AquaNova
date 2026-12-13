@@ -42,3 +42,11 @@ The status gets an `away` block (the plan, the real stamp, the crew limit, a for
 - The phone shows old data if the iPad could not sync when it went to sleep.
 - Not built: repeated sampling, ports far away, delivering a mail message with the supplies, an away team in danger, the crew redrawing the course when blocked, an ARIA message to the phone when the ship stops. Since supplies no longer restore air or battery, a stop for low air or battery is a hold on the surface until the Captain returns.
 - Missions and mail keep their normal timers during catch-up.
+
+## Repairs while the Captain sleeps (damage step 5, owner 2026-12-13)
+- A repair the Captain orders while awake is acknowledged by the crew on the communicator. Its start is an `eng-repair-start` event (`engineering.js` `repair()`), said by `app.js`; during sleep the event is not said, the briefing reports it instead.
+- The crew keep repairs going while the Captain sleeps (`damageControl` in `away.js`). A system stops at its sea cap (`repairCap`): the repair ends there and the crew do not go past it. Nothing wakes the Captain for it.
+- The briefing gets a "Repairs:" line from `a.fixes`: each system mended and where it stopped, and "the crew stopped, with no supplies left" once, when repairs stop for lack of supplies.
+- Supplies: 3 percent per finished repair, as before (the `eng-repaired` event, `economy.js`).
+- Test: `tools/crew_repair_sleep_test.py`.
+
