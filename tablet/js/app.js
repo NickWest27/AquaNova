@@ -36,7 +36,7 @@ sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned
 import { initMissionLog } from './missionLog.js';
 import { startChoice } from './newGame.js';
 import { line as crewLine, loadCrewLines } from './crewLines.js';
-import { applyMissionSeed } from './missionMode.js';
+import { applyMissionSeed, isMissionMode } from './missionMode.js';
 import { debriefReady, lastEnded } from './reports.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim } from './persist.js';
@@ -931,7 +931,10 @@ async function boot() {
     if (!fresh && !hasPed() && !getPlayer()) gameState.updateProperty('progress.got_ped', true);
     const skip = navigator.webdriver && !/[?&]intake=1/.test(location.search);   // automated tests skip the form
     if (fresh) startLocked();   // a new game: stations open as the story commissions them (the developer switch in Settings opens them all)
-    if (fresh && !skip) {
+    if (isMissionMode() && !getPlayer() && !skip) {   // a Mission start: the Captain signs in on the PED, then the bridge (no quarters, no logbook errand)
+      scene.show('bridge');
+      runIntake({ dateText: clockText(), mission: true, onDone: () => { checkpoint(); syncUI(); } });
+    } else if (fresh && !skip) {
       openScene('launchbay');
       runIntake({ dateText: clockText(), onDone: () => { checkpoint(); syncUI(); setTimeout(() => toggleComm('security', true), 1200); } });   // Washington greets him in the bay and sends him to his quarters
     } else {
