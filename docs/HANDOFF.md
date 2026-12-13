@@ -143,3 +143,12 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - Converted: VW Lights and Synthetic, Lights and Sonar on SYS, NAV show-switches, SNR Mapping and ID scan, ESM Auto sweep, comms Auto track, Detector and Secure, systems switches.
 - Not converted on purpose: Send AURA / Recall AURA (state-based action, tests and manual use the words), CTR/AHD and the UP selector (modes, not on/off), crew order labels ("Mapping on" / "Mapping off" are separate orders).
 - Pre-existing failures unchanged: sonar_test (AURA ship display), comms_test (link 1 at 30 m).
+
+## Direction (owner, 2026-12-13)
+- **Stakes already exist:** supplies drain every day at sea; damage taken on a mission is not fully repairable without returning to port and the dry dock (money and time); poor performance cuts the reward; damage and time can cost more supplies than a payout recoups.
+- **Combat stays abstract on purpose:** TAC lets the player send a MAKO or MAKO-V to disable a ship; hostiles can do the same to us. The damage reduces abilities and needs engineering (and supplies) to fix. Keep the wording and the briefs to sessions vague (the model's safety filter has flagged this fictional game more than once and stopped sessions).
+- **Build out the damage model** so damage, and how it is handled, really changes what the ship can do (design doc first, then the owner reviews).
+- **Two ways to start a game:** **Campaign** (logbooks that set ship parameters; the first is the origin story: sea trials and the tutorial; the owner is building the Campaign side) and **Mission** (a starting logbook seed unlocks every room and crew, puts the Aqua Nova in deep water, and a random mission is generated; no canned story missions).
+- **First focus:** smooth, clean delivery and receipt of generated missions. A few canned story missions can come later. More templates and woven stories after that.
+- **The long commute is on purpose** (it shows the size of the world and that distance has real-time consequences); sleep until arrival exists.
+- **Crew handoffs must be consistent:** the crew can do jobs without help, especially while the Captain sleeps, but the point of the game is that the Captain does things (the automation versus nudge pattern, B-024).
