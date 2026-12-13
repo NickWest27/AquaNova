@@ -2,8 +2,8 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = 'a50bde6fce';
-const BUILT = '13 Dec 21:03 UTC';
+const VERSION = '1da34b6a55';
+const BUILT = '13 Dec 21:14 UTC';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -617,19 +617,19 @@ const ASSETS = [
  "tablet/retro/assets/drydock.png",
  "tablet/retro/assets/drydock_original.jpg",
  "tablet/retro/assets/engineering.png",
- "tablet/retro/assets/engineering_original.jpg",
+ "tablet/retro/assets/engineering_original.webp",
  "tablet/retro/assets/launchbay.png",
- "tablet/retro/assets/launchbay_original.jpg",
+ "tablet/retro/assets/launchbay_original.webp",
  "tablet/retro/assets/medbay.png",
- "tablet/retro/assets/medbay_original.jpg",
+ "tablet/retro/assets/medbay_original.webp",
  "tablet/retro/assets/quarters.png",
- "tablet/retro/assets/quarters_original.jpg",
+ "tablet/retro/assets/quarters_original.webp",
  "tablet/retro/assets/science.png",
- "tablet/retro/assets/science_original.jpg",
+ "tablet/retro/assets/science_original.webp",
  "tablet/retro/assets/walkway.png",
  "tablet/retro/assets/walkway2.png",
- "tablet/retro/assets/walkway2_original.jpg",
- "tablet/retro/assets/walkway_original.jpg",
+ "tablet/retro/assets/walkway2_original.webp",
+ "tablet/retro/assets/walkway_original.webp",
  "tablet/sides.css",
  "tablet/soundboard.html",
  "tablet/startChoice.css",
