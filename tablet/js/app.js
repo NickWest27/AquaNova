@@ -35,6 +35,7 @@ import { isOpen, visit, LOCKED } from './rooms.js';
 sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned('cruise') ? null : 'commission'));   // super cruise is commissioned in the trials area
 import { initMissionLog } from './missionLog.js';
 import { startChoice } from './newGame.js';
+import { faceSideOf } from './dialogueSide.js';
 import { line as crewLine, loadCrewLines } from './crewLines.js';
 import { applyMissionSeed, isMissionMode } from './missionMode.js';
 import { debriefReady, lastEnded } from './reports.js';
@@ -112,7 +113,7 @@ const BRIEF_WHO = { helm: 'Marcus Chen', engineering: 'Chief Doyle', sensors: 'A
 function briefCard(name, b, close) {
   const face = portrait(b.who, 'brief-face');
   return el('div', { class: 'st-brief', role: 'dialog', 'aria-label': 'How this station works' },
-    el('div', { class: 'brief-hd' }, face, el('div', {}, el('b', { text: (STATIONS[name] || {}).title || name }), el('small', { text: BRIEF_WHO[b.who] || '' }))),
+    el('div', { class: 'brief-hd face-' + faceSideOf(b.who) }, face, el('div', {}, el('b', { text: (STATIONS[name] || {}).title || name }), el('small', { text: BRIEF_WHO[b.who] || '' }))),
     el('ol', { class: 'brief-list' }, ...b.lines.map((t) => el('li', { text: t }))),
     el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Got it', onclick: close }),
       el('button', { class: 'btn', text: 'Read the manual', onclick: () => { close(); ctx.manualAt = b.ch; openStation('manual'); } })));

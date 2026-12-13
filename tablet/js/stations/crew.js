@@ -13,6 +13,7 @@ import { gameState } from '../persist.js';
 import { editOn, rewrite, saveRewrite } from '../editText.js';
 import { crewIcon } from '../icons.js';
 import { portrait, scenePic, SCENE_BOX } from '../art.js';
+import { faceRow, sceneScreen } from '../dialogueSide.js';
 import { startReport } from '../transfer.js';
 import { topicsFor, askTopic } from '../topics.js';
 import { askDepth } from '../depthPad.js';
@@ -476,7 +477,7 @@ export function mount(body, ctx, opts = {}) {
 
   /** What a crew member says, with their portrait beside it when there is one (static portrait + speech box). */
   const sceneOn = () => !!(cur && page !== 'crew' && scenePic(cur.id));   // 90s dialogue screen: their picture fills the box, a text box carries the talk
-  const withFace = (node) => { const f = !sceneOn() && cur && portrait(cur.id, 'comm-face'); return f ? el('div', { class: 'comm-say' }, f, node) : node; };
+  const withFace = (node) => { const f = !sceneOn() && cur && portrait(cur.id, 'comm-face'); return f ? faceRow(cur.id, f, node) : node; };
   /** Open the line to one crew member: their first meeting, a decision, what they were holding back, or the menu. */
   function pick(c) {
     cur = c; cat = null; readTo = 0;
@@ -553,7 +554,7 @@ export function mount(body, ctx, opts = {}) {
     }
     if (sceneOn()) {   // the retro dialogue screen: tap a choice, or tap the picture to end the call (app.js closes on a tap outside buttons and text)
       body.closest('#comm-pop')?.classList.add('rd-on');
-      body.replaceChildren(el('div', { class: 'rd box-' + (SCENE_BOX[cur.id] || 'right') }, scenePic(cur.id), el('div', { class: 'rd-box comm-page' }, el('div', { class: 'rd-name', text: cur.name.toUpperCase() }), ...kids.filter(Boolean))));
+      body.replaceChildren(sceneScreen(cur.id, el('div', { class: 'rd-box comm-page' }, el('div', { class: 'rd-name', text: cur.name.toUpperCase() }), ...kids.filter(Boolean))));
       const box = body.querySelector('.rd-box'), more = el('button', { class: 'rd-more', text: '▼', 'aria-label': 'More', onclick: () => box.scrollBy({ top: box.clientHeight * 0.7, behavior: 'smooth' }) });
       box.append(more); const chk = () => more.classList.toggle('on', box.scrollTop + box.clientHeight < box.scrollHeight - 6);   // more below: show the arrow
       box.addEventListener('scroll', chk, { passive: true }); requestAnimationFrame(chk);

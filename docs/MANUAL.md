@@ -541,6 +541,9 @@ One bearing gives a direction. **Two bearings from different places** (the ship 
 - **Scan** (with a contact picked): within 6 nm, or 12 nm if her signature is on file. About 10 seconds.
 - **Hail** her on VHF.
 
+### Portraits and the text beside them
+When a crew member or a contact talks to you with a picture, the picture stands on **its own side** (left or right, chosen for each person and the same every time, all through a conversation) and the **text and your answers are on the other side**, so a face is never under the words. The dialogue screen, the small portrait rows and the station briefing card all follow this.
+
 ### The contact card: your own labels, links and splits
 **One clear picture:** the card's first line is the track number and the name, or **UNIDENTIFIED** for a stranger; the second line is what we know: the class for an identified ship, **PROBABLE** and the crew's best guess with its percentage for a stranger, or **NATURAL SOUND** and what it is (a whale, a squall, ice, the sea floor). A natural sound never lists a ship's machinery; a stranger lists only how big its noise is; an identified ship lists what it sounds like. A lost contact adds **STALE** and the seconds, and why you lost it, first.
 
@@ -747,7 +750,7 @@ As soon as the AURA has a link again, the protocol ends and it **picks up its or
 
 **What you know while it is lost.** Nothing, except what the protocol says. With no telemetry you do not know where the AURA is or which step it has reached:
 - **While the link is down an AURA stores what it hears** (its own sonar, its camera) and sends it when the link is back. Its tile says **STORED n: NO LINK**. What it holds does not appear on your NAV or SONAR pages until it is delivered; when it is, a contact that arrives late is drawn faded, as old data, not as current.
-- **A beacon:** an AURA under 5 percent battery surfaces, stops and sends its **ELT beacon**; one that is adrift does the same. On NAV, TAC and the AURA page it is a **red ring with a cross**, labelled **ELT** and how old the position is (it fades when the position is over ten minutes old). On NAV, tap it for its information: the AURA's name, range, battery and when it was last heard.
+- **A beacon:** an AURA under 5 percent battery surfaces, stops and sends its **ELT beacon**; one that is adrift does the same. On NAV, TAC and the AURA page it is a **red ring with a cross**, labelled **ELT** and how old the position is (it fades when the position is over ten minutes old). On NAV and TAC, tap it for its information: the AURA's name, range, battery and when it was last heard (a second tap closes it).
 - On every map it stays at its **last known position**, as a grey diamond with a **?**. Its card on the AURA page (and the cut-out when it is selected) says **NO TELEMETRY** and for how long, the last known position and time, and what the protocol says it should be doing by now. Its view is blank.
 - It cannot hear orders, including a recall.
 - Its camera still works. Anything it identifies is reported when its telemetry is back.

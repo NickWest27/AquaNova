@@ -7,7 +7,7 @@
 //     SEND switch beside it (a tap lifts the cover; a press and hold of 3 s with the cover up sends).
 //   y 196-216: the TAC keys in two banks (pxKeys.js). Top: LAUNCH (hold), DCY, DESTRUCT. Bottom: RNG - and +. Tapping elsewhere drops the contact.
 import { keyBank } from './pxKeys.js';
-import { sim, toward } from './sim.js';
+import { sim, toward, auraName } from './sim.js';
 import { traffic } from './traffic.js';
 import { depthText, ghostsFor } from './sonar.js';
 import { viaAuras, contactFacts } from './contactFacts.js';
@@ -43,6 +43,7 @@ export function cbox(scr, x, y, w, h, cut, t, line, fill) {
 }
 
 /** the page: plot and panel. keys: the desk's TAC keys along the bottom (not on the bridge's pictures). */
+let beaconPick = null;   // the AURA beacon whose information is open on the plot (B-046)
 export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: width added to the plot on a wider screen (the bridge's); the panel moves right by it
   const TC = { ...TC0, w: TC0.w + extra };
   const range = view.range, cons = list(), sel = current(), s = sim.s;
@@ -106,6 +107,14 @@ export function drawTac(scr, { keys = true, extra = 0 } = {}) {   // extra: widt
     const seen = sim.auraSeen(w), tw = toward(s, seen); if (tw.nm > range) continue;
     const p = atBox(tw.brg, tw.nm), age = Math.max(0, s.clock - (seen.at != null ? seen.at : s.clock));
     beaconMark(scr, p.x, p.y, age > 600, inPlot); scr.text(`ELT ${ageShort(age)}`, Math.round(p.x) + 8, Math.round(p.y) - 3, '#FF004D');
+    scr.hit(Math.round(p.x) - 8, Math.round(p.y) - 8, 17, 17, () => { beaconPick = beaconPick === w.n ? null : w.n; }, true, 'beacon.' + w.n);   // a tap: its information (a second tap closes it)
+    if (beaconPick === w.n) {
+      const rows = [['RNG', tw.nm.toFixed(1) + ' NM'], ['BATTERY', Math.round(w.bat == null ? 0 : w.bat) + '%'], ['HEARD', ageShort(age) + ' AGO']], bw = 118, bh = 24 + rows.length * 9, bx = TC.x + 14, by = TC.y + 14;
+      scr.rect(bx, by, bw, bh, C.panel); scr.box(bx, by, bw, bh, '#FF004D');
+      scr.text(auraName(w).toUpperCase().slice(0, 18), bx + 4, by + 3, C.white); scr.text('AURA BEACON (ELT)', bx + 4, by + 12, C.dim);
+      rows.forEach(([k, v], i) => { scr.text(k, bx + 4, by + 22 + i * 9, C.lbl); scr.text(v, bx + bw - 4, by + 22 + i * 9, C.yel, 'right'); });
+      scr.hit(bx, by, bw, bh, () => { beaconPick = null; }, false, 'beacon.info');
+    }
   }
   for (const g of ghostsFor()) { const tw = toward(s, g.pos); if (tw.nm > range) continue; const p = atBox(tw.brg, tw.nm); ghostMark(scr, p.x, p.y, (g.pos.err / range) * R, inPlot); }   // unconfirmed fixes: faint, never a contact
   // tags: to the right of the mark, or the left near the right edge; a tag that would cover another is left off

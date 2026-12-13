@@ -1,0 +1,3 @@
+/* Picture and text on opposite sides (js/dialogueSide.js, owner 2026-12-13). Its own file so a merge of tablet.css cannot drop it. */
+.comm-say.face-right { flex-direction: row-reverse; text-align: left; }
+.st-brief .brief-hd.face-right { flex-direction: row-reverse; text-align: right; }
