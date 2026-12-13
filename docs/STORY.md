@@ -136,7 +136,7 @@ B-017 (Alex: "...is not a ship. It is a rain squall."; the `natureNotes` pool is
 **Code touched outside story files:** `traffic.js` (one line), `bayops.js` (`awaitClear`, `clearToDock`), `app.js` (handlers, one new import), `missionGen.js` (lines now read from `crew.tern`, `mission.lastEnded`), `reports.js` (the debrief), `stations/crew.js` (orders), new `crewLines.js`.
 
 ## Job 1: the generated-mission flow, step by step (audit, 2026-12-13)
-Read from `missionGen.js`, `away.js`, `app.js` and `crew.js`, and played by `missiongen_test.py` (contact, survey, seabed survey, patrol, distress). **Automatic** means the crew do it alone (a short line, no question). **Nudge** means the crew ask and the Captain answers with an order. **Captain** means only the Captain can do it. Nothing here orders the Captain.
+Read from `missionGen.js`, `away.js`, `app.js` and `crew.js`, and checked against `missiongen_test.py` (contact, survey, patrol, distress; the seabed survey is covered by `survey_test.py`, and I did not play it through by hand: none of this was played by a person). **Automatic** means the crew do it alone (a short line, no question). **Nudge** means the crew ask and the Captain answers with an order. **Captain** means only the Captain can do it. Nothing here orders the Captain.
 | Step | Automatic, nudge or Captain | Who speaks | Notes |
 |---|---|---|---|
 | 1. An offer is made (timer 0 to 12 h after the last report; distress calls every 10 to 40 h) | Automatic | none until it is delivered | With the Captain asleep the offer waits; it expires no sooner than half an hour after he wakes. |
