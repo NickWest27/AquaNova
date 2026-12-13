@@ -98,3 +98,17 @@ All: 4:3, no text in the art, one look per person, Original (smooth, as the owne
 - `art.js`: a picture entry (`PORTRAITS[id]`, `SCENES[id]`) may carry `native: 'left' | 'right'` (where its subject stands) and `mirrorSafe: true` (no readable text; the game may flip it). `pictureSide(id)` = the side the subject stands on now (a hash of the id: random per contact, stable); `pictureMirror(id)` = whether the image is flipped (the `flip-x` class is put on the `<img>` automatically); `textSide(id)` = where the dialogue text box goes: `'left'`/`'right'` (opposite the subject) or `'bottom'`; for crew it follows `SCENE_BOX`. Art that is not mirror-safe keeps its native side.
 - Manny: native left, not mirror-safe (readable TAVARES patch), so text is on the right (`dd-dlg-box side-right` in the dry dock). How his side was chosen before: it was fixed (lower right by CSS); now it comes from `textSide('yardForeman')`.
 - New art for contacts: register with `native` and `mirrorSafe: true` (no readable text), and the side is then picked per contact. Briefs: `docs/ASSET_BRIEFS.md` (each prompt names the side, alternating; no readable text). Test: `tools/art_side_test.py`.
+
+## Frames with real openings (owner, 2026-12-13)
+Screens and windows that sit in a room picture are now transparent holes in the frame; the live view is drawn BEHIND the picture (elements marked `under` in `scene.js` are moved before the room's `img.frame`), so the frame's edge lies over the view. `tools/cut_windows.py` makes the cuts (run it after `even_palette.py`): holes are in stage pixels (the same numbers as `scene.js`), 2 px smaller than the glass. Original = `<room>_original.webp` (alpha, soft edge; the uncut jpg is in `art_src/rooms/uncut/`), Retro = `<room>.png` with hard-edged holes (colours untouched, palette rules hold; uncut copy in `art_src/rooms/uncut/`). `art.js` loads `.webp` for these rooms.
+| Frame | Openings (live view behind the frame) |
+|---|---|
+| bridge | already cut (main window, top strip, centre display, desk pads, monitors, helm minis) **and now the two side windows**: the holes were always there, the side views were drawn over the frame; `sideWindows()` now comes before the frame in `scene.js`. UI changes nothing. |
+| quarters | the wall screen (the quarters screen) |
+| walkway | the four signs: BRIDGE, SCIENCE, MEDICAL, QUARTERS |
+| walkway2 | the LAUNCH BAY and ENGINEERING signs, the ship-map screen |
+| science | the five screens (banner, samples, Main Computer, research monitor, ROV console) |
+| medbay | the window (outside view, marine snow, depth readout) |
+| launchbay | the console screen, the airlock gauge, the LAUNCH BAY 2 sign |
+| engineering | the main screen and the two side screens |
+Not changed: the reactor cores in Engineering (glow over the art, blended), the dry dock (no screens), crew sprites. Not cut: console and PED frames (`pda-frame*.webp`, `comm-pin*.webp`) are separate frames; say if they need openings too. A new room screen: add its polygon to `HOLES` in `cut_windows.py`, mark the element `under`, run the tool.

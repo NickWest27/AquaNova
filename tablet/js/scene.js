@@ -127,8 +127,8 @@ export function createScene(stage, { onOpen }) {
     slanted('', leftD, 592, 125, [[297, 1310], [690, 1310], [658, 1406], [240, 1406]]),                                // left pad: the page selector
     slanted('', ctrD, 690, 125, [[723, 1310], [1193, 1310], [1220, 1406], [698, 1406]]),                                 // centre pad: the page's own controls
     slanted('', rightD, 590, 125, [[1230, 1310], [1620, 1310], [1679, 1406], [1260, 1406]]),                                // right pad: range, display and more
+    ...sideWindows(),   // behind the frame: the glass is a real opening in bridge.png (2026-12-13)
     frame, alarmBars,
-    ...sideWindows(),
     hs('COMMS', 250, 690, 270, 300, () => onOpen('comms'), 'top'),        // the comms console, left
     hs('SENSORS', 1400, 690, 270, 300, () => onOpen('sensors'), 'top'),   // the sensors console, right
     hs('NICOLE', 0, 590, 250, 520, () => onOpen('talk-communications'), 'top'),   // Nicole at comms: tap her to talk
@@ -163,7 +163,7 @@ export function createScene(stage, { onOpen }) {
   const pinGrab = grab('Pick up communicator', 'COMMUNICATOR', 1390, 870, 150, 110, 'pickup'), pedGrab = grab('Pick up PED', 'PED', 370, 1005, 200, 125, 'pickup-ped');
   pinVis.hidden = pedVis.hidden = true;
   const qscreen = createQuartersScreen(651, 245);   // the wall screen (art 465-812 x 274-404, x 1.875 / 1.88): cycles NAV, view, sonar, AURAs, ship status
-  quarters.append(qimg, box('qscreen', 872, 515, 651, 245, [qscreen.root]),
+  quarters.append(qimg, box('qscreen under', 872, 515, 651, 245, [qscreen.root]),
     hs('LOGBOOK', 1480, 740, 340, 300, () => onOpen('log'), 'top'),
     hs('SLEEP', 0, 930, 750, 430, () => onOpen('sleep'), 'mid'),
     hs('TO WALKWAY', 800, 1150, 570, 290, () => onOpen('walkway'), 'mid'),
@@ -171,13 +171,13 @@ export function createScene(stage, { onOpen }) {
   // walkway hub (concept art A1): a tap area on each door, a lit sign on each black panel above a door.
   // Corners are the four corners of the glass in stage pixels (art is cropped to 1920x1080).
   const door = (label, x, y, w, h, target, tagged = false) => el('button', { class: `door${tagged ? ' tagged' : ''}`, style: `left:${x}px;top:${y}px;width:${w}px;height:${h}px`, 'aria-label': label, onclick: () => onOpen(target) }, tagged ? el('span', { text: label }) : null);
-  const sign = (text, corners, h = 120, size = 56) => slanted('wsign-box', el('div', { class: 'wsign', style: `height:${h}px;font-size:${size}px`, text }), 412, h, corners);
+  const sign = (text, corners, h = 120, size = 56) => slanted('wsign-box under', el('div', { class: 'wsign', style: `height:${h}px;font-size:${size}px`, text }), 412, h, corners);
   // Walkway A1 (the owner's picture of 2026-11-27, 1024x765; art px x 1.875 across, x 1.88 down): a straight corridor, the bridge at the end.
   // Near left door Science, far left Medical, near right Quarters (the far right door is not used yet). Signs on the black panels above.
   const walkway = el('div', { class: 'scene walkway', hidden: true });
   walkway.append(
     artImg('walkway'),
-    el('div', { class: 'an-sign one', style: 'left:853px;top:414px;width:216px;height:56px' }, el('div', { text: 'BRIDGE' })),
+    el('div', { class: 'an-sign one under', style: 'left:853px;top:414px;width:216px;height:56px' }, el('div', { text: 'BRIDGE' })),
     sign('SCIENCE', [[251, 70], [448, 201], [448, 314], [251, 182]], 150, 50),
     sign('MEDICAL', [[463, 226], [566, 288], [566, 389], [463, 329]], 150, 50),
     sign('QUARTERS', [[1472, 201], [1669, 70], [1669, 182], [1472, 314]], 150, 50),
@@ -218,11 +218,11 @@ export function createScene(stage, { onOpen }) {
   let mapDot = true; setInterval(() => { if (walkway2.hidden) return; mapDot = !mapDot; drawMap(mapDot); }, 600);
   walkway2.append(
     artImg('walkway2'),
-    el('div', { class: 'an-sign one', style: 'left:600px;top:432px;width:163px;height:44px;font-size:21px;letter-spacing:.06em' }, el('div', { text: 'LAUNCH BAY' })),
+    el('div', { class: 'an-sign one under', style: 'left:600px;top:432px;width:163px;height:44px;font-size:21px;letter-spacing:.06em' }, el('div', { text: 'LAUNCH BAY' })),
     door('LAUNCH BAY', 562, 479, 244, 320, 'launchbay'),
     sign('ENGINEERING', [[1721, 329], [1866, 267], [1869, 344], [1723, 385]], 150, 40),   // the black panel above the near right door
     door('ENGINEERING', 1697, 376, 206, 620, 'enter-engineering'),
-    slanted('lock-box', mapCv, 16, 18, [[1473, 558], [1566, 540], [1566, 654], [1473, 654]]),
+    slanted('lock-box under', mapCv, 16, 18, [[1473, 558], [1566, 540], [1566, 654], [1473, 654]]),
     hs('SHIP MAP', 1455, 525, 130, 150, () => onOpen('shipmap'), 'bottom'),
     hs('TO THE MAIN CORRIDOR ▼', 500, 1230, 920, 210, () => onOpen('walkway'), 'mid'));
   // science lab (science.png, 1920x1080): five cut-outs hold live screens that open the stations they show. The door leads out to the walkway.
@@ -233,11 +233,11 @@ export function createScene(stage, { onOpen }) {
   science.append(
     sciFrame,
     // the picture is opaque, so the live screens sit on top of its dark screens (art px x 6 for the stage)
-    slanted('', sci.banner, 350, 72, [[756, 326], [1073, 326], [1073, 384], [756, 384]]),     // the bar on the back wall (corners measured on the art, owner 2026-12-01: the screens did not fit)
-    slanted('', sci.samples, 250, 206, [[1200, 514], [1335, 514], [1335, 627], [1202, 627]]),  // the black screen on the right wall
-    slanted('', sci.analysis, 230, 290, [[1697, 715], [1778, 719], [1778, 830], [1697, 811]]),  // Main Computer (the CRT): its glass only
-    slanted('', sci.research, 160, 300, [[0, 371], [165, 358], [165, 691], [0, 700]]),         // the left wall monitor
-    slanted('', sci.remora, 190, 130, [[585, 672], [698, 672], [699, 749], [598, 758]]),       // the ROV console
+    slanted('under', sci.banner, 350, 72, [[756, 326], [1073, 326], [1073, 384], [756, 384]]),     // the bar on the back wall (corners measured on the art, owner 2026-12-01: the screens did not fit)
+    slanted('under', sci.samples, 250, 206, [[1200, 514], [1335, 514], [1335, 627], [1202, 627]]),  // the black screen on the right wall
+    slanted('under', sci.analysis, 230, 290, [[1697, 715], [1778, 719], [1778, 830], [1697, 811]]),  // Main Computer (the CRT): its glass only
+    slanted('under', sci.research, 160, 300, [[0, 371], [165, 358], [165, 691], [0, 700]]),         // the left wall monitor
+    slanted('under', sci.remora, 190, 130, [[585, 672], [698, 672], [699, 749], [598, 758]]),       // the ROV console
     hs('SAMPLES', 955, 810, 450, 450, () => onOpen('lab-samples'), 'top'),        // the island bench
     hs('SAMPLES', 0, 700, 300, 400, () => onOpen('lab-samples'), 'top'),          // the left bench, test tubes and microscope
     hs('ANALYSIS', 1550, 380, 370, 290, () => onOpen('lab-analysis'), 'top'),     // the reagent shelves on the right
@@ -250,7 +250,7 @@ export function createScene(stage, { onOpen }) {
   // medbay (the owner's picture, 512x382, cropped from 512x512; art px x 3.75 across, x 3.77 down). Treatment and crew health are not built yet; the exam table is a locked tap area for now.
   const medbay = el('div', { class: 'scene medbay', hidden: true });
   const mbRead = el('div', { class: 'mb-read' });
-  const mbView = el('div', { class: 'mb-view' }, [el('div', { class: 'mb-snow' }), el('div', { class: 'mb-snow s2' }), mbRead]);   // on top of the painted window: drifting snow, the depth readout, darker with depth
+  const mbView = el('div', { class: 'mb-view under' }, [el('div', { class: 'mb-snow' }), el('div', { class: 'mb-snow s2' }), mbRead]);   // on top of the painted window: drifting snow, the depth readout, darker with depth
   medbay.append(artImg('medbay'), mbView,
     hs('EXAM TABLE', 1070, 770, 600, 490, () => onOpen('medbay-station'), 'mid', 'locked'),
     hs('WALKWAY ▸', 1669, 377, 225, 509, () => onOpen('walkway'), 'mid'));   // the round hatch on the right
@@ -272,10 +272,10 @@ export function createScene(stage, { onOpen }) {
     for (let i = 0; i < 8; i++) { lockG.fillStyle = i < n ? (cyc ? (i === n - 1 ? '#FFE066' : '#FFB838') : '#5CD1D4') : '#12161F'; lockG.fillRect(3, 16 - i * 2, 4, 1); }
   };
   drawLock(0, false);
-  const lockBar = slanted('lock-box', lockCv, 10, 20, [[1125, 625], [1161, 629], [1161, 700], [1125, 702]]);
+  const lockBar = slanted('lock-box under', lockCv, 10, 20, [[1125, 625], [1161, 629], [1161, 700], [1125, 702]]);
   bay.append(artImg('launchbay'),
-    slanted('', lbScr, 300, 150, [[105, 696], [338, 686], [390, 808], [150, 846]]),        // the console's main screen
-    el('div', { class: 'an-sign one', style: 'left:784px;top:408px;width:347px;height:71px;font-size:30px;letter-spacing:.06em' }, el('div', { text: 'LAUNCH BAY 2' })),   // owner, 2026-12-03: the sign over the inner door
+    slanted('under', lbScr, 300, 150, [[105, 696], [338, 686], [390, 808], [150, 846]]),        // the console's main screen
+    el('div', { class: 'an-sign one under', style: 'left:784px;top:408px;width:347px;height:71px;font-size:30px;letter-spacing:.06em' }, el('div', { text: 'LAUNCH BAY 2' })),   // owner, 2026-12-03: the sign over the inner door
     lockBar,
     hs('BAY CONTROL', 0, 690, 525, 630, () => onOpen('bay'), 'mid'),                       // the console: doors, craft, charging
     hs('◂ WALKWAY', 425, 460, 145, 320, () => onOpen('walkway2'), 'mid'),                  // the door right of the fire extinguisher
@@ -463,9 +463,9 @@ export function createScene(stage, { onOpen }) {
   const scrMain = el('div', { class: 'escr main' }), scrL = el('div', { class: 'escr side' }), scrR = el('div', { class: 'escr side' });
   const alarmV = el('div', { class: 'eng-alarm', hidden: true }), doorLamp = el('div', { class: 'door-lamp', hidden: true, style: 'left:597px;top:458px;width:116px;height:20px' });
   eng.append(artImg('engineering'), coreL, coreR,
-    slanted('', scrMain, 340, 170, [[473, 877], [803, 858], [829, 997], [478, 1045]]),
-    slanted('', scrL, 90, 170, [[362, 890], [444, 885], [465, 1050], [398, 1067]]),
-    slanted('', scrR, 70, 150, [[829, 843], [887, 841], [919, 988], [849, 994]]),
+    slanted('under', scrMain, 340, 170, [[473, 877], [803, 858], [829, 997], [478, 1045]]),
+    slanted('under', scrL, 90, 170, [[362, 890], [444, 885], [465, 1050], [398, 1067]]),
+    slanted('under', scrR, 70, 150, [[829, 843], [887, 841], [919, 988], [849, 994]]),
     doorLamp, alarmV,
     hs('ENGINEERING CONSOLE', 262, 828, 760, 600, () => onOpen('eng'), 'top'),
     hs('POWER CORES', 1022, 301, 553, 420, () => onOpen('eng'), 'mid'),
@@ -473,6 +473,8 @@ export function createScene(stage, { onOpen }) {
     hs('◂ WALKWAY', 553, 480, 253, 320, () => onOpen('walkway2'), 'mid'));
   eng.append(doyle); bay.append(washington);
   document.addEventListener('crew-talk', (e) => { if (e.detail.id) { doyle.place(); washington.place(); patel.place(); } });   // the communicator covers the room: move them now, unseen   // in front of the room's tap areas: a tap on them talks to them
+  // Screens and windows cut out of a room's picture (tools/cut_windows.py) are marked `under`: they go behind the picture, so the frame's edge lies over them.
+  for (const room of [quarters, walkway, walkway2, science, medbay, bay, eng]) { const art = room.querySelector(':scope > img.frame'); if (art) room.querySelectorAll(':scope > .under').forEach((n) => room.insertBefore(n, art)); }
   stage.append(bridge, quarters, walkway, walkway2, science, medbay, bay, eng, drydock);
   // Labels are hidden for immersion. Press and hold anywhere on the scene to show them (they stay a moment after release).
   { let t = null, off = null, shown = 0;
