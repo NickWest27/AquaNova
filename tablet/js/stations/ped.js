@@ -8,7 +8,6 @@ import { devOpen, setDevOpen } from '../unlocks.js';
 import { editOn, setEditOn, clearRewrites, rewriteCount } from '../editText.js';
 import { sim, clockText, TIMESCALE, TIME_SCALES, setTimeScale } from '../sim.js';
 import { gameState, saveManager } from '../persist.js';
-import { startChoice } from '../newGame.js';
 import { DIFFICULTY, getDifficulty, setDifficulty } from '../arms.js';
 import { detectionLevels, getDetection, setDetection } from '../traffic.js';
 import { syncNow, requestSync, syncState, onSyncChange } from '../sync.js';
@@ -275,8 +274,7 @@ export function mount(body, ctx) {
         el('p', { text: 'A rewrite applies to that speaker and that exact sentence. Keep names and numbers as they are. Tap the pencil, type the new wording, Save. It shows on this device at once, and a REWRITE note goes into the bug notes. Copy all and paste it into the chat: the change is then made in the game for everyone.' }));
 
       // sections (owner, 2026-12-02: "settings need child pages: a developer section, one for audio")
-      const newGame = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'New game: Campaign or Mission' }), startChoice(), el('p', { class: 'hint', text: 'Starts from the beginning and replaces the game you are playing (you are asked first).' }));
-      const SECTIONS = [['general', 'General', [diff, det, time, sync, newGame, version]], ['display', 'Display', [screen, rooms]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, consoles, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
+      const SECTIONS = [['general', 'General', [diff, det, time, sync, version]], ['display', 'Display', [screen, rooms]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, consoles, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
       if (!SECTIONS.some(([k]) => k === setTab)) setTab = 'general';
       const nav = el('div', { class: 'row set-tabs' }, ...SECTIONS.map(([k, t]) => el('button', { class: `btn chip ${k === setTab ? 'on' : ''}`, text: t, onclick: () => { setTab = k; render(); } })));
       return [nav, ...SECTIONS.find(([k]) => k === setTab)[2]];
