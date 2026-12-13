@@ -18,7 +18,7 @@ JS = """async () => {
     crew: [A.textSide('helm'), A.textSide('security'), A.textSide('engineering'), A.pictureSide('helm')],
     crewFace: ['communications', 'helm', 'sensors'].map((id) => [A.pictureSide(id, A.PORTRAITS), A.pictureMirror(id, A.PORTRAITS)]),
     contacts: ['operationsDirector', 'uoa_accounts', 'researchCoordinator', 'grey_net'].map((id) => [A.PORTRAITS[id].native, A.pictureSide(id, A.PORTRAITS), A.pictureMirror(id, A.PORTRAITS), A.textSide(id)]),
-    noNative: A.pictureSide('nonative', A.PORTRAITS), defaulted: A.sidesDefaulted().map((d) => d.join(':')), flipClass: mirror,
+    tight: [A.tightPicture('operationsDirector'), A.tightPicture('helm'), A.tightPicture('nobody'), !!A.tightImg('yardForeman'), A.tightImg('nobody')], noNative: A.pictureSide('nonative', A.PORTRAITS), defaulted: A.sidesDefaulted().map((d) => d.join(':')), flipClass: mirror,
     noMirrorKeys: Object.values(A.PORTRAITS).concat(Object.values(A.SCENES)).every((e) => !('mirrorSafe' in e)) };
 }"""
 def main():
@@ -35,6 +35,7 @@ def main():
         check("the four contact portraits keep the side drawn (right, left, right, right) and the text is opposite", [c[1] for c in r['contacts']] == ['right', 'left', 'right', 'right'] and all(c[0] == c[1] and not c[2] for c in r['contacts']) and [c[3] for c in r['contacts']] == ['left', 'right', 'left', 'left'], str(r['contacts']))
         check("a face with no side registered defaults to left, and is listed", r['noNative'] == 'left' and 'face:nonative:left' in r['defaulted'], str(r['noNative']))
         check("no picture is ever flipped: no mirrorSafe, no flip-x class", r['noMirrorKeys'] and not r['flipClass'])
+        t = r['tight']; check("tightPicture: a url for a contact and for crew, null for none; tightImg likewise", t[0].endswith('okafor_tight_original.jpg') and t[1].endswith('helm_tight_original.jpg') and t[2] is None and t[3] is True and t[4] is None, str(t))
         check("no page errors", not errors, str(errors)); b.close()
     print("\nall ok" if not fails else f"\n{len(fails)} failed"); raise SystemExit(1 if fails else 0)
 main()

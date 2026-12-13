@@ -116,5 +116,14 @@ export function textSide(id) {
 }
 /** Pictures with no `native` side registered, and the default each uses now (so we can see which need a side). */
 export const sidesDefaulted = () => [...Object.keys(PORTRAITS).filter((id) => !PORTRAITS[id].native).map((id) => ['face', id, 'left']), ...Object.keys(SCENES).filter((id) => !SCENES[id].native).map((id) => ['scene', id, 'text ' + textSide(id)])];
+// Tight head-and-shoulders pictures for the communications views, letters and mail (owner, 2026-12-13; tools/contact_art.py: 128 px smooth, 64 px Retro). Pictures never flip.
+// Keyed by the same id as PORTRAITS (a contact id or a crew id). Which ids have one: the file stems below.
+const TIGHT_IDS = { operationsDirector: 'okafor', uoa_accounts: 'uoa_accounts', researchCoordinator: 'webb', grey_net: 'grey_net', yardForeman: 'yardForeman',
+  communications: 'communications', helm: 'helm', sensors: 'sensors', executiveOfficer: 'executiveOfficer', science: 'science', engineering: 'engineering', security: 'security' };
+const TIGHTS = Object.fromEntries(Object.entries(TIGHT_IDS).map(([id, f]) => [id, { original: `retro/assets/contacts/${f}_tight_original.jpg`, retro: `retro/assets/contacts/${f}_tight.png` }]));
+/** The url of the sender's tight head-and-shoulders picture for the current Pictures setting (Original or Retro), or null when there is no portrait yet. */
+export const tightPicture = (id) => (TIGHTS[id] ? TIGHTS[id][getQuality()] : null);
+/** The same as an <img> that follows the Pictures setting (null when there is none): one per id and class, made once, like portrait(). */
+export const tightImg = (id, cls = 'tight') => pic(TIGHTS, id, cls);
 /** A crew member's scene picture (or null). */
 export const scenePic = (id, cls = 'rd-pic') => pic(SCENES, id, cls);
