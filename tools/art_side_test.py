@@ -16,7 +16,7 @@ JS = """async () => {
     mirrorRule: ids.every((id) => A.pictureMirror(id) === (A.pictureSide(id) !== 'left')),
     textOpposite: ids.every((id) => A.textSide(id) === (A.pictureSide(id) === 'left' ? 'right' : 'left')),
     fixed: ids.every((id) => A.pictureSide('t' + id) === 'right' && !A.pictureMirror('t' + id) && A.textSide('t' + id) === 'left'),
-    manny: [A.pictureSide('yardForeman'), A.pictureMirror('yardForeman'), A.textSide('yardForeman')], crew: [A.textSide('helm'), A.textSide('security'), A.textSide('engineering'), A.pictureSide('helm')] };
+    manny: [A.pictureSide('yardForeman'), A.pictureMirror('yardForeman'), A.textSide('yardForeman')], crewFace: ['communications', 'helm', 'sensors'].map((id) => [A.pictureSide(id, A.PORTRAITS), A.pictureMirror(id, A.PORTRAITS)]), crew: [A.textSide('helm'), A.textSide('security'), A.textSide('engineering'), A.pictureSide('helm')] };
 }"""
 def main():
     server, _ = smoke.start_server(); errors = []
@@ -30,6 +30,7 @@ def main():
         check("art that is not mirror-safe keeps its side", r['fixed'])
         check("Manny: subject left, never mirrored, text right", r['manny'] == ['left', False, 'right'], str(r['manny']))
         check("crew keep their SCENE_BOX side", r['crew'] == ['right', 'left', 'bottom', None], str(r['crew']))
+        check("crew faces: Nicole and Marcus left, Alex right, never mirrored", r['crewFace'] == [['left', False], ['left', False], ['right', False]], str(r['crewFace']))
         check("no page errors", not errors, str(errors)); b.close()
     print("\nall ok" if not fails else f"\n{len(fails)} failed"); raise SystemExit(1 if fails else 0)
 main()

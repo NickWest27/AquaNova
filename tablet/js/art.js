@@ -75,6 +75,8 @@ function pic(set, id, cls) {
   return img;
 }
 /** A crew member's portrait (or null when there is none yet). */
+// Crew sit round the Captain, so their pictures stand the way they sit (owner, 2026-12-13): Nicole and Marcus on the LEFT, Alex on the RIGHT. Registered as `native` (not mirror-safe: the game never flips them).
+for (const [id, side] of [['communications', 'left'], ['helm', 'left'], ['sensors', 'right']]) Object.assign(PORTRAITS[id], { native: side, mirrorSafe: false });
 // Manny Tavares, the yard foreman (a contact, not a crew id; owner's art of 2026-12-13, tools/manny_art.py): speaks only in the dry dock
 PORTRAITS.yardForeman = { original: 'retro/assets/crew/yardForeman_original.jpg', retro: 'retro/assets/crew/yardForeman.png', native: 'left', mirrorSafe: false };   // a readable TAVARES patch: never mirrored
 export const portrait = (id, cls = 'portrait') => pic(PORTRAITS, id, cls);
