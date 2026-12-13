@@ -3,6 +3,7 @@
 // A letter fills the MAIL page; the transfer bar runs across the foot of every page while a report or a message is on the link.
 import { sim } from './sim.js';
 import { clockText } from './sim.js';
+import { senderImage, drawSender } from './senderPicture.js';
 import { cm, LINKS, ANTS, linkState, DIAL, hailed, bandOpen } from './commsModel.js';
 import { keyBank } from './pxKeys.js';
 import { fillPoly, chamfer, frame } from './pxFrame.js';
@@ -215,7 +216,9 @@ function messageList(scr) {
     const y = 49 + i * 23, unread = !m.out && !m.read, via = V.viaOf(m), edge = m.out ? C.amber : unread ? BLUE : C.line;
     frame(scr, chamfer(4, y, 300, 21, [5, 0, 0, 0]), 1, edge, C.panel);
     dirBadge(scr, 6, y + 1, !!m.out);
-    if (unread) { scr.rect(296, y + 4, 5, 5, C.yel); }   // new: a yellow dot at the end of the card
+    const face = m.out ? null : senderImage(m.from);   // the sender at the right end of the card, when there is a picture (nothing there when there is none)
+    if (face) drawSender(scr, face, 283, y + 2, 17, 17);
+    if (unread) { scr.rect(face ? 276 : 296, y + 4, 5, 5, C.yel); }   // new: a yellow dot at the end of the card
     const who = m.out ? String(m.to || 'UOA').replace(/ operations$/i, '').toUpperCase() : String(m.from).toUpperCase();
     scr.text(scr.fit(who, 15 * 6), 34, y + 3, unread ? C.yel : m.out ? C.amber : C.white);
     scr.text(V.dateOf(m), 128, y + 3, C.lbl); scr.text(V.timeOf(m), 168, y + 3, C.white);
@@ -258,7 +261,9 @@ function letter(scr, L) {
   // the message
   frame(scr, chamfer(64, 19, 255, 173, [10, 10, 10, 10]), 1, C.ringOut, C.bg);
   const words = String(m.from).replace(/[^A-Za-z. ]/g, '').split(/[ .]+/).filter(Boolean), seal = (m.out ? 'AQN' : /^[A-Z]{2,3}$/.test(words[0] || '') ? words[0] : words.map((w) => w[0]).join('').slice(0, 3) || '?').toUpperCase();
-  frame(scr, chamfer(278, 26, 34, 28, [5, 5, 5, 5]), 1, C.ring, C.panel); scr.text(seal, 295, 36, C.yel, 'center', seal.length > 2 ? 1 : 2);
+  frame(scr, chamfer(278, 26, 34, 28, [5, 5, 5, 5]), 1, C.ring, C.panel);
+  const face = m.out ? null : senderImage(m.from);   // the sender's tight head and shoulders where there is one (senderPicture.js); else the seal
+  if (face) drawSender(scr, face, 279, 27, 32, 26); else scr.text(seal, 295, 36, C.yel, 'center', seal.length > 2 ? 1 : 2);
   if (subj.length <= 16) scr.text(subj, X, 26, C.white, 'left', 2); else scr.text(scr.fit(subj, 204), X, 30, C.white);
   dirBadge(scr, X, 42, !!m.out, 11); scr.text(scr.fit(m.out ? `TO ${to}` : `FROM ${from.split(',')[0]}`, 176), X + 29, 44, m.out ? C.amber : C.white);   // the same badge as the list
   scr.text(scr.fit(`${date}  VIA ${L.via}`, 240), X, 53, m.compulsory || m.distress ? C.bad : C.lbl);
