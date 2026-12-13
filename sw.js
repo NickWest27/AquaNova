@@ -2,8 +2,8 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = 'a159023869';
-const BUILT = '13 Dec 21:49 UTC';
+const VERSION = 'c18100426a';
+const BUILT = '13 Dec 21:50 UTC';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -489,14 +489,38 @@ const ASSETS = [
  "tablet/retro/assets/bridge_alarm.png",
  "tablet/retro/assets/bridge_alarm_original.png",
  "tablet/retro/assets/bridge_original.png",
+ "tablet/retro/assets/contacts/communications_tight.png",
+ "tablet/retro/assets/contacts/communications_tight_original.jpg",
+ "tablet/retro/assets/contacts/engineering_tight.png",
+ "tablet/retro/assets/contacts/engineering_tight_original.jpg",
+ "tablet/retro/assets/contacts/executiveOfficer_tight.png",
+ "tablet/retro/assets/contacts/executiveOfficer_tight_original.jpg",
  "tablet/retro/assets/contacts/grey_net.png",
  "tablet/retro/assets/contacts/grey_net_original.jpg",
+ "tablet/retro/assets/contacts/grey_net_tight.png",
+ "tablet/retro/assets/contacts/grey_net_tight_original.jpg",
+ "tablet/retro/assets/contacts/helm_tight.png",
+ "tablet/retro/assets/contacts/helm_tight_original.jpg",
  "tablet/retro/assets/contacts/okafor.png",
  "tablet/retro/assets/contacts/okafor_original.jpg",
+ "tablet/retro/assets/contacts/okafor_tight.png",
+ "tablet/retro/assets/contacts/okafor_tight_original.jpg",
+ "tablet/retro/assets/contacts/science_tight.png",
+ "tablet/retro/assets/contacts/science_tight_original.jpg",
+ "tablet/retro/assets/contacts/security_tight.png",
+ "tablet/retro/assets/contacts/security_tight_original.jpg",
+ "tablet/retro/assets/contacts/sensors_tight.png",
+ "tablet/retro/assets/contacts/sensors_tight_original.jpg",
  "tablet/retro/assets/contacts/uoa_accounts.png",
  "tablet/retro/assets/contacts/uoa_accounts_original.jpg",
+ "tablet/retro/assets/contacts/uoa_accounts_tight.png",
+ "tablet/retro/assets/contacts/uoa_accounts_tight_original.jpg",
  "tablet/retro/assets/contacts/webb.png",
  "tablet/retro/assets/contacts/webb_original.jpg",
+ "tablet/retro/assets/contacts/webb_tight.png",
+ "tablet/retro/assets/contacts/webb_tight_original.jpg",
+ "tablet/retro/assets/contacts/yardForeman_tight.png",
+ "tablet/retro/assets/contacts/yardForeman_tight_original.jpg",
  "tablet/retro/assets/crew/communications.png",
  "tablet/retro/assets/crew/communications_original.jpg",
  "tablet/retro/assets/crew/communications_scene.png",
