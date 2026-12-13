@@ -3,7 +3,7 @@ import { clearHeld } from '../notify.js';
 import { fill } from '../player.js';
 import { el, modal, toast } from '../util.js';
 import { saveManager, gameState, addLogEntry, snapshotSim, restoreSim, restartGame } from '../persist.js';
-import { sim } from '../sim.js';
+import { sim, clockText } from '../sim.js';
 import { requestSync } from '../sync.js';
 import missionManager from '../../../game/systems/missionManager.js';
 import { all as repAll, history as repHistory, label as repLabel } from '../reputation.js';
@@ -55,7 +55,7 @@ export function mount(body, ctx) {
   }
   // Accounts (owner, 2026-11-30): the ship's money. Funds and supplies, what is being researched and fitted, and every payment in and out.
   function paintAccounts() {
-    const dim = 'color:var(--dim)', when = (c) => `Day ${Math.floor(c / 86400) + 1} ${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
+    const dim = 'color:var(--dim)', when = (c) => clockText(c);
     const L = ledger().slice().reverse(), inn = L.filter((x) => x.a > 0).reduce((a, x) => a + x.a, 0), out = L.filter((x) => x.a < 0).reduce((a, x) => a - x.a, 0);
     const work = [...researching().map((r, i) => `Lab: ${r.name} (${i ? 'queued' : `${Math.ceil(r.left / 3600)} h research left`})`), ...installs().map((j) => `${j.where === 'dock' ? 'Dry dock' : 'Engineering'}: ${j.name} (${Math.ceil(j.left / 3600)} h to fit)`)];
     accPane.replaceChildren(

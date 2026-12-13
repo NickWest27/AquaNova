@@ -952,7 +952,7 @@ sim.hurt = (kt, kind) => {
 /** Docking needs a dock marker, low speed and the surface. */
 sim.canDock = () => { const s = sim.s; return !s.docked && !!s.at && s.at.type === 'dock' && s.speed <= 1.5 && s.depth <= 5; };
 
-/** "Game clock" text, e.g. "Day 2 06:30". */
+/** "Game clock" text: the game's date and time, e.g. "18 AUG 06:30" (clockText below). */
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 /** The game's calendar date and time, for example "16 AUG 2076  06:00:12". */
 /** Day 1 of the game is 50 years after the day the game was first started. The date is kept with the logbook (`epoch`);
@@ -963,7 +963,13 @@ export const gameDateText = (secs = sim.s.clock) => {
   const d = new Date(timeBase.epoch + secs * 1000), p2 = (n) => String(n).padStart(2, '0');
   return `${p2(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}  ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`;
 };
-export const clockText = (secs = sim.s.clock) => `Day ${Math.floor(secs / 86400) + 1} ${String(Math.floor(secs / 3600) % 24).padStart(2, '0')}:${String(Math.floor(secs / 60) % 60).padStart(2, '0')}`;
+/** The game clock as the date and time the player reads (owner, B-049: everything on screen is game time, never elapsed days): "18 AUG 14:00". year: true adds the year ("18 AUG 2074 14:00"), for where there is room and it matters. */
+export const clockText = (secs = sim.s.clock, { year = false } = {}) => {
+  const d = new Date(timeBase.epoch + secs * 1000), p2 = (n) => String(n).padStart(2, '0');
+  return `${p2(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]}${year ? ' ' + d.getUTCFullYear() : ''} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
+};
+/** The time of day alone, "14:00" (game time), where a row has no room for the date. */
+export const clockHM = (secs = sim.s.clock) => clockText(secs).slice(-5);
 
 /** One update. A long step is cut into pieces of about 8 game seconds or less, so fast ships and high time compression stay safe. */
 sim.afterStep = [];   // functions run once after each update (traffic)

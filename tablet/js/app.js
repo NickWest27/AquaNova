@@ -441,7 +441,7 @@ function offerReach(w) {
 // ---- AURA lost telemetry (owner, 2026-11-30). Uncrewed craft have telemetry; the Tern has comms. Nicole reports what the ship knows:
 // when the link went, what the protocol says the AURA should be doing by now, and, when it is back, the AURA's own account. ----
 function auraComms({ aura: w, kind, via, loss }) {
-  const n = auraName(w), hhmm = (t) => clockText(t).slice(-5);
+  const n = auraName(w), hhmm = (t) => clockText(t);
   // Alex reports the control link (owner, 2026-12-09: not Nicole). Routine link changes are not worth a call each: none while the ship is in super cruise
   // (the flow noise drowns the link, it is expected), and the rest at most one every ten minutes, in different words each time.
   if (kind === 'manual-lost' || kind === 'lpi') {
@@ -943,10 +943,10 @@ async function boot() {
     if (fresh) startLocked();   // a new game: stations open as the story commissions them (the developer switch in Settings opens them all)
     if (isMissionMode() && !getPlayer() && !skip) {   // a Mission start: the Captain signs in on the PED, then the bridge (no quarters, no logbook errand)
       scene.show('bridge');
-      runIntake({ dateText: clockText(), mission: true, onDone: () => { checkpoint(); syncUI(); } });
+      runIntake({ dateText: clockText(undefined, { year: true }), mission: true, onDone: () => { checkpoint(); syncUI(); } });
     } else if (fresh && !skip) {
       openScene('launchbay');
-      runIntake({ dateText: clockText(), onDone: () => { checkpoint(); syncUI(); setTimeout(() => toggleComm('security', true), 1200); } });   // Washington greets him in the bay and sends him to his quarters
+      runIntake({ dateText: clockText(undefined, { year: true }), onDone: () => { checkpoint(); syncUI(); setTimeout(() => toggleComm('security', true), 1200); } });   // Washington greets him in the bay and sends him to his quarters
     } else {
       if (fresh) { setPlayer('Alex', 'Mercer'); gameState.updateProperty('progress.got_ped', true); }
       const resume = !fresh && !seeded && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask

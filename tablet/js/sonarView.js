@@ -4,7 +4,7 @@
 //   Right half: the contacts by range (or, with no range, by age). A tap on a symbol, a line or a row opens the info box in its place.
 //   The same page is the main page of the Sensors station (mountSnr below).
 //   Centre controls: Source (a list: the ship or an AURA), Full sweep, and with a contact picked, Scan and Clear.   Right desk: range - and +, DSP.
-import { MAP_SWEEP_NM, sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText, AURA_CODES } from './sim.js';
+import { MAP_SWEEP_NM, sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText, clockHM, AURA_CODES } from './sim.js';
 import { el } from './util.js';
 import { mapZoom } from './mapZoom.js';
 import { scanned, fileScan, observe } from './findings.js';
@@ -212,7 +212,7 @@ export function createSnrView({ bbtn }) {
         if (logBox._sig !== sig) { logBox._sig = sig;
           logBox.replaceChildren(...(L.length ? L.map((r) => { const live = sim.s.clock - r.last < 5, hist = (r.hist || []).slice(-4).map(([, b]) => pad3(b)).join(' › ');
             return el('div', { class: 'snr-logrow' + (live ? '' : ' old') }, el('b', { text: `${r.d}  ${r.name}` }),
-              el('small', { text: `${live ? 'HEARD NOW' : 'LAST ' + clockText(r.last).replace(/^Day \d+ /, '')} · FIRST ${clockText(r.first).replace(/^Day \d+ /, '')} · BRG ${pad3(r.brg)}° · ${r.fix ? 'RANGE FIXED' : r.tma ? 'TMA ' + r.tma + '%' : 'BEARING ONLY'}` }),
+              el('small', { text: `${live ? 'HEARD NOW' : 'LAST ' + clockHM(r.last)} · FIRST ${clockHM(r.first)} · BRG ${pad3(r.brg)}° · ${r.fix ? 'RANGE FIXED' : r.tma ? 'TMA ' + r.tma + '%' : 'BEARING ONLY'}` }),
               hist ? el('small', { text: `BEARINGS ${hist}` }) : null); }) : [el('div', { class: 'snr-empty', text: 'NO TRACKS YET' })]));
         }
         return;
