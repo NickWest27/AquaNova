@@ -14,6 +14,7 @@ const CHECKPOINT_KEY = 'aquaNovaCheckpoint';  // the latest autosave of the acti
 // app goes to the background; the small latest checkpoint is mirrored in localStorage synchronously and wins on load if it is newer.
 const SCHEMA_VERSION = 1;
 const BOOTSTRAP_PATH = new URL('../data/logbooks/SeaTrials.json', import.meta.url);
+const START_PATHS = { campaign: BOOTSTRAP_PATH, mission: new URL('../data/logbooks/MissionMode.json', import.meta.url) };   // the starting logbook for each way to start
 
 class SaveManager {
     constructor() {
@@ -301,11 +302,12 @@ class SaveManager {
     /** Restart from the beginning with a fresh copy of the starting logbook from the game's data, so new letters and texts are used
      *  (owner, 2026-11-30: a restart kept the save's own old copy of the welcome letter). Same logbook id, so the iPhone PED stays linked;
      *  the revision goes up so synced devices drop the old entries. Falls back to resetToStart() if the data cannot be loaded. */
-    async restartFresh() {
+    async restartFresh(kind = null) {
         const old = this.getActiveLogbook();
         if (!old) throw new Error('No active logbook');
+        kind = kind || old.kind || 'campaign';   // 'campaign' (the story) or 'mission' (random missions); a restart keeps the logbook's own kind
         try {
-            const r = await fetch(BOOTSTRAP_PATH, { cache: 'no-store' }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const r = await fetch(START_PATHS[kind] || BOOTSTRAP_PATH, { cache: 'no-store' }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const lb = await r.json(); if (!this.validateLogbook(lb)) throw new Error('Bootstrap logbook failed validation');
             lb.id = old.id; lb.schemaVersion = SCHEMA_VERSION; lb.created = lb.created || new Date().toISOString();
             lb.revision = (old.revision || 0) + 1; lb.resetAt = new Date().toISOString(); lb.checkpoint = null; lb.pedTasks = [];

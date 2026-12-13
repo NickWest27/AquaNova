@@ -593,7 +593,11 @@
     "The Tern asks if Dr. Patel can be ready in the medical bay."
    ],
    "full": [
-    "The Tern reports she is full. She needs to land this load before she can take more."
+    "The Tern reports she is full. Shall I call her home to land this load?",
+    "The Tern is full, Captain. Shall I call her home to land them?"
+   ],
+   "tooFast": [
+    "Captain, {crew} are ready, but we are too fast to launch the Tern. I will send her across as soon as we are below 8 knots."
    ]
   },
   "lab": {
@@ -654,6 +658,12 @@
    "offer": [
     "Captain, {mission} is closed. Do you want me to send them a debrief?",
     "The {mission} mission is closed, Captain. Shall I send the debrief?"
+   ]
+  },
+  "offer": {
+   "nolink": [
+    "Captain, UOA has traffic waiting for us, but we have no link. Shall I float the comm buoy?",
+    "UOA has traffic for us, Captain, and we have no link. Do you want the comm buoy floated?"
    ]
   }
  }

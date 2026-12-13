@@ -312,7 +312,7 @@ function tick() {
   if (!g.offer && g.distressAt != null && now >= g.distressAt) { g.distressAt = now + (10 + Math.random() * 30) * H; save(g); makeOffer({ distress: true }); return; }
   if (g.offer && !g.offer.delivered) {   // waiting for a link
     if (carry(g)) deliver(g);
-    else if (!g.offer.told && !sim.away) { g.offer.told = true; say('comms', 'Captain, UOA has traffic waiting for us, but we have no link. Bring an antenna up and I will pull it down.', 'mission'); save(g); }
+    else if (!g.offer.told && !sim.away) { g.offer.told = true; say('comms', crewLine('offer.nolink', {}, 'Captain, UOA has traffic waiting for us, but we have no link. Shall I float the comm buoy?'), 'mission', { key: 'offer-nolink', valid: () => !!(g.offer && !g.offer.delivered), choices: ['Float the comm buoy'] }); save(g); }
     return;
   }
   if (g.offer && sim.away) { if (g.offer.expiresAt - now < 1800) { g.offer.expiresAt = now + 1800; save(g); } return; }   // asleep: the offer waits for the Captain (half an hour after waking at least)
@@ -351,8 +351,8 @@ function rescueTick(g, id, v, now) {
     if (c.alongside >= (c.mode === 'dock' ? 90 : 60)) {
       const free = SHUTTLE_SEATS - aboard(sh), k = Math.min(c.waiting, free); c.alongside = 0;
       if (k > 0) { sh.pax = (sh.pax || 0) + k; c.waiting -= k; c.aboard += k; const m = Math.max(1, Math.round((toward(sh, sim.s).nm / SHUTTLE_KT) * 60));
-        say('comms', crewLine('tern.aboard', { k, s: k > 1 ? 's' : '', m, rest: `${c.waiting ? `${c.waiting} still waiting.` : 'That is everyone.'} ${crewLine('tern.aboardMsg', {}, '', id + k)}`.trim() }, `Captain, the Tern reports ${k} survivor${k > 1 ? 's' : ''} aboard. ${c.waiting ? `${c.waiting} still waiting.` : 'That is everyone.'} From here she is about ${m} minutes from us.`, id + c.aboard), 'mission'); if (!c.waiting) say('comms', crewLine('tern.medbay', {}, 'The Tern asks that Dr. Patel stands by in the medical bay.', id), 'mission'); }
-      else if (!c.fullSaid) { c.fullSaid = true; say('comms', crewLine('tern.full', {}, 'The Tern reports she is full. She needs to land this load before she can take more.', id), 'mission'); }
+        say('comms', crewLine('tern.aboard', { k, s: k > 1 ? 's' : '', m, rest: `${crewLine('tern.aboardMsg', {}, '', id + k)} ${c.waiting ? `${c.waiting} still waiting. Shall I call her home to land them?` : 'That is everyone.'}`.trim() }, `Captain, the Tern reports ${k} survivor${k > 1 ? 's' : ''} aboard. ${c.waiting ? `${c.waiting} still waiting.` : 'That is everyone.'} From here she is about ${m} minutes from us.`, id + c.aboard), 'mission', c.waiting ? { key: 'tern-aboard', valid: () => shuttle().state === 'out', choices: ['Call back the Tern'] } : {}); if (!c.waiting) say('comms', crewLine('tern.medbay', {}, 'The Tern asks that Dr. Patel stands by in the medical bay.', id), 'mission'); }
+      else if (!c.fullSaid) { c.fullSaid = true; say('comms', crewLine('tern.full', {}, 'The Tern reports she is full. Shall I call her home to land this load?', id), 'mission', { key: 'tern-aboard', valid: () => shuttle().state === 'out', choices: ['Call back the Tern'] }); }
     }
   }
   if (c.aboard > 0) {
@@ -375,7 +375,7 @@ function assistTick(g, id, v, now) {
     if (sh.state !== 'bay') return;   // being launched or recovered
     const r = launchTern({ kind: 'goto', dest });
     if (r.ok) { a.stage = 1; a.said = null; save(g); if (r.text) say('security', r.text, 'mission'); }
-    else if (a.said !== (r.why || r.text)) { a.said = r.why || r.text; say('security', r.why === 'fast' || /slow|fast/i.test(r.text || '') ? `Captain, ${doyle} are ready, but we are too fast to launch the Tern. Slow below 8 knots and I will send her across.` : (r.text || 'The Tern cannot launch yet, Captain.'), 'mission'); save(g); }
+    else if (a.said !== (r.why || r.text)) { a.said = r.why || r.text; say('security', r.why === 'fast' || /slow|fast/i.test(r.text || '') ? crewLine('tern.tooFast', { crew: doyle }, `Captain, ${doyle} are ready, but we are too fast to launch the Tern. I will send her across as soon as we are below 8 knots.`, id) : (r.text || 'The Tern cannot launch yet, Captain.'), 'mission'); save(g); }
     return;
   }
   if (a.stage === 1) {
@@ -414,6 +414,8 @@ function onEnd(e) {   // the manager completed a generated mission: record the o
 }
 
 /** Call once after the mission manager and the reputation module are loaded. */
+/** Mission start: the first offer comes in `minutes` of game time, and a distress call may follow later. */
+export function startOffers(minutes = 10) { const g = st(); if (g.active || g.offer) return; g.nextAt = sim.s.clock + minutes * 60; g.distressAt = sim.s.clock + (6 + Math.random() * 30) * H; save(g); }
 export async function initGenerator() {
   await loadPhrases(); const g = st();
   for (const def of Object.values(g.defs)) missionManager.missions.set(def.id, def);

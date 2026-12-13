@@ -5,7 +5,7 @@ import { loadReputation } from './reputation.js';
 import { installs as econInstalls, resupply as econResupply, money as econMoney, supplies as econSupplies } from './economy.js';
 import './arms.js';   // other ships' rounds and decoys (owner, 2026-12-03)
 import { openQuote, takeCargo } from './quote.js';   // the port quote pop-up (owner, 2026-12-03)
-import { initGenerator } from './missionGen.js';
+import { initGenerator, startOffers } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
 import { sim, clockText, toward, auraName, shipCruising, AURA_LOST_MIN, AURA_LPI_NM, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
 import { createScene } from './scene.js';
@@ -35,6 +35,7 @@ import { isOpen, visit, LOCKED } from './rooms.js';
 sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned('cruise') ? null : 'commission'));   // super cruise is commissioned in the trials area
 import { initMissionLog } from './missionLog.js';
 import { line as crewLine, loadCrewLines } from './crewLines.js';
+import { applyMissionSeed } from './missionMode.js';
 import { debriefReady, lastEnded } from './reports.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim } from './persist.js';
@@ -656,6 +657,7 @@ function syncLessonFlags() {
   if (reef(s.at)) flag('arrived_reef');
   missions.checkTriggers();
 }
+let seeded = null;   // the Mission seed, when this boot applied it (a new Mission game starts on the bridge, not in the logbook)
 async function boot() {
   const btn = $('#board-btn'), info = $('#splash-info');
   try {
@@ -663,13 +665,14 @@ async function boot() {
     await sim.loadPois();
     seafloor.load().then((ok) => ok && sim.touch());      // sea floor data loads in the background
     await loadGame();                       // saveManager + GameState + sim restore
+    seeded = await applyMissionSeed().catch((e) => { console.warn('Mission seed failed', e); return null; });   // a Mission start (owner, 2026-12-13): the whole ship, deep water, no story missions
     try { await loadReputation(); } catch (e) { console.warn('reputation not loaded', e); }
     try { await traffic.load(); } catch (e) { console.warn('traffic not loaded', e); }   // after the save: the world seed and the sunk ships live in it
     Object.keys(gameState.getProperty('progress.flags') || {}).forEach((k) => gameState.updateProperty('tutorial.' + k, true));   // lesson flags come back with the save
     await syncAtBoot();                     // pick up journal notes and tasks from the phone
     try {
       missions = (await import('../../game/systems/missionManager.js')).default;
-      await loadCrewLines(); await missions.init(); initMissionLog(); startAria(); try { await initGenerator(); } catch (e) { console.warn('Generator unavailable', e); }
+      await loadCrewLines(); await missions.init(); initMissionLog(); startAria(); try { await initGenerator(); if (seeded) startOffers(seeded.firstOfferMinutes || 10); } catch (e) { console.warn('Generator unavailable', e); }
       {   // The Captain has been on the bridge (an older save, or the tour is done): the whole bridge crew is reachable
         const un = (gameState.getProperty('progress.stationsUnlocked') || []).map((x) => String(x).toLowerCase());
         const onBridge = un.includes('helm') || un.includes('sys') || (gameState.getProperty('mission.completedIds') || []).includes('shipTour') || objStatus('shipTour_bridge') === 'completed';
@@ -931,7 +934,7 @@ async function boot() {
       runIntake({ dateText: clockText(), onDone: () => { checkpoint(); syncUI(); setTimeout(() => toggleComm('security', true), 1200); } });   // Washington greets him in the bay and sends him to his quarters
     } else {
       if (fresh) { setPlayer('Alex', 'Mercer'); gameState.updateProperty('progress.got_ped', true); }
-      const resume = !fresh && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask
+      const resume = !fresh && !seeded && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask
       if (resume) { scene.show('quarters'); openStation('log'); }   // coming back to a game, or after an update: start at the logbook
       else if (commsLocked()) openScene('quarters'); else scene.show('bridge');
     }
