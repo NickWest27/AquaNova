@@ -338,7 +338,7 @@ function roomSound(name) {
   else if (name !== 'engineering' && engineLoop) { engineLoop.stop(); engineLoop = null; }
 }
 /** Through the airlock between the launch bay and the dock (owner, 2026-12-10): the pressure sound, the hatch, then the other room. */
-const MANNY_LINES = ['Manny Tavares: "A patch is not a repair."', 'Manny Tavares: "Nothing to quote you today. Mind the sparks."', 'Manny Tavares: "We\'ll set her right."', 'Manny Tavares: "Every weld gets my anchor before she goes back in."'];
+const MANNY_LINES = ['"A patch is not a repair."', '"Nothing to quote you today. Mind the sparks."', '"We\'ll set her right."', '"Every weld gets my anchor before she goes back in."'];
 let airlockBusy = false;
 function airlockTo(room) {
   if (airlockBusy) return; airlockBusy = true;
@@ -380,7 +380,8 @@ function openScene(name) {
     else airlockTo('drydock');
   }
   else if (name === 'drydock-sub') airlockTo('launchbay');   // tap the submarine: back aboard
-  else if (name === 'drydock-talk') { if (!openQuote({ where: (sim.dockPoi() || {}).name || 'the yard', kind: 'ship' })) scene.drydockSay(MANNY_LINES[Math.floor(Math.random() * MANNY_LINES.length)]); }   // the yard foreman (today the quote toast)
+  else if (name === 'drydock-talk') scene.drydockSay(MANNY_LINES[Math.floor(Math.random() * MANNY_LINES.length)]);   // tap anywhere but the submarine: Manny Tavares speaks (his frame and portrait, in the room)
+  else if (name === 'drydock-quote') { if (!openQuote({ where: (sim.dockPoi() || {}).name || 'the yard', kind: 'ship' })) scene.drydockSay('Nothing to quote you today, Captain. The yard is square with you.'); }
   else if (name === 'lab-samples' || name === 'lab-analysis' || name === 'lab-research') { ctx.labTab = name.slice(4); ctx.labOnly = true; openStation('lab'); }   // a bench shows only its own page
   else if (name === 'lab') { ctx.labTab = 'samples'; ctx.labOnly = false; openStation('lab'); }
   else if (name.startsWith('main-')) { ctx.mainTab = name.slice(5); openStation('main'); }   // the centre display: the Main display page, on the page the desk shows   // the main computer offers all three
