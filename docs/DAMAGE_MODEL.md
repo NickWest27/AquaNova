@@ -117,3 +117,9 @@ Plain wording throughout: "flooding", "damage", "repair". Nothing graphic.
 - **Step 1, the sinking chance** is rolled through `sim.rand` (a test can make it certain). The emergency blow now climbs at 2 m/s, not the planes' normal rate: the crew's text already said "going up fast".
 - **Built so far:** step 1 (`hull_deep_test`), step 2 (`eng_states_test`), steps 3 and 4 (`relay_c_test`, `relay_c_aura_test`). Steps 5 and 6 wait.
 
+## 6. Step 6 as built (2026-12-13)
+- **Tern hull.** Starts at 100. A knock (5 points) when she is steered into the shallows or the shore (`shuttle-blocked`). Under 60%: her speed is 60% (`ternHullFactor`). At zero: disabled (`dead`, drifting; fetched by the ship as for a dead craft). In the bay: mended at 20% an hour, no team needed; the supplies charge on completion (`eng-repaired`). Who tells: Washington.
+- **Remora's tether.** Wears 2% an hour out, 8% an hour when taut (within 10% of its line). Over 50%: half its line. At 100%: it parts (the existing `rov-snapped` path, flagged `worn`). Aboard: mended at 20% an hour (`bay().rovWear`). Who tells: Dr. Patel.
+- **Not built:** hits from hostile ships on the Tern or Remora (no ship fires on them yet). Their screens (the Tern and Remora pages) do not show the new states yet: the lines and the manual say it.
+- **Test:** `tools/tern_remora_damage_test.py` (fails before, passes after).
+

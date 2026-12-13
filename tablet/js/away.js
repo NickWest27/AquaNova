@@ -108,6 +108,7 @@ const listener = (type, data) => {
   else if (type === 'shuttle-dead' || type === 'shuttle-o2-out') { note(`${SHUTTLE_NAME} is adrift.`); hold('craft'); if (a.stop) a.stop.name = SHUTTLE_NAME; }
   else if (type === 'mission-offer') { note(`A mission offer arrived: ${data.name}. The XO held the ship for your decision.`); hold('offer'); }
   else if (type === 'mission-contact') note(data.stage === 'reached' ? `We reached ${data.name || 'the contact'} (${String(data.label || 'vessel').toLowerCase()}) for "${data.mission}". The crew held there.` : `The crew identified ${data.name || 'the contact'} for "${data.mission}".`);
+  else if (type === 'eng-repaired') (a.fixes ||= []).push({ name: data.name, to: data.partial == null ? 100 : data.partial, capped: data.partial != null });   // the briefing says what was repaired, and where the crew stopped
   else if (type === 'bay-door-damage') note('The bay doors took damage.');
   else if (type === 'rov-snapped') { note('Remora\'s tether parted. She is out of contact.'); hold('craft'); if (a.stop) a.stop.name = 'Remora'; }
   else if (type === 'rov-blocked' && a.rovHold) note('Remora stopped at shoal water on her way back. The crew held the ship for you.');
@@ -180,6 +181,8 @@ function damageControl(a) {
   if (e.fire && !e.armed && discharge().ok) note('The crew put out a fire by hand.');
   const hurt = Object.entries(e.health).filter(([id, h]) => h < 100 && !e.repairs.some((r) => r.id === id)).sort((x, y) => x[1] - y[1]);
   for (const [id] of hurt) { if (e.repairs.length >= TEAMS) break; repair(id); }
+  // no supplies and nothing being mended: the crew stop and say so once (owner, 2026-12-13); the cap is reported by the repair itself
+  const a2 = sim.away; if (a2 && hurt.length && !e.repairs.length && !sim.s.docked && supplies() <= 0 && !a2.noSupplies) { a2.noSupplies = true; (a2.fixes ||= []).push({ stop: 'supplies' }); }
 }   // the ship holds still while Remora comes home
 sim.hooks.push(() => {
   const a = sim.away, s = sim.s; if (!a) return;
@@ -269,7 +272,9 @@ export function briefing(rep) {
   else if (st && st.kind === 'craft') stopLine = (`${t}: we lost ${st.name || 'a craft'}. The crew held the ship and waited for you.`);
   else if (st && st.kind === 'cap') stopLine = (`${t}: your limit of ${a.maxH} hours was reached, so the crew held position.`);
   if (stopLine) events.push({ c: st.c, t: stopLine });
+  const fixes = a.fixes || [];
   events.sort((x, y) => x.c - y.c); for (const e of events) lines.push(e.t);
+  if (fixes.length) lines.push(`Repairs: ${fixes.map((f) => f.stop === 'supplies' ? 'the crew stopped, with no supplies left to mend with' : f.capped ? `${f.name} brought up to ${f.to} percent at sea, the most the crew can do out here (the rest needs the dry dock)` : `${f.name} repaired to ${f.to} percent`).join('. ')}.`);
   if (!st && n.moving) lines.push('We are still under way on your course.');
   const bits = [`battery ${n.battery}%`, `oxygen ${n.oxygen}%`, `hull ${n.hull}%`];
   lines.push(`Status: ${bits.join(', ')}.${n.hull < a.fromHull ? ` Hull is down ${a.fromHull - n.hull} points.` : ''}`);

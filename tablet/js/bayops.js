@@ -321,7 +321,7 @@ function aim(sh, goal) {
   return sh.route[0] || goal;
 }
 /** Her speed: what the Captain ordered, never more than 7 knots while she is on the surface. */
-const spd = (sh) => Math.min(sh.ordKt == null ? (sh.mode === 'search' ? TERN_SEARCH_KT : SHUTTLE_KT) : sh.ordKt, (sh.depth || 0) < SURFACE_M ? SURFACE_KT : SHUTTLE_KT);
+const spd = (sh) => Math.min(sh.ordKt == null ? (sh.mode === 'search' ? TERN_SEARCH_KT : SHUTTLE_KT) : sh.ordKt, (sh.depth || 0) < SURFACE_M ? SURFACE_KT : SHUTTLE_KT) * ternHullFactor(sh);
 /** Where she wants to be: ordered depth, the surface for a relay, the dock, or a check-in. 3 m a second. */
 function tickDepth(sh, g) {
   if (sh.mode === 'follow' && !sh.standoff) { sh.depth = sim.s.depth; return; }
@@ -335,7 +335,7 @@ function steer(sh, g) {
   const kt = spd(sh); if (kt <= 0) { sh.mode = 'station'; return; }
   const nm = (kt * g) / 3600, r = ((sh.ordHdg == null ? sh.heading : sh.ordHdg) * Math.PI) / 180;
   const lat = sh.lat + (nm * Math.cos(r)) / 60, lon = sh.lon + (nm * Math.sin(r)) / (60 * Math.cos((sh.lat * Math.PI) / 180));
-  if (!passable(lat, lon) || !seafloor.inside(lat, lon)) { sh.mode = 'station'; sim.emit('shuttle-blocked', sh); return; }
+  if (!passable(lat, lon) || !seafloor.inside(lat, lon)) { sh.mode = 'station'; sim.emit('shuttle-blocked', sh); if (!sh.dead) hitTern(TERN_KNOCK_PCT); return; }   // she knocks the shallows: a hit to her hull (damage step 6)
   sh.heading = sh.ordHdg == null ? sh.heading : sh.ordHdg; sh.lat = lat; sh.lon = lon; sh.moving = true;
 }
 // Back alongside from a trip, Washington brings her in (owner, 2026-12-01: he asked to slow below 8 kt with the ship stopped): at once if
@@ -445,4 +445,22 @@ export function bayToldOk(kind, r) {
   gameState.updateProperty('progress.bayTold', [...l, kind]); return true;
 }
 export const launchText = (r) => r.ok ? `${auraName({ n: r.n })} is cycling out of its docking port. About ${Math.round(r.secs)} seconds.` : ({ docked: 'Undock first', fast: `We are at ${Math.round(sim.s.speed)} knots, Captain: too fast to open a launch bay. ${BAY_SAFE_KT} knots or less. Ask Marcus to slow us if you want it out`, full: 'All four AURAs are out', busy: 'Its launch bay is still cycling', doors: 'The outer doors are too damaged to open: dry dock needed', charge: `${auraName({ n: r.n })} is only at ${Math.round(r.bat || 0)} percent charge. It needs 20 percent` })[r.why] || 'Cannot launch now';
+
+// ---- the Tern's hull (damage step 6, docs/DAMAGE_MODEL.md): a knock on the shallows or the shore; under 60% she is slower; at 0% she is disabled
+// and drifts until she is fetched; in the bay Doyle's crew mend her at 20% an hour (the supplies charge as for any repair, on completion).
+export const TERN_KNOCK_PCT = 5, TERN_REPAIR_PH = 20;
+export const ternHullFactor = (sh) => (sh.hull == null || sh.hull >= 60 ? 1 : 0.6);
+export function hitTern(pct) {
+  const sh = shuttle(), before = sh.hull == null ? 100 : sh.hull;
+  sh.hull = Math.max(0, before - pct); sim.touch();
+  if (sh.hull <= 0) { if (!sh.dead) { sh.dead = true; sh.deadHull = true; sim.emit('shuttle-dead', sh); } sim.emit('tern-hull', { kind: 'failed', hull: 0 }); return; }
+  sim.emit('tern-hull', { kind: before >= 60 && sh.hull < 60 ? 'degraded' : 'knock', hull: Math.round(sh.hull) });
+}
+sim.hooks.push((dt) => {   // the bay mends her
+  const sh = shuttle(); if (!sh || sh.state !== 'bay' || sh.hull == null || sh.hull >= 100) return;
+  sh.hull = Math.min(100, sh.hull + TERN_REPAIR_PH * dt / 3600);
+  if (sh.deadHull && sh.hull > 0) { sh.deadHull = false; sh.dead = false; }
+  if (sh.hull >= 100) { sim.emit('eng-repaired', { id: 'tern', name: 'The Tern', partial: null }); sim.emit('tern-hull', { kind: 'repaired', hull: 100 }); }
+  sim.touch();
+});
 

@@ -9,7 +9,7 @@ export const ROV_NAME = 'Remora';
 export const ROV_KT = 2, SITE_NM = 0.15, NM_PER_DEG = 60;
 // The tether (owner, 2026-12-01): 500 m (750 m with the Longer tether), and it counts in three dimensions: 500 m along the sea floor,
 // or 500 m straight up or down from the ship, or anything between (the slant distance from the ship to her).
-export const tetherLen = () => (research.has('rov-range') ? 750 : 500);
+export const tetherLen = () => (research.has('rov-range') ? 750 : 500) * (sim.s.bay && sim.s.bay.rovWear >= 50 ? 0.5 : 1);   // a worn tether (over 50%) takes half its line (damage step 6)
 export const rovRange = () => tetherLen() / 1852;   // the same length in nautical miles, for distances along the floor
 /** Metres of tether out: the slant distance from the ship (or a point at the ship's depth) to her. */
 export const tetherOut = (r, lat = r.lat, lon = r.lon, depth = r.depth, s = sim.s) => Math.hypot(toward(s, { lat, lon }).nm * 1852, (depth || 0) - (s.depth || 0));
@@ -156,4 +156,21 @@ function autoReturn(r, dt) {
   if (t.nm <= HOME_NM && Math.abs(want - r.depth) < 1) { r.home = true; r.auto = false; sim.emit('rov-home', r); }   // alongside, at the ship's depth
   sim.dirty = true;
 }
+
+// Remora's tether wears (damage step 6): 2% an hour out, 8% an hour when taut. Over 50% it takes half its line; at 100% it parts. Aboard, the bay
+// mends it at 20% an hour. (Stored on the bay: bay().rovWear, so it is kept while she is aboard.)
+sim.hooks.push((dt) => {
+  const s = sim.s, b = s.bay || (s.bay = {}), r = s.rov, was = b.rovWear || 0;
+  if (r && !r.lost && !s.docked) b.rovWear = Math.min(100, was + (tetherOut(r) >= tetherLen() * 0.9 ? 8 : 2) * dt / 3600);
+  else if (!r && was > 0) b.rovWear = Math.max(0, was - 20 * dt / 3600);
+  const w = b.rovWear || 0;
+  if (was < 50 && w >= 50) sim.emit('rov-wear', { kind: 'degraded', wear: Math.round(w) });
+  else if (was >= 50 && w < 50) sim.emit('rov-wear', { kind: 'ok', wear: Math.round(w) });
+  if (was > 0 && w <= 0) sim.emit('eng-repaired', { id: 'rov', name: "Remora's tether", partial: null });   // mended in the bay: the supplies charge on completion
+  if (r && !r.lost && w >= 100) {   // worn through: the tether parts, as it does when dragged too far
+    Object.assign(r, { lost: true, lostAt: s.clock, job: null, go: null, auto: false, home: false, thrSet: 0, hdgTo: null, depTo: null, cmd: { thr: 0, turn: 0, dive: 0 } });
+    b.tetherBroken = true; b.override = false;
+    sim.emit('rov-snapped', { lat: r.lat, lon: r.lon, nm: toward(s, r).nm, m: Math.round(tetherOut(r)), worn: true }); sim.touch();
+  }
+});
 

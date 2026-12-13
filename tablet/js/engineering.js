@@ -121,7 +121,7 @@ export function repair(id) {
   if (e.repairs.length >= TEAMS) return { ok: false, why: 'teams' };
   if (!sim.s.docked && supplies() <= 0) return { ok: false, why: 'supplies' };   // no spares left (owner, 2026-11-30)
   if (id === 'bulkheads' && (e.leak.fwd || e.leak.aft)) e.repairs.unshift({ id }); else e.repairs.push({ id });   // a leak comes first: it gets the spare team
-  sim.touch(); return { ok: true };
+  sim.touch(); sim.emit('eng-repair-start', { id, name: SYSTEMS.find((x) => x.id === id).name, cap: repairCap(id), away: !!sim.away }); return { ok: true };   // the crew say they have started (app.js)
 }
 export function standDown(id) { const e = eng(); e.repairs = e.repairs.filter((r) => r.id !== id); sim.touch(); }
 
