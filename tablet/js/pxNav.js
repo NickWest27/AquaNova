@@ -12,7 +12,7 @@ import { posText, drawLog } from './pxNavLog.js';
 import { drawFill } from './pxNavFill.js';
 import { AFF, FEATURE, markShape, tri, diamond, ownShip, iconLook, ghostMark } from './pxMarks.js';
 import { ghostsFor, contactsFor } from './sonar.js';
-import { viaAuras } from './pxSnr.js';
+import { viaAuras } from './contactFacts.js';
 import { seafloor } from './seafloor.js';
 import { chartShips, shownName, idName, declaredAs } from './traffic.js';
 import { shuttle } from './bayops.js';
@@ -33,6 +33,7 @@ export const CH = { x: 0, y: 17, w: 320, h: 177 };   // the chart's box on the s
  *  box: the chart's box (the bridge's screens give the whole screen); keys: false on the bridge's screens, where the desk pads are the controls (owner, 2026-12-08) */
 export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras = null, chrome = true } = {}) {   // auras: { sel } the AURA page: bigger AURAs a tap can pick ({ kind: 'aura', n }), the picked one ringed
   const s = sim.s, W = box.w, H = box.h, ox = box.x, oy = box.y, cx = ox + W / 2, cy = oy + H / 2, R = Math.min(W, H) / 2 - 8;
+  const logDx = scr.infoBars ? Math.round((scr.w * 240) / 1430) : 0;   // the info bar over the chart's left corner is 240 of the window's 1430 stage px wide
   const upDeg = st.upDeg != null ? st.upDeg : st.up === 'north' ? 0 : s.heading, hr = (upDeg * Math.PI) / 180, hc = Math.cos(hr), hs = Math.sin(hr);
   // the centre: the ship, or half a screen ahead of her (look-ahead)
   let c = { lat: s.lat, lon: s.lon };
@@ -292,7 +293,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   // her mark: the shared Aqua Nova dart (pxMarks.js ownShip)
   ownShip(scr, ship.x, ship.y, sa, inChart);
   reserve(ship.x, ship.y, 8);
-  if (st.log) { const b = drawLog(scr, ox + 3, oy + 12, true); marks.push([b.x, b.y, b.x + b.w, b.y + b.h]); }   // names keep clear of the log
+  if (st.log) { const b = drawLog(scr, ox + 3 + logDx, oy + 12, true); marks.push([b.x, b.y, b.x + b.w, b.y + b.h]); }   // names keep clear of the log
   for (const [t, x, y] of gridLabels) label(t, x, y, '#A1B1C4', 'left', 0);   // after the marks' names: a name wins a crowded spot
   placeLabels();
 
@@ -307,7 +308,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   }
 
   // ---- the navigational position log (owner's concept art): toggled with the LOG key ----
-  if (st.log) drawLog(scr, ox + 3, oy + 12);   // top left, under the orientation (owner, 2026-12-08: bottom left it covered the ship)
+  if (st.log) drawLog(scr, ox + 3 + logDx, oy + 12);   // top left, under the orientation (owner, 2026-12-08: bottom left it covered the ship)
   // ---- the information box for a tapped site or ship (tap the box to close it) ----
   if (st.picked) infoBox(scr, st, act, ox + W - 131, oy + 13);   // top right: the log has the top left
   // ---- taps on the chart: the nearest site or ship within a finger's reach, else nothing (closes the box) ----

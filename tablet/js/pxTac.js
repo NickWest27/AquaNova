@@ -10,7 +10,7 @@ import { keyBank } from './pxKeys.js';
 import { sim, toward } from './sim.js';
 import { traffic } from './traffic.js';
 import { depthText, ghostsFor } from './sonar.js';
-import { viaAuras } from './pxSnr.js';
+import { viaAuras, contactFacts } from './contactFacts.js';
 import { crewStatus } from './crewRescue.js';
 import { def, CELLS, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disabledMarks, roundInfo, readyDecoy } from './defense.js';
 import { ordnanceMarks, incomingNow } from './arms.js';
@@ -195,9 +195,10 @@ function decoyStatus() {
 function card(scr, c, X, t, w) {
   const col = recordLook(c).col;
   scr.hit(X - 2, t - 2, w + 4, 100, () => tacAct.deselect(), false, 'tac.card');   // a tap on the card's space drops the contact (the boxes inside are smaller)
-  scr.text(scr.fit(`${c.desig ? c.desig + ' ' : ''}${c.pos ? String(c.name).toUpperCase() : 'UNKNOWN'}`, w), X, t, c.hostile ? C.bad : C.white);
+  const F = contactFacts(c);   // the same words as the SONAR page's card (B-045)
+  scr.text(scr.fit(F.title, w), X, t, c.hostile ? C.bad : C.white);
   const side = c.side === 'Unknown' ? '' : String(c.side).split(' · ')[0];
-  scr.text(scr.fit([c.type, side, depthText(c)].filter(Boolean).join(' · ').toUpperCase(), w), X, t + 9, col);
+  scr.text(scr.fit(F.kind === 'natural' || F.kind === 'probable' ? F.line2 : [c.type, side, depthText(c)].filter(Boolean).join(' · ').toUpperCase(), w), X, t + 9, col);
   // four values in a row, as on the HD card: BRG, RNG, SPD, CRS
   const vals = [['BRG', pad3(c.bearing)], ['RNG', c.range == null ? 'NO FIX' : c.range.toFixed(1)], ['SPD', traffic.disabled.has(c.ref.id) ? 'OUT' : String(c.speed ?? '-').replace(' kt', '')], ['CRS', c.course == null ? '-' : pad3(c.course)]];
   vals.forEach(([k, v], i) => { const vx = X + i * 33; scr.text(k, vx, t + 19, C.dim); scr.text(scr.fit(String(v), 27), vx, t + 27, C.yel); });

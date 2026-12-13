@@ -79,7 +79,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     const rangeTxt = el('span', { class: 'rng' });
     // the main screen and the centre display show the Main display's NAV page (owner, 2026-12-08: one layout everywhere; pxPage.js).
     // The desk works it: range keys, CTR, N UP, PAN and SHW (the same choices as the page's SHOW menu, saved together).
-    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'nav', { picture: true, bare: true }); return { m, update: pg.update }; };   // the chart alone: the desk pads are its controls (owner, 2026-12-08)
+    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'nav', { picture: true, bare: true, infoBars: !compact }); return { m, update: pg.update }; };   // the chart alone: the desk pads are its controls (owner, 2026-12-08)
     // Pan moves the chart's centre (dx, dy in nm, screen directions); panOff puts the ship back in the middle.
     const panBy = (dxNm, dyNm) => {
       panAt = panCentre(dxNm, dyNm, 1, navPrefs().up); setNavPan(panAt);   // the Main display's PAN moves the same centre; the arrows follow the screen (HDG UP: up is ahead)
@@ -249,11 +249,11 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   const ilVals = {}, il = el('div', { class: 'bm-info il' }), ir = el('div', { class: 'bm-info ir' }), viewWrap = el('div', { class: 'bm-view' });
   for (const [k, l] of [['spd', 'SPEED KT'], ['dep', 'DEPTH M'], ['flr', 'FLOOR M'], ['hdg', 'HEADING']]) { ilVals[k] = el('b'); il.append(el('div', { class: 'ilr' }, el('small', { text: l }), ilVals[k])); }
   const irBars = {}, irWrap = el('div', { class: 'ir-bars' });
-  const prof = createProfile(el('div', { class: 'nav-prof' }), { w: 196, h: 250 }), profBox = prof.canvas.parentNode;   // Info Right shows this on the NAV page
+  const prof = createProfile(el('div', { class: 'nav-prof' }), { w: 170, h: 330 }), profBox = prof.canvas.parentNode;   // Info Right shows this on the NAV page
   profBox.prepend(el('div', { class: 'np-title', text: 'VERTICAL PROFILE' }));
   for (const [k, l] of [['pres', 'PRESSURE'], ['temp', 'TEMP'], ['bat', 'ENERGY'], ['o2', 'O₂'], ['co2', 'CO₂'], ['hull', 'HULL']]) { const fill = el('i'), val = el('b'); irBars[k] = { fill, val }; irWrap.append(el('div', { class: 'bar' }, el('small', { text: l }), el('div', { class: 'track' }, fill), val)); }
   ir.append(irWrap, profBox);
-  main.append(il, viewWrap, ir);
+  main.append(viewWrap, il, ir);   // the chart first, then the info bars over its corners (owner, B-041 option B)
   const big = {}, small = {}, sel = el('div', { class: 'selector' }), btns = {};
   for (const id of order) {
     big[id] = views[id].make(false); small[id] = views[id].make(true);
