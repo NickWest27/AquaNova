@@ -106,6 +106,10 @@ Build order, as the owner set it: step 1 (hull, below 100 m), step 2 (engineerin
 
 Plain wording throughout: "flooding", "damage", "repair". Nothing graphic.
 
+- **Owner confirmed 2026-12-13:** relay C powers both the radio and the sonar, so the model (relay C's health drives both) stands.
+
+- **Owner confirmed 2026-12-13:** relay C powers both the radio and the sonar, so the model (relay C's health drives both) stands.
+
 ## 5. Build notes (2026-12-13)
 - **Degraded means under 50%**, the threshold the code already uses for systems (`status()`). The table in section 3a said 60%; that was a mistake, and 50% stands.
 - **Relay C's health is the power relays' health** until each relay has its own health. Power relays are the one relay board in the model. So a damaged power relay system also halves the sonar and the radio. This is an assumption to check with the owner.
