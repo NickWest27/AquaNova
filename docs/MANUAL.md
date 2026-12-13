@@ -957,6 +957,8 @@ A ship put out of action (by your MAKO, or by another ship's) is not just a mark
 
 ---
 
+
+**Craft damage.** The **Tern's hull** takes a small knock when she runs into the shallows or the shore (Lt. Washington tells you). Under 60% she is **slower** (60% of her speed), and at zero she is **disabled**: she drifts until you go and fetch her. In the bay Doyle's crew mend her at about 20% an hour, and her supplies cost is charged when she is back to full. **Remora's tether wears** while she is out on it, faster when it is taut (about 2% an hour, 8% when taut). Over half worn, it takes **half its line** (Dr. Patel tells you). Worn through, it **parts**, and she is out of contact until the Tern fetches her. Aboard, the bay mends the tether at about 20% an hour.
 ## 10. The science lab
 
 ### Overview

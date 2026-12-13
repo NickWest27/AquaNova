@@ -734,6 +734,16 @@ async function boot() {
         else if (data.state === 'failed') say('engineering', 'Captain, the sensors and comms relay has failed. Our sonar is out, we have no radio carrier, and the AURAs have lost their control link. They will come home.', 'error', { urgent: true });
         else say('engineering', 'The sensors and comms relay is back, Captain. Sonar, radio and the AURA link are at full range.');
       }
+      else if (type === 'tern-hull') {   // the Tern's hull (bayops.js hitTern): Washington says what happened
+        if (data.kind === 'knock') say('security', `Captain, the Tern has knocked the shallows. Her hull is at ${data.hull} percent.`, 'warn');
+        else if (data.kind === 'degraded') say('security', `Captain, the Tern's hull is at ${data.hull} percent. She is slower until she is mended in the bay.`, 'mission');
+        else if (data.kind === 'failed') say('security', 'Captain, the Tern is disabled: her hull has failed, and she is drifting. We have to go to her.', 'error', { urgent: true });
+        else if (data.kind === 'repaired') say('security', 'The Tern is mended, Captain. Her hull is back to full.');
+      }
+      else if (type === 'rov-wear') {   // Remora's tether (rov.js): Dr. Patel says so
+        if (data.kind === 'degraded') say('science', "Captain, Remora's tether is worn. It can only take half its line until it is mended in the bay.", 'mission');
+        else say('science', "Remora's tether is back to full strength, Captain.");
+      }
       else if (type === 'eng-repair-start') { if (!data.away) say('engineering', `Aye, Captain. A team is on the ${data.name}. ${data.cap < 100 ? `They will bring it to ${data.cap} percent at sea, and the rest needs the dry dock.` : 'They will have it back to full.'}`); }   // the crew say they have started; while the Captain sleeps the briefing says what was done
       else if (type === 'eng-hull') {   // the hull under 60% and deep water (engineering.js): Doyle says what is happening and what helps
         if (data.kind === 'flood') say('engineering', `Captain, the hull is at ${data.hull} percent and we are ${data.depth} metres down. Water is getting in, and she will climb more slowly. Come up above 100 metres, or the crew will keep the damage down as far as they can.`, 'mission');
