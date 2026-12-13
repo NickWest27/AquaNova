@@ -1,0 +1,15 @@
+/* The bridge's screens (owner, B-040, B-041 option B; B-047 and B-048). Kept in its own file so edits to tablet.css by other sessions cannot drop it (a merge did, 2026-12-13). */
+/* the bridge's side windows (scene.js sideWindows): camera views on the painted glass, above the frame art, not tappable */
+.bwin { position: absolute; pointer-events: none; overflow: hidden; background: #071324; } .bwin-cv { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+
+/* v6 (owner, B-041, option B): the chart runs edge to edge; Info Left and the vertical profile sit over its corners. Layers, bottom to top: the chart, these boxes, the two mini consoles (scene.js, later in
+   the stack), the bridge frame. No z-index: the order in the stack is the rule. */
+.bmain .bm-view { position: absolute; inset: 0; flex: none; }
+.bmain .bm-info { position: absolute; top: 0; bottom: 0; box-sizing: border-box; }
+.bmain .bm-info.il { left: 0; width: 230px; padding: 44px 0 110px 52px; justify-content: space-between; gap: 0; background: linear-gradient(90deg, rgba(7, 19, 36, .92) 70%, rgba(7, 19, 36, 0)); }
+.bmain .bm-info.il .ilr b { font-size: 44px; line-height: 44px; } .bmain .bm-info.il .ilr small { font-size: 16px; }
+.bmain .bm-info.ir { right: 0; width: 230px; padding: 40px 50px 100px 16px; justify-content: flex-start; background: linear-gradient(270deg, rgba(7, 19, 36, .92) 70%, rgba(7, 19, 36, 0)); }
+.bmain .bm-info.ir .nav-prof { width: 170px; height: 330px; } .bmain .bm-info.ir .nav-prof canvas { width: 170px !important; height: 330px !important; }
+.bd-nav:not(.compact) .nav-log { left: 240px !important; top: 10px !important; bottom: auto !important; }
+.bm-view .bd-expand { right: 250px; }
+

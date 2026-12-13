@@ -30,6 +30,20 @@ def main():
         check("Info Left and the profile sit over the chart (absolute)", r["ilpos"] == "absolute" and r["irpos"] == "absolute" and r["prof"], r)
         check("the mini consoles are above the main window's boxes", len(r["stn"]) == 2 and all(i > r["main"] for i in r["stn"]), r)
         check("the frame is above everything", r["frame"] > max(r["stn"] + [r["main"]]), r)
+        # where each element really is (B-047 and B-048: the order of the DOM passed once while the layout was wrong, so the boxes are measured)
+        g = pg.evaluate("""()=>{
+          const R=(e)=>{const r=e.getBoundingClientRect(); return {l:r.left,t:r.top,r:r.right,b:r.bottom,cx:(r.left+r.right)/2,cy:(r.top+r.bottom)/2,w:r.width,h:r.height}};
+          const bmain=document.querySelector('.bmain'), view=bmain.querySelector('.bm-view'), il=bmain.querySelector('.bm-info.il'), ir=bmain.querySelector('.bm-info.ir');
+          const wins=[...document.querySelectorAll('.bwin')].map(R).sort((a,b)=>a.cx-b.cx), par=document.querySelector('.bmainbox').parentNode, br=R(par);
+          const frame=[...par.children].find(k=>k.tagName==='IMG'&&!/alarm/.test(k.className)&&/bridge/.test(k.src||''));
+          const top=document.elementsFromPoint(br.cx, br.t + br.h*0.06)[0];   // a point on the solid frame above the window
+          return {sheets:[...document.styleSheets].map(s=>(s.href||'').split('/').pop()), il:R(il), ir:R(ir), view:R(view), prof:R(ir.querySelector('.nav-prof')), wins, br, frameOnTop: top===frame, inL:il.querySelector('.ilr b')?R(il.querySelector('.ilr b')):null}}""")
+        check("the bridge stylesheet is loaded", "bridgeView.css" in g["sheets"], g["sheets"])
+        check("two side windows, the left one left of the right one", len(g["wins"]) == 2 and g["wins"][0]["cx"] < g["br"]["cx"] < g["wins"][1]["cx"], g["wins"])
+        check("each side window is at its own edge of the bridge, not stacked", g["wins"][0]["cx"] < g["br"]["l"] + g["br"]["w"] * 0.12 and g["wins"][1]["cx"] > g["br"]["r"] - g["br"]["w"] * 0.12, (g["wins"], g["br"]))
+        check("the info bar (speed, floor, depth, heading) is on the LEFT of the chart's middle, the profile on the right", g["il"]["cx"] < g["view"]["cx"] < g["prof"]["cx"], (g["il"], g["view"], g["prof"]))
+        check("the info bar's numbers are in the left third of the window and the profile in the right third", g["inL"]["cx"] < g["view"]["l"] + g["view"]["w"] / 3 and g["prof"]["cx"] > g["view"]["r"] - g["view"]["w"] / 3, (g["inL"], g["view"]))
+        pg.screenshot(path=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "shots", "bridge_layers.png"))
         check("no page errors", not errs, errs[:3]); b.close()
     server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)
 main()
