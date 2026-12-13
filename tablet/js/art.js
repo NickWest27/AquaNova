@@ -74,6 +74,8 @@ function pic(set, id, cls) {
   return img;
 }
 /** A crew member's portrait (or null when there is none yet). */
+// Manny Tavares, the yard foreman (a contact, not a crew id; owner's art of 2026-12-13, tools/manny_art.py): speaks only in the dry dock
+PORTRAITS.yardForeman = { original: 'retro/assets/crew/yardForeman_original.jpg', retro: 'retro/assets/crew/yardForeman.png' };
 export const portrait = (id, cls = 'portrait') => pic(PORTRAITS, id, cls);
 
 // Crew scene pictures (owner, 2026-11-26): talking with this crew member, the communicator becomes a 90s-style dialogue screen: the picture
@@ -82,6 +84,7 @@ export const SCENES = {
   communications: { original: 'retro/assets/crew/communications_scene_original.jpg', retro: 'retro/assets/crew/communications_scene.png' },   // Nicole at the comms station (a stand-in until the owner has the over-the-shoulder pose)
   ...Object.fromEntries(['helm', 'executiveOfficer', 'science', 'engineering', 'security', 'sensors'].map((id) => [id, { original: `retro/assets/crew/${id}_scene_original.jpg`, retro: `retro/assets/crew/${id}_scene.png` }])),   // the owner's pictures, 2026-11-27
 };
+SCENES.yardForeman = { original: 'retro/assets/crew/yardForeman_scene_original.jpg', retro: 'retro/assets/crew/yardForeman_scene.png' };   // his dialogue frame in the dry dock room
 /** Where the text box goes on each scene picture: on the empty side. 'right' (default), 'left', 'side-left' (narrow, beside a standing figure),
  *  'right-short' (right, stopping above a hand at the bottom) or 'bottom' (across the lower third, when the figure fills the middle). */
 export const SCENE_BOX = { helm: 'right-short', science: 'side-left', security: 'left', engineering: 'bottom' };

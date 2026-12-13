@@ -6,7 +6,7 @@ import { enemyDock } from './reputation.js';
 import { money, installs, researching } from './economy.js';
 import { sim, toward, gameDateText } from './sim.js';
 import { el } from './util.js';
-import { artImg, getQuality } from './art.js';
+import { artImg, getQuality, scenePic, portrait } from './art.js';
 import * as E from './engineering.js';
 import { say } from './notify.js';
 import { createBridgeConsole } from './bridge.js';
@@ -195,8 +195,13 @@ export function createScene(stage, { onOpen }) {
   const talk = hs('MANNY', 0, 0, 1920, 1440, () => onOpen('drydock-talk'), 'top'); talk.classList.add('dd-talk');
   const subBtn = hs('THE AQUA NOVA', 0, 0, 1920, 1440, () => onOpen('drydock-sub'), 'mid'); subBtn.classList.add('dd-sub');   // clipped to the hull below
   subBtn.style.clipPath = 'polygon(' + [[78, 545], [130, 440], [300, 350], [520, 315], [780, 305], [1040, 300], [1110, 320], [1060, 420], [900, 470], [700, 560], [500, 625], [250, 610], [110, 590]].map(([x, y]) => `${(x / 11.52).toFixed(1)}% ${(y / 8.64).toFixed(1)}%`).join(',') + ')';
-  const ddLine = el('div', { class: 'dd-line', hidden: true }); let ddT = 0;   // Manny's words, on the picture (no pop-up)
-  drydock.append(artImg('drydock'), ddFx.el, talk, subBtn, ddLine);
+  // Manny's dialogue (owner, 2026-12-13): his picture fills the room, a text box lower right carries his words and two answers. In the room, no pop-up.
+  const ddText = el('div', { class: 'dd-dlg-text' }), ddNote = el('div', { class: 'dd-dlg-btns' });
+  const ddDlg = el('div', { class: 'dd-dialogue', hidden: true }, scenePic('yardForeman', 'dd-dlg-pic'),
+    el('div', { class: 'dd-dlg-box' }, el('div', { class: 'dd-dlg-who' }, portrait('yardForeman', 'dd-dlg-face'), el('b', { text: 'MANNY TAVARES · YARD FOREMAN' })), ddText, ddNote));
+  const ddBtn = (t, fn) => el('button', { class: 'btn', text: t, onclick: fn });
+  ddNote.append(ddBtn('Yard quote', () => { ddDlg.hidden = true; onOpen('drydock-quote'); }), ddBtn('Done', () => { ddDlg.hidden = true; }));
+  drydock.append(artImg('drydock'), ddFx.el, talk, subBtn, ddDlg);
   const walkway2 = el('div', { class: 'scene walkway2', hidden: true });
   // the wall screen aft of the Engineering door (owner, 2026-12-06): a ship map at the room's own pixel size (art 245-261 x 90-109; its glass is
   // 16 x 18 art pixels), the ship bow to the right with a blinking dot at the hub. A tap opens the full ship map (stations/shipmap.js).
@@ -530,6 +535,7 @@ export function createScene(stage, { onOpen }) {
       window.dispatchEvent(new Event('resize'));   // full screen: the stage height changed, the scale must follow
       window.dispatchEvent(new Event('resize'));
       bridge.hidden = which !== 'bridge'; quarters.hidden = which !== 'quarters'; walkway.hidden = which !== 'walkway'; walkway2.hidden = which !== 'walkway2'; science.hidden = which !== 'science'; medbay.hidden = which !== 'medbay'; bay.hidden = which !== 'launchbay'; eng.hidden = which !== 'engineering'; drydock.hidden = which !== 'drydock';
+      if (which !== 'drydock') ddDlg.hidden = true;
       if (which === 'drydock') ddFx.start(); else ddFx.stop();   // sparks and yard noises only while we look at the dock
       cache.clear(); api.update();
     },
@@ -550,7 +556,7 @@ export function createScene(stage, { onOpen }) {
       consoleApi.update(); updateStations(); { const on = consoleApi.warning || E.alarmOn() || !!(E.eng().casualty), st = on && !consoleApi.sounding && !E.alarmOn(); if (alarmLamp.classList.contains('on') !== on) alarmLamp.classList.toggle('on', on); if (alarmLamp.classList.contains('steady') !== st) alarmLamp.classList.toggle('steady', st); }
     },
     console: consoleApi,
-    drydockSay(text) { ddLine.textContent = text; ddLine.hidden = false; clearTimeout(ddT); ddT = setTimeout(() => { ddLine.hidden = true; }, 5000); },
+    drydockSay(text) { ddText.textContent = text; ddDlg.hidden = false; },   // Manny speaks (the dialogue over the room)
     quartersScreen: qscreen,
     showItems({ pin, ped }) { pinVis.hidden = pinGrab.hidden = !pin; pedVis.hidden = pedGrab.hidden = !ped; },
     lock(label, on) { stage.querySelectorAll('.hs').forEach((b) => { if (b.textContent === label) b.classList.toggle('locked', on); }); },
