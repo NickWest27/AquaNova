@@ -26,6 +26,12 @@ Branch: tracking (from tablet)   Parent: integration session   Written 2026-12-1
 - **Helm line for `story`:** `cruise-hold` ("Holding the drive at the jets while the AURAs close up... a minute or two at most") is used again.
 - **Tests:** `tracking_test` has 11 new checks (B-013 to B-033). Changed on purpose: T-05 now expects the identified track gone after 15 minutes, not 5; two association tests wait 700 s; `aura_chase_test` sets `deadAt`; `aura_lost_test` sets `cruiseAt` so no screen hold.
 
+## UPDATE 2026-12-13: B-039, B-044, B-045 (details: `docs/CONTACT_TRACKING.md` section 26)
+- **B-039 answer for the owner:** depth was already rate-limited on a leg (0.8 to 1.5 m/s) but jumped at the floor clamp, when a reacting sub went back to its leg, and after a time skip; speed on a leg is constant by design, but a reacting vessel went to flank at once. Both now change at believable rates (`sub_motion` in traffic.json: depth at the dive rate, speed 0.25 kt/s).
+- **B-044:** a track that had a real fix is carried forward (dead reckoning) when its fix goes; the estimate replaces it only when better. `pos.worst` is the outer limit (flank at once): `ui` can draw the growing area as a ring of radius `err` (most probable) and an outer ring of `worst`. Icon dashed means "not a fresh fix", by design.
+- **B-045:** `rec.sound` (and `c.notes[0]`) is the one sound line. `ui`: show `rec.sound` in the info box; do not add "WITH WINCH" for a natural sound (`rec.nature`). The box layout is `ui`'s.
+- **Tests:** `tracking_test` B-039, B-044, B-045 checks.
+
 ## How a contact becomes a track today (`traffic.js` `step()`)
 1. **Who listens:** the ship, and each AURA the control link reaches. Each has a 50% range `R50 = base × size × loudness × gains × flow` (12 nm ship, 6 nm AURA). Gains: scan ×2, active ×2 (directed ×3), focused beam ×1.6 in / ×0.6 out, listen sweep ×2, decoys (`mask`) and a ship's own decoy (`hide`).
 2. **Chance, not a wall:** `P = 1/(1+(d/R50)^6)`, nothing beyond 2×R50. A check every 5 s per ship and listener; heard until 2 checks in a row miss (`hears()`). An AURA within 0.5 nm (`AURA_CLOSE_NM`) always hears. Land between listener and contact hides it (sound, sight, AIS).

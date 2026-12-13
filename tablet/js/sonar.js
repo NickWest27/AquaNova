@@ -8,6 +8,7 @@
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
 import { sim, toward, auraName, MAP_SWEEP_NM, auraDepthFor } from './sim.js';
 import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs, flowFactor, gates, eyeHeightM, lightFactor, allVessels, posAt, envInfo, acrossLayer, layerLossDb, staleHoldS } from './traffic.js';
+import { descOf } from './sound.js';
 import { seafloor } from './seafloor.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
 import { tell, say } from './notify.js';
@@ -207,7 +208,7 @@ function tmaFix(id, brg, trueNm, trueHdg, trueKt, src = null, sig = 1, key = id)
 }
 /** The TMA solution for a contact: { q, nm } (nm null until there is one), or null if none started. */
 /** The page-independent pieces of the shared record (B-012): the TMA estimate and the track from fixes, for the NAV chart (traffic.js chartShips). */
-const installHooks = () => { if (traffic.tmaOf) return; traffic.tmaOf = (id) => { let best = null; for (const [k, st] of tmaS) if (k.startsWith(id + '|') && st.last && sim.s.clock - st.last.at <= 2 && (!best || st.q > best.q)) best = st; return best ? best.last.pos : null; }; traffic.trackOf = (id) => trackOf(id); traffic.storedOf = (id) => storedFor(id); traffic.shipBearingAt = (vid, t) => bearingAt('ship', vid, t); };   // (in step(), not at load: sonar.js and traffic.js import each other)
+const installHooks = () => { if (traffic.tmaOf) return; traffic.tmaOf = (id) => { let best = null; for (const [k, st] of tmaS) if (k.startsWith(id + '|') && st.last && sim.s.clock - st.last.at <= 2 && (!best || st.q > best.q)) best = st; return best ? best.last.pos : null; }; traffic.trackOf = (id) => trackOf(id); traffic.anchorOf = (v, pos, lost) => anchored('ship:' + v.id, { kind: 'ship', ref: v, man: false }, lost, pos); traffic.storedOf = (id) => storedFor(id); traffic.shipBearingAt = (vid, t) => bearingAt('ship', vid, t); };   // (in step(), not at load: sonar.js and traffic.js import each other)
 export const tmaFor = (id) => { let best = null; for (const [k, st] of tmaS) if ((k === id || k.startsWith(id + '|')) && (!best || st.q > best.q)) best = st; return best ? { q: best.q, nm: best.nm } : null; };
 
 // ---- the contacts ----
@@ -217,8 +218,18 @@ export const DEPTH_ERR = { surface: 0, seabed: 0, sub: 30, unknown: 300 };
 export function depthText(c) {
   const k = c.dclass; if (k === 'surface') return 'SURFACE'; if (k === 'seabed') return 'SEABED'; if (k === 'sub') return `~${Math.round(c.ref.depth / 10) * 10} M`; return 'UNKNOWN';
 }
+
+/** What the sound is, in ONE line that agrees with everything else the record says (owner B-045, 2026-12-13): a natural sound is described as that sound (never as a screw or a winch), a ship taken for another sort of ship is
+ *  described as the sort she is taken for, an identified one as her own kind (or the kind her AIS declares while that is all we have), and a contact nobody has classed by its size class. */
+export function soundNote(v) {
+  const d = declaredAs(v), kind = d ? d.kind : v.kind;
+  if (v.falseContact) return v.ident || (v.natureP || 0) >= 0.25 ? descOf(v) || 'A natural sound: no screw, no engine' : 'An unclear low sound: no screw, no engine';
+  if (!v.ident && v.misAs && KIND_NOISE[v.misAs]) return KIND_NOISE[v.misAs];
+  if (v.ident) return KIND_NOISE[kind] || descOf({ kind }) || SIZE_NOISE[v.size];
+  return SIZE_NOISE[v.size];
+}
 function shipContact(a, src, line) {
-  const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = traffic.disabled.has(v.id) ? 0 : v.dyn ? v.kt * 1.2 : v.kt, D = (ident && declaredAs(v)) || v;   // D: who she says she is (T-10: a spoofed AIS), else who she is
+  const v = a.v, s = sim.s, ident = v.ident, prob = !ident && v.prob, kt = traffic.disabled.has(v.id) ? 0 : v.dyn ? (v.vNow != null ? v.vNow : v.kt * 1.2) : v.kt, D = (ident && declaredAs(v)) || v;   // D: who she says she is (T-10: a spoofed AIS), else who she is
   const pos = a.pos || (!a.ais ? tmaFix('ship:' + v.id, line.brg, toward(src, a).nm, a.hdg, kt, src, line.sig != null ? line.sig : 1, 'ship:' + v.id + '|' + src.id) : null), range = pos ? toward(src, pos).nm : null;   // no fix: the ship's TMA estimate, once it has one
   const cls = classOf(v), id = 'ship:' + v.id;
   const cand = a.cand || pos;   // an unconfirmed crossing still builds the track of fixes (movement over time resolves it)
@@ -227,7 +238,7 @@ function shipContact(a, src, line) {
     id: 'ship:' + v.id, kind: 'ship', ref: v, from: { lat: src.lat, lon: src.lon }, by: String(src.id), byName: src.name, icon: iconOf(cls.aff, cls.type), rec: recordOf({ ...a, pos }, trackOf(id), lastLetter.get(id)), bearing: line.brg, sig: line.sig != null ? line.sig : a.sig != null ? a.sig : 1, range, pos, ident,
     name: ident ? D.name : v.probText ? v.probText : prob ? probName(v) : 'Unidentified contact', prob: prob || 0, onFile: onFile(v), mismatch: !!v.aisMismatch && !v.identReal, type: ident ? (v.falseContact ? 'Natural sound' : D.label) : `Unclassified contact (${SIZE_CLASS[v.size]})`, side: ident ? (D.stance === 'hostile' ? 'Hostile' : D.stance === 'wary' ? 'Unfriendly' : D.stance === 'friendly' ? 'Friendly' : 'Neutral') + ' · ' + D.factionName : 'Unknown',
     depth: ident ? (v.sub ? `~${Math.round(v.depth / 10) * 10} m` : 'Surface') : 'Unknown', dclass: ident ? (v.sub ? 'sub' : 'surface') : 'unknown', derr: DEPTH_ERR[ident ? (v.sub ? 'sub' : 'surface') : 'unknown'], speed: ident ? `${kt.toFixed(1)} kt` : `~${Math.round(kt / 2) * 2} kt`, course: pos && pos.hdg != null ? Math.round(pos.hdg) : null,
-    notes: [ident ? KIND_NOISE[v.kind] : SIZE_NOISE[v.size], ...(onFile(v) && !ident ? ['Signature on file: a sweep reaches 12 nm'] : [])], hostile: ident && v.stance === 'hostile', scanned: v.scanFixUntil > s.clock, size: v.size, man: !!a.man,
+    notes: [soundNote(v), ...(onFile(v) && !ident ? ['Signature on file: a sweep reaches 12 nm'] : [])], hostile: ident && v.stance === 'hostile', scanned: v.scanFixUntil > s.clock, size: v.size, man: !!a.man,
   };
 }
 function instContact(e, src, line) {
@@ -239,6 +250,20 @@ function instContact(e, src, line) {
   };
 }
 
+
+/** Owner B-044 (2026-12-13): a track that had a real fix (AIS, a camera, a scan, sight) and then falls to a bearing or a rough TMA estimate does not jump to the estimate. Its last fix is carried forward on its course and speed
+ *  (dead reckoning, the most probable place); the error ring grows with time (and `worst` is the outer limit if she turned to flank at once). The estimate is used only when it is better than that. The identity stays with the track. */
+const anchors = new Map();
+function anchored(cid, c, lost, pos) {
+  if (c.kind !== 'ship' || !c.ref) return pos;
+  const now = sim.s.clock, an = anchors.get(cid);
+  if (pos && !lost && pos.tma == null && !pos.stale && (pos.err == null || pos.err <= 0.1)) { anchors.set(cid, { lat: pos.lat, lon: pos.lon, hdg: pos.hdg != null ? pos.hdg : null, err: pos.err || 0, at: now, man: !!c.man }); return pos; }
+  if (!an) return pos;
+  if (now - an.at > staleHoldS(c.ref)) { anchors.delete(cid); return pos; }
+  if (lost || (pos && pos.tma == null && pos.err <= 0.1)) return pos;   // (a lost track already carries forward its own last place)
+  const dr = stalePos({ lat: an.lat, lon: an.lon, err: an.err, hdg: an.hdg }, c.ref, now - an.at, an.man);
+  return !pos || dr.err <= pos.err ? dr : pos;
+}
 /** Everything the page shows with listener 'id' as the map centre: what ANY listener hears or just heard (the ship and every AURA in contact), nearest first
  *  (range where it is known, else the newest). A contact with a fix is placed from the centre. One with only bearings keeps the bearing of the listener that heard it
  *  (`remote`, from `from`), the centre's own if it hears it too. */
@@ -252,13 +277,13 @@ export function contactsFor(id) {
   }
   const out = [], act = new Map(traffic.active.map((x) => ['ship:' + x.v.id, x]));
   for (const [cid, { c, rank, lid, live: liveNow }] of best) {
-    const lost = !liveNow, tr = !lost && c.kind === 'ship' ? act.get(cid) : null, pos = lost && c.kind === 'ship' ? stalePos(c.pos, c.ref, s.clock - c.last, c.man) : tr && tr.pos ? tr.pos : c.pos, t = pos ? toward(src, pos) : null;   // a lost ship keeps its last place and the error grows (B-007)   // a live contact's place is the traffic entry's: one place on every page
+    const lost = !liveNow, tr = !lost && c.kind === 'ship' ? act.get(cid) : null, pos = anchored(cid, c, lost, lost && c.kind === 'ship' ? stalePos(c.pos, c.ref, s.clock - c.last, c.man) : tr && tr.pos ? tr.pos : c.pos), t = pos ? toward(src, pos) : null;   // a lost ship keeps its last place and the error grows (B-007)   // a live contact's place is the traffic entry's: one place on every page
     const live2 = c.kind === 'ship' ? classOf(c.ref) : null, icon = live2 ? iconOf(live2.aff, live2.type) : c.icon;   // the identity is the track's, as it is now (not as it was when the contact was last heard): one icon on every page
     const rec = c.rec ? { ...c.rec, ident: live2 ? live2.ident : c.rec.ident, icon: { type: icon.type, aff: icon.aff, faint: lost || (!!pos && !c.ais && pos.err > 0.05 && !(c.rec.src || []).includes('A')) }, pos: pos ? { lat: pos.lat, lon: pos.lon, err: pos.err } : null, fix: !pos ? 'bearing' : pos.tma != null ? 'tma' : 'fix', stale: lost, ageS: lost ? s.clock - c.last : 0, vec: pos && pos.hdg != null ? vectorOf({ v: c.ref }, pos) : c.rec.vec } : undefined;
     const mk = c.kind === 'ship' ? markOf(cid) : null, marked = mk && !(live2 && live2.ident && (c.ref.identReal || !c.ref.aisFake)), why = lost ? whyLost(c) : null;
     if (marked && icon.type === 'unknown') { icon.aff = mk.side; icon.marked = true; if (rec) { rec.icon = { ...rec.icon, aff: mk.side, marked: true }; } }   // the player's own label, until a real source says what she is
     const stored = (c.kind === 'ship' && storedFor(cid)) || null, delivered = c.report ? { by: c.report.by, at: c.report.at, delayS: c.report.delayS } : null;
-    if (rec) { rec.stored = stored; rec.delivered = delivered; rec.late = delivered ? delivered.delayS : 0; }
+    if (rec) { rec.sound = c.kind === 'ship' ? soundNote(c.ref) : null; rec.stored = stored; rec.delivered = delivered; rec.late = delivered ? delivered.delayS : 0; }
     if (rec) { rec.mark = mk ? { side: mk.side, player: !!marked, truth: !marked && mk.truth ? mk.truth : null, right: !marked && mk.truth ? mk.truth === mk.side : null } : null; rec.why = why; }
     out.push({ ...c, icon, mark: rec && rec.mark, why, stored, delivered, late: delivered ? delivered.delayS : 0, rec, letter: c.kind === 'ship' ? sensorLetter(cid) : 'S', pos, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
   }
