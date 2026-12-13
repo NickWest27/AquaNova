@@ -714,6 +714,7 @@
   ]
  },
  "ais_nm": 20,
+ "sub_motion": { "dive_k": 1.0, "acc_kts_s": 0.25, "note": "owner B-039: a traffic submarine changes depth at most dive_mps x dive_k metres a second, and a reacting vessel gains at most acc_kts_s knots a second" },
  "detection_levels": {
   "standard": { "label": "Standard", "range": 1.35, "layer_k": 0.5, "noise_k": 0.5, "ear_k": 0.7, "note": "The year is 2074: sonar is better than today's. The ship and the AURAs hear 35 percent further, the layer costs half as many dB, the sea's noise matters half as much, and hostiles hear you at 70 percent of the range." },
   "expert": { "label": "Expert", "range": 1, "layer_k": 1, "noise_k": 1, "ear_k": 1, "note": "The harsh sea: the full loss across the layer, the full ambient noise, and hostiles that hear you at the full range." }

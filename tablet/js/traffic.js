@@ -19,7 +19,7 @@ const landBetween = (a, b) => seafloor.ready && seafloor.crossesCoast(a, b, 0.3)
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { level: null, ocean: null, shipBearingAt: null, phrases: null, ghosts: [], storedOf: null, tmaOf: null, trackOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: null, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { level: null, ocean: null, shipBearingAt: null, phrases: null, ghosts: [], storedOf: null, tmaOf: null, trackOf: null, anchorOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: null, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -195,7 +195,7 @@ export function subDepth(v, t) {
 export const turnRate = (v) => (v.turn || 2) * Math.max(0.25, 1 - v.kt / 20);
 export const maneuver = (v) => Math.min(1, turnRate(v) / 8);
 /** Her speed over the ground: a ship put out of action lies dead in the water (B-035). */
-export const sogKt = (v) => (traffic.disabled.has(v.id) ? 0 : v.kt);
+export const sogKt = (v) => (traffic.disabled.has(v.id) ? 0 : v.dyn && v.vNow != null ? v.vNow : v.kt);
 /** Where a vessel is at game time t. */
 export function posAt(v, t) {
   const dd = traffic.disabled.get(v.id); if (dd) return { lat: dd.lat, lon: dd.lon, hdg: dd.hdg };
@@ -478,16 +478,22 @@ export function step() {
     let p = posAt(v, now), d = dist(s, p);
     const dead = traffic.disabled.has(v.id);
     if (v.dyn && !dead && !v.ordnance) {   // (rounds and decoys move themselves: arms.js) a reacting vessel is moved a step at a time; far away it goes back to its leg
-      if (d > (v.drawn ? 45 : v.spooked || v.fleeFrom ? 30 : 14)) { v.dyn = null; v.drawn = v.spooked = false; p = posAt(v, now); d = dist(s, p); }
+      if (d > (v.drawn ? 45 : v.spooked || v.fleeFrom ? 30 : 14)) { v.dyn = null; v.vNow = null; v.drawn = v.spooked = false; p = posAt(v, now); d = dist(s, p); }
       else if (dt > 0 && dt < 120) {   // a poacher that heard our ping runs; a hostile that heard it comes for us; otherwise boldness decides
-        const tg = v.fleeFrom || (traffic.lure && traffic.lure(p)) || s, toS = Math.atan2((tg.lon - p.lon) * SK, tg.lat - p.lat), a0 = v.fleeFrom || v.spooked ? toS + Math.PI : v.drawn ? toS : v.boldness >= 0.5 ? toS : toS + Math.PI, nm = (v.kt * (v.spooked || v.drawn || v.fleeFrom ? 1.5 : 1.2) * dt) / 3600;
+        const tg = v.fleeFrom || (traffic.lure && traffic.lure(p)) || s, toS = Math.atan2((tg.lon - p.lon) * SK, tg.lat - p.lat), a0 = v.fleeFrom || v.spooked ? toS + Math.PI : v.drawn ? toS : v.boldness >= 0.5 ? toS : toS + Math.PI, want = v.kt * (v.spooked || v.drawn || v.fleeFrom ? 1.5 : 1.2), acc = (traffic.cfg.sub_motion || {}).acc_kts_s || 0.25;
+        v.vNow = v.vNow == null ? v.kt : v.vNow + Math.max(-acc * dt, Math.min(acc * dt, want - v.vNow));   // owner B-039: a reacting vessel speeds up gradually, it does not jump to flank
+        const nm = (v.vNow * dt) / 3600;
         let a = a0; if (v.turn) { const want = (((a0 * 180) / Math.PI) % 360 + 360) % 360, cur = p.hdg == null ? want : p.hdg, dl = ((want - cur + 540) % 360) - 180, mx = turnRate(v) * dt, h2 = cur + Math.max(-mx, Math.min(mx, dl)); a = (h2 * Math.PI) / 180; }   // a submarine turns at its own rate
         const np = { lat: p.lat + toLat(Math.cos(a) * nm), lon: p.lon + toLonS(Math.sin(a) * nm) }, wd = seafloor.depthAt(np.lat, np.lon);
         if (wd != null && wd >= 6) v.dyn = { ...np, hdg: ((a * 180) / Math.PI + 360) % 360 }; else v.dyn = { lat: p.lat, lon: p.lon, hdg: ((a * 180) / Math.PI + 360) % 360 };   // a ship does not sail onto land
         p = v.dyn; d = dist(s, p);
       }
     }
-    if (v.sub) { let dp = v.dyn ? v.depth : subDepth(v, now); const fl = seafloor.depthAt(p.lat, p.lon); if (fl != null) dp = Math.min(dp, Math.max(0, fl - 20)); v.depth = Math.round(dp); }   // never nearer the floor than 20 m
+    if (v.sub) {   // never nearer the floor than 20 m; and the depth changes at her own dive rate (owner B-039: it was a straight jump when the floor rose, or when she went back to her leg), not at once
+      let dp = v.dyn ? (v.depthF != null ? v.depthF : v.depth) : subDepth(v, now); const fl = seafloor.depthAt(p.lat, p.lon); if (fl != null) dp = Math.min(dp, Math.max(0, fl - 20));
+      const lim = (v.dive || 1) * ((traffic.cfg.sub_motion || {}).dive_k || 1) * (dt > 0 ? dt : 0), jump = v.depthF == null || !(dt > 0) || dt >= 120;
+      v.depthF = jump ? dp : v.depthF + Math.max(-lim, Math.min(lim, dp - v.depthF)); v.depth = Math.round(v.depthF);
+    }
     if (d > c.bubble_nm) continue;
     if (!seafloor.inside(p.lat, p.lon)) continue;   // beyond the chart edge nothing is there
     near.push({ v, p, d });
@@ -653,14 +659,18 @@ export const DR_GROW = 0.3;   // dead reckoning: the uncertainty of a carried-fo
 /** A lost contact's last fix carried forward (owner, 2026-12-10, B-007: dead reckoning, "done realistically"). If its course was known (a fix with a heading: AIS, a scan, a camera,
  *  sight) it is carried on that course at its speed, and the error grows slowly. A ship that was reacting to us (v.dyn) or whose course was never known keeps its last place and the
  *  error grows at top speed. Any sensor hit inside the area is the same track (step(): lostArea). */
+/** Her top speed: the fastest of her kind's cruising range, 1.5 times for flank. */
+export const maxKtOf = (v) => { const k = traffic.cfg && traffic.cfg.kinds && traffic.cfg.kinds[v.kind], hi = k && k.kt ? k.kt[1] : v.kt; return Math.max(v.kt || 0, hi || 0) * 1.5; };
 export const stalePos = (pos, v, ageS, man = false) => {
   if (!pos) return pos;
   const age = Math.max(0, ageS), dr = pos.hdg != null && !man && sogKt(v) > 0.2, nm = dr ? (sogKt(v) * age) / 3600 : 0, h = ((pos.hdg || 0) * Math.PI) / 180, k = Math.max(0.2, Math.cos((pos.lat * Math.PI) / 180));
-  return { ...pos, lat: pos.lat + (Math.cos(h) * nm) / NM, lon: pos.lon + (Math.sin(h) * nm) / (NM * k), err: (pos.err || 0) + staleGrowNm(v, age, dr), stale: true, dr };
+  return { ...pos, lat: pos.lat + (Math.cos(h) * nm) / NM, lon: pos.lon + (Math.sin(h) * nm) / (NM * k), err: (pos.err || 0) + staleGrowNm(v, age, dr), worst: (pos.err || 0) + (maxKtOf(v) * age) / 3600, stale: true, dr };   // worst: the outer limit of the area, if she went to flank speed at once (B-044)
 };
 /** Where a ship heard before could be now: its last fix carried forward and the error circle. Needs v.heardAt and v.heardPos. */
 export const lostArea = (v, now) => { const h = v.heardPos; return stalePos({ lat: h.lat, lon: h.lon, err: h.err || 0, hdg: h.hdg != null ? h.hdg : null }, v, now - v.heardAt, !!h.man); };
-export const chartShips = () => { const now = sim.s.clock; return [...traffic.recent.values()].map((x) => { let e = x.at >= now - 1e-6 ? x.a : { ...x.a, stale: true, ageS: now - x.at, pos: stalePos(x.a.pos, x.a.v, now - x.at, x.a.man) }; if (!e.pos && traffic.tmaOf) { const t = traffic.tmaOf('ship:' + e.v.id); if (t) e = { ...e, pos: t }; }   // the TMA estimate is this contact's place on the chart as on the SNR page
+export const chartShips = () => { const now = sim.s.clock; return [...traffic.recent.values()].map((x) => { let e = x.at >= now - 1e-6 ? x.a : { ...x.a, stale: true, ageS: now - x.at, pos: stalePos(x.a.pos, x.a.v, now - x.at, x.a.man) }; if (!e.pos && traffic.tmaOf) { const t = traffic.tmaOf('ship:' + e.v.id); if (t) e = { ...e, pos: t }; }
+    if (traffic.anchorOf) { const q = traffic.anchorOf(e.v, e.pos, !!e.stale); if (q && q !== e.pos) e = { ...e, pos: q }; }   // a track that had a fix is carried forward, not thrown to a rough estimate (B-044)
+    //   the TMA estimate is this contact's place on the chart as on the SNR page
     e.rec = recordOf(e, traffic.trackOf ? traffic.trackOf('ship:' + e.v.id) : null); e.rec.stored = (traffic.storedOf && traffic.storedOf('ship:' + e.v.id)) || null; e.rec.delivered = e.report ? { by: e.report.by, at: e.report.at, delayS: e.report.delayS } : null; e.rec.late = e.rec.delivered ? e.rec.delivered.delayS : 0; return e; }); };   // each entry carries the shared record `rec` (contactRecord.js): the same icon, class, place and vector as the SNR contact
 /** Contacts with a position the player may use (AIS, a fix, or seen by eye). */
 export const plotted = () => traffic.active.filter((a) => a.shown && a.pos);
