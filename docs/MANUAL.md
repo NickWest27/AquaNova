@@ -226,6 +226,8 @@ The bridge is the ship's nerve centre. Marcus steers from the centre seat, Nicol
 [Picture: The desk: the three pads, the centre display, the range keys, the trackpad and the alarm key.]
 
 ### The main screen
+**The chart runs edge to edge** across the whole window; the speed, depth, floor and heading read-outs sit over its left corner and the **vertical profile** over its right (the position log moves clear of them). The two small console screens (comms and sensors) sit in front of those boxes, and the bridge frame in front of everything.
+
 **The two side windows** at the far left and right of the bridge are camera views too: the left and the right half of the forward view. Marine snow drifts across them (out to the left on the left window, out to the right on the right one as the ship goes ahead), in the same light as the forward view: deep and dark it is black, and the **view lights** (VW page, LIGHTS) show the snow in the dark.
 
 Shows the **NAV page** (the same chart as on the Main display, with its tabs; or the page you put there with DSP), with the speed, depth, floor and heading on the left and the **vertical profile** on the right: the sea floor ahead, with yellow and red warning lines. The dashed path from the ship climbs or dives at the rate your speed allows, then levels at the depth the helm is steering for. A thin yellow dashed line marked **ORD** shows the ordered depth while you are not there yet.
