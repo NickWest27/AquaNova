@@ -33,6 +33,7 @@ seafloor.load = async () => {
       Promise.all(list.map((g) => fetch(new URL(g.file, base)).then((r) => r.arrayBuffer()))),
       fetch(new URL(idx.rough, base)).then((r) => r.json()),
     ]);
+    try { const dj = await fetch(new URL('dredge.json', base)).then((r) => (r.ok ? r.json() : null)); if (dj) loadDredge(dj); } catch (e) { /* the dredged channels are optional */ }
     seafloor.idx = idx; seafloor.grids = list.map((g, i) => ({ ...g, data: new Uint16Array(bufs[i]) })); seafloor.rough = decode(rough);
     seafloor.have = new Set(idx.tiles.map(([i, j]) => `${i}_${j}`));
     // the 120 m line, super cruise's limit (tools/make_c120.py; owner, 2026-12-01): drawn purple on the charts. Optional: the chart works without it
@@ -179,7 +180,34 @@ const depthGridResid = (lat, lon) => {
   const r = (R.res[j * n + i] * (1 - tx) + R.res[j * n + i + 1] * tx) * (1 - ty) + (R.res[(j + 1) * n + i] * (1 - tx) + R.res[(j + 1) * n + i + 1] * tx) * ty;
   return Math.max(0.5, g + r);
 };
-seafloor.depthAt = (lat, lon) => { const b = depthGridResid(lat, lon); return b == null ? b : demAt(lat, lon, b); };
+// ---------- Dredged port channels (data/seafloor/dredge.json, tools/dredge_ports.py; B-055) ----------
+// Inside a channel line (width_m, soft edges) and in a basin round each dock that has one, the floor is at least depth_m, so a port is deep enough for the ship
+// (keel 8 m + a margin) from the dock out to deep water. Segments are kept in 0.01 degree cells.
+const dredgeCells = new Map(); let dredgeDepth = 15;
+function loadDredge(doc) {
+  dredgeDepth = doc.depth_m; const halfNm = doc.width_m / 2 / 1852;
+  const add = (x0, y0, x1, y1, half, D, core = 0) => {   // core: metres-of-nm half width where even a cell the grid reads as land is raised (the channel's own centre line)
+    const m = half / 60 * 1.05, cx0 = Math.floor((Math.min(x0, x1) - m * 2) / 0.01), cx1 = Math.floor((Math.max(x0, x1) + m * 2) / 0.01), cy0 = Math.floor((Math.min(y0, y1) - m) / 0.01), cy1 = Math.floor((Math.max(y0, y1) + m) / 0.01);
+    for (let i = cx0; i <= cx1; i++) for (let j = cy0; j <= cy1; j++) { const k = i * 100003 + j; (dredgeCells.get(k) || dredgeCells.set(k, []).get(k)).push([x0, y0, x1, y1, half, D, core]); }
+  };
+  for (const p of doc.ports) {
+    if (!p.basin) continue; const [la, lo] = p.dock; add(lo, la, lo, la, doc.basin_nm, doc.depth_m);
+    if (!p.pts) continue;
+    for (let i = 0; i + 1 < p.pts.length; i++) add(p.pts[i][1], p.pts[i][0], p.pts[i + 1][1], p.pts[i + 1][0], halfNm, p.depth_m, halfNm * 0.5);
+  }
+}
+function applyDredge(lat, lon, v) {
+  if (!dredgeCells.size) return v;
+  const segs = dredgeCells.get(Math.floor(lon / 0.01) * 100003 + Math.floor(lat / 0.01)); if (!segs) return v;
+  const kx = Math.cos((lat * Math.PI) / 180); let best = 0, D = dredgeDepth;
+  for (const [x0, y0, x1, y1, half, depth, core] of segs) {   // nm from the point to the segment
+    const ax = (x0 - lon) * kx * 60, ay = (y0 - lat) * 60, bx = (x1 - lon) * kx * 60, by = (y1 - lat) * 60, dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0, d = Math.hypot(ax + dx * t, ay + dy * t);
+    let f = d <= half ? 1 : d <= half * 2 ? 2 - d / half : 0; if (v <= 0 && d > core) f = 0;   // land stays land (a flood seed on land would flood the chart's land fill), except on a channel's centre line
+    if (f > best) { best = f; D = depth; }
+  }
+  return best > 0 ? v + Math.max(0, D - v) * best : v;
+}
+seafloor.depthAt = (lat, lon) => { const b = depthGridResid(lat, lon); return b == null ? b : applyDredge(lat, lon, demAt(lat, lon, b)); };
 // residual builds take 15-30 ms each, so they run one at a time, a frame apart, never all in one go
 const residQ = []; let residBusy = false;
 function queueResid(k, dec, done) {
