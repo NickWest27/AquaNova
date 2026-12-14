@@ -44,11 +44,14 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
   // bare (owner, 2026-12-08): the bridge's main screen and centre display show the chart alone, the whole screen, no tabs or keys: the desk pads are its controls
   // (2026-12-08, owner: "do the same for the other bridge pages"): VW fills the screen too; HLM, SNR and SYS keep their layout, centred where the tabs and keys were
   if (bare) {
-    if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act, { x: 0, y: 0, w: scr.w || W, h: scr.h || 240 }, { keys: false });   // the whole screen, whatever its shape
-    else if (tab === 'vw') drawVw(scr, { x: 0, y: 0, w: scr.w || W, h: scr.h || 240 });
-    else {   // the rest keep their 320 x 240 layout, with the extra width (a wider box) shared out: the plot or scope grows, the HLM groups spread, SYS centres
-      const g = scr.g, ex = Math.max(0, (scr.w || W) - W), ey = Math.max(0, ((scr.h || 240) - 240) >> 1);
-      g.save(); g.translate(tab === 'sys' ? ex >> 1 : 0, (tab === 'sys' ? 3 : 15) + ey);
+    // The bridge's main screen is a box of its own shape (pxFit flex): 320 x 240 art tall, as wide as the box is. The NAV chart fills all of it; every other page lays out in the opening
+    // between the info bar (left) and the vertical profile / bars (right), which lie over the corners: x from `ins` to `aw - ins`, the whole height (owner, 2026-12-14: one fit rule).
+    const aw = scr.w || W, ah = scr.h || 240, ins = scr.infoBars ? Math.round((aw * 240) / 1430) : 0, cw = aw - 2 * ins;
+    if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act, { x: 0, y: 0, w: aw, h: ah }, { keys: false });   // the whole screen, whatever its shape
+    else if (tab === 'vw') drawVw(scr, { x: ins, y: 0, w: cw, h: ah });
+    else {   // the rest keep their 320 x 240 layout, with the extra width of the opening shared out: the plot or scope grows, the HLM groups spread, SYS centres
+      const g = scr.g, ex = Math.max(0, cw - W), ey = Math.max(0, (ah - 240) >> 1);
+      g.save(); g.translate(ins + (tab === 'sys' ? ex >> 1 : 0), (tab === 'sys' ? 3 : 15) + ey);
       if (tab === 'hlm') drawHelm(scr, onHeading, ex); if (tab === 'tac') drawTac(scr, { keys: false, extra: ex }); if (tab === 'snr') drawSnr(scr, { keys: false, extra: ex }); if (tab === 'sys') drawSys(scr, { extra: ex });
       g.restore();
     }

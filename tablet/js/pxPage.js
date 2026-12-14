@@ -45,7 +45,7 @@ export function mountPxPage(host, tab, { picture = false, page = false, title = 
   scr.infoBars = infoBars;   // the bridge's main screen: the info bars lie over the chart's left and right corners (pxNav.js keeps its position log clear of them)
   wrap.append(scr.canvas); host.append(wrap);
   let redraw = () => {};
-  const pf = pxFit(wrap, scr.canvas, { page, bezel: false, flex: picture && bare && tab === 'nav', onResize: () => redraw() });   // the bridge's NAV screens fill their boxes whatever their shape
+  const pf = pxFit(wrap, scr.canvas, { page, bezel: false, flex: picture && bare, onResize: () => redraw() });   // the bridge's NAV screens fill their boxes whatever their shape
   const onHeading = (h) => { sim.setHeading(h); sim.cancelCourse(); };
   const draw = () => { if (wrap.isConnected) drawMain(scr, { tab, tabs: tabs ? (Array.isArray(tabs) ? tabs : MAIN_TABS) : null, title, bare, go, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
   redraw = draw; scr.again = draw;   // a door still swinging asks for the next frame (bayDiagram.js)

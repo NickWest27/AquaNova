@@ -184,7 +184,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   }
   views.hlm = (() => {
     const make = (compact) => {
-      if (!retro) { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'hlm', { picture: true, bare: true }); return { m, update: pg.update }; }   // the Main display's HLM page (owner, 2026-12-08: one layout everywhere)
+      if (!retro) { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'hlm', { picture: true, bare: true, infoBars: !compact }); return { m, update: pg.update }; }   // the Main display's HLM page (owner, 2026-12-08: one layout everywhere)
       const m = el('div', { class: 'bd bd-helm' + (compact ? ' compact' : '') });
       const dial = createDial({ onInput: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
       const spd = createTape({ mirror: false, up: true }), dep = createTape({ mirror: true, up: false });
@@ -211,7 +211,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   // ---------- SYS ----------
   views.sys = (() => {
     // the Main display's SYS page: the hull with health call-outs (owner, 2026-12-08: one layout everywhere)
-    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'sys', { picture: true, bare: true }); return { m, update: pg.update }; };
+    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'sys', { picture: true, bare: true, infoBars: !compact }); return { m, update: pg.update }; };
     const banner = el('div', { class: 'sbanner ok' });
     // the SYS pad: the status only (owner, 2026-12-08: lights are on VW, the sonar on SNR; the SYS page has no keys either)
     const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, banner));
@@ -224,7 +224,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   // ---------- VIEW (outside camera) ----------
   views.vw = (() => {
     // the Main display's VW page (owner, 2026-12-08: one layout everywhere): the camera with the synthetic view over it (pxVw.js)
-    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'vw', { picture: true, bare: true }); return { m, update: pg.update }; };
+    const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'vw', { picture: true, bare: true, infoBars: !compact }); return { m, update: pg.update }; };
     const lightsB = bbtn('', () => { sim.s.lights = !sim.s.lights; paint(); }); const paint = () => { lightsB.classList.toggle('on', !!sim.s.lights); }; lightsB.textContent = 'Lights'; lightsB.classList.add('tog'); paint();
     const modeB = bbtn('Synthetic', () => { vopt.mode = vopt.mode === 'synth' ? 'camera' : 'synth'; side(); }); modeB.classList.add('tog');
     const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, el('div', { class: 'cap', text: 'FORWARD VIEW' }), lightsB, modeB));
@@ -239,9 +239,9 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   // ---------- TAC: named on the left desk panel and not built yet (SNR is in sonarView.js) ----------
   const stub = (title) => ({ make: () => ({ m: el('div', { class: 'bd bd-stub' }, el('b', { text: title }), el('small', { text: 'NOT INSTALLED' })), update() {} }), c: el('div', { class: 'bc' }, el('div', { class: 'cap', text: 'NO CONTROLS' })), v: [], expand: null, side() {} });
   views.tac = createTacView({ bbtn });   // the tactical desk keys and actions: tacView.js
-  views.tac.make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'tac', { picture: true, bare: true }); return { m, update: pg.update }; };   // the TAC picture: the Main display's page (pxTac.js), as SNR
+  views.tac.make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'tac', { picture: true, bare: true, infoBars: !compact }); return { m, update: pg.update }; };   // the TAC picture: the Main display's page (pxTac.js), as SNR
   views.snr = createSnrView({ bbtn });   // passive sonar: sonarView.js (its desk keys)
-  views.snr.make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'snr', { picture: true, bare: true }); return { m, update: pg.update }; };   // the Main display's SNR page (owner, 2026-12-08)
+  views.snr.make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'snr', { picture: true, bare: true, infoBars: !compact }); return { m, update: pg.update }; };   // the Main display's SNR page (owner, 2026-12-08)
   onSnrRange((r) => { views.nav.nds.forEach((n) => n.setRange(r)); views.nav.side(); });   // and the SNR range buttons move NAV too
 
   // ---------- build: one large and one compact copy of each ----------

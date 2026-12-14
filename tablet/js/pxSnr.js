@@ -127,8 +127,8 @@ export function drawSnr(scr, { keys = true, extra = 0 } = {}) {   // keys: false
     if (best) snrAct.pick(best.id); else if (st.sel) snrAct.deselect();
   }, false, 'scope');
 
-  { const lw = scr.textW('LINES OFF') + 6, lx = SC.x + 17, ly = SC.y + SC.h - 18;   // the bearing lines on or off
-    scr.rect(lx, ly, lw, 15, ui.lines ? C.on : C.key); scr.text(ui.lines ? 'LINES ON' : 'LINES OFF', lx + (lw >> 1), ly + 4, ui.lines ? C.ink : C.txt, 'center');
+  { const lw = scr.textW('LINES') + 6, lx = SC.x + 3, ly = SC.y + 17;   // the bearing lines on or off (lit = on); in the scope's free top-left corner, clear of the bearing labels
+    scr.rect(lx, ly, lw, 15, ui.lines ? C.on : C.key); scr.text('LINES', lx + (lw >> 1), ly + 4, ui.lines ? C.ink : C.txt, 'center');
     scr.hit(lx, ly, lw, 15, () => { ui.lines = !ui.lines; sim.touch(); }, false, 'snr.lines'); }
   scr.rect(SC.x + SC.w + 1, SC.y, 1, SC.h, C.sep);
   if (extra) { scr.g.save(); scr.g.translate(extra, 0); }

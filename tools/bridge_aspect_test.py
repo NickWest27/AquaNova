@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""B-042 and B-043: on the bridge's screens every page but the NAV chart keeps its 4:3 shape (320 x 240 art), so nothing is stretched or spread apart; the chart fills its box.
+"""B-042 and B-043, changed 2026-12-14 (one fit rule, tools/main_fit_test.py): every bridge page takes its box's shape (240 art tall, as wide as the box) with square pixels, so nothing is stretched.
 python3 tools/bridge_aspect_test.py"""
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -20,9 +20,8 @@ def main():
         pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(1500)
         info = pg.evaluate("""()=>[...document.querySelectorAll('.bd-px canvas.px-screen')].map(c=>{const r=c.getBoundingClientRect(); return {aw:c._aw, ah:c._ah, ratio: r.height? r.width/r.height : 0, shown: !!c.offsetParent}})""")
         check("the bridge has its page pictures", len(info) >= 10, len(info))
-        flat = [i for i in info if i["aw"] == 320 and i["ah"] == 240]
-        check("pages other than the chart are 320 x 240 and shown in a 4:3 shape", len(flat) >= 8 and all(abs(i["ratio"] - 4 / 3) < 0.02 for i in flat if i["shown"]), info)
-        check("the NAV chart fills its wide box", any(i["aw"] > 320 for i in info), info)
+        check("every page's screen is 240 art tall and keeps square pixels", all(i["ah"] == 240 and i["aw"] >= 320 and i["ratio"] and abs((i["aw"] / i["ah"]) / i["ratio"] - 1) < 0.03 for i in info if i["shown"]), info)
+        check("the wide main-screen boxes make wider pictures than 320", any(i["aw"] > 320 for i in info), info)
         check("no page errors", not errs, errs[:3]); b.close()
     server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)
 main()
