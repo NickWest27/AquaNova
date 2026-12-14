@@ -31,7 +31,7 @@ def main():
             for i in pg.evaluate(INFO):
                 where = "desk display" if i["compact"] else "main screen"
                 kx, ky = i["cssW"] / i["aw"], i["cssH"] / i["ah"]
-                FIT = {"nav": 177, "tac": 177, "snr": 177, "vw": 177, "sys": 232}
+                FIT = {"hlm": 177, "nav": 177, "tac": 177, "snr": 177, "vw": 177, "sys": 232}
                 if i["compact"]:   # the small centre display has its own coarse grid and compact pages (pxDisplay.js): about 2.2 CSS px an art pixel
                     check(f"{t.upper()} on the {where}: coarse grid, art {i['aw']} x {i['ah']}, {kx:.1f} CSS px an art pixel, square", kx >= 1.9 and i["ah"] <= 60 and abs(kx - ky) / ky < 0.04, i)
                 elif t in FIT:   # the page's own picture, trimmed, scaled to fit the box whole, centred, square pixels, clear of the info bar and the profile (the bars lie in the side margins)
@@ -40,8 +40,6 @@ def main():
                     check(f"{t.upper()} on the {where}: nothing under the info bar or the vertical profile (side margins at least 16.8% of the box)", i["cl"] >= 0.168 * i["bw"] - 2 and i["cr"] >= 0.168 * i["bw"] - 2, i)
                 else:
                     check(f"{t.upper()} on the {where}: art {i['aw']} x {i['ah']} is 240 tall and keeps square pixels (no stretch)", i["ah"] == 240 and i["aw"] >= 320 and abs(kx - ky) / ky < 0.02, i)
-                if not i["compact"] and t == "hlm":
-                    check(f"{t.upper()} on the main screen: nothing under the info bar or the vertical profile", i["left"] == 0 and i["right"] == 0, i)
             pg.screenshot(path=os.path.join(OUT, f"fit_bridge_{t}.png"))
         pg.evaluate("window.__aq.open('main')"); pg.wait_for_timeout(1200)
         HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id); return h?[ox+(h.x+h.w/2)*s, oy+(h.y+h.h/2)*s]:null}"""

@@ -38,7 +38,7 @@ function navPicture() {
 }
 
 /** the pictures of the pages the bridge's main screen fits whole (owner, 2026-12-14): [art width, art height] with the tabs, header and keys trimmed */
-export const FIT_ART = { nav: [320, 177], tac: [320, 177], snr: [320, 177], vw: [320, 177], sys: [320, 232] };
+export const FIT_ART = { hlm: [320, 177], nav: [320, 177], tac: [320, 177], snr: [320, 177], vw: [320, 177], sys: [320, 232] };
 /** the text size on the bridge's screens (the main screen and the desk display), as a multiple of the 6 x 8 cell; the layout stays on the 240-row grid (owner, 2026-12-14). Full-screen station pages are always 1. */
 export const bridgeText = { z: 1 };
 export const setBridgeText = (z) => { bridgeText.z = z; };

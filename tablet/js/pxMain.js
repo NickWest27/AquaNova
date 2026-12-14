@@ -49,7 +49,7 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
     const g = scr.g, w = scr.w, h = scr.h;
     if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act, { x: 0, y: 0, w, h }, { keys: false });
     else if (tab === 'vw') drawVw(scr, { x: 0, y: 0, w, h });
-    else { g.save(); g.translate(0, tab === 'sys' ? 3 : -17); if (tab === 'tac') drawTac(scr, { keys: false }); if (tab === 'snr') drawSnr(scr, { keys: false }); if (tab === 'sys') drawSys(scr, {}); g.restore(); }
+    else { g.save(); g.translate(0, tab === 'sys' ? 3 : -17); if (tab === 'hlm') drawHelm(scr, onHeading); if (tab === 'tac') drawTac(scr, { keys: false }); if (tab === 'snr') drawSnr(scr, { keys: false }); if (tab === 'sys') drawSys(scr, {}); g.restore(); }
     return;
   }
   if (bare) {

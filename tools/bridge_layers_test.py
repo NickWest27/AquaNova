@@ -43,6 +43,17 @@ def main():
         check("each side window is at its own edge of the bridge, not stacked", g["wins"][0]["cx"] < g["br"]["l"] + g["br"]["w"] * 0.12 and g["wins"][1]["cx"] > g["br"]["r"] - g["br"]["w"] * 0.12, (g["wins"], g["br"]))
         check("the info bar (speed, floor, depth, heading) is on the LEFT of the chart's middle, the profile on the right", g["il"]["cx"] < g["view"]["cx"] < g["prof"]["cx"], (g["il"], g["view"], g["prof"]))
         check("the info bar's numbers are in the left third of the window and the profile in the right third", g["inL"]["cx"] < g["view"]["l"] + g["view"]["w"] / 3 and g["prof"]["cx"] > g["view"]["r"] - g["view"]["w"] / 3, (g["inL"], g["view"]))
+        # the new layout (owner, 2026-12-14): the ship info box on the left and, on the right, the profile (NAV) or a basic NAV log (every other page), both vertically centred on the window
+        MEAS = """()=>{const R=(e)=>{const r=e.getBoundingClientRect(); return {l:r.left,t:r.top,r:r.right,b:r.bottom,cx:(r.left+r.right)/2,cy:(r.top+r.bottom)/2,w:r.width,h:r.height}};
+          const bmain=document.querySelector('.bmain'), view=R(bmain.querySelector('.bm-view')), rows=[...bmain.querySelectorAll('.bm-info.il .ilr')].map(R);
+          const left={cy:(rows[0].t+rows[rows.length-1].b)/2}, prof=bmain.querySelector('.nav-prof'), log=bmain.querySelector('.nav-log-dom');
+          const vis=(e)=>e&&!e.hidden&&!e.closest('[hidden]')&&e.getBoundingClientRect().width>0;
+          return {view, left, profShown:vis(prof), logShown:vis(log), right: vis(prof)?R(prof):vis(log)?R(log):null}}"""
+        for tab, want in (("nav", "profile"), ("hlm", "log"), ("sys", "log")):
+            pg.evaluate("(t)=>{const c=window.__aq.console(); c.select(t); if(!c.dsp) c.toggleDsp();}", tab); pg.wait_for_timeout(700)
+            m = pg.evaluate(MEAS)
+            check(f"{tab.upper()}: the ship info box is on the left and vertically centred on the window", abs(m["left"]["cy"] - m["view"]["cy"]) < m["view"]["h"] * 0.06, m)
+            check(f"{tab.upper()}: the right box is the {want}, on the right and vertically centred", (m["profShown"] and not m["logShown"] if want == "profile" else m["logShown"] and not m["profShown"]) and m["right"] and m["right"]["cx"] > m["view"]["cx"] and abs(m["right"]["cy"] - m["view"]["cy"]) < m["view"]["h"] * 0.06, m)
         pg.screenshot(path=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "shots", "bridge_layers.png"))
         check("no page errors", not errs, errs[:3]); b.close()
     server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)

@@ -60,6 +60,16 @@ export function drawLog(scr, x, y, measure = false) {
   return { x, y, w, h };
 }
 
+/** the short position log for the bridge's main screen (a DOM box): where she is, and the destination's bearing, range and ETA when there is one */
+export function navLogData() {
+  const s = sim.s, fixes = s.fixes || [], dest = fixes.length ? fixes[fixes.length - 1] : s.wpt || null, d = { pos: pos(s.lat, s.lon), where: whereText(s).replace('\n ', ' ').replace('\n', ' '), dest: 'DEST NONE', to: '' };
+  if (dest) {
+    const tw = toward(s, dest), h = s.speed > 0.3 ? tw.nm / s.speed : null;
+    d.dest = String(dest.name || 'WAYPOINT').toUpperCase();
+    d.to = `BRG ${pad(tw.brg, 3)}  RNG ${tw.nm.toFixed(1)} NM  ETA ${h != null ? `${pad(h)}:${pad((h * 60) % 60)}` : '--:--'}`;
+  }
+  return d;
+}
 const POINTS = ['NORTH', 'NORTHEAST', 'EAST', 'SOUTHEAST', 'SOUTH', 'SOUTHWEST', 'WEST', 'NORTHWEST'];
 /** where she is, in words: DOCKED AT the port; 12NM EAST OF the nearest place within 100 nm (from the place to her), the name on a second
  *  line (it starts with a space: drawn from the left edge); else OPEN WATER */

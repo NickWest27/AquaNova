@@ -7,6 +7,7 @@
 //   right   : bottom right desk panel. The view settings of the picked page (range, DSP, PAN, what to show).
 // Sized in the 1920x1080 stage. Only the visible displays are updated.
 import { sim, toward, gameDateText, clockText, cruiseWhy } from './sim.js';
+import { navLogData } from './pxNavLog.js';
 import { isCritical, isLow } from './levels.js';
 import { createND } from './nd.js';
 import { routeLength } from './route.js';
@@ -184,7 +185,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   }
   views.hlm = (() => {
     const make = (compact) => {
-      if (!retro) { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'hlm', { picture: true, bare: true, infoBars: !compact, display: compact }); return { m, update: pg.update }; }   // the Main display's HLM page (owner, 2026-12-08: one layout everywhere)
+      if (!retro) { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'hlm', { picture: true, bare: true, infoBars: !compact, display: compact, fit: !compact }); return { m, update: pg.update }; }   // the Main display's HLM page (owner, 2026-12-08: one layout everywhere)
       const m = el('div', { class: 'bd bd-helm' + (compact ? ' compact' : '') });
       const dial = createDial({ onInput: (h) => { sim.setHeading(h); sim.cancelCourse(); } });
       const spd = createTape({ mirror: false, up: true }), dep = createTape({ mirror: true, up: false });
@@ -252,7 +253,10 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   const prof = createProfile(el('div', { class: 'nav-prof' }), { w: 170, h: 330 }), profBox = prof.canvas.parentNode;   // Info Right shows this on the NAV page
   profBox.prepend(el('div', { class: 'np-title', text: 'VERTICAL PROFILE' }));
   for (const [k, l] of [['pres', 'PRESSURE'], ['temp', 'TEMP'], ['bat', 'ENERGY'], ['o2', 'O₂'], ['co2', 'CO₂'], ['hull', 'HULL']]) { const fill = el('i'), val = el('b'); irBars[k] = { fill, val }; irWrap.append(el('div', { class: 'bar' }, el('small', { text: l }), el('div', { class: 'track' }, fill), val)); }
-  ir.append(irWrap, profBox);
+  // Info Right: the vertical profile on the NAV page, and on every other page a basic NAV position log (owner, 2026-12-14)
+  const logBox = el('div', { class: 'nav-log-dom' }), logL = { title: el('small', { text: 'NAV POSITION' }), pos: el('b'), where: el('span'), dest: el('b'), to: el('span') };
+  logBox.append(logL.title, logL.pos, logL.where, logL.dest, logL.to);
+  ir.append(irWrap, profBox, logBox);
   main.append(viewWrap, il, ir);   // the chart first, then the info bars over its corners (owner, B-041 option B)
   const big = {}, small = {}, sel = el('div', { class: 'selector' }), btns = {};
   for (const id of order) {
@@ -318,7 +322,8 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     set(tPos, `${deg(s.lat, 'N', 'S', 2)}  ${deg(s.lon, 'E', 'W', 3)}  ·  ${gameDateText().slice(0, -3)}`);   // the overhead panel is the bridge's status strip (the screen-edge strip hides here)
     big[mainId].update(); if (current !== mainId) small[current].update(); else small[current].update();
     views[current].side();
-    const showProf = mainId === 'nav' && !retro; irWrap.hidden = showProf; profBox.hidden = !showProf;
+    const showProf = mainId === 'nav' && !retro; irWrap.hidden = !retro; profBox.hidden = !showProf; logBox.hidden = retro || showProf;
+    if (!logBox.hidden) { const d = navLogData(); set(logL.pos, d.pos); set(logL.where, d.where); set(logL.dest, d.dest); set(logL.to, d.to); }
     if (showProf) { prof.draw(s, snrRange()); profBox.dataset.warn = prof.warn; }
     set(ilVals.spd, s.speed.toFixed(1)); set(ilVals.dep, String(Math.round(s.depth))); set(ilVals.flr, s.floor == null ? '—' : String(Math.round(s.floor))); set(ilVals.hdg, pad(s.heading) + '°');
     const bar = (k, pct, text, bad) => { irBars[k].fill.style.width = Math.max(0, Math.min(100, pct)) + '%'; irBars[k].fill.className = bad ? 'bad' : ''; set(irBars[k].val, text); };
