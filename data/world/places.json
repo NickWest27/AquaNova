@@ -52,8 +52,8 @@
  {
   "name": "Ponta Delgada, S\u00e3o Miguel (Azores)",
   "type": "dock",
-  "lat": 37.73,
-  "lon": -25.65,
+  "lat": 37.7365,
+  "lon": -25.665,
   "text": "The Azores' main commercial port and a supply base for the Ridge.",
   "faction": "civil",
   "kind": "port",

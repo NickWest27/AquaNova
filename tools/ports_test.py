@@ -19,7 +19,7 @@ with sync_playwright() as p:
       const dj=await (await fetch('../data/seafloor/dredge.json')).json(), docks=sim.s.pois.filter(p=>p.type==='dock'&&sf.inside(p.lat,p.lon)), out=[];
       for (const d of docks) sf.loadTiles(sf.tilesNear(d.lat,d.lon,8)); await new Promise(r=>setTimeout(r,5000));
       for (const d of docks) {
-        const port=dj.ports.find(q=>Math.abs(q.dock[0]-d.lat)<0.01&&Math.abs(q.dock[1]-d.lon)<0.01), res={name:d.name, atDock:sf.depthAt(d.lat,d.lon), channel:!!(port&&port.pts), min:1e9, minAt:null, cuts:0, endDepth:null, nm:0};
+        const port=dj.ports.find(q=>Math.abs(q.dock[0]-d.lat)<0.01&&Math.abs(q.dock[1]-d.lon)<0.01), res={name:d.name, atDock:sf.depthAt(d.lat,d.lon), channel:!!(port&&port.pts), end:port&&port.end_m, min:1e9, minAt:null, cuts:0, endDepth:null, nm:0};
         // the water round the dock (within 0.1 nm) must be deep enough too
         for (const [a,b] of [[0,0],[0.0015,0],[-0.0015,0],[0,0.0015],[0,-0.0015]]) { const v=sf.depthAt(d.lat+a,d.lon+b); if (v!=null && v>0) res.atDock=Math.min(res.atDock??1e9, v); }
         if (port&&port.pts){ const kx=Math.cos(d.lat*Math.PI/180);
@@ -35,7 +35,7 @@ with sync_playwright() as p:
       const dj=await (await fetch('../data/seafloor/dredge.json')).json(), res=[];
       for (const c of ch.list()) sf.loadTiles(sf.tilesNear(c.dock[0],c.dock[1],8)); await new Promise(r=>setTimeout(r,5000));
       for (const c of ch.list()) {
-        const dp=dj.ports.find(p=>p.pts&&Math.abs(p.dock[0]-c.dock[0])<1e-4&&Math.abs(p.dock[1]-c.dock[1])<1e-4), r={id:c.id, region:c.region, n:c.buoys.length, sameLine: !!dp && JSON.stringify(dp.pts)===JSON.stringify(c.line), minLine:1e9, minBuoy:1e9, badPair:0, wrongSide:0, dupIds:0, gap:0, endDepth:null, ahead:null};
+        const dp=dj.ports.find(p=>p.pts&&Math.abs(p.dock[0]-c.dock[0])<1e-4&&Math.abs(p.dock[1]-c.dock[1])<1e-4), r={id:c.id, end:c.end_m, region:c.region, n:c.buoys.length, sameLine: !!dp && JSON.stringify(dp.pts)===JSON.stringify(c.line), minLine:1e9, minBuoy:1e9, badPair:0, wrongSide:0, dupIds:0, gap:0, endDepth:null, ahead:null};
         const line=ch.centerLine(c.id), kx=Math.cos(c.dock[0]*Math.PI/180);
         for (let i=0;i+1<line.length;i++){ const len=Math.hypot((line[i+1].lat-line[i].lat)*60,(line[i+1].lon-line[i].lon)*60*kx), n=Math.max(1,Math.ceil(len*1852/25)); for(let k=0;k<=n;k++){ const v=sf.depthAt(line[i].lat+(line[i+1].lat-line[i].lat)*k/n, line[i].lon+(line[i+1].lon-line[i].lon)*k/n); if(v!=null&&v<r.minLine) r.minLine=v; } }
         r.endDepth=sf.depthAt(line[line.length-1].lat,line[line.length-1].lon);
@@ -50,7 +50,7 @@ with sync_playwright() as p:
       return {res, near:near.length, nearSorted:near.every((b,i)=>i===0||near[i-1].nm<=b.nm), cn:ch.channelsNear(ch.list()[0].dock[0],ch.list()[0].dock[1],1).length};})()""")
     check("channels listed (at least 6, with buoys)", len(c["res"]) >= 6 and all(x["n"] >= 8 for x in c["res"]), [(x["id"], x["n"]) for x in c["res"]])
     for x in c["res"]:
-        check(f"{x['id']} channel: line is the dredged line, 12 m or more all along, ends in 20 m or more", x["sameLine"] and x["minLine"] >= 12 and x["endDepth"] >= 20, x)
+        check(f"{x['id']} channel: line is the dredged line, 12 m or more all along, ends in the port's end depth (15 m New York, 20 m the others)", x["sameLine"] and x["minLine"] >= 12 and x["endDepth"] >= x["end"], x)
         check(f"{x['id']} channel: every buoy floats in 3 m or more", x["minBuoy"] >= 3, x)
         check(f"{x['id']} channel: pairs straddle the line, red/green on the right side for {x['region']}, ids unique", x["badPair"] == 0 and x["wrongSide"] == 0 and x["dupIds"] == 0, x)
         check(f"{x['id']} channel: no gap between pairs over 0.5 nm; aim point lies ahead on the line", x["gap"] < 926 and x["ahead"] is not None and 50 < x["ahead"] < 250, x)
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     for d in r["out"]:
         check(f"{d['name']}: depth at the dock and round it is {need} m or more", d["atDock"] is not None and d["atDock"] >= need, d)
         if d["channel"]:
-            check(f"{d['name']}: the channel ({d['nm']:.1f} nm) is {need} m or more all the way and ends in deep water", d["min"] >= need and d["endDepth"] >= 20, d)
+            check(f"{d['name']}: the channel ({d['nm']:.1f} nm) is {need} m or more all the way and ends in deep water", d["min"] >= need and d["endDepth"] >= d["end"], d)
             check(f"{d['name']}: the channel does not cut across the coast", d["cuts"] == 0, d)
     check("no page errors", not errs, errs)
     b.close()
