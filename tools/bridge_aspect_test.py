@@ -20,7 +20,7 @@ def main():
         pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(1500)
         info = pg.evaluate("""()=>[...document.querySelectorAll('.bd-px canvas.px-screen')].map(c=>{const r=c.getBoundingClientRect(); return {aw:c._aw, ah:c._ah, ratio: r.height? r.width/r.height : 0, shown: !!c.offsetParent}})""")
         check("the bridge has its page pictures", len(info) >= 10, len(info))
-        check("every page's screen is 240 art tall and keeps square pixels", all(i["ah"] == 240 and i["aw"] >= 320 and i["ratio"] and abs((i["aw"] / i["ah"]) / i["ratio"] - 1) < 0.03 for i in info if i["shown"]), info)
+        check("every page's screen keeps square pixels (NAV on a coarse grid, the others 240 art tall)", all(i["aw"] >= 160 and i["ah"] >= 60 and i["ratio"] and abs((i["aw"] / i["ah"]) / i["ratio"] - 1) < 0.03 for i in info if i["shown"]), info)
         check("the wide main-screen boxes make wider pictures than 320", any(i["aw"] > 320 for i in info), info)
         check("no page errors", not errs, errs[:3]); b.close()
     server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)

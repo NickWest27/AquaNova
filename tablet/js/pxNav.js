@@ -33,6 +33,7 @@ export const CH = { x: 0, y: 17, w: 320, h: 177 };   // the chart's box on the s
  *  box: the chart's box (the bridge's screens give the whole screen); keys: false on the bridge's screens, where the desk pads are the controls (owner, 2026-12-08) */
 export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras = null, chrome = true } = {}) {   // auras: { sel } the AURA page: bigger AURAs a tap can pick ({ kind: 'aura', n }), the picked one ringed
   const s = sim.s, W = box.w, H = box.h, ox = box.x, oy = box.y, cx = ox + W / 2, cy = oy + H / 2, R = Math.min(W, H) / 2 - 8;
+  const small = scr.coarse && scr.w < 250, edge = small ? 7 : 0;   // the small desk display: part of the box is behind the frame, and no room for grid labels
   const logDx = scr.infoBars ? Math.round((scr.w * 240) / 1430) : 0;   // the info bar over the chart's left corner is 240 of the window's 1430 stage px wide
   const upDeg = st.upDeg != null ? st.upDeg : st.up === 'north' ? 0 : s.heading, hr = (upDeg * Math.PI) / 180, hc = Math.cos(hr), hs = Math.sin(hr);
   // the centre: the ship, or half a screen ahead of her (look-ahead)
@@ -143,7 +144,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     }
     for (let lat = Math.ceil((c.lat - dLat) / step) * step; lat <= c.lat + dLat; lat += step) {
       const a = P(c.lon - dLon, lat), b = P(c.lon + dLon, lat); scr.line(a.x, a.y, b.x, b.y, G, clipPick(G));
-      const e = clipEnd(a, b); if (e) { const lf = e[0].x < e[1].x ? e[0] : e[1]; gridLabels.push([posText(lat, 'lat', step), Math.max(ox + 2, lf.x + 2), lf.y - 9]); }
+      const e = clipEnd(a, b); if (e) { const lf = e[0].x < e[1].x ? e[0] : e[1]; gridLabels.push([posText(lat, 'lat', step), Math.max(ox + 2 + logDx, lf.x + 2), lf.y - 9]); }
     }
   }
   // ---- the passive listen sweep: a turning beam from the ship, bright near her and fading out (owner, 2026-11-30) ----
@@ -303,23 +304,23 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   ownShip(scr, ship.x, ship.y, sa, inChart);
   reserve(ship.x, ship.y, 8);
   if (st.log) { const b = drawLog(scr, ox + 3 + logDx, oy + 12, true); marks.push([b.x, b.y, b.x + b.w, b.y + b.h]); }   // names keep clear of the log
-  for (const [t, x, y] of gridLabels) label(t, x, y, '#A1B1C4', 'left', 0);   // after the marks' names: a name wins a crowded spot
+  for (const [t, x, y] of gridLabels) if (!small && x >= ox + logDx && x + t.length * 6 <= ox + W - logDx) label(t, x, y, '#A1B1C4', 'left', 0);   // none under the info bars   // after the marks' names: a name wins a crowded spot
   placeLabels();
 
   // ---- chrome: orientation top left, range top right, scale bar bottom right, N pointer when turned ----
   if (chrome) {
   const up = st.up === 'hdg' ? 'HDG UP' : 'N UP';
-  scr.rect(ox + 1, oy + 1, scr.textW(up + (st.ahead ? ' AHD' : '')) + 4, 10, C.bg); scr.text(up + (st.ahead ? ' AHD' : ''), ox + 3, oy + 2, C.lbl);
-  const rl = `${st.range} NM`; scr.rect(ox + W - scr.textW(rl) - 5, oy + 1, scr.textW(rl) + 4, 10, C.bg); scr.text(rl, ox + W - 3, oy + 2, C.yel, 'right');
+  scr.rect(ox + 1 + logDx + edge, oy + 1 + edge, scr.textW(up + (st.ahead ? ' AHD' : '')) + 4, 10, C.bg); scr.text(up + (st.ahead ? ' AHD' : ''), ox + 3 + logDx + edge, oy + 2 + edge, C.lbl);
+  const rl = `${st.range} NM`; scr.rect(ox + W - logDx - edge - scr.textW(rl) - 5, oy + 1 + edge, scr.textW(rl) + 4, 10, C.bg); scr.text(rl, ox + W - logDx - edge - 3, oy + 2 + edge, C.yel, 'right');
   if (st.up !== 'north') { const nx2 = ox + 14, ny2 = oy + H - 16, a = (-upDeg * Math.PI) / 180; scr.line(nx2, ny2, nx2 + Math.sin(a) * 6, ny2 - Math.cos(a) * 6, C.amber); scr.text('N', Math.round(nx2 + Math.sin(a) * 10) - 2, Math.round(ny2 - Math.cos(a) * 10) - 4, C.amber); }
-  const nice = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50].filter((v) => v <= st.range / 2).pop() || 0.1, len = Math.round(nice * scale), sx = ox + W - 6 - len, sy = oy + H - 5;
+  const nice = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50].filter((v) => v <= st.range / 2).pop() || 0.1, len = Math.round(nice * scale), sx = ox + W - 6 - edge - len, sy = oy + H - 5 - edge;
   scr.rect(sx, sy, len, 1, C.lbl); scr.rect(sx, sy - 2, 1, 3, C.lbl); scr.rect(sx + len - 1, sy - 2, 1, 3, C.lbl); scr.text(nice + ' NM', sx + (len >> 1), sy - 10, C.lbl, 'center');
   }
 
   // ---- the navigational position log (owner's concept art): toggled with the LOG key ----
   if (st.log) drawLog(scr, ox + 3 + logDx, oy + 12);   // top left, under the orientation (owner, 2026-12-08: bottom left it covered the ship)
   // ---- the information box for a tapped site or ship (tap the box to close it) ----
-  if (st.picked) infoBox(scr, st, act, ox + W - 131, oy + 13);   // top right: the log has the top left
+  if (st.picked) infoBox(scr, st, act, ox + W - 131 - logDx, oy + 13);   // top right: the log has the top left
   // ---- taps on the chart: the nearest site or ship within a finger's reach, else nothing (closes the box) ----
   scr.hit(ox, oy, W, H, (x, y) => { if (st.panMode && act.panTo) { if (st.menu) { act.toggleMenu(); return; }
     let near = null, nd = 12; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < nd) { nd = d; near = h.pick; } }

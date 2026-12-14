@@ -48,10 +48,11 @@ ticker.delete = function (p) { const r = Set.prototype.delete.call(this, p); if 
 export function mountPxPage(host, tab, { picture = false, page = false, title = '', tabs = false, bare = false, infoBars = false, go = () => {} } = {}) {   // bare: the chart alone (pxMain.js); tabs: true (the Main display's) or a list [[id, label]]; go(id): a tab was tapped
   const hd = !retroConsole('main');
   const scr = createScreen(() => draw(), { hd }), wrap = el('div', { class: 'px-wrap px-page' + (picture ? ' px-picture' : '') });
+  scr.coarse = picture && bare && tab === 'nav';   // the bridge's NAV screens use a coarse art grid (pxFit.js coarse)
   scr.infoBars = infoBars;   // the bridge's main screen: the info bars lie over the chart's left and right corners (pxNav.js keeps its position log clear of them)
   wrap.append(scr.canvas); host.append(wrap);
   let redraw = () => {};
-  const pf = pxFit(wrap, scr.canvas, { page, bezel: false, flex: picture && bare, onResize: () => redraw() });   // the bridge's NAV screens fill their boxes whatever their shape
+  const pf = pxFit(wrap, scr.canvas, { page, bezel: false, flex: picture && bare, coarse: picture && bare && tab === 'nav' ? 2.2 : 0, onResize: () => redraw() });   // the bridge's NAV screens fill their boxes whatever their shape
   const onHeading = (h) => { sim.setHeading(h); sim.cancelCourse(); };
   const draw = () => { if (wrap.isConnected && !scr.canvas._released) drawMain(scr, { tab, tabs: tabs ? (Array.isArray(tabs) ? tabs : MAIN_TABS) : null, title, bare, go, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
   redraw = draw; scr.again = draw;   // a door still swinging asks for the next frame (bayDiagram.js)

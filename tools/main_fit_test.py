@@ -31,7 +31,10 @@ def main():
             for i in pg.evaluate(INFO):
                 where = "desk display" if i["compact"] else "main screen"
                 kx, ky = i["cssW"] / i["aw"], i["cssH"] / i["ah"]
-                check(f"{t.upper()} on the {where}: art {i['aw']} x {i['ah']} is 240 tall and keeps square pixels (no stretch)", i["ah"] == 240 and i["aw"] >= 320 and abs(kx - ky) / ky < 0.02, i)
+                if t == "nav":   # the NAV screens use a coarse grid: an art pixel is about 2 CSS px (the small desk display: at least 1.4), square
+                    check(f"NAV on the {where}: coarse grid, art {i['aw']} x {i['ah']}, {kx:.1f} CSS px an art pixel, square pixels", kx >= (1.4 if i["compact"] else 1.9) and abs(kx - ky) / ky < 0.03, i)
+                else:
+                    check(f"{t.upper()} on the {where}: art {i['aw']} x {i['ah']} is 240 tall and keeps square pixels (no stretch)", i["ah"] == 240 and i["aw"] >= 320 and abs(kx - ky) / ky < 0.02, i)
                 if not i["compact"] and t != "nav":
                     check(f"{t.upper()} on the main screen: nothing under the info bar or the vertical profile", i["left"] == 0 and i["right"] == 0, i)
             pg.screenshot(path=os.path.join(OUT, f"fit_bridge_{t}.png"))

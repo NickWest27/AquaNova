@@ -22,6 +22,16 @@ const pos = (lat, lon) => `${posText(lat, 'lat')} ${posText(lon, 'lon')}`;
 export function drawLog(scr, x, y, measure = false) {
   const s = sim.s, rows = [];
   const t = s.clock || 0;
+  if (scr.coarse) {   // the bridge's NAV screens draw on a coarse grid (about 2 CSS px an art pixel): two short lines, and none at all on the small desk display (the overhead panel has the position)
+    if (scr.w < 250) return { x, y, w: 0, h: 0 };
+    const fixes = s.fixes || [], dest = fixes.length ? fixes[fixes.length - 1] : s.wpt || null, tw = dest ? toward(s, dest) : null;
+    const cr = [[['POS ', C.key], [pos(s.lat, s.lon), C.val]], ...(dest ? [[['TO ', C.key], [`${String(dest.name || 'WAYPOINT').toUpperCase().slice(0, 14)} ${pad(tw.brg, 3)} ${tw.nm.toFixed(1)}NM`, C.val]]] : [])];
+    const w = Math.max(...cr.map((r) => r.reduce((a, [t2]) => a + t2.length * 6, 0))) + 8, h = cr.length * 9 + 5;
+    if (measure) return { x, y, w, h };
+    scr.rect(x, y, w, h, C.panel); scr.box(x, y, w, h, C.frame);
+    cr.forEach((r, i) => { let cx = x + 4; for (const [t2, c] of r) { scr.text(t2, cx, y + 3 + i * 9, c); cx += t2.length * 6; } });
+    return { x, y, w, h };
+  }
   rows.push([['NAV POSITION LOG', C.head]]);
   rows.push([['MISSION TIME ', C.key], [`${pad(t / 86400)}:${pad((t / 3600) % 24)}:${pad((t / 60) % 60)}`, C.time]]);
   // where she is: the position, then the nearest site or the water under her
