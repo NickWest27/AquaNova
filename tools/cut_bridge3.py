@@ -34,7 +34,7 @@ def components(a):
     for i in range(1, n):
         x, y, w, h, area = st[i]
         if area < 3000: continue
-        nm = 'NOTIFICATION' if y < 0.1 * a.shape[0] else 'MAIN' if y < 0.2 * a.shape[0] else 'CAPTAIN_SCREEN'
+        nm = 'CAPTAIN_SCREEN' if y > 0.6 * a.shape[0] else 'NOTIFICATION' if h < 0.1 * a.shape[0] else 'MAIN'
         core = cv2.erode((lab == i).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0   # inside the magenta, clear of the pink fringe: the new opening must fit in this
         out[nm] = (cv2.dilate((lab == i).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0, core)   # (the magenta and its fringe: repainted; the core: where the opening may go)
     return out
