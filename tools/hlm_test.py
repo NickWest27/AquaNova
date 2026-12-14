@@ -33,7 +33,7 @@ with sync_playwright() as p:
     r = js(probe)
     check("holding course and depth deep and slow, the surfaces stay near the middle; deep water is smooth", r["planes"] < 4 and r["rud"] < 4 and r["A"] < 0.3, r)
     r = js("Object.assign(s,{targetHeading:150}); " + probe)
-    check("ordering a turn puts the rudders over (a steady angle while she turns)", r["rudLast"] > 5, r)
+    check("ordering a turn puts the rudders over (a steady angle while she turns)", r["rudLast"] > 3, r)   # was 5: the sample sat at 4.7 to 5.5, so it flipped with CPU load; 3 still tells a held angle from a centred rudder
     r = js("Object.assign(s,{targetHeading:90,heading:90,depth:2,targetDepth:0,speed:7,throttle:0.5}); " + probe)
     check("on the surface the sea moves her: half a degree to a degree (owner, 2026-11-30)", 0.5 <= r["A"] <= 1.3 and r["wob"] > 0.2, r)
     check("no page errors", not errs, errs)
