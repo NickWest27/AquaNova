@@ -12,7 +12,7 @@
 import { sim, toward } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { SITE_NM } from './rov.js';
-import { channelsNear } from './channels.js';
+import { channelsNear } from './channelNav.js';
 
 const NM_PER_DEG = 60, M_PER_NM = 1852, W0 = 640, H0 = 360, SCALE = 2, ROWS = 44;
 // Colours: only the 64-colour palette (data/palette.json, owner 2026-12-02). Fades step down a ramp instead of using transparency.

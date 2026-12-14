@@ -1,67 +1,65 @@
-// The buoyed entry and exit channels of the docks (owner, 2026-12-14): a centre line from each dock out to deep water and the red and green buoys either side of it, just until deeper water.
-// STAND-IN: the centre lines are the dredged channels' points in data/seafloor/dredge.json (tools/dredge_ports.py); the buoys are placed from them here. When Mapping's data/channels.json and module
-// land (channelsNear, centerLine, buoysNear), this file becomes a thin adapter over them: the rest of the game only uses the functions exported here.
-// Lateral marks (IALA A, as the owner's "red and green"): returning from the sea, RED to starboard (right) and GREEN to port (left); going out it is the other way round.
+// Charted port channels with buoys (mapping session, 2026-12-14; data/channels.json made by tools/make_channels.py).
+// A channel runs from the dock out to the first natural water 20 m deep, along a dredged centre line, with pairs of red and green buoys 120 m either side.
+// Lateral system: IALA B (red on the right/starboard when RETURNING from sea) for the US and Bermuda; IALA A (red on the left/port returning) for the Azores and Madeira.
+// Buoys are numbered from the sea: green odd, red even. All positions are { lat, lon }. Pure functions (makeChannels) so a Node test can use them.
+//   const ch = await loadChannels();                       // the game's channels (loaded once)
+//   ch.list()                          -> every channel { id, code, name, region, dock, half_width_m, depth_m, length_nm, line, buoys }
+//   ch.channelOf(idOrNamePart)         -> one channel, or null. ids: woodshole boston newyork newport bermuda horta funchal
+//   ch.centerLine(id, { inbound })     -> [{ lat, lon }] from the dock out to sea; inbound: true -> from the sea in to the dock (what LNAV follows when entering)
+//   ch.entryPoint(id)                  -> the sea end of the line (where an inbound ship joins it)
+//   ch.channelsNear(lat, lon, nm)      -> channels with any part of the line within nm of the point, nearest first: [{ channel, nm }]
+//   ch.buoysNear(lat, lon, nm)         -> buoys within nm, nearest first: [{ id, c: 'red' | 'green', side, lat, lon, port, nm, brg }]  (brg: degrees true from the point)
+//   ch.crossTrack(lat, lon, id)        -> { offsetM, alongM, lat, lon, seg } for LNAV: offsetM > 0 means the point is to the RIGHT of the inbound direction, < 0 to the left;
+//                                         alongM = metres from the dock along the line; lat/lon = the nearest point on the centre line; seg = index of the line segment
+//   ch.aim(lat, lon, id, aheadM = 150, inbound = true) -> { lat, lon } a point aheadM further along the centre line than the ship's nearest point: steer at it to keep to the middle
 import { dlog } from '../../utils/log.js';
 
-const NM = 1852, SPACING_NM = 0.2, STEP_NM = 0.07, FIRST_NM = 0.18;   // buoy pairs every 0.2 nm; centre-line points every 0.07 nm (the autopilot steers point to point)
-let channels = [], loaded = false;
-const cosd = (lat) => Math.cos((lat * Math.PI) / 180);
-const dist = (a, b) => Math.hypot((a.lat - b.lat) * 60, (a.lon - b.lon) * 60 * cosd((a.lat + b.lat) / 2));
-const lerp = (a, b, t) => ({ lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t });
-/** nearest point of a polyline to p: { d (nm), i (segment), t, at } */
-function nearest(pts, p) {
-  let best = { d: Infinity, i: 0, t: 0, at: pts[0] };
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const a = pts[i], b = pts[i + 1], k = cosd(a.lat), ax = (b.lon - a.lon) * 60 * k, ay = (b.lat - a.lat) * 60, px = (p.lon - a.lon) * 60 * k, py = (p.lat - a.lat) * 60, L = ax * ax + ay * ay;
-    const t = L ? Math.max(0, Math.min(1, (px * ax + py * ay) / L)) : 0, at = lerp(a, b, t), d = dist(at, p);
-    if (d < best.d) best = { d, i, t, at };
-  }
-  return best;
-}
-function build(port) {
-  const raw = port.pts.map(([lat, lon]) => ({ lat, lon })), halfNm = (port.width_m || 160) / 2 / NM;
-  const pts = [raw[0]];   // the centre line resampled to a point every STEP_NM
-  for (let i = 0; i + 1 < raw.length; i++) { const a = raw[i], b = raw[i + 1], n = Math.max(1, Math.ceil(dist(a, b) / STEP_NM)); for (let k = 1; k <= n; k++) pts.push({ ...lerp(a, b, k / n), ch: true }); }
-  pts[0].ch = true;
-  const buoys = []; let acc = 0, next = FIRST_NM, n = 0;
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const a = pts[i], b = pts[i + 1], seg = dist(a, b);
-    while (next <= acc + seg && i + 1 < pts.length) {
-      const c = lerp(a, b, (next - acc) / (seg || 1)), k = cosd(c.lat), dx = (b.lon - a.lon) * 60 * k, dy = (b.lat - a.lat) * 60, L = Math.hypot(dx, dy) || 1;
-      const lx = -dy / L, ly = dx / L;   // the left of the outbound direction (east, north components of the unit normal)
-      // left of the outbound direction is the right (starboard) hand of a ship returning in: RED; the right of outbound is GREEN
-      buoys.push({ id: `${port.name}#${++n}r`, lat: c.lat + (ly * halfNm) / 60, lon: c.lon + (lx * halfNm) / (60 * k), side: 'red' }, { id: `${port.name}#${n}g`, lat: c.lat - (ly * halfNm) / 60, lon: c.lon - (lx * halfNm) / (60 * k), side: 'green' });
-      next += SPACING_NM;
+const M_PER_DEG = 1852 * 60;
+const toXY = (p, o, kx) => [(p.lon - o.lon) * M_PER_DEG * kx, (p.lat - o.lat) * M_PER_DEG];
+const fromXY = (x, y, o, kx) => ({ lat: o.lat + y / M_PER_DEG, lon: o.lon + x / (M_PER_DEG * kx) });
+
+export function makeChannels(data) {
+  const chans = data.channels.map((c) => {
+    const line = c.line.map(([lat, lon]) => ({ lat, lon })), kx = Math.cos((line[0].lat * Math.PI) / 180);
+    const xy = line.map((p) => toXY(p, line[0], kx)), cum = [0]; for (let i = 1; i < xy.length; i++) cum.push(cum[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
+    return { ...c, _line: line, _xy: xy, _cum: cum, _kx: kx };
+  });
+  const o = {};
+  o.list = () => chans;
+  o.channelOf = (key) => { const k = String(key).toLowerCase(); return chans.find((c) => c.id === k || c.code.toLowerCase() === k) || chans.find((c) => c.name.toLowerCase().includes(k)) || null; };
+  o.centerLine = (key, { inbound = false } = {}) => { const c = o.channelOf(key); if (!c) return []; const l = c._line.map((p) => ({ ...p })); return inbound ? l.reverse() : l; };
+  o.entryPoint = (key) => { const c = o.channelOf(key); return c ? { ...c._line[c._line.length - 1] } : null; };
+  const nmTo = (lat, lon, p) => Math.hypot((p.lat - lat) * 60, (p.lon - lon) * 60 * Math.cos((lat * Math.PI) / 180));
+  o.crossTrack = (lat, lon, key) => {
+    const c = o.channelOf(key); if (!c) return null; const q = toXY({ lat, lon }, c._line[0], c._kx); let best = null;
+    for (let i = 0; i + 1 < c._xy.length; i++) {
+      const [ax, ay] = c._xy[i], [bx, by] = c._xy[i + 1], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((q[0] - ax) * dx + (q[1] - ay) * dy) / L2)) : 0;
+      const px = ax + dx * t, py = ay + dy * t, d = Math.hypot(q[0] - px, q[1] - py);
+      if (!best || d < best.d) { // inbound direction is (-dx, -dy); its right-hand normal is (-dy, dx)... right of (hx, hy) is (hy, -hx) -> (-dy, dx)
+        const side = (q[0] - px) * -dy + (q[1] - py) * dx; best = { d, side, px, py, seg: i, along: c._cum[i] + Math.sqrt(L2) * t };
+      }
     }
-    acc += seg;
-  }
-  return { id: port.name, port: port.name, dock: { lat: port.dock[0], lon: port.dock[1] }, widthNm: halfNm * 2, pts, buoys, seaEnd: pts[pts.length - 1] };
+    const p = fromXY(best.px, best.py, c._line[0], c._kx); return { offsetM: Math.sign(best.side) * best.d, alongM: best.along, lat: p.lat, lon: p.lon, seg: best.seg };
+  };
+  o.aim = (lat, lon, key, aheadM = 150, inbound = true) => {
+    const c = o.channelOf(key), ct = c && o.crossTrack(lat, lon, key); if (!ct) return null;
+    const total = c._cum[c._cum.length - 1], s = Math.max(0, Math.min(total, ct.alongM + (inbound ? -aheadM : aheadM)));
+    let i = 0; while (i + 1 < c._cum.length - 1 && c._cum[i + 1] < s) i++;
+    const f = (s - c._cum[i]) / ((c._cum[i + 1] - c._cum[i]) || 1), a = c._line[i], b = c._line[i + 1]; return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f };
+  };
+  o.channelsNear = (lat, lon, nm) => chans.map((c) => ({ channel: c, nm: Math.min(...c._line.map((p) => nmTo(lat, lon, p))) })).filter((x) => x.nm <= nm).sort((a, b) => a.nm - b.nm);
+  o.buoysNear = (lat, lon, nm) => {
+    const out = [], kx = Math.cos((lat * Math.PI) / 180);
+    for (const c of chans) { if (Math.min(...c._line.map((p) => nmTo(lat, lon, p))) > nm + 0.3) continue;
+      for (const b of c.buoys) { const d = nmTo(lat, lon, b); if (d <= nm) out.push({ id: b.id, c: b.c, side: b.side, lat: b.lat, lon: b.lon, port: c.id, nm: d, brg: (Math.atan2((b.lon - lon) * kx, b.lat - lat) * 180 / Math.PI + 360) % 360 }); } }
+    return out.sort((a, b) => a.nm - b.nm);
+  };
+  return o;
 }
+
+let cached = null;
 export async function loadChannels() {
-  if (loaded) return channels;
-  try {
-    const doc = await (await fetch(new URL('../../data/seafloor/dredge.json', import.meta.url))).json();
-    channels = (doc.ports || []).filter((p) => p.pts && p.pts.length > 1).map(build); loaded = true; dlog('channels', channels.length);
-  } catch (e) { console.warn('channels not loaded', e); }
-  return channels;
+  if (cached) return cached;
+  const data = await fetch(new URL('../../data/channels.json', import.meta.url)).then((r) => r.json());
+  cached = makeChannels(data); dlog('channels: loaded', cached.list().length); return cached;
 }
-loadChannels();
-export const channelsReady = () => loaded;
-export const allChannels = () => channels;
-/** the channels with any part within nm of (lat, lon) */
-export const channelsNear = (lat, lon, nm) => channels.filter((c) => nearest(c.pts, { lat, lon }).d <= nm || dist(c.dock, { lat, lon }) <= nm);
-/** every buoy within nm of (lat, lon): { id, lat, lon, side: 'red' | 'green' } */
-export const buoysNear = (lat, lon, nm) => channelsNear(lat, lon, nm + 0.5).flatMap((c) => c.buoys).filter((b) => dist(b, { lat, lon }) <= nm);
-/** a channel's centre line from the dock out to deep water: [{ lat, lon }] */
-export const centerLine = (c) => (typeof c === 'string' ? (channels.find((x) => x.id === c) || {}).pts : c.pts);
-/** the channel whose dock or centre line p is on (within nm, default 0.25): { channel, d, i } or null */
-export function channelAt(p, nm = 0.25) {
-  let best = null;
-  for (const c of channels) { const r = nearest(c.pts, p), d = Math.min(r.d, dist(c.dock, p)); if (d <= nm && (!best || d < best.d)) best = { channel: c, d, i: r.i, t: r.t, at: r.at }; }
-  return best;
-}
-/** the steering points along a channel: out (dock to sea) from where p is on it, or in (sea to dock) */
-export function legsOut(c, p) { const r = nearest(c.pts, p); return c.pts.slice(r.i + 1).map((q) => ({ lat: q.lat, lon: q.lon, tp: true, ch: true })); }
-export function legsIn(c) { return [...c.pts].reverse().map((q) => ({ lat: q.lat, lon: q.lon, tp: true, ch: true })); }
-export const crossTrackNm = (c, p) => nearest(c.pts, p).d;

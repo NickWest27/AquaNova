@@ -8,7 +8,7 @@
 // site names only out to 16 nm, labels skipped where they would overlap, numbers in 1x glyphs.
 import { sim, toward, auraName, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
 const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (as nd.js: not imported)
-import { buoysNear } from './channels.js';
+import { buoysNear } from './channelNav.js';
 import { posText, drawLog } from './pxNavLog.js';
 import { drawFill } from './pxNavFill.js';
 import { AFF, FEATURE, markShape, tri, diamond, ownShip, iconLook, ghostMark, beaconMark, ageShort } from './pxMarks.js';

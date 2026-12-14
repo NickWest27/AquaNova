@@ -2,7 +2,7 @@
 import { clamp, norm360, angDiff } from './util.js';
 import { LEVELS } from './levels.js';
 import { dlog } from '../../utils/log.js';
-import { channelAt, legsOut, legsIn } from './channels.js';
+import { channelAt, legsOut, legsIn } from './channelNav.js';
 import { planRoute } from './route.js';
 import { seafloor } from './seafloor.js';
 import { build as buildPattern, normalize as normPattern, clip as clipPattern, lengthNm as lengthPattern } from './searchPattern.js';
