@@ -13,7 +13,7 @@ const COLS = [...BANDS.map(([, c]) => rgb(c)), rgb(LAND)], DK = rgb(DARK), LANDI
 export const LAND_M = 2;
 const bandOf = (d) => (d <= LAND_M ? LANDI : BANDS.findIndex(([m]) => d > m));
 
-const cache = { key: '', cv: null };
+const caches = new WeakMap();   // one cached fill for each screen: the bridge has several NAV screens of different sizes drawing at once, and one shared cache was rebuilt (400 ms in HD) on every draw
 /** Draw the fill into the chart box. toLL(x, y) -> { lat, lon } for a screen pixel. key: changes when the view moves.
  *  Pixel screen: sampled every 2 pixels. HD screen (2026-12-08): sampled every pixel into an image twice the size (fog lines every other
  *  row of it), drawn smooth, so band edges are soft curves rather than steps. */
@@ -84,6 +84,7 @@ const SEA_SEED_M = 10;   // the grid is sure of open water this deep; ponds and 
 export function drawFill(scr, box, toLL, key, landOnly = false, coast = null) {   // landOnly: just the land, green, with the sea left as it is (SHOW > FILL off)
   if (!seafloor.ready) return;
   const hd = !!scr.hd, k = key + (hd ? '|hd' : '') + (landOnly ? '|land' : '');
+  let cache = caches.get(scr); if (!cache) caches.set(scr, cache = { key: '', cv: null });
   if (cache.key !== k || !cache.cv) { cache.cv = hd ? buildHD(box, toLL, cache.cv, landOnly, coast) : buildPx(box, toLL, cache.cv, landOnly, coast); cache.key = k; }
   scr.g.drawImage(cache.cv, box.x, box.y, box.w, box.h);
 }
