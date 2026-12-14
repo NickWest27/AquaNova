@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from coastmask import CoastMask
 from depthmodel import Depth, ROOT, D
 DEPTH_M, WIDTH_M, BASIN_NM, DEEP_M, RES, RAD = 15.0, 240.0, 0.18, 20.0, 0.001, 0.22   # 240 m wide: buoys stand 120 m either side of the centre line (data/channels.json)
+END_M = {'New York': 15.0}   # per port: where the channel ends (natural water this deep); DEEP_M for the rest. New York: the shelf stays under 20 m for 4 nm (owner 2026-12-14)
 idx = json.load(open(os.path.join(D, 'index.json'))); W, S, E, N = idx['bounds']
 docks = []
 for f in json.load(open(os.path.join(ROOT, 'data', 'locations.json')))['features']:
@@ -36,6 +37,7 @@ def rdp(pts, tol):
     return [pts[0], pts[-1]]
 
 for name, lat, lon, kind in docks:
+    deep = next((v for k, v in END_M.items() if k in name), DEEP_M)
     ent = {'name': name, 'dock': [round(lat, 5), round(lon, 5)], 'kind': kind}
     if kind not in ('home', 'port', 'base'): out.append(ent); continue          # deep-sea docks: nothing to dredge
     ent['basin'] = True                                                         # every port gets a basin round the dock; a channel only where the water is shallow
@@ -56,7 +58,7 @@ for name, lat, lon, kind in docks:
         rows.append(ids[ys, xs][m]); cols.append(ids[yd, xd][m]); w.append(step)
     g = coo_matrix((np.concatenate(w), (np.concatenate(rows), np.concatenate(cols))), shape=(ny * nx, ny * nx)).tocsr(); g = g + g.T
     dist, pred = dijkstra(g, directed=False, indices=int(ids[si]), return_predecessors=True)
-    far = np.hypot((LAT - lat) * 60, (LON - lon) * 60 * kx) >= 0.3; cand = ok & (depth >= DEEP_M) & far & np.isfinite(dist.reshape(ny, nx))
+    far = np.hypot((LAT - lat) * 60, (LON - lon) * 60 * kx) >= 0.3; cand = ok & (depth >= deep) & far & np.isfinite(dist.reshape(ny, nx))
     if not cand.any(): print('NO DEEP WATER FOUND for', name); out.append(ent); continue
     d2 = np.where(cand, dist.reshape(ny, nx), np.inf); gi = np.unravel_index(np.argmin(d2), d2.shape); k = int(ids[gi]); path = []
     while k >= 0 and k != int(ids[si]): path.append((LA[k // nx], LO[k % nx])); k = pred[k]
@@ -64,8 +66,8 @@ for name, lat, lon, kind in docks:
     simp = rdp(path, 0.0012); simp = [(round(a, 5), round(b, 5)) for a, b in simp]
     simp = [(lat, lon)] + simp if np.hypot((simp[0][0] - lat) * 60, (simp[0][1] - lon) * 60 * kx) > 0.02 else simp          # the dock itself is the first point
     shallow = depth.ravel()[[int(ids[(np.abs(LA - a).argmin(), np.abs(LO - b).argmin())]) for a, b in path]].min()
-    if dm.at([lat], [lon])[0] >= DEEP_M: print(f'{name}: the dock is in deep water already ({dm.at([lat], [lon])[0]:.0f} m), no channel'); out.append(ent); continue
-    ent.update({'width_m': WIDTH_M, 'depth_m': DEPTH_M, 'pts': [[a, b] for a, b in simp]})
+    if dm.at([lat], [lon])[0] >= deep: print(f'{name}: the dock is in deep water already ({dm.at([lat], [lon])[0]:.0f} m), no channel'); out.append(ent); continue
+    ent.update({'width_m': WIDTH_M, 'depth_m': DEPTH_M, 'end_m': deep, 'pts': [[a, b] for a, b in simp]})
     length = sum(np.hypot((simp[i + 1][0] - simp[i][0]) * 60, (simp[i + 1][1] - simp[i][1]) * 60 * kx) for i in range(len(simp) - 1))
     print(f'{name}: channel {length:.1f} nm, {len(simp)} points, ends at {simp[-1]} (depth {dm.at([simp[-1][0]], [simp[-1][1]])[0]:.0f} m), shallowest on the way {depth.ravel()[[int(ids[(np.abs(LA - a).argmin(), np.abs(LO - b).argmin())]) for a, b in path]].min():.1f} m')
     out.append(ent)

@@ -35,6 +35,12 @@ for port in dj['ports']:
         if turn > BEND_DEG: st += [cum[i] - 0.12 * M, cum[i] + 0.12 * M]
     st.append(total)                                                              # the sea end: the outermost pair
     st = sorted(x for x in st if 0 < x <= total); st = [x for i, x in enumerate(st) if i == 0 or x - st[i - 1] > 0.05 * M]
+    def sgn(p):   # the sign tablet/js/channels.js crossTrack gives: > 0 right of the inbound direction (the nearest segment decides, so a buoy on the inside of a bend can read wrong)
+        best = None
+        for i in range(len(L)):
+            a_, d_ = xy[i], seg[i]; t = np.clip(((p - a_) @ d_) / (d_ @ d_), 0, 1); q = a_ + d_ * t; dist = np.hypot(*(p - q))
+            if best is None or dist < best[0]: best = (dist, (p[0] - q[0]) * -d_[1] + (p[1] - q[1]) * d_[0])
+        return best[1]
     def tolatlon(p): return (line[0][0] + p[1] / M / 60, line[0][1] + p[0] / M / 60 / kx)
     def water(p, extra=0.0):
         la, lo = tolatlon(p); return (not cm.land(lo, la)) and dm.at([la], [lo])[0] >= MIN_WATER
@@ -43,17 +49,18 @@ for port in dj['ports']:
         c, t = at(s - 1e-6 if s >= total else s); tn = np.array([-t[1], t[0]])   # tn: 90 degrees left of the outbound direction
         # returning from sea we sail the other way: our right is the outbound direction's left
         right = tn; left = -tn; pair = {}
-        for side, vec in (('starboard', right), ('port', left)):
+        for sd, vec in (('starboard', right), ('port', left)):
             h = HALF_M
-            while h >= MIN_HALF_M and not water(c + vec * h): h -= 15
+            want = 1 if sd == 'starboard' else -1
+            while h >= MIN_HALF_M and not (water(c + vec * h) and sgn(c + vec * h) * want > 0): h -= 15
             if h < MIN_HALF_M: break
-            pair[side] = c + vec * h
+            pair[sd] = c + vec * h
         if len(pair) < 2: continue                                                 # a pair needs both sides in water
         n += 1; red_side = 'starboard' if region == 'B' else 'port'
         for side in ('port', 'starboard'):
             colour = 'red' if side == red_side else 'green'; num = 2 * n if colour == 'red' else 2 * n - 1
             la, lo = tolatlon(pair[side]); buoys.append({'id': f'{code}-{colour[0].upper()}{num}', 'c': colour, 'side': side, 'lat': round(la, 5), 'lon': round(lo, 5), 'pair': n, 'at_m': int(round(s))})
-    out.append({'id': pid, 'code': code, 'name': port['name'], 'region': 'IALA ' + region, 'lateral': 'red to starboard (right) when returning from sea' if region == 'B' else 'red to port (left) when returning from sea', 'dock': port['dock'], 'half_width_m': HALF_M, 'depth_m': port['depth_m'], 'length_nm': round(total / M, 2), 'line': [[a, b] for a, b in line], 'buoys': buoys})
+    out.append({'id': pid, 'code': code, 'name': port['name'], 'region': 'IALA ' + region, 'lateral': 'red to starboard (right) when returning from sea' if region == 'B' else 'red to port (left) when returning from sea', 'dock': port['dock'], 'half_width_m': HALF_M, 'depth_m': port['depth_m'], 'end_m': port.get('end_m', 20.0), 'length_nm': round(total / M, 2), 'line': [[a, b] for a, b in line], 'buoys': buoys})
     print(f"{port['name']}: {n} pairs over {total / M:.1f} nm (IALA {region}), {len(buoys)} buoys")
 json.dump({'_doc': 'Charted channels for the ports (tools/make_channels.py). line: the centre line from the dock out to 20 m or more of natural water. buoys: red and green pairs across it. Lateral system: IALA B (red on the right/starboard returning from sea) for the US and Bermuda, IALA A (red on the left/port returning) for the Azores and Madeira. Buoy numbers rise from the sea: green odd, red even. at_m: metres from the dock along the line.',
            'lateral': {'B': 'red to starboard returning from sea', 'A': 'red to port returning from sea'}, 'channels': out}, open(os.path.join(ROOT, 'data', 'channels.json'), 'w'), separators=(',', ':'))
