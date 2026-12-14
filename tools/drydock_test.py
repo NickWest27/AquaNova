@@ -52,6 +52,9 @@ def main():
             page.wait_for_timeout(250); sp = max(sp, page.evaluate("window.__ddFx.sparks"))
             if sp > 0: break
         check("sparks fly", sp > 0, str(sp))
+        # B-053: sparks start only at the top torch points, never at the floor pools
+        origins = page.evaluate("window.__ddFx.origins()")
+        check("spark points are the top torches only", len(origins) > 0 and all(y < 500 for _, y in origins), str(origins))
         check("welding is heard", "weldArc" in page.evaluate("window.__sfxLog"))
         page.wait_for_timeout(9000)
         log = page.evaluate("window.__sfxLog"); check("random yard sounds", any(n in log for n in ("hammer", "clang", "grinder", "chainRattle", "steamHiss", "weldPop")), str(log))
