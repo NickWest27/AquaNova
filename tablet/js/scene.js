@@ -3,7 +3,7 @@ import { activeDef } from './missionGen.js';
 import { miniHorizon, miniSteering } from './helmDisplay.js';
 import { traffic } from './traffic.js';
 import { enemyDock } from './reputation.js';
-import { money, installs, researching, yardWork } from './economy.js';
+import { money, installs, researching } from './economy.js';
 import { sim, toward, gameDateText } from './sim.js';
 import { el } from './util.js';
 import { artImg, getQuality, scenePic, portrait, textSide } from './art.js';
@@ -14,8 +14,6 @@ import { createSnow } from './snow.js';
 import { createQuartersScreen } from './quartersScreen.js';
 import { createDryDockFx } from './drydockFx.js';
 import { mannyDialogue } from './mannyDialogue.js';
-import { openQuote } from './quote.js';
-import { toggleDock, splashTake } from './dock.js';
 import { samples, sampleName, jobs, points, research, LABS, SAMPLE_KINDS } from './science.js';
 import { tetherLen, tetherOut } from './rov.js';
 import { bay as bayState, shuttle, awayCrew } from './bayops.js';
@@ -199,7 +197,7 @@ export function createScene(stage, { onOpen }) {
   const subBtn = hs('THE AQUA NOVA', 0, 0, 1920, 1440, () => onOpen('drydock-sub'), 'mid'); subBtn.classList.add('dd-sub');   // clipped to the hull below
   subBtn.style.clipPath = 'polygon(' + [[78, 545], [130, 440], [300, 350], [520, 315], [780, 305], [1040, 300], [1110, 320], [1060, 420], [900, 470], [700, 560], [500, 625], [250, 610], [110, 590]].map(([x, y]) => `${(x / 11.52).toFixed(1)}% ${(y / 8.64).toFixed(1)}%`).join(',') + ')';
   // Manny's dialogue (owner, 2026-12-14, B-054): built like any crew dialogue (mannyDialogue.js); in the room, no popup.
-  const ddDlg = mannyDialogue({ yard: () => yardWork(), quote: () => !!openQuote({ where: (sim.dockPoi() || {}).name || 'the yard', kind: 'ship' }), splash: () => { splashTake(); toggleDock(() => {}, true); } });
+  const ddDlg = mannyDialogue();
   drydock.append(artImg('drydock'), ddFx.el, talk, subBtn, ddDlg);
   const walkway2 = el('div', { class: 'scene walkway2', hidden: true });
   // the wall screen aft of the Engineering door (owner, 2026-12-06): a ship map at the room's own pixel size (art 245-261 x 90-109; its glass is
@@ -558,7 +556,6 @@ export function createScene(stage, { onOpen }) {
     },
     console: consoleApi,
     drydockOpen() { ddDlg.open(); },
-    drydockSay(text) { ddDlg.say(text); },   // Manny speaks (the dialogue over the room)
     quartersScreen: qscreen,
     showItems({ pin, ped }) { pinVis.hidden = pinGrab.hidden = !pin; pedVis.hidden = pedGrab.hidden = !ped; },
     lock(label, on) { stage.querySelectorAll('.hs').forEach((b) => { if (b.textContent === label) b.classList.toggle('locked', on); }); },
