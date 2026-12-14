@@ -12,6 +12,7 @@
 import { sim, toward } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { SITE_NM } from './rov.js';
+import { channelsNear } from './channels.js';
 
 const NM_PER_DEG = 60, M_PER_NM = 1852, W0 = 640, H0 = 360, SCALE = 2, ROWS = 44;
 // Colours: only the 64-colour palette (data/palette.json, owner 2026-12-02). Fades step down a ramp instead of using transparency.
@@ -180,6 +181,19 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
       g.fillStyle = col; g.beginPath(); g.moveTo(q.x, q.y - 12); g.lineTo(q.x + 7, q.y); g.lineTo(q.x - 7, q.y); g.closePath(); g.fill();
     };
     for (const p of sim.s.pois) if (p.type !== 'dock') mark(p, PAL.site, seafloor.depthAt(p.lat, p.lon) || 0);
+    // the dock channels (owner, 2026-12-14): while a channel is in range, its buoys stand on the surface as red and green cans (perspective sized, nearer ones larger) and its centre line runs
+    // along the floor ahead (dashed, broken where the ground hides it). Out of range, nothing.
+    for (const ch of channelsNear(craft.lat, craft.lon, range)) {
+      g.save(); g.strokeStyle = PAL.major[0]; g.globalAlpha = 0.7; g.lineWidth = 1.5; g.setLineDash([6, 5]); g.beginPath(); let open = false;
+      for (const q0 of ch.pts) { const dd = seafloor.depthAt(q0.lat, q0.lon), q = dd == null || dd <= 0 || toward(craft, q0).nm > range ? null : P(q0.lat, q0.lon, dd); if (!q || !shown(q)) { open = false; continue; } if (!open) { g.moveTo(q.x, q.y); open = true; } else g.lineTo(q.x, q.y); }
+      g.stroke(); g.restore();
+      for (const b of ch.buoys) {
+        const q = P(b.lat, b.lon, 0); if (!q || q.nm > range || q.x < -20 || q.x > W + 20) continue;
+        const r = Math.max(2.5, Math.min(11, 5200 / (q.fwd * M_PER_NM))), col = b.side === 'red' ? '#FF004D' : '#3DDC84';
+        g.fillStyle = '#0B0F1A'; g.fillRect(q.x - r - 1, q.y - 2 * r - 1, 2 * r + 2, 2 * r + 2);   // a can with a dark edge
+        g.fillStyle = col; g.fillRect(q.x - r, q.y - 2 * r, 2 * r, 2 * r); g.fillStyle = '#D8E6F2'; g.fillRect(q.x - r * 0.15, q.y - 2 * r - r * 0.9, r * 0.3, r * 0.9);   // and a short mast
+      }
+    }
     mark(sim.s, PAL.ship, sim.s.depth, true);   // the ship's own position is always known
     if (craft.pitch != null) {   // the horizon and a pitch ladder every 5 degrees, in the world's frame
       g.strokeStyle = PAL.line; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-200, cy); g.lineTo(cx - 34, cy); g.moveTo(cx + 34, cy); g.lineTo(W + 200, cy); g.stroke();

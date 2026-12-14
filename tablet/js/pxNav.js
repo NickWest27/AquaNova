@@ -8,6 +8,7 @@
 // site names only out to 16 nm, labels skipped where they would overlap, numbers in 1x glyphs.
 import { sim, toward, auraName, AURA_CODES, MAP_SWEEP_NM, LISTEN_DPS, auraRingNm, AURA_LINK_NM, patternPoints } from './sim.js';
 const SURVEY_PULSE_NM = 3;   // survey.js SURVEY_CHART_NM (as nd.js: not imported)
+import { buoysNear } from './channels.js';
 import { posText, drawLog } from './pxNavLog.js';
 import { drawFill } from './pxNavFill.js';
 import { AFF, FEATURE, markShape, tri, diamond, ownShip, iconLook, ghostMark, beaconMark, ageShort } from './pxMarks.js';
@@ -299,6 +300,11 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     const L = s.speed * scale, ex = ship.x + ux * L, ey = ship.y + uy * L;
     scr.line(ship.x + ux * 8, ship.y + uy * 8, ex, ey, C.white, (j, x, y) => (inChart(x, y) && j % 6 < 3 ? C.white : null));
     if (inChart(ex, ey)) { ring(scr, ex, ey, 2, C.white, inChart); label(`1H ${s.speed.toFixed(1)}NM`, ex + 4, ey - 9, C.txt); }
+  }
+  // the channel buoys (owner, 2026-12-14): red and green dots either side of a dock's channel centre line, only while the chart is zoomed in enough to show them (4 nm and closer)
+  if (st.range <= 4) for (const bu of buoysNear(c.lat, c.lon, st.range * 1.5)) {
+    const p = P(bu.lon, bu.lat); if (!inChart(p.x, p.y, -2)) continue;
+    const x = Math.round(p.x), y = Math.round(p.y); scr.rect(x - 2, y - 2, 5, 5, C.bg); scr.rect(x - 1, y - 1, 3, 3, bu.side === 'red' ? '#FF004D' : '#3DDC84');
   }
   // her mark: the shared Aqua Nova dart (pxMarks.js ownShip)
   ownShip(scr, ship.x, ship.y, sa, inChart);

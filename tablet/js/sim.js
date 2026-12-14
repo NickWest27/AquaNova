@@ -2,6 +2,7 @@
 import { clamp, norm360, angDiff } from './util.js';
 import { LEVELS } from './levels.js';
 import { dlog } from '../../utils/log.js';
+import { channelAt, legsOut, legsIn } from './channels.js';
 import { planRoute } from './route.js';
 import { seafloor } from './seafloor.js';
 import { build as buildPattern, normalize as normPattern, clip as clipPattern, lengthNm as lengthPattern } from './searchPattern.js';
@@ -264,7 +265,18 @@ sim.newFix = ({ lat, lon, depth = null, name = '' }, taken = []) => {   // taken
 sim.legsFor = (fixes, from = sim.s) => {
   if (!fixes.length) return { ok: false, why: 'empty' };
   const route = []; let snapped = false;
+  // the buoyed channels (owner, 2026-12-14): a ship in a channel, or at its dock, first follows the centre line out to deep water; a fix at a channel's dock is reached along it
+  { const here = channelAt(from, 0.25), first = fixes.length ? channelAt(fixes[0], 0.25) : null;
+    if (here && !(first && first.channel === here.channel)) { const out = legsOut(here.channel, from); route.push(...out); if (out.length) from = out[out.length - 1]; } }
   for (const f of fixes) {
+    const inCh = channelAt(f, 0.25);
+    if (inCh) {
+      const sea = inCh.channel.seaEnd, cur = channelAt(from, 0.25), same = cur && cur.channel === inCh.channel;
+      let inn;
+      if (same) inn = legsIn(inCh.channel).slice(-(cur.i + 2)).slice(0);   // already in this channel: the way in from where she is (the points at or inside her position)
+      else { const r0 = seafloor.ready ? plan(from, sea) : []; if (r0 === null) return { ok: false, why: 'blocked', fix: f }; for (const q of r0) route.push({ lat: q.lat, lon: q.lon, tp: true }); snapped = snapped || !!(r0 && r0.snapped); inn = legsIn(inCh.channel); }
+      inn[inn.length - 1] = { ...inn[inn.length - 1], tp: false, fix: f.id }; route.push(...inn); from = inn[inn.length - 1]; continue;
+    }
     const r = seafloor.ready ? plan(from, f) : [];
     if (r === null) return { ok: false, why: 'blocked', fix: f };
     for (const q of r.slice(0, -1)) route.push({ lat: q.lat, lon: q.lon, tp: true });
@@ -817,7 +829,7 @@ const stepOnce = (dt) => {
   if (!s.wpt) { if (!s.plotted || !s.fixes.length) { s.route = []; s.plotted = false; } s._routeFor = null; if (s.fixes.length && s.fixes.some((f) => f.type === 'waypoint' && toward(s, f).nm < 0.3)) s.fixes = s.fixes.filter((f) => !(f.type === 'waypoint' && toward(s, f).nm < 0.3)); }   // steering by hand: a waypoint we reach is done with
   else {
     if (s._routeFor !== s.wpt) { if (s.fixes[s.fixes.length - 1] !== s.wpt) s.fixes = [s.wpt]; if (!sim.plotRoute().ok) s.wpt = null; }   // the destination is always the last fix; after a load the steering points are rebuilt from the Route
-    while (s.route.length > 1 && toward(s, s.route[0]).nm < 0.25) { const q = s.route.shift(); if (q.fix) s.fixes = s.fixes.filter((f) => f.id !== q.fix); }   // a fix we have passed leaves the Route
+    while (s.route.length > 1 && toward(s, s.route[0]).nm < (s.route[0].ch ? 0.05 : 0.25)) { const q = s.route.shift(); if (q.fix) s.fixes = s.fixes.filter((f) => f.id !== q.fix); }   // a fix we have passed leaves the Route
     const end = s.route.length ? s.route[s.route.length - 1] : s.wpt, t = toward(s, end);
     if (t.nm < arriveNm(s.wpt) * 0.6) { s.wpt = null; s.route = []; s.fixes = []; s.plotted = false; const held = !!s.speedFree; s.speedFree = false; if (!held) s.throttle = 0; sim.emit('arrived', { held, kt: s.speed }); }   // an ordered speed (Hold my speed) carries on through the waypoint on the same course; otherwise she stops
     else { const steer = toward(s, s.route[0] || s.wpt); s.targetHeading = steer.brg; capDist = s.route.length > 1 ? Infinity : t.nm; }
