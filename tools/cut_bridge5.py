@@ -7,6 +7,9 @@ Source: art_src/bridge2/bridge_frame_v5_original.png (1448 x 1086). Steps, in th
     mirrored back and forth, so the texture continues).
  3. 4:3 again: 6 rows are cropped off the top and 40 off the bottom (picture edge only: no splice), then the height is squeezed by 4% (p3) so the picture is 1448 x 1086
     again (p1 inserts only 46 rows and needs no scaling). Mirroring extra sides in was tried and dropped: it made chevrons of the corner lights.
+ 6. Plans a, b, s ("p4", owner's markup of 2026-12-14: no squeeze, rows added = rows cut): R rows are CARVED out of the band between the crew and the console lip (horizontal
+    seam carving: wavy paths through the cheapest pixels, keyboards, hands and the lip protected), M rows are added to the main screen, C rows to the Captain recess (inserted at
+    the four gaps between the side buttons, C / 4 each), and 6 + 40 rows are cropped off the edges: R + 46 = M + C.
  4. Retouch (as cut_bridge3.py): each magenta is replaced by the largest exact-ratio rectangle (MAIN 8:3, CAPTAIN 4:3, NOTIFICATION 8:1) inside it, the leftover painted with bezel.
  5. The dark side and crew screens are left as drawn (owner: they are dark, no cut).
 Outputs (final files only with --final): tablet/retro/assets/bridge5_original.webp, bridge5.png (Retro). Preview (default): docs/mockups/bridge5_preview.png, the magenta kept,
@@ -20,7 +23,8 @@ ROOT = crew_art.ROOT; SRC = os.path.join(ROOT, 'art_src', 'bridge2', 'bridge_fra
 COLS = 120; BOX = (512, 833, 934, 1002)   # the recess box of the Captain screen (x0, y0, x1, y1)
 TB_SCALE = 0.85; CX = 722
 SEAM_Y, BAND = 317, (305, 327)            # insert at the row where the wings are vertically uniform; mirror these rows
-PLANS = {'p3': dict(N=92, top=6, bottom=40, mode='squash'), 'p1': dict(N=46, top=6, bottom=40, mode='none')}   # p3 (default): the owner's 92 rows, then the height squeezed by 4% to be 4:3 again; p1: 46 rows, no scaling at all
+PLANS = {'c': dict(R=80, M=90, C=36, top=6, bottom=40, mode='carve'), 'a': dict(R=60, M=90, C=16, top=6, bottom=40, mode='carve'), 'b': dict(R=60, M=70, C=36, top=6, bottom=40, mode='carve'), 's': dict(R=40, M=70, C=16, top=6, bottom=40, mode='carve'),
+  'p3': dict(N=92, top=6, bottom=40, mode='squash'), 'p1': dict(N=46, top=6, bottom=40, mode='none')}   # p3 (default): the owner's 92 rows, then the height squeezed by 4% to be 4:3 again; p1: 46 rows, no scaling at all
 LEFT = [(481, 842), (474, 883), (466, 924), (460, 967), (453, 1011)]; RIGHT = [(967, 842), (975, 883), (983, 924), (988, 967), (996, 1011)]   # light centres of the side buttons
 TOP = [(586, 813), (656, 813), (723, 813), (793, 813), (862, 813)]; BOT = [(561, 1019), (642, 1019), (724, 1019), (806, 1019), (886, 1019)]
 def win(cx, cy, kind):
@@ -52,7 +56,40 @@ def insert_rows(img, y, n, band):
         if i >= k: i = k - 2; step = -1
         elif i < 0: i = 1; step = 1
     return np.concatenate([img[:y], np.array(seq), img[y:]])
+
+GAPS = [862, 903, 945, 989]   # rows between the side buttons (picture px): where the Captain's recess gets its extra rows
+CARVE = (700, 800)            # the band the seams may use (picture px): between the crew's lower bodies and the console lip
+def protect_mask(H, W):
+    """Where seams must not go: the hands and keyboards, and the console lip (the orange edge: y >= lip(x) - 6)."""
+    m = np.zeros((H, W), bool)
+    for x0, y0, x1, y1 in [(300, 715, 425, 785), (1025, 690, 1150, 770), (470, 690, 560, 760), (880, 690, 990, 760)]: m[y0:y1, x0:x1] = True   # keyboards and the hands on them, Marcus's console ends
+    xs = np.arange(W); lip = np.where(xs < 400, 830 - 0.1 * xs, np.where(xs < 1050, 790, 790 + 0.1 * (xs - 1050))).astype(int)
+    for x in xs: m[max(0, lip[x] - 6):, x] = True
+    return m
+def carve_rows(img, R, band=CARVE):
+    """Remove R horizontal seams (one pixel per column each, a connected wavy path) from the band, cheapest first, with the protected areas costing a lot."""
+    y0, y1 = band; H, W = img.shape[:2]; reg = img[y0:y1].copy(); prot = protect_mask(H, W)[y0:y1].copy()
+    for _ in range(R):
+        g = cv2.cvtColor(reg, cv2.COLOR_RGB2GRAY).astype(np.float32); e = np.abs(cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)) + np.abs(cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3))
+        e = e + prot * 1e5; h, w = e.shape; cost = e.copy(); back = np.zeros((h, w), np.int8)
+        for x in range(1, w):
+            prev = cost[:, x - 1]; up = np.r_[np.inf, prev[:-1]]; dn = np.r_[prev[1:], np.inf]; st = np.stack([up, prev, dn]); k = st.argmin(0); cost[:, x] = e[:, x] + st[k, np.arange(h)]; back[:, x] = k - 1
+        y = int(cost[:, -1].argmin()); path = np.zeros(w, int)
+        for x in range(w - 1, -1, -1): path[x] = y; y += int(back[y, x]) if x > 0 else 0
+        keep = np.ones((h, w), bool); keep[path, np.arange(w)] = False
+        reg = np.stack([reg[keep[:, x], x] for x in range(w)], 1); prot = np.stack([prot[keep[:, x], x] for x in range(w)], 1)
+    return np.concatenate([img[:y0], reg, img[y1:]])
+def insert_gaps(img, C):
+    n = C // len(GAPS); out = img
+    for y in sorted(GAPS, reverse=True): out = insert_rows(out, y, n, (y - 3, y + 3))
+    return out
+def build_carve(plan):
+    P = PLANS[plan]; S = np.array(Image.open(SRC).convert('RGB')); H, W = S.shape[:2]
+    img = steps_captain(S); img = insert_gaps(img, P['C']); img = carve_rows(img, P['R']); img = insert_rows(img, SEAM_Y, P['M'], BAND)
+    img = img[P['top']:img.shape[0] - P['bottom']]; assert img.shape[0] == H, (img.shape, H)
+    return img, (lambda x, y: (x, y)), 1.0
 def build(plan):
+    if PLANS[plan]['mode'] == 'carve': return build_carve(plan)
     P = PLANS[plan]; S = np.array(Image.open(SRC).convert('RGB')); H, W = S.shape[:2]
     img = steps_captain(S); img = insert_rows(img, SEAM_Y, P['N'], BAND)
     img = img[P['top']:img.shape[0] - P['bottom']]; hh = img.shape[0]
