@@ -106,7 +106,7 @@ def main():
         page.wait_for_timeout(400)
         check("the letter fills the page and a long one has a scroll bar (no MORE or PAGE)", "letter" in IDS() and "letterbar.down" in IDS() and "letterbar.track" in IDS() and "letter.more" not in IDS() and "key.PAGE DOWN" not in IDS(), str(IDS()))
         tap("letterbar.down"); check("the bar's down arrow scrolls the text by most of a screen, as the logbook's", ev("return V.ui.top") > 1, str(ev("return V.ui.top")))
-        t0 = ev("return V.ui.top"); tap("key.DOWN"); check("the DOWN key scrolls too", ev("return V.ui.top") > t0)
+        t0 = ev("return V.ui.top"); tap("letterbar.down"); check("the scroll bar scrolls the letter, and there is no DOWN key", ev("return V.ui.top") > t0 and "key.DOWN" not in IDS())
         page.evaluate("(()=>{const cv=document.querySelector('#station canvas.px-screen'); const b=cv.hitBoxes().find(b=>b.id==='letterbar.track'); window.__trk=b;})()")
         tap("letterbar.track"); check("a press on the track moves the thumb", ev("return V.ui.top") >= 0)
         tap("letter"); page.wait_for_timeout(700)

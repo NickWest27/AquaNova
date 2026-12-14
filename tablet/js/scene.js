@@ -3,7 +3,7 @@ import { activeDef } from './missionGen.js';
 import { miniHorizon, miniSteering } from './helmDisplay.js';
 import { traffic } from './traffic.js';
 import { enemyDock } from './reputation.js';
-import { money, installs, researching } from './economy.js';
+import { money, installs, researching, yardWork } from './economy.js';
 import { sim, toward, gameDateText } from './sim.js';
 import { el } from './util.js';
 import { artImg, getQuality, scenePic, portrait, textSide } from './art.js';
@@ -13,6 +13,9 @@ import { createBridgeConsole } from './bridge.js';
 import { createSnow } from './snow.js';
 import { createQuartersScreen } from './quartersScreen.js';
 import { createDryDockFx } from './drydockFx.js';
+import { mannyDialogue } from './mannyDialogue.js';
+import { openQuote } from './quote.js';
+import { toggleDock, splashTake } from './dock.js';
 import { samples, sampleName, jobs, points, research, LABS, SAMPLE_KINDS } from './science.js';
 import { tetherLen, tetherOut } from './rov.js';
 import { bay as bayState, shuttle, awayCrew } from './bayops.js';
@@ -192,15 +195,11 @@ export function createScene(stage, { onOpen }) {
   // Tap the submarine: back to the launch bay (airlock sounds). Tap anywhere else: talk to Manny, the yard foreman (the quote). Sprites to tap come later (owner).
   const ddFx = createDryDockFx(); window.__ddFx = ddFx;   // tests
   const drydock = el('div', { class: 'scene drydock', hidden: true });
-  const talk = hs('MANNY', 0, 0, 1920, 1440, () => onOpen('drydock-talk'), 'top'); talk.classList.add('dd-talk');
+  const talk = hs('MANNY', 0, 0, 1920, 1440, () => ddDlg.open(), 'top'); talk.classList.add('dd-talk');
   const subBtn = hs('THE AQUA NOVA', 0, 0, 1920, 1440, () => onOpen('drydock-sub'), 'mid'); subBtn.classList.add('dd-sub');   // clipped to the hull below
   subBtn.style.clipPath = 'polygon(' + [[78, 545], [130, 440], [300, 350], [520, 315], [780, 305], [1040, 300], [1110, 320], [1060, 420], [900, 470], [700, 560], [500, 625], [250, 610], [110, 590]].map(([x, y]) => `${(x / 11.52).toFixed(1)}% ${(y / 8.64).toFixed(1)}%`).join(',') + ')';
-  // Manny's dialogue (owner, 2026-12-13): his picture fills the room, a text box lower right carries his words and two answers. In the room, no pop-up.
-  const ddText = el('div', { class: 'dd-dlg-text' }), ddNote = el('div', { class: 'dd-dlg-btns' });
-  const ddDlg = el('div', { class: 'dd-dialogue', hidden: true }, scenePic('yardForeman', 'dd-dlg-pic'),
-    el('div', { class: 'dd-dlg-box side-' + textSide('yardForeman') }, el('div', { class: 'dd-dlg-who' }, portrait('yardForeman', 'dd-dlg-face'), el('b', { text: 'MANNY TAVARES · YARD FOREMAN' })), ddText, ddNote));
-  const ddBtn = (t, fn) => el('button', { class: 'btn', text: t, onclick: fn });
-  ddNote.append(ddBtn('Yard quote', () => { ddDlg.hidden = true; onOpen('drydock-quote'); }), ddBtn('Done', () => { ddDlg.hidden = true; }));
+  // Manny's dialogue (owner, 2026-12-14, B-054): built like any crew dialogue (mannyDialogue.js); in the room, no popup.
+  const ddDlg = mannyDialogue({ yard: () => yardWork(), quote: () => !!openQuote({ where: (sim.dockPoi() || {}).name || 'the yard', kind: 'ship' }), splash: () => { splashTake(); toggleDock(() => {}, true); } });
   drydock.append(artImg('drydock'), ddFx.el, talk, subBtn, ddDlg);
   const walkway2 = el('div', { class: 'scene walkway2', hidden: true });
   // the wall screen aft of the Engineering door (owner, 2026-12-06): a ship map at the room's own pixel size (art 245-261 x 90-109; its glass is
@@ -558,7 +557,8 @@ export function createScene(stage, { onOpen }) {
       consoleApi.update(); updateStations(); { const on = consoleApi.warning || E.alarmOn() || !!(E.eng().casualty), st = on && !consoleApi.sounding && !E.alarmOn(); if (alarmLamp.classList.contains('on') !== on) alarmLamp.classList.toggle('on', on); if (alarmLamp.classList.contains('steady') !== st) alarmLamp.classList.toggle('steady', st); }
     },
     console: consoleApi,
-    drydockSay(text) { ddText.textContent = text; ddDlg.hidden = false; },   // Manny speaks (the dialogue over the room)
+    drydockOpen() { ddDlg.open(); },
+    drydockSay(text) { ddDlg.say(text); },   // Manny speaks (the dialogue over the room)
     quartersScreen: qscreen,
     showItems({ pin, ped }) { pinVis.hidden = pinGrab.hidden = !pin; pedVis.hidden = pedGrab.hidden = !ped; },
     lock(label, on) { stage.querySelectorAll('.hs').forEach((b) => { if (b.textContent === label) b.classList.toggle('locked', on); }); },

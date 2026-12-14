@@ -1,3 +1,7 @@
 /* Picture and text on opposite sides (js/dialogueSide.js, owner 2026-12-13). Its own file so a merge of tablet.css cannot drop it. */
 .comm-say.face-right { flex-direction: row-reverse; text-align: left; }
 .st-brief .brief-hd.face-right { flex-direction: row-reverse; text-align: right; }
+
+/* Manny's dialogue in the dry dock room (B-054): the room is a 1920 x 1440 stage scaled down, so the crew dialogue's rem sizes are doubled (zoom) and the box keeps clear of the PED corner */
+.dd-dialogue .rd-box { zoom: 2.1; top: 16%; bottom: 8%; }
+.dd-dialogue .rd.box-left .rd-box { left: 3%; right: 53%; }
