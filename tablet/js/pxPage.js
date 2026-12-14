@@ -50,17 +50,16 @@ ticker.delete = function (p) { const r = Set.prototype.delete.call(this, p); if 
 
 /** Mount a page in host. tab: 'nav' | 'hlm' | 'snr'. picture: not touchable (the bridge's screens: the desk works them).
  *  tab may also be 'vw' or 'sys'. page: fill the station picture (pxFit page mode). title: shown in place of the tabs; tabs: show the Main display's tabs (a picture of it). Returns { m, update, destroy }. */
-export function mountPxPage(host, tab, { picture = false, page = false, title = '', tabs = false, bare = false, infoBars = false, display = false, fit = false, go = () => {} } = {}) {   // bare: the chart alone (pxMain.js); tabs: true (the Main display's) or a list [[id, label]]; go(id): a tab was tapped
+export function mountPxPage(host, tab, { picture = false, page = false, title = '', tabs = false, bare = false, infoBars = false, fit = false, go = () => {} } = {}) {   // bare: the chart alone (pxMain.js); tabs: true (the Main display's) or a list [[id, label]]; go(id): a tab was tapped
   const hd = !retroConsole('main');
   const scr = createScreen(() => draw(), { hd }), wrap = el('div', { class: 'px-wrap px-page' + (picture ? ' px-picture' : '') });
   if (fit && FIT_ART[tab]) { scr.picFit = true; scr.resize(...FIT_ART[tab]); }   // the page's own picture, trimmed (no tabs, header or keys), scaled to fit the box (pxFit centres it, square pixels)
-  scr.display = scr.coarse = display;   // the bridge's small centre display: its own coarse grid and compact pages (pxDisplay.js)
   scr.infoBars = infoBars;   // the bridge's main screen: the info bars lie over the chart's left and right corners (pxNav.js keeps its position log clear of them)
   wrap.append(scr.canvas); host.append(wrap);
   let redraw = () => {};
-  const pf = pxFit(wrap, scr.canvas, { page, bezel: false, flex: picture && bare && !scr.picFit, coarse: display ? 2.2 : 0, onResize: () => redraw() });   // the bridge's NAV screens fill their boxes whatever their shape
+  const pf = pxFit(wrap, scr.canvas, { page, bezel: false, flex: picture && bare && !scr.picFit, onResize: () => redraw() });   // the bridge's NAV screens fill their boxes whatever their shape
   const onHeading = (h) => { sim.setHeading(h); sim.cancelCourse(); };
-  const draw = () => { if (picture && bare) scr.tz = display ? 1 : bridgeText.z; if (wrap.isConnected && !scr.canvas._released) drawMain(scr, { tab, tabs: tabs ? (Array.isArray(tabs) ? tabs : MAIN_TABS) : null, title, bare, go, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
+  const draw = () => { if (picture && bare) scr.tz = bridgeText.z; if (wrap.isConnected && !scr.canvas._released) drawMain(scr, { tab, tabs: tabs ? (Array.isArray(tabs) ? tabs : MAIN_TABS) : null, title, bare, go, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
   redraw = draw; scr.again = draw;   // a door still swinging asks for the next frame (bayDiagram.js)
   const GAPS = { hlm: 48, tac: 95, snr: 95, vw: 40, sys: 250, aur: 95, rem: 95, bay: 95, esm: 250, wtr: 500, lnk: 95, ctl: 190, con: 190, mal: 190 };   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
   let last = 0;

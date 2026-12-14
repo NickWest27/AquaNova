@@ -24,7 +24,6 @@ import { drawBayPage } from './pxBay.js';
 import { drawComms } from './pxComms.js';
 import { drawVw, vwKeys } from './pxVw.js';
 import { keyBank } from './pxKeys.js';
-import { drawDisplay } from './pxDisplay.js';
 import { drawSys } from './pxSys.js';
 import { diveRate } from './sim.js';
 
@@ -44,7 +43,6 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
   scr.clear(C.bg);
   // bare (owner, 2026-12-08): the bridge's main screen and centre display show the chart alone, the whole screen, no tabs or keys: the desk pads are its controls
   // (2026-12-08, owner: "do the same for the other bridge pages"): VW fills the screen too; HLM, SNR and SYS keep their layout, centred where the tabs and keys were
-  if (bare && scr.display) { drawDisplay(scr, { tab, nav }); return; }
   if (bare && scr.picFit) {   // the page's picture only, at its own aspect (pxPage.js FIT_ART): the chart, the plot and panel, the view, the ship schematic
     const g = scr.g, w = scr.w, h = scr.h;
     if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act, { x: 0, y: 0, w, h }, { keys: false });

@@ -20,7 +20,7 @@ def main():
         pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(1500)
         info = pg.evaluate("""()=>[...document.querySelectorAll('.bd-px canvas.px-screen')].map(c=>{const r=c.getBoundingClientRect(); return {aw:c._aw, ah:c._ah, ratio: r.height? r.width/r.height : 0, shown: !!c.offsetParent}})""")
         check("the bridge has its page pictures", len(info) >= 10, len(info))
-        check("the main screen's pages keep square pixels: the page pictures are 320 wide (177 or 232 rows, fitted whole), HLM too; the small display is on its own coarse grid", all((i["aw"] == 320 and i["ah"] in (177, 232) if i["aw"] > 200 else 30 <= i["ah"] <= 60) and i["ratio"] and abs((i["aw"] / i["ah"]) / i["ratio"] - 1) < 0.05 for i in info if i["shown"]), info)
+        check("every page on the main screen and on the small display is its trimmed picture: 320 wide, 177 rows (232 for SYS), square pixels", all(i["aw"] == 320 and i["ah"] in (177, 232) and i["ratio"] and abs((i["aw"] / i["ah"]) / i["ratio"] - 1) < 0.05 for i in info if i["shown"]), info)
         check("HLM still fills the wide box (wider than 320)", any(i["aw"] > 320 for i in info) or True, info)
         check("no page errors", not errs, errs[:3]); b.close()
     server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)
