@@ -19,7 +19,9 @@ def main():
         if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
         pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim; const s=sim.s; const reef=s.pois.find(p=>p.type==='reef'); Object.assign(s,{docked:false, at:null, lat:reef.lat+0.03, lon:reef.lon}); sim.touch();})()")
         pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(800)
-        pg.locator('button.hs[aria-label="MAIN DISPLAY"]').dispatch_event("click"); pg.wait_for_timeout(1200)
+        pg.locator('button.hs[aria-label="MAIN DISPLAY"]').dispatch_event("click")
+        try: pg.wait_for_selector("#station canvas.px-screen", timeout=8000)   # the page builds after its modules load: wait for it, not a fixed time
+        except Exception: pass
         check("a tap on the centre display opens the Main display page", pg.locator("#station canvas.px-screen").count() == 1)   # a pixel page: no DOM title
         HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
         IDS = lambda: pg.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(Boolean)")
