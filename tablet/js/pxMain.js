@@ -205,7 +205,7 @@ function drawHelm(scr, onHeading, dx = 0) {   // dx: extra width on a wider scre
 
   g.restore(); g.save(); g.translate(dx, 0);
   // ---- aft steering ----
-  scr.text('AFT STEERING', 271, 19, C.lbl, 'center');
+  scr.text('AFT STEERING', Math.min(271, 318 - (scr.textW('AFT STEERING') >> 1)), 19, C.lbl, 'center');   // kept inside the group when the text is larger
   m.aft.forEach((d, i) => scale(scr, 226 + i * 24, 29, 18, 62, d, String(i + 1)));
   // ---- the vertical profile (in place of the reference's video window) ----
   profile(scr, 222, 98, 97, PB - 98 + 1);

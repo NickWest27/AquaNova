@@ -154,8 +154,9 @@ function awayLines() {
 // ---- the panel: the header, the away line, then the list or the picked contact's card ----
 function panel(scr, cons, sel) {
   const X = TP.x + 3, w = TP.w - 6, right = X + w;
-  scr.text('TACTICAL', X, TC.y + 3, C.yel);   // above the box, as the HD page's title
-  scr.text(`${cons.length} CONTACT${cons.length === 1 ? '' : 'S'}`, right, TC.y + 3, C.txt, 'right');
+  const big = (scr.tz || 1) > 1;   // larger text (the bridge): the shorter words
+  scr.text(big ? 'TAC' : 'TACTICAL', X, TC.y + 3, C.yel);   // above the box, as the HD page's title
+  scr.text(big ? `${cons.length} CONT` : `${cons.length} CONTACT${cons.length === 1 ? '' : 'S'}`, right, TC.y + 3, C.txt, 'right');
   const away = awayLines();
   away.slice(0, 2).forEach((t, i) => scr.text(scr.fit(t, w), X, TP.y + 11 + i * 8, i === 0 && roundsAway().length ? C.yel : C.amber));
   const top = away.length ? TP.y + 11 + away.length * 8 + 1 : TP.y + 6;   // below the away lines (each 8 px)

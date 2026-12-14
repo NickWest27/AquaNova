@@ -27,22 +27,24 @@ function load(scr) {
 
 // a call-out: a box with the system's name and its state, and a leader to a point on the hull (top-view coordinates)
 function callout(scr, x, y, w, name, word, col, at) {
-  const px = TOP.x + at[0], py = TOP.y + DY + at[1], below = py > y;
-  const ax = Math.max(x + 4, Math.min(x + w - 5, px)), ay = below ? y + 21 : y;
+  const tz = scr.tz || 1, h = Math.round(6 + 16 * tz), px = TOP.x + at[0], py = TOP.y + DY + at[1], below = py > y;   // h: the box grows with the text size (up for the lower row)
+  if (below) y -= h - 22; else y += Math.round(4 * (tz - 1));   // the banner above the top row needs room for larger text
+  const ax = Math.max(x + 4, Math.min(x + w - 5, px)), ay = below ? y + h - 1 : y;
   scr.line(ax, ay, px, py, col);
   scr.rect(px - 1, py - 1, 3, 3, col);
-  scr.rect(x, y, w, 22, C.bg); scr.box(x, y, w, 22, col);
+  scr.rect(x, y, w, h, C.bg); scr.box(x, y, w, h, col);
   scr.text(scr.fit(name, w - 6), x + 3, y + 3, C.dim);
-  scr.text(scr.fit(word, w - 6), x + 3, y + 12, col);
+  scr.text(scr.fit(word, w - 6), x + 3, y + 3 + Math.round(9 * tz), col);
 }
 
 function gauge(scr, x, w, label, val, frac, bad) {
   const y = 184, col = bad ? C.bad : C.cyan;
+  const tz = scr.tz || 1, v = Math.round(1 + 10 * tz), bar = v + 11;   // the value line and the bar follow the text size
   scr.text(label, x + 3, y + 1, C.dim);
-  scr.text(val, x + w - 3, y + 11, bad ? C.bad : C.text, 'right');
-  scr.box(x + 3, y + 22, w - 6, 7, C.frame);
+  scr.text(val, x + w - 3, y + v, bad ? C.bad : C.text, 'right');
+  scr.box(x + 3, y + bar, w - 6, 7, C.frame);
   const f = Math.round((w - 10) * Math.max(0, Math.min(1, frac)));
-  if (f > 0) scr.rect(x + 5, y + 24, f, 3, col);
+  if (f > 0) scr.rect(x + 5, y + bar + 2, f, 3, col);
 }
 
 export function drawSys(scr, { extra = 0 } = {}) {   // extra: width added on a wider screen (the bridge's): the banner reaches both edges

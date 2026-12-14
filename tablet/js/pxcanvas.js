@@ -67,27 +67,29 @@ export function createScreen(onTap, { hd = false } = {}) {
       run((x0, y0, x1, y1) => { g.moveTo((x0 | 0) + 0.5, (y0 | 0) + 0.5); g.lineTo((x1 | 0) + 0.5 + (x0 === x1 && y0 === y1 ? 0.01 : 0), (y1 | 0) + 0.5); });
       g.stroke(); g.restore();
     },
-    textW: (s, z = 1) => (String(s).length * ADV - 1) * z,
+    tz: 1,   // text size multiple for this screen (the bridge's screens set it; every text, its width and fit follow)
+    textW: (s, z = 1) => (String(s).length * ADV - 1) * z * (z === 1 ? api.tz : 1),
     /** text with its top-left at (x, y); the cell is 8 high (capitals use rows 1-6). align: 'left' | 'right' | 'center'.
      *  z: whole-pixel scale (2 = big read-outs: every glyph pixel a 2 x 2 block, advance 12) */
     text(s, x, y, c, align = 'left', z = 1) {
-      s = String(s); if (align === 'right') x -= api.textW(s, z); else if (align === 'center') x -= api.textW(s, z) >> 1;
+      s = String(s); if (z === 1) z = api.tz; if (align === 'right') x -= api.textW(s, z); else if (align === 'center') x -= api.textW(s, z) >> 1; 
       x = Math.round(x); y = Math.round(y);   // whole pixels: a fractional start smears every glyph
       g.fillStyle = c;
       if (hd) {   // each letter centred in its 6 x 8 cell, so widths and places match the pixel font
         g.font = `600 ${8.4 * z}px ${monoFont()}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
         for (let k = 0; k < s.length; k++) if (s[k] !== ' ') g.fillText(s[k], x + (k * ADV + 2.5) * z, y + 7 * z);
-        return x + api.textW(s, z);
+        return x + (s.length * ADV - 1) * z;
       }
+      z = Math.max(1, Math.round(z));   // the pixel look: whole-pixel glyph blocks
       for (let k = 0; k < s.length; k++) {
         const gl = GLYPHS[s[k]] || GLYPHS['?']; if (!gl || s[k] === ' ') continue;
         const rows = gl[1].split('/');
         for (let r = 0; r < rows.length; r++) for (let q = 0; q < 5; q++) if (rows[r][q] === '#') g.fillRect(x + (k * ADV + q) * z, y + (gl[0] + r) * z, z, z);
       }
-      return x + api.textW(s, z);
+      return x + (s.length * ADV - 1) * z;
     },
     /** cut a string to fit w pixels */
-    fit: (s, w) => String(s).slice(0, Math.max(0, Math.floor((w + 1) / ADV))),
+    fit: (s, w) => String(s).slice(0, Math.max(0, Math.floor((w + 1) / (ADV * api.tz)))),
     /** a tap area in art pixels. near: also hit by a tap within 10 px (small parts). fn(x, y) gets the tap in art pixels */
     hit(x, y, w, h, fn, near = false, id = '') { hits.push({ x, y, w, h, fn, near, id }); },
     /** a press-and-hold area (the guarded SEND switch): down(x, y) on the press, up() when it lifts. A tap alone runs nothing else here. */

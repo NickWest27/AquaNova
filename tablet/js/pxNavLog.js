@@ -50,12 +50,13 @@ export function drawLog(scr, x, y, measure = false) {
     const th = s.speed > 0.3 ? tot / s.speed : null;
     rows.push([['TOTAL ', C.key], [`${tot.toFixed(1)}NM`, C.val], [' ETA ', C.key], [th != null ? `${pad(th)}:${pad((th * 60) % 60)}` : '--:--', C.time]]);
   } else rows.push([['DEST POS ', C.key], ['NONE', C.dim]]);
-  const lineW = (r) => r.reduce((w, [t2]) => w + t2.length * 6, 0) - 1;
-  const w = Math.min(230, Math.max(...rows.map(lineW)) + 10), h = rows.length * 9 + 7;
+  const tz = scr.tz || 1, P = Math.round(9 * tz), CW = 6 * tz;   // the bridge's screens draw their text larger (scr.tz): the rows and columns follow
+  const lineW = (r) => r.reduce((w, [t2]) => w + t2.length * CW, 0) - 1;
+  const w = Math.min(230 * tz, Math.max(...rows.map(lineW)) + 10), h = rows.length * P + 7;
   if (measure) return { x, y, w, h };
   scr.rect(x, y, w, h, C.panel);
   scr.box(x, y, w, h, C.frame); scr.box(x + 1, y + 1, w - 2, h - 2, '#526075');   // a double frame, as the concept art's panel
-  rows.forEach((r, i) => { let cx = x + 5; for (const [t2, c] of r) { const max = Math.floor((x + w - 4 - cx) / 6); scr.text(t2.slice(0, Math.max(0, max)), cx, y + 4 + i * 9, c); cx += t2.length * 6; } });
+  rows.forEach((r, i) => { let cx = x + 5; for (const [t2, c] of r) { const max = Math.floor((x + w - 4 - cx) / CW); scr.text(t2.slice(0, Math.max(0, max)), cx, y + 4 + i * P, c); cx += t2.length * CW; } });
   return { x, y, w, h };
 }
 

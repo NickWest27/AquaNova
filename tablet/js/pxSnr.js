@@ -145,9 +145,9 @@ function panel(scr, src, cons, st, E) {
   scr.text(scr.fit(String(src.name || '').toUpperCase() + (src.ok ? '' : ' NO LINK'), w - scr.textW(mode) - 10), right, y + 3, src.ok ? C.white : C.bad, 'right');
   const live = cons.filter((c) => !c.lost).length, sw = st.sweep;
   const stat = sw ? `PULSE ${((Math.min(360, sw.az) / 360) * MAP_SWEEP_NM).toFixed(1)} NM` : st.scan ? `SCANNING ${Math.max(0, Math.ceil(st.scan.until - sim.s.clock))} S` : `${live} CONTACT${live === 1 ? '' : 'S'}${cons.length > live ? ` ${cons.length - live} OLD` : ''}`;
-  scr.text(stat, X, y + 17, sw || st.scan ? C.yel : C.txt);
+  scr.text(scr.fit(stat, w - 40), X, y + 17, sw || st.scan ? C.yel : C.txt);
   // LOG: the track log in place of the list
-  const lw = 30, lx = right - lw; scr.rect(lx, y + 12, lw, 16, ui.log ? C.on : C.key); scr.rect(lx, y + 12, lw, 1, ui.log ? C.yel : C.keyHi);
+  const lw = Math.max(30, Math.round(30 * (scr.tz || 1) * 0.9)), lx = right - lw; scr.rect(lx, y + 12, lw, 16, ui.log ? C.on : C.key); scr.rect(lx, y + 12, lw, 1, ui.log ? C.yel : C.keyHi);
   scr.text('LOG', lx + (lw >> 1), y + 16, ui.log ? C.ink : C.white, 'center'); scr.hit(lx, y + 12, lw, 16, () => { ui.log = !ui.log; }, false, 'snr.log');
   scr.rect(x, y + 30, w, 1, C.keyHi);
   const top = y + 33, bottom = y + PN.h - 1, sel = selected();
