@@ -36,6 +36,8 @@ def main():
             page.tap("#station .st-back"); page.wait_for_timeout(200)
             tap_hs("SENSORS"); page.wait_for_timeout(600)
             check(f"{tag}: right station opens Sensors", page.inner_text("#station .st-title").strip().lower() == "sensors")
+            try: page.wait_for_selector("#station canvas.px-screen", timeout=8000)
+            except Exception: pass
             check(f"{tag}: the SONAR page is a canvas", page.locator("#station canvas.px-screen").count() == 1)   # contacts and scans are tested in sonar_test, site_survey_test, analysis_test
             page.screenshot(path=f"{SHOTS}/b-{tag}-2sensors.png")
             page.tap("#station .st-back"); page.wait_for_timeout(200)
