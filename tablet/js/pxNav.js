@@ -72,8 +72,10 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
         }
       }
     };
+    // a changed coast (tiles loading in) must rebuild the cached green: its identity goes in the key
+    const fillCoastId = (sf) => { const lv = sf.rough && sf.rough.find((l) => l.l === 0); return lv ? sf.rough.length + ':' + lv.lines.length : 'none'; };
     const coastSegs = () => { const lv = seafloor.rough.find((l) => l.l === 0), out = []; if (lv) forSegs(lv, (p0, p1) => out.push(p0.x | 0, p0.y | 0, p1.x | 0, p1.y | 0)); return Int32Array.from(out); };
-    drawFill(scr, box, (x, y) => { const u = unrot(x, y); return { lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }; }, [c.lat.toFixed(3), c.lon.toFixed(3), st.range, Math.round(upDeg), st.fill ? Math.floor(Date.now() / 5000) : 0].join(), !st.fill, coastSegs);
+    drawFill(scr, box, (x, y) => { const u = unrot(x, y); return { lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }; }, [Math.round(c.lat * ky * 8), Math.round(c.lon * kx * 8), st.range, upDeg.toFixed(2), box.x, box.y, box.w, box.h, fillCoastId(seafloor), st.fill ? Math.floor(Date.now() / 5000) : 0].join(), !st.fill, coastSegs);
     const lines = (levels, colFor, dash, clip) => {
       for (const lv of levels) {
         const col = colFor(lv.l); if (!col) continue;
