@@ -91,3 +91,7 @@ New `tablet/js/dialogueSide.js` (`faceSideOf`, `sceneBoxClass`, `faceRow`, `scen
 
 ## Sender picture in Comms (2026-12-13)
 New `tablet/js/senderPicture.js` (`senderId(from)` maps a sender line to a contact id, `senderImage(from)` returns a loaded image or null, `drawSender` cover-crops it; uses `ART.tightPicture(contactId)` when Assets adds it, else nothing; tests set `hook.fn`). `pxComms.js`: the open letter's seal (art 279,27, 32x26) shows the picture for incoming mail; list rows show a 17x17 picture at the card's right end (unread dot moves left). No picture: initials seal and no gap. Portraits are never mirrored. Test: `tools/sender_picture_test.py`; shots `docs/mockups/sender_*.png`.
+
+
+## From story (2026-12-14): Manny's dialogue (B-054)
+See docs/STORY.md, "Manny's dialogue in the dry dock": `tablet/js/manny.js` exports `greeting()`, `orders()` and `run(id)`; the screen is yours.

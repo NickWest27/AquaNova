@@ -665,6 +665,50 @@
     "Captain, UOA has traffic waiting for us, but we have no link. Shall I float the comm buoy?",
     "UOA has traffic for us, Captain, and we have no link. Do you want the comm buoy floated?"
    ]
+  },
+  "manny": {
+   "greet": {
+    "work": [
+     "Tavares. {jobs} still in work, about {left} to go. What do you need, Captain?",
+     "Manny Tavares. We are still at {jobs}, about {left} left. Tell me what you need."
+    ],
+    "idle": [
+     "Tavares. The yard is square with you, Captain. What do you need?",
+     "Manny Tavares. Nothing on the bench for you today. What do you need?"
+    ],
+    "hurt": [
+     "Tavares. I can see the damage from here, Captain. Want a quote, or are you here to tell me what you broke?"
+    ]
+   },
+   "quote": [
+    "Here is what I have, Captain. Read it over and tell me.",
+    "The quote is in front of you. It is what it costs, Captain, not what I would like it to."
+   ],
+   "noQuote": [
+    "Nothing to quote you today, Captain. The yard is square with you."
+   ],
+   "thatsAll": [
+    "Right you are, Captain. I will be on the quay.",
+    "All right. You know where to find me."
+   ],
+   "splashClear": [
+    "She is signed off, Captain. I would sail in her myself. Lines are coming off."
+   ],
+   "splashWarn": [
+    "Captain, the work is not done: {jobs} still outstanding. I would rather finish it. Your call.",
+    "Not yet, Captain. {jobs} not done. I will not tell you what to do with your ship, but I will tell you it is not ready."
+   ],
+   "splashAnyway": [
+    "Your ship, your call. I will patch what I can. A patch is not a repair, Captain.",
+    "Aye. She goes out as she is. Bring her back and we will set her right."
+   ],
+   "wait": [
+    "Good. I will have her done.",
+    "Wise. The work is the work, Captain."
+   ],
+   "none": [
+    "I cannot do that from here, Captain."
+   ]
   }
  }
 }
