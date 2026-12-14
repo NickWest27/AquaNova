@@ -43,6 +43,14 @@ with sync_playwright() as p:
               off(); const nm=Math.hypot((s.lat-d.lat)*60,(s.lon-d.lon)*60*Math.cos(d.lat*Math.PI/180));
               return {{arrived, nm, at: s.at&&s.at.name, hits, n}};""")
             check(f"{d['name']}: she sails in, stops by the dock and is 'at' it, no bumps", sail["arrived"] and sail["nm"] < 0.5 and sail["at"] == d["name"] and not sail["hits"], sail)
+    # B-055: undocking is safe from every port: the hull stays the same, at rest and under way, whatever the water depth at the berth
+    for d in docks:
+        u = js(f"""const d=sim.s.pois.find(p=>p.id==={d['id']!r}), s=sim.s; sf.loadTiles(sf.tilesNear(d.lat,d.lon,5)); await new Promise(r=>setTimeout(r,2500));
+          Object.assign(s,{{lat:d.lat,lon:d.lon,docked:true,at:d,wpt:null,auras:[],cruise:false,speed:0,throttle:0,depth:0,targetDepth:0,damage:0}}); let hits=[]; const off=sim.on((t,x)=>{{ if(t==='bump' && x.kind!=='ao-near') hits.push(x.kind); }});
+          sim.step(1); s.docked=false; for(let i=0;i<200;i++) sim.step(1); const rest=s.damage;
+          s.speed=3; s.throttle=0.3; for(let i=0;i<200;i++) sim.step(1); off();
+          return {{rest, dmg:s.damage, hits, floor:sim.floorAt(d.lat,d.lon)}};""")
+        check(f"{d['name']}: undocking leaves the hull as it was (floor {u['floor']})", u["rest"] == 0 and u["dmg"] == 0 and "bottom" not in u["hits"], u)
     check("no page errors", not errs, errs)
     b.close()
 print("FAILED: " + ", ".join(fails) if fails else "all ok"); sys.exit(1 if fails else 0)

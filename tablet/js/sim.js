@@ -890,7 +890,7 @@ const stepOnce = (dt) => {
     if (!seafloor.inside(s.lat, s.lon)) hit = nm > 0 ? 'edge' : null;
     else if (nm > 0 && !harbor && !nearDock({ lat: prevLat, lon: prevLon }) && seafloor.crossesCoast({ lat: prevLat, lon: prevLon }, s, 0)) hit = 'shoal';   // across the drawn coast line where the grid shows water: aground, as on a shoal
     else {
-      const fl = sim.floorAt(s.lat, s.lon), keel = harbor ? HARBOR_CLEAR : KEEL;
+      const fl = sim.floorAt(s.lat, s.lon), keel = harbor ? Math.min(HARBOR_CLEAR, Math.max(0, fl)) : KEEL;   // in a harbour the clearance never exceeds the water there: a ship at the surface over a shallow berth (Woods Hole, 2.7 m) is not on the bottom (B-055)
       if (!harbor && fl < KEEL) hit = nm > 0 ? 'shoal' : null;   // a ship that is not moving cannot run aground
       else if (s.depth > fl - keel) { s.depth = Math.max(0, fl - keel); if (!sim.onBottom) hit = 'bottom'; sim.onBottom = true; }
       else sim.onBottom = false;
