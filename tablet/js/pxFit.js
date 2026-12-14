@@ -19,7 +19,7 @@ export function pxFit(wrap, cv, { page = false, bezel = true, flex = false, onRe
   const fit = () => {
     if (cv.parentNode !== wrap || !wrap.isConnected) { if (bez) bez.remove(); mode(false); return; }
     mode(true);   // the screen is not showing (the launch bay in HD): no case either
-    const cw = wrap.clientWidth, ch = wrap.clientHeight; if (!cw || !ch) return;
+    const cw = wrap.clientWidth, ch = wrap.clientHeight; if (!cw || !ch) { if (cv._release) cv._release(); return; }   // not showing: no backing store
     if (flex && cv._resize) {   // the art size that matches the box's shape: the short side stays 240 or 320 art pixels
       const wide = cw / ch >= W / H, nw = wide ? Math.round((H * cw) / ch) : W, nh = wide ? H : Math.round((W * ch) / cw);
       if (cv._resize(nw, nh) && onResize) onResize();
@@ -28,6 +28,7 @@ export function pxFit(wrap, cv, { page = false, bezel = true, flex = false, onRe
     const zoom = (wrap.getBoundingClientRect().width / cw) * (window.devicePixelRatio || 1);   // device pixels per CSS pixel (the station may sit in a scaled stage)
     const hd = cv.classList.contains('hd');   // an HD screen is smooth-scaled to fill (CLAUDE.md); whole steps are for pixel art
     const n = hd ? Math.min(cw / aw, ch / ah) * zoom : Math.max(1, Math.floor(Math.min(cw / aw, ch / ah) * zoom)), k = n / zoom;          // n device pixels per art pixel; k CSS pixels per art pixel
+    if (hd && cv._setScale && cv._setScale(Math.ceil(n - 0.01))) queueMicrotask(() => { if (cv.isConnected && !cv._released) (onResize || cv._redraw || (() => {}))(); });   // after the caller has finished building the page (its draw function may not exist yet)   // the backing store follows the box (device pixels per art pixel, rounded up), not 6 x the art
     const snap = (v) => Math.round(v * zoom) / zoom;                                           // a CSS length that lands on a whole device pixel
     Object.assign(cv.style, { width: `${aw * k}px`, height: `${ah * k}px`, transform: 'none', position: 'absolute' });
     if (page || !bezel || !getBezel()) {

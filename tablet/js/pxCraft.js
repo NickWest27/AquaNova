@@ -26,13 +26,13 @@ export function makeLayers(craftFn) {
   const layers = new WeakMap();
   return function layersFor(scr, box) {
     let L = layers.get(scr);
-    if (L && L.bw === box.w && L.bh === box.h && L.hd === !!scr.hd) return L;
+    if (L && L.bw === box.w && L.bh === box.h && L.hd === !!scr.hd && L.S === scr.S) return L;
     const a = box.w / box.h, craft = () => { const c = craftFn(); return c ? { ...c, speed: Math.min(c.kt || 0, 20), lights: true } : { lat: 0, lon: 0, heading: 0, depth: 0, speed: 0, lights: false }; };
     const snow = createSnow(document.createElement('canvas'), craft, { aspect: a });
     const vw = Math.round(Math.max(400, 360 * a)), vh = Math.round(vw / a), k = (box.w * (scr.hd ? scr.S : 1)) / vw;
     const syn = createSynth(document.createElement('div'), { overlay: true, scale: k }); syn.setAspect(a);
     const ov = document.createElement('canvas'); ov.width = Math.round(vw * k); ov.height = Math.round(vh * k);
-    L = { snow, syn, ov, vw, vh, k, st: {}, t: 0, synAt: 0, bw: box.w, bh: box.h, hd: !!scr.hd };
+    L = { snow, syn, ov, vw, vh, k, st: {}, t: 0, synAt: 0, bw: box.w, bh: box.h, hd: !!scr.hd, S: scr.S };
     layers.set(scr, L);
     return L;
   };

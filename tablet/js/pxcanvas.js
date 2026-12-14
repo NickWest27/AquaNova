@@ -14,18 +14,23 @@ export const HD_SCALE = 6;
 let MONO = null;
 const monoFont = () => MONO || (MONO = (getComputedStyle(document.documentElement).getPropertyValue('--mono') || 'monospace').trim());
 export function createScreen(onTap, { hd = false } = {}) {
-  const S = hd ? HD_SCALE : 1;
+  // S: backing pixels per art pixel. HD starts small and pxFit.js sets it to fit the box the screen is drawn in (device pixels, at most HD_SCALE); a hidden screen holds no backing store (release()).
+  let S = hd ? 2 : 1;
   let aw = W, ah = H;   // the screen's size in art pixels: 320 x 240, unless resize() makes it fit a wider or taller box (the bridge's NAV screens)
   const cv = document.createElement('canvas');
   cv.width = aw * S; cv.height = ah * S; cv._aw = aw; cv._ah = ah; cv.className = 'px-screen' + (hd ? ' hd' : '');
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = hd; if (hd) g.setTransform(S, 0, 0, S, 0, 0);
   let hits = [], holds = [], swipes = [];
   const api = {
-    canvas: cv, g, hd, S,
+    canvas: cv, g, hd, get S() { return S; },
     get marks() { return globalThis.__pxMarks || null; },   // tests: set window.__pxMarks = [] and the pages record what they drew there
     get w() { return aw; }, get h() { return ah; },
     /** change the screen's size in art pixels (clears it: draw again) */
-    resize(w, h) { if (w === aw && h === ah) return false; aw = w; ah = h; cv._aw = w; cv._ah = h; cv.width = w * S; cv.height = h * S; g.imageSmoothingEnabled = hd; if (hd) g.setTransform(S, 0, 0, S, 0, 0); return true; },
+    resize(w, h) { if (w === aw && h === ah) return false; aw = w; ah = h; cv._aw = w; cv._ah = h; if (cv._released) return true; cv.width = w * S; cv.height = h * S; g.imageSmoothingEnabled = hd; if (hd) g.setTransform(S, 0, 0, S, 0, 0); return true; },
+    /** backing pixels per art pixel (HD only): clears the canvas, so the page draws again. Returns true when it changed. */
+    setScale(n) { n = hd ? Math.max(1, Math.min(HD_SCALE, Math.round(n))) : 1; if (n === S && !cv._released) return false; S = n; cv._released = false; cv.width = aw * S; cv.height = ah * S; g.imageSmoothingEnabled = hd; if (hd) g.setTransform(S, 0, 0, S, 0, 0); return true; },
+    /** a screen that is not showing holds no pixels: the canvas shrinks to 1 x 1 until pxFit sets its scale again */
+    release() { if (cv._released) return false; cv._released = true; cv.width = 1; cv.height = 1; return true; },
     clear(c) { hits = []; holds = []; swipes = []; g.fillStyle = c; g.fillRect(0, 0, aw, ah); },
     px(x, y, c) { g.fillStyle = c; g.fillRect(x | 0, y | 0, 1, 1); },
     rect(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(x | 0, y | 0, w | 0, h | 0); },
@@ -53,6 +58,14 @@ export function createScreen(onTap, { hd = false } = {}) {
         const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } i++;
       }
       return i + 1;
+    },
+    /** many plain (solid, one colour) line segments in one stroke, cut to the box clip { x, y, w, h }: run(seg) is called once and calls seg(x0, y0, x1, y1) for each segment.
+     *  HD: one path and one stroke (the coast has thousands of segments); retro: the pixel line, cut to the box. */
+    batch(col, clip, run) {
+      if (!hd) { run((x0, y0, x1, y1) => api.line(x0, y0, x1, y1, col, (j, x, y) => (x >= clip.x && x < clip.x + clip.w && y >= clip.y && y < clip.y + clip.h ? col : null))); return; }
+      g.save(); g.beginPath(); g.rect(clip.x, clip.y, clip.w, clip.h); g.clip(); g.beginPath(); g.lineWidth = 1; g.lineCap = 'round'; g.strokeStyle = col;
+      run((x0, y0, x1, y1) => { g.moveTo((x0 | 0) + 0.5, (y0 | 0) + 0.5); g.lineTo((x1 | 0) + 0.5 + (x0 === x1 && y0 === y1 ? 0.01 : 0), (y1 | 0) + 0.5); });
+      g.stroke(); g.restore();
     },
     textW: (s, z = 1) => (String(s).length * ADV - 1) * z,
     /** text with its top-left at (x, y); the cell is 8 high (capitals use rows 1-6). align: 'left' | 'right' | 'center'.
@@ -116,5 +129,6 @@ export function createScreen(onTap, { hd = false } = {}) {
   });
   cv.api = api;   // for the tests (scr.marks: pages record what they drew there when a test sets it)
   cv._resize = api.resize;   // for pxFit (a flex screen)
+  cv._setScale = api.setScale; cv._release = api.release; cv._redraw = onTap;   // for pxFit: the backing store follows the box; the page draws again after
   return api;
 }

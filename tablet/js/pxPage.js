@@ -37,6 +37,12 @@ function navPicture() {
   return { st, act: { zoom: none, cycleUp: none, toggleAhead: none, toggleLog: none, toggleMenu: none, show: none, lnav: none, pick: none } };
 }
 
+// One requestAnimationFrame for every mounted page (the bridge mounts a dozen, most of them hidden). It runs only while a page is mounted.
+const ticker = new Set(); let tickRaf = 0;
+const tickAll = (t) => { tickRaf = requestAnimationFrame(tickAll); for (const p of ticker) p.t(t); };
+ticker.add = function (p) { Set.prototype.add.call(this, p); if (!tickRaf) tickRaf = requestAnimationFrame(tickAll); return this; };
+ticker.delete = function (p) { const r = Set.prototype.delete.call(this, p); if (!this.size && tickRaf) { cancelAnimationFrame(tickRaf); tickRaf = 0; } return r; };
+
 /** Mount a page in host. tab: 'nav' | 'hlm' | 'snr'. picture: not touchable (the bridge's screens: the desk works them).
  *  tab may also be 'vw' or 'sys'. page: fill the station picture (pxFit page mode). title: shown in place of the tabs; tabs: show the Main display's tabs (a picture of it). Returns { m, update, destroy }. */
 export function mountPxPage(host, tab, { picture = false, page = false, title = '', tabs = false, bare = false, infoBars = false, go = () => {} } = {}) {   // bare: the chart alone (pxMain.js); tabs: true (the Main display's) or a list [[id, label]]; go(id): a tab was tapped
@@ -47,12 +53,12 @@ export function mountPxPage(host, tab, { picture = false, page = false, title = 
   let redraw = () => {};
   const pf = pxFit(wrap, scr.canvas, { page, bezel: false, flex: picture && bare, onResize: () => redraw() });   // the bridge's NAV screens fill their boxes whatever their shape
   const onHeading = (h) => { sim.setHeading(h); sim.cancelCourse(); };
-  const draw = () => { if (wrap.isConnected) drawMain(scr, { tab, tabs: tabs ? (Array.isArray(tabs) ? tabs : MAIN_TABS) : null, title, bare, go, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
+  const draw = () => { if (wrap.isConnected && !scr.canvas._released) drawMain(scr, { tab, tabs: tabs ? (Array.isArray(tabs) ? tabs : MAIN_TABS) : null, title, bare, go, onHeading, nav: tab === 'nav' ? navPicture() : null }); };
   redraw = draw; scr.again = draw;   // a door still swinging asks for the next frame (bayDiagram.js)
-  let raf = 0, last = 0;
   const GAPS = { hlm: 48, tac: 95, snr: 95, vw: 40, sys: 250, aur: 95, rem: 95, bay: 95, esm: 250, wtr: 500, lnk: 95, ctl: 190, con: 190, mal: 190 };   // the horizon, the sweep and the snow move smoothly; the chart follows the game's tick
-  const loop = (t) => { raf = requestAnimationFrame(loop); const gap = isFast() ? 16 : GAPS[tab] || 0; if (gap && t - last > gap && wrap.offsetParent) { last = t; draw(); } };
-  raf = requestAnimationFrame(loop);
+  let last = 0;
+  const me = { t: (t) => { const gap = isFast() ? 16 : GAPS[tab] || 0; if (gap && t - last > gap && wrap.offsetParent) { last = t; draw(); } } };
+  ticker.add(me);   // one shared requestAnimationFrame for every page (a hidden page costs one check, not a frame request)
   draw();
-  return { m: wrap, scr, look: hd ? 'hd' : 'retro', update: draw, setTab(t) { tab = t; draw(); }, destroy() { cancelAnimationFrame(raf); pf.destroy(); } };
+  return { m: wrap, scr, look: hd ? 'hd' : 'retro', update: draw, setTab(t) { tab = t; draw(); }, destroy() { ticker.delete(me); pf.destroy(); } };
 }

@@ -79,6 +79,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     const lines = (levels, colFor, dash, clip) => {
       for (const lv of levels) {
         const col = colFor(lv.l); if (!col) continue;
+        if (!dash && !clip) { scr.batch(col, { x: ox, y: oy, w: W, h: H }, (seg) => forSegs(lv, (p0, p1) => seg(p0.x, p0.y, p1.x, p1.y))); continue; }   // one stroke for the whole level (HD)
         let k = 0;
         forSegs(lv, (p0, p1, first) => { if (first) k = 0; k += scr.line(p0.x, p0.y, p1.x, p1.y, col, (j, x, y) => (inChart(x, y) && (!clip || clip(x, y)) && (!dash || ((k + j) % 6) < 3) ? col : null)); });
       }

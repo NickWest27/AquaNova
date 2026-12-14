@@ -113,3 +113,16 @@ Update (2026-12-14): Story's `tablet/js/manny.js` (greeting/orders/run) now driv
 
 ## Station open took 4 s (2026-12-14): bridge_test and main_display_test
 Cause (not the fit change): `pxNavFill.js` kept ONE cached land fill for all screens, and since B-050 (ac7eed7) its key includes the box size. The bridge draws NAV screens of three sizes at once (655, 776 and 320 wide), so each draw rebuilt the HD fill (about 400 ms), the main thread was busy and stations took 4 s to mount (the tests' 500 to 900 ms waits ran out). Fix: one cache per screen (`WeakMap` keyed by `scr`). Test: `tools/nav_fill_cache_test.py`. bridge_test, main_display_test, land_fill_test, fit_coast_test, nav_view_test all pass.
+
+## Performance (2026-12-14, Main's profile: the game runs slow on the iPad)
+Measured with `tools/perf_probe.py` (bridge, 1180 x 820, dpr 2, 6 s; Chrome TaskDuration share of the main thread; every canvas's backing pixels):
+| | before | after |
+|---|---|---|
+| main thread busy on the bridge | 44% | 16% (script 6%; the rest is paint and composite in headless Chrome) |
+| canvas memory, all canvases | 161 MB (40 Mpx) | 8 MB (1.9 Mpx) |
+| main screen canvas | 3930 x 1440 | 1965 x 720 (box 715 x 262 CSS, dpr 2) |
+| desk screen canvas | 4656 x 1440 | 776 x 240 (S = 1: its art is already wider than its box) |
+| hidden px-screens | 1920 x 1440 each | 1 x 1 |
+| canvas strokes a second (bridge) | about 21,800 | about 270 |
+| requestAnimationFrame calls a second from pxPage | about 11 loops x 60 | one shared ticker, 60 |
+What changed: (a) `pxcanvas.js`: the HD backing scale `S` is no longer fixed at 6: `setScale(n)`; `pxFit.js` sets it to the device pixels per art pixel of the box (rounded up, 1 to 6), then the page draws again (microtask, so a page whose `draw` is built after `pxFit` still works). (b) `release()`: a screen whose wrapper has no size (hidden) shrinks to 1 x 1 and comes back on show. (c) `pxPage.js`: one shared ticker instead of a requestAnimationFrame loop per page. (d) `pxcanvas.js` `batch()` and `pxNav.js`: the coast and depth lines are one stroke per level in HD (the dashed 120 m line and clipped lines still go segment by segment). `pxVw.js` and `pxCraft.js` layers are rebuilt when `S` changes. Not done: `scene.js` side-window loop and `mainDisplay.js` loop still use their own requestAnimationFrame (cheap when hidden); target of 15% was missed by a point or two. Test: `tools/canvas_budget_test.py` (shown px-screens at most 4x the device pixels of their box unless already at 1 backing pixel per art pixel; hidden ones at most 1 pixel; all canvases under 10 Mpx; the Main display and Comms stations open with no error). Screenshots at dpr 2 checked: `tools/shots/budget_bridge.png`, `budget_station.png`: text and lines are sharp.
