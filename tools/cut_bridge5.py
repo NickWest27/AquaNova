@@ -23,7 +23,7 @@ ROOT = crew_art.ROOT; SRC = os.path.join(ROOT, 'art_src', 'bridge2', 'bridge_fra
 COLS = 120; BOX = (512, 833, 934, 1002)   # the recess box of the Captain screen (x0, y0, x1, y1)
 TB_SCALE = 0.85; CX = 722
 SEAM_Y, BAND = 317, (305, 327)            # insert at the row where the wings are vertically uniform; mirror these rows
-PLANS = {'o': dict(cut=(740, 780), M=40, mode='owner'), 'c': dict(R=80, M=90, C=36, top=6, bottom=40, mode='carve'), 'a': dict(R=60, M=90, C=16, top=6, bottom=40, mode='carve'), 'b': dict(R=60, M=70, C=36, top=6, bottom=40, mode='carve'), 's': dict(R=40, M=70, C=16, top=6, bottom=40, mode='carve'),
+PLANS = {'f': dict(cut=(740, 780), M=40, mode='owner'), 'o': dict(cut=(740, 780), M=40, mode='owner'), 'c': dict(R=80, M=90, C=36, top=6, bottom=40, mode='carve'), 'a': dict(R=60, M=90, C=16, top=6, bottom=40, mode='carve'), 'b': dict(R=60, M=70, C=36, top=6, bottom=40, mode='carve'), 's': dict(R=40, M=70, C=16, top=6, bottom=40, mode='carve'),
   'p3': dict(N=92, top=6, bottom=40, mode='squash'), 'p1': dict(N=46, top=6, bottom=40, mode='none')}   # p3 (default): the owner's 92 rows, then the height squeezed by 4% to be 4:3 again; p1: 46 rows, no scaling at all
 LEFT = [(481, 842), (474, 883), (466, 924), (460, 967), (453, 1011)]; RIGHT = [(967, 842), (975, 883), (983, 924), (988, 967), (996, 1011)]   # light centres of the side buttons
 TOP = [(586, 813), (656, 813), (723, 813), (793, 813), (862, 813)]; BOT = [(561, 1019), (642, 1019), (724, 1019), (806, 1019), (886, 1019)]
@@ -96,6 +96,27 @@ def build_owner(plan):
     P = PLANS[plan]; S = np.array(Image.open(SRC).convert('RGB')); a, b = P['cut']
     img = np.concatenate([S[:a], S[b:]]); img = insert_rows(img, SEAM_Y, P['M'], BAND); assert img.shape == S.shape
     return img, (lambda x, y: (x, y)), 1.0
+
+# plan f (owner, 2026-12-14, "do not have to be perfect rectangles"): every opening follows the frame. Polygons measured on v5 (source px); rows below 780 are unchanged
+# in the final picture, rows 317 to 740 are 40 lower (the 40 rows added at the green line).
+DY = 40
+SCREENS_F = {
+    'NICOLE_SCREEN': [(246, 572), (377, 572), (377, 674), (292, 674), (272, 660), (262, 650), (246, 640)],
+    'ALEX_SCREEN': [(1074, 573), (1192, 573), (1192, 636), (1178, 648), (1165, 662), (1156, 674), (1074, 674)],
+}
+WINGS_F = {'LEFT_WING': [(176, 842), (374, 830), (326, 947), (121, 948)], 'RIGHT_WING': [(1078, 830), (1274, 842), (1330, 946), (1124, 946)]}
+CAPTAIN_F = [(439, 801), (1011, 801), (1074, 1046), (379, 1046)]   # the Captain display along the panel's inner rim; the lower frame (below y 1046) stays
+def poly_hole(H, W, poly, dy=0, inset=2):
+    from cut_bridge2 import poly_mask
+    return poly_mask((W, H), [(x, y + dy) for x, y in poly], inset)
+def holes_f(out, mags):
+    H, W = out.shape[:2]; holes = {}
+    M, core = mags['MAIN']; raw = cv2.dilate(core.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0   # the whole main screen along the frame: the magenta, no retouch
+    holes['MAIN'] = cv2.dilate(M.astype(np.uint8), np.ones((1, 1), np.uint8)) > 0 if False else raw
+    holes['CAPTAIN_DISPLAY'] = poly_hole(H, W, CAPTAIN_F)
+    for nm, poly in SCREENS_F.items(): holes[nm] = poly_hole(H, W, poly, DY)
+    for nm, poly in WINGS_F.items(): holes[nm] = poly_hole(H, W, poly)
+    return holes
 def build(plan):
     if PLANS[plan]['mode'] == 'carve': return build_carve(plan)
     if PLANS[plan]['mode'] == 'owner': return build_owner(plan)
@@ -112,7 +133,31 @@ def build(plan):
     def mp(x, y):   # a point of the SOURCE picture mapped to the final picture
         yy = y + (P['N'] if y >= SEAM_Y else 0) - P['top']; return ((x * s + pl) if P['mode'] == 'scale' else x, yy * s)
     return img, mp, s
+
+def main_f(plan):
+    """Plan f: every opening follows the frame (the owner: they need not be rectangles). Writes the preview (green = transparent); --final writes bridge5_original.webp and bridge5.png."""
+    img, mp, sc = build(plan); H, W = img.shape[:2]; mags = components(img.astype(int)); out = img.copy()
+    M, core = mags['NOTIFICATION']; x, y, w, h = largest_rect(core, 8, 1); out = repaint(out, M, (x, y, w, h), 14); note = (x, y, w, h)
+    holes = holes_f(out, mags); n = np.zeros((H, W), bool); n[y:y + h, x:x + w] = True; holes['NOTIFICATION'] = n
+    allm = np.zeros((H, W), bool)
+    for m in holes.values(): allm |= m
+    OUT = os.path.join(ROOT, 'tablet', 'retro', 'assets')
+    if '--final' in sys.argv:
+        Image.fromarray(np.dstack([out, np.where(allm, 0, 255).astype(np.uint8)]), 'RGBA').save(os.path.join(OUT, 'bridge5_original.webp'), quality=95, method=6)
+        fill = out.copy(); fill[allm] = (11, 16, 32); small = crew_art.snap(Image.fromarray(fill).resize((320, 240), Image.LANCZOS))
+        cut = np.zeros((240, 320), bool)
+        for m in holes.values(): cut |= cv2.resize(m.astype(np.float32), (320, 240), interpolation=cv2.INTER_AREA) > 0.5
+        Image.fromarray(np.dstack([np.array(small), np.where(cut, 0, 255).astype(np.uint8)]), 'RGBA').save(os.path.join(OUT, 'bridge5.png')); print('final files written')
+    pv = out.copy(); pv[allm] = (0, 200, 60); pv = Image.fromarray(pv); d = ImageDraw.Draw(pv); f = ImageFont.truetype(os.path.join(ROOT, 'tablet', 'assets', 'fonts', 'aqpixel.ttf'), 18)
+    print(f'{"opening":16} {"bounding box x,y,w x h":28} {"art px":18} area%')
+    for nm in ['MAIN', 'NOTIFICATION', 'CAPTAIN_DISPLAY', 'NICOLE_SCREEN', 'ALEX_SCREEN', 'LEFT_WING', 'RIGHT_WING']:
+        ys, xs = np.nonzero(holes[nm]); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; ya, xa = np.nonzero(cv2.resize(holes[nm].astype(np.float32), (320, 240), interpolation=cv2.INTER_AREA) > 0.5)
+        print(f'{nm:16} {x0},{y0}, {x1 - x0} x {y1 - y0}'.ljust(45) + f'{xa.min()},{ya.min()}, {xa.max() + 1 - xa.min()} x {ya.max() + 1 - ya.min()}'.ljust(18) + f' {100 * holes[nm].sum() / (W * H):.1f}%')
+        d.text((x0 + (x1 - x0) / 2 - d.textlength(nm, font=f) / 2, y0 + (y1 - y0) / 2 - 9), nm, fill=(255, 255, 255), font=f)
+    pv.save(os.path.join(ROOT, 'docs', 'mockups', 'bridge5_f_preview.png'))
 def main():
+    plan = next((a for a in sys.argv[1:] if a in PLANS), 'f')
+    if plan == 'f': return main_f(plan)
     plan = next((a for a in sys.argv[1:] if a in PLANS), 'o'); img, mp, s = build(plan); H, W = img.shape[:2]
     a = img.astype(int); mags = components(a); out = img.copy(); boxes = {}
     ratios = {'MAIN': (8, 3), 'NOTIFICATION': (8, 1), 'CAPTAIN_SCREEN': (4, 3)}; steel = {'MAIN': 30, 'NOTIFICATION': 14, 'CAPTAIN_SCREEN': 8}
