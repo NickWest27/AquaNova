@@ -45,6 +45,13 @@ export function drawMain(scr, { tab, tabs, go, onHeading, nav, title, bare }) {
   // bare (owner, 2026-12-08): the bridge's main screen and centre display show the chart alone, the whole screen, no tabs or keys: the desk pads are its controls
   // (2026-12-08, owner: "do the same for the other bridge pages"): VW fills the screen too; HLM, SNR and SYS keep their layout, centred where the tabs and keys were
   if (bare && scr.display) { drawDisplay(scr, { tab, nav }); return; }
+  if (bare && scr.picFit) {   // the page's picture only, at its own aspect (pxPage.js FIT_ART): the chart, the plot and panel, the view, the ship schematic
+    const g = scr.g, w = scr.w, h = scr.h;
+    if (tab === 'nav' && nav) drawNav(scr, nav.st, nav.act, { x: 0, y: 0, w, h }, { keys: false });
+    else if (tab === 'vw') drawVw(scr, { x: 0, y: 0, w, h });
+    else { g.save(); g.translate(0, tab === 'sys' ? 3 : -17); if (tab === 'tac') drawTac(scr, { keys: false }); if (tab === 'snr') drawSnr(scr, { keys: false }); if (tab === 'sys') drawSys(scr, {}); g.restore(); }
+    return;
+  }
   if (bare) {
     // The bridge's main screen is a box of its own shape (pxFit flex): 320 x 240 art tall, as wide as the box is. The NAV chart fills all of it; every other page lays out in the opening
     // between the info bar (left) and the vertical profile / bars (right), which lie over the corners: x from `ins` to `aw - ins`, the whole height (owner, 2026-12-14: one fit rule).
