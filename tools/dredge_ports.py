@@ -14,7 +14,7 @@ from scipy.sparse.csgraph import dijkstra
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from coastmask import CoastMask
 from depthmodel import Depth, ROOT, D
-DEPTH_M, WIDTH_M, BASIN_NM, DEEP_M, RES, RAD = 15.0, 160.0, 0.18, 30.0, 0.001, 0.22
+DEPTH_M, WIDTH_M, BASIN_NM, DEEP_M, RES, RAD = 15.0, 240.0, 0.18, 30.0, 0.001, 0.22   # 240 m wide: buoys stand 120 m either side of the centre line (data/channels.json)
 idx = json.load(open(os.path.join(D, 'index.json'))); W, S, E, N = idx['bounds']
 docks = []
 for f in json.load(open(os.path.join(ROOT, 'data', 'locations.json')))['features']:
@@ -64,7 +64,7 @@ for name, lat, lon, kind in docks:
     simp = rdp(path, 0.0012); simp = [(round(a, 5), round(b, 5)) for a, b in simp]
     simp = [(lat, lon)] + simp if np.hypot((simp[0][0] - lat) * 60, (simp[0][1] - lon) * 60 * kx) > 0.02 else simp          # the dock itself is the first point
     shallow = depth.ravel()[[int(ids[(np.abs(LA - a).argmin(), np.abs(LO - b).argmin())]) for a, b in path]].min()
-    if shallow >= DEPTH_M and dm.at([lat], [lon])[0] >= DEPTH_M: print(f'{name}: deep all the way ({shallow:.0f} m), no channel'); out.append(ent); continue
+    if dm.at([lat], [lon])[0] >= DEEP_M: print(f'{name}: the dock is in deep water already ({dm.at([lat], [lon])[0]:.0f} m), no channel'); out.append(ent); continue
     ent.update({'width_m': WIDTH_M, 'depth_m': DEPTH_M, 'pts': [[a, b] for a, b in simp]})
     length = sum(np.hypot((simp[i + 1][0] - simp[i][0]) * 60, (simp[i + 1][1] - simp[i][1]) * 60 * kx) for i in range(len(simp) - 1))
     print(f'{name}: channel {length:.1f} nm, {len(simp)} points, ends at {simp[-1]} (depth {dm.at([simp[-1][0]], [simp[-1][1]])[0]:.0f} m), shallowest on the way {depth.ravel()[[int(ids[(np.abs(LA - a).argmin(), np.abs(LO - b).argmin())]) for a, b in path]].min():.1f} m')
