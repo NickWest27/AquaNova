@@ -14,7 +14,7 @@ from scipy.sparse.csgraph import dijkstra
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from coastmask import CoastMask
 from depthmodel import Depth, ROOT, D
-DEPTH_M, WIDTH_M, BASIN_NM, DEEP_M, RES, RAD = 15.0, 240.0, 0.18, 30.0, 0.001, 0.22   # 240 m wide: buoys stand 120 m either side of the centre line (data/channels.json)
+DEPTH_M, WIDTH_M, BASIN_NM, DEEP_M, RES, RAD = 15.0, 240.0, 0.18, 20.0, 0.001, 0.22   # 240 m wide: buoys stand 120 m either side of the centre line (data/channels.json)
 idx = json.load(open(os.path.join(D, 'index.json'))); W, S, E, N = idx['bounds']
 docks = []
 for f in json.load(open(os.path.join(ROOT, 'data', 'locations.json')))['features']:
@@ -56,7 +56,7 @@ for name, lat, lon, kind in docks:
         rows.append(ids[ys, xs][m]); cols.append(ids[yd, xd][m]); w.append(step)
     g = coo_matrix((np.concatenate(w), (np.concatenate(rows), np.concatenate(cols))), shape=(ny * nx, ny * nx)).tocsr(); g = g + g.T
     dist, pred = dijkstra(g, directed=False, indices=int(ids[si]), return_predecessors=True)
-    far = np.hypot((LAT - lat) * 60, (LON - lon) * 60 * kx) >= 1.5; cand = ok & (depth >= DEEP_M) & far & np.isfinite(dist.reshape(ny, nx))
+    far = np.hypot((LAT - lat) * 60, (LON - lon) * 60 * kx) >= 0.3; cand = ok & (depth >= DEEP_M) & far & np.isfinite(dist.reshape(ny, nx))
     if not cand.any(): print('NO DEEP WATER FOUND for', name); out.append(ent); continue
     d2 = np.where(cand, dist.reshape(ny, nx), np.inf); gi = np.unravel_index(np.argmin(d2), d2.shape); k = int(ids[gi]); path = []
     while k >= 0 and k != int(ids[si]): path.append((LA[k // nx], LO[k % nx])); k = pred[k]

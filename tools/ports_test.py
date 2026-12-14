@@ -50,7 +50,7 @@ with sync_playwright() as p:
       return {res, near:near.length, nearSorted:near.every((b,i)=>i===0||near[i-1].nm<=b.nm), cn:ch.channelsNear(ch.list()[0].dock[0],ch.list()[0].dock[1],1).length};})()""")
     check("channels listed (at least 6, with buoys)", len(c["res"]) >= 6 and all(x["n"] >= 8 for x in c["res"]), [(x["id"], x["n"]) for x in c["res"]])
     for x in c["res"]:
-        check(f"{x['id']} channel: line is the dredged line, 12 m or more all along, ends in 25 m or more", x["sameLine"] and x["minLine"] >= 12 and x["endDepth"] >= 25, x)
+        check(f"{x['id']} channel: line is the dredged line, 12 m or more all along, ends in 20 m or more", x["sameLine"] and x["minLine"] >= 12 and x["endDepth"] >= 20, x)
         check(f"{x['id']} channel: every buoy floats in 3 m or more", x["minBuoy"] >= 3, x)
         check(f"{x['id']} channel: pairs straddle the line, red/green on the right side for {x['region']}, ids unique", x["badPair"] == 0 and x["wrongSide"] == 0 and x["dupIds"] == 0, x)
         check(f"{x['id']} channel: no gap between pairs over 0.5 nm; aim point lies ahead on the line", x["gap"] < 926 and x["ahead"] is not None and 50 < x["ahead"] < 250, x)
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     for d in r["out"]:
         check(f"{d['name']}: depth at the dock and round it is {need} m or more", d["atDock"] is not None and d["atDock"] >= need, d)
         if d["channel"]:
-            check(f"{d['name']}: the channel ({d['nm']:.1f} nm) is {need} m or more all the way and ends in deep water", d["min"] >= need and d["endDepth"] >= 25, d)
+            check(f"{d['name']}: the channel ({d['nm']:.1f} nm) is {need} m or more all the way and ends in deep water", d["min"] >= need and d["endDepth"] >= 20, d)
             check(f"{d['name']}: the channel does not cut across the coast", d["cuts"] == 0, d)
     check("no page errors", not errs, errs)
     b.close()

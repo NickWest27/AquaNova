@@ -1,5 +1,5 @@
 // Charted port channels with buoys (mapping session, 2026-12-14; data/channels.json made by tools/make_channels.py).
-// A channel runs from the dock out to the first water 30 m deep, along a dredged centre line, with pairs of red and green buoys 120 m either side.
+// A channel runs from the dock out to the first natural water 20 m deep, along a dredged centre line, with pairs of red and green buoys 120 m either side.
 // Lateral system: IALA B (red on the right/starboard when RETURNING from sea) for the US and Bermuda; IALA A (red on the left/port returning) for the Azores and Madeira.
 // Buoys are numbered from the sea: green odd, red even. All positions are { lat, lon }. Pure functions (makeChannels) so a Node test can use them.
 //   const ch = await loadChannels();                       // the game's channels (loaded once)

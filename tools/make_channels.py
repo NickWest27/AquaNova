@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Charted channels with buoys (owner 2026-12-14: "chart the channels for entry and exit from the docks, red and green buoys, just until deeper water").
   python3 tools/make_channels.py          (after dredge_ports.py)  -> data/channels.json
-Takes the dredged centre line of every port (data/seafloor/dredge.json: dock out to the first point with 30 m or more of water) and puts a pair of buoys across it about every
+Takes the dredged centre line of every port (data/seafloor/dredge.json: dock out to the first point with 20 m or more of natural water) and puts a pair of buoys across it about every
 0.25 nm (every 0.12 nm in the first half mile from the dock and at bends): one buoy HALF_M metres to each side of the line, moved towards the line until it floats
 in water at least 3 m deep (so a buoy never sits on land), never nearer than 35 m.
 Lateral system: IALA B (red on the RIGHT, starboard, when returning from sea) for the United States and Bermuda; IALA A (red on the LEFT, port, when returning from sea) for the
@@ -53,8 +53,8 @@ for port in dj['ports']:
         for side in ('port', 'starboard'):
             colour = 'red' if side == red_side else 'green'; num = 2 * n if colour == 'red' else 2 * n - 1
             la, lo = tolatlon(pair[side]); buoys.append({'id': f'{code}-{colour[0].upper()}{num}', 'c': colour, 'side': side, 'lat': round(la, 5), 'lon': round(lo, 5), 'pair': n, 'at_m': int(round(s))})
-    out.append({'id': pid, 'code': code, 'name': port['name'], 'region': 'IALA ' + region, 'dock': port['dock'], 'half_width_m': HALF_M, 'depth_m': port['depth_m'], 'length_nm': round(total / M, 2), 'line': [[a, b] for a, b in line], 'buoys': buoys})
+    out.append({'id': pid, 'code': code, 'name': port['name'], 'region': 'IALA ' + region, 'lateral': 'red to starboard (right) when returning from sea' if region == 'B' else 'red to port (left) when returning from sea', 'dock': port['dock'], 'half_width_m': HALF_M, 'depth_m': port['depth_m'], 'length_nm': round(total / M, 2), 'line': [[a, b] for a, b in line], 'buoys': buoys})
     print(f"{port['name']}: {n} pairs over {total / M:.1f} nm (IALA {region}), {len(buoys)} buoys")
-json.dump({'_doc': 'Charted channels for the ports (tools/make_channels.py). line: the centre line from the dock out to 30 m or more of water. buoys: red and green pairs across it. Lateral system: IALA B (red on the right/starboard returning from sea) for the US and Bermuda, IALA A (red on the left/port returning) for the Azores and Madeira. Buoy numbers rise from the sea: green odd, red even. at_m: metres from the dock along the line.',
+json.dump({'_doc': 'Charted channels for the ports (tools/make_channels.py). line: the centre line from the dock out to 20 m or more of natural water. buoys: red and green pairs across it. Lateral system: IALA B (red on the right/starboard returning from sea) for the US and Bermuda, IALA A (red on the left/port returning) for the Azores and Madeira. Buoy numbers rise from the sea: green odd, red even. at_m: metres from the dock along the line.',
            'lateral': {'B': 'red to starboard returning from sea', 'A': 'red to port returning from sea'}, 'channels': out}, open(os.path.join(ROOT, 'data', 'channels.json'), 'w'), separators=(',', ':'))
 print('data/channels.json', os.path.getsize(os.path.join(ROOT, 'data', 'channels.json')), 'bytes')
