@@ -32,7 +32,7 @@ def main():
         page.evaluate("window.__aq.scene('drydock')"); page.wait_for_timeout(300)
         page.mouse.click(*at(100, 120)); page.wait_for_timeout(1500)
         D = "!document.querySelector('.dd-dialogue').hidden"
-        check("tap elsewhere: Manny's dialogue, built like a crew dialogue (scene picture, rd-box, portrait row)", page.evaluate(D + " && document.querySelector('.dd-dialogue .rd img').getAttribute('src').includes('yardForeman_scene') && !!document.querySelector('.dd-dialogue .rd-box .comm-say') && document.querySelector('.dd-dialogue .comm-face').getAttribute('src').includes('yardForeman')"))
+        check("tap elsewhere: Manny's dialogue, built like a crew dialogue (scene picture, rd-box, his words; no portrait row)", page.evaluate(D + " && document.querySelector('.dd-dialogue .rd img').getAttribute('src').includes('yardForeman_scene') && !!document.querySelector('.dd-dialogue .rd-box .comm-reply') && !document.querySelector('.dd-dialogue .comm-face, .dd-dialogue .comm-say')"))
         orders = lambda: page.evaluate("[...document.querySelectorAll('.dd-dialogue [data-order]')].map(b=>b.dataset.order)")
         check("three orders: Get a quote, That's all, Splash now", orders() == ["Get a quote", "That's all", "Splash now"], str(orders()))
         check("no popup (no .modal)", page.evaluate("!document.querySelector('.modal:not([hidden])')"))
