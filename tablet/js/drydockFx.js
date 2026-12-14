@@ -8,7 +8,7 @@ import { sfx, sfxLoop } from './audio.js';
 
 const W = 1152, H = 864;
 /** Where the welders' torches are in the picture: [x, y, how often (1 = often), a name]. */
-export const WELDERS = [[577, 478, 1, 'left scaffold'], [886, 470, 0.7, 'right wing'], [628, 768, 0.8, 'bottom scaffold'], [912, 586, 0.5, 'right scaffold']];
+export const WELDERS = [[577, 478, 1, 'left scaffold'], [886, 470, 0.7, 'right wing']];   // top torches only: the sparks on the floor in the picture are where they land (B-053)
 const COLORS = ['#FFFDF5', '#FFE066', '#FFB838'];   // palette colours: white-hot, yellow, orange
 /** The yard noises, with how likely each one is (the welders' own crackle goes with their sparks). */
 export const YARD_SOUNDS = [['hammer', 3], ['clang', 2], ['grinder', 2], ['chainRattle', 2], ['steamHiss', 1], ['weldPop', 1]];
@@ -18,7 +18,7 @@ const pick = (list) => { let r = Math.random() * list.reduce((a, [, w]) => a + w
 export function createDryDockFx() {
   const cv = el('canvas', { class: 'dd-fx', 'aria-hidden': 'true' });
   const g = cv.getContext('2d');
-  let parts = [], glows = [], on = false, raf = 0, last = 0, hall = null;
+  let parts = [], glows = [], origins = [], on = false, raf = 0, last = 0, hall = null;
   const timers = new Set();
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (on) fn(); }, ms); timers.add(id); };
   const retro = () => getQuality() === 'retro';
@@ -27,6 +27,7 @@ export function createDryDockFx() {
   /** One burst from a torch: for a second or so, sparks fly up and out and fall. */
   function burst(x, y, secs) {
     const n = Math.round(secs * rand(18, 30)), t0 = performance.now();
+    if (!origins.some((o) => o[0] === x && o[1] === y)) origins.push([x, y]);
     for (let i = 0; i < n; i++) {
       const delay = (i / n) * secs * 1000;
       later(() => { for (let j = 0; j < 2; j++) { const a = -Math.PI / 2 + rand(-1.1, 1.1), v = rand(40, 170); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rand(0.35, 1.1), c: COLORS[Math.floor(Math.random() * 3)] }); } glows.push({ x, y, life: 0, max: 0.12 }); }, delay);
@@ -72,5 +73,6 @@ export function createDryDockFx() {
     },
     get running() { return on; },
     get sparks() { return parts.length; },   // tests
+    origins() { return origins.slice(); },   // tests: where bursts have started
   };
 }
