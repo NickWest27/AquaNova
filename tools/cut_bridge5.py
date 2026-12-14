@@ -23,7 +23,7 @@ ROOT = crew_art.ROOT; SRC = os.path.join(ROOT, 'art_src', 'bridge2', 'bridge_fra
 COLS = 120; BOX = (512, 833, 934, 1002)   # the recess box of the Captain screen (x0, y0, x1, y1)
 TB_SCALE = 0.85; CX = 722
 SEAM_Y, BAND = 317, (305, 327)            # insert at the row where the wings are vertically uniform; mirror these rows
-PLANS = {'c': dict(R=80, M=90, C=36, top=6, bottom=40, mode='carve'), 'a': dict(R=60, M=90, C=16, top=6, bottom=40, mode='carve'), 'b': dict(R=60, M=70, C=36, top=6, bottom=40, mode='carve'), 's': dict(R=40, M=70, C=16, top=6, bottom=40, mode='carve'),
+PLANS = {'o': dict(cut=(740, 780), M=40, mode='owner'), 'c': dict(R=80, M=90, C=36, top=6, bottom=40, mode='carve'), 'a': dict(R=60, M=90, C=16, top=6, bottom=40, mode='carve'), 'b': dict(R=60, M=70, C=36, top=6, bottom=40, mode='carve'), 's': dict(R=40, M=70, C=16, top=6, bottom=40, mode='carve'),
   'p3': dict(N=92, top=6, bottom=40, mode='squash'), 'p1': dict(N=46, top=6, bottom=40, mode='none')}   # p3 (default): the owner's 92 rows, then the height squeezed by 4% to be 4:3 again; p1: 46 rows, no scaling at all
 LEFT = [(481, 842), (474, 883), (466, 924), (460, 967), (453, 1011)]; RIGHT = [(967, 842), (975, 883), (983, 924), (988, 967), (996, 1011)]   # light centres of the side buttons
 TOP = [(586, 813), (656, 813), (723, 813), (793, 813), (862, 813)]; BOT = [(561, 1019), (642, 1019), (724, 1019), (806, 1019), (886, 1019)]
@@ -88,8 +88,17 @@ def build_carve(plan):
     img = steps_captain(S); img = insert_gaps(img, P['C']); img = carve_rows(img, P['R']); img = insert_rows(img, SEAM_Y, P['M'], BAND)
     img = img[P['top']:img.shape[0] - P['bottom']]; assert img.shape[0] == H, (img.shape, H)
     return img, (lambda x, y: (x, y)), 1.0
+
+CAPTAIN_PANEL = [(437, 799), (1026, 799), (1090, 1054), (375, 1054)]   # the Captain's whole display (screen and its buttons): along the panel's inner rim, where the owner drew the red line
+def build_owner(plan):
+    """The owner's own instructions (2026-12-14): cut rows 740 to 780 in a straight line, add the same number of rows where the green line is (y = 317), nothing rebuilt
+    (no seam carving, no button moves); the whole Captain panel becomes the opening."""
+    P = PLANS[plan]; S = np.array(Image.open(SRC).convert('RGB')); a, b = P['cut']
+    img = np.concatenate([S[:a], S[b:]]); img = insert_rows(img, SEAM_Y, P['M'], BAND); assert img.shape == S.shape
+    return img, (lambda x, y: (x, y)), 1.0
 def build(plan):
     if PLANS[plan]['mode'] == 'carve': return build_carve(plan)
+    if PLANS[plan]['mode'] == 'owner': return build_owner(plan)
     P = PLANS[plan]; S = np.array(Image.open(SRC).convert('RGB')); H, W = S.shape[:2]
     img = steps_captain(S); img = insert_rows(img, SEAM_Y, P['N'], BAND)
     img = img[P['top']:img.shape[0] - P['bottom']]; hh = img.shape[0]
@@ -104,19 +113,27 @@ def build(plan):
         yy = y + (P['N'] if y >= SEAM_Y else 0) - P['top']; return ((x * s + pl) if P['mode'] == 'scale' else x, yy * s)
     return img, mp, s
 def main():
-    plan = next((a for a in sys.argv[1:] if a in PLANS), 'p3'); img, mp, s = build(plan); H, W = img.shape[:2]
+    plan = next((a for a in sys.argv[1:] if a in PLANS), 'o'); img, mp, s = build(plan); H, W = img.shape[:2]
     a = img.astype(int); mags = components(a); out = img.copy(); boxes = {}
     ratios = {'MAIN': (8, 3), 'NOTIFICATION': (8, 1), 'CAPTAIN_SCREEN': (4, 3)}; steel = {'MAIN': 30, 'NOTIFICATION': 14, 'CAPTAIN_SCREEN': 8}
+    own = PLANS[plan]['mode'] == 'owner'; panel = None
     for nm, (M, core) in mags.items():
+        if own and nm == 'CAPTAIN_SCREEN': continue   # the whole panel is the opening (below), not the magenta screen
         x, y, w, h = largest_rect(core, *ratios[nm]); out = repaint(out, M, (x, y, w, h), steel[nm]); boxes[nm] = (x, y, w, h)
+    if own: panel = np.zeros((H, W), np.uint8); cv2.fillPoly(panel, [np.array(CAPTAIN_PANEL, np.int32)], 1); panel = panel > 0
     if '--final' in sys.argv:   # not run until the owner has seen the preview
         OUT = os.path.join(ROOT, 'tablet', 'retro', 'assets'); holes = np.zeros((H, W), bool)
         for (x, y, w, h) in boxes.values(): holes[y:y + h, x:x + w] = True
+        if panel is not None: holes |= panel
         Image.fromarray(np.dstack([out, np.where(holes, 0, 255).astype(np.uint8)]), 'RGBA').save(os.path.join(OUT, 'bridge5_original.webp'), quality=95, method=6)
         fill = out.copy(); fill[holes] = (11, 16, 32); small = crew_art.snap(Image.fromarray(fill).resize((320, 240), Image.LANCZOS))
         cut = cv2.resize(holes.astype(np.float32), (320, 240), interpolation=cv2.INTER_AREA) > 0.5
         Image.fromarray(np.dstack([np.array(small), np.where(cut, 0, 255).astype(np.uint8)]), 'RGBA').save(os.path.join(OUT, 'bridge5.png')); print('final files written')
     pv = Image.fromarray(out); d = ImageDraw.Draw(pv); f = ImageFont.truetype(os.path.join(ROOT, 'tablet', 'assets', 'fonts', 'aqpixel.ttf'), 22) if os.path.exists(os.path.join(ROOT, 'tablet', 'assets', 'fonts', 'aqpixel.ttf')) else ImageFont.load_default()
+    if panel is not None:
+        d.polygon([tuple(p) for p in CAPTAIN_PANEL], fill=(0, 200, 60)); ff0 = ImageFont.truetype(os.path.join(ROOT, 'tablet', 'assets', 'fonts', 'aqpixel.ttf'), 20)
+        xs = [p[0] for p in CAPTAIN_PANEL]; ys = [p[1] for p in CAPTAIN_PANEL]; t = ['CAPTAIN DISPLAY (screen and buttons)', f'top {CAPTAIN_PANEL[1][0] - CAPTAIN_PANEL[0][0]} / bottom {CAPTAIN_PANEL[2][0] - CAPTAIN_PANEL[3][0]} wide, {max(ys) - min(ys)} tall']
+        for k, tt in enumerate(t): d.text((400 + (720 - d.textlength(tt, font=ff0)) / 2, 900 + k * 28), tt, fill=(255, 255, 255), font=ff0)
     for nm, (x, y, w, h) in boxes.items():
         d.rectangle([x, y, x + w - 1, y + h - 1], fill=(255, 0, 255))
         lines = [nm.replace('_SCREEN', ''), f'{w} x {h}', f'{w / h:.3f} : 1', f'{100 * w / W:.1f}% x {100 * h / H:.1f}%'] if h > 100 else [f'{nm}  {w} x {h}  =  {w / h:.3f} : 1']
