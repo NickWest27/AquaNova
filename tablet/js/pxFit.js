@@ -21,7 +21,7 @@ export function pxFit(wrap, cv, { page = false, bezel = true, flex = false, onRe
     mode(true);   // the screen is not showing (the launch bay in HD): no case either
     const cw = wrap.clientWidth, ch = wrap.clientHeight; if (!cw || !ch) { if (cv._release) cv._release(); return; }   // not showing: no backing store
     if (flex && cv._resize) {   // the art size that matches the box's shape: the short side stays 240 or 320 art pixels, or, coarse, as many rows as give the art pixel its size on the player's screen
-      const stage = wrap.getBoundingClientRect().width / cw, rows = coarse ? Math.max(60, Math.min(H, Math.round((ch * stage) / coarse))) : H, cols = coarse ? Math.round((rows * 4) / 3) : W;
+      const stage = wrap.getBoundingClientRect().width / cw, rows = coarse ? Math.max(30, Math.min(H, Math.round((ch * stage) / coarse))) : H, cols = coarse ? Math.round((rows * 4) / 3) : W;
       const wide = cw / ch >= cols / rows, nw = wide ? Math.round((rows * cw) / ch) : cols, nh = wide ? rows : Math.round((cols * ch) / cw);
       if (cv._resize(nw, nh) && onResize) onResize();
     }
