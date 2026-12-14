@@ -27,7 +27,7 @@ def main():
         # out of the dock to a place at sea: the route starts with the centre line and the ship stays on it
         r = js("""const c=C.allChannels().find(c=>/Woods Hole/.test(c.port)); const s=sim.s;
           Object.assign(s,{lat:c.dock.lat, lon:c.dock.lon, docked:false, at:null, heading:200, targetHeading:200, speed:0, throttle:0, depth:0, targetDepth:0, sonar:false});
-          const dest={id:'t1', type:'waypoint', name:'OUT', lat:c.seaEnd.lat-0.15, lon:c.seaEnd.lon-0.05}; s.fixes=[dest]; const pr=sim.plotRoute(); if(!pr.ok) return {plot:pr};
+          const dest={id:'t1', type:'waypoint', name:'OUT', lat:c.seaEnd.lat+0.02, lon:c.seaEnd.lon+0.02}; s.fixes=[dest]; const pr=sim.plotRoute(); if(!pr.ok) return {plot:pr};
           s.speedFree=true; s.throttle=0.5; const first=s.route.slice(0,3).map(q=>!!q.ch); let maxX=0, minD=1e9, steps=0, offSteps=0;
           for(let i=0;i<10000 && s.wpt;i++){ sim.step(0.5); steps++; const x=C.crossTrackNm(c,s); const inCh=C.channelAt(s,0.3); if(inCh && inCh.channel===c && C.crossTrackNm(c,s)<0.3 && (s.route[0]&&s.route[0].ch)) { maxX=Math.max(maxX,x); const d=S.depthAt(s.lat,s.lon); if(d!=null) minD=Math.min(minD,d); } }
           return {first, maxX, minD, steps, left: s.route.length, wpt: !!s.wpt}""")
@@ -36,7 +36,7 @@ def main():
         check("the ship never leaves the dredged water (at least 12 m of water all along the channel)", r.get("minD", 0) >= 12, r)
         # a route that ends at the dock comes in along the centre line
         r2 = js("""const c=C.allChannels().find(c=>/Woods Hole/.test(c.port)); const s=sim.s; const dock={id:'d1', type:'port', name:'DOCK', lat:c.dock.lat, lon:c.dock.lon};
-          Object.assign(s,{lat:c.seaEnd.lat-0.1, lon:c.seaEnd.lon, docked:false, at:null}); const lr=sim.legsFor([dock], s); const rt=lr.route; return {ok:lr.ok, n:rt.length, inCh: rt.filter(q=>q.ch).length, last:{lat:rt[rt.length-1].lat, lon:rt[rt.length-1].lon, fix: rt[rt.length-1].fix}, dock:c.dock}""")
+          let pt=null; for(let a=0;a<360&&!pt;a+=15){ const la=c.seaEnd.lat+0.012*Math.cos(a*Math.PI/180), lo=c.seaEnd.lon+0.012*Math.sin(a*Math.PI/180)/Math.cos(c.seaEnd.lat*Math.PI/180), d=S.depthAt(la,lo); if(d!=null && d>=25 && !C.channelAt({lat:la,lon:lo},0.25)) pt={lat:la,lon:lo}; } if(!pt) return {ok:false, why:'no water point'}; Object.assign(s,{lat:pt.lat, lon:pt.lon, docked:false, at:null}); const lr=sim.legsFor([dock], s); if(!lr.ok) return {ok:false, why:lr.why, from:{lat:s.lat,lon:s.lon}, depthFrom:S.depthAt(s.lat,s.lon), sea:c.seaEnd, depthSea:S.depthAt(c.seaEnd.lat,c.seaEnd.lon)}; const rt=lr.route; return {ok:lr.ok, n:rt.length, inCh: rt.filter(q=>q.ch).length, last:{lat:rt[rt.length-1].lat, lon:rt[rt.length-1].lon, fix: rt[rt.length-1].fix}, dock:c.dock}""")
         check("a route that ends at the dock ends along the centre line, into the dock", r2["ok"] and r2["inCh"] >= 10 and abs(r2["last"]["lat"] - r2["dock"]["lat"]) < 1e-4 and r2["last"]["fix"] == "d1", r2)
         check("no page errors", not errs, errs[:3]); b.close()
     server.shutdown(); print("FAILED: " + ", ".join(fails) if fails else "All checks passed."); sys.exit(1 if fails else 0)
