@@ -45,6 +45,15 @@ Supplied: `data/world/ocean.json` (3 KB, parameters and the sources of their sha
 - `ocean.shipping(lat, lon, floorM?)` -> 0 to 1 from the lanes of `traffic.json`, the ports and bases of `places.json` and the shelf. `ocean.noiseDb(lat, lon, t, freqHz = 1000, floorM?)` -> ambient noise in dB re 1 uPa^2/Hz (wind, rain and shipping added as powers; shipping rules below 300 Hz, wind above).
 Cannot supply: real weather or real layer profiles (no measured data in the game); currents; a sound-speed profile or ray paths (only the layer, the channel axis and noise); anything outside the North Atlantic box (values are held at the edge). To make it a map instead of a function, sample it on a grid and ship that (not needed yet). Test: `tools/ocean_test.py`. I did not touch `sonar.js` or `traffic.js` for this.
 
+## Port depths, B-055 (2026-12-14)
+Problem: the grid read 2.7 m at the Woods Hole dock (and the fit gave 3 m at every shore), so the helm showed 3 m there. **Not touched:** the grounding/damage code (the `bugs2` session owns it). Fix in the data and the depth lookup only:
+- `data/seafloor/dredge.json` (2.3 KB, `tools/dredge_ports.py`, last step after `fit_to_coast.py`): for the home dock and every port/base of `places.json` the cheapest water route (over the drawn coast's water, preferring natural deep water) from the dock out to 30 m or more, simplified; six channels (Woods Hole 4.8 nm, Boston 6.3, New York 8.7, Newport 1.6, Bermuda 2.7, Horta 1.7). Ponta Delgada, Funchal and the open-sea base are deep already (a basin only). Every port gets a basin (0.18 nm) round the dock.
+- `seafloor.js` `depthAt`: inside a channel (160 m wide, soft edges) or a basin the floor is at least **15 m** (the ship's `KEEL` is 8 m, plus a 4 m margin = 12 m; 15 m gives slack). Land stays land (only a channel's own centre line may be raised where the grid reads land), so the chart's land fill is not flooded.
+- The draught: there is no separate draught in the data; `KEEL = 8` in `sim.js` ("hull height plus a margin") is what the helm uses, so the test uses 8 + 4.
+- Nantucket: **not in the data** (no dock or place), so there is nothing to check; tell me if it should be added as a port.
+- Bermuda now has a fine OSM coast (`tools/regions.json`, coast only; still no fine depth source).
+- Test: `tools/ports_test.py` walks every dock and every channel every 25 m: depth at and round the dock and along the channel at least 12 m, the channel ends in 25 m or more, no segment cuts across the coast. Passed with `harbor`, `land_fill`, `nav`, `seafloor`, `fine_dem`, `fit_coast`, `approach`.
+
 ## Needs the owner
 - Hosts blocked for this session: `www.ncei.noaa.gov`, `gis.ngdc.noaa.gov`, `coastwatch.pfeg.noaa.gov` (NOAA harbour surveys and ERDDAP). Allow them if you want those sources.
 - Bermuda has only the coarse grid, so its harbour uses the 4 m stopgap (ships can cross the island's last mile). Better data for Bermuda needs a source I have not found (EMODnet does not cover it; NOAA hosts are open now, so a NOAA/NCEI Bermuda DEM could be tried).

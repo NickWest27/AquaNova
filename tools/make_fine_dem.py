@@ -48,6 +48,7 @@ z = np.vstack([np.load(a.crm2), np.load(a.crm1)[1:]])[::-1]                    #
 sources.append(dict(name='US East Coast (CRM)', depth=np.where(z < 0, -z, 0).astype(np.float32), r0=0, c0=0, grid=0, slope=a.slope, bad_min=25, bad_rel=0.1))
 if a.emodnet:
     for r in json.load(open(os.path.join(ROOT, 'tools', 'regions.json')))['regions']:
+        if not r.get('emodnet'): continue   # a coast-only region (Bermuda: no fine depth source yet)
         f = os.path.join(a.emodnet, r['emodnet'] + '.npy')
         if not os.path.exists(f): print('missing', f); continue
         e = np.load(f); bW, bE, bS, bN = r['box']
