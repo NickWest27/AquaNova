@@ -133,54 +133,50 @@ function pageCtl(scr) {
 }
 const CARRIES_OF = (k) => V.CARRIES[k];
 
-// ---- CONTACTS (owner, 2026-12-08): the stations of one TYPE as cards; a tap opens the contact, with HAIL in the link column on the right ----
-function dirCards(scr) {
-  const list = V.dirList(), top = Math.min(V.ui.dirTop, Math.max(0, list.length - V.DIR_ROWS));
-  panel(scr, 1, 19, 318, 173, V.KIND_NAME[V.ui.kind]);
-  if (!list.length) scr.text(V.ui.kind === 'heard' ? 'NOTHING HEARD YET.' : 'NO CONTACTS OF THIS TYPE.', 8, 28, C.dim);
-  list.slice(top, top + V.DIR_ROWS).forEach((it, i) => {
-    const y = 26 + i * 20, done = hailed().includes(it.id) || V.callLog(it.id), edge = it.heard && it.heard.emergency ? C.bad : done ? C.green : C.ring, open = bandOpen(it.band);
-    frame(scr, chamfer(4, y, 300, 19, [4, 0, 0, 0]), 1, edge, C.panel); scr.rect(5, y + 4, 2, 11, edge);
-    scr.text(scr.fit((it.heard ? `${V.clockText(it.heard.at)} ` : '') + it.name.toUpperCase(), 190), 11, y + 2, it.heard && it.heard.emergency ? C.bad : C.white);
-    scr.text(`${it.band} ${V.freqText(it.band, it.mhz)}`, 11, y + 10, open ? C.lbl : C.dim);
-    scr.text(V.distText(it), 298, y + 2, C.yel, 'right'); scr.text(it.heard ? (it.heard.q || '') : V.rangeText(it), 298, y + 10, C.lbl, 'right');
-    scr.hit(4, y, 300, 19, () => V.openContact(it, { x: 4, y, w: 300, h: 19 }), false, 'dir.' + it.key);
-  });
-  scrollBar(scr, { x: 308, y: 25, h: 164, total: list.length, view: V.DIR_ROWS, pos: top, set: V.dirTo, id: 'dirbar' });
-}
-/** the open contact: the message page of the COMMS tab mirrored, the link column on the right with HAIL (and COURSE for a fix) */
-function contactPage(scr, it) {
-  const open = bandOpen(it.band), X = 7, CX = 128, XL = 264, ok = open, lines = V.contactLines(it), e = V.callLog(it.id);
-  frame(scr, chamfer(XL, 19, 55, 31, [0, 5, 0, 0]), 1, C.amber, C.panel);
-  scr.text(ok ? 'OPRTV' : 'ANT DOWN', XL + 4, 23, ok ? C.yel : C.bad); scr.text(it.band, XL + 4, 31, C.yel); scr.text(it.band === 'LPI' ? 'ACOUSTIC' : 'RADIO', XL + 4, 39, C.amber);
-  frame(scr, [[319, 53], [XL, 53], [XL, 74], [259, 80], [259, 104], [XL, 110], [XL, 114], [311, 114], [319, 106]], 1, C.ring, C.panel);
-  scr.text(V.KIND_NAME[it.kind] ? V.KIND_NAME[it.kind].replace(/S$/, '') : 'HEARD', XL + 4, 58, C.lbl); scr.text('CHANNEL', XL + 4, 78, C.lbl);
-  scr.text(V.freqText(it.band, it.mhz).replace(' MHZ', '').replace(' KHZ', ''), XL + 4, 86, C.white); scr.text(V.distText(it), XL + 4, 100, C.yel);
-  frame(scr, chamfer(XL, 118, 55, e ? 38 : 74, [12, 0, 0, 0]), 1, C.amber, C.mark);   // HAIL: beige, the top left cut away
-  scr.text('HAIL', XL + 27, e ? 133 : 151, C.ink, 'center'); scr.hit(XL, 118, 55, e ? 38 : 74, () => V.hailContact(it), false, 'contact.hail');
-  if (e) { frame(scr, chamfer(XL, 159, 55, 33, [0, 0, 0, 8]), 1, C.ring, C.panel); scr.text('ANSWERED', XL + 27, 172, C.dim, 'center'); }
-  frame(scr, chamfer(1, 19, 255, 173, [10, 10, 10, 10]), 1, C.ringOut, C.bg);
-  const seal = it.kind === 'heard' ? 'RX' : it.kind.slice(0, 3).toUpperCase();
-  frame(scr, chamfer(215, 26, 34, 28, [5, 5, 5, 5]), 1, C.ring, C.panel); scr.text(seal, 232, seal.length > 2 ? 36 : 36, C.yel, 'center', seal.length > 2 ? 1 : 2);
-  const nm = it.name.toUpperCase();
-  if (nm.length <= 13) scr.text(nm, X, 26, C.white, 'left', 2); else scr.text(scr.fit(nm, 200), X, 30, C.white);
-  scr.text(scr.fit(`${V.KIND_NAME[it.kind] || 'HEARD'} ${it.band} ${V.freqText(it.band, it.mhz)}`, 200), X, 44, C.txt);
-  scr.text(scr.fit(`DIST ${V.distText(it)}${it.heard ? '' : `   RANGE ${V.rangeText(it)}`}`, 200), X, 53, C.lbl);
-  scr.rect(5, 63, 247, 2, C.ringOut);
-  const top = Math.min(V.ui.top, Math.max(0, lines.length - V.LPP));
-  lines.slice(top, top + V.LPP).forEach((t, i) => scr.text(t, X, 70 + i * 9, it.heard && it.heard.emergency && i < 3 ? C.bad : t.startsWith(it.name.toUpperCase()) ? C.yel : C.txt));
-  scrollBar(scr, { x: 243, y: 69, h: 84, total: lines.length, view: V.LPP, pos: top, set: V.contactTo, id: 'contactbar' });
-  scr.text(scr.fit(V.ui.msg ? V.ui.msg.toUpperCase() : e ? 'ANSWERED' : '', 230), CX, 172, C.ok, 'center');
-  scr.hit(1, 19, 255, 173, V.closeContact, false, 'contact');   // a tap on the page puts it away
+// ---- CONTACTS: the radio head (owner, 2026-12-14, B-056, mockup option B). Pick a radio along the top, pick a frequency in the list (or tune the STANDBY and FLIP), then HAIL.
+// The strip at the foot shows the station on the ACTIVE frequency (its tight picture when it has one) and what was said on it. ----
+const RB = { y: 21, w: 39, h: 17 }, LX = 3, LY = 41, LW = 166, LH = 98, HX = 172, HW = 146, FY = 142;
+/** a button: a box with its label cut to fit (no text can protrude), tappable under id */
+function rbtn(scr, x, y, w, h, label, { col = C.lbl, bg = C.key, edge = C.ring, id, fn, on = false }) {
+  scr.rect(x, y, w, h, edge); scr.rect(x + 1, y + 1, w - 2, h - 2, on ? C.yel : bg);
+  const t = scr.fit(label, w - 4); scr.text(t, x + (w >> 1), y + ((h - 8) >> 1), on ? C.ink : col, 'center');
+  if (fn) scr.hit(x, y, w, h, fn, false, id);
 }
 function pageCon(scr) {
-  const z = V.ui.zoom, p = V.zoomP();
-  if (V.ui.contact) {
-    if (!z || p >= 1 || z.dir < 0) return contactPage(scr, V.ui.contact);
-    dirCards(scr); zoomFrames(scr, z.rect, p); scr.hit(1, 19, 318, 173, V.closeContact, false, 'contact'); return;
-  }
-  dirCards(scr);
-  if (z && z.dir < 0 && p < 1) zoomFrames(scr, z.rect, 1 - p);
+  const b = V.radioNow(), open = bandOpen(b), list = V.freqList(b), top = Math.min(V.ui.freqTop || 0, Math.max(0, list.length - V.FREQ_ROWS)), act = cm.mhz, sby = V.sbyOf(b), hp = V.headPanel();
+  // the radios
+  V.RADIOS.forEach(([band, label], i) => { const up = bandOpen(band); rbtn(scr, LX + i * 41, RB.y, RB.w, RB.h, label, { col: up ? C.lbl : C.dim, edge: band === b ? C.yel : C.ring, on: band === b, id: 'radio.' + band, fn: () => V.setRadio(band) }); });
+  scr.text(scr.fit(open ? `${b} ANTENNA UP` : `${b} ANTENNA DOWN`, 148), 170, 26, open ? C.ok : C.bad);
+  // the frequencies
+  panel(scr, LX, LY, LW, LH, `FREQUENCIES ${b}`);
+  if (!list.length) scr.text('NONE KNOWN. SCAN BAND.', 10, 56, C.dim);
+  list.slice(top, top + V.FREQ_ROWS).forEach((r, i) => {
+    const y = LY + 12 + i * 17, on = Math.abs(r.mhz - act) < 1e-6;
+    scr.rect(LX + 3, y, 150, 16, on ? C.yel : C.ring); scr.rect(LX + 4, y + 1, 148, 14, on ? C.key : '#0C213D');
+    scr.text(V.freqStr(b, r.mhz), LX + 7, y + 4, on ? C.yel : C.white);
+    scr.text(scr.fit(r.name || '--', 150 - 55), LX + 52, y + 4, r.c && r.near === false ? C.dim : on ? C.white : C.txt);
+    scr.hit(LX + 3, y, 150, 16, () => V.recall(r.mhz), false, 'freq.' + V.freqStr(b, r.mhz));
+  });
+  scrollBar(scr, { x: LX + 156, y: LY + 11, h: 85, total: list.length, view: V.FREQ_ROWS, pos: top, set: V.freqTo, id: 'freqbar', from: LX + 3 });
+  // the head: ACTIVE, STANDBY, FLIP, the step buttons, SECURE and SCAN, HAIL
+  frame(scr, chamfer(HX, LY, HW, LH, [0, 0, 0, 0]), 1, C.ring, '#0C213D');
+  scr.text('ACT', HX + 4, LY + 8, C.dim); scr.text(V.freqStr(b, act), HX + 110, LY + 4, C.amber, 'right', 2);
+  scr.text('STB', HX + 4, LY + 26, C.dim); scr.text(V.freqStr(b, sby), HX + 110, LY + 22, '#59C3F7', 'right', 2);
+  rbtn(scr, HX + 114, LY + 3, 29, 34, 'FLIP', { col: C.yel, edge: C.ringOut, id: 'flip', fn: V.flip });
+  V.tuneSteps(b).forEach(([l, d], i) => rbtn(scr, HX + 3 + i * 35, LY + 40, 34, 16, l, { id: 'step.' + l, fn: () => V.tuneSby(d) }));
+  rbtn(scr, HX + 3, LY + 58, 68, 15, cm.secure ? 'SECURE ON' : 'SECURE OFF', { col: cm.secure ? C.ink : C.dim, bg: cm.secure ? C.ok : C.key, id: 'secure', fn: V.toggleSecure });
+  rbtn(scr, HX + 73, LY + 58, 70, 15, 'SCAN BAND', { id: 'scan', fn: V.scanBand });
+  rbtn(scr, HX + 3, LY + 76, 140, 19, 'HAIL', { col: C.ink, bg: C.green, edge: C.ok, id: 'hail', fn: V.hailNow });
+  // the station and what was said
+  panel(scr, 3, FY, 314, 50, '');
+  const img = hp.name ? senderImage(hp.name) : null; if (img) drawSender(scr, img, 6, FY + 4, 40, 42);
+  const tx = img ? 50 : 8, tw = 312 - tx;
+  scr.text(scr.fit(hp.name || 'NO STATION ON THIS FREQUENCY', tw - 70), tx, FY + 3, hp.name ? C.white : C.dim);
+  if (hp.st) scr.text(V.distText({ id: hp.st.id, c: hp.st }), 313, FY + 3, C.yel, 'right');
+  const rows = []; for (const e of hp.log) V.wrap(`${e.who === 'out' ? '>' : '<'} ${e.text}`.toUpperCase(), Math.floor(tw / 6)).forEach((t, k) => rows.push([t, e.who]));
+  const at = Math.max(0, rows.length - 4);
+  if (!rows.length) scr.text(scr.fit(V.ui.msg ? V.ui.msg.toUpperCase() : 'NOTHING SAID YET. HAIL TO CALL.', tw), tx, FY + 14, C.dim);
+  rows.slice(at, at + 4).forEach(([t, who], i) => scr.text(t, tx, FY + 14 + i * 9, who === 'out' ? C.txt : C.white));
 }
 
 // ---- COMMS (owner, 2026-12-08): every message that comes or goes: from, date, time, the link it used, the subject and a blue dot for unread.

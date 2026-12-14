@@ -224,7 +224,7 @@ export function esmFile(bands, entries, closed = [], final = false, all = entrie
 }
 /** The whole sweep at once (the old behaviour; the Sensors page now files it piece by piece as the arm turns). */
 export function esmSweep(bands = ESM_BANDS) { const { found, closed } = esmScan(bands); return esmFile(bands, found, closed, true); }
-export function hail() {
+function hailRaw() {
   const s = sim.s;
   if (!bandOpen(cm.band)) return { ok: false, closed: true, msg: bandWhy(cm.band) };   // closed: the antenna is under water, nothing to hear
   const step = DIAL[cm.band].fine;
@@ -237,6 +237,23 @@ export function hail() {
   if (!c.vessel && !hailed().includes(c.id)) gameState.updateProperty('mission.comms.hailed', [...hailed(), c.id]);
   document.dispatchEvent(new CustomEvent('comms-hail', { detail: { id: c.id, name: c.name, secure: cm.secure } }));
   return { ok: true, msg: `${c.name} answers.`, entry };
+}
+
+// ---- the radio head (owner, 2026-12-14, B-056): any frequency can be hailed; what was said is kept per station ----
+/** the station on a frequency, if one is there (the same test hail() uses) */
+export const stationAt = (band, mhz) => { const step = DIAL[band].fine; return allContacts().find((x) => isActive(x) && x.band === band && Math.abs(x.mhz - mhz) < step * 0.6) || null; };
+const TALK = 'mission.comms.talk';
+/** the key a frequency's talk is kept under: the station's id, or the band and frequency when nobody is there */
+export const talkKey = (band, mhz) => { const c = stationAt(band, mhz); return c ? c.id : `${band}:${(+mhz).toFixed(3)}`; };
+/** what was said on one key, oldest first: [{ at, who: 'out' | 'in', text }] (the last 12 lines, saved with the game) */
+export const talkLog = (key) => (gameState.getProperty(TALK) || {})[key] || [];
+function talkNote(key, who, text) { const all = { ...(gameState.getProperty(TALK) || {}) }; all[key] = [...(all[key] || []), { at: sim.s.clock, who, text }].slice(-12); gameState.updateProperty(TALK, all); }
+/** the calling channels every radio has: [band, mhz, label] */
+export const GUARDS = [['VHF', 156.8, 'CH 16 CALLING'], ['VHF', 121.5, 'AIR GUARD'], ['HF', 2.182, 'DISTRESS WATCH'], ['HF', 4.125, 'DISTRESS WATCH']];
+export function hail() {
+  const band = cm.band, mhz = cm.mhz, key = talkKey(band, mhz), r = hailRaw();
+  if (!r.closed) { talkNote(key, 'out', `AQUA NOVA CALLING ON ${band} ${band === 'LPI' ? mhz.toFixed(1) + ' KHZ' : mhz.toFixed(3) + ' MHZ'}.`); talkNote(key, 'in', r.ok && r.entry ? r.entry.text : r.msg || 'Only static.'); }
+  return r;
 }
 
 // ---- EMF detector: ferrous masses and power cables disturb the field (wrecks, docks) ----

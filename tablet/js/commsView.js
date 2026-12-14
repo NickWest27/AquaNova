@@ -11,7 +11,7 @@ import { mailZoom, sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
 import { toast } from './util.js';
 import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth, buoyNeed, BUOY_KT, SOURCES, cm, LINKS, BANDS, linkState, activeLink, canTransmit, bestSource,
-  DIAL, loadContacts, isActive, hailed, tune, hail, emf, authCode, bandOpen, distNm } from './commsModel.js';
+  DIAL, loadContacts, isActive, hailed, tune, hail, emf, authCode, bandOpen, distNm, scan, stationAt, talkKey, talkLog, GUARDS, allContacts, rangeOf } from './commsModel.js';
 import { startReport, transferring, logSent } from './transfer.js';
 import missions from '../../game/systems/missionManager.js';
 import { logAccepted } from './missionLog.js';
@@ -226,6 +226,48 @@ export function hailContact(it) {
   sim.touch();
 }
 
+// ---- the radio head (owner, 2026-12-14, B-056, mockup option B): pick a radio, pick a frequency, hail ----
+// ACTIVE is what a call goes out on (the model's cm.band and cm.mhz); STANDBY is the next one, tuned with the step buttons and swapped in with FLIP.
+// A tap on a frequency in the list recalls it as ACTIVE (the old one goes to STANDBY). Each radio remembers its own pair.
+export const RADIOS = [['VHF', 'VHF'], ['HF', 'HF'], ['UHF', 'SAT'], ['LPI', 'LPI']];   // [model band, tab label]
+const DEF_ACT = { VHF: 156.8, HF: 8.145, UHF: 250, LPI: 12.4 }, DEF_SBY = { VHF: 121.5, HF: 6.215, UHF: 260, LPI: 15 };
+export const FREQ_ROWS = 5;
+export const radioNow = () => (RADIOS.some(([b]) => b === cm.band) ? cm.band : 'HF');
+export const freqStr = (b, m) => (b === 'LPI' ? (+m).toFixed(1) : (+m).toFixed(3));
+export const sbyOf = (b = radioNow()) => (ui.sby && ui.sby[b] != null ? ui.sby[b] : DEF_SBY[b]);
+export function setRadio(b) {
+  if (b === cm.band) return;
+  ui.mem = { ...(ui.mem || {}), [cm.band]: cm.mhz }; tune(b, (ui.mem && ui.mem[b]) ?? DEF_ACT[b]); ui.freqTop = 0; ui.msg = ''; sim.touch();
+}
+/** the frequencies on the radio's list: the stations it knows (named), the calling channels, what the last SCAN heard, and the calls overheard; by frequency */
+export function freqList(b = radioNow()) {
+  const rows = new Map(), add = (mhz, name, extra = {}) => { const k = (+mhz).toFixed(3); if (!rows.has(k) || (!rows.get(k).name && name)) rows.set(k, { mhz: +mhz, name: name || null, ...extra }); };
+  for (const c of allContacts()) if (c.band === b && isActive(c) && (!c.vessel || c.vessel.ident || hailed().includes(c.id))) add(c.mhz, c.name.toUpperCase(), { c, near: distNm(sim.s, c) <= rangeOf(c) });
+  for (const [gb, m, l] of GUARDS) if (gb === b) add(m, l);
+  for (const f of cm.found || []) if (cm.band === b) add(f.mhz, f.name ? f.name.toUpperCase() : `HEARD BRG ${deg3(f.brg)} ${f.dB} DB`);
+  for (const h of cm.heard || []) if (h.band === b) add(h.mhz, h.name ? h.name.toUpperCase() : 'HEARD');
+  return [...rows.values()].sort((x, y) => x.mhz - y.mhz);
+}
+export const freqTo = (n) => { ui.freqTop = Math.max(0, Math.min(Math.max(0, freqList().length - FREQ_ROWS), n)); sim.touch(); };
+/** a tap on a listed frequency: it becomes ACTIVE, the old ACTIVE becomes STANDBY */
+export function recall(mhz) { const b = radioNow(); if (Math.abs(mhz - cm.mhz) < 1e-6) return; ui.sby = { ...(ui.sby || {}), [b]: cm.mhz }; tune(b, mhz); ui.msg = ''; sim.touch(); }
+export function flip() { const b = radioNow(), a = cm.mhz; tune(b, sbyOf(b)); ui.sby = { ...(ui.sby || {}), [b]: a }; ui.msg = ''; sim.touch(); }
+const clampF = (b, m) => +Math.max(DIAL[b].min, Math.min(DIAL[b].max, m)).toFixed(3);
+export const tuneSby = (d) => { const b = radioNow(); ui.sby = { ...(ui.sby || {}), [b]: clampF(b, sbyOf(b) + d) }; sim.touch(); };
+const stepLabel = (n) => String(+n).replace(/^0\./, '.');
+/** the four step buttons of the radio: [label, change in MHz (kHz on LPI)] */
+export function tuneSteps(b = radioNow()) { const { coarse, fine } = DIAL[b]; return [[`-${stepLabel(coarse)}`, -coarse], [`-${stepLabel(fine)}`, -fine], [`+${stepLabel(fine)}`, fine], [`+${stepLabel(coarse)}`, coarse]]; }
+export const toggleSecure = () => { cm.secure = !cm.secure; sim.touch(); };
+export function scanBand() { const r = scan(); ui.msg = r.msg; ui.freqTop = 0; sfx('radioSquelch', 0.4); sim.touch(); }
+/** HAIL: call on the ACTIVE frequency; the answer (or the static) goes into the transcript */
+export function hailNow() {
+  const r = hail(); ui.msg = r.ok ? '' : r.msg || '';
+  if (r.ok) { sfx('radioSquelch', 0.7); toast(r.msg); } else if (!r.closed) { sfx('radioSquelch', 0.5); const st = sfxLoop('radioStatic', 0.8); setTimeout(() => st.stop(), 1800); }
+  ui.talkTop = 0; sim.touch();
+}
+/** the contact panel: the station on the ACTIVE frequency (or none), and what was said on it */
+export function headPanel() { const st = stationAt(cm.band, cm.mhz), key = talkKey(cm.band, cm.mhz); return { st, key, log: talkLog(key), name: st ? st.name.toUpperCase() : null }; }
+
 // ---- the keys ----
 const key = (l, v, fn, on, off, extra = {}) => ({ l, v, fn, on, off, ...extra });
 const antKeys = () => antButtons(ui.ant).map(([l, fn]) => key(l, null, fn));
@@ -239,10 +281,7 @@ export function commands() {
     top: antKeys(),
     bottom: Object.keys(ANTS).map((k) => key(ANTS[k].label.toUpperCase(), null, () => { ui.ant = k; sim.touch(); }, ui.ant === k)),
   };
-  if (tab === 'con') {
-    if (ui.contact) return { top: [], bottom: [] };   // scroll bar only (B-052)
-    return { top: [], bottom: [key('TYPE', KIND_NAME[ui.kind], () => { const ks = KINDS.map((q) => q[0]); ui.kind = ks[(ks.indexOf(ui.kind) + 1) % ks.length]; ui.dirTop = 0; sim.touch(); })] };
-  }
+  if (tab === 'con') return { top: [], bottom: [] };   // the radio head has its own buttons on the page (B-056)
   // MAIL
   if (ui.reading != null) {
     return { top: [], bottom: [] };   // scroll bar only (B-052)
