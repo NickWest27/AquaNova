@@ -302,3 +302,47 @@ All of these are placed in `tablet/js/scene.js` (bridge, 1920 x 1440 stage pixel
 - **Alarm light bars** (`bridge_alarm*.png`, made by `tools/alarm_lights.py` from the warm bars of the old picture): redone for the new picture.
 - **Assets work:** cut the new openings with `tools/cut_windows.py` (or a magenta chroma-key step), make the Retro copy (palette rules, 320 x 240), update `art.js`; the hole list in `cut_windows.py` and the bridge `HOLES` get new numbers.
 - **Tests and screenshots that name the old layout:** `bridge_test`, `side_windows_test`, `pictures_test`, the manual pictures (`manual_shots.py`: helm, comms, and the bridge tap-zone picture in `docs/MANUAL.md`).
+
+## Bridge frame correction (owner, 2026-12-14): option A, with the exact shapes
+The first picture (`art_src/bridge2/bridge_frame_v2_original.png`, 1448 x 1086) is close, but the generator missed the shapes. This brief asks for a correction. **Give the generator the current picture plus the block below.** A question for the owner: you wrote "8:1" for the big main screen. At 72 percent of the picture's width, 8:1 would be a ribbon only 9 percent tall, far too thin for a main screen, so this brief uses **8:3** for the main screen (the big wide one) and **8:1 for the small notification strip**. Say so if you meant something else.
+
+### What was wrong in the first result
+1. **Main screen:** it came out about 3.9:1 (1153 x 297 px). It should be exactly 8:3 (2.67:1).
+2. **Notification strip:** it came out about 10:1 (525 x 52 px). It should be exactly 8:1.
+3. **Captain's screen:** it came out as a perspective trapezoid, about 2.5:1 (top 360 px wide, bottom 411 px, 156 px tall). It should be a flat, axis-aligned **4:3 rectangle**.
+4. **Buttons:** 18 round the Captain's screen (4 down each side). It should be exactly **20: 5 above, 5 below, 5 down each side**.
+5. **Dim console screens (Nicole's, Alex's, the two on the Captain's console wings):** drawn in perspective. They should be flat, solid dark-blue rectangles with straight horizontal and vertical edges, so they can be cut out exactly.
+Keep everything else: the three crew (Nicole left, Marcus centre low with real controls, Alex right), the style, the lighting, the colours, no readable text.
+
+### Target openings (4:3 picture; at 1920 x 1440, and on the 320 x 240 art grid)
+The main screen and the notification strip must not collide, and the crew must not cover the main screen. The first picture's crew heads start at about 40 percent of the height, so an 8:3 main screen 80 percent wide (40 percent tall) would hit them. This layout makes the main screen 72.5 percent wide (36 percent tall) and moves the crew down a little.
+| Opening | Art px (x, y, w x h) | Percent of the picture (x, y, w, h) | At 1920 x 1440 | Shape |
+|---|---|---|---|---|
+| NOTIFICATION | 104, 4, 112 x 14 | 32.5, 1.7, 35.0, 5.8 | 624, 24, 672 x 84 | exactly 8:1, flat magenta |
+| MAIN | 44, 22, 232 x 87 | 13.75, 9.2, 72.5, 36.25 | 264, 132, 1392 x 522 | exactly 8:3, flat magenta |
+| CAPTAIN screen | 130, 181, 60 x 45 | 40.6, 75.4, 18.75, 18.75 | 780, 1086, 360 x 270 | exactly 4:3, flat magenta, NO perspective |
+| the 20 buttons | 5 above the screen (y 169 to 176, from x 130 to 190, pitch 12); 5 below (y 228 to 235); 5 down each side (x 118 to 125 and x 195 to 202, from y 181 to 226, pitch 9) | | each about 7 x 7 art px (42 x 42 at 1920) | real raised buttons, drawn in the frame |
+| NICOLE's console screen | about 13, 76, 32 x 22 | 4, 53, 10, 15 | | flat dark navy (#0B1020) rectangle, beside her |
+| ALEX's console screen | about 275, 76, 32 x 22 | 86, 53, 10, 15 | | flat dark navy rectangle, beside him |
+| LEFT and RIGHT mini screens on the Captain's console wings | about 22, 183, 48 x 22 and 250, 183, 48 x 22 | 7, 76, 15, 9 and 78, 76, 15, 9 | | flat dark navy rectangles, level, not slanted |
+Check list for this layout: the main screen ends at 45.4 percent of the height; the crew's heads start at about 46 percent and their consoles run to about 70 percent (Marcus lower, in the centre, between the main screen and the Captain's console); the Captain's console fills the bottom 30 percent. The Captain's screen sits at 75 to 94 percent, in the foreground, with its top button row just above it and its bottom row below it.
+
+### Block to paste (one block; use with the current picture attached)
+```
+Correct and regenerate the attached bridge picture. Keep the same style: 90s sci-fi PC game screen frame, painterly pixel art with visible chunky pixels and a thin dark outline, first-person view from the Captain's chair on the bridge of a deep-sea research submarine, dark navy and cobalt steel with warm amber rim light, light from the upper left. Keep the three crew exactly as they are: Nicole on the left (low brown ponytail, headset with mic boom), Marcus low in the centre (short dark-brown hair, hands on real helm controls: a yoke and throttle levers), Alex on the right (dark wavy hair, headset, keyboard), all in dark navy uniforms, seen from behind, facing forward. Picture: 4:3 landscape, 1920 x 1440 pixels.
+
+Change only these shapes, all with perfectly straight horizontal and vertical edges, no perspective, no skew, no reflections, nothing drawn inside the openings:
+1. MAIN screen opening: one very wide flat solid magenta (#FF00FF) rectangle across the upper part, EXACTLY 8:3 (2.67 times as wide as it is tall), 72.5 percent of the picture's width and 36.25 percent of its height, left edge at 13.75 percent and top edge at 9.2 percent (so it ends at 45.4 percent of the height).
+2. NOTIFICATION strip: above the main screen, centred, a small flat solid magenta rectangle EXACTLY 8:1, 35 percent of the picture's width and 5.8 percent of its height, top edge at 1.7 percent.
+3. CAPTAIN screen: in the foreground at the bottom centre, a flat solid magenta rectangle EXACTLY 4:3, 18.75 percent of the picture's width and 18.75 percent of its height (a true 4:3 rectangle, NOT a trapezoid and NOT slanted), left edge at 40.6 percent and top edge at 75.4 percent. Round it, EXACTLY 20 real raised square buttons like a fighter-aircraft MFD: 5 in a row above the screen, 5 in a row below it, 5 in a column on each side, evenly spaced, with small amber and cyan lights on some. Not 18, not 22: twenty.
+4. The four dim console screens (beside Nicole, beside Alex, and one on each wing of the Captain's console): each a flat, level, solid dark navy (#0B1020) rectangle with straight edges, nothing drawn on it.
+The crew must not cover the main screen: move the crew a little lower if needed so the tops of their heads are below the main screen (below 46 percent of the height). The Captain's armrests show in the bottom corners. No readable text anywhere: no letters, numbers, labels, logos or watermark; symbols and colour only.
+```
+
+### Variant: how to ask the generator to fix the existing picture
+```
+Edit this picture, do not redraw it. Keep the crew, the style, the colours and the lighting exactly. Change only the shapes of the screens: make the big main screen a perfect flat magenta rectangle exactly 8:3 and 72.5 percent of the picture's width; make the thin strip above it a flat magenta rectangle exactly 8:1; make the Captain's screen a flat, level magenta rectangle exactly 4:3, not a trapezoid, with exactly 20 buttons round it (5 above, 5 below, 5 on each side); make the four dim console screens flat, level, solid dark navy rectangles. Straight horizontal and vertical edges everywhere, no perspective. Move the crew slightly lower so they do not cover the main screen. No readable text.
+```
+
+### When the corrected picture comes back
+Hand it to the assets session in chat. It is cut with `tools/cut_bridge2.py` (the three magenta openings are keyed; the dim navy rectangles are measured and become exact rectangles). The check: the main opening is 8:3, the notification 8:1, the Captain screen a true 4:3 rectangle, 20 buttons, crew clear of the main screen.
