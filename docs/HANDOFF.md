@@ -152,3 +152,9 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - **First focus:** smooth, clean delivery and receipt of generated missions. A few canned story missions can come later. More templates and woven stories after that.
 - **The long commute is on purpose** (it shows the size of the world and that distance has real-time consequences); sleep until arrival exists.
 - **Crew handoffs must be consistent:** the crew can do jobs without help, especially while the Captain sleeps, but the point of the game is that the Captain does things (the automation versus nudge pattern, B-024).
+
+## Owner decisions, 2026-12-14 (ports and channels)
+- Channels run from the dock to the first point with 20 m of natural water (New York: 15 m). Buoys: nautical lateral colours (IALA B for US waters and Bermuda, IALA A for the Azores and Madeira), shown on NAV and synthetic vision only, not on TAC. LNAV follows the channel centre line.
+- Ports outside the chart (Pearl Harbor and others) are deferred: do not work on them. If the map is expanded later, include them (needs new sea floor data and a bigger map box; saved games key off the NW corner, so grow south and east, not west).
+- Bridge screens: the main screen and main display show trimmed, fitted pictures (no tabs, header or keys); main screen: ship info box left, vertical profile (NAV) or a basic NAV log (other pages) right.
+- Portraits are fixed to their drawn side and never flip (only sprites flip); text goes on the opposite side.
