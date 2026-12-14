@@ -240,15 +240,14 @@ export function commands() {
     bottom: Object.keys(ANTS).map((k) => key(ANTS[k].label.toUpperCase(), null, () => { ui.ant = k; sim.touch(); }, ui.ant === k)),
   };
   if (tab === 'con') {
-    if (ui.contact) { const n = contactLines(ui.contact).length; return { top: [], bottom: [key('UP', null, () => contactTo(ui.top - 3), false, ui.top <= 0), key('DOWN', null, () => contactTo(ui.top + 3), false, ui.top >= n - LPP)] }; }
+    if (ui.contact) return { top: [], bottom: [] };   // scroll bar only (B-052)
     return { top: [], bottom: [key('TYPE', KIND_NAME[ui.kind], () => { const ks = KINDS.map((q) => q[0]); ui.kind = ks[(ks.indexOf(ui.kind) + 1) % ks.length]; ui.dirTop = 0; sim.touch(); })] };
   }
   // MAIL
   if (ui.reading != null) {
-    const L = letter(ui.reading);
-    return { top: [], bottom: [key('UP', null, () => letterBy(-1), false, ui.top <= 0), key('DOWN', null, () => letterBy(1), false, !L || ui.top >= L.lines.length - LPP)] };
+    return { top: [], bottom: [] };   // scroll bar only (B-052)
   }
   if (ui.rep) { const ask = reportAsked(), pk = (l, k) => key(l, ask === k ? 'ASKED' : null, () => transmit(k), ask === k); return { top: [pk('SCIENCE', 'science'), pk('POSITION', 'position'), pk('ACTION', 'action'), key('CANCEL', null, () => { ui.rep = false; sim.touch(); })], bottom: [] }; }   // which report (owner, 2026-12-09); the one the mission asks for is marked ASKED (B-005)
-  return { top: [key('TRANSMIT', 'REPORT', () => { ui.rep = true; sim.touch(); }, false, !canTransmit().ok || transferring()), ordersKey(), ...(debriefsDue().length ? [debriefKey()] : [])], bottom: [key('UP', null, () => mailScroll(-1), false, ui.mailTop <= 0), key('DOWN', null, () => mailScroll(1), false, ui.mailTop >= Math.max(0, messages().length - MAIL_ROWS))] };
+  return { top: [key('TRANSMIT', 'REPORT', () => { ui.rep = true; sim.touch(); }, false, !canTransmit().ok || transferring()), ordersKey(), ...(debriefsDue().length ? [debriefKey()] : [])], bottom: [] };   // scroll bar only (B-052)
 }
 export { clockText };
