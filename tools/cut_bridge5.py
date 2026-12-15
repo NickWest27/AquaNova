@@ -105,16 +105,30 @@ SCREENS_F = {
     'ALEX_SCREEN': [(1074, 573), (1192, 573), (1192, 636), (1178, 648), (1165, 662), (1156, 674), (1074, 674)],
 }
 WINGS_F = {'LEFT_WING': [(176, 842), (374, 830), (326, 947), (121, 948)], 'RIGHT_WING': [(1078, 830), (1274, 842), (1330, 946), (1124, 946)]}
-CAPTAIN_F = [(439, 801), (1011, 801), (1074, 1046), (379, 1046)]   # the Captain display along the panel's inner rim; the lower frame (below y 1046) stays
+# the Captain display along the panel's inner rim, fitted to the rim measured on 20 rows (left x = 444 - 0.298 (y - 810), right x = 1005 + 0.294 (y - 810)): the top is
+# pinched (about 555 wide against 700 at the bottom); the lower frame (below y 1047) stays
+CAPTAIN_F = [(448, 803), (1001, 803), (1073, 1046), (375, 1046)]
+GLASS = (6, 17, 37)   # the colour of a dark monitor glass; the crew's uniforms are bluer (5, 35, 83), their outlines black
+def glass_hole(box, seeds, dy, H, W):
+    """The whole monitor glass, cut round the crew in front of it: the connected pixels of glass colour (flood from the seeds) inside box, source rows; shifted down by dy."""
+    src = np.array(Image.open(SRC).convert('RGB')).astype(int); x0, y0, x1, y1 = box
+    d = np.abs(src - np.array(GLASS)).sum(-1); m = ((d < 24) & (src.sum(-1) > 40)).astype(np.uint8); sub = np.zeros_like(m); sub[y0:y1, x0:x1] = m[y0:y1, x0:x1]
+    n, lab = cv2.connectedComponents(sub, connectivity=4); keep = np.zeros(m.shape, bool)
+    for sx, sy in seeds:
+        if lab[sy, sx]: keep |= lab == lab[sy, sx]
+    k = keep.astype(np.uint8); k = cv2.morphologyEx(k, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)); k = cv2.morphologyEx(k, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); keep = k > 0   # tidy the edge: no stray pixels
+    out = np.zeros((H, W), bool); out[dy:, :] = keep[:H - dy] if dy else keep; return out
+
 def poly_hole(H, W, poly, dy=0, inset=2):
     from cut_bridge2 import poly_mask
     return poly_mask((W, H), [(x, y + dy) for x, y in poly], inset)
 def holes_f(out, mags):
     H, W = out.shape[:2]; holes = {}
-    M, core = mags['MAIN']; raw = cv2.dilate(core.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0   # the whole main screen along the frame: the magenta, no retouch
-    holes['MAIN'] = cv2.dilate(M.astype(np.uint8), np.ones((1, 1), np.uint8)) > 0 if False else raw
-    holes['CAPTAIN_DISPLAY'] = poly_hole(H, W, CAPTAIN_F)
-    for nm, poly in SCREENS_F.items(): holes[nm] = poly_hole(H, W, poly, DY)
+    M, core = mags['MAIN']; holes['MAIN'] = M   # the whole main screen along the frame: the magenta and its 2 px fringe
+    M, core = mags['NOTIFICATION']; holes['NOTIFICATION'] = M   # the whole strip, all the way to its frame
+    holes['CAPTAIN_DISPLAY'] = poly_hole(H, W, CAPTAIN_F, 0, 0)
+    holes['NICOLE_SCREEN'] = glass_hole((205, 562, 392, 684), [(300, 620), (330, 600)], DY, H, W)
+    holes['ALEX_SCREEN'] = glass_hole((1060, 562, 1250, 684), [(1120, 620), (1100, 600)], DY, H, W)
     for nm, poly in WINGS_F.items(): holes[nm] = poly_hole(H, W, poly)
     return holes
 def build(plan):
@@ -137,8 +151,7 @@ def build(plan):
 def main_f(plan):
     """Plan f: every opening follows the frame (the owner: they need not be rectangles). Writes the preview (green = transparent); --final writes bridge5_original.webp and bridge5.png."""
     img, mp, sc = build(plan); H, W = img.shape[:2]; mags = components(img.astype(int)); out = img.copy()
-    M, core = mags['NOTIFICATION']; x, y, w, h = largest_rect(core, 8, 1); out = repaint(out, M, (x, y, w, h), 14); note = (x, y, w, h)
-    holes = holes_f(out, mags); n = np.zeros((H, W), bool); n[y:y + h, x:x + w] = True; holes['NOTIFICATION'] = n
+    holes = holes_f(out, mags)
     allm = np.zeros((H, W), bool)
     for m in holes.values(): allm |= m
     OUT = os.path.join(ROOT, 'tablet', 'retro', 'assets')
