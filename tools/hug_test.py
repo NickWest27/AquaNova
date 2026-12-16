@@ -40,7 +40,7 @@ def main():
         page.locator(".comm-line", has_text="Depth").first.tap(); tap()
         page.locator(".comm-line", has_text="Hug the floor").first.tap(); tap()
         check("the order waits while the communicator is open", js("return sim.s.hug") is False)
-        check("Chen answers", "floor" in page.inner_text(".comm-reply").lower(), page.inner_text(".comm-reply"))
+        check("Chen answers", "floor" in page.inner_text(".comm-reply:visible").lower(), page.inner_text(".comm-reply:visible"))
         page.locator(".comm-line", has_text="I need something").first.tap(); tap()
         page.locator(".comm-line", has_text="Orders").first.tap(); tap()
         page.locator(".comm-line", has_text="Depth").first.tap(); tap()

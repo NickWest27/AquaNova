@@ -29,7 +29,7 @@ def main():
         line = lambda t: page.locator(".comm-line", has_text=t).first.tap()
         tap = lambda: page.wait_for_timeout(350)
         who("Helm") if page.locator(".comm-tile", has_text="Helm").count() else None; tap()
-        if page.locator(".comm-reply", has_text="Marcus Chen").count(): line("I need something"); tap()   # first meeting: Marcus introduces himself
+        if page.locator(".comm-reply:visible", has_text="Marcus Chen").count(): line("I need something"); tap()   # first meeting: Marcus introduces himself
         line("Orders"); tap()
         check("orders are in folders, not one long list", page.locator(".comm-line", has_text="Depth").count() >= 1 and page.locator(".comm-line", has_text="Come left").count() == 0)
         line("Heading"); tap()
@@ -50,7 +50,7 @@ def main():
         js("sim.s.docked=true; sim.s.at=sim.dockPoi(); sim.s.speed=0"); line("Orders"); tap()   # docked, Marcus has few orders: the list is flat
         check("docked: Undock is offered, Dock is not", page.locator(".comm-line", has_text="Undock").count() == 1 and page.locator(".comm-line", has_text=re.compile(r"^Dock$")).count() == 0)
         line("Undock"); page.wait_for_timeout(400)
-        check("Undock is acknowledged and waits for the communicator to close", js("return sim.s.docked") is True and "Aye" in page.inner_text(".comm-reply"), page.inner_text(".comm-reply"))
+        check("Undock is acknowledged and waits for the communicator to close", js("return sim.s.docked") is True and "Aye" in page.inner_text(".comm-reply:visible"), page.inner_text(".comm-reply:visible"))
         page.screenshot(path=os.path.join(ROOT, "tools", "shots", "crew_reply.png"))
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(5500)
         check("Undock order undocks the ship once closed", js("return sim.s.docked") is False)

@@ -39,7 +39,7 @@ def main():
             page.locator(".comm-line", has_text="Orders").first.tap(); tap()
             if page.locator(".comm-line", has_text="Ship …").count(): page.locator(".comm-line", has_text="Ship …").first.tap(); tap()   # Ship is a folder for the station crew
             page.locator(".comm-line", has_text=label).first.tap(); tap()
-            t = page.locator(".comm-reply").first.inner_text()
+            t = page.locator(".comm-reply:visible").first.inner_text()
             page.evaluate("document.querySelector('.comm-line:last-child') && 0")
             return t
         t = report("ARIA", "How is the ship")

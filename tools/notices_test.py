@@ -94,7 +94,7 @@ def main():
         check("communicator says messages are waiting", "waiting" in page.inner_text("#comm-pop"), page.inner_text("#comm-pop"))
         check("badge on the Comms officer", page.locator(".tile-badge").count() == 1, (page.locator(".tile-badge").count(), js("return Object.values(g.getProperty('contacts.crew')).map(c=>c.id+':'+c.known).join()")))
         page.locator(".comm-tile").filter(has=page.locator(".tile-badge")).first.tap(); page.wait_for_timeout(400)
-        check("held message shown in the dialogue area", "incoming message from Test" in page.inner_text(".comm-reply"), page.inner_text(".comm-reply"))
+        check("held message shown in the dialogue area", "incoming message from Test" in page.inner_text(".comm-reply:visible"), page.inner_text(".comm-reply:visible"))
         check("pin stops glowing once read", "unread" not in page.get_attribute("#pin", "class"))
         check("first line offers I need something", page.locator(".comm-line", has_text="I need something").count() == 1)
         check("Call another station label", page.locator(".comm-line", has_text="Ask someone else").count() == 1 and page.locator(".comm-line", has_text="Put me through").count() == 0)

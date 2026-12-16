@@ -22,7 +22,7 @@ def main():
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         tap = lambda: page.wait_for_timeout(350)
         page.locator(".comm-tile", has_text="Helm").first.tap(); tap()
-        if page.locator(".comm-reply", has_text="Marcus Chen").count(): page.locator(".comm-line", has_text="I need something").first.tap(); tap()
+        if page.locator(".comm-reply:visible", has_text="Marcus Chen").count(): page.locator(".comm-line", has_text="I need something").first.tap(); tap()
         for t in ["Orders", "Depth", "Take us to", "Custom depth"]: page.locator(".comm-line", has_text=t).first.tap(); tap()
         for k in ["1", "2", "0"]: page.locator(".dp-key", has_text=k).first.tap()
         check("keypad shows what was typed", "120" in page.inner_text(".dp-read"), page.inner_text(".dp-read"))
@@ -30,7 +30,7 @@ def main():
         check("backspace works", "125" in page.inner_text(".dp-read"), page.inner_text(".dp-read"))
         page.locator(".modal .btn.primary").tap(); tap()
         check("communicator order sets the depth", js("(await import('./js/stations/crew.js')).flushOrders(); return sim.s.targetDepth") == 125, str(js("return sim.s.targetDepth")))
-        check("Marcus answers in the reply", "125" in page.inner_text(".comm-reply") or "metres" in page.inner_text(".comm-reply"), page.inner_text(".comm-reply"))
+        check("Marcus answers in the reply", "125" in page.inner_text(".comm-reply:visible") or "metres" in page.inner_text(".comm-reply:visible"), page.inner_text(".comm-reply:visible"))
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(300)
         page.evaluate("window.__aq.open('helm')"); page.wait_for_timeout(500)
         HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
