@@ -1190,8 +1190,8 @@ At the top, pick **Time warp** or **Sleep**. **Sleep is the default.** It runs i
 
 **After a collision:** the crew know. If the other ship sinks, **Lieutenant Washington** offers the Tern for **search and rescue**; tell Washington *Launch the Tern to → Search and rescue* and the Tern goes to where she went down before anything else. Asleep, the XO sends her at once. The team searches, takes the survivors aboard and radios the count through Nicole; the sooner they get there, the more they find. Back aboard, the survivors go to **Dr. Patel** in sick bay. A rescue wins back some standing with the civil community and the Directorate. It does not undo the sinking.
 
-### Starting a new game: Campaign or Mission
-On the **title screen**, under *Board the Aqua Nova*, two buttons offer the two ways to play (the PED's Settings has no new-game button). **Campaign** is the story from the sea trials, one mission after another. **Mission** is the whole ship at once, taking contract missions. The button that is lit is the kind of game you are playing now. Tap the other one to start that kind **from the beginning**: on a new install it starts at once; if the game you are playing has progress, a screen asks first (*Start a new Mission game?*) because the game you are playing is replaced. Cancel leaves everything as it is.
+### Starting a game
+The title screen has one button: **Board the Aqua Nova**. Every game is a **Campaign**: the story from the sea trials, one mission after another. (A second way to play, taking contract missions with the whole ship at once, is set aside for now.) To begin the Campaign again from the start, use *Restart from the beginning* in the logbook.
 
 ### Saving
 - The game saves when you leave, at every logbook entry, and **at every docking and resupply** (docking at a pier, or the Tern bringing supplies aboard).

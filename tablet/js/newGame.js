@@ -4,6 +4,9 @@
 import { el, modal, toast } from './util.js';
 import { saveManager, restartGame } from './persist.js';
 
+/** Mission mode is shelved (owner, 2026-12-16): the title screen has one button, Board the Aqua Nova, and every new game is a Campaign. Set false to bring the Campaign / Mission choice back. */
+export const MISSION_SHELVED = true;
+
 export const KINDS = {
   campaign: { label: 'Campaign', text: 'The story from the sea trials, one mission after another.' },
   mission: { label: 'Mission', text: 'The whole ship at once: take contract missions.' },

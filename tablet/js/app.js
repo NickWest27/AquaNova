@@ -34,7 +34,7 @@ import { isCommissioned, excuse, startLocked } from './unlocks.js';
 import { isOpen, visit, LOCKED } from './rooms.js';
 sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned('cruise') ? null : 'commission'));   // super cruise is commissioned in the trials area
 import { initMissionLog } from './missionLog.js';
-import { startChoice } from './newGame.js';
+import { startChoice, MISSION_SHELVED } from './newGame.js';
 import { faceSideOf } from './dialogueSide.js';
 import { line as crewLine, loadCrewLines } from './crewLines.js';
 import { applyMissionSeed, isMissionMode } from './missionMode.js';
@@ -680,7 +680,7 @@ async function boot() {
     } catch (e) { console.warn('Missions unavailable', e); }
     if (!sim.s.at && !gameState.getProperty('navigation.location')) { const d = sim.dockPoi(); if (d) { sim.s.lat = d.lat; sim.s.lon = d.lon; sim.s.at = d; sim.s.docked = true; } }
     btn.disabled = false; btn.textContent = 'Board the Aqua Nova'; info.textContent = '';
-    try { const sc = $('#start-choice'); if (sc) { sc.append(startChoice()); sc.hidden = false; } } catch (e) { console.warn('Start choice not shown', e); }   // Campaign or Mission (newGame.js)
+    try { const sc = $('#start-choice'); if (sc && !MISSION_SHELVED) { sc.append(startChoice()); sc.hidden = false; } } catch (e) { console.warn('Start choice not shown', e); }   // Campaign or Mission (newGame.js)
   } catch (e) { console.error('Boot failed', e); info.textContent = 'Startup failed. Triple-tap the top-left corner for the log.'; return; }
 
   btn.addEventListener('click', () => {

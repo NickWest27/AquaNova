@@ -158,3 +158,8 @@ Missing-vessel rescue (needs a drifting datum), mining-colony rescue, casualty c
 - Ports outside the chart (Pearl Harbor and others) are deferred: do not work on them. If the map is expanded later, include them (needs new sea floor data and a bigger map box; saved games key off the NW corner, so grow south and east, not west).
 - Bridge screens: the main screen and main display show trimmed, fitted pictures (no tabs, header or keys); main screen: ship info box left, vertical profile (NAV) or a basic NAV log (other pages) right.
 - Portraits are fixed to their drawn side and never flip (only sprites flip); text goes on the opposite side.
+
+## Owner decisions, 2026-12-16 (shelved: bridge redesign, Mission mode)
+- **Bridge redesign shelved** until the owner has a better bridge frame. The bridge5-f cut (`tablet/retro/assets/bridge5*.png/webp`, `tools/cut_bridge5.py`, `docs/ASSETS.md` "Bridge frame v5") and the mockups `docs/mockups/bridge5f_screen_frames*.png` are kept; nothing is wired. Do not work on it.
+- **Mission mode shelved.** The title screen has ONE button, *Board the Aqua Nova*; every new game is a Campaign. `MISSION_SHELVED = true` in `tablet/js/newGame.js` hides the Campaign / Mission choice (the code, `MissionMode.json`, `missionMode.js` and the generator stay; set the flag false to bring it back). `tools/start_choice_test.py` checks the one-button title screen while it is shelved. A saved Mission game would still load.
+- **Focus: Campaign mode.**

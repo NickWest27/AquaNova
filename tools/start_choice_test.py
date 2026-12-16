@@ -16,6 +16,14 @@ def main():
         b = smoke.launch(p); ctx = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True); pg = ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)[:300])); pg.on("console", lambda m: errs.append(m.text[:300]) if m.type == "error" else None)
         pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=30000); pg.wait_for_timeout(500)
+        shelved = pg.evaluate("(async()=>{const N=await import('./js/newGame.js'); return N.MISSION_SHELVED})()")
+        if shelved:   # Mission mode is shelved (owner, 2026-12-16): one button on the title screen
+            btns = pg.evaluate("()=>[...document.querySelectorAll('#splash button')].filter(b=>b.offsetParent!==null).map(b=>b.textContent.trim())")
+            check("the title screen has only one button: Board the Aqua Nova", btns == ["Board the Aqua Nova"], btns)
+            check("no Campaign / Mission buttons on the title screen", pg.locator("#start-choice .kind-btn").count() == 0)
+            check("the running game is a Campaign", pg.evaluate("(async()=>{const N=await import('./js/newGame.js'); return N.activeKind()})()") == "campaign")
+            pg.screenshot(path=os.path.join(ROOT, "tools", "shots", "start_choice.png"))
+            check("no page errors", not errs, errs[:3]); b.close(); server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)
         kinds = pg.evaluate("()=>[...document.querySelectorAll('#start-choice .kind-btn')].map(b=>({k:b.dataset.kind,on:b.classList.contains('on'),h:b.getBoundingClientRect().height}))")
         check("the title screen offers Campaign and Mission, Campaign lit", [k["k"] for k in kinds] == ["campaign", "mission"] and kinds[0]["on"] and not kinds[1]["on"], kinds)
         check("the buttons are large enough to tap", all(k["h"] >= 44 for k in kinds), kinds)
