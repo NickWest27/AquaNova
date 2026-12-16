@@ -12,6 +12,15 @@ Status: DESIGN FIRST. No code yet. Story writes the design below, the owner revi
 - **Money, reputation and standings belong to the logbook.** A different campaign can start with different values.
 - **Mission mode is shelved** (`MISSION_SHELVED` in `tablet/js/newGame.js`). The title screen has one button, Board the Aqua Nova.
 
+
+## Owner answers after the design (2026-12-16): these OVERRIDE the design below where they differ
+- **Sign-in is per logbook.** Loading a logbook needs its own sign-in. Once a logbook is signed into, it keeps that name. A new player loads a new logbook and signs in; their name attaches to that logbook. (So the name is NOT copied across logbooks.)
+- **Progress may be lost.** The owner does not mind losing all current progress and old saves. So: no need to keep old saves working, no legacy fallback to `data/missions/` is required once the missions are embedded, and Sea Trials may be rewritten.
+- **Mission mode becomes a logbook: `LB-FreePlay-740816`** ("Free Play"), a campaign with no canned story missions (the whole ship open, deep water, random missions). It replaces the title-screen Mission button and `MissionMode.json`. The title screen keeps one button, Board the Aqua Nova.
+- **Sea Trials gets a new start point: the Dry Dock** (not the Launch Bay). Story proposes the new opening (M.LOG-0001 wording, where the PED and pin are, the order of the first crew meetings) for the owner to review BEFORE it is written into the JSON.
+- **Sharing:** an exported logbook contains all progress. The owner can share an empty start-point campaign (a fresh copy) or a current progress point (an export of a running game). No stripping.
+- **Home dock stays Woods Hole** (lore), outside the logbook.
+
 ## What exists today (main session audit, 2026-12-16)
 - `data/logbooks/SeaTrials.json` (the default, `LB-SeaTrials-740816`, name "Sea Trials"), `MaidenVoyage.json` (not loaded by anything), `MissionMode.json` (has a `seed` block, applied once by `tablet/js/missionMode.js`).
 - M.LOG-0001 already carries a `gameSnapshot`: navigation (location Woods Hole, depth, heading), shipSystems, crew roster, mission lists, environment, `contacts.crew` and `contacts.external`, progress (stations unlocked, areas, achievements), inventory, display settings.
