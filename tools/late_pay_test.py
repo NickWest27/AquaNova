@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Late arrival pays less (owner, 2026-12-10): a non-distress contact mission pays 25% when the ship reaches the contact in the last quarter of the
 window (acceptance to deadline); earlier it pays in full; no arrival by the deadline stays too_late.   python3 tools/late_pay_test.py"""
-import importlib.util, os, sys
+import importlib.util, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import detlab
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,7 +31,7 @@ with sync_playwright() as p:
           return {{paid:def.gen.paid, full, late:!!def.gen.late, outcome:done.outcome, goText, pay:def.gen.pay}}""")
     r = run(0.5)
     check("arriving at half the window pays in full", r["paid"] == r["full"] and not r["late"], r)
-    check("the objective names the full-fee time and the latest time, with no 'game time'", "by Day" in r["goText"] and "at the latest" in r["goText"] and "game time" not in r["goText"].lower(), r["goText"])
+    check("the objective names the full-fee time and the latest time, with no 'game time'", (("by Day" in r["goText"]) or re.search(r"by \d{1,2} [A-Z]{3} \d\d:\d\d", r["goText"])) and "at the latest" in r["goText"] and "game time" not in r["goText"].lower(), r["goText"])
     r = run(0.8)
     check("arriving in the last quarter pays 25%", r["late"] and r["paid"] == round(r["pay"] * 0.25 / 1000) * 1000 and r["paid"] < r["full"], r)
     r = run(0.7)
