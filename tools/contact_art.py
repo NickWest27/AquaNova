@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import crew_art
 SRC = os.path.join(crew_art.ROOT, 'art_src', 'contacts'); OUT = os.path.join(crew_art.ROOT, 'tablet', 'retro', 'assets', 'contacts')
 # (centre x, centre y, size) in source pixels; contacts are 1254 x 1254 originals, crew faces are the 512 x 512 faces in tablet/retro/assets/crew/
 CROP = {'okafor': (900, 410, 760), 'uoa_accounts': (510, 400, 760), 'webb': (880, 400, 760), 'grey_net': (920, 440, 760), 'sarah_mitchell': (420, 470, 760), 'coast_guard': (400, 480, 760)}
+MIRROR = set()   # contact files flipped left-right when cut (owner, 2026-12-16): a DEVELOPMENT-time choice of side, never at run time. Add a file stem here, re-run the tool, and register the side the figure is on AFTER the flip in art.js CONTACT_PORTRAITS. The art_src original is never changed. Not for crew (they have places in the sub); no readable text in the art.
 CREW_SRC = {'communications': (256, 256, 512), 'helm': (256, 256, 512), 'sensors': (256, 256, 512), 'executiveOfficer': (256, 256, 512), 'science': (256, 256, 512),
             'engineering': (256, 256, 512), 'security': (256, 256, 512), 'yardForeman': (640, 520, 960)}   # the crew faces are already tight: the whole picture
 def tight(name, im, box):
@@ -22,6 +23,8 @@ def main():
     names = sys.argv[1:] or sorted(os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(SRC, '*.png')))
     for n in names:
         im = Image.open(os.path.join(SRC, n + '.png')).convert('RGB')
+        if n in MIRROR:   # the flip happens here, once; the crop centre in CROP is in the FLIPPED picture's pixels
+            from PIL import ImageOps; im = ImageOps.mirror(im)
         im.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, f'{n}_original.jpg'), quality=90, optimize=True)
         crew_art.snap(im.resize((64, 64), Image.LANCZOS)).save(os.path.join(OUT, f'{n}.png')); print('made', n)
         if n in CROP: tight(n, im, CROP[n])
