@@ -18,7 +18,12 @@
         "entryId": "M.LOG-0001",
         "timestamp": "2074-08-16T14:30:00.000Z",
         "type": "mission_log",
-        "tags": ["UOA", "dry_dock", "mission", "tasks"],
+        "tags": [
+          "UOA",
+          "dry_dock",
+          "mission",
+          "tasks"
+        ],
         "author": {
           "company": "U.O.A. - United Oceans Alliance",
           "department": "Operations Command",
@@ -41,7 +46,10 @@
             "type": "Feature",
             "geometry": {
               "type": "Point",
-              "coordinates": [-70.6709, 41.5223]
+              "coordinates": [
+                -70.6709,
+                41.5223
+              ]
             },
             "properties": {
               "name": "Woods Hole Oceanographic Institute",
@@ -169,7 +177,7 @@
               "linkQuality": 100,
               "linkLoadPercentage": 0
             },
-            "communicator": {     
+            "communicator": {
               "log": []
             }
           }
@@ -274,9 +282,15 @@
           "external": {}
         },
         "progress": {
-          "stationsUnlocked": ["captains-quarters"],
-          "areasExplored": ["woods_hole"],
-          "achievementsUnlocked": ["first_boot"]
+          "stationsUnlocked": [
+            "captains-quarters"
+          ],
+          "areasExplored": [
+            "woods_hole"
+          ],
+          "achievementsUnlocked": [
+            "first_boot"
+          ]
         },
         "inventory": {},
         "displaySettings": {
@@ -285,7 +299,10 @@
       },
       "metadata": {
         "importance": "critical",
-        "tags": ["mission", "bootstrap"],
+        "tags": [
+          "mission",
+          "bootstrap"
+        ],
         "canRevert": false
       }
     }
@@ -295,5 +312,1236 @@
     "autoSaveInterval": 5,
     "maxEntries": 1000,
     "compressionEnabled": false
-  }
+  },
+  "campaignId": "sea-trials",
+  "missions": [
+    {
+      "id": "meetTheCrew",
+      "tutorial": true,
+      "name": "First Contact",
+      "description": "Locate your personal communicator and establish contact with ARIA, your executive officer.",
+      "category": "tutorial",
+      "priority": "high",
+      "autoStart": true,
+      "prerequisites": [],
+      "objectives": [
+        {
+          "id": "find_communicator",
+          "description": "Go to your quarters (Lt. Washington will point the way) and find your communicator on the desk",
+          "required": true,
+          "triggers": [
+            {
+              "type": "location_enter",
+              "location": "quarters"
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "spawn_interactive",
+              "elementId": "communicator_pickup",
+              "location": "quarters_desk"
+            }
+          ]
+        },
+        {
+          "id": "pickup_communicator",
+          "description": "Pick up the communicator from your desk",
+          "required": true,
+          "triggers": [
+            {
+              "type": "item_pickup",
+              "itemId": "communicator"
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "set_property",
+              "property": "contacts.crew.captain.communicator",
+              "value": true
+            },
+            {
+              "type": "add_item",
+              "itemId": "communicator",
+              "quantity": 1
+            },
+            {
+              "type": "show_dialogue",
+              "characterId": "system",
+              "dialogueId": "communicator_tutorial"
+            }
+          ],
+          "after": "find_communicator"
+        },
+        {
+          "id": "learn_communicator",
+          "description": "Open your communicator. Tap the badge at the top right",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.communicator_opened",
+              "value": true
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "unlock_crew",
+              "crewId": "executiveOfficer"
+            }
+          ],
+          "after": "pickup_communicator"
+        },
+        {
+          "id": "contact_area",
+          "description": "Use the communicator to contact ARIA",
+          "required": true,
+          "triggers": [
+            {
+              "type": "dialogue_complete",
+              "characterId": "executiveOfficer",
+              "dialogueId": "first_contact"
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "add_contextual",
+              "characterId": "executiveOfficer",
+              "context": "first_meeting"
+            }
+          ],
+          "after": "learn_communicator"
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "unlock_station",
+          "station": "Communications"
+        },
+        {
+          "type": "set_property",
+          "property": "progress.tutorial_phase",
+          "value": "communications_complete"
+        },
+        {
+          "type": "start_mission",
+          "missionId": "shipTour",
+          "delaySeconds": 8
+        }
+      ],
+      "rewards": {},
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "find_communicator",
+            "seconds": 30
+          },
+          "message": "{captain}, your quarters are forward, out of the Launch Bay into the hub, on into the main corridor, then the near door on the right. Your communicator pin is on the desk, and your PED is on the bed."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "pickup_communicator",
+            "seconds": 30
+          },
+          "message": "The pin is on the desk beside your laptop, {captain}. Pick it up from there."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "learn_communicator",
+            "seconds": 45
+          },
+          "message": "Tap the badge in the top-right corner, {captain}. I will be listening."
+        }
+      ]
+    },
+    {
+      "id": "shipTour",
+      "tutorial": true,
+      "name": "Know Your Ship",
+      "description": "ARIA explains your quarters and sends you to the bridge.",
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "objectives": [
+        {
+          "id": "log",
+          "description": "Open the logbook on your desk (your quarters)",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.opened_log",
+              "value": true
+            },
+            {
+              "type": "property_change",
+              "property": "progress.read_welcome",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "ped",
+          "description": "Take your PED from the bed and read your tasks",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.opened_ped",
+              "value": true
+            },
+            {
+              "type": "property_change",
+              "property": "progress.got_ped",
+              "value": true
+            }
+          ],
+          "after": "log"
+        },
+        {
+          "id": "walkway",
+          "description": "Leave your quarters for the main corridor",
+          "required": true,
+          "triggers": [
+            {
+              "type": "location_enter",
+              "location": "walkway"
+            }
+          ],
+          "after": "ped"
+        },
+        {
+          "id": "bridge",
+          "description": "Walk to the bridge. The door at the end of the main corridor",
+          "required": true,
+          "triggers": [
+            {
+              "type": "location_enter",
+              "location": "bridge"
+            }
+          ],
+          "after": "walkway",
+          "onComplete": [
+            {
+              "type": "unlock_crew",
+              "crewId": "helm"
+            },
+            {
+              "type": "unlock_crew",
+              "crewId": "communications"
+            },
+            {
+              "type": "unlock_crew",
+              "crewId": "sensors"
+            }
+          ]
+        }
+      ],
+      "onStart": [
+        {
+          "type": "crew_say",
+          "role": "aria",
+          "text": "These are your quarters, {captain}. The laptop on the desk is your logbook, with your orders and the log you keep. Your PED is on the bed, {captain}. I would take it with you, as it goes everywhere you do. The bed is for sleeping, and when you rest I keep the watch and wake you if you are needed. The screen on the wall repeats the bridge displays. When you are ready, the bridge is out into the main corridor and straight ahead, the door at the end."
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "unlock_station",
+          "station": "helm"
+        },
+        {
+          "type": "unlock_station",
+          "station": "sys"
+        },
+        {
+          "type": "crew_say",
+          "role": "aria",
+          "text": "This is the bridge, {captain}. The centre desk is yours, with the chart, the helm and the ship's systems all at your fingertips. Marcus Chen has the helm and will take us wherever you wish. Nicole Brooks, on your left, runs communications, and Alex Torres, on your right, is on the sensors. The others you will meet as we need them. Dr. Patel is in the science lab and Chief Doyle is in engineering. Lieutenant Washington keeps the launch bay, where you came aboard. The helm and systems are signed off. U.O.A.'s orders will come soon, and Nicole will tell you when they arrive. They will be waiting at her console, on the left."
+        },
+        {
+          "type": "send_message",
+          "delaySeconds": 90,
+          "message": {
+            "id": "oera-sea-trials",
+            "from": "Admiral Okafor, U.O.A.",
+            "subject": "Commissioning orders",
+            "missionId": "seaTrials",
+            "text": "{captain},\n\nThank you for answering the call at such short notice. The Alliance is aware of the circumstances of Captain Voss's departure, and we are grateful for your steadiness.\n\nYour first task is to commission the Aqua Nova with a series of system tests. You are to depart immediately for the Area of Operations (AO), centred on 39°54'N 071°00'W, on the edge of the continental shelf about 100 nm south of Woods Hole. The AO is about 20 nm across and is drawn on your chart as the Trials AO. En route, do not exceed 15 knots or 300 meters. Her hull was built for the deepest trenches on Earth, but it is a new design: the Atlantic Classification Society certifies her depth in steps, and each step is approved only after the strain data from the last dives has been reviewed. Until then, 300 meters is her limit.\n\nIn the AO you will test her depth and speed. Your orders for the trials will be waiting when you arrive.\n\nARIA has the full trials checklist. It is a long transit: she can take the con while you rest. Accept these orders in Comms and get underway.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A."
+          }
+        }
+      ],
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "log",
+            "seconds": 45
+          },
+          "message": "Your logbook is the laptop on the desk, {captain}. It holds your orders."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "ped",
+            "seconds": 45
+          },
+          "message": "Your PED is on the bed in your quarters, {captain}."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "bridge",
+            "seconds": 60
+          },
+          "message": "The bridge is the door at the end of the main corridor, {captain}. Out of your quarters and straight ahead."
+        }
+      ]
+    },
+    {
+      "id": "seaTrials",
+      "name": "Sea Trials",
+      "description": "Commission the Aqua Nova: take her to the Trials AO, test her depth and speed, and report to UOA.",
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "onStart": [
+        {
+          "type": "unlock_station",
+          "station": "nav"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "undock",
+          "description": "Undock from Woods Hole. Open the communicator, call Marcus, then Orders, Docking, Undock",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "navigation.docked",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": "plot",
+          "description": "Plot the course. At your desk on the bridge, with the NAV page up, tap Dest on the desk keys, choose Lat / Long and enter a point inside the amber Trials AO box (39 54 N, 71 00 W), then tap LNAV",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.plotted_ao",
+              "value": true
+            }
+          ],
+          "after": "undock"
+        },
+        {
+          "id": "underway",
+          "description": "Set a speed. The Fast key on the Helm (a tenth of full power a tap), or tell Marcus \"Make your speed\". No more than 15 knots on the way",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.underway",
+              "value": true
+            }
+          ],
+          "after": "plot"
+        },
+        {
+          "id": "rest",
+          "description": "Rest while she runs south, about 7 hours. In your quarters use the bed and choose Until arrival, or say \"XO has the con\", or speed up time in PED, Settings",
+          "required": false,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.slept",
+              "value": true
+            },
+            {
+              "type": "property_change",
+              "property": "tutorial.warped",
+              "value": true
+            }
+          ],
+          "after": "underway"
+        },
+        {
+          "id": "crew",
+          "description": "Meet your crew while she runs south. Tap someone on the bridge, or call them on the communicator, and ask them about themselves",
+          "required": false,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.talked",
+              "value": true
+            }
+          ],
+          "after": "underway"
+        },
+        {
+          "id": "arrive",
+          "description": "Arrive in the Trials AO, about 100 nm south",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.arrived_ao",
+              "value": true
+            }
+          ],
+          "after": "underway",
+          "onComplete": [
+            {
+              "type": "unlock_room",
+              "room": "engineering"
+            },
+            {
+              "type": "unlock_station",
+              "station": "eng"
+            },
+            {
+              "type": "unlock_station",
+              "station": "cruise"
+            },
+            {
+              "type": "crew_say",
+              "role": "aria",
+              "text": "We are in the AO, Captain. The engineering computer and super cruise are signed off. I suggest a look at the fusion drive in Engineering, Captain, before we open her up. UOA's trials orders are in your mail."
+            },
+            {
+              "type": "send_message",
+              "message": {
+                "id": "oera-welcome-ao",
+                "from": "Admiral Okafor, U.O.A.",
+                "subject": "Welcome to the AO",
+                "text": "{captain},\n\nWelcome to the AO. There are friendly vessels in the area while testing is being conducted. You may be the most formidable ship out there, but not everyone wants to see you succeed. The Aqua Nova is still untested and your crew still new.\n\nYou are to push the limits of speed and figure out where they are. Computer models and theory can only take us so far. The Aqua Nova has a state-of-the-art hull skin, designed for high-speed supercavitation, paired with a new hydro-jet propulsion system and a quantum fusion drive to power you. You should be able to get over 100 knots.\n\nChief Doyle has signed off the engineering computer and super cruise. Take her to 300 meters, the first step of her depth certification, run her at full speed, then engage super cruise. The shelf is shallow to the north, so run south over deep water. When you are done, come up to 15 meters or shallower and send us your trials report.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A."
+              }
+            }
+          ]
+        },
+        {
+          "id": "eng",
+          "description": "Check the fusion drive. Engineering is now open (from the hub, the near door on the right). Use the engineering console",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.opened_eng",
+              "value": true
+            }
+          ],
+          "after": "arrive"
+        },
+        {
+          "id": "deep",
+          "description": "Dive to 300 m, the first depth certification step. The Dn key on the Helm (50 m a tap), or tell Marcus \"Make your depth\"",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "navigation.depth",
+              "value": 295
+            }
+          ],
+          "after": "eng"
+        },
+        {
+          "id": "speed",
+          "description": "Run her at full speed. Tap Fast on the Helm until she makes 13 knots or more. Marcus may ask to push her a knot further. It is your call, and each knot is riskier",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "navigation.speed",
+              "value": 13
+            }
+          ],
+          "after": "deep",
+          "doneSay": "Thirteen knots, Captain. Whatever top speed we reach in these trials becomes her certified speed, so push her as far as you and Marcus think wise. Super cruise comes after, and not before you are done."
+        },
+        {
+          "id": "cruise",
+          "description": "Take her to 100 knots in super cruise. The Cruise key on the Helm. She needs deep water ahead (120 m or more), so head south first",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "navigation.speed",
+              "value": 99
+            }
+          ],
+          "after": "speed",
+          "doneSay": "One hundred knots, Captain. Come out of super cruise and bring us to the surface, 15 metres or shallower, so the antenna has a link. On the surface we are limited to 7 knots."
+        },
+        {
+          "id": "surface",
+          "description": "Come out of super cruise and bring her up to 15 m or shallower so the antenna has a link. On the surface she is limited to 7 knots. The Srfc key on the Helm",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_at_most",
+              "property": "navigation.depth",
+              "value": 15
+            }
+          ],
+          "after": "cruise",
+          "doneSay": "We have a link, Captain. Nicole can send the trials report whenever you are ready."
+        },
+        {
+          "id": "report",
+          "description": "Send the trials report from Nicole's Comms station, with Transmit report",
+          "required": true,
+          "triggers": [
+            {
+              "type": "report_sent"
+            }
+          ],
+          "after": "surface"
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "set_property",
+          "property": "progress.seaTrialsComplete",
+          "value": true
+        },
+        {
+          "type": "send_message",
+          "message": {
+            "id": "oera-trials-done",
+            "linkMinutes": 20,
+            "from": "UOA Operations",
+            "subject": "Sea trials passed: science on the way home",
+            "text": "{captain},\n\nReport received. The Aqua Nova passes her sea trials. Well done.\n\nBefore the Directorate signs her commissioning papers, her science systems must be proven too. Bring her home to Woods Hole by way of Vineyard Ledge and Mystic Reef: Dr. Patel and the sensors team will test their equipment at both. Then put her into the dry dock at Woods Hole, and the yard will put right anything the trials found.\n\nU.O.A. Operations Directorate",
+            "missionId": "navLesson"
+          }
+        },
+        {
+          "type": "unlock_station",
+          "station": "nav"
+        }
+      ],
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "plot",
+            "seconds": 60
+          },
+          "message": "The Trials AO is the amber box on the chart, {captain}. At your desk, with the NAV page up, tap Dest, choose Lat / Long and enter a point inside it, for example 39 54 N, 71 00 W. Then tap LNAV and the helm plots the course and steers it. Set a speed too."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "eng",
+            "seconds": 90
+          },
+          "message": "The engineering computer is the console in Engineering, {captain}. From the hub, it is the near door on the right."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "cruise",
+            "seconds": 90
+          },
+          "message": "Super cruise is on the Helm station, or ask Marcus. We should head south first, {captain}, as it needs deep water ahead."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "undock",
+            "seconds": 60
+          },
+          "message": "When you are ready to sail, {captain}, Marcus can undock us. Or say \"Let's take her to sea\" and I will see to it."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "underway",
+            "seconds": 60
+          },
+          "message": "LNAV steers, {captain}, but it does not set the speed. Tap Fast on the Helm, or ask Marcus for a speed. Fourteen knots is a good cruising speed."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "rest",
+            "seconds": 120
+          },
+          "message": "It is a long way at 14 knots, {captain}, and I can mind her. Rest in your quarters and choose Until arrival, or say \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "deep",
+            "seconds": 90
+          },
+          "message": "Dn on the Helm takes her down 50 metres a tap, {captain}. Or tell Marcus \"Make your depth\" and pick 300."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "report",
+            "seconds": 90
+          },
+          "message": "Nicole has the trials report ready to send, {captain}. Open her station and choose Transmit report."
+        }
+      ],
+      "logBriefing": "The Captain has taken command of the Aqua Nova. Her last captain left in a hurry, and I have not been asked to explain why. Admiral Okafor's orders: take her to the Trials AO on the edge of the shelf and prove her depth, speed and super cruise. The ship is a new design and the crew have never sailed together. The Task list on the Captain's PED has been updated.",
+      "logOutcome": "Sea trials are complete. We reached three hundred metres, ran at full speed and opened her up in super cruise. She answered, with a few bruises. The report went to UOA from {location}. The Directorate wants the science systems proven before they sign the papers, so that is the work for the trip home.",
+      "area": {
+        "name": "TRIALS AO",
+        "lat0": 39.75,
+        "lat1": 40.05,
+        "lon0": -71.25,
+        "lon1": -70.75
+      },
+      "rewards": {
+        "money": 250000
+      }
+    },
+    {
+      "id": "navLesson",
+      "tutorial": true,
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "name": "Charting a Course",
+      "description": "Commissioning, part one: Navigation and Sensors on the way home to Vineyard Ledge.",
+      "logBriefing": "Navigation and the sensors are signed off, and the Directorate wants them used on the way home. Vineyard Ledge lies on our route. Alex Torres wants to show the Captain what the sonar and the AURAs can do there. The Task list on the Captain's PED has been updated.",
+      "logOutcome": "Vineyard Ledge is charted and scanned. Alex had the AURAs out and the sonar sweeping. Next is Remora.",
+      "objectives": [
+        {
+          "id": "plot",
+          "description": "Set course for Vineyard Ledge, on the way home about 16 nm south of Woods Hole. At your bridge desk, NAV page up, tap Dest, set Vineyard Ledge, and tap LNAV",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.plotted_ledge",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "open_sensors",
+          "description": "Open the Sensors station",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.opened_sensors",
+              "value": true
+            }
+          ],
+          "after": "plot"
+        },
+        {
+          "id": "aura",
+          "description": "Launch an AURA from the AURA page (the ship must be under 8 knots)",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.aura_out",
+              "value": true
+            }
+          ],
+          "after": "open_sensors"
+        },
+        {
+          "id": "sweep",
+          "description": "Run an active map sweep. At the Sensors station, on the SONAR page, tap MAPPING, then Active map sweep (charts 8 nm round us in one pulse)",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.swept",
+              "value": true
+            }
+          ],
+          "after": "aura"
+        },
+        {
+          "id": "arrive",
+          "description": "Take the ship to Vineyard Ledge",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.arrived_ledge",
+              "value": true
+            }
+          ],
+          "after": "sweep",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "sensors",
+              "text": "We are over Vineyard Ledge, Captain. Time to scan it. A passive scan just listens and looks, with no pings and nothing touched, and I file what we observe. On my station, SONAR page, tap MAPPING, then Passive scan. Or send an AURA to investigate it. Later, an active survey charts a site in detail, and Remora samples it."
+            }
+          ]
+        },
+        {
+          "id": "scan",
+          "description": "Scan Vineyard Ledge. At the ledge, on the Sensors station (SONAR page) tap MAPPING, then Passive scan. Or send an AURA to investigate it from the AURA page",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.scanned_ledge",
+              "value": true
+            }
+          ],
+          "after": "arrive"
+        }
+      ],
+      "onStart": [
+        {
+          "type": "unlock_station",
+          "station": "sensors"
+        },
+        {
+          "type": "unlock_station",
+          "station": "aura"
+        },
+        {
+          "type": "crew_say",
+          "role": "aria",
+          "text": "Orders accepted, Captain. Navigation, Sensors and the AURA link are signed off, and we will commission the rest on the way home. I recommend we set course for Vineyard Ledge, about 16 nautical miles south. LNAV plots the course and steers it, but it does not change the speed, so we will want a speed too. Super cruise will save us time, and we should slow below 8 knots before an AURA goes out."
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "science",
+          "text": "Good scan, Captain. While we are here at the ledge, let me show you Remora."
+        },
+        {
+          "type": "start_mission",
+          "missionId": "remoraCheckout",
+          "delaySeconds": 15
+        }
+      ],
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "plot",
+            "seconds": 60
+          },
+          "message": "The ledge is on the way home, {captain}, south of Martha's Vineyard. On the NAV page, Dest then Vineyard Ledge, then LNAV, if you would like the helm to plot it."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "aura",
+            "seconds": 90
+          },
+          "message": "The AURA page is inside the Sensors station, {captain}. We should slow below 8 knots first, as the bay doors open to the sea."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "sweep",
+            "seconds": 60
+          },
+          "message": "An active map sweep charts 8 miles round us in one loud pulse, {captain}. On the Sensors station, SONAR page, tap MAPPING, then Active map sweep. Watch the amber ring go out on the chart."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "arrive",
+            "seconds": 120
+          },
+          "message": "Set a speed and the ship will follow the course. Super cruise makes the run shorter."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "scan",
+            "seconds": 90
+          },
+          "message": "We are at the ledge, {captain}. A passive scan listens and looks, and files what we observe. On the Sensors station, SONAR page, tap MAPPING, then Passive scan. Or send an AURA to investigate it from the AURA page."
+        }
+      ]
+    },
+    {
+      "id": "firstSurvey",
+      "name": "First Survey",
+      "description": "Collect and analyse your first samples for UOA.",
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "objectives": [
+        {
+          "id": "launch",
+          "description": "Launch Remora from the Science Lab or the Launch Bay",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "mission.science.stats.launched",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "reef",
+          "description": "Take a water sample at Mystic Reef with Remora's sample collector, then bring Remora home and have her unloaded so it reaches the lab",
+          "required": true,
+          "after": "launch",
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "mission.science.stats.water_mystic_reef",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "ledge",
+          "description": "Drill a rock core at Vineyard Ledge, about 16 nm south of Woods Hole, and bring Remora home to be unloaded",
+          "required": true,
+          "after": "reef",
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "mission.science.stats.rock_vineyard_ledge",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "analyse",
+          "description": "Analyse both samples in the Science Lab",
+          "required": true,
+          "after": "ledge",
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "mission.science.stats.analysed",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "report",
+          "description": "Send your findings to UOA from the Comms station",
+          "required": true,
+          "after": "analyse",
+          "triggers": [
+            {
+              "type": "report_sent"
+            }
+          ]
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "set_property",
+          "property": "progress.firstSurveyComplete",
+          "value": true
+        },
+        {
+          "type": "send_message",
+          "message": {
+            "id": "oera-survey-done",
+            "linkMinutes": 20,
+            "from": "UOA Operations",
+            "subject": "Survey results: well done",
+            "text": "{captain},\n\nYour first survey data has reached the Directorate. The reef water readings and the ledge core are both useful, and Dr. Patel's analysis was thorough.\n\nWe have released a small research budget to the Aqua Nova science department. Dr. Patel will know how to spend it. Further survey requests for the shelf and the canyon will follow.\n\nU.O.A. Operations Directorate"
+          }
+        }
+      ],
+      "logBriefing": "UOA wants baseline samples from the shelf off Woods Hole: reef water from Mystic Reef and a rock core from Vineyard Ledge, both for Dr. Patel's bench. The Task list on the Captain's PED has been updated.",
+      "logOutcome": "The reef water and the ledge core are analysed and the findings went to UOA from {location}. UOA has released a research grant to the science department.",
+      "onStart": [
+        {
+          "type": "unlock_room",
+          "room": "science"
+        },
+        {
+          "type": "unlock_room",
+          "room": "medbay"
+        }
+      ],
+      "rewards": {
+        "money": 100000
+      }
+    },
+    {
+      "id": "remoraCheckout",
+      "tutorial": true,
+      "name": "Remora Checkout",
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "description": "Commissioning: prove Remora, the science ROV, at Vineyard Ledge. Dr. Patel shows you how.",
+      "logBriefing": "Remora, the science ROV, makes her first dive today. Dr. Patel and the Captain will send her down at Vineyard Ledge on her tether to bring back a rock core. The Task list on the Captain's PED has been updated.",
+      "logOutcome": "Remora went down to the ledge, drilled her core and came home on her tether. The sample is in Dr. Patel's lab. It is the first thing this ship has brought back from the deep.",
+      "onStart": [
+        {
+          "type": "unlock_room",
+          "room": "science"
+        },
+        {
+          "type": "unlock_room",
+          "room": "medbay"
+        },
+        {
+          "type": "unlock_station",
+          "station": "remora"
+        },
+        {
+          "type": "unlock_station",
+          "station": "bay"
+        },
+        {
+          "type": "crew_say",
+          "role": "aria",
+          "text": "The science lab and the sick bay are signed off, {captain}. The lab is in the main corridor, the near door on the left, across from your quarters. Dr. Patel is waiting there to show you Remora."
+        }
+      ],
+      "objectives": [
+        {
+          "id": "launch",
+          "description": "Launch Remora. In the Science Lab use the ROV station (or the Launch Bay computer), then Launch. The ship must be at 8 knots or less",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "mission.science.stats.launched",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "floor",
+          "description": "Take her down to the ledge. On the Remora station tap To floor. She holds 1.5 m off the bottom and follows it",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.rov_floor",
+              "value": true
+            }
+          ],
+          "after": "launch"
+        },
+        {
+          "id": "core",
+          "description": "Drill a rock core. Tap Core drill (15 minutes). Floor tools work within 3 m of the bottom",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.cored",
+              "value": true
+            }
+          ],
+          "after": "floor"
+        },
+        {
+          "id": "home",
+          "description": "Bring her home. Tap Auto return. When she is close alongside, tap Recover",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.rov_aboard",
+              "value": true
+            }
+          ],
+          "after": "core"
+        },
+        {
+          "id": "unload",
+          "description": "Wait while the bay team unload her. The core goes to the lab (a few minutes)",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "mission.science.stats.rock_vineyard_ledge",
+              "value": 1
+            }
+          ],
+          "after": "home"
+        }
+      ],
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "launch",
+            "seconds": 90
+          },
+          "message": "The ROV station is on the left of the science lab, {captain}, past the specimen tank. Launch her from there. We should slow below 8 knots first, as her bay doors open to the sea."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "floor",
+            "seconds": 90
+          },
+          "message": "On the Remora page, tap To floor, {captain}. She dives at 2 metres a second, so it takes a little while at the ledge."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "core",
+            "seconds": 120
+          },
+          "waitWhile": "remora",
+          "message": "Core drill is in her tool row, {captain}. It lights up once she is within 3 metres of the bottom."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "home",
+            "seconds": 120
+          },
+          "message": "Auto return brings her back along her tether, {captain}. Recover only works close alongside, within about 50 metres and level with us."
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "science",
+          "text": "That is Remora proven, Captain. The core is on my bench. Come to the lab and I will show you what we do with it."
+        },
+        {
+          "type": "start_mission",
+          "missionId": "labBench",
+          "delaySeconds": 10
+        }
+      ],
+      "rewards": {}
+    },
+    {
+      "id": "labBench",
+      "tutorial": true,
+      "name": "The Lab Bench",
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "description": "Commissioning: analyse the ledge core in Dr. Patel's lab and send the findings to UOA.",
+      "logBriefing": "Dr. Patel has the Vineyard Ledge core on her bench. When she has read it, the findings go to UOA. The Task list on the Captain's PED has been updated.",
+      "logOutcome": "Dr. Patel's analysis of the ledge core is done and the findings went to UOA from {location}. She was quietly pleased.",
+      "onStart": [
+        {
+          "type": "unlock_station",
+          "station": "lab"
+        },
+        {
+          "type": "crew_say",
+          "role": "science",
+          "text": "Now the analysis, Captain. Each sample goes on the instrument that suits it. The rock saw and the spectrometers take a core, and the sequencer takes anything alive. An analysis takes time, and one instrument runs one job. Then the findings go to UOA from Comms. Every new finding earns the department a research grant."
+        }
+      ],
+      "objectives": [
+        {
+          "id": "analyse",
+          "description": "Analyse the rock core. In the Science Lab use the lab computer, then Analyse beside the core",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "mission.science.stats.analysed",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "report",
+          "description": "Send the findings to UOA from the Comms station on the bridge, with Transmit report (the antenna needs 15 m or shallower)",
+          "required": true,
+          "triggers": [
+            {
+              "type": "report_sent"
+            }
+          ],
+          "after": "analyse"
+        }
+      ],
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "analyse",
+            "seconds": 90
+          },
+          "waitWhile": "lab",
+          "message": "The lab computer is the big console at the back of the lab, {captain}. Its Analysis page lists the samples aboard, and the core is ready to analyse."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "report",
+            "seconds": 120
+          },
+          "message": "Findings only count once UOA has them, {captain}. We will need to be up at 15 metres, and then Nicole can transmit the report."
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "aria",
+          "text": "The science lab is signed off, {captain}. One more test remains, at Mystic Reef beside Woods Hole, on the way into the dry dock."
+        },
+        {
+          "type": "start_mission",
+          "missionId": "mysticReef",
+          "delaySeconds": 15
+        }
+      ],
+      "rewards": {}
+    },
+    {
+      "id": "mysticReef",
+      "tutorial": true,
+      "name": "Home by the Reef",
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "description": "Commissioning: a water sample at Mystic Reef, then into the dry dock at Woods Hole.",
+      "logBriefing": "One task remains before the yard: a water sample from Mystic Reef, close to Woods Hole. Then the dry dock, and the paperwork that makes the commissioning official. The Task list on the Captain's PED has been updated.",
+      "logOutcome": "Remora brought up the Mystic Reef water, Dr. Patel read it, and the findings went to UOA. We are tied up at Woods Hole and the Aqua Nova is commissioned. The yard has her now.",
+      "onStart": [],
+      "objectives": [
+        {
+          "id": "plot",
+          "description": "Set course for Mystic Reef, right beside Woods Hole. On the NAV page, tap Dest, choose Mystic Reef, then tap LNAV",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.plotted_reef",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "arrive",
+          "description": "Take her to Mystic Reef",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.arrived_reef",
+              "value": true
+            }
+          ],
+          "after": "plot"
+        },
+        {
+          "id": "water",
+          "description": "Take a water sample with Remora. Launch, then Sample collector (or tell Dr. Patel \"Remora: take a water sample\"). Bring her home to be unloaded",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "mission.science.stats.water_mystic_reef",
+              "value": 1
+            }
+          ],
+          "after": "arrive"
+        },
+        {
+          "id": "analyse",
+          "description": "Analyse the water sample in the lab",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_at_least",
+              "property": "mission.science.stats.analysed",
+              "value": 2
+            }
+          ],
+          "after": "water"
+        },
+        {
+          "id": "report",
+          "description": "Send the findings to UOA from the Comms station",
+          "required": true,
+          "triggers": [
+            {
+              "type": "report_sent"
+            }
+          ],
+          "after": "analyse"
+        },
+        {
+          "id": "dock",
+          "description": "Dock at Woods Hole for the dry dock. Tell Marcus \"Dock\" (Orders, Docking, Dock). He surfaces and slows her himself",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "navigation.docked",
+              "value": true
+            }
+          ],
+          "after": "report"
+        }
+      ],
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "plot",
+            "seconds": 60
+          },
+          "message": "Mystic Reef is right beside the dock, {captain}. NAV page, Dest, Mystic Reef, then LNAV, and give Marcus a speed."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "water",
+            "seconds": 150
+          },
+          "waitWhile": "remora",
+          "message": "You know the drill now, {captain}. Launch, then the Sample collector. Water can be taken anywhere in the water, but this one we want from the reef."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "dock",
+            "seconds": 120
+          },
+          "message": "Marcus can bring her in, {captain}. Call him on the communicator and ask him to dock."
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "set_property",
+          "property": "progress.firstSurveyComplete",
+          "value": true
+        },
+        {
+          "type": "send_message",
+          "message": {
+            "id": "oera-commissioned",
+            "from": "Admiral Okafor, U.O.A.",
+            "subject": "The Aqua Nova is commissioned",
+            "text": "{captain},\n\nThe Directorate has your sea trials results, the ledge core and the reef water. The Aqua Nova is commissioned as of today. Well done, to you and to your crew.\n\nWhile you are alongside, the yard at Woods Hole will put right anything the trials found, and the Directorate will pay for this first visit. Do not get used to it: next time the bill is yours. Dr. Thomas Webb, who coordinates our research division, has survey work for the shelf and the canyon, and he will write to you himself, and other requests will come as word gets round. From here, the work you take on is your call.\n\nWe have also released a research budget to Dr. Patel's department for the first survey.\n\nBeneath the waves lies our future.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A."
+          }
+        }
+      ],
+      "rewards": {
+        "money": 100000
+      }
+    }
+  ]
 }

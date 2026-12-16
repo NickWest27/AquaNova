@@ -3,6 +3,7 @@
 // Handles mission loading, progression, and state management
 
 import gameStateInstance from '../state.js';
+import saveManagerInstance from '../saveManager.js';
 
 import { dlog } from '../../utils/log.js';
 const PROPERTY_TRIGGERS = ['property_change', 'property_at_least', 'property_at_most'];
@@ -65,6 +66,14 @@ class MissionManager {
     }
 
     async loadMissions() {
+        // The story lives in the mounted logbook (docs/LOGBOOK_CAMPAIGNS.md): `missions` is a list of the same mission objects the files hold.
+        // A logbook with `missions: []` has no story missions. Only a logbook with no `missions` field at all reads the older files below.
+        const lb = saveManagerInstance.getActiveLogbook();
+        if (lb && Array.isArray(lb.missions)) {
+            for (const m of lb.missions) if (m && m.id) this.missions.set(m.id, JSON.parse(JSON.stringify(m)));   // a copy: a running mission must never change the logbook that is saved
+            dlog(`Loaded ${lb.missions.length} missions from the logbook`);
+            return;
+        }
         try {
             // Load mission index
             const response = await fetch(new URL('../../data/missions/index.json', import.meta.url));
