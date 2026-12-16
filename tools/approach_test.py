@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Speed order on the waypoint approach: Marcus asks on the communicator (no popup) and the answers are offered.  python3 tools/approach_test.py"""
+"""Speed order on the waypoint approach (deep open water 4 nm from Deepcut Station: near a dock the planner now starts with the buoyed channel and snaps a waypoint on shoal or land to safe water, B-057): Marcus asks on the communicator (no popup) and the answers are offered.  python3 tools/approach_test.py"""
 import os, sys, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,7 +18,7 @@ def main():
         page.goto(f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?open=1&intake=0"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
         page.tap("#board-btn"); page.wait_for_timeout(800)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
-        js("const m=(await import('../game/systems/missionManager.js')).default; m.forceCompleteMission('meetTheCrew'); const s=sim.s; Object.assign(s,{docked:false,at:null,depth:12,targetDepth:12,speed:8,throttle:0.6,heading:0,targetHeading:0,wpt:null,autoAvoid:false}); sim.setWpt({lat:s.lat+0.5/60,lon:s.lon,name:'Mystic Reef',type:'waypoint'}); sim.engageNav(); s.route=[s.route[s.route.length-1]];")
+        js("const m=(await import('../game/systems/missionManager.js')).default; m.forceCompleteMission('meetTheCrew'); const s=sim.s; const sf=(await import('./js/seafloor.js')).seafloor, dc=s.pois.find(p=>p.name==='Deepcut Station'); if (!dc) throw new Error('no Deepcut'); Object.assign(s,{lat:dc.lat-4/60,lon:dc.lon}); sf.loadTiles(sf.tilesNear(s.lat,s.lon,4)); await new Promise(r=>setTimeout(r,2000)); Object.assign(s,{docked:false,at:null,depth:12,targetDepth:12,speed:8,throttle:0.6,heading:0,targetHeading:0,wpt:null,autoAvoid:false}); sim.setWpt({lat:s.lat+0.5/60,lon:s.lon,name:'Mystic Reef',type:'waypoint'}); sim.engageNav(); s.route=[s.route[s.route.length-1]];")
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(3500)
         check("she eases down on the approach", js("return sim.s.speed") < 4, js("return sim.s.speed"))
         js("sim.orderSpeed(0.6)"); page.wait_for_timeout(800)
