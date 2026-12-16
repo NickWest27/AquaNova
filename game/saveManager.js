@@ -1,5 +1,6 @@
 import { dlog } from '../utils/log.js';
 import { idbAvailable, idbGet, idbSet } from './store.js';
+import { checkLogbook, summarize } from './logbookCheck.js';
 // game/saveManager.js
 // Pure persistence service 
 // Manages logbook files and bookshelf
@@ -354,14 +355,27 @@ class SaveManager {
     }
 
     // Import/Export
+    /** Read and check a logbook file without touching anything (the load screen shows this before the Captain agrees).
+     *  Returns { ok, error, warnings, summary, sameId, sameCampaign } where `sameCampaign` names the copies already on the bookshelf. */
+    async previewLogbook(file) {
+        let text, logbook;
+        try { text = await file.text(); logbook = JSON.parse(text); }
+        catch (e) { return { ok: false, error: 'This file is not a logbook: it could not be read.', code: 'notlogbook' }; }
+        const r = checkLogbook(logbook, { bytes: text.length });
+        if (!r.ok) return r;
+        this.validateLogbook(logbook);   // the same quiet fix-ups an import makes (old entry 'id' names): harmless on this throwaway copy
+        const books = this.bookshelf || [];
+        return { ok: true, warnings: r.warnings, summary: summarize(logbook), sameId: books.some((b) => b.id === logbook.id),
+          sameCampaign: logbook.campaignId ? books.filter((b) => b.campaignId === logbook.campaignId).map((b) => ({ id: b.id, name: b.name })) : [] };
+    }
+
     async importLogbook(file) {
         try {
             const text = await file.text();
-            const logbook = JSON.parse(text);
-            
-            if (!this.validateLogbook(logbook)) {
-                throw new Error('Invalid logbook format');
-            }
+            let logbook; try { logbook = JSON.parse(text); } catch (e) { throw new Error('This file is not a logbook: it could not be read.'); }
+            const checked = checkLogbook(logbook, { bytes: text.length });
+            if (!checked.ok) throw new Error(checked.error);
+            this.validateLogbook(logbook);
 
             // Check if logbook with this ID already exists
             if (this.bookshelf.some(book => book.id === logbook.id)) {

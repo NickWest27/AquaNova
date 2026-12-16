@@ -2,8 +2,8 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = 'dbbc2e9d9d';
-const BUILT = '16 Dec 04:49 UTC';
+const VERSION = '41f1ac42c3';
+const BUILT = '16 Dec 21:49 UTC';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -313,6 +313,7 @@ const ASSETS = [
  "docs/manual/remora.png",
  "docs/manual/remora_menu.png",
  "docs/manual/snr.png",
+ "game/logbookCheck.js",
  "game/saveManager.js",
  "game/state.js",
  "game/store.js",

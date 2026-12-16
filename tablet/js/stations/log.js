@@ -28,7 +28,7 @@ export function mount(body, ctx) {
   } });
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { const lb = await saveManager.importLogbook(f); toast('Imported ' + lb.name); render(); } catch (err) { toast('Import failed', 'error'); }
+    try { const lb = await saveManager.importLogbook(f); toast('Imported ' + lb.name); render(); } catch (err) { toast(err.message || 'Import failed', 'error'); }
     file.value = '';
   } });
   const imp = el('button', { class: 'btn', text: 'Import', onclick: () => file.click() });
