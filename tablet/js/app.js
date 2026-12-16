@@ -38,6 +38,7 @@ import { startChoice, MISSION_SHELVED } from './newGame.js';
 import { faceSideOf } from './dialogueSide.js';
 import { line as crewLine, loadCrewLines } from './crewLines.js';
 import { applyMissionSeed, isMissionMode } from './missionMode.js';
+import { applyStart, activeStart, takeStartScene } from './startBlock.js';
 import { debriefReady, lastEnded } from './reports.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim } from './persist.js';
@@ -656,7 +657,7 @@ function syncLessonFlags() {
   if (reef(s.at)) flag('arrived_reef');
   missions.checkTriggers();
 }
-let seeded = null;   // the Mission seed, when this boot applied it (a new Mission game starts on the bridge, not in the logbook)
+let seeded = null, started = null;   // started: the logbook's start block when this boot applied it (docs/LOGBOOK_CAMPAIGNS.md)   // the Mission seed, when this boot applied it (a new Mission game starts on the bridge, not in the logbook)
 async function boot() {
   const btn = $('#board-btn'), info = $('#splash-info');
   try {
@@ -665,13 +666,14 @@ async function boot() {
     seafloor.load().then((ok) => ok && sim.touch());      // sea floor data loads in the background
     await loadGame();                       // saveManager + GameState + sim restore
     seeded = await applyMissionSeed().catch((e) => { console.warn('Mission seed failed', e); return null; });   // a Mission start (owner, 2026-12-13): the whole ship, deep water, no story missions
+    started = await applyStart().catch((e) => { console.warn('Start block failed', e); return null; });   // a campaign logbook's own start (money, standings, crew, rooms, place...)
     try { await loadReputation(); } catch (e) { console.warn('reputation not loaded', e); }
     try { await traffic.load(); } catch (e) { console.warn('traffic not loaded', e); }   // after the save: the world seed and the sunk ships live in it
     Object.keys(gameState.getProperty('progress.flags') || {}).forEach((k) => gameState.updateProperty('tutorial.' + k, true));   // lesson flags come back with the save
     await syncAtBoot();                     // pick up journal notes and tasks from the phone
     try {
       missions = (await import('../../game/systems/missionManager.js')).default;
-      await loadCrewLines(); await missions.init(); initMissionLog(); startAria(); try { await initGenerator(); if (seeded) startOffers(seeded.firstOfferMinutes || 10); } catch (e) { console.warn('Generator unavailable', e); }
+      await loadCrewLines(); await missions.init(); initMissionLog(); startAria(); try { await initGenerator(); if (seeded) startOffers(seeded.firstOfferMinutes || 10); else if (started && started.offers && started.offers !== 'off') startOffers(started.offers.firstMinutes ?? 10); } catch (e) { console.warn('Generator unavailable', e); }
       {   // The Captain has been on the bridge (an older save, or the tour is done): the whole bridge crew is reachable
         const un = (gameState.getProperty('progress.stationsUnlocked') || []).map((x) => String(x).toLowerCase());
         const onBridge = un.includes('helm') || un.includes('sys') || (gameState.getProperty('mission.completedIds') || []).includes('shipTour') || objStatus('shipTour_bridge') === 'completed';
@@ -949,17 +951,20 @@ async function boot() {
     const fresh = !getPlayer() && commsLocked();
     if (!fresh && !hasPed() && !getPlayer()) gameState.updateProperty('progress.got_ped', true);
     const skip = navigator.webdriver && !/[?&]intake=1/.test(location.search);   // automated tests skip the form
-    if (fresh) startLocked();   // a new game: stations open as the story commissions them (the developer switch in Settings opens them all)
-    if (isMissionMode() && !getPlayer() && !skip) {   // a Mission start: the Captain signs in on the PED, then the bridge (no quarters, no logbook errand)
-      scene.show('bridge');
-      runIntake({ dateText: clockText(undefined, { year: true }), mission: true, onDone: () => { checkpoint(); syncUI(); } });
+    if (fresh && !activeStart()) startLocked();   // a logbook with a start block says itself what is locked   // a new game: stations open as the story commissions them (the developer switch in Settings opens them all)
+    const startScene = takeStartScene();
+    if (activeStart() && !getPlayer() && skip) setPlayer('Alex', 'Mercer');   // automated tests have no one to sign in
+    if ((isMissionMode() || activeStart()) && !getPlayer() && !skip) {   // a logbook with its own start: the Captain signs in on the PED for this logbook (neutral wording: no quarters, no logbook errand)
+      if (startScene) openScene(startScene); else scene.show('bridge');
+      runIntake({ dateText: clockText(undefined, { year: true }), mission: isMissionMode() || (activeStart() || {}).signIn !== 'arrival', onDone: () => { checkpoint(); syncUI(); } });
     } else if (fresh && !skip) {
       openScene('launchbay');
       runIntake({ dateText: clockText(undefined, { year: true }), onDone: () => { checkpoint(); syncUI(); setTimeout(() => toggleComm('security', true), 1200); } });   // Washington greets him in the bay and sends him to his quarters
     } else {
       if (fresh) { setPlayer('Alex', 'Mercer'); gameState.updateProperty('progress.got_ped', true); }
       const resume = !fresh && !seeded && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask
-      if (resume) { scene.show('quarters'); openStation('log'); }   // coming back to a game, or after an update: start at the logbook
+      if (startScene) openScene(startScene);
+      else if (resume) { scene.show('quarters'); openStation('log'); }   // coming back to a game, or after an update: start at the logbook
       else if (commsLocked()) openScene('quarters'); else scene.show('bridge');
     }
     pendingModals.splice(0).forEach((run) => run());

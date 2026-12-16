@@ -28,6 +28,8 @@ const st = () => {
   return e;
 };
 const save = (e) => gameState.updateProperty(KEY, e);
+/** A logbook's start block sets the opening money and supplies (docs/LOGBOOK_CAMPAIGNS.md). Fields left out keep the defaults. */
+export function startEconomy({ funds: f, supplies: sp } = {}) { const e = st(); if (f != null) e.funds = f; if (sp != null) e.supplies = Math.max(0, Math.min(100, sp)); save(e); }
 export const funds = () => st().funds;
 export const supplies = () => st().supplies;
 export const ledger = () => st().log;

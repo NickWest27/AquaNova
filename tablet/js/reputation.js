@@ -19,6 +19,8 @@ const state = () => {
   if (!st || !st.v) { st = { v: { ...(cfg ? cfg.start : {}) }, log: [] }; gameState.updateProperty(KEY, st); }
   return st;
 };
+/** A logbook's start block sets opening standings, { faction: value }. Factions left out keep the defaults. */
+export function setStandings(v) { const st = state(); st.v = { ...st.v, ...v }; gameState.updateProperty(KEY, st); }
 export const names = () => Object.keys(cfg.factions);
 export const label = (f) => cfg.factions[f].name;
 export const rep = (f) => state().v[f] || 0;

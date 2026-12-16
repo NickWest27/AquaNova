@@ -38,6 +38,7 @@ export function checkLogbook(lb, { bytes = 0 } = {}) {
   if (lb.start != null) {
     if (typeof lb.start !== 'object' || Array.isArray(lb.start)) return fail('This logbook has a starting block that cannot be read.', 'badstart');
     for (const k of Object.keys(lb.start)) if (!START_KEYS.includes(k)) warnings.push(`Unknown start setting: ${k}`);
+    for (const k of Object.keys(lb.start.flags || {})) if (!PROPERTY_PREFIXES.some((p) => k.startsWith(p))) return fail(`This logbook's starting block tries to change something it may not (${k}).`, 'badproperty');
   }
   if (lb.missions != null) {
     if (!Array.isArray(lb.missions)) return fail('This logbook has a list of missions that cannot be read.', 'badmissions');
