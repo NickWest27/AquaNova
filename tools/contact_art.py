@@ -10,7 +10,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import crew_art
 SRC = os.path.join(crew_art.ROOT, 'art_src', 'contacts'); OUT = os.path.join(crew_art.ROOT, 'tablet', 'retro', 'assets', 'contacts')
 # (centre x, centre y, size) in source pixels; contacts are 1254 x 1254 originals, crew faces are the 512 x 512 faces in tablet/retro/assets/crew/
-CROP = {'okafor': (900, 410, 760), 'uoa_accounts': (510, 400, 760), 'webb': (880, 400, 760), 'grey_net': (920, 440, 760)}
+CROP = {'okafor': (900, 410, 760), 'uoa_accounts': (510, 400, 760), 'webb': (880, 400, 760), 'grey_net': (920, 440, 760), 'sarah_mitchell': (420, 470, 760), 'coast_guard': (400, 480, 760)}
 CREW_SRC = {'communications': (256, 256, 512), 'helm': (256, 256, 512), 'sensors': (256, 256, 512), 'executiveOfficer': (256, 256, 512), 'science': (256, 256, 512),
             'engineering': (256, 256, 512), 'security': (256, 256, 512), 'yardForeman': (640, 520, 960)}   # the crew faces are already tight: the whole picture
 def tight(name, im, box):

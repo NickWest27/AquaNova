@@ -2,8 +2,8 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = '1b2db3cd40';
-const BUILT = '16 Dec 21:56 UTC';
+const VERSION = 'e5fb0f4dba';
+const BUILT = '16 Dec 23:19 UTC';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -507,6 +507,10 @@ const ASSETS = [
  "tablet/retro/assets/bridge_alarm.png",
  "tablet/retro/assets/bridge_alarm_original.png",
  "tablet/retro/assets/bridge_original.png",
+ "tablet/retro/assets/contacts/coast_guard.png",
+ "tablet/retro/assets/contacts/coast_guard_original.jpg",
+ "tablet/retro/assets/contacts/coast_guard_tight.png",
+ "tablet/retro/assets/contacts/coast_guard_tight_original.jpg",
  "tablet/retro/assets/contacts/communications_tight.png",
  "tablet/retro/assets/contacts/communications_tight_original.jpg",
  "tablet/retro/assets/contacts/engineering_tight.png",
@@ -523,6 +527,10 @@ const ASSETS = [
  "tablet/retro/assets/contacts/okafor_original.jpg",
  "tablet/retro/assets/contacts/okafor_tight.png",
  "tablet/retro/assets/contacts/okafor_tight_original.jpg",
+ "tablet/retro/assets/contacts/sarah_mitchell.png",
+ "tablet/retro/assets/contacts/sarah_mitchell_original.jpg",
+ "tablet/retro/assets/contacts/sarah_mitchell_tight.png",
+ "tablet/retro/assets/contacts/sarah_mitchell_tight_original.jpg",
  "tablet/retro/assets/contacts/science_tight.png",
  "tablet/retro/assets/contacts/science_tight_original.jpg",
  "tablet/retro/assets/contacts/security_tight.png",
