@@ -14,6 +14,10 @@ Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The
 - `python3 tools/run_all.py [words]` runs every `tools/*_test.py` one at a time (parallel runs make the timers flaky). Only a test not in `KNOWN_FAILING` counts as a new failure; a fixed one shows FIXED: take it off the list. `KNOWN_FAILING` is empty (2026-12-09): every test passes.
 - Pictures for the manual: `python3 tools/manual_shots.py <name>` (`docs/manual/*.png`). The sea-snow animates, so two runs never match pixel for pixel.
 
+## Time compression removed (UI, 2026-12-17; owner decision)
+- Time runs 1:1. The PED > Settings card, the saved `settings.timeScale` (an old save's value is ignored: `restoreSim` sets 1), the "back to normal" line for mission offers and the `warped` flag are gone. Sleep and Time warp (`sim.warp`, `away.js`) do not read the scale and are unchanged.
+- `sim.setTimeScale(n)` stays as a **tests-only** hook (never saved, no UI); tests that speed up the sim keep using it. `cruise_test` now checks that there is no card and that an old stored value is ignored.
+
 ## Timers live in the saved state (UI, 2026-12-17; owner requirement)
 - Delayed messages and follow-on missions (`missionManager`: `mission.pending`, `pendingMsgs`, `pendingStarts`) are due on the **ship's clock** (`sim.s.clock`, set as `missionManager.clock`), stored with the entry and delivered by `tickPending()` (about once a second from `aria.js`); no setTimeout. Old saves (real-time epoch values) are read once as the seconds left. `rearm()` runs after a revert.
 - A.R.I.A's hint clock is `progress.hintSince` (game clock, in state). Trials' breather is on the game clock. Sonar ping/active timers restart from the restored clock. `away.real` is re-anchored after a revert, a logbook load and an eject (`persist.anchorAway`).

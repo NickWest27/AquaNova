@@ -103,7 +103,7 @@ export function liveNav() {
 
 /** Copy GameState into the sim. The ship resumes at the speed it was saved at (a docked ship stays still). */
 export function restoreSim() {
-  { const ts = gameState.getProperty('settings.timeScale'); setTimeScale(typeof ts === "number" ? ts : 1); }
+  setTimeScale(1);   // time runs 1:1: a time scale stored in an older save is ignored (owner, 2026-12-17)
   const nav = gameState.getProperty('navigation');
   if (!nav || !nav.location || !nav.location.geometry) return;
   const s = sim.s;

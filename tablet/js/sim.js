@@ -8,9 +8,9 @@ import { seafloor } from './seafloor.js';
 import { build as buildPattern, normalize as normPattern, clip as clipPattern, lengthNm as lengthPattern } from './searchPattern.js';
 
 const TICK_MS = 200;
-export let TIMESCALE = 1;         // 1 real second = 1 game second (real time, the default). Settings can change it (5x to 120x); everything below reads this live.
-export const TIME_SCALES = [1, 5, 15, 30, 60, 120];   // 1 = real time
-export const setTimeScale = (n) => { if (TIME_SCALES.includes(n)) TIMESCALE = n; return TIMESCALE; };
+export let TIMESCALE = 1;         // 1 real second = 1 game second. There is no time compression for the player (owner, 2026-12-17): Sleep and Time warp jump ahead (sim.warp, away.js), and neither reads this.
+/** TESTS ONLY: speeds the sim up inside a test. No screen offers it, it is never saved, and a game starts at 1 whatever an old save says. */
+export const setTimeScale = (n) => { if (n > 0) TIMESCALE = n; return TIMESCALE; };
 /** Turns, speed changes and dives happen in real seconds, so the boat answers the helm at once at any time compression. */
 /** Turn rate in degrees per second: 6 when slow, 3 at full speed (14 kt), 1.5 in super cruise. */
 const turnDps = (kt) => (kt <= MAX_KT ? 6 - 3 * Math.max(0, kt) / MAX_KT : 3 - 1.5 * Math.min(1, (kt - MAX_KT) / (SUPER_KT - MAX_KT)));

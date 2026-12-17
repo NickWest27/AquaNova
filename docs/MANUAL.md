@@ -1167,10 +1167,10 @@ When the Aqua Nova docks at a friendly port, or the Tern reaches a port on a sup
 ## 14. Time, sleep and saving
 
 ### Overview
-The ocean is big and the ship is slow on her jets. Game time runs faster than real time, and you can hand the ship to your XO and sleep through a long passage, either jumping ahead at once or letting time pass for real while you are away. The game saves as you play; the logbook keeps save points you can go back to.
+The ocean is big and the ship is slow on her jets. Game time runs in real time, and you can hand the ship to your XO and sleep through a long passage, either jumping ahead at once or letting time pass for real while you are away. The game saves as you play; the logbook keeps save points you can go back to.
 
 ### Time
-The game runs in **real time** by default. **PED → Settings → General → Time compression:** 5x to 120x. Handling (turns, dives) stays in real seconds at any setting. **A mission offer brings time back to normal**, and ARIA tells you why.
+The game runs in **real time**: one game second for each real second. To pass time, use **Sleep** or **Time warp** (the sleep screen): the XO runs the ship and briefs you, and a mission offer or a distress call stops the jump.
 
 **Difficulty:** **PED → Settings → General → Difficulty: enemy weapons** sets how good the MAKOs are that other ships launch at the Aqua Nova. *Rookie* (poor, most miss), *Beginner* (weaker), *Normal* (the standard fight, the default) and *Expert* (better than usual). Choose it at the start of the game; you can change it any time. Decoys, damage and your own rounds do not change.
 
@@ -1217,7 +1217,7 @@ Your personal tablet (the PED button in the top corner, next to the communicator
 - **Contacts:** the crew you have met, with their bios.
 - **Findings:** survey and science results.
 - **Journal:** your notes, and arrival notes.
-- **Settings:** sound (a mixer, the theme, the **sound board**), time compression, **difficulty (enemy weapon quality)**, sync with the iPhone PED, game version, and **Display**, in two cards. **Screen:** **Monitor bezel** (*Off* or *On*). The game is one 4:3 picture, 320 x 240 pixels grown by the biggest whole number your screen fits, so every pixel is the same size; on an 11-inch iPad that is 960 x 720 points, with a margin round it. *On* fills that margin, to the edges of the screen, with a pixel-art monitor case; *Off* leaves it dark. Nothing else is drawn there: every button is inside the picture. **Rooms:** *Pictures* (smooth or retro). **Consoles are HD** (sharp, smooth screens). The engineering computer, the ship map and the Helm station fill the whole picture: there is no title strip, the **‹** (back) and **?** buttons float over the top-left corner and the PED and communicator pin over the top-right. (Retro pixel versions of the consoles are being drawn; until they are finished they are under *Developer*, for testing.)
+- **Settings:** sound (a mixer, the theme, the **sound board**), **difficulty (enemy weapon quality)**, sync with the iPhone PED, game version, and **Display**, in two cards. **Screen:** **Monitor bezel** (*Off* or *On*). The game is one 4:3 picture, 320 x 240 pixels grown by the biggest whole number your screen fits, so every pixel is the same size; on an 11-inch iPad that is 960 x 720 points, with a margin round it. *On* fills that margin, to the edges of the screen, with a pixel-art monitor case; *Off* leaves it dark. Nothing else is drawn there: every button is inside the picture. **Rooms:** *Pictures* (smooth or retro). **Consoles are HD** (sharp, smooth screens). The engineering computer, the ship map and the Helm station fill the whole picture: there is no title strip, the **‹** (back) and **?** buttons float over the top-left corner and the PED and communicator pin over the top-right. (Retro pixel versions of the consoles are being drawn; until they are finished they are under *Developer*, for testing.)
 
 ---
 

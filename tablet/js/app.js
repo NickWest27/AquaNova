@@ -7,7 +7,7 @@ import './arms.js';   // other ships' rounds and decoys (owner, 2026-12-03)
 import { openQuote, takeCargo } from './quote.js';   // the port quote pop-up (owner, 2026-12-03)
 import { initGenerator, startOffers } from './missionGen.js';
 import { dlog } from '../../utils/log.js';
-import { sim, clockText, toward, auraName, shipCruising, AURA_LOST_MIN, AURA_LPI_NM, cruiseLinkNm, TIMESCALE, setTimeScale } from './sim.js';
+import { sim, clockText, toward, auraName, shipCruising, AURA_LOST_MIN, AURA_LPI_NM, cruiseLinkNm } from './sim.js';
 import { createScene } from './scene.js';
 import { say, hush, unreadCount, waitingCallers, openCrewId, callChirp, inPerson as crewHere, stats as notifyStats } from './notify.js';
 import { seafloor } from './seafloor.js';
@@ -583,12 +583,10 @@ document.addEventListener('comms-message', (e) => {
 });
 // Sea Trials' optional "meet your crew" step: a line opened to anyone but ARIA
 document.addEventListener('crew-talk', (e) => { const id = e.detail && e.detail.id; if (id && id !== 'executiveOfficer') flag('talked'); });
-// Time-critical mail (owner, 2026-12-02: "will the game pause if I'm sleeping or in time warp?"). A mission offer brings time back to normal
-// speed; a distress call wakes the Captain from a live "XO has the con" (a time skip already stops for any offer: away.js runCatchUp).
+// Time-critical mail (owner, 2026-12-02: "will the game pause if I'm sleeping or in time warp?"). A distress call wakes the Captain from a live "XO has the con" (a time skip already stops for any offer: away.js runCatchUp).
 sim.on((type, data) => {
   if (type !== 'mission-offer' || sim.muted) return;
   const urgent = /distress|mayday|sinking|survivor|disabled/i.test(String(data && data.name || '')) || !!(data && data.distress);
-  if (TIMESCALE > 1) { setTimeScale(1); gameState.updateProperty('settings.timeScale', 1); say('aria', `Time is back to normal, {captain}: ${urgent ? 'a distress call' : 'UOA traffic'} has come in.`, 'mission'); }
   if (urgent && sim.away) setTimeout(() => { if (!sim.away) return; if (awayClose) { awayClose(); awayClose = null; } const r = wakeNow(); syncUI(); scene.update(); showBriefing(r); say('aria', 'Sorry to wake you, {captain}. A distress call has come in, and it will not wait.', 'mission'); }, 300);
 });
 const etaText = (h) => { const m = Math.max(1, Math.round((h || 0) * 60)); return m >= 90 ? `${Math.floor(m / 60)} hours ${m % 60} minutes` : `${m} minutes`; };
@@ -660,7 +658,6 @@ function syncLessonFlags() {
   const ledgePoi = s.pois.find(ledge); if (ledgePoi && scanned(ledgePoi)) { flag('scanned'); flag('scanned_ledge'); }   // a scan filed by the ship or by an AURA
   // commissioning on the way home (owner, 2026-12-02): the trip out teaches rest and time; Remora at the ledge; the reef by Woods Hole
   if (s.speed >= 4) flag('underway');
-  if (TIMESCALE > 1) flag('warped');
   const r = s.rov, rf = r && !r.lost && seafloor.ready ? seafloor.depthAt(r.lat, r.lon) : null; if (rf != null && rf - r.depth <= 3) flag('rov_floor');   // within a tool's reach of the bottom
   const reef = (p) => p && p.name === 'Mystic Reef', RP = s.pois.find(reef);
   if ((dest && (reef(dest) || (RP && dest.lat != null && toward(dest, RP).nm < 0.5))) || (reef(s.at) && objStatus('mysticReef_arrive'))) flag('plotted_reef');

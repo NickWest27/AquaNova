@@ -6,7 +6,7 @@ import { el, pad, toast } from '../util.js';
 import { getQuality, setQuality, getConsoles, setConsoles, getBezel, setBezel, RETRO_READY, RETRO_ONLY } from '../art.js';
 import { devOpen, setDevOpen } from '../unlocks.js';
 import { editOn, setEditOn, clearRewrites, rewriteCount } from '../editText.js';
-import { sim, clockText, TIMESCALE, TIME_SCALES, setTimeScale } from '../sim.js';
+import { sim, clockText } from '../sim.js';
 import { gameState, saveManager } from '../persist.js';
 import { DIFFICULTY, getDifficulty, setDifficulty } from '../arms.js';
 import { detectionLevels, getDetection, setDetection } from '../traffic.js';
@@ -165,13 +165,6 @@ export function mount(body, ctx) {
               await syncNow({ manual: true }); render();
             } }))]));
 
-      // time compression: how many game seconds pass in one real second (default 1 = real time).
-      const ts = TIMESCALE, tsLabel = (n) => (n === 1 ? 'Real time (default)' : `${n}×`);
-      const time = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Time compression' }),
-        el('p', { text: ts === 1 ? 'Real time: one game second per real second.' : `1 real second = ${ts} game seconds, so 1 real minute = ${ts} game minutes${ts >= 60 ? ` (${ts / 60} hours)` : ''}.` }),
-        el('div', { class: 'row' }, ...TIME_SCALES.map((n) => el('button', { class: 'btn' + (n === ts ? ' primary' : ''), text: tsLabel(n), onclick: () => { setTimeScale(n); gameState.updateProperty('settings.timeScale', n); render(); } }))),
-        el('p', { text: 'Ship turns, speed changes and travel times all follow it. Sleep still jumps ahead.' }));
-
       // difficulty: how good the rounds are that other ships send at us (owner, 2026-12-03). Choose it at the start; it can change any time.
       const dif = getDifficulty();
       const diff = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Difficulty: enemy weapons' }),
@@ -274,7 +267,7 @@ export function mount(body, ctx) {
         el('p', { text: 'A rewrite applies to that speaker and that exact sentence. Keep names and numbers as they are. Tap the pencil, type the new wording, Save. It shows on this device at once, and a REWRITE note goes into the bug notes. Copy all and paste it into the chat: the change is then made in the game for everyone.' }));
 
       // sections (owner, 2026-12-02: "settings need child pages: a developer section, one for audio")
-      const SECTIONS = [['general', 'General', [diff, det, time, sync, version]], ['display', 'Display', [screen, rooms]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, consoles, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
+      const SECTIONS = [['general', 'General', [diff, det, sync, version]], ['display', 'Display', [screen, rooms]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, consoles, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
       if (!SECTIONS.some(([k]) => k === setTab)) setTab = 'general';
       const nav = el('div', { class: 'row set-tabs' }, ...SECTIONS.map(([k, t]) => el('button', { class: `btn chip ${k === setTab ? 'on' : ''}`, text: t, onclick: () => { setTab = k; render(); } })));
       return [nav, ...SECTIONS.find(([k]) => k === setTab)[2]];

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time compression setting and super cruise (ship 100 kt, AURAs 120 kt).  python3 tools/cruise_test.py"""
+"""Time runs 1:1 (no time compression setting) and super cruise (ship 100 kt, AURAs 120 kt).  python3 tools/cruise_test.py"""
 import os, sys, importlib.util
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,13 +36,9 @@ def main():
         # settings control
         js("window.__aq.open('ped'); return 1"); page.wait_for_timeout(500)
         page.evaluate("[...document.querySelectorAll('.nav-btn, .tab, button')].find(b=>/^Settings$/i.test(b.textContent.trim()))?.click()"); page.wait_for_timeout(500)
-        has = page.locator("text=Time compression").count()
-        check("Settings has a Time compression card", has > 0)
-        page.locator("button", has_text="60×").first.tap(); page.wait_for_timeout(400)
-        r = js("const P=await import('./js/persist.js'); return {ts:T.TIMESCALE, saved:P.gameState.getProperty('settings.timeScale')}")
-        check("choosing 60× changes the pace and is saved", r["ts"] == 60 and r["saved"] == 60, r)
-        page.locator("button", has_text="Real time (default)").first.tap(); page.wait_for_timeout(300)
-        check("Real time default restores", js("return T.TIMESCALE") == 1)
+        check("Settings has no Time compression card (removed 2026-12-17)", page.locator("text=Time compression").count() == 0)
+        js("const P=await import('./js/persist.js'); P.gameState.updateProperty('settings.timeScale', 60); P.restoreSim(); return 1")
+        check("a time scale stored in an old save is ignored: time runs 1:1", js("return T.TIMESCALE") == 1)
         js("T.setTimeScale(30); return 1")
         # super cruise
         r = js(place + "const ok=sim.setCruise(true); return {ok:ok.ok, floor:(await import('./js/seafloor.js')).seafloor.depthAt(s.lat,s.lon)}")
