@@ -3,6 +3,7 @@
 //   writes  journal notes and tasks (merged into the iPad logbook)
 // It never writes save points. Everything goes through one secret GitHub gist.
 import '../utils/debugPanel.js';
+import { rehome, sent } from './rehome.js';
 import { getConfig, describeSync, connect as connectSync, clearConfig, autoSyncAllowed, resetPace, getActiveId, pullStatus, syncCompanion, makeJournalEntry, newTask } from '../utils/ledgerSync.js';
 
 const KEY = 'aquaNovaPed';
@@ -47,7 +48,10 @@ async function sync({ manual = false } = {}) {
   try {
     const id = await getActiveId();
     if (!id) throw new Error('No save found yet. Open the game on the iPad first.');
-    if (store.id !== id) store = { id, name: '', journals: [], tasks: [], status: null, syncedAt: null };
+    if (store.id !== id) {   // another logbook is active: the notes and tasks written on the phone for the old one go to it first, or are kept for when it is active again (rehome.js)
+      const r = rehome(store, id); store = r.store; save();
+      if (r.pending) { try { await syncCompanion(r.pending.id, { entries: r.pending.entries, pedTasks: r.pending.pedTasks }); store = sent(store, r.pending.id); save(); } catch (e) { /* kept under others: it goes when that logbook is active again */ } }
+    }
     const [mine, status] = await Promise.all([syncCompanion(id, { entries: store.journals, pedTasks: store.tasks }), pullStatus(id)]);
     store.name = mine.name || store.name; store.journals = mine.entries; store.tasks = mine.pedTasks;
     if (status) store.status = status;
