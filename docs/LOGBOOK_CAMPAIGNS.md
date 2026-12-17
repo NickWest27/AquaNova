@@ -135,3 +135,52 @@ Steps 1 to 4 can be built and merged without UI; the player notices nothing unti
 - **Step 2 (e8b72f3): the `start` engine.** `tablet/js/startBlock.js` applies money, supplies, standings, crewMet, rooms, stations, flags, place, scene, clock and offers once per logbook (`progress.startApplied`). A logbook with a `start` block decides its own gating and sign-in (neutral wording unless `signIn: "arrival"`); automated tests get the test name. No shipped logbook uses it yet. Test: `tools/logbook_start_test.py`.
 - **Steps 3 and 4 (d29408d): the story in the logbook.** `missionManager.loadMissions` reads the mounted logbook's `missions` (deep copies, so a running mission never changes the saved logbook). `tools/embed_missions.py` copied the 8 tutorial missions into `SeaTrials.json` word for word and set `campaignId: "sea-trials"`; a test proves each equals its file. A logbook with `missions: []` has no story missions. **A logbook with no `missions` field at all still reads `data/missions/`.** The owner said this fallback is not needed; I kept it because it costs nothing and a logbook file from before this change would otherwise play with no story at all. Say if you want it removed (one `if`). The 20 hard-coded references to the mission ids were read: each tests whether an objective is active or done, or uses `|| {}`, so a logbook without those missions cannot crash them; nothing needed changing. Test: `tools/logbook_missions_test.py`.
 - **The iPhone PED and a changed active logbook** (read from `tablet/js/sync.js`, `utils/ledgerSync.js`, `ped/ped.js`; not run on a phone). Sync is per logbook id: each logbook syncs to its own file, and a small `active.json` names the active id. The iPad publishes it at each sync (at boot, every 20 s, and when leaving), so after a load and reload the boot sync moves the pointer within seconds. The phone asks for the active id at each of its syncs and follows it: it then shows the new logbook's tasks, notes and status. **One gap, in `ped/ped.js` line 49:** when the active id changed, the phone throws away its local store (`store = { id, ... journals: [], tasks: [] }`) without sending it, so a note or task written on the phone since its last sync is lost. Suggested small change (not mine, in the PED companion's own file): before replacing the store, send the old one with `syncCompanion(oldId, ...)` (the old logbook file still exists), or keep one store per id. Also, until the iPad has synced the new logbook, the phone shows "No save found on GitHub yet. Open the game on the iPad first.", which reads correctly. `loadCampaign` (step 5) should call a sync right after mounting so the pointer moves before the reload.
+
+---
+# Proposal for the owner: the Sea Trials opening at the Dry Dock (Story, 2026-12-17)
+**Not written into the JSON.** The live Sea Trials opening is unchanged until you have read this. Reasons for each choice are short; the questions are at the end.
+
+## What it keeps and what it changes
+Today a new game starts in the Launch Bay: the sign-in names the Launch Bay, Washington greets the Captain by the communicator, and he sends him to the quarters, where the logbook, the PED and the pin are. **The proposal changes only where the game opens and who speaks first.** Everything after the Launch Bay (the quarters errand, ARIA, the bridge, the trials) stays as it is, word for word, so no mission text changes.
+
+## The opening, step by step
+1. **The Dry Dock screen.** The game opens on the dry dock at Woods Hole (the existing screen: the Aqua Nova in her cradle, Manny's yard around her). The ship is docked at the home dock, as in the current snapshot.
+2. **The sign-in** (on a PED, as today): "Sign-in: Arrival", **"Location: Dry Dock"** (today "Launch Bay"). The Identification record keeps its Quarters row ("Captain's Quarters, main corridor") and its note about Captain Voss's relief; its order line changes from "Please report to your Quarters immediately. You have a message from U.O.A. Operations." to **"Please go aboard. Mr. Tavares, the yard foreman, will see you to the ship. You have a message from U.O.A. Operations waiting in your quarters."** (This keeps the errand to the quarters that the first mission expects.)
+3. **Manny Tavares speaks first** (his dry-dock dialogue, built for B-054): he is the first person the Captain meets, a human voice before the communicator exists. Proposed greeting for this first meeting only (later visits use the greetings already written): *"Tavares, yard foreman. You'll be the Captain. Welcome to my dry dock. She's finished: every weld chalked, hull sound, and I signed her off myself. Lt. Washington is waiting for you in the launch bay. Tap her hull when you want to go aboard."* His orders are the same three: Get a quote, That's all, Splash now (Splash now is refused on the first visit: *"Not today, Captain. She has not been to sea yet."*).
+4. **Aboard: the Launch Bay.** The Captain taps the Aqua Nova (the existing tap-the-submarine step into the Launch Bay). **Washington meets him there**, in person, with his existing first-meeting speech and the existing directions to the quarters ("ARIA tells me your communicator pin is on the desk in your quarters..."), unchanged. Today this fires right after the sign-in; the proposal moves the trigger to *the first time the Captain enters the Launch Bay*.
+5. **The quarters, ARIA, the bridge** are unchanged: logbook on the desk (M.LOG-0001), the PED on the bed, the pin on the desk, then ARIA, then the ship tour to the bridge.
+
+## M.LOG-0001, proposed text
+The mission statement paragraph (your words) is **verbatim**. Two sentences change. First paragraph opens with where the Captain is; third paragraph is unchanged except for the sentence about the yard.
+> {captain},
+>
+> On behalf of the United Oceans Alliance, welcome to Woods Hole, and congratulations on your new command of the world's most advanced submarine ever built. The Aqua Nova Deep Sea Vessel (DSV) represents mankind's desire for exploration and discovery, not of distant stars, but of the depths of our oceans at our feet. Your mission is to seek out new life where no light has ever reached. To explore, rescue, and protect. You are to become the guardian of the ocean, for beneath the waves lies our future.
+>
+> This is your digital logbook. Mission orders, results and discoveries are recorded here, and each mission entry is also a save point you can return to. Please keep it up to date.
+>
+> **The yard has finished her; Mr. Tavares will see you aboard.** Your PED is on your bed and your communicator pin is on your desk. Collect both. Put the pin on and call ARIA, your Executive Officer. She will show you the ship. Your orders will follow.
+>
+> With confidence,
+> Admiral Catherine Okafor
+> Director of Operations, United Oceans Alliance (U.O.A.)
+
+The four tasks stay the same. (If you prefer, the bold sentence can also open the letter; nothing else changes.)
+
+## Where the PED and the pin are
+**Unchanged:** the PED on the bed and the pin on the desk, in the quarters. The sign-in happens on a PED screen as today (it is the arrival terminal, not the Captain's own PED, as now). I recommend not moving them: the first mission, the ship-tour and the hints all expect them there, and the walk through the corridor is how the player learns the ship.
+
+## The order of the first crew meetings
+1. **Manny Tavares** (yard foreman; a contact, not crew), at the dry dock, by voice and face.
+2. **Lt. Andre Washington**, the Launch Bay, face to face, before the communicator.
+3. **ARIA**, on the communicator, after the pin (as today).
+4. **Marcus Chen, Nicole Brooks, Alex Torres**, on the bridge, when the Captain walks in (as today).
+5. **Dr. Samira Patel** (the lab) and **Chief Doyle** (engineering) when the missions open their rooms (as today).
+
+## What it needs in code (small)
+`start: { "scene": "drydock", "signIn": "arrival", "signInLocation": "Dry Dock" }` on `SeaTrials.json` (the start-block engine already reads `scene` and `signIn`; `signInLocation` and the first-meeting variant of the sign-in's order line are new, a few lines in `intake.js`); a first-meeting greeting in `manny.js` that plays once (`progress.met.yardForeman`); Washington's greeting moves from "after sign-in" to "first entry into the Launch Bay" (one trigger in `app.js`); the Dry Dock screen opened at the start (`scene.show('drydock')`); the Manny dialogue opened by the first sign-in's acknowledgement. No mission file changes. A test walks Dry Dock, Manny, Launch Bay, Washington, quarters.
+
+## Questions for the owner
+1. **Manny's first line**: is "Tap her hull when you want to go aboard" right, or do you want him to open the airlock door himself in the story (no tap)?
+2. **The Voss note** in the identification record stays. Do you want Manny to mention her (for example *"I built her hull under Captain Voss. I do not know why she left, and I do not ask."*) as a hook, or keep it for later?
+3. **Okafor's note** says "welcome to Woods Hole" in place of "welcome aboard". OK?
+4. **The hull**: at the start the yard has nothing outstanding. Do you want the first trip to dry dock later (after the trials) to start with a damaged hull for the first "UOA pays" bill, as it does now?
