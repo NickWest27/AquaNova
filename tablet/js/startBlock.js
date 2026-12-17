@@ -9,6 +9,10 @@ import { loadReputation, setStandings } from './reputation.js';
 import { START_ROOMS } from './rooms.js';
 import { dlog } from '../../utils/log.js';
 
+/** Meeting someone also switches off the first-time speech that goes with them (every "first visit" introduction found in app.js and crew.js):
+ *  Dr. Patel's tour of the lab (labIntro) and her first-grants talk (grantTalk), Alex's sonar explanation at the first undock (sonarIntro). The crew's own
+ *  first greeting is `progress.met.<id>`. Manny (the yard foreman) is a contact, not crew, and has his own first greeting. */
+export const INTRO_FLAGS = { science: ['progress.labIntro', 'progress.grantTalk'], sensors: ['progress.sonarIntro'] };
 export const ALL_ROOMS = [...START_ROOMS, 'science', 'medbay', 'engineering'];
 export const ALL_STATIONS = ['helm', 'nav', 'sys', 'sensors', 'comms', 'lab', 'remora', 'aura', 'bay', 'eng', 'cruise'];
 const set = (p, v) => gameState.updateProperty(p, v);
@@ -30,7 +34,8 @@ export async function applyStart() {
   if (st.standings) { try { await loadReputation(); } catch (e) { console.warn('reputation not loaded', e); } setStandings(st.standings); }
   const crew = Object.keys(gameState.getProperty('contacts.crew') || {}).filter((id) => id !== 'captain');
   const met = st.crewMet === 'all' ? crew : Array.isArray(st.crewMet) ? st.crewMet : [];
-  for (const id of met) { gameState.unlockCrewMember(id); set(`progress.met.${id}`, true); }
+  if (st.crewMet === 'all') set('progress.met.yardForeman', true);
+  for (const id of met) { gameState.unlockCrewMember(id); set(`progress.met.${id}`, true); for (const f of INTRO_FLAGS[id] || []) set(f, true); }
   if (st.rooms) set('progress.roomsOpen', st.rooms === 'all' ? ALL_ROOMS : st.rooms);
   if (st.stations === 'all') set('progress.gated', false);   // no gate at all
   else if (Array.isArray(st.stations)) { set('progress.gated', true); set('progress.stationsUnlocked', st.stations); }

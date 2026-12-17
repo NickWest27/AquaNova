@@ -15,7 +15,7 @@ const CHECKPOINT_KEY = 'aquaNovaCheckpoint';  // the latest autosave of the acti
 // app goes to the background; the small latest checkpoint is mirrored in localStorage synchronously and wins on load if it is newer.
 const SCHEMA_VERSION = 1;
 const BOOTSTRAP_PATH = new URL('../data/logbooks/SeaTrials.json', import.meta.url);
-const START_PATHS = { campaign: BOOTSTRAP_PATH, mission: new URL('../data/logbooks/MissionMode.json', import.meta.url) };   // the starting logbook for each way to start
+const START_PATHS = { campaign: BOOTSTRAP_PATH, freeplay: new URL('../data/logbooks/FreePlay.json', import.meta.url) };   // the starting logbook for each way to start
 
 class SaveManager {
     constructor() {
@@ -306,7 +306,7 @@ class SaveManager {
     async restartFresh(kind = null) {
         const old = this.getActiveLogbook();
         if (!old) throw new Error('No active logbook');
-        kind = kind || old.kind || 'campaign';   // 'campaign' (the story) or 'mission' (random missions); a restart keeps the logbook's own kind
+        kind = kind || old.kind || 'campaign';   // 'campaign' (Sea Trials) or 'freeplay' (Free Play: random missions); a restart keeps the logbook's own kind
         try {
             const r = await fetch(START_PATHS[kind] || BOOTSTRAP_PATH, { cache: 'no-store' }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const lb = await r.json(); if (!this.validateLogbook(lb)) throw new Error('Bootstrap logbook failed validation');

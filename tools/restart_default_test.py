@@ -18,15 +18,15 @@ def main():
         info = "(async()=>{const P=await import('./js/persist.js'); const l=P.saveManager.getActiveLogbook(); return [l.kind||'campaign', l.id, l.name]})()"
         pg.goto(base); ready()
         check("a new install is Sea Trials", pg.evaluate(info) == ["campaign", "LB-SeaTrials-740816", "Sea Trials"], pg.evaluate(info))
-        # make the save an old Mission one (what the owner's iPad had)
+        # make the save an Free Play one
         with pg.expect_navigation(timeout=30000):
-            pg.evaluate("(async()=>{const P=await import('./js/persist.js'); await P.saveManager.restartFresh('mission'); location.reload()})()")
+            pg.evaluate("(async()=>{const P=await import('./js/persist.js'); await P.saveManager.restartFresh('freeplay'); location.reload()})()")
         ready(); k = pg.evaluate(info)
-        check("the test save is now a Mission save", k[0] == "mission", k)
+        check("the test save is now a Free Play save", k[0] == "freeplay", k)
         with pg.expect_navigation(timeout=30000):
             pg.evaluate("(async()=>{const P=await import('./js/persist.js'); P.restartGame()})()")
         ready(); k = pg.evaluate(info)
-        check("restart from a Mission save goes back to Sea Trials", k == ["campaign", "LB-SeaTrials-740816", "Sea Trials"], k)
+        check("restart from a Free Play save goes back to Sea Trials", k == ["campaign", "LB-SeaTrials-740816", "Sea Trials"], k)
         check("no page errors", not errs, errs[:3]); b.close()
     server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)
 main()

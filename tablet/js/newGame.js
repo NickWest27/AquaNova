@@ -1,17 +1,17 @@
-// The start choice: Campaign or Mission (owner, 2026-12-13; the Mission start is Story's: docs/STORY.md "Job 2"). Two buttons, on the title screen and in PED > Settings > General.
+// The start choice: Campaign or Free Play (owner, 2026-12-13; Free Play is the logbook data/logbooks/FreePlay.json, docs/LOGBOOK_CAMPAIGNS.md). Two buttons, on the title screen and in PED > Settings > General.
 // The lit one is the kind of the game now running (`saveManager.getActiveLogbook().kind`; none means Campaign). Tapping the other one starts that kind from the beginning with `restartGame(kind)`
 // (it writes the starting logbook and reloads the page). If the running game has progress, the Captain is asked first (a held screen, as "Restart from the beginning" in the logbook is).
 import { el, modal, toast } from './util.js';
 import { saveManager, restartGame } from './persist.js';
 
-/** Mission mode is shelved (owner, 2026-12-16): the title screen has one button, Board the Aqua Nova, and every new game is a Campaign. Set false to bring the Campaign / Mission choice back. */
+/** Free Play is shelved as a title-screen choice (owner, 2026-12-16): the title screen has one button, Board the Aqua Nova, and every new game is Sea Trials. Free Play is loaded from the logbook shelf. Set false to bring the two buttons back. */
 export const MISSION_SHELVED = true;
 
 export const KINDS = {
   campaign: { label: 'Campaign', text: 'The story from the sea trials, one mission after another.' },
-  mission: { label: 'Mission', text: 'The whole ship at once: take contract missions.' },
+  freeplay: { label: 'Free Play', text: 'The whole ship at once: take contract missions.' },
 };
-export const activeKind = () => { const l = saveManager.getActiveLogbook(); return l && l.kind === 'mission' ? 'mission' : 'campaign'; };
+export const activeKind = () => { const l = saveManager.getActiveLogbook(); return l && l.kind === 'freeplay' ? 'freeplay' : 'campaign'; };
 /** a game with something in it: more than the opening log entry */
 export const hasProgress = () => { const l = saveManager.getActiveLogbook(); return !!l && ((l.entries || []).length > 1); };
 

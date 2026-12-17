@@ -137,9 +137,9 @@ export function startExitSave() {
 export function saveBeforeSleep() { checkpoint(); }
 
 /** Start again from M.LOG-0001, then reload the game so everything starts clean. */
-export function restartGame(kind = null) {   // kind: 'campaign' | 'mission'; none keeps the logbook's own
+export function restartGame(kind = null) {   // kind: 'campaign' | 'freeplay'; none keeps the logbook's own
   frozen = true;
   if (!saveManager.getActiveLogbook()) { frozen = false; throw new Error('No active logbook'); }
-  if (MISSION_SHELVED) kind = 'campaign';   // Mission mode is shelved (owner, 2026-12-16): a restart always goes back to Sea Trials, even from an old Mission save
+  if (MISSION_SHELVED) kind = 'campaign';   // Mission mode is shelved (owner, 2026-12-16): a restart always goes back to Sea Trials, even from a Free Play save
   saveManager.restartFresh(kind).finally(() => location.reload());   // a fresh copy of the starting logbook, written before the page reloads
 }

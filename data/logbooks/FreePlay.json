@@ -1,7 +1,7 @@
 {
-  "id": "LB-Mission-740816",
-  "name": "Mission",
-  "description": "Mission start: the whole ship open, deep water, a random mission from UOA. No story missions.",
+  "id": "LB-FreePlay-740816",
+  "name": "Free Play",
+  "description": "The whole ship is open and the crew are at their posts. You are at sea over deep water, and UOA sends you random missions. There is no story to follow.",
   "version": "1.0.0",
   "created": "2074-08-16T14:30:00.000Z",
   "lastModified": "2074-08-16T14:30:00.000Z",
@@ -21,7 +21,7 @@
         "tags": [
           "mission",
           "bootstrap",
-          "mission-mode"
+          "free-play"
         ],
         "author": {
           "company": "Aqua Nova",
@@ -29,7 +29,7 @@
           "name": "ARIA",
           "role": "Executive Officer"
         },
-        "content": "ARIA, mission log. Mission start. The Aqua Nova is at sea over deep water, every compartment and station is open, and the crew are at their posts. UOA will send the first orders to Comms shortly. The Task list on the Captain's PED will update when they are accepted.",
+        "content": "ARIA, mission log. Free Play. You have the ship, Captain, and the crew are at their posts. UOA Operations will send you orders at Comms, and anyone else on the water may call. Tell me what you want to do.",
         "tasks": [],
         "completedTasks": []
       },
@@ -281,8 +281,7 @@
           "areasExplored": [],
           "achievementsUnlocked": [
             "first_boot"
-          ],
-          "mode": "mission"
+          ]
         },
         "inventory": {},
         "displaySettings": {
@@ -305,27 +304,20 @@
     "maxEntries": 1000,
     "compressionEnabled": false
   },
-  "kind": "mission",
-  "seed": {
-    "note": "Applied once by tablet/js/missionMode.js when this logbook is first mounted. Campaign has no seed.",
-    "mode": "mission",
+  "kind": "freeplay",
+  "campaignId": "free-play",
+  "missions": [],
+  "start": {
+    "crewMet": "all",
     "rooms": "all",
     "stations": "all",
-    "crew": "all",
-    "player": "sign-in",
-    "storyMissions": "completed",
     "flags": {
       "progress.seaTrialsComplete": true,
       "progress.firstSurveyComplete": true,
       "progress.got_ped": true,
-      "progress.read_welcome": true,
-      "progress.labIntro": true,
-      "progress.sonarIntro": true
+      "progress.read_welcome": true
     },
-    "start": {
-      "minDepthM": 3000,
-      "depthM": 50,
-      "heading": 0,
+    "place": {
       "candidates": [
         [
           38.0,
@@ -352,15 +344,18 @@
           -64.0
         ]
       ],
+      "minDepthM": 3000,
+      "depthM": 50,
+      "heading": 0,
       "fallback": [
         37.0,
         -65.0
       ]
     },
-    "firstOfferMinutes": 1,
-    "testPlayer": {
-      "first": "Alex",
-      "surname": "Mercer"
-    }
+    "scene": "bridge",
+    "offers": {
+      "firstMinutes": 1
+    },
+    "signIn": "neutral"
   }
 }
