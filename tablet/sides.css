@@ -3,5 +3,8 @@
 .st-brief .brief-hd.face-right { flex-direction: row-reverse; text-align: right; }
 
 /* Manny's dialogue in the dry dock room (B-054): the room is a 1920 x 1440 stage scaled down, so the crew dialogue's rem sizes are doubled (zoom) and the box keeps clear of the PED corner */
-.dd-dialogue .rd-box { zoom: 2.1; top: 16%; bottom: 8%; }
+.dd-dialogue .rd-box { zoom: 2; top: 12%; bottom: 3%; }
+/* the same box as every crew dialogue (owner, 2026-12-17): zoom 2 makes the text the same size on screen as the communicator's; rounding, padding, gap, name and background as the crew's */
+.dd-dialogue .rd-box { border-radius: 32px; padding: 1.4rem 1.6rem; gap: 0.5rem; background: rgba(11, 15, 26, 0.97); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.dd-dialogue .rd-name { text-align: center; }
 .dd-dialogue .rd.box-left .rd-box { left: 3%; right: 53%; }

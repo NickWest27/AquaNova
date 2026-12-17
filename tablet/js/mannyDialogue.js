@@ -8,7 +8,7 @@ import { quoteOpen } from './quote.js';
 /** The dialogue element (hidden to start); .open() shows it with his greeting. */
 export function mannyDialogue() {
   const reply = el('p'), kids = el('div', { class: 'comm-chips' });
-  const box = el('div', { class: 'rd-box comm-page' }, el('div', { class: 'rd-name', text: 'MANNY TAVARES · YARD FOREMAN' }),
+  const box = el('div', { class: 'rd-box comm-page' }, el('div', { class: 'rd-name', text: 'MANNY TAVARES' }),
     el('div', { class: 'comm-reply' }, reply), kids);   // no portrait row: the scene picture is his face (as every crew dialogue on the full picture)
   const root = el('div', { class: 'dd-dialogue', hidden: true }, sceneScreen('yardForeman', box));
   let timer = 0;
