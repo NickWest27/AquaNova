@@ -38,6 +38,7 @@ import { startChoice, MISSION_SHELVED } from './newGame.js';
 import { faceSideOf } from './dialogueSide.js';
 import { line as crewLine, loadCrewLines } from './crewLines.js';
 import { applyStart, activeStart, takeStartScene } from './startBlock.js';
+import { startOpening } from './manny.js';
 import { debriefReady, lastEnded } from './reports.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim } from './persist.js';
@@ -355,6 +356,7 @@ function openScene(name) {
     name = room;
   }
   visit(name);   // the people who work here are now on the communicator
+  if (name === 'launchbay' && commsLocked() && gameState.getProperty('progress.met.yardForeman') && !gameState.getProperty('progress.met.security')) setTimeout(() => toggleComm('security', true), 1200);   // coming aboard from the Dry Dock: Washington meets him here
   if (name === 'science' && !gameState.getProperty('progress.labIntro')) {   // the first time in: Dr. Patel shows the Captain round (owner, 2026-12-02)
     gameState.updateProperty('progress.labIntro', true);
     const remora = (gameState.getProperty('mission.objectives') || []).some((o) => o.missionId === 'remoraCheckout' && o.status !== 'completed');
@@ -950,15 +952,20 @@ async function boot() {
     if (!fresh && !hasPed() && !getPlayer()) gameState.updateProperty('progress.got_ped', true);
     const skip = navigator.webdriver && !/[?&]intake=1/.test(location.search);   // automated tests skip the form
     if (fresh && !activeStart()) startLocked();   // a logbook with a start block says itself what is locked   // a new game: stations open as the story commissions them (the developer switch in Settings opens them all)
-    const startScene = takeStartScene();
-    // the sign-in is per logbook (owner, 2026-12-16): any logbook that has no name yet asks for one, unless it is the tutorial start below
+    const sc = takeStartScene(), startScene = skip ? null : sc;   // automated tests keep their own start screen
+    const stb = activeStart() || {};
+    const arrivalStart = fresh && (!activeStart() || stb.signIn === 'arrival');   // the tutorial's arrival form (Sea Trials)
+    // the sign-in is per logbook (owner, 2026-12-16): any logbook that has no name yet asks for one
     if ((activeStart() || !fresh) && !getPlayer() && skip) setPlayer('Alex', 'Mercer');   // automated tests have no one to sign in
-    if ((activeStart() || !fresh) && !getPlayer() && !skip) {   // a logbook with its own start: the Captain signs in on the PED for this logbook (neutral wording: no quarters, no logbook errand)
+    if (!arrivalStart && (activeStart() || !fresh) && !getPlayer() && !skip) {   // a logbook with its own start: the Captain signs in on the PED for this logbook (neutral wording: no quarters, no logbook errand)
       if (startScene) openScene(startScene); else scene.show('bridge');
-      runIntake({ dateText: clockText(undefined, { year: true }), mission: (activeStart() || {}).signIn !== 'arrival', onDone: () => { checkpoint(); syncUI(); } });
-    } else if (fresh && !skip) {
-      openScene('launchbay');
-      runIntake({ dateText: clockText(undefined, { year: true }), onDone: () => { checkpoint(); syncUI(); setTimeout(() => toggleComm('security', true), 1200); } });   // Washington greets him in the bay and sends him to his quarters
+      runIntake({ dateText: clockText(undefined, { year: true }), mission: stb.signIn !== 'arrival', onDone: () => { checkpoint(); syncUI(); } });
+    } else if (arrivalStart && !skip) {
+      const dock = startScene === 'drydock';   // Sea Trials opens at the Dry Dock (owner, 2026-12-17): Manny asks him to sign in, then greets him; Washington waits in the Launch Bay
+      const signIn = () => runIntake({ dateText: clockText(undefined, { year: true }), location: stb.signInLocation, order: stb.signInOrder ? (crewLine(stb.signInOrder, {}, '') || null) : null,
+        onDone: () => { checkpoint(); syncUI(); setTimeout(() => (dock ? scene.drydockOpen() : toggleComm('security', true)), dock ? 600 : 1200); } });   // else Washington greets him in the bay and sends him to his quarters
+      openScene(startScene || 'launchbay');
+      if (dock) { startOpening(); document.addEventListener('manny-signin', () => setTimeout(signIn, 2400), { once: true }); setTimeout(() => scene.drydockOpen(), 500); } else signIn();
     } else {
       if (fresh) { setPlayer('Alex', 'Mercer'); gameState.updateProperty('progress.got_ped', true); }
       const resume = !fresh && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask

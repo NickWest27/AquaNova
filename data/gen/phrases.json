@@ -709,6 +709,24 @@
    "none": [
     "I cannot do that from here, Captain."
    ]
+  },
+  "opening": {
+   "drydock": {
+    "_note": "Sea Trials opens at the Dry Dock. 'ask', 'askDone' and 'splashRefused' are DRAFTS for the owner; 'order' and 'mannyFirst' are the owner's words (2026-12-17), verbatim. Edit here only.",
+    "ask": [
+     "Captain, Manny Tavares, yard foreman. Before I hand her over, the Admiral's office needs you to sign in."
+    ],
+    "askDone": [
+     "Right this way, Captain. The sign-in is on the tablet."
+    ],
+    "order": "You have a message waiting for you in your quarters, along with your PED and Communicator pin.",
+    "mannyFirst": [
+     "Good morning Captain, Manny Tavares, yard foreman, welcome to my dry dock. She's finished: every weld chalked, hull sound, and I signed her off myself. She's ready to splash and start her sea trials. If you ever need any supplies, or repairs that Mr. Doyle can't handle, let me know. Lt. Washington is waiting for you in the launch bay and A.R.I.A can tell you more, she's something else that one! Head on in when you are ready."
+    ],
+    "splashRefused": [
+     "Not yet, Captain. Your crew are not aboard. Go aboard first, then give me the word."
+    ]
+   }
   }
  }
 }

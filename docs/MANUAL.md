@@ -80,8 +80,8 @@ Play the Aqua Nova from your iPad's **Home Screen**, not from a Safari tab:
 It then opens full screen, works offline, and your saves are kept safe. Safari clears the saved data of websites left unvisited for a week, but not of games on the Home Screen.
 
 ### Your first hour
-1. **Sign in.** You arrive in the launch bay and sign in on a crew PED.
-2. **Go to your quarters.** Lt. Washington meets you in the bay and tells you the way: the hub, then the main corridor, the near door on the right.
+1. **Sign in.** The game opens on the dry dock at Woods Hole. **Manny Tavares**, the yard foreman, asks you to sign in on the yard's PED. When you have, he welcomes you and sends you aboard: Lt. Washington is waiting in the launch bay.
+2. **Go to your quarters.** Enter the ship the usual way. Lt. Washington meets you in the bay and tells you the way: the hub, then the main corridor, the near door on the right.
 3. **Read the logbook.** The laptop on the desk glows. Admiral Okafor's welcome letter is the first entry.
 4. **Collect your PED** (on the bed) and your **communicator pin** (on the desk).
 5. **Call ARIA.** Tap the pin. ARIA, the ship's artificial intelligence and your Executive Officer, takes you through the ship.
@@ -158,7 +158,7 @@ Orders work like ordering at a restaurant. You give your list, change your mind 
 | **Chief Ryan Doyle** | Chief Engineer | Engineering |
 | **Lt. Andre Washington** | Security; runs the launch bay and the Tern | The launch bay |
 
-**People ashore.** At Woods Hole you also meet **Manny Tavares**, the foreman of the dry dock yard (fifty-eight, New Bedford born; he led the crew that built the Aqua Nova's hull). He says a patch is not a repair, and he chalks a small anchor on every weld he has passed. When the ship comes in hurt he says: *"We'll set her right."* Chief Doyle speaks to him for you; you do not need to call him. [Picture: Manny Tavares in the dry dock, the Aqua Nova's hull behind him.]
+**People ashore.** At Woods Hole you also meet **Manny Tavares**, the foreman of the dry dock yard (fifty-eight, New Bedford born; he led the crew that built the Aqua Nova's hull). He says a patch is not a repair, and he chalks a small anchor on every weld he has passed. When the ship comes in hurt he says: *"We'll set her right."* Chief Doyle speaks to him for you; you do not need to call him. In the dry dock itself, tap outside the submarine to talk to him: *Get a quote*, *That's all*, *Splash now*. [Picture: Manny Tavares in the dry dock, the Aqua Nova's hull behind him.]
 
 ### The communicator
 The first time you open a station, the crew member who runs it shows you its controls on a card, with a button to this manual's chapter (tap **?** on the station to see it again).
