@@ -1,125 +1,75 @@
 #!/usr/bin/env python3
-"""The LOGBOOKS page of the Log station (a logbook is a campaign: the player text says logbook; a file browser: LOADED or EJECTED): mockups on the 320 x 240 grid at 3x (the 1180 x 820 iPad view), HD look. Writes docs/mockups/logbooks_*.png.  python3 tools/mockup_campaigns.py
-Static drawings, not the live page."""
+"""The LOGBOOKS tab of the Log station: mockups made in the REAL game: the Log station is opened and a mock tab is injected with the station's own classes (.tabs, .btn.chip, .card, .row, .lbl, .log-list with its retro
+scroll bar), so fonts, colours, buttons and scroll bars are the game's. Writes docs/mockups/logbooks_*.png at 1180 x 820, dpr 2.   python3 tools/mockup_logbooks.py   (static: the tab is not built)"""
 import os, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BG, PANEL, RING, RINGO, LBL, TXT, WHITE, DIM, AMB, YEL, OK, BAD, KEY = '#0B0F1A', '#12161F', '#1C7082', '#36B0BA', '#87DCFF', '#A6BCCF', '#D8E6F2', '#4A6582', '#FFA300', '#FFEC27', '#3DDC84', '#E04358', '#1D2B53'
-class Pg:
-    def __init__(s): s.h = []
-    def box(s, x, y, w, h, bd=RING, fill=PANEL, bw=1): s.h.append(f'<div style="left:{x*3}px;top:{y*3}px;width:{w*3-2*bw*3}px;height:{h*3-2*bw*3}px;border:{bw*3}px solid {bd};background:{fill}"></div>')
-    def t(s, x, y, txt, col=WHITE, sz=1, al='left', w=None):
-        txt = txt.replace('&', '&amp;').replace('<', '&lt;'); fs = 8 * sz * 3 * 1.18
-        pos = f'left:{x*3}px' if al == 'left' else (f'right:{(320-x)*3}px' if al == 'right' else f'left:{(x-(w or 100)/2)*3}px;width:{(w or 100)*3}px;text-align:center')
-        s.h.append(f'<span style="{pos};top:{y*3}px;color:{col};font-size:{fs}px;line-height:{8*sz*3}px">{txt}</span>')
-    def btn(s, x, y, w, h, txt, col=LBL, bd=RING, fill=KEY): s.box(x, y, w, h, bd, fill); s.t(x + w / 2, y + (h - 8) / 2, txt[: (w - 2) // 6], col, 1, 'c', w)
-    def para(s, x, y, text, cols, col=TXT, max_lines=99, pitch=9):
-        lines, line = [], ''
-        for w in text.split():
-            if not line: line = w
-            elif len(line) + 1 + len(w) <= cols: line += ' ' + w
-            else: lines.append(line); line = w
-        lines.append(line)
-        for i, l in enumerate(lines[:max_lines]): s.t(x, y + i * pitch, l, col)
-        return len(lines[:max_lines])
-    def chrome(s, tab='LOGBOOKS'):
-        s.box(0, 0, 320, 240, BG, BG, 0); s.box(0, 0, 320, 19, '#0C213D', '#0C213D', 0); s.box(0, 18, 320, 1, RING, RING, 0)
-        s.btn(3, 2, 68, 14, '< QUARTERS'); s.t(78, 6, 'LOGBOOK', WHITE); s.t(250, 6, 'SPD 4.2 DEP 48', DIM, 1, 'right')
-        s.btn(276, 1, 34, 16, 'PED', LBL, '#526075', '#12161F')
-        for i, n in enumerate(['ENTRIES', 'STANDINGS', 'ACCOUNTS', 'LOGBOOKS']): s.btn(3 + i * 60, 21, 58, 15, n, '#0B0F1A' if n == tab else LBL, RING, '#5CD1D4' if n == tab else KEY)
-    def save(s, name):
-        html = f'<html><body style="margin:0;background:#05080f;width:1180px;height:820px;display:flex;align-items:center;justify-content:center"><div style="position:relative;width:960px;height:720px;font-family:\'DejaVu Sans Mono\',monospace;font-weight:700;overflow:hidden;background:{BG}"><style>div>div,span{{position:absolute;box-sizing:content-box;white-space:pre}}</style>' + ''.join(s.h) + '</div></body></html>'
-        open('/tmp/mk2.html', 'w').write(html)
-        with sync_playwright() as p:
-            b = smoke.launch(p); pg = b.new_page(viewport={'width': 1180, 'height': 820}); pg.goto('file:///tmp/mk2.html'); pg.wait_for_timeout(300); pg.screenshot(path=f'{R}/docs/mockups/{name}.png'); b.close()
-ROWS = [
-    ('SEA TRIALS', 'The Aqua Nova in the dry dock: sea trials and a first look at the ship.', 'J. MERCER  DAY 12  14 ENTRIES', True),
-    ('FREE PLAY', 'The whole ship is open and the crew are at their posts. No story to follow.', 'J. MERCER  DAY 3  2 ENTRIES', False),
-    ('THE LONG DIVE', 'A logbook from another Captain.', 'NEVER LOADED  1 ENTRY', False),
-    ('NORTHERN BANKS', 'Survey the cold banks before the ice returns.', 'NEVER LOADED  1 ENTRY', False),
-]
-def one(s, t, text, cols, col):   # one line, cut with two dots when it is too long
-    s.t(t[0], t[1], text if len(text) <= cols else text[: cols - 2] + '..', col)
-def files(loaded=True):
-    p = Pg(); p.chrome(); p.t(6, 40, 'LOGBOOK FILES ON THIS DEVICE', LBL)
-    if not loaded: p.t(300, 40, 'NONE LOADED', AMB, 1, 'right')
-    for i, (n, d, st, on) in enumerate(ROWS[:4]):
-        on = on and loaded; y = 49 + i * 40; p.box(3, y, 299, 38, OK if on else RING, '#0C213D' if on else PANEL, 2 if on else 1)
-        p.t(8, y + 4, n, WHITE)
-        tag = 'LOADED' if on else 'EJECTED'
-        p.box(8 + 6 * len(n) + 6, y + 3, 6 * len(tag) + 6, 11, OK if on else DIM, OK if on else '#283040', 0); p.t(8 + 6 * len(n) + 9 + 3 * len(tag), y + 5, tag, '#0B0F1A' if on else TXT, 1, 'c', 6 * len(tag) + 6)
-        one(p, (8, y + 15), d, 31, TXT); p.t(8, y + 26, st, LBL)
-        bx = 186
-        if on: p.btn(bx, y + 3, 112, 15, 'EJECT', '#0B0F1A', AMB, AMB)
-        else: p.btn(bx, y + 3, 112, 15, 'LOAD', '#0B0F1A', OK, OK)
-        p.btn(bx, y + 20, 54, 15, 'EXPORT'); p.btn(bx + 56, y + 20, 56, 15, 'REMOVE', DIM if on else BAD, RING if on else BAD, '#0C213D' if on else KEY)
-    p.box(304, 49, 7, 158, RINGO, '#071324'); p.box(305, 56, 5, 70, RINGO, RINGO, 0)
-    p.btn(3, 211, 148, 16, 'IMPORT A FILE', LBL); p.btn(155, 211, 147, 16, 'ADD FROM THE LIBRARY', LBL)
-    p.t(6, 230, 'Load one logbook at a time.' if loaded else 'Load a logbook to play.', DIM)
-    p.save('logbooks_files' if loaded else 'logbooks_none_loaded')
-def entries(none=False):
-    p = Pg(); p.chrome('ENTRIES')
-    if none:
-        p.box(3, 40, 314, 120, RING, PANEL); p.t(160, 62, 'NO LOGBOOK LOADED', AMB, 2, 'c', 300); p.para(20, 90, 'The Entries tab shows the entries of the logbook that is loaded. Load one from the LOGBOOKS tab: its entries appear here and the game returns to the latest.', 46, TXT, 4, 9)
-        p.btn(20, 130, 150, 17, 'GO TO LOGBOOKS', '#0B0F1A', OK, OK); p.save('logbooks_entries_none'); return
-    p.t(6, 40, 'SEA TRIALS', WHITE); p.btn(190, 37, 112, 13, '+ NEW ENTRY', '#0B0F1A', OK, OK)
-    pts = [('M.LOG-0014', 'Survey filed: Mystic Reef', 'DAY 12  16:40', 'GAME', True), ('J.NOTE-0013', 'Check the starboard thruster', 'DAY 12  11:02', 'YOU', False), ('M.LOG-0012', 'Orders accepted', 'DAY 11  09:05', 'GAME', False), ('M.LOG-0001', 'Welcome aboard, Captain', 'DAY 1  06:00', 'GAME', False)]
-    for i, (e, t, d, who, now) in enumerate(pts):
-        y = 52 + i * 38; p.box(3, y, 299, 36, OK if now else RING, '#0C213D' if now else PANEL, 2 if now else 1); p.t(8, y + 4, e, YEL); p.box(8 + 6 * len(e) + 6, y + 3, 6 * len(who) + 6, 10, RING, '#1D2B53', 0); p.t(8 + 6 * len(e) + 9 + 3 * len(who), y + 4, who, LBL, 1, 'c', 6 * len(who) + 6)
-        p.t(8, y + 15, t, WHITE); p.t(8, y + 25, d + ('  LATEST' if now else '') + ('  FIRST' if e == 'M.LOG-0001' else ''), OK if now else LBL)
-        p.btn(212, y + 10, 84, 16, 'YOU ARE HERE', DIM, RING, '#0C213D') if now else p.btn(212, y + 10, 84, 16, 'RESTORE', '#0B0F1A', AMB, AMB)
-    p.box(304, 52, 7, 156, RINGO, '#071324'); p.box(305, 54, 5, 40, RINGO, RINGO, 0)
-    p.t(6, 212, 'Every entry is a restore point.', DIM); p.t(6, 222, 'RESTORE M.LOG-0001 restarts the logbook.', DIM)
-    p.save('logbooks_entries')
-def what(dup):
-    p = Pg(); p.chrome(); p.box(3, 40, 314, 196, RINGO, '#0C213D', 2); p.t(10, 45, 'WHAT IS THIS LOGBOOK?', AMB); p.t(10, 56, 'THE LONG DIVE', WHITE, 2)
-    n = p.para(10, 76, 'A logbook from another Captain. The Aqua Nova leaves Woods Hole for the northern banks with a new crew roster and a harder first month.', 49, TXT, 3, 9)
-    y = 76 + n * 9 + 4
-    p.t(10, y, 'OPENING', LBL); p.t(60, y, '"Captain, the Alliance has ch.."', YEL); y += 10
-    p.t(10, y, 'STORY MISSIONS', LBL); p.t(100, y, '12', WHITE); p.t(130, y, 'ENTRIES', LBL); p.t(172, y, '1', WHITE); y += 10
-    p.t(10, y, 'FILE', LBL); p.t(40, y, 'LB-LongDive-741020  VERSION 1.2', TXT); y += 12
-    if dup:
-        p.box(8, y, 304, 38, AMB, '#2B2A33'); p.t(13, y + 5, 'YOU ALREADY HAVE A COPY OF THIS LOGBOOK', AMB); p.t(13, y + 16, 'THE LONG DIVE, DAY 5, ON THIS DEVICE.', TXT); p.t(13, y + 27, 'Keep both files, or load the one you have.', DIM); y += 42
-    else:
-        p.t(10, y, 'It is added ejected. Tap LOAD to play it.', DIM); y += 12
-    if dup:
-        p.btn(8, 212, 98, 17, 'KEEP BOTH', '#0B0F1A', OK, OK); p.btn(108, 212, 130, 17, 'LOAD THE ONE I HAVE'); p.btn(240, 212, 72, 17, 'NOT NOW', DIM)
-    else:
-        p.btn(8, 212, 150, 17, 'ADD TO THE LIST', '#0B0F1A', OK, OK); p.btn(162, 212, 100, 17, 'NOT NOW', DIM)
-    p.save('logbooks_what_is_this_dup' if dup else 'logbooks_what_is_this')
-def bad_file():
-    p = Pg(); p.chrome(); p.box(3, 40, 314, 110, BAD, '#2B2A33', 2); p.t(10, 45, 'THIS FILE CANNOT BE ADDED', BAD); p.t(10, 60, 'This logbook has no opening entry (M.LOG-0001).', WHITE)
-    p.t(10, 76, 'Nothing was changed.', TXT); p.btn(10, 120, 100, 17, 'OK', '#0B0F1A', OK, OK); p.save('logbooks_error')
-def confirm(kind):
-    entries_tab = kind.startswith('restore')
-    p = Pg(); p.chrome('ENTRIES' if entries_tab else 'LOGBOOKS'); p.t(6, 40, 'SEA TRIALS' if entries_tab else 'LOGBOOK FILES ON THIS DEVICE', DIM)
-    for i in range(2): y = 49 + i * 40; p.box(3, y, 299, 38, RING, PANEL)
-    col = BAD if kind in ('remove', 'eject') else AMB
-    p.box(10, 62, 300, 140, col, '#0C213D', 2)
-    if kind == 'eject':
-        p.t(18, 68, 'EJECT SEA TRIALS?', BAD); p.para(18, 82, 'The game stops and the ship is put away. Everything since your last entry is lost: the ship, its position, its money and its missions, as they are now.', 46, TXT, 4, 9)
-        p.para(18, 122, 'Only what is saved as a logbook entry stays in the file. No logbook is loaded until you load one.', 46, DIM, 3, 9); p.btn(18, 172, 120, 17, 'EJECT', '#0B0F1A', BAD, BAD); p.btn(144, 172, 80, 17, 'NOT NOW', DIM)
-    elif kind == 'load':
-        p.t(18, 68, 'LOAD FREE PLAY?', AMB); p.para(18, 82, 'Sea Trials is loaded: it is ejected first, and anything in it that is not saved as an entry is lost.', 46, TXT, 3, 9)
-        p.para(18, 112, 'Free Play: 2 entries go into the Entries tab and the game returns to the latest, M.LOG-0002, day 3. It asks for your name the first time.', 46, DIM, 3, 9); p.btn(18, 172, 120, 17, 'LOAD FREE PLAY', '#0B0F1A', OK, OK); p.btn(144, 172, 80, 17, 'NOT NOW', DIM)
-    elif kind == 'restore':
-        p.t(18, 68, 'RESTORE M.LOG-0012?', AMB); p.para(18, 82, 'Sea Trials returns to day 11, 09:05: the ship and its missions as they were. The entries after it, M.LOG-0013 and M.LOG-0014, are removed.', 46, TXT, 4, 9)
-        p.para(18, 122, 'This cannot be undone. Export the logbook first if you want a copy.', 46, DIM, 2, 9); p.btn(18, 172, 120, 17, 'RESTORE', '#0B0F1A', AMB, AMB); p.btn(144, 172, 80, 17, 'NOT NOW', DIM)
-    elif kind == 'restore_first':
-        p.t(18, 68, 'RESTART SEA TRIALS?', AMB); p.para(18, 82, 'M.LOG-0001 is the first entry: restoring it restarts the logbook. The ship goes back to the beginning and every later entry is removed.', 46, TXT, 4, 9)
-        p.para(18, 122, 'This cannot be undone. Export the logbook first if you want a copy.', 46, DIM, 2, 9); p.btn(18, 172, 120, 17, 'RESTART', '#0B0F1A', AMB, AMB); p.btn(144, 172, 80, 17, 'NOT NOW', DIM)
-    else:
-        p.t(18, 68, 'REMOVE FREE PLAY?', BAD); p.para(18, 82, 'The logbook file is deleted from this device, with all its entries. Export it first if you want to keep it. A fresh copy of a shipped logbook can be added again from the library.', 46, TXT, 5, 9)
-        p.btn(18, 172, 120, 17, 'REMOVE', '#0B0F1A', BAD, BAD); p.btn(144, 172, 80, 17, 'NOT NOW', DIM)
-    p.save('logbooks_confirm_' + kind)
-def library():
-    p = Pg(); p.chrome(); p.t(6, 40, 'LIBRARY: THE LOGBOOKS THAT COME WITH THE GAME', LBL)
-    for i, (n, d, on) in enumerate([('SEA TRIALS', 'The Aqua Nova in the dry dock: sea trials and a first look at the ship.', True), ('FREE PLAY', 'The whole ship is open and the crew are at their posts. No story to follow.', True)]):
-        y = 50 + i * 50; p.box(3, y, 314, 46, RING, PANEL); p.t(8, y + 4, n, WHITE); p.para(8, y + 14, d, 34, TXT, 2, 9)
-        p.t(8, y + 35, 'ON THIS DEVICE', OK) if on else None
-        p.btn(206, y + 6, 104, 15, 'ADD FRESH COPY'); p.btn(206, y + 25, 104, 15, 'WHAT IS THIS?', DIM)
-    p.t(6, 156, 'A fresh copy starts at M.LOG-0001 and is added ejected.', DIM)
-    p.btn(3, 194, 108, 17, 'BACK TO THE LIST'); p.save('logbooks_library')
-files(True); files(False); entries(False); entries(True); what(False); what(True); bad_file(); [confirm(k) for k in ('eject', 'load', 'restore', 'restore_first', 'remove')]; library(); print('wrote docs/mockups/logbooks_*.png')
+LIB = [("Sea Trials", "The Aqua Nova in the dry dock: sea trials and a first look at the ship.", "J. Mercer, day 12, 14 entries", "loaded"),
+       ("Free Play", "The whole ship is open and the crew are at their posts. No story to follow.", "J. Mercer, day 3, 2 entries", "ejected"),
+       ("The Long Dive", "A logbook from another Captain.", "Never loaded, 1 entry", "ejected"),
+       ("Northern Banks", "Survey the cold banks before the ice returns.", "Never loaded, 1 entry", "ejected")]
+JS = r"""(args) => {
+  const h = (tag, cls, text, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null && text !== '') n.textContent = text; for (const k of kids) if (k) n.append(k); return n; };
+  const btn = (t, cls = '') => { const b = h('button', 'btn ' + cls, t); return b; };
+  const st = document.querySelector('#station'), body = st.querySelector('.log-st'), tabs = body.querySelector('.tabs');
+  for (const n of [...body.children]) if (n !== tabs) n.style.display = 'none';
+  [...tabs.children].forEach((b) => b.classList.remove('on')); let lt = tabs.querySelector('.lbtab'); if (!lt) { lt = h('button', 'btn chip lbtab', 'Logbooks'); tabs.append(lt); }
+  if (args.tab === 'logbooks') lt.classList.add('on'); else tabs.children[0].classList.add('on');
+  body.querySelectorAll('.lbmock').forEach((n) => n.remove());
+  const pane = h('div', 'lbmock', '', null); pane.style.cssText = 'display:flex;flex-direction:column;flex:1;min-height:0;gap:0.7rem'; body.append(pane);
+  const card = (lb, loaded) => {
+    const c = h('div', 'card entry');
+    c.append(h('div', 'meta', '', h('span', '', loaded ? 'LOADED' : 'EJECTED'), h('span', '', lb[2])), h('h3', '', lb[0]), h('p', '', lb[1]));
+    const act = h('div', 'actions'); act.style.gap = '0.6rem';
+    act.append(btn('Export', 'chip'), loaded ? btn('Eject', 'warn chip') : btn('Load', 'primary chip')); if (!loaded) act.append(btn('Remove', 'warn chip'));
+    c.append(act); if (loaded) c.style.borderColor = 'var(--green, #3DDC84)'; return c;
+  };
+  const held = (title, text, text2, tone, buttons) => {
+    const c = h('div', 'card'); c.style.cssText = 'border:2px solid ' + (tone === 'bad' ? '#E04358' : '#FFB838') + ';background:#0C213D;margin-top:0.5rem';
+    c.append(h('h3', '', title), h('p', '', text)); c.firstChild.style.cssText = 'color:' + (tone === 'bad' ? '#E04358' : '#FFB838') + ';font-size:1.2rem;margin-bottom:0.5rem'; if (text2) { const p = h('p', '', text2); p.style.cssText = 'color:var(--dim);margin-top:0.5rem'; c.append(p); }
+    const act = h('div', 'actions'); act.style.cssText = 'margin-top:0.9rem;display:flex;gap:0.6rem;justify-content:flex-end'; for (const [t, cls] of buttons) act.append(btn(t, cls + ' chip')); c.append(act); return c;
+  };
+  const v = args.view, LIB = args.lib;
+  if (v === 'files' || v === 'none') {
+    const top = h('div', 'row'); top.append(btn('Import a logbook', 'primary'), h('div', 'lbl grow', v === 'none' ? 'No logbook loaded' : 'Logbook files on this device'));
+    const list = h('div', 'log-list'); LIB.forEach((lb) => list.append(card(lb, v === 'files' && lb[3] === 'loaded')));
+    pane.append(top, list);
+  } else if (v === 'what' || v === 'dup') {
+    const c = h('div', 'card entry'); c.append(h('div', 'meta', '', h('span', '', 'WHAT IS THIS LOGBOOK?'), h('span', '', 'LB-LongDive-741020, version 1.2')), h('h3', '', 'The Long Dive'),
+      h('p', '', 'A logbook from another Captain. The Aqua Nova leaves Woods Hole for the northern banks with a new crew roster and a harder first month.'), h('p', '', 'Opening: "Captain, the Alliance has changed your orders..."'), h('p', '', '12 story missions. 1 entry.'));
+    c.lastChild.style.color = 'var(--dim)';
+    if (v === 'dup') { const w = h('p', '', 'You already have a copy of this logbook: The Long Dive, day 5, on this device. Keep both files, or load the one you have.'); w.style.cssText = 'color:#FFB838;margin-top:0.6rem'; c.append(w); }
+    const act = h('div', 'actions'); act.style.cssText = 'margin-top:0.8rem;display:flex;gap:0.6rem;justify-content:flex-end';
+    (v === 'dup' ? [['Keep both', 'primary'], ['Load the one I have', ''], ['Not now', '']] : [['Add to the list', 'primary'], ['Not now', '']]).forEach(([t, cls]) => act.append(btn(t, cls + ' chip'))); c.append(act); pane.append(c);
+  } else if (v === 'error') {
+    pane.append(held('This file cannot be added', 'This logbook has no opening entry (M.LOG-0001).', 'Nothing was changed.', 'bad', [['OK', 'primary']]));
+  } else {
+    const list = h('div', 'log-list'); LIB.slice(0, 2).forEach((lb) => list.append(card(lb, lb[3] === 'loaded'))); pane.append(list);
+    const T = {
+      eject: ['Eject Sea Trials?', 'The game stops and the ship is put away. Everything since your last entry is lost: the ship, its position, its money and its missions, as they are now.', 'Only what is saved as a logbook entry stays in the file. No logbook is loaded until you load one.', 'bad', [['Eject', 'warn'], ['Not now', '']]],
+      load: ['Load Free Play?', 'Sea Trials is loaded: it is ejected first, and anything in it that is not saved as an entry is lost.', 'Free Play: its 2 entries go into the Entries tab and the game returns to the latest, M.LOG-0002, day 3. It asks for your name the first time.', 'warn', [['Load Free Play', 'primary'], ['Not now', '']]],
+      remove: ['Remove Free Play?', 'The logbook file is deleted from this device, with all its entries. Export it first if you want to keep it.', '', 'bad', [['Remove', 'warn'], ['Not now', '']]] }[v];
+    list.style.flex = 'none'; list.style.width = '100%'; pane.append(held(...T));
+  }
+}"""
+SHOTS = [("files", "logbooks", "logbooks_files"), ("none", "logbooks", "logbooks_none_loaded"), ("eject", "logbooks", "logbooks_confirm_eject"), ("load", "logbooks", "logbooks_confirm_load"), ("remove", "logbooks", "logbooks_confirm_remove"),
+         ("what", "logbooks", "logbooks_what_is_this"), ("dup", "logbooks", "logbooks_what_is_this_dup"), ("error", "logbooks", "logbooks_error")]
+def main():
+    server, _ = smoke.start_server(); base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?intake=0"
+    with sync_playwright() as p:
+        b = smoke.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, device_scale_factor=2, has_touch=True).new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
+        pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=30000); pg.tap("#board-btn"); pg.wait_for_timeout(1500)
+        if pg.is_visible(".modal .btn"): pg.tap(".modal .btn")
+        pg.evaluate("(async()=>{const U=await import('./js/unlocks.js'); if(U.commissionAll) U.commissionAll(); const P=await import('./js/persist.js'); P.addLogEntry('Survey filed at Mystic Reef.', {type:'mission_log'}); P.addLogEntry('Check the starboard thruster.', {type:'personal_log'});})()")
+        pg.evaluate("window.__aq.open('log')"); pg.wait_for_timeout(1200)
+        # the real Entries tab, with the one rename: the existing Revert button reads "Restore here"
+        pg.evaluate("[...document.querySelectorAll('#station .entry .actions .btn')].forEach(b=>{ if(b.textContent==='Revert here') b.textContent='Restore here'; })"); pg.wait_for_timeout(300)
+        pg.screenshot(path=os.path.join(R, "docs", "mockups", "logbooks_entries_current.png"))
+        for view, tab, name in SHOTS:
+            pg.evaluate(JS, {"view": view, "tab": tab, "lib": LIB}); pg.wait_for_timeout(700); pg.screenshot(path=os.path.join(R, "docs", "mockups", name + ".png"))
+        print("wrote docs/mockups/logbooks_*.png", errs[:3]); b.close()
+    server.shutdown()
+main()
