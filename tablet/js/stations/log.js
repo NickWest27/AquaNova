@@ -2,7 +2,7 @@ import { ledger, funds, supplies, money, researching, installs } from '../econom
 import { clearHeld } from '../notify.js';
 import { fill } from '../player.js';
 import { el, modal, toast } from '../util.js';
-import { saveManager, gameState, addLogEntry, snapshotSim, restoreSim, restartGame, isEjected, ejectedState } from '../persist.js';
+import { saveManager, gameState, addLogEntry, snapshotSim, restoreSim, anchorAway, restartGame, isEjected, ejectedState } from '../persist.js';
 import * as campaigns from '../campaigns.js';
 import { sim, clockText } from '../sim.js';
 import { requestSync } from '../sync.js';
@@ -113,7 +113,7 @@ export function mount(body, ctx) {
   function revert(entry) {
     modal({ title: 'Revert to this entry?', body: el('p', { text: 'The ship and mission return to this moment. Later entries are removed.' }),
       actions: [{ label: 'Cancel' }, { label: 'Revert', primary: true, kind: 'danger', run: () => {
-        try { saveManager.revertToEntry(entry.logbook.entryId); saveManager.flush(); restoreSim(); missionManager.restoreFromState(); clearHeld(); document.dispatchEvent(new CustomEvent('game-reverted')); sim.touch(); requestSync(); toast('Reverted'); ctx.refreshScene && ctx.refreshScene(); render(); } catch (e) { toast(e.message, 'error'); }
+        try { saveManager.revertToEntry(entry.logbook.entryId); saveManager.flush(); restoreSim(); anchorAway(); missionManager.restoreFromState(); missionManager.rearm(); clearHeld(); document.dispatchEvent(new CustomEvent('game-reverted')); sim.touch(); requestSync(); toast('Reverted'); ctx.refreshScene && ctx.refreshScene(); render(); } catch (e) { toast(e.message, 'error'); }
       } }] });
   }
 

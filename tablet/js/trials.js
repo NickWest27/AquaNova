@@ -85,11 +85,11 @@ function check() {
     } else {
       toast(`JETS HOLDING ${target} KT`);   // a short ship notice instead of Marcus talking
       setTop(target); put({ ...t, push: null, speed: { top: target, done: false } });
-      waitUntil = Date.now() + 15000;   // a breather, then Marcus and Chief Doyle report through ARIA
+      waitUntil = sim.s.clock + 15;   // a breather on the ship's clock (15 s), then Marcus and Chief Doyle report through ARIA
     }
     return;
   }
-  if (!trialsOn() || Date.now() < waitUntil) return;
+  if (!trialsOn() || sim.s.clock < waitUntil) return;
   if (pendingDecisions().some((d) => d.id.startsWith('trials_'))) return;   // one question at a time
   if (t.speed && t.speed.done && !t.briefed && objActive('seaTrials_cruise') && !commOpen()) {   // what next, and the rules of super cruise (owner, 2026-12-02)
     put({ ...t, briefed: true });

@@ -41,6 +41,32 @@ class MissionManager {
         dlog('MissionManager initialized');
     }
 
+    /** Messages and follow-on missions promised by finished missions (safe to repeat): run after a start and after a revert, so the state's own waits are armed again. */
+    rearm() {
+        for (const id of this.completedMissions) {
+            const m = this.missions.get(id);
+            if (m && m.onComplete) this.executeActions(m.onComplete.filter(a => a.type === 'send_message' || (a.type === 'start_mission' && a.delaySeconds)));   // and follow-on missions still waiting
+        }
+    }
+    /** The ship's clock in seconds. The tablet sets `clock` (sim.s.clock); with none, real time. */
+    nowSec() { return this.clock ? this.clock() : Date.now() / 1000; }
+    /** Seconds until a saved due time. A due time from an older save is a real-time epoch in ms: it is read once as the seconds left. */
+    dueIn(v) { return (v > 1e11 ? Math.max(0, (v - Date.now()) / 1000) : v - this.nowSec()); }
+    /** Called about once a second by the tablet: delivers the messages and starts the missions whose due time has come. Everything it needs is in the saved state. */
+    tickPending() {
+        const pm = gameStateInstance.getProperty('mission.pendingMsgs') || {}, pend = gameStateInstance.getProperty('mission.pending') || {};
+        for (const [id, msg] of Object.entries(pm)) {
+            if (pend[id] == null || this.dueIn(pend[id]) > 0) continue;
+            const rest = { ...(gameStateInstance.getProperty('mission.pendingMsgs') || {}) }; delete rest[id]; gameStateInstance.updateProperty('mission.pendingMsgs', rest);
+            this.sendMessage(msg);
+        }
+        const ps = gameStateInstance.getProperty('mission.pendingStarts') || {};
+        for (const [mid, at] of Object.entries(ps)) {
+            if (this.dueIn(at) > 0 || this.activeMissions.has(mid) || this.completedMissions.has(mid)) continue;
+            this.executeActions([{ type: 'start_mission', missionId: mid, delaySeconds: 0 }]);
+        }
+    }
+
     // Rebuild the active/completed sets from saved game state.
     // Without this a reload would restart finished missions.
     restoreFromState() {
@@ -389,10 +415,8 @@ class MissionManager {
                 case 'start_mission':
                     if (action.delaySeconds && !this.activeMissions.has(action.missionId) && !this.completedMissions.has(action.missionId)) {   // a breather before the next task (owner, 2026-11-27); the due time is saved, so a reload keeps it
                         const ps = { ...(gameStateInstance.getProperty('mission.pendingStarts') || {}) };
-                        if (ps[action.missionId] == null) { ps[action.missionId] = Date.now() + action.delaySeconds * 1000 * (this.delayScale ?? 1); gameStateInstance.updateProperty('mission.pendingStarts', ps); }
-                        const wait = ps[action.missionId] - Date.now();
-                        this._scheduled ||= new Set();
-                        if (wait > 0) { const key = 'start:' + action.missionId; if (!this._scheduled.has(key)) { this._scheduled.add(key); setTimeout(() => { this._scheduled.delete(key); this.executeActions([{ ...action, delaySeconds: 0 }]); }, wait); } break; }
+                        if (ps[action.missionId] == null) { ps[action.missionId] = this.nowSec() + action.delaySeconds * (this.delayScale ?? 1); gameStateInstance.updateProperty('mission.pendingStarts', ps); }
+                        if (this.dueIn(ps[action.missionId]) > 0) break;   // tickPending() starts it when the game clock reaches the due time (it lives in the saved state, so a revert or a logbook switch has its own)
                     }
                     if (this.startMission(action.missionId)) {   // a lesson or follow-on that starts by itself: tell the player
                         const m = this.missions.get(action.missionId);
@@ -411,13 +435,15 @@ class MissionManager {
         if (inbox.some(m => m.id === msg.id)) return;
         // A reply to a report: people read the report first, then it downloads over the link (tablet/js/transfer.js sets linkQueue)
         if (msg.linkMinutes && this.linkQueue) { const { linkMinutes, ...m } = msg; this.linkQueue(m, linkMinutes); return; }
-        if (msg.delaySeconds) {   // real seconds; the due time is saved so a reload keeps the wait
+        if (msg.delaySeconds) {   // game seconds on the ship's clock: the due time and the message are saved, so a reload, a revert or a logbook switch keeps its own wait (owner, 2026-12-17)
             const pending = { ...(gameStateInstance.getProperty('mission.pending') || {}) };
-            if (pending[msg.id] == null) { pending[msg.id] = Date.now() + msg.delaySeconds * 1000 * (this.delayScale ?? 1); gameStateInstance.updateProperty('mission.pending', pending); }
-            const wait = pending[msg.id] - Date.now();
-            this._scheduled ||= new Set();
-            if (wait > 0) {
-                if (!this._scheduled.has(msg.id)) { this._scheduled.add(msg.id); setTimeout(() => { this._scheduled.delete(msg.id); this.sendMessage(msg); }, wait); }
+            if (pending[msg.id] == null) {
+                pending[msg.id] = this.nowSec() + msg.delaySeconds * (this.delayScale ?? 1); gameStateInstance.updateProperty('mission.pending', pending);
+                gameStateInstance.updateProperty('mission.pendingMsgs', { ...(gameStateInstance.getProperty('mission.pendingMsgs') || {}), [msg.id]: msg });
+            }
+            if (this.dueIn(pending[msg.id]) > 0) {
+                const pm = gameStateInstance.getProperty('mission.pendingMsgs') || {};
+                if (!pm[msg.id]) gameStateInstance.updateProperty('mission.pendingMsgs', { ...pm, [msg.id]: msg });   // an older save: kept now
                 return;
             }
         }

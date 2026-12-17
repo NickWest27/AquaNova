@@ -45,10 +45,14 @@ export function decide(id, optionId) {
 
 // ---------- hints ----------
 const shown = () => gameState.getProperty('progress.hintsShown') || [];
-const since = new Map();
+// When an objective became the current one, on the ship's clock and in the saved state (progress.hintSince): a revert, a logbook switch or an eject keeps its own count.
+const SINCE = 'progress.hintSince';
+const since = { has: (k) => (gameState.getProperty(SINCE) || {})[k] != null, get: (k) => (gameState.getProperty(SINCE) || {})[k],
+  set: (k, v) => { const o = gameState.getProperty(SINCE) || {}; if (o[k] !== v) gameState.updateProperty(SINCE, { ...o, [k]: v }); },
+  delete: (k) => { const o = gameState.getProperty(SINCE) || {}; if (k in o) { const { [k]: _, ...r } = o; gameState.updateProperty(SINCE, r); } } };
 export function checkHints() {
   if (hush.fn()) return;                 // no guidance until the communicator pin has been picked up
-  const objs = gameState.getProperty('mission.objectives') || [], scale = missionManager.delayScale ?? 1, now = Date.now();
+  const objs = gameState.getProperty('mission.objectives') || [], scale = missionManager.delayScale ?? 1, now = sim.s.clock;
   for (const mid of missionManager.activeMissions) {
     const m = missionManager.missions.get(mid); if (!m || !m.hints) continue;
     m.hints.forEach((h, i) => {
@@ -59,7 +63,7 @@ export function checkHints() {
       if (!entry || entry.status === 'completed' || (def.after && !(prev && prev.status === 'completed'))) { since.delete(oid); return; }
       if (h.waitWhile && BUSY[h.waitWhile] && BUSY[h.waitWhile]()) { since.set(oid, now); return; }   // busy with it: the clock starts again
       if (!since.has(oid)) since.set(oid, now);
-      if (now - since.get(oid) >= Math.max(60, c.seconds) * 1000 * scale) {   // a hint never comes sooner than a minute (owner, 2026-11-27)
+      if (now - since.get(oid) >= Math.max(60, c.seconds) * scale) {   // a hint never comes sooner than a minute (owner, 2026-11-27)
         gameState.updateProperty('progress.hintsShown', [...shown(), key]);
         say('aria', h.message, 'mission', { hold: false });   // heard at once; not kept for later
       }
@@ -68,5 +72,6 @@ export function checkHints() {
 }
 export function startAria() {
   document.addEventListener('aria-decision', (e) => offerDecision(e.detail));
-  setInterval(checkHints, 5000);
+  let acc = 0; sim.hooks.push((dt) => { acc += dt; if (acc < 1) return; acc = 0; try { missionManager.tickPending(); } catch (e) { console.warn('pending', e); } });
+  setInterval(() => { if (!sim.held) checkHints(); }, 5000);
 }

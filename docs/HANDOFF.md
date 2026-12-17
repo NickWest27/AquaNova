@@ -14,6 +14,12 @@ Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The
 - `python3 tools/run_all.py [words]` runs every `tools/*_test.py` one at a time (parallel runs make the timers flaky). Only a test not in `KNOWN_FAILING` counts as a new failure; a fixed one shows FIXED: take it off the list. `KNOWN_FAILING` is empty (2026-12-09): every test passes.
 - Pictures for the manual: `python3 tools/manual_shots.py <name>` (`docs/manual/*.png`). The sea-snow animates, so two runs never match pixel for pixel.
 
+## Timers live in the saved state (UI, 2026-12-17; owner requirement)
+- Delayed messages and follow-on missions (`missionManager`: `mission.pending`, `pendingMsgs`, `pendingStarts`) are due on the **ship's clock** (`sim.s.clock`, set as `missionManager.clock`), stored with the entry and delivered by `tickPending()` (about once a second from `aria.js`); no setTimeout. Old saves (real-time epoch values) are read once as the seconds left. `rearm()` runs after a revert.
+- A.R.I.A's hint clock is `progress.hintSince` (game clock, in state). Trials' breather is on the game clock. Sonar ping/active timers restart from the restored clock. `away.real` is re-anchored after a revert, a logbook load and an eject (`persist.anchorAway`).
+- Real-time work that belongs to one moment is dropped on revert or eject (`game-reverted`, `game-held`): a docking sequence (`dock.cancelDock`), a report on its way (`transfer.resetTransfer`). Patel's tick, the transfer steps and the hint check do not run while ejected.
+- Test: `tools/timers_state_test.py`. The audit table is in `docs/handoffs/ui.md`.
+
 ## Logbooks tab built (UI, 2026-12-17; owner to test on the iPad)
 - Log station: a fourth page, **Logbooks**: Import a logbook (preview card, then Add), cards LOADED / EJECTED with Export, Eject, Load, Remove. No library.
 - **Eject** asks with a short strip (not a popup): "Make a logbook entry to save your progress. All unsaved progress will be lost." The ship is kept as the last known good state (`persist.js`: `ejectedState/setEjected`, in localStorage, so a page reload comes back to it); saves are off and `addLogEntry` returns null while ejected. Nothing can leave the Logbooks page (other tabs, Back, other stations) until a logbook is loaded; one line says why.

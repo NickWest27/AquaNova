@@ -447,7 +447,7 @@ export function createScene(stage, { onOpen }) {
       else { const nx = x > (AISLE[0] + AISLE[1]) / 2 ? x - 400 : x + 400; patel.walkTo({ pose: one(STAND), spot: [nx, Math.max(y, AISLE_Y)], flip: nx < x }, [], () => rest(25000, 55000)); }
     };
     patel.route = route;   // tests
-    setInterval(patel.tick, 1000);
+    setInterval(() => { if (!sim.held) patel.tick(); }, 1000);
     sim.on((type) => { if (type === 'bay-launched' || type === 'remora-aboard') due = Date.now() + 1500; });
   }
 

@@ -7,14 +7,15 @@ import { sfx } from './audio.js';
 import { enemyDock } from './reputation.js';
 import { yardWork } from './economy.js';
 
-let busy = false;
+let busy = false, gen = 0;   // gen: a revert or an eject cancels a sequence under way (it would otherwise dock the restored ship)
+export function cancelDock() { gen++; busy = false; pendingSplash = null; }
 // No crew dialogue during the sequence (owner, 2026-11-29): the steps show as short ship notices on the bridge's overhead panel, with
 // their sounds (sfx.js: clamps, shore power); when it is done ARIA says where we are. onChange may return a line to add to hers.
 const notice = (text) => document.dispatchEvent(new CustomEvent('notice', { detail: { text } }));
 const sequence = (steps, done) => {
-  busy = true; let t = 0;
-  for (const [at, snd, note] of steps) { setTimeout(() => { if (snd) sfx(snd); if (note) notice(note); }, at); t = Math.max(t, at); }
-  setTimeout(() => { busy = false; done(); }, t + 1500);
+  busy = true; let t = 0; const me = gen;
+  for (const [at, snd, note] of steps) { setTimeout(() => { if (me !== gen) return; if (snd) sfx(snd); if (note) notice(note); }, at); t = Math.max(t, at); }
+  setTimeout(() => { if (me !== gen) return; busy = false; done(); }, t + 1500);
 };
 const placeName = () => { const s = sim.s, p = s.at && s.at.type === 'dock' ? s.at : sim.dockPoi(); return (p && p.name) || 'the berth'; };
 

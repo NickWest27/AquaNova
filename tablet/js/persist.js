@@ -20,9 +20,10 @@ export async function loadGame() {
   await saveManager.init(gameState);
   takeCarry();   // settings carried over from the logbook the Captain was playing before (campaigns.js)
   const lb = saveManager.getActiveLogbook(); if (lb && lb.epoch) timeBase.epoch = Date.parse(lb.epoch);
-  const ej = ejectedState();
+  const ej = ejectedState(), realign = takeRealign();
   if (ej && ej.snapshot) { gameState.loadFromSnapshot(ej.snapshot); frozen = true; sim.held = true; dlog('persist: the logbook is ejected, the ship is as it was left'); }   // a page reload while ejected: the last known good state, saves stay off
   restoreSim();
+  if (realign) anchorAway();   // another logbook was loaded: the real time since its entry is not time away
 }
 
 /** Eject (Log station, LOGBOOKS tab): the logbook is put away but the ship stays as it is, kept as the last known good state until a logbook is loaded.
@@ -34,6 +35,12 @@ export function ejectedState() {
   try { const e = JSON.parse(localStorage.getItem(EJECT_KEY) || 'null'); if (e && e.snapshot) ejectedMem = e; } catch (err) { /* none, or unreadable */ }
   return ejectedMem;
 }
+/** The "crew has the con" plan counts real time since it was armed (away.js). A revert or another logbook puts the ship back to an old moment: the real time since then must not count.
+ *  anchorAway() starts it from now; anchorAway(ms) moves it later by ms (the time spent ejected). */
+export function anchorAway(shiftMs = null) { const a = sim.away; if (!a) return; if (shiftMs == null) a.real = Date.now(); else a.real += shiftMs; }
+const REALIGN_KEY = 'aquaNovaRealign';
+export const leaveRealign = () => { try { localStorage.setItem(REALIGN_KEY, '1'); } catch (e) { /* storage blocked */ } };
+function takeRealign() { try { const r = localStorage.getItem(REALIGN_KEY) === '1'; localStorage.removeItem(REALIGN_KEY); return r; } catch (e) { return false; } }
 export const isEjected = () => !!ejectedState();
 export function setEjected(e) {   // e = { id, snapshot } or null
   ejectedMem = e || null;
@@ -130,6 +137,7 @@ export function restoreSim() {
   const clk = gameState.getProperty('progress.gameClock'); if (typeof clk === 'number') s.clock = clk;
   s.wpN = nav.wpN || 0;
   { const m = nav.sonarMode || 'off'; s.sonar = m !== 'off'; s.sonarActive = m === 'active'; }
+  s.pingAt = s.clock; s.activeSince = s.clock;   // clock-relative sonar timers are not saved: they start from the restored clock (a revert would otherwise keep the old ones)
   s.beam = typeof nav.sonarBeam === 'number' ? nav.sonarBeam : null; s.mapping = nav.sonarMap !== false; s.listen = null;   // the sonar as it was left (a new game: off)
   s.fixes = (nav.fixes || []).map((f) => (f.poi ? s.pois.find((p) => p.name === f.poi) : { type: 'waypoint', text: 'Plotted position', ...f })).filter(Boolean);
   s.wpt = nav.destination && s.fixes.length ? s.fixes[s.fixes.length - 1] : null;

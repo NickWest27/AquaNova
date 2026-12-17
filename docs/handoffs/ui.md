@@ -160,3 +160,6 @@ The mockups are now made INSIDE the real game (`tools/mockup_logbooks.py` opens 
 
 ## Logbooks tab build (2026-12-17)
 Built as in docs/HANDOFF.md ("Logbooks tab built"). Files: `tablet/js/stations/log.js` (tab, strips, author line), `tablet/js/campaigns.js` (`eject`, `load`, `isBase`, `remove` rules), `tablet/js/persist.js` (ejected state, frozen saves, boot restore), `tablet/js/app.js` (lock on stations, Back, scenes; boot reopens the Log when ejected), `tablet/js/missionLog.js` (A.R.I.A as author). Page reload while ejected: reopens on Logbooks with the ship as it was at eject. Mockups in `docs/mockups/logbooks_*.png` (the eject confirmation is now a strip, as asked).
+
+## Timer audit (2026-12-17)
+In state on the game clock: sim.s.clock, bay ops, shuttle, rov, survey, eng, auras, mission.incoming, research and fitting. Fixed (were wall-clock or in memory): mission.pending/pendingStarts (Date.now epoch plus setTimeout), aria hint `since` (Map, Date.now), dock/undock sequence (setTimeouts flipped s.docked), away.real (wall anchor), transfer job (real 250 ms, in memory), trials waitUntil, sim pingAt/activeSince. UI only, left: patel.tick, scene map dot, sync 20 s, door/airlock/quote/comms/bridge notice choreography, notify ttl, crew-order 600 ms toggles, sfx. Known flaky tests: trials_flow (fails on base too), dock_sleep_test (timing), hlm_test.

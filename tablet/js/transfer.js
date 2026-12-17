@@ -42,6 +42,7 @@ function finishUp(j) {
 }
 function step() {
   const j = xfer.job; if (!j) return;
+  if (sim.held) { lastTick = Date.now(); return; }   // no logbook loaded: time stands still
   const now = Date.now(), dt = Math.min(1.5, (now - lastTick) / 1000); lastTick = now;
   if (j.phase === 'done' || j.phase === 'fail') return;
   const t = canTransmit(), L = t.L;
@@ -64,6 +65,7 @@ function step() {
 }
 
 /** Starts a report. Returns { ok, why, eta } where why is 'busy', 'link' or 'docked'. */
+missionManager.clock = () => sim.s.clock;   // delayed messages and follow-on missions run on the ship's clock, in the saved state (owner, 2026-12-17)
 missionManager.stamp = () => ({ gameClock: sim.s.clock, at: Date.now(), via: activeLink().label });   // every message that comes in carries when (game time) and which link
 /** What the Aqua Nova sends is kept too, so the COMMS page shows what goes as well as what comes (owner, 2026-12-08). */
 export function logSent(subject, text, L = null) {
@@ -101,6 +103,7 @@ function deliverReply(j) {
   missionManager.sendMessage(j.incoming.msg);
 }
 setInterval(() => {
+  if (sim.held) return;
   if (xfer.job && xfer.job.phase !== 'done' && xfer.job.phase !== 'fail') return;
   const due = inq().find((q) => sim.s.clock >= q.at); if (!due) return;
   const t = canTransmit(); if (!t.ok) return;
@@ -118,4 +121,6 @@ export function xferInfo() {
   const note = j.stalled ? 'Signal lost. Holding.' : j.phase === 'wait' ? 'Report delivered. Waiting for an answer…' : j.phase === 'done' ? 'Report sent.' : j.phase === 'fail' ? j.why : `${pct}% · ${j.dB} dB · ${secs(eta)} left`;
   return { phase: j.phase, stalled: !!j.stalled, p: j.phase === 'wait' ? 1 : j.p, title, note };
 }
+/** A revert, a logbook switch or an eject puts the ship back or away: a report on its way belongs to the old moment, so it is dropped (the outbox and the reply queue are in the saved state). */
+export function resetTransfer() { clearInterval(timer); timer = null; clearTimeout(hideTimer); if (bar) bar.remove(); xfer.job = null; emit(); }
 export const transferring = () => !!xfer.job && xfer.job.phase !== 'done' && xfer.job.phase !== 'fail';

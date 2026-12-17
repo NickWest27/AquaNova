@@ -19,7 +19,8 @@ import './rov.js';
 import { SHUTTLE_NAME, shuttle, BAY_SAFE_KT, bay, opPlan, bayWhy, bayDoorsOpen, aurasWaiting } from './bayops.js';
 import './tern.js';
 import './commsModel.js';
-import './transfer.js';   // report replies wait in its incoming queue and download over the link
+import { resetTransfer } from './transfer.js';
+import { cancelDock } from './dock.js';   // report replies wait in its incoming queue and download over the link
 import { tickLab, SAMPLE_KINDS, awardSurveyBonus, samples as labSamples } from './science.js';
 import { el, $, toast, pad, modal, frameThrottle, viewProbe, TAP_GUARD_MS, autoRetroScroll } from './util.js';
 import { ICONS } from './ui.js';
@@ -288,6 +289,8 @@ let nextCallT = null;
 
 // ---------- stations ----------
 /** Nothing is loaded (the logbook is ejected): the Captain stays at the Logbooks page until one is loaded (owner, 2026-12-17). One plain line says why. */
+// What runs on real time belongs to the moment it was started in: a revert or an eject drops it (a docking sequence, a report on its way); what matters to the game is in the saved state.
+for (const ev of ['game-reverted', 'game-held']) document.addEventListener(ev, () => { cancelDock(); resetTransfer(); });
 const logbookLocked = () => { if (!isEjected()) return false; document.dispatchEvent(new CustomEvent('logbook-locked')); return true; };
 async function openStation(name) {
   if (isEjected() && name !== 'log') { logbookLocked(); return; }
