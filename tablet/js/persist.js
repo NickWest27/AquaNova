@@ -20,8 +20,27 @@ export async function loadGame() {
   await saveManager.init(gameState);
   takeCarry();   // settings carried over from the logbook the Captain was playing before (campaigns.js)
   const lb = saveManager.getActiveLogbook(); if (lb && lb.epoch) timeBase.epoch = Date.parse(lb.epoch);
+  const ej = ejectedState();
+  if (ej && ej.snapshot) { gameState.loadFromSnapshot(ej.snapshot); frozen = true; dlog('persist: the logbook is ejected, the ship is as it was left'); }   // a page reload while ejected: the last known good state, saves stay off
   restoreSim();
 }
+
+/** Eject (Log station, LOGBOOKS tab): the logbook is put away but the ship stays as it is, kept as the last known good state until a logbook is loaded.
+ *  Nothing is written into any logbook while it is ejected. The state lives in localStorage so a page reload comes back to it. */
+const EJECT_KEY = 'aquaNovaEjected';
+let ejectedMem = null;
+export function ejectedState() {
+  if (ejectedMem) return ejectedMem;
+  try { const e = JSON.parse(localStorage.getItem(EJECT_KEY) || 'null'); if (e && e.snapshot) ejectedMem = e; } catch (err) { /* none, or unreadable */ }
+  return ejectedMem;
+}
+export const isEjected = () => !!ejectedState();
+export function setEjected(e) {   // e = { id, snapshot } or null
+  ejectedMem = e || null;
+  try { if (e) localStorage.setItem(EJECT_KEY, JSON.stringify(e)); else localStorage.removeItem(EJECT_KEY); } catch (err) { console.warn('Could not keep the ejected state', err); }
+}
+/** Switch saving on again (the same logbook was loaded back after an eject). */
+export function thawSaves() { frozen = false; }
 
 /** Copy the sim into GameState. One batch, so observers run once. */
 export function snapshotSim() {
@@ -127,6 +146,7 @@ export function checkpoint() {
 
 /** Add a logbook entry with a revertable snapshot. */
 export function addLogEntry(content, extra = {}) {
+  if (isEjected()) return null;   // no logbook is loaded: nothing is written (the callers carry on)
   snapshotSim();
   return saveManager.addEntry({ type: 'personal_log', content, timestamp: gameNowISO(), ...extra });
 }

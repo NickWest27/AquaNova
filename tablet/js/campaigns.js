@@ -4,9 +4,11 @@
 //   importFile(file)       put a checked file on the shelf (it is not played yet)
 //   play(id)               switch to a logbook: its own saved game if it has one, else its beginning; the page reloads
 //   startOver(id)          play a logbook again from M.LOG-0001
-//   remove(id)             take one off the shelf (not the one being played)
+//   remove(id)             take one off the shelf (not the one being played, and never Sea Trials or Free Play)
+//   eject()                put the logbook away; the ship stays as it is (the last known good state) until load()
+//   load(id)               after eject(): the same logbook carries on as it was; another one starts at its latest entry (the page reloads)
 // Every logbook keeps its own saves, flags, name (the sign-in is per logbook) and money. Only the player's settings follow the Captain.
-import { saveManager, gameState, checkpoint, freezeSaves, leaveCarry } from './persist.js';
+import { saveManager, gameState, checkpoint, freezeSaves, thawSaves, leaveCarry, snapshotSim, ejectedState, setEjected, isEjected } from './persist.js';
 import { syncNow } from './sync.js';
 import { dlog } from '../../utils/log.js';
 
@@ -62,5 +64,43 @@ export async function startOver(id) {
   await arrive(); return true;
 }
 
-/** Take a logbook off the shelf. Throws a plain sentence for the one being played. */
-export async function remove(id) { find(id); saveManager.removeLogbook(id); await saveManager.flush(); return true; }
+/** The two logbooks that come with the game: they are never removed. */
+export const BASE = ['LB-SeaTrials-740816', 'LB-FreePlay-740816'];
+export const isBase = (id) => BASE.includes(id);
+export { isEjected };
+
+/** Take a logbook off the shelf. Throws a plain sentence for the one being played and for the two that come with the game. The ejected one may go: the ship waits for another logbook. */
+export async function remove(id) {
+  find(id);
+  if (isBase(id)) throw new Error('Sea Trials and Free Play come with the game and stay on the list.');
+  const ej = ejectedState();
+  if (ej && ej.id === id) {   // the logbook that was ejected: the pointer moves to another one (the first on the shelf), the ship's state stays
+    saveManager.activeLogbookId = saveManager.bookshelf.find((b) => b.id !== id).id;
+    setEjected({ ...ej, id: null });
+  }
+  saveManager.removeLogbook(id); await saveManager.flush(); return true;
+}
+
+/** Eject (owner, 2026-12-17): the logbook is put away and nothing more is saved into any logbook. The ship stays exactly as it is, kept as the last known good state. */
+export function eject() {
+  if (isEjected()) return false;
+  snapshotSim();
+  setEjected({ id: saveManager.activeLogbookId, snapshot: gameState.createSnapshot(), at: new Date().toISOString() });
+  freezeSaves();
+  document.dispatchEvent(new CustomEvent('logbook-ejected'));
+  return true;
+}
+
+/** Load a logbook after an eject. The same one: the game carries on as if nothing had happened. Another one: its latest entry, and the page reloads.
+ *  Returns 'continued' or 'switched'. */
+export async function load(id) {
+  const ej = ejectedState(); if (!ej) throw new Error('A logbook is loaded already. Eject it first.');
+  const l = find(id);
+  if (id === ej.id) { setEjected(null); thawSaves(); document.dispatchEvent(new CustomEvent('logbook-loaded')); return 'continued'; }
+  const keep = JSON.parse(JSON.stringify(gameState.getProperty('settings') || {}));
+  l.checkpoint = null;   // the latest entry, not an old exit save
+  setEjected(null); freezeSaves(); leaveCarry(keep);   // the ship that was put away is gone; the settings follow the Captain
+  await saveManager.mountLogbook(id);
+  dlog(`campaigns: loaded ${id}`);
+  await arrive(); return 'switched';
+}

@@ -43,7 +43,7 @@ The sequence, in order:
 - `missionManager.completeMission()` fires a `mission-completed` event (a mission that is already complete is ignored). For a mission in `mission.logged`, the handler writes "Mission complete: <name>. <outcome>", then ARIA reports the log number. `hasLog(id, kind)` stops a second "accepted" or "complete" log for the same mission. (The complete log stores its tasks as done, but the logbook draws no ticks, see the rule above.)
 - Mission JSON fields: **`logBriefing`** (captain's wording of the orders) and **`logOutcome`** (the write-up). Outcome text can use `{location}`, `{depth}`, `{date}`, `{findings}`. Written for **Sea Trials** and **First Survey**. A mission without them falls back to its `description` and a short default.
 - **Tutorial lessons** (Ship Tour, Charting a Course, Reading the Sea) are not accepted by mail and write **no** mission logs.
-- The logbook shows each entry's stored task list and a **Revert here** button on any entry that has a snapshot. Reverting also calls `missionManager.restoreFromState()` so active and completed missions match the restored save.
+- The logbook shows each entry's stored task list and a **Revert** button on any entry that has a snapshot. Reverting also calls `missionManager.restoreFromState()` so active and completed missions match the restored save.
 - Test: `tools/missionlog_test.py` (also checks that no task is crossed out); `tools/transcript_test.py` (no duplicate logs).
 - **Not done:** rewording older saves; a log for the start of a lesson chain; per-mission outcome variants (success or failure); a "mission failed" entry. (Generated missions have outcomes instead of failures: `MISSION_GENERATOR.md`.)
 

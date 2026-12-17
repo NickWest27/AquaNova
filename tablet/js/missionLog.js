@@ -20,8 +20,10 @@ const fill = (t) => t
   .replace('{date}', gameDateText())
   .replace('{findings}', String((gameState.getProperty('mission.discoveries') || []).length));
 
+const ARIA = { organization: 'Aqua Nova DSV', name: 'A.R.I.A', role: 'Ship computer' };
 function write(content, tags, tasks, completed) {
-  const entry = addLogEntry(content, { type: 'mission_log', tags, importance: 'high', tasks, completedTasks: completed });
+  const entry = addLogEntry(content, { type: 'mission_log', tags, importance: 'high', tasks, completedTasks: completed, author: ARIA });   // A.R.I.A writes these
+  if (!entry) return null;   // no logbook loaded (ejected)
   requestSync();
   return entry.logbook.entryId;
 }
@@ -33,7 +35,7 @@ export function logAccepted(id) {
   gameState.updateProperty('mission.logged', [...logged(), id]);   // set first, so the saved moment knows this mission has its log
   // a mission log is ARIA's entry: an automatic save point at a critical moment, and a model for the Captain's own entries (owner, 2026-12-10, B-001); tasks are on the PED's Tasks page
   const no = write(`ARIA, mission log. ${fill(m.logBriefing || `New orders accepted: ${m.name}. ${m.description || ''} The Task list on the Captain's PED has been updated.`)}`.trim(), ['mission', 'accepted', id], [], []);
-  ack('aria', `Log entry ${no} saved. You can revert to it from the logbook.`);
+  if (no) ack('aria', `Log entry ${no} saved. You can revert to it from the logbook.`);
 }
 
 /** The captain's account of the outcome, written once the mission is complete. */
@@ -42,7 +44,7 @@ function logCompleted(id) {
   if (!m || (!logged().includes(id) && !hasLog(id, 'accepted')) || hasLog(id, 'complete')) return;
   // A summary of what happened, not the task list again (the accepted log already has it).
   const no = write(`ARIA, mission log, supplemental. ${fill(m.logOutcome || `${m.name} is complete, and the results are with UOA.`)}`, ['mission', 'complete', id], [], []);
-  ack('aria', `Log entry ${no} saved.`);
+  if (no) ack('aria', `Log entry ${no} saved.`);
 }
 
 export function initMissionLog() {

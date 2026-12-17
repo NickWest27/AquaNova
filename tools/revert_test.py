@@ -29,7 +29,7 @@ def main():
         ids = js("return P.saveManager.getActiveLogbook().entries.map(e=>e.logbook.entryId+':'+(e.logbook.content||'').slice(0,13))")
         check("setup: M.LOG-0001 plus three entries and a note", len(ids) == 5, ids)
         page.evaluate("window.__aq.open('log')"); page.wait_for_timeout(600)
-        page.locator(".entry", has_text="Entry Bravo").locator("text=Revert here").tap(); page.wait_for_timeout(300)
+        page.locator(".entry", has_text="Entry Bravo").locator("button", has_text="Revert").tap(); page.wait_for_timeout(300)
         page.tap('.modal button:text-is("Revert")'); page.wait_for_timeout(800)
         r = js("const lb=P.saveManager.getActiveLogbook(); const s=sim.s; return {texts: lb.entries.map(e=>e.logbook.content||''), depth: Math.round(s.depth), lat: +s.lat.toFixed(2), bat: Math.round(s.battery), hrs: Math.round(s.clock/3600), cp: !!lb.checkpoint, rev: lb.revision}")
         t = " | ".join(r["texts"])

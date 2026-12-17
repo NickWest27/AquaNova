@@ -41,7 +41,7 @@ import { applyStart, activeStart, takeStartScene } from './startBlock.js';
 import { startOpening } from './manny.js';
 import { debriefReady, lastEnded } from './reports.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
-import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim } from './persist.js';
+import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim, isEjected } from './persist.js';
 import './guard.js';   // the guard watch on 156.8, 121.5 and 243.0 (comms)
 import { makeJournalEntry } from '../../utils/ledgerSync.js';
 
@@ -287,7 +287,11 @@ function callOpen(id) { $('#comm-pop').dataset.opened = String(Date.now()); call
 let nextCallT = null;
 
 // ---------- stations ----------
+/** Nothing is loaded (the logbook is ejected): the Captain stays at the Logbooks page until one is loaded (owner, 2026-12-17). One plain line says why. */
+const logbookLocked = () => { if (!isEjected()) return false; document.dispatchEvent(new CustomEvent('logbook-locked')); return true; };
 async function openStation(name) {
+  if (isEjected() && name !== 'log') { logbookLocked(); return; }
+  if (isEjected() && current && current.name === 'log') return;
   if (name === 'ped') return togglePed();
   if (name === 'crew') return toggleComm();
   if (current) closeStation();
@@ -314,6 +318,7 @@ async function openStation(name) {
 }
 function closeStation() {
   if (!current) return;
+  if (logbookLocked()) return;
   try { current.api.destroy(); } catch (e) { console.error(e); }
   current = null; document.body.classList.remove('has-line'); $('#station').hidden = true; $('#station').replaceChildren(); $('#ped-btn').hidden = !hasPed();
   scene.update(); syncUI();
@@ -349,6 +354,7 @@ function airlockTo(room) {
   setTimeout(() => { airlockBusy = false; openScene(room); }, 2400);
 }
 function openScene(name) {
+  if (name !== 'log' && logbookLocked()) return;
   if (name === 'bridge' && !isOpen('bridge')) name = 'enter-bridge';   // the bridge's doors open it directly: before the pin they are locked (rooms.js)
   if (name.startsWith('enter-')) {   // a door into a room the story may not have opened yet
     const room = name.slice(6);
@@ -968,7 +974,7 @@ async function boot() {
       if (dock) { startOpening(); document.addEventListener('manny-signin', () => setTimeout(signIn, 2400), { once: true }); setTimeout(() => scene.drydockOpen(), 500); } else signIn();
     } else {
       if (fresh) { setPlayer('Alex', 'Mercer'); gameState.updateProperty('progress.got_ped', true); }
-      const resume = !fresh && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask
+      const resume = isEjected() || !fresh && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask
       if (startScene) openScene(startScene);
       else if (resume) { scene.show('quarters'); openStation('log'); }   // coming back to a game, or after an update: start at the logbook
       else if (commsLocked()) openScene('quarters'); else scene.show('bridge');

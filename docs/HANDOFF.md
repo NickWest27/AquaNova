@@ -14,6 +14,13 @@ Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The
 - `python3 tools/run_all.py [words]` runs every `tools/*_test.py` one at a time (parallel runs make the timers flaky). Only a test not in `KNOWN_FAILING` counts as a new failure; a fixed one shows FIXED: take it off the list. `KNOWN_FAILING` is empty (2026-12-09): every test passes.
 - Pictures for the manual: `python3 tools/manual_shots.py <name>` (`docs/manual/*.png`). The sea-snow animates, so two runs never match pixel for pixel.
 
+## Logbooks tab built (UI, 2026-12-17; owner to test on the iPad)
+- Log station: a fourth page, **Logbooks**: Import a logbook (preview card, then Add), cards LOADED / EJECTED with Export, Eject, Load, Remove. No library.
+- **Eject** asks with a short strip (not a popup): "Make a logbook entry to save your progress. All unsaved progress will be lost." The ship is kept as the last known good state (`persist.js`: `ejectedState/setEjected`, in localStorage, so a page reload comes back to it); saves are off and `addLogEntry` returns null while ejected. Nothing can leave the Logbooks page (other tabs, Back, other stations) until a logbook is loaded; one line says why.
+- **Load** (`campaigns.js: eject(), load(id)`): the same logbook carries on exactly (no reload); another one starts at its latest entry (its old exit save is dropped) and the page reloads. **Remove**: never Sea Trials or Free Play; the loaded one cannot go; an imported or ejected one can.
+- Entries tab: button reads **Revert**; Export and Import moved to the Logbooks page; each entry says who wrote it (A.R.I.A's mission logs now carry her own author).
+- Tests: `tools/logbook_eject_test.py`, `tools/log_entries_test.py`. Open: the sim keeps running while ejected (no pause); Free Play is on the shelf only after it was started.
+
 ## Done on 2026-12-09 (owner to test on the iPad unless said)
 - **Owner's note list (13 items) and the rounds before it:** relay toggles; TAC rings removed; land blocks detection and shows green with coast outlines on NAV, TAC and SNR; Remora WORK countdown; Remora "come home now" recovers her; NAV log TOTAL and ETA; no nameless UOA messages; lab scroll bars fixed (`util.js`, `lab.js`); grants explained in the manual, not the lab.
 - **ESM:** per-band sweeps (`esmSweep(bands)`), colour per band, sweep arm, fading, LINES key (default off). **SNR:** LINES button; tags show the track number only.

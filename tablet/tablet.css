@@ -84,6 +84,7 @@ textarea, input { font: inherit; font-size: 16px; user-select: text; -webkit-use
 .btn.dim { opacity: 0.45; }   /* looks disabled but still takes a tap, so the crew can say why (owner, 2026-12-01) */
 .btn.chip { min-height: 3rem; border-radius: 999px; padding: 0 1rem; font-size: 0.9rem; }
 .btn.chip.on { background: var(--cyan); color: #071324; border-color: var(--cyan); }
+.btn.chip.off { opacity: 0.45; }   /* a page the Captain cannot go to while no logbook is loaded */
 .btn.sq { min-width: var(--tap); padding: 0; font-size: 1.5rem; }
 
 .row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
@@ -325,10 +326,15 @@ body.show-labels .hs, body.show-labels .door { border-color: rgba(92, 209, 212,0
 .log-st { flex-direction: column; }
 .log-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 0.8rem; }
 .entry .meta { display: flex; justify-content: space-between; gap: 1rem; color: var(--dim); font-size: 0.85rem; margin-bottom: 0.4rem; }
+.lbook .meta { display: flex; justify-content: space-between; gap: 1rem; color: var(--dim); font-size: 0.85rem; margin-bottom: 0.4rem; }
 .entry h3 { font-size: 1.05rem; color: var(--cyan); text-transform: capitalize; margin-bottom: 0.2rem; }
+.lbook h3 { font-size: 1.05rem; color: var(--cyan); text-transform: capitalize; margin-bottom: 0.2rem; }
 .entry p { font-size: 1.05rem; line-height: 1.45; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+.lbook p { font-size: 1.05rem; line-height: 1.45; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
 .entry ul { margin: 0.5rem 0 0 1.2rem; } .entry li.done { text-decoration: line-through; color: var(--dim); }
+.lbook ul { margin: 0.5rem 0 0 1.2rem; } .lbook li.done { text-decoration: line-through; color: var(--dim); }
 .entry .actions { margin-top: 0.7rem; display: flex; justify-content: flex-end; }
+.lbook .actions { margin-top: 0.7rem; display: flex; justify-content: flex-end; }
 
 /* More */
 .more-st { flex-direction: column; }

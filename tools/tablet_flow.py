@@ -78,7 +78,7 @@ def main():
         check("logbook shows saved entry", page.is_visible("text=Test entry before reload"))
         page.screenshot(path=f"{SHOTS}/f-5log.png")
         # revert to the bootstrap entry
-        page.locator(".entry", has_text="Entry A").locator("text=Revert here").tap(); page.wait_for_timeout(300)
+        page.locator(".entry", has_text="Entry A").locator("button", has_text="Revert").tap(); page.wait_for_timeout(300)
         page.tap(".modal .btn.primary"); page.wait_for_timeout(500)
         page.screenshot(path=f"{SHOTS}/f-6revert.png")
         check("entry removed after revert", not page.is_visible("text=Test entry before reload"), "")
