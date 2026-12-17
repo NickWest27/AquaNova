@@ -709,6 +709,18 @@
    "none": [
     "I cannot do that from here, Captain."
    ]
+  },
+  "opening": {
+   "drydock": {
+    "_note": "DRAFT wording for the Sea Trials Dry Dock opening (docs/LOGBOOK_CAMPAIGNS.md proposal). Edit here only.",
+    "order": "Please go aboard. Mr. Tavares, the yard foreman, will see you to the ship. You have a message from U.O.A. Operations waiting in your quarters.",
+    "mannyFirst": [
+     "Tavares, yard foreman. You'll be the Captain. Welcome to my dry dock. She's finished: every weld chalked, hull sound, and I signed her off myself. Lt. Washington is waiting for you in the launch bay. Tap her hull when you want to go aboard."
+    ],
+    "splashRefused": [
+     "Not today, Captain. She has not been to sea yet."
+    ]
+   }
   }
  }
 }

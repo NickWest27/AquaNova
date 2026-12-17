@@ -38,6 +38,7 @@ export async function applyStart() {
   for (const id of met) { gameState.unlockCrewMember(id); set(`progress.met.${id}`, true); for (const f of INTRO_FLAGS[id] || []) set(f, true); }
   if (st.rooms) set('progress.roomsOpen', st.rooms === 'all' ? ALL_ROOMS : st.rooms);
   if (st.stations === 'all') set('progress.gated', false);   // no gate at all
+  else if (st.stations === 'gated') set('progress.gated', true);   // the campaign's own missions commission the stations (Sea Trials)
   else if (Array.isArray(st.stations)) { set('progress.gated', true); set('progress.stationsUnlocked', st.stations); }
   for (const [k, v] of Object.entries(st.flags || {})) set(k, v);
   if (typeof st.clock === 'number') { set('progress.gameClock', st.clock); sim.s.clock = st.clock; }

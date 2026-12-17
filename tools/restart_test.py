@@ -33,7 +33,7 @@ def main():
         page.wait_for_timeout(1500)
         if page.is_visible("#board-btn"): page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=15000); page.tap("#board-btn"); page.wait_for_timeout(1500)   # a restart may board straight away
         check("after the restart: the arrival form again", page.is_visible(".signin"))
-        check("in the Launch Bay", page.locator(".scene.bay:not([hidden])").count() == 1)
+        check("at the Dry Dock", page.locator(".scene.drydock:not([hidden])").count() == 1)
         r = js("return {ped:g.getProperty('progress.got_ped'), player:g.getProperty('progress.player'), objs:(g.getProperty('mission.objectives')||[]).map(o=>o.id+':'+o.status), done:[...m.completedMissions]}")
         check("no PED, no name, nothing done", not r["ped"] and not r["player"] and not r["done"], r)
         check("First Contact at its first step", "meetTheCrew_find_communicator:active" in r["objs"] and "meetTheCrew_pickup_communicator:waiting" in r["objs"], r)

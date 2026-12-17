@@ -1543,5 +1543,12 @@
         "money": 100000
       }
     }
-  ]
+  ],
+  "start": {
+    "stations": "gated",
+    "scene": "drydock",
+    "signIn": "arrival",
+    "signInLocation": "Dry Dock",
+    "signInOrder": "opening.drydock.order"
+  }
 }

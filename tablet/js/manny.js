@@ -6,6 +6,7 @@ import { yardWork } from './economy.js';
 import { openQuote } from './quote.js';
 import { toggleDock, splashTake } from './dock.js';
 import { line } from './crewLines.js';
+import { gameState } from './persist.js';
 
 let warned = false;   // his warning is up: the Captain answers Splash anyway or Wait
 const eta = (sec) => { const m = Math.max(1, Math.round(sec / 60)); return m >= 90 ? `${Math.round(m / 6) / 10} hours` : `${m} minutes`; };
@@ -14,6 +15,7 @@ const jobsText = (y) => y.jobs.map((j) => j.name).join(', ');
 /** What he says when the dialogue opens. */
 export function greeting() {
   warned = false;
+  if (!gameState.getProperty('progress.met.yardForeman')) { gameState.updateProperty('progress.met.yardForeman', true); return line('opening.drydock.mannyFirst', {}, 'Tavares, yard foreman. Welcome to my dry dock, Captain.'); }   // the first meeting, once (Sea Trials opens here)
   const y = yardWork(), hurt = sim.s.hull < 99.5;
   if (y.here && y.left > 0) return line('manny.greet.work', { jobs: jobsText(y), left: eta(y.left) }, 'Tavares. What do you need, Captain?');
   return line(hurt ? 'manny.greet.hurt' : 'manny.greet.idle', {}, 'Tavares. What do you need, Captain?');
@@ -30,6 +32,7 @@ export function run(id) {
   }
   if (id === "That's all") return { ok: true, done: true, text: line('manny.thatsAll', {}, 'Right you are, Captain.') };
   if (id === 'Wait') { warned = false; return { ok: true, text: line('manny.wait', {}, 'Good. I will have her done.') }; }
+  if (id === 'Splash now' && !gameState.getProperty('progress.undockedOnce')) return { ok: false, text: line('opening.drydock.splashRefused', {}, 'Not today, Captain. She has not been to sea yet.') };   // she has never left the dock
   if (id === 'Splash now' && y.here && y.left > 0) { warned = true; return { ok: true, text: line('manny.splashWarn', { jobs: jobsText(y) }, 'Captain, the work is not done. Your call.') }; }
   // Splash now with nothing outstanding, or Splash anyway: the lines come off
   const p = splashTake(); warned = false;
