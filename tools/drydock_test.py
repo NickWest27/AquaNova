@@ -60,7 +60,8 @@ def main():
         log = page.evaluate("window.__sfxLog"); check("random yard sounds", any(n in log for n in ("hammer", "clang", "grinder", "chainRattle", "steamHiss", "weldPop")), str(log))
         page.evaluate("window.__aq.scene('launchbay')"); page.wait_for_timeout(300)
         check("effects stop out of the scene", page.evaluate("!window.__ddFx.running"))
-        # splash with work under way: Manny warns and the Captain chooses
+        # splash with work under way: Manny warns and the Captain chooses (the ship must have left the dock once: before that Manny refuses, see dry_dock_opening_test)
+        page.evaluate("(async()=>{const G=(await import('./js/persist.js')).gameState; G.updateProperty('progress.undockedOnce', true)})()")
         page.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const h=sim.dockPoi();Object.assign(sim.s,{lat:h.lat,lon:h.lon,docked:true,at:h,damage:40,yardHull:true,hull:60});sim.step(1);sim.step(1)})()"); page.wait_for_timeout(300)
         page.evaluate("window.__aq.scene('drydock')"); page.wait_for_timeout(400); page.mouse.click(*at(100, 120)); page.wait_for_timeout(500)
         click("Splash now"); page.wait_for_timeout(300)
