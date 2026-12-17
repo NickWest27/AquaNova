@@ -325,6 +325,15 @@ class SaveManager {
         }
     }
 
+    /** Take a logbook off the shelf. The one being played cannot be removed. */
+    removeLogbook(logbookId) {
+        if (logbookId === this.activeLogbookId) throw new Error('The logbook you are playing cannot be removed.');
+        if (!this.bookshelf.some((b) => b.id === logbookId)) throw new Error('That logbook is not on the shelf.');
+        this.bookshelf = this.bookshelf.filter((b) => b.id !== logbookId);
+        this.saveBookshelf();
+        return true;
+    }
+
     resetToStart() {
         const logbook = this.getActiveLogbook();
         if (!logbook) throw new Error('No active logbook');
@@ -343,15 +352,15 @@ class SaveManager {
     }
 
     // Logbook selection - switches the active logbook
-    mountLogbook(logbookId) {
+    async mountLogbook(logbookId) {
         const logbook = this.bookshelf.find(book => book.id === logbookId);
         if (!logbook) throw new Error(`Logbook ${logbookId} not found`);
 
         this.activeLogbookId = logbookId;
         this.saveBookshelf();
         
-        // Load the logbook's state into GameState
-        this.mountActiveLogbook();
+        // Load the logbook's state into GameState (its own checkpoint when it has one, else its first entry)
+        await this.mountActiveLogbook();
         
         dlog(`Switched to logbook: ${logbook.name} (${logbookId})`);
         return true;

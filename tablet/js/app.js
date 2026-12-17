@@ -951,8 +951,9 @@ async function boot() {
     const skip = navigator.webdriver && !/[?&]intake=1/.test(location.search);   // automated tests skip the form
     if (fresh && !activeStart()) startLocked();   // a logbook with a start block says itself what is locked   // a new game: stations open as the story commissions them (the developer switch in Settings opens them all)
     const startScene = takeStartScene();
-    if (activeStart() && !getPlayer() && skip) setPlayer('Alex', 'Mercer');   // automated tests have no one to sign in
-    if (activeStart() && !getPlayer() && !skip) {   // a logbook with its own start: the Captain signs in on the PED for this logbook (neutral wording: no quarters, no logbook errand)
+    // the sign-in is per logbook (owner, 2026-12-16): any logbook that has no name yet asks for one, unless it is the tutorial start below
+    if ((activeStart() || !fresh) && !getPlayer() && skip) setPlayer('Alex', 'Mercer');   // automated tests have no one to sign in
+    if ((activeStart() || !fresh) && !getPlayer() && !skip) {   // a logbook with its own start: the Captain signs in on the PED for this logbook (neutral wording: no quarters, no logbook errand)
       if (startScene) openScene(startScene); else scene.show('bridge');
       runIntake({ dateText: clockText(undefined, { year: true }), mission: (activeStart() || {}).signIn !== 'arrival', onDone: () => { checkpoint(); syncUI(); } });
     } else if (fresh && !skip) {

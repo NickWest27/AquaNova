@@ -12,8 +12,13 @@ import { MISSION_SHELVED } from './newGame.js';   // a cycle (newGame imports th
 
 export { gameState, saveManager };
 
+/** The player's own settings (time scale, detection, difficulty) follow the Captain from one logbook to the next: campaigns.js leaves them here for the first boot of the new one. */
+const CARRY_KEY = 'aquaNovaCarry';
+export function leaveCarry(settings) { try { localStorage.setItem(CARRY_KEY, JSON.stringify({ settings })); } catch (e) { /* storage blocked: the new logbook just uses its own settings */ } }
+function takeCarry() { try { const c = JSON.parse(localStorage.getItem(CARRY_KEY) || 'null'); localStorage.removeItem(CARRY_KEY); if (c && c.settings) gameState.updateProperty('settings', { ...(gameState.getProperty('settings') || {}), ...c.settings }); } catch (e) { /* nothing carried */ } }
 export async function loadGame() {
   await saveManager.init(gameState);
+  takeCarry();   // settings carried over from the logbook the Captain was playing before (campaigns.js)
   const lb = saveManager.getActiveLogbook(); if (lb && lb.epoch) timeBase.epoch = Date.parse(lb.epoch);
   restoreSim();
 }
@@ -113,6 +118,8 @@ export function restoreSim() {
 }
 
 let frozen = false;   // set while the game restarts, so the exit save cannot write the old moment back
+/** Stop every autosave (the exit save too) while the game switches logbook or restarts, so the old moment cannot be written into the new logbook. */
+export function freezeSaves() { frozen = true; }
 export function checkpoint() {
   if (frozen) return;
   try { snapshotSim(); saveManager.saveCheckpoint(); saveManager.flush(); } catch (e) { console.error('Autosave failed', e); }   // flush: the bookshelf goes to IndexedDB at once (the app may be closing)
