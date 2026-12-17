@@ -318,7 +318,9 @@
       "progress.seaTrialsComplete": true,
       "progress.firstSurveyComplete": true,
       "progress.got_ped": true,
-      "progress.read_welcome": true
+      "progress.read_welcome": true,
+      "progress.labIntro": true,
+      "progress.sonarIntro": true
     },
     "start": {
       "minDepthM": 3000,

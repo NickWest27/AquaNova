@@ -310,7 +310,10 @@ class SaveManager {
         try {
             const r = await fetch(START_PATHS[kind] || BOOTSTRAP_PATH, { cache: 'no-store' }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const lb = await r.json(); if (!this.validateLogbook(lb)) throw new Error('Bootstrap logbook failed validation');
-            lb.id = old.id; lb.schemaVersion = SCHEMA_VERSION; lb.created = lb.created || new Date().toISOString();
+            // the same kind keeps the id (the iPhone PED stays linked); another kind takes its own file's id (a Sea Trials start is LB-SeaTrials-740816, not the old Mission save's id) unless that id is already on the shelf
+            const fileId = lb.id, sameKind = (old.kind || 'campaign') === (lb.kind || 'campaign');
+            lb.id = (sameKind || !fileId || this.bookshelf.some((l) => l.id === fileId && l.id !== old.id)) ? old.id : fileId; this.activeLogbookId = lb.id;
+            lb.schemaVersion = SCHEMA_VERSION; lb.created = lb.created || new Date().toISOString();
             lb.revision = (old.revision || 0) + 1; lb.resetAt = new Date().toISOString(); lb.checkpoint = null; lb.pedTasks = [];
             this.bookshelf = this.bookshelf.map((l) => (l.id === old.id ? lb : l));
             this.saveBookshelf(); await this.flush();

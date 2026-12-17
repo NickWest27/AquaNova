@@ -8,6 +8,7 @@ import { sim, setTimeScale, timeBase, gameNowISO } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { saveDef, loadDef } from './defense.js';
 import { dlog } from '../../utils/log.js';
+import { MISSION_SHELVED } from './newGame.js';   // a cycle (newGame imports this file) that is safe: the flag is read only inside restartGame
 
 export { gameState, saveManager };
 
@@ -139,5 +140,6 @@ export function saveBeforeSleep() { checkpoint(); }
 export function restartGame(kind = null) {   // kind: 'campaign' | 'mission'; none keeps the logbook's own
   frozen = true;
   if (!saveManager.getActiveLogbook()) { frozen = false; throw new Error('No active logbook'); }
+  if (MISSION_SHELVED) kind = 'campaign';   // Mission mode is shelved (owner, 2026-12-16): a restart always goes back to Sea Trials, even from an old Mission save
   saveManager.restartFresh(kind).finally(() => location.reload());   // a fresh copy of the starting logbook, written before the page reloads
 }
