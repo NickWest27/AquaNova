@@ -20,7 +20,8 @@ def main():
         page.on("pageerror", lambda e: errors.append(str(e)[:200]))
         js = lambda code: page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState;const U=await import('./js/unlocks.js');" + code + "})()")
         page.goto(base); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
-        page.tap("#board-btn"); page.wait_for_timeout(1200)
+        page.tap("#board-btn"); page.wait_for_timeout(1500)
+        page.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].find(b=>b.textContent==='Sign in').click()"); page.wait_for_timeout(3600)   # Manny asks him to sign in first
         check("a new game opens on the sign-in form", page.is_visible(".sign"))
         page.fill("#f-first", "Jordan"); page.fill("#f-last", "Reyes"); page.locator(".f-tick input").check(); page.wait_for_timeout(200)
         page.evaluate("document.querySelector('.scanner').click()"); page.wait_for_timeout(3200)

@@ -38,6 +38,7 @@ import { startChoice, MISSION_SHELVED } from './newGame.js';
 import { faceSideOf } from './dialogueSide.js';
 import { line as crewLine, loadCrewLines } from './crewLines.js';
 import { applyStart, activeStart, takeStartScene } from './startBlock.js';
+import { startOpening } from './manny.js';
 import { debriefReady, lastEnded } from './reports.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim } from './persist.js';
@@ -879,7 +880,6 @@ async function boot() {
       else if (type === 'upgrade-installed') say(data.where === 'sea' ? 'engineering' : 'aria', data.where === 'sea' ? `${data.name} is in and tested, Captain. My team is free again.` : `The yard has finished: ${data.name} is installed, {captain}.`, 'mission', { notice: 'UPGRADE INSTALLED' });
       else if (type === 'install-stalled') say('engineering', `I have stopped work on ${data.name}, Captain. We are out of the supplies it needs. It picks up again after a resupply.`, 'mission');
       else if (type === 'supplies-low') say('aria', data.mark === 0 ? 'We are out of supplies, {captain}. No repairs or installs at sea until we resupply: a friendly port, or a Tern supply run.' : `Supplies are down to ${Math.round(data.pct)}%, {captain}. Each day at sea uses about 5%. A friendly port or a Tern supply run will top us up, at a price.`, data.mark <= 10 ? 'mission' : '', { notice: `SUPPLIES ${Math.round(data.pct)}%` });
-      else if (type === 'undocked' && !gameState.getProperty('progress.undockedOnce') && gameState.updateProperty('progress.undockedOnce', true)) { /* first time out of the dock: remembered */ }
       else if (type === 'undocked' && econInstalls().some((j) => j.where === 'dock')) say('aria', `Yard work stops while we are away, {captain}: ${econInstalls().filter((j) => j.where === 'dock').map((j) => `${j.name} (${Math.ceil(j.left / 3600)} h left)`).join(', ')}. It carries on when we are back alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.`, 'mission');
       else if (type === 'supplies-delivered') { const got = takeCargo(); if (got) say('aria', `The Tern's order is aboard, {captain}: ${got.join(', ')}. Supplies are at ${Math.round(econSupplies())}%.`, '', { hold: false }); else if (sim.away) { const rs = econResupply(data.dest ? data.dest.name : 'port'); if (rs.pct) say('aria', `The supply run cost ${econMoney(rs.cost)}. Supplies are at ${Math.round(econSupplies())}%.`, '', { hold: false }); } checkpoint(); say('security', `The away team is back with ${SHUTTLE_NAME}, Captain, with supplies: food, science equipment, mail and fresh CO2 scrubbers. The scrubbers are changed.`, 'mission'); }   // resupply by the Tern: an autosave too (owner, 2026-11-29)
       else if (type === 'shuttle-clear') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. You are above 800 metres. We are closing and ready to dock.`, 'mission');
@@ -961,10 +961,11 @@ async function boot() {
       if (startScene) openScene(startScene); else scene.show('bridge');
       runIntake({ dateText: clockText(undefined, { year: true }), mission: stb.signIn !== 'arrival', onDone: () => { checkpoint(); syncUI(); } });
     } else if (arrivalStart && !skip) {
-      const dock = startScene === 'drydock';   // Sea Trials opens at the Dry Dock: Manny greets him first, Washington waits in the Launch Bay (owner, 2026-12-17)
-      openScene(startScene || 'launchbay');
-      runIntake({ dateText: clockText(undefined, { year: true }), location: stb.signInLocation, order: stb.signInOrder ? (crewLine(stb.signInOrder, {}, '') || null) : null,
+      const dock = startScene === 'drydock';   // Sea Trials opens at the Dry Dock (owner, 2026-12-17): Manny asks him to sign in, then greets him; Washington waits in the Launch Bay
+      const signIn = () => runIntake({ dateText: clockText(undefined, { year: true }), location: stb.signInLocation, order: stb.signInOrder ? (crewLine(stb.signInOrder, {}, '') || null) : null,
         onDone: () => { checkpoint(); syncUI(); setTimeout(() => (dock ? scene.drydockOpen() : toggleComm('security', true)), dock ? 600 : 1200); } });   // else Washington greets him in the bay and sends him to his quarters
+      openScene(startScene || 'launchbay');
+      if (dock) { startOpening(); document.addEventListener('manny-signin', () => setTimeout(signIn, 2400), { once: true }); setTimeout(() => scene.drydockOpen(), 500); } else signIn();
     } else {
       if (fresh) { setPlayer('Alex', 'Mercer'); gameState.updateProperty('progress.got_ped', true); }
       const resume = !fresh && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask

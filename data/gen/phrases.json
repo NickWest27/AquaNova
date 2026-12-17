@@ -712,13 +712,19 @@
   },
   "opening": {
    "drydock": {
-    "_note": "DRAFT wording for the Sea Trials Dry Dock opening (docs/LOGBOOK_CAMPAIGNS.md proposal). Edit here only.",
-    "order": "Please go aboard. Mr. Tavares, the yard foreman, will see you to the ship. You have a message from U.O.A. Operations waiting in your quarters.",
+    "_note": "Sea Trials opens at the Dry Dock. 'ask', 'askDone' and 'splashRefused' are DRAFTS for the owner; 'order' and 'mannyFirst' are the owner's words (2026-12-17), verbatim. Edit here only.",
+    "ask": [
+     "Captain, Manny Tavares, yard foreman. Before I hand her over, the Admiral's office needs you to sign in."
+    ],
+    "askDone": [
+     "Right this way, Captain. The sign-in is on the tablet."
+    ],
+    "order": "You have a message waiting for you in your quarters, along with your PED and Communicator pin.",
     "mannyFirst": [
-     "Tavares, yard foreman. You'll be the Captain. Welcome to my dry dock. She's finished: every weld chalked, hull sound, and I signed her off myself. Lt. Washington is waiting for you in the launch bay. Tap her hull when you want to go aboard."
+     "Good morning Captain, Manny Tavares, yard foreman, welcome to my dry dock. She's finished: every weld chalked, hull sound, and I signed her off myself. She's ready to splash and start her sea trials. If you ever need any supplies, or repairs that Mr. Doyle can't handle, let me know. Lt. Washington is waiting for you in the launch bay and A.R.I.A can tell you more, she's something else that one! Head on in when you are ready."
     ],
     "splashRefused": [
-     "Not today, Captain. She has not been to sea yet."
+     "Not yet, Captain. Your crew are not aboard. Go aboard first, then give me the word."
     ]
    }
   }

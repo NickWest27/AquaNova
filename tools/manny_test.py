@@ -16,7 +16,7 @@ with sync_playwright() as p:
     js = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const M=await import('./js/manny.js');const E=await import('./js/economy.js');" + code + "})()")
     pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
     if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
-    pg.evaluate("(async()=>{const G=(await import('./js/persist.js')).gameState; G.updateProperty('progress.met.yardForeman', true); G.updateProperty('progress.undockedOnce', true)})()")   # the first meeting and the first visit are over (dry_dock_opening_test covers them)
+    pg.evaluate("(async()=>{const G=(await import('./js/persist.js')).gameState; G.updateProperty('progress.met.yardForeman', true); G.updateProperty('progress.met.security', true)})()")   # the first meeting and the first visit are over (dry_dock_opening_test covers them)
     src = pg.evaluate("fetch('js/stations/crew.js').then(r=>r.text())")
     check("B-051: Washington's first greeting names ARIA (no bare 'She asks')", "ARIA tells me your communicator pin" in src and "ARIA asks that you put the pin on" in src and "She asks" not in src)
     js("const s=sim.s, h=sim.dockPoi(); Object.assign(s,{lat:h.lat,lon:h.lon,docked:true,at:h,damage:40,hull:60,yardHull:false,sonar:false}); sim.step(1); sim.step(1)")

@@ -19,7 +19,8 @@ def main():
         page.on("pageerror", lambda e: errors.append(str(e)[:200]))
         page.on("console", lambda m: errors.append(m.text[:200]) if m.type == "error" else None)
         page.goto(base); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
-        page.tap("#board-btn"); page.wait_for_timeout(900)
+        page.tap("#board-btn"); page.wait_for_timeout(1500)
+        page.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].find(b=>b.textContent==='Sign in').click()"); page.wait_for_timeout(3600)   # Manny asks him to sign in first
         js = lambda code: page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState;" + code + "})()")
         check("starts at the Dry Dock with the form", page.is_visible(".signin") and page.is_visible(".scene.drydock:not([hidden])"))
         check("PED button hidden before the PED is collected", not page.is_visible("#ped-btn"))
@@ -37,7 +38,7 @@ def main():
         page.wait_for_timeout(2600)
         t = page.inner_text(".signin")
         check("ID record shows the name, rank and clearance", "Alex O'Neil-Ray" in t and "Captain" in t and "Omega" in t and "BIOMETRIC IDENTIFICATION CONFIRMED" in t.upper(), t[:300])
-        check("record sends the player aboard, with the message waiting in the quarters", "please go aboard" in t.lower() and "message from U.O.A. Operations" in t)
+        check("record carries the order line: the message, PED and pin are waiting in the quarters", "message waiting for you in your quarters" in t.lower() and "ped and communicator pin" in t.lower())
         page.screenshot(path=f"{SHOTS}/i-3record.png")
         check("name saved", js("return JSON.stringify(g.getProperty('progress.player'))") == '{"first":"Alex","surname":"O\'Neil-Ray","name":"Alex O\'Neil-Ray","rank":"Captain"}')
         page.tap(".signin .btn.primary"); page.wait_for_timeout(500)
