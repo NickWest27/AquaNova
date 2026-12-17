@@ -9,6 +9,7 @@
 //   load(id)               after eject(): the same logbook carries on as it was; another one starts at its latest entry (the page reloads)
 // Every logbook keeps its own saves, flags, name (the sign-in is per logbook) and money. Only the player's settings follow the Captain.
 import { saveManager, gameState, checkpoint, freezeSaves, thawSaves, leaveCarry, snapshotSim, ejectedState, setEjected, isEjected } from './persist.js';
+import { sim } from './sim.js';
 import { syncNow } from './sync.js';
 import { dlog } from '../../utils/log.js';
 
@@ -86,7 +87,7 @@ export function eject() {
   if (isEjected()) return false;
   snapshotSim();
   setEjected({ id: saveManager.activeLogbookId, snapshot: gameState.createSnapshot(), at: new Date().toISOString() });
-  freezeSaves();
+  freezeSaves(); sim.held = true; sim.pause();   // time stands still while no logbook is loaded
   document.dispatchEvent(new CustomEvent('logbook-ejected'));
   return true;
 }
@@ -96,7 +97,7 @@ export function eject() {
 export async function load(id) {
   const ej = ejectedState(); if (!ej) throw new Error('A logbook is loaded already. Eject it first.');
   const l = find(id);
-  if (id === ej.id) { setEjected(null); thawSaves(); document.dispatchEvent(new CustomEvent('logbook-loaded')); return 'continued'; }
+  if (id === ej.id) { setEjected(null); thawSaves(); sim.held = false; sim.start(); document.dispatchEvent(new CustomEvent('logbook-loaded')); return 'continued'; }
   const keep = JSON.parse(JSON.stringify(gameState.getProperty('settings') || {}));
   l.checkpoint = null;   // the latest entry, not an old exit save
   setEjected(null); freezeSaves(); leaveCarry(keep);   // the ship that was put away is gone; the settings follow the Captain

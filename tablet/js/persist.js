@@ -21,7 +21,7 @@ export async function loadGame() {
   takeCarry();   // settings carried over from the logbook the Captain was playing before (campaigns.js)
   const lb = saveManager.getActiveLogbook(); if (lb && lb.epoch) timeBase.epoch = Date.parse(lb.epoch);
   const ej = ejectedState();
-  if (ej && ej.snapshot) { gameState.loadFromSnapshot(ej.snapshot); frozen = true; dlog('persist: the logbook is ejected, the ship is as it was left'); }   // a page reload while ejected: the last known good state, saves stay off
+  if (ej && ej.snapshot) { gameState.loadFromSnapshot(ej.snapshot); frozen = true; sim.held = true; dlog('persist: the logbook is ejected, the ship is as it was left'); }   // a page reload while ejected: the last known good state, saves stay off
   restoreSim();
 }
 

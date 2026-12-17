@@ -28,9 +28,9 @@ with sync_playwright() as p:
     pg.evaluate("window.__file = null")
     prev = pg.evaluate("""async (lb) => { const C = await import('./js/campaigns.js'); return await C.previewFile(new File([JSON.stringify(lb)], 'b.json')); }""", B)
     check("the preview of the second campaign shows what it is", prev["ok"] and prev["summary"]["name"] == "Load test B" and prev["summary"]["hasStart"], prev)
-    check("the preview changed nothing", JS("return C.shelf().length") == 1)
+    check("the preview changed nothing", JS("return C.shelf().length") == 2)   # Sea Trials and Free Play
     imp = pg.evaluate("""async (lb) => { const C = await import('./js/campaigns.js'); return await C.importFile(new File([JSON.stringify(lb)], 'b.json')); }""", B)
-    check("an import puts it on the shelf without playing it", imp["id"] == "LB-LoadB-1" and JS("return C.shelf().map(r=>[r.id,r.active])") == [["LB-SeaTrials-740816", True], ["LB-LoadB-1", False]])
+    check("an import puts it on the shelf without playing it", imp["id"] == "LB-LoadB-1" and JS("return C.shelf().map(r=>[r.id,r.active])") == [["LB-SeaTrials-740816", True], ["LB-FreePlay-740816", False], ["LB-LoadB-1", False]])
     bad = pg.evaluate("""async () => { const C = await import('./js/campaigns.js'); try { await C.importFile(new File(['{"name":""}'], 'x.json')); return 'accepted'; } catch (e) { return e.message; } }""")
     check("a bad file is refused with a plain sentence", "no name" in bad, bad)
     # play B
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     nope = pg.evaluate("""async () => { const C = await import('./js/campaigns.js'); try { await C.play('nope'); return 'played'; } catch (e) { return e.message; } }""")
     check("an unknown logbook gives a plain sentence", "not on the shelf" in nope, nope)
     go("await C.play('LB-SeaTrials-740816')")
-    check("a logbook that is not being played can be removed", pg.evaluate("""async () => { const C = await import('./js/campaigns.js'); await C.remove('LB-LoadB-1'); return C.shelf().map(r=>r.id); }""") == ["LB-SeaTrials-740816"])
+    check("a logbook that is not being played can be removed", pg.evaluate("""async () => { const C = await import('./js/campaigns.js'); await C.remove('LB-LoadB-1'); return C.shelf().map(r=>r.id); }""") == ["LB-SeaTrials-740816", "LB-FreePlay-740816"])
     check("no page errors", not errs, errs)
     b.close()
     # the sign-in is per logbook: with the form on (intake=1) a loaded logbook asks for its own name, in place-neutral words, and keeps it

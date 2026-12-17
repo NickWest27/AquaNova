@@ -72,13 +72,13 @@ export function mount(body, ctx) {
     const cold = isEjected(), ej = ejectedState(), dim = 'color:var(--dim)';
     const rows = campaigns.shelf().map((r) => {
       const loaded = !cold && r.active, mine = cold && ej && ej.id === r.id;
-      const info = [r.captain ? `${r.captain}` : null, r.day ? `day ${r.day}` : null, `${r.entries} entr${r.entries === 1 ? 'y' : 'ies'}`].filter(Boolean).join(', ');
+      const info = [!r.hasProgress ? 'Never loaded' : null, r.captain ? `${r.captain}` : null, r.day ? `day ${r.day}` : null, `${r.entries} entr${r.entries === 1 ? 'y' : 'ies'}`].filter(Boolean).join(', ');
       const act = el('div', { class: 'actions', style: 'gap:0.6rem' }, el('button', { class: 'btn chip', text: 'Export', onclick: () => { try { if (loaded) snapshotSim(); saveManager.exportLogbook(r.id); } catch (e) { say('Export failed.'); console.error(e); } } }),
         loaded ? el('button', { class: 'btn warn chip', text: 'Eject', onclick: ejectToast }) : null,
         cold ? el('button', { class: 'btn primary chip', text: 'Load', onclick: async () => { try { const how = await campaigns.load(r.id); if (how === 'continued') { say(''); paintTabs(); paintBooks(); ctx.refresh && ctx.refresh(); } } catch (e) { say(e.message); } } }) : null,
         !loaded && !campaigns.isBase(r.id) ? el('button', { class: 'btn warn chip', text: 'Remove', onclick: () => { held = strip('bad', `Remove ${r.name}?`, 'The logbook file is deleted from this device, with all its entries. Export it first if you want to keep it.',
           [['Remove', 'warn', async () => { try { await campaigns.remove(r.id); say(`${r.name} is removed.`); } catch (e) { say(e.message); } paintBooks(); }], ['Not now']]); paintBooks(); } }) : null);
-      return el('div', { class: 'card lbook', style: loaded ? 'border-color:var(--green, #3DDC84)' : '' },
+      return el('div', { class: 'card lbook', 'data-state': loaded ? 'loaded' : 'ejected', style: loaded ? 'border-color:var(--green, #3DDC84)' : '' },
         el('div', { class: 'meta' }, el('span', { text: loaded ? 'LOADED' : 'EJECTED' }), el('span', { text: mine ? 'ship kept: ' + info : info })), el('h3', { text: r.name }), el('p', { text: r.description }), act);
     });
     lbPane.replaceChildren(el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Import a logbook', onclick: () => fileIn.click() }), fileIn,

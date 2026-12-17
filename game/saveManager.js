@@ -35,6 +35,7 @@ class SaveManager {
             await this.bootstrap();
         }
         
+        await this.ensureBase();   // Sea Trials and Free Play are always on the shelf
         this.ensureEpoch(this.getActiveLogbook());
 
         // Mount the active logbook (or first available)
@@ -112,6 +113,20 @@ class SaveManager {
         const data = this.pending; this.pending = null;
         try { await idbSet('bookshelf', JSON.parse(JSON.stringify(data))); return true; }   // a plain copy: the live objects keep changing while the write runs
         catch (e) { console.error('Failed to save bookshelf:', e); this.pending = this.pending || data; return false; }
+    }
+
+    /** Sea Trials and Free Play come with the game: both are on the shelf from the first start, never loaded until the Captain loads them. Only a missing one is added; none is changed. */
+    async ensureBase() {
+        for (const [kind, url] of Object.entries(START_PATHS)) {
+            try {
+                const r = await fetch(url); if (!r.ok) continue;
+                const lb = await r.json(); if (!lb.id || this.bookshelf.some((l) => l.id === lb.id)) continue;
+                if (this.bookshelf.some((l) => (l.kind || 'campaign') === kind && (l.campaignId === lb.campaignId))) continue;   // the same logbook under another id (a restart took its slot)
+                if (!this.validateLogbook(lb)) continue;
+                lb.schemaVersion = SCHEMA_VERSION; lb.created = lb.created || new Date().toISOString(); this.ensureEpoch(lb); this.bookshelf.push(lb);
+            } catch (e) { console.warn('Could not add the ' + kind + ' logbook to the shelf', e); }
+        }
+        this.saveBookshelf();
     }
 
     // Bootstrap from SeaTrials.json
@@ -311,7 +326,14 @@ class SaveManager {
             const r = await fetch(START_PATHS[kind] || BOOTSTRAP_PATH, { cache: 'no-store' }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const lb = await r.json(); if (!this.validateLogbook(lb)) throw new Error('Bootstrap logbook failed validation');
             // the same kind keeps the id (the iPhone PED stays linked); another kind takes its own file's id (a Sea Trials start is LB-SeaTrials-740816, not the old Mission save's id) unless that id is already on the shelf
-            const fileId = lb.id, sameKind = (old.kind || 'campaign') === (lb.kind || 'campaign');
+            const fileId = lb.id;
+            const there = this.bookshelf.find((l) => l.id === fileId && l.id !== old.id);
+            if (kind !== (old.kind || 'campaign') && there) {   // the other kind is on the shelf already (Sea Trials and Free Play both are): it starts again from a fresh copy and the one being left stays as it is
+                lb.schemaVersion = SCHEMA_VERSION; lb.created = lb.created || new Date().toISOString(); lb.revision = (there.revision || 0) + 1; lb.resetAt = new Date().toISOString(); lb.checkpoint = null; lb.pedTasks = [];
+                this.bookshelf = this.bookshelf.map((l) => (l.id === there.id ? lb : l)); this.activeLogbookId = lb.id;
+                this.saveBookshelf(); await this.flush(); return true;
+            }
+            const sameKind = (old.kind || 'campaign') === (lb.kind || 'campaign');
             lb.id = (sameKind || !fileId || this.bookshelf.some((l) => l.id === fileId && l.id !== old.id)) ? old.id : fileId; this.activeLogbookId = lb.id;
             lb.schemaVersion = SCHEMA_VERSION; lb.created = lb.created || new Date().toISOString();
             lb.revision = (old.revision || 0) + 1; lb.resetAt = new Date().toISOString(); lb.checkpoint = null; lb.pedTasks = [];

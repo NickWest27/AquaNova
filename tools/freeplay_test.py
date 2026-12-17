@@ -20,7 +20,7 @@ with sync_playwright() as p:
     b = sm.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
     pg.goto(url); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=30000)
-    pg.evaluate("""async (lb) => { const P = await import('./js/persist.js'); const sm = P.saveManager; const l = await sm.importLogbook(new File([JSON.stringify(lb)], 'x.json')); sm.mountLogbook(l.id); await sm.flush(); }""", fp)
+    pg.evaluate("""async (lb) => { const P = await import('./js/persist.js'); const sm = P.saveManager; const l = sm.bookshelf.find((b) => b.id === 'LB-FreePlay-740816'); sm.mountLogbook(l.id);   /* Free Play is on the shelf from the first start */ await sm.flush(); }""", fp)
     pg.reload(); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=30000); pg.tap("#board-btn"); pg.wait_for_timeout(1500)
     js = lambda code: pg.evaluate("(async()=>{const M=await import('./js/sim.js'); const sim=M.sim; const s=sim.s; const G=(await import('./js/persist.js')).gameState; const R=await import('./js/rooms.js'); const U=await import('./js/unlocks.js'); const N=await import('./js/notify.js'); const E=await import('./js/economy.js');" + code + "})()")
     check("the active logbook is Free Play", js("return (await import('./js/persist.js')).saveManager.getActiveLogbook().name") == "Free Play")
