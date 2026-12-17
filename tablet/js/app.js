@@ -355,6 +355,7 @@ function openScene(name) {
     name = room;
   }
   visit(name);   // the people who work here are now on the communicator
+  if (name === 'launchbay' && commsLocked() && gameState.getProperty('progress.met.yardForeman') && !gameState.getProperty('progress.met.security')) setTimeout(() => toggleComm('security', true), 1200);   // coming aboard from the Dry Dock: Washington meets him here
   if (name === 'science' && !gameState.getProperty('progress.labIntro')) {   // the first time in: Dr. Patel shows the Captain round (owner, 2026-12-02)
     gameState.updateProperty('progress.labIntro', true);
     const remora = (gameState.getProperty('mission.objectives') || []).some((o) => o.missionId === 'remoraCheckout' && o.status !== 'completed');
@@ -878,6 +879,7 @@ async function boot() {
       else if (type === 'upgrade-installed') say(data.where === 'sea' ? 'engineering' : 'aria', data.where === 'sea' ? `${data.name} is in and tested, Captain. My team is free again.` : `The yard has finished: ${data.name} is installed, {captain}.`, 'mission', { notice: 'UPGRADE INSTALLED' });
       else if (type === 'install-stalled') say('engineering', `I have stopped work on ${data.name}, Captain. We are out of the supplies it needs. It picks up again after a resupply.`, 'mission');
       else if (type === 'supplies-low') say('aria', data.mark === 0 ? 'We are out of supplies, {captain}. No repairs or installs at sea until we resupply: a friendly port, or a Tern supply run.' : `Supplies are down to ${Math.round(data.pct)}%, {captain}. Each day at sea uses about 5%. A friendly port or a Tern supply run will top us up, at a price.`, data.mark <= 10 ? 'mission' : '', { notice: `SUPPLIES ${Math.round(data.pct)}%` });
+      else if (type === 'undocked' && !gameState.getProperty('progress.undockedOnce') && gameState.updateProperty('progress.undockedOnce', true)) { /* first time out of the dock: remembered */ }
       else if (type === 'undocked' && econInstalls().some((j) => j.where === 'dock')) say('aria', `Yard work stops while we are away, {captain}: ${econInstalls().filter((j) => j.where === 'dock').map((j) => `${j.name} (${Math.ceil(j.left / 3600)} h left)`).join(', ')}. It carries on when we are back alongside at ${sim.dockPoi() ? sim.dockPoi().name : 'the base'}.`, 'mission');
       else if (type === 'supplies-delivered') { const got = takeCargo(); if (got) say('aria', `The Tern's order is aboard, {captain}: ${got.join(', ')}. Supplies are at ${Math.round(econSupplies())}%.`, '', { hold: false }); else if (sim.away) { const rs = econResupply(data.dest ? data.dest.name : 'port'); if (rs.pct) say('aria', `The supply run cost ${econMoney(rs.cost)}. Supplies are at ${Math.round(econSupplies())}%.`, '', { hold: false }); } checkpoint(); say('security', `The away team is back with ${SHUTTLE_NAME}, Captain, with supplies: food, science equipment, mail and fresh CO2 scrubbers. The scrubbers are changed.`, 'mission'); }   // resupply by the Tern: an autosave too (owner, 2026-11-29)
       else if (type === 'shuttle-clear') say('comms', `Aqua Nova, ${SHUTTLE_NAME}. You are above 800 metres. We are closing and ready to dock.`, 'mission');
@@ -950,15 +952,19 @@ async function boot() {
     if (!fresh && !hasPed() && !getPlayer()) gameState.updateProperty('progress.got_ped', true);
     const skip = navigator.webdriver && !/[?&]intake=1/.test(location.search);   // automated tests skip the form
     if (fresh && !activeStart()) startLocked();   // a logbook with a start block says itself what is locked   // a new game: stations open as the story commissions them (the developer switch in Settings opens them all)
-    const startScene = takeStartScene();
-    // the sign-in is per logbook (owner, 2026-12-16): any logbook that has no name yet asks for one, unless it is the tutorial start below
+    const sc = takeStartScene(), startScene = skip ? null : sc;   // automated tests keep their own start screen
+    const stb = activeStart() || {};
+    const arrivalStart = fresh && (!activeStart() || stb.signIn === 'arrival');   // the tutorial's arrival form (Sea Trials)
+    // the sign-in is per logbook (owner, 2026-12-16): any logbook that has no name yet asks for one
     if ((activeStart() || !fresh) && !getPlayer() && skip) setPlayer('Alex', 'Mercer');   // automated tests have no one to sign in
-    if ((activeStart() || !fresh) && !getPlayer() && !skip) {   // a logbook with its own start: the Captain signs in on the PED for this logbook (neutral wording: no quarters, no logbook errand)
+    if (!arrivalStart && (activeStart() || !fresh) && !getPlayer() && !skip) {   // a logbook with its own start: the Captain signs in on the PED for this logbook (neutral wording: no quarters, no logbook errand)
       if (startScene) openScene(startScene); else scene.show('bridge');
-      runIntake({ dateText: clockText(undefined, { year: true }), mission: (activeStart() || {}).signIn !== 'arrival', onDone: () => { checkpoint(); syncUI(); } });
-    } else if (fresh && !skip) {
-      openScene('launchbay');
-      runIntake({ dateText: clockText(undefined, { year: true }), onDone: () => { checkpoint(); syncUI(); setTimeout(() => toggleComm('security', true), 1200); } });   // Washington greets him in the bay and sends him to his quarters
+      runIntake({ dateText: clockText(undefined, { year: true }), mission: stb.signIn !== 'arrival', onDone: () => { checkpoint(); syncUI(); } });
+    } else if (arrivalStart && !skip) {
+      const dock = startScene === 'drydock';   // Sea Trials opens at the Dry Dock: Manny greets him first, Washington waits in the Launch Bay (owner, 2026-12-17)
+      openScene(startScene || 'launchbay');
+      runIntake({ dateText: clockText(undefined, { year: true }), location: stb.signInLocation, order: stb.signInOrder ? (crewLine(stb.signInOrder, {}, '') || null) : null,
+        onDone: () => { checkpoint(); syncUI(); setTimeout(() => (dock ? scene.drydockOpen() : toggleComm('security', true)), dock ? 600 : 1200); } });   // else Washington greets him in the bay and sends him to his quarters
     } else {
       if (fresh) { setPlayer('Alex', 'Mercer'); gameState.updateProperty('progress.got_ped', true); }
       const resume = !fresh && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask

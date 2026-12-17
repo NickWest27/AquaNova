@@ -27,9 +27,9 @@ def open_with(p, lb):
     return b, pg, errs
 JS = lambda pg, code: pg.evaluate("(async()=>{const M=await import('./js/sim.js'); const sim=M.sim; const s=sim.s; const G=(await import('./js/persist.js')).gameState; const R=await import('./js/rooms.js'); const U=await import('./js/unlocks.js'); const E=await import('./js/economy.js'); const Rp=await import('./js/reputation.js');" + code + "})()")
 with sync_playwright() as p:
-    # 1. Sea Trials, no start block: nothing is applied
+    # 1. Sea Trials (a small start block: scene, sign-in, gating): the economy is untouched
     b, pg, errs = open_with(p, None)
-    check("Sea Trials has no start block and is not touched", JS(pg, "return G.getProperty('progress.startApplied')") in (None, False) and JS(pg, "return E.funds()") == 200000, JS(pg, "return [G.getProperty('progress.startApplied'), E.funds()]"))
+    check("Sea Trials has only a scene, sign-in and gating start block: money and supplies are the defaults and the stations stay gated", JS(pg, "return E.funds()") == 200000 and JS(pg, "return G.getProperty('progress.gated')") is True, JS(pg, "return [G.getProperty('progress.startApplied'), E.funds(), G.getProperty('progress.gated')]"))
     check("no page errors (Sea Trials)", not errs, errs); b.close()
     # 2. every field from lists
     b, pg, errs = open_with(p, LISTS)

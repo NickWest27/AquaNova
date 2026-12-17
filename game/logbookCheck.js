@@ -8,7 +8,7 @@ export const ACTION_TYPES = ['set_property', 'unlock_station', 'crew_say', 'aria
 /** set_property in an imported mission may only write inside these parts of the game state. */
 export const PROPERTY_PREFIXES = ['progress.', 'mission.', 'tutorial.', 'world.', 'contacts.'];
 /** the keys a `start` block may hold (docs/LOGBOOK_CAMPAIGNS.md section 1); an unknown key is only a warning */
-export const START_KEYS = ['money', 'supplies', 'standings', 'crewMet', 'rooms', 'stations', 'flags', 'place', 'scene', 'clock', 'offers', 'signIn'];
+export const START_KEYS = ['money', 'supplies', 'standings', 'crewMet', 'rooms', 'stations', 'flags', 'place', 'scene', 'clock', 'offers', 'signIn', 'signInLocation', 'signInOrder'];
 
 const fail = (error, code) => ({ ok: false, error, code });
 const actionsOf = (m) => {

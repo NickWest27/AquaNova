@@ -24,7 +24,12 @@ def main():
         check("a new game opens on the sign-in form", page.is_visible(".sign"))
         page.fill("#f-first", "Jordan"); page.fill("#f-last", "Reyes"); page.locator(".f-tick input").check(); page.wait_for_timeout(200)
         page.evaluate("document.querySelector('.scanner').click()"); page.wait_for_timeout(3200)
-        page.locator("button", has_text="Acknowledged").tap(); page.wait_for_timeout(2600)
+        page.locator("button", has_text="Acknowledged").tap()
+        # Sea Trials opens at the Dry Dock (owner, 2026-12-17): Manny greets him first, then he goes aboard and Washington meets him in the Launch Bay
+        page.wait_for_timeout(1500)
+        if page.locator(".dd-dialogue:not([hidden])").count(): page.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].find(b=>b.textContent===\"That's all\").click()"); page.wait_for_timeout(2800)
+        page.evaluate("window.__aq.scene('drydock-sub')"); page.wait_for_timeout(5400)
+        page.wait_for_timeout(1500)
         txt = page.inner_text("#comm-pop") if page.is_visible("#comm-pop") else ""
         check("Washington greets him in the bay and points the way to his quarters", "quarters" in txt.lower() and "corridor" in txt.lower(), txt[:300])
         page.screenshot(path=f"{SHOTS}/newgame_washington.png")
