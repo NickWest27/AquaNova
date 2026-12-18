@@ -80,7 +80,7 @@ Play the Aqua Nova from your iPad's **Home Screen**, not from a Safari tab:
 It then opens full screen, works offline, and your saves are kept safe. Safari clears the saved data of websites left unvisited for a week, but not of games on the Home Screen.
 
 ### Your first hour
-1. **Sign in.** The game opens on the dry dock at Woods Hole. **Manny Tavares**, the yard foreman, asks you to sign in on the yard's PED. When you have, he welcomes you and sends you aboard: Lt. Washington is waiting in the launch bay.
+1. **Sign in.** The game opens with the sign-in page, over the dry dock at Woods Hole. When you have signed in, **Manny Tavares**, the yard foreman, welcomes you and sends you aboard: Lt. Washington is waiting in the launch bay.
 2. **Go to your quarters.** Enter the ship the usual way. Lt. Washington meets you in the bay and tells you the way: the hub, then the main corridor, the near door on the right.
 3. **Read the logbook.** The laptop on the desk glows. Admiral Okafor's welcome letter is the first entry.
 4. **Collect your PED** (on the bed) and your **communicator pin** (on the desk).

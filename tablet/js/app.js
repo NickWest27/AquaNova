@@ -39,7 +39,6 @@ import { startChoice, MISSION_SHELVED } from './newGame.js';
 import { faceSideOf } from './dialogueSide.js';
 import { line as crewLine, loadCrewLines } from './crewLines.js';
 import { applyStart, activeStart, takeStartScene } from './startBlock.js';
-import { startOpening } from './manny.js';
 import { debriefReady, lastEnded } from './reports.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim, isEjected } from './persist.js';
@@ -967,11 +966,11 @@ async function boot() {
       if (startScene) openScene(startScene); else scene.show('bridge');
       runIntake({ dateText: clockText(undefined, { year: true }), mission: stb.signIn !== 'arrival', onDone: () => { checkpoint(); syncUI(); } });
     } else if (arrivalStart && !skip) {
-      const dock = startScene === 'drydock';   // Sea Trials opens at the Dry Dock (owner, 2026-12-17): Manny asks him to sign in, then greets him; Washington waits in the Launch Bay
+      const dock = startScene === 'drydock';   // Sea Trials opens at the Dry Dock (owner, 2026-12-17): the sign-in page first, then Manny greets him (2026-12-18); Washington waits in the Launch Bay
       const signIn = () => runIntake({ dateText: clockText(undefined, { year: true }), location: stb.signInLocation, order: stb.signInOrder ? (crewLine(stb.signInOrder, {}, '') || null) : null,
         onDone: () => { checkpoint(); syncUI(); setTimeout(() => (dock ? scene.drydockOpen() : toggleComm('security', true)), dock ? 600 : 1200); } });   // else Washington greets him in the bay and sends him to his quarters
       openScene(startScene || 'launchbay');
-      if (dock) { startOpening(); document.addEventListener('manny-signin', () => setTimeout(signIn, 2400), { once: true }); setTimeout(() => scene.drydockOpen(), 500); } else signIn();
+      signIn();   // the sign-in page comes first, over the Dry Dock; then Manny greets him (owner, 2026-12-18: he introduced himself twice when he asked for the sign-in first)
     } else {
       if (fresh) { setPlayer('Alex', 'Mercer'); gameState.updateProperty('progress.got_ped', true); }
       const resume = isEjected() || !fresh && gameState.getProperty('progress.read_welcome') === true && !(navigator.webdriver && !/[?&]resume=1/.test(location.search));   // tests start on the bridge unless they ask

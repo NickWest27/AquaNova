@@ -22,7 +22,6 @@ def main():
         js = lambda code: page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; const m=(await import('../game/systems/missionManager.js')).default;" + code + "})()")
         page.goto(base + "?intake=1"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=15000)
         page.tap("#board-btn"); page.wait_for_timeout(1500)
-        page.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].find(b=>b.textContent==='Sign in').click()"); page.wait_for_timeout(3600)   # Manny asks him to sign in first
         check("a new game opens the arrival form", page.is_visible(".signin"))
         # play on a little: skip the form, finish two missions, accept Sea Trials (a logbook entry)
         js("const P=await import('./js/player.js'); P.setPlayer('Test','Captain'); g.updateProperty('progress.got_ped', true); m.forceCompleteMission('meetTheCrew'); m.forceCompleteMission('shipTour'); m.startMission('seaTrials'); (await import('./js/missionLog.js')).logAccepted('seaTrials'); return 1")
@@ -34,7 +33,6 @@ def main():
         page.wait_for_timeout(1500)
         if page.is_visible("#board-btn"): page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=15000); page.tap("#board-btn"); page.wait_for_timeout(1500)   # a restart may board straight away
         page.wait_for_timeout(600)
-        page.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].find(b=>b.textContent==='Sign in').click()"); page.wait_for_timeout(3600)   # Manny asks him to sign in first
         check("after the restart: the arrival form again", page.is_visible(".signin"))
         check("at the Dry Dock", page.locator(".scene.drydock:not([hidden])").count() == 1)
         r = js("return {ped:g.getProperty('progress.got_ped'), player:g.getProperty('progress.player'), objs:(g.getProperty('mission.objectives')||[]).map(o=>o.id+':'+o.status), done:[...m.completedMissions]}")

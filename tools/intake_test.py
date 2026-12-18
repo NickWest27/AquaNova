@@ -20,7 +20,6 @@ def main():
         page.on("console", lambda m: errors.append(m.text[:200]) if m.type == "error" else None)
         page.goto(base); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
         page.tap("#board-btn"); page.wait_for_timeout(1500)
-        page.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].find(b=>b.textContent==='Sign in').click()"); page.wait_for_timeout(3600)   # Manny asks him to sign in first
         js = lambda code: page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState;" + code + "})()")
         check("starts at the Dry Dock with the form", page.is_visible(".signin") and page.is_visible(".scene.drydock:not([hidden])"))
         check("PED button hidden before the PED is collected", not page.is_visible("#ped-btn"))

@@ -22,12 +22,7 @@ with sync_playwright() as p:
     pg.goto(url); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=30000); pg.tap("#board-btn"); pg.wait_for_timeout(1500)
     JS = lambda code: pg.evaluate("(async()=>{const G=(await import('./js/persist.js')).gameState; const N=await import('./js/notify.js'); const M=(await import('../game/systems/missionManager.js')).default;" + code + "})()")
     check("the game opens on the Dry Dock screen", pg.evaluate("!!document.querySelector('.scene.drydock') && !document.querySelector('.scene.drydock').hidden"))
-    dlg = pg.evaluate("(()=>{const d=document.querySelector('.dd-dialogue'); return d && !d.hidden ? d.innerText : ''})()")
-    check("Manny speaks first and asks him to sign in (draft line)", "yard foreman" in dlg.lower() and "sign in" in dlg.lower(), dlg[:300])
-    check("his one order is Sign in", pg.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].map(b=>b.textContent)") == ["Sign in"])
-    check("nobody tells him to tap the hull", "tap" not in dlg.lower() and "hull" not in dlg.lower().replace("hull sound", ""))
-    check("no sign-in page yet", pg.locator("#modal-root .signin").count() == 0)
-    pg.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].find(b=>b.textContent==='Sign in').click()"); pg.wait_for_timeout(3600)
+    check("the first thing he sees is the sign-in page (Manny has not spoken yet)", pg.locator("#modal-root .signin").count() == 1 and not pg.evaluate("(()=>{const d=document.querySelector('.dd-dialogue'); return !!d && !d.hidden})()"))
     t = pg.inner_text("#modal-root").lower() if pg.locator("#modal-root .signin").count() else ""
     check("then the sign-in page, saying Dry Dock, not Launch Bay", "dry dock" in t and "launch bay" not in t, t[:200])
     pg.fill("#f-first", "Rowan"); pg.fill("#f-last", "Hale"); pg.check("#modal-root .f-tick input"); pg.wait_for_timeout(200)
