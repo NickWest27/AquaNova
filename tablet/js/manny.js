@@ -1,10 +1,10 @@
 // Manny Tavares, the yard foreman (owner, 2026-12-14, B-054): a crew-style dialogue in the dry dock, no popups. The screen (UI) shows his greeting,
 // then the orders from orders(); run(id) does one and gives his reply. His lines are in data/gen/phrases.json under crew.manny.
-//   orders:  'Get a quote'  |  "That's all"  |  'Splash now'   and, after a Splash now with work still under way:  'Splash anyway'  |  'Wait'
+//   orders:  'Get a quote'  |  "That's all"  |  'Splash now' (the yard's repairs stop and the Captain goes back to the launch bay, still docked; B-060)   and, after a Splash now with work still under way:  'Splash anyway'  |  'Wait'
 import { sim } from './sim.js';
 import { yardWork } from './economy.js';
 import { openQuote } from './quote.js';
-import { toggleDock, splashTake } from './dock.js';
+import { splashTake } from './dock.js';
 import { line } from './crewLines.js';
 import { gameState } from './persist.js';
 
@@ -39,7 +39,9 @@ export function run(id) {
   if (id === 'Splash now' && !gameState.getProperty('progress.met.security')) return { ok: false, text: line('opening.drydock.splashRefused', {}, 'Not yet, Captain. Your crew are not aboard.') };   // the crew are not aboard until Washington has met him
   if (id === 'Splash now' && y.here && y.left > 0) { warned = true; return { ok: true, text: line('manny.splashWarn', { jobs: jobsText(y) }, 'Captain, the work is not done. Your call.') }; }
   // Splash now with nothing outstanding, or Splash anyway: the lines come off
-  const p = splashTake(); warned = false;
-  setTimeout(() => toggleDock(p ? p.onChange : () => {}, true), 2500);
+  // B-060 (owner): Splash now stops all the yard's repair work and takes the Captain back to the launch bay; the ship stays docked. Marcus's Undock order is what gets her underway.
+  splashTake(); warned = false;
+  Object.assign(sim.s, { yardHull: false, yardDoors: false, yardSystems: false }); sim.touch();
+  setTimeout(() => document.dispatchEvent(new CustomEvent('manny-splash')), 2500);
   return { ok: true, done: true, text: line(id === 'Splash anyway' ? 'manny.splashAnyway' : 'manny.splashClear', {}, 'Lines coming off, Captain.') };
 }
