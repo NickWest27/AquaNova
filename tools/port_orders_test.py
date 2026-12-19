@@ -17,22 +17,30 @@ with sync_playwright() as p:
     JS = """async (arg) => { const sim=(await import('./js/sim.js')).sim, sf=(await import('./js/seafloor.js')).seafloor, cn=await import('./js/channelNav.js'), crew=await import('./js/stations/crew.js'), s=sim.s;
       await cn.loadChannelNav(); const {kind, port, start, order} = arg, ch=cn.allChannels().find(c=>c.id===port), dock=s.pois.find(q=>q.type==='dock'&&Math.hypot((q.lat-ch.dock.lat)*60,(q.lon-ch.dock.lon)*60)<0.3);
       sf.loadTiles(sf.tilesNear(ch.dock.lat,ch.dock.lon,8)); await new Promise(r=>setTimeout(r,4500));
-      const hits=[]; const off=sim.on((t,x)=>{ if(t==='bump' && x.kind!=='ao-near') hits.push([x.kind, +s.lat.toFixed(4), +s.lon.toFixed(4)]); });
+      const hits=[], arrivals=[]; const off=sim.on((t,x)=>{ if(t==='bump' && x.kind!=='ao-near') hits.push([x.kind, +s.lat.toFixed(4), +s.lon.toFixed(4)]); if(t==='arrived') arrivals.push({handback:x.handback, held:x.held, kt:+x.kt.toFixed(1)}); });
       let st = start==='dock' ? {lat:dock.lat, lon:dock.lon} : start;
       if (start==='open') { st=null; for (let k=0;k<24&&!st;k++) for (let d=3; d<=8&&!st; d+=0.5){ const b=(180+k*15)%360, r=b*Math.PI/180, la=ch.dock.lat+d*Math.cos(r)/60, lo=ch.dock.lon+d*Math.sin(r)/(60*Math.cos(ch.dock.lat*Math.PI/180)); if ((sf.depthAt(la,lo)||0)>=20 && cn.crossTrackNm(ch,{lat:la,lon:lo})>=2.5 && [[.01,0],[-.01,0],[0,.01],[0,-.01]].every(([a,c])=>(sf.depthAt(la+a,lo+c)||0)>14)) st={lat:la,lon:lo}; } }
       Object.assign(s,{lat:st.lat,lon:st.lon,docked:false,at:null,wpt:null,fixes:[],route:[],plotted:false,speed:0,throttle:0,depth:0,targetDepth:0,heading:0,targetHeading:0,auras:[],battery:100,cruise:false,damage:0});
       const text = crew.runOrder(order); const route=(s.route||[]).map(q=>({lat:q.lat,lon:q.lon,ch:!!q.ch}));
-      const chs=await (await import('./js/channels.js')).loadChannels(), total=chs.channelOf(port)._cum.at(-1); let n=0, maxX=0, minD=1e9, inChan=0, passed=false; const last=ch.pts[ch.pts.length-1];
-      for(; n<90000 && s.wpt; n++){ sim.step(1); const r=cn.crossTrackNm(ch,s), nearDock=Math.hypot((s.lat-ch.dock.lat)*60,(s.lon-ch.dock.lon)*60*Math.cos(s.lat*Math.PI/180)); 
+      const chs=await (await import('./js/channels.js')).loadChannels(), total=chs.channelOf(port)._cum.at(-1); let n=0, maxX=0, minD=1e9, inChan=0, passed=false, vmax=0, vsum=0, vn=0; const last=ch.pts[ch.pts.length-1];
+      for(; n<90000 && s.wpt; n++){ sim.step(1); if(n>300 && s.speed>0.5){ vsum+=s.speed; vn++; vmax=Math.max(vmax,s.speed); } const r=cn.crossTrackNm(ch,s), nearDock=Math.hypot((s.lat-ch.dock.lat)*60,(s.lon-ch.dock.lon)*60*Math.cos(s.lat*Math.PI/180)); 
         if (!passed && Math.hypot((s.lat-last.lat)*60,(s.lon-last.lon)*60*Math.cos(s.lat*Math.PI/180))<0.1) passed=true;   // the sea buoy: the channel part of the trip is before it going out, after it coming in
         const inside = (kind==='sea' ? !passed : passed) && n>3 && r<1; if(inside){ inChan++; if(r>maxX) maxX=r; } const fl=sf.depthAt(s.lat,s.lon); if(fl!=null&&fl<minD) minD=fl; }
       off(); const nm=Math.hypot((s.lat-ch.dock.lat)*60,(s.lon-ch.dock.lon)*60*Math.cos(s.lat*Math.PI/180)), endAt=Math.hypot((s.lat-last.lat)*60,(s.lon-last.lon)*60*Math.cos(s.lat*Math.PI/180));
-      return {st, tail:(s.route||[]).slice(-3).map(q=>[+q.lat.toFixed(4),+q.lon.toFixed(4)]), ending:[+s.lat.toFixed(4),+s.lon.toFixed(4)], seaEnd:[+last.lat.toFixed(4),+last.lon.toFixed(4)], text, routeLen:route.length, chPts:route.filter(q=>q.ch).length, arrived:!s.wpt, n, maxX, minD, nm, endAt, hits, at:s.at&&s.at.name, wptName:s.wpt&&s.wpt.name}; }"""
+      return {kt: vn?vsum/vn:0, vmax, arrivals, thr:s.throttle, speedAfter:s.speed, st, tail:(s.route||[]).slice(-3).map(q=>[+q.lat.toFixed(4),+q.lon.toFixed(4)]), ending:[+s.lat.toFixed(4),+s.lon.toFixed(4)], seaEnd:[+last.lat.toFixed(4),+last.lon.toFixed(4)], text, routeLen:route.length, chPts:route.filter(q=>q.ch).length, arrived:!s.wpt, n, maxX, minD, nm, endAt, hits, at:s.at&&s.at.name, wptName:s.wpt&&s.wpt.name}; }"""
     # 1. at the dock (undocked): take her to sea follows the channel
     for port in ("woodshole", "boston", "newport", "newyork", "bermuda", "horta", "pontadelgada"):
         r = page.evaluate(JS, {"kind": "sea", "port": port, "start": "dock", "order": "Let's take her to sea"})
         check(f"{port}: take her to sea plots the channel ({r['chPts']} centre-line points) and steers through it", r["chPts"] >= 3 and r["maxX"] <= 0.25, r)
-        check(f"{port}: she gets out to open water (about 1.2 nm past the sea buoy), no bumps, never in under 8 m", r["arrived"] and r["endAt"] < 2.2 and r["endAt"] > 0.4 and not r["hits"] and r["minD"] >= 8, r)
+        check(f"{port}: LNAV hands back just past the sea buoy (the arrival says so), no bumps, never in under 8 m", r["arrived"] and 0.1 < r["endAt"] < 0.8 and not r["hits"] and r["minD"] >= 8 and any(a["handback"] for a in r["arrivals"]), r)
+        check(f"{port}: she goes out at about 5 knots and keeps them at the hand-back", 4 <= r["kt"] <= 6 and r["vmax"] <= 6.2 and r["arrivals"] and r["arrivals"][-1]["held"] and 4 <= r["speedAfter"] <= 6, r)
+    # plain Undock only leaves the dock: no route, no waypoint
+    u = page.evaluate("""async()=>{ const sim=(await import('./js/sim.js')).sim, crew=await import('./js/stations/crew.js'), s=sim.s, d=sim.dockPoi(); Object.assign(s,{lat:d.lat,lon:d.lon,docked:true,at:d,wpt:null,fixes:[],route:[],speed:0,throttle:0,depth:0,targetDepth:0});
+      const t=crew.runOrder('Undock'); await new Promise(r=>setTimeout(r,9000)); return {t, docked:s.docked, wpt:!!s.wpt, route:(s.route||[]).length, thr:s.throttle}; }""")
+    check("plain Undock only leaves the dock (no route, no LNAV)", u["docked"] is False and not u["wpt"] and u["route"] == 0, u)
+    # the owner's other wording
+    a = page.evaluate("""async()=>{ const crew=await import('./js/stations/crew.js'); return ['Take us to sea','Take us out'].map(k=>!!crew.orderTables().ORDERS[k]) }""")
+    check("'Take us to sea' and 'Take us out' are orders", a == [True, True], a)
     # 2. from open water: go home goes to the sea end and in by the channel (Woods Hole is the home dock)
     r = page.evaluate(JS, {"kind": "home", "port": "woodshole", "start": "open", "order": "Let's go home"})
     check("go home from open water: the route is the channel (centre-line points from its sea end in to the dock)", r["chPts"] >= 15 and r["routeLen"] >= r["chPts"], r)
