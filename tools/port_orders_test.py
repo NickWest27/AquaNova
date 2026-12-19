@@ -19,9 +19,9 @@ with sync_playwright() as p:
       sf.loadTiles(sf.tilesNear(ch.dock.lat,ch.dock.lon,8)); await new Promise(r=>setTimeout(r,4500));
       const hits=[], arrivals=[]; const off=sim.on((t,x)=>{ if(t==='bump' && x.kind!=='ao-near') hits.push([x.kind, +s.lat.toFixed(4), +s.lon.toFixed(4)]); if(t==='arrived') arrivals.push({handback:x.handback, held:x.held, kt:+x.kt.toFixed(1)}); });
       let st = start==='dock' ? {lat:dock.lat, lon:dock.lon} : start;
-      if (start==='open') { st=null; for (let k=0;k<24&&!st;k++) for (let d=3; d<=8&&!st; d+=0.5){ const b=(180+k*15)%360, r=b*Math.PI/180, la=ch.dock.lat+d*Math.cos(r)/60, lo=ch.dock.lon+d*Math.sin(r)/(60*Math.cos(ch.dock.lat*Math.PI/180)); if ((sf.depthAt(la,lo)||0)>=20 && cn.crossTrackNm(ch,{lat:la,lon:lo})>=2.5 && [[.01,0],[-.01,0],[0,.01],[0,-.01]].every(([a,c])=>(sf.depthAt(la+a,lo+c)||0)>14)) st={lat:la,lon:lo}; } }
+      if (start==='open') { st=null; for (let k=0;k<24&&!st;k++) for (let d=3; d<=8&&!st; d+=0.5){ const b=((arg.brg0??180)+k*15)%360, r=b*Math.PI/180, la=ch.dock.lat+d*Math.cos(r)/60, lo=ch.dock.lon+d*Math.sin(r)/(60*Math.cos(ch.dock.lat*Math.PI/180)); if ((sf.depthAt(la,lo)||0)>=(arg.minD||20) && cn.crossTrackNm(ch,{lat:la,lon:lo})>=2.5 && [[.01,0],[-.01,0],[0,.01],[0,-.01]].every(([a,c])=>(sf.depthAt(la+a,lo+c)||0)>(arg.minD||20)-6)) st={lat:la,lon:lo}; } }
       Object.assign(s,{lat:st.lat,lon:st.lon,docked:false,at:null,wpt:null,fixes:[],route:[],plotted:false,speed:0,throttle:0,depth:0,targetDepth:0,heading:0,targetHeading:0,auras:[],battery:100,cruise:false,damage:0});
-      const text = crew.runOrder(order); const route=(s.route||[]).map(q=>({lat:q.lat,lon:q.lon,ch:!!q.ch}));
+      const text = order ? crew.runOrder(order) : (sim.setWpt(dock), sim.setDepth(0), sim.setThrottle(0.5), 'route set'); const route=(s.route||[]).map(q=>({lat:q.lat,lon:q.lon,ch:!!q.ch}));
       const chs=await (await import('./js/channels.js')).loadChannels(), total=chs.channelOf(port)._cum.at(-1); let n=0, maxX=0, minD=1e9, inChan=0, passed=false, vmax=0, vsum=0, vn=0; const last=ch.pts[ch.pts.length-1];
       for(; n<90000 && s.wpt; n++){ sim.step(1); if(n>300 && s.speed>0.5){ vsum+=s.speed; vn++; vmax=Math.max(vmax,s.speed); } const r=cn.crossTrackNm(ch,s), nearDock=Math.hypot((s.lat-ch.dock.lat)*60,(s.lon-ch.dock.lon)*60*Math.cos(s.lat*Math.PI/180)); 
         if (!passed && Math.hypot((s.lat-last.lat)*60,(s.lon-last.lon)*60*Math.cos(s.lat*Math.PI/180))<0.1) passed=true;   // the sea buoy: the channel part of the trip is before it going out, after it coming in
@@ -45,6 +45,12 @@ with sync_playwright() as p:
     r = page.evaluate(JS, {"kind": "home", "port": "woodshole", "start": "open", "order": "Let's go home"})
     check("go home from open water: the route is the channel (centre-line points from its sea end in to the dock)", r["chPts"] >= 15 and r["routeLen"] >= r["chPts"], r)
     check("go home: she follows the channel in (within 0.25 nm of the line), arrives by the dock, no bumps, never in under 8 m", r["arrived"] and r["maxX"] <= 0.25 and r["nm"] < 0.5 and not r["hits"] and r["minD"] >= 8, r)
+    # New York: the channel ends in the open Atlantic east of Sandy Hook, not in the bay to the west; coming home from the ocean she comes in by it
+    ny = page.evaluate("""async()=>{ const cn=await import('./js/channelNav.js'), sf=(await import('./js/seafloor.js')).seafloor; await cn.loadChannelNav(); const c=cn.allChannels().find(x=>x.id==='newyork'); sf.loadTiles(sf.tilesNear(c.dock.lat,c.dock.lon,8)); await new Promise(r=>setTimeout(r,4500));
+      const e=c.seaEnd, R=sf.reach(e.lat,e.lon,1.2); return {end:[+e.lat.toFixed(4),+e.lon.toFixed(4)], dock:[c.dock.lat,c.dock.lon], eastOfDock:e.lon>c.dock.lon, brg:(Math.atan2((e.lon-c.dock.lon)*Math.cos(e.lat*Math.PI/180), e.lat-c.dock.lat)*180/Math.PI+360)%360, depth:sf.depthAt(e.lat,e.lon), coastWithin1nm:Array.from(R).filter(x=>x<1).length, widthPts:c.pts.length}; }""")
+    check("New York's channel runs out east into the open Atlantic (bearing 70 to 170, 15 m or more, no coast within 1 nm of its end)", ny["eastOfDock"] and 70 <= ny["brg"] <= 170 and ny["depth"] >= 15 and ny["coastWithin1nm"] == 0, ny)
+    r = page.evaluate(JS, {"kind": "home", "port": "newyork", "start": "open", "minD": 14, "brg0": 45, "order": None})
+    check("New York from the ocean: the route is the channel, she follows it in and arrives at the dock (no bumps, never under 8 m)", r["st"] is not None and r["chPts"] >= 10 and r["arrived"] and r["nm"] < 0.5 and not r["hits"] and r["minD"] >= 8 and r["maxX"] <= 0.25, r)
     check("no page errors", not errs, errs)
     b.close()
 print("FAILED: " + ", ".join(fails) if fails else "all ok"); sys.exit(1 if fails else 0)

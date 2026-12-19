@@ -15,6 +15,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from coastmask import CoastMask
 from depthmodel import Depth, ROOT, D
 DEPTH_M, WIDTH_M, BASIN_NM, DEEP_M, RES, RAD = 15.0, 240.0, 0.18, 20.0, 0.001, 0.22   # 240 m wide: buoys stand 120 m either side of the centre line (data/channels.json)
+SECTOR = {'New York': (80, 170)}   # the channel must head this way (true bearings from the dock): New York's dock is on the ocean side of Sandy Hook, the Atlantic is east and south-east; without this the nearest deep water is the bay to the west (owner, 2026-12-19)
+OPEN_PORTS = ('New York',)         # and end in open water: no coast within about 0.75 nm of the end (the mask distance)
 END_M = {'New York': 15.0}   # per port: where the channel ends (natural water this deep); DEEP_M for the rest. New York: the shelf stays under 20 m for 4 nm (owner 2026-12-14)
 idx = json.load(open(os.path.join(D, 'index.json'))); W, S, E, N = idx['bounds']
 docks = []
@@ -59,7 +61,15 @@ for name, lat, lon, kind in docks:
     g = coo_matrix((np.concatenate(w), (np.concatenate(rows), np.concatenate(cols))), shape=(ny * nx, ny * nx)).tocsr(); g = g + g.T
     dist, pred = dijkstra(g, directed=False, indices=int(ids[si]), return_predecessors=True)
     far = np.hypot((LAT - lat) * 60, (LON - lon) * 60 * kx) >= 0.3; cand = ok & (depth >= deep) & far & np.isfinite(dist.reshape(ny, nx))
+    sec = next((v for k, v in SECTOR.items() if k in name), None)
+    if sec:
+        brg = (np.degrees(np.arctan2((LON - lon) * kx, LAT - lat)) + 360) % 360; cand &= (brg >= sec[0]) & (brg <= sec[1])
+    if any(k in name for k in OPEN_PORTS): cand &= cm.dist_deg(LON, LAT) >= 0.012
     if not cand.any(): print('NO DEEP WATER FOUND for', name); out.append(ent); continue
+    # does the channel head the way of the open sea? (B-062 follow-up: New York's ran west into the bay, the Atlantic is east) the nearest 50 m water by path: its bearing from the dock
+    c50 = ok & (depth >= 50) & np.isfinite(dist.reshape(ny, nx)); sea_brg = None
+    if c50.any():
+        g50 = np.unravel_index(np.argmin(np.where(c50, dist.reshape(ny, nx), np.inf)), c50.shape); sea_brg = (np.degrees(np.arctan2((LON[g50] - lon) * kx, LAT[g50] - lat)) + 360) % 360; ent['sea_bearing'] = int(round(sea_brg))
     d2 = np.where(cand, dist.reshape(ny, nx), np.inf); gi = np.unravel_index(np.argmin(d2), d2.shape); k = int(ids[gi]); path = []
     while k >= 0 and k != int(ids[si]): path.append((LA[k // nx], LO[k % nx])); k = pred[k]
     path.append((LA[si[0]], LO[si[1]])); path.reverse(); path = [(float(a), float(b)) for a, b in path]
@@ -68,6 +78,8 @@ for name, lat, lon, kind in docks:
     shallow = depth.ravel()[[int(ids[(np.abs(LA - a).argmin(), np.abs(LO - b).argmin())]) for a, b in path]].min()
     if dm.at([lat], [lon])[0] >= deep: print(f'{name}: the dock is in deep water already ({dm.at([lat], [lon])[0]:.0f} m), no channel'); out.append(ent); continue
     ent.update({'width_m': WIDTH_M, 'depth_m': DEPTH_M, 'end_m': deep, 'pts': [[a, b] for a, b in simp]})
+    end_brg = (np.degrees(np.arctan2((simp[-1][1] - lon) * kx, simp[-1][0] - lat)) + 360) % 360
+    if sea_brg is not None: print(f"   {name}: channel heads {end_brg:.0f}, nearest 50 m water lies {sea_brg:.0f}" + ("   <-- the other way" if abs((end_brg - sea_brg + 180) % 360 - 180) > 70 else ""))
     length = sum(np.hypot((simp[i + 1][0] - simp[i][0]) * 60, (simp[i + 1][1] - simp[i][1]) * 60 * kx) for i in range(len(simp) - 1))
     print(f'{name}: channel {length:.1f} nm, {len(simp)} points, ends at {simp[-1]} (depth {dm.at([simp[-1][0]], [simp[-1][1]])[0]:.0f} m), shallowest on the way {depth.ravel()[[int(ids[(np.abs(LA - a).argmin(), np.abs(LO - b).argmin())]) for a, b in path]].min():.1f} m')
     out.append(ent)
