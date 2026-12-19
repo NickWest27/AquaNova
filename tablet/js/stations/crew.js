@@ -22,6 +22,7 @@ import { KINDS } from '../searchPattern.js';
 import { orderTern, callBackTern, ternReport, launchTern, destinations } from '../tern.js';
 import { clearToDock, recoverRemora, TERN_SAFE_M, BAY_SAFE_KT, crewDoors, shuttle, bayDoorsOpen, setBayOverride, launchAllAuras, slowForRecovery, aurasWaiting, bay as bayState } from '../bayops.js';
 import { toggleDock, splashGate, splashTake, splashPending } from '../dock.js';
+import { takeToSea, channelFor } from '../portOrders.js';
 import { supplies, pendingGrants } from '../economy.js';
 import { reportReady, debriefReady, markDebriefSent } from '../reports.js';
 import { reportAsked } from '../missionGen.js';
@@ -170,6 +171,8 @@ const ORDERS = {
   'Engineering status report': (ctx) => reportFor(ctx, 'engineering'),
   "Let's take her to sea": (ctx) => {
     const go = () => {
+      const ch = takeToSea();   // from a dock, or near a port with a charted channel: follow the channel out (B-062)
+      if (ch.ok) return `Aye, Captain: ${ch.text}. On the surface at about four knots, steering through the buoys. We will go deeper once we are in open water.`;
       const c = sim.safeHeading();
       if (!c || c.clearNm < 1) return no('I cannot find a mile of safe water in any direction, Captain. Better to plot a course ourselves.');
       sim.setHeading(c.heading); sim.setDepth(0); sim.setThrottle(0.3); sim.cancelCourse({ quiet: true });
@@ -182,7 +185,8 @@ const ORDERS = {
   "Let's go home": () => {
     const dock = sim.dockPoi(); if (!dock) return no('No dock on the charts.');
     if (docked()) return no('We are already at the dock, Captain.');
-    sim.setWpt(dock); sim.setDepth(0); sim.setThrottle(0.5); return `Course set for ${dock.name}. ${toward(sim.s, dock).nm.toFixed(1)} nautical miles.`;
+    sim.setWpt(dock); sim.setDepth(0); sim.setThrottle(0.5);   // sim.legsFor takes her to the sea end of the dock's channel and in by the centre line (B-062)
+    return `Course set for ${dock.name}${channelFor(dock, 0.3) ? ': to the sea buoy, then in by the channel' : ''}. ${toward(sim.s, dock).nm.toFixed(1)} nautical miles.`;
   },
   'XO has the con': (ctx) => { setTimeout(() => ctx.openScene('sleepAway'), 400); return 'Aye, Captain. I have the con. Choose how long I keep it.'; },
   'All stop': () => { sim.stop(); return 'All stop, aye.'; },

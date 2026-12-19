@@ -65,8 +65,8 @@ def main():
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(5500)   # orders run once the communicator closes
         r = js("const s=sim.s; return {docked:s.docked, thr:s.throttle, td:s.targetDepth, hdg:s.targetHeading}")
         check("take her to sea: undocked, surface, slow", r["docked"] is False and r["thr"] <= 0.35 and r["td"] == 0, r)
-        r2 = js("""const s=sim.s; const h=sim.s.targetHeading*Math.PI/180; let min=1e9; for(let d=0.1; d<=1; d+=0.1){ const f=sf.depthAt(s.lat+d*Math.cos(h)/60, s.lon+d*Math.sin(h)/(60*Math.cos(s.lat*Math.PI/180))); min=Math.min(min,f);} return min""")
-        check("course stays in water for a mile", r2 >= 3, r2)
+        r2 = js("""const s=sim.s; const pts=(s.route||[]); let min=1e9; for(const q of pts){ const f=sf.depthAt(q.lat,q.lon); min=Math.min(min,f); } return {min, n:pts.length, wpt:!!s.wpt}""")
+        check("course out (B-062: by the channel) stays in water, every point of the route 8 m or more", r2["wpt"] and r2["n"] >= 3 and r2["min"] >= 8, r2)
         # dive clamp
         r = js("""const s=sim.s; s.docked=false; s.lat=41.2; s.lon=-70.7; s.at=null; s.speed=0; s.depth=0; s.targetDepth=0; return sim.deepest()""")
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)   # the communicator closed to run the order: open it again

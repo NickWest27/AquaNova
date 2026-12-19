@@ -266,7 +266,7 @@ sim.legsFor = (fixes, from = sim.s) => {
   if (!fixes.length) return { ok: false, why: 'empty' };
   const route = []; let snapped = false;
   // the buoyed channels (owner, 2026-12-14): a ship in a channel, or at its dock, first follows the centre line out to deep water; a fix at a channel's dock is reached along it
-  { const here = channelAt(from, 0.25), first = fixes.length ? channelAt(fixes[0], 0.25) : null;
+  { const here = channelAt(from, harborAt(from) ? 0.6 : 0.25), first = fixes.length ? channelAt(fixes[0], 0.25) : null;   // in the harbour, 0.6 nm of the line counts as in the channel (B-062: near the port she joins the channel, not a straight line across the shallows)
     if (here && !(first && first.channel === here.channel)) { const out = legsOut(here.channel, from); route.push(...out); if (out.length) from = out[out.length - 1]; } }
   for (const f of fixes) {
     const inCh = channelAt(f, 0.25);
