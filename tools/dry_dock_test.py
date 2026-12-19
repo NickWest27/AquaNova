@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dry dock (owner, 2026-12-09): out of the water, so no sonar; leaving before the yard is done gets Doyle's warning, Finish the dock work / Splash now.  python3 tools/dry_dock_test.py"""
+"""Dry dock (owner, 2026-12-09): out of the water, so no sonar; leaving before the yard is done gets Doyle's warning: Finish the dock work / Splash now (stops the work, stays docked) / Undock anyway (leaves; B-060).  python3 tools/dry_dock_test.py"""
 import importlib.util, os
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,12 +26,18 @@ with sync_playwright() as p:
     # leaving early: Doyle asks
     js("C.runOrder('Undock','helm')"); pg.wait_for_timeout(1500)
     check("leaving before the yard is done asks first (still docked)", js("return sim.s.docked") is True and js("return D.splashPending()") is True)
-    check("Doyle offers the two answers", sorted(js("return N.waitingCallers().flatMap((id)=>N.heldChoices(id))")) == ["Finish the dock work", "Splash now"], str(js("return N.waitingCallers().map((id)=>[id,N.heldChoices(id)])")))
+    check("Doyle offers the three answers", sorted(js("return N.waitingCallers().flatMap((id)=>N.heldChoices(id))")) == ["Finish the dock work", "Splash now", "Undock anyway"], str(js("return N.waitingCallers().map((id)=>[id,N.heldChoices(id)])")))
     js("C.runOrder('Finish the dock work','engineering')"); pg.wait_for_timeout(1500)
     check("Finish the dock work: still docked, nothing pending", js("return sim.s.docked") is True and js("return D.splashPending()") is False)
+    # B-060: Splash now never undocks: the yard work stops and the ship stays alongside
     js("C.runOrder('Undock','helm')"); pg.wait_for_timeout(500)
     js("C.runOrder('Splash now','engineering')"); pg.wait_for_timeout(12500)
-    check("Splash now: she undocks with the work outstanding", js("return sim.s.docked") is False)
+    check("Splash now: the yard work stops and she stays docked", js("return sim.s.docked") is True and js("return !sim.s.yardHull && !sim.s.yardDoors && !sim.s.yardSystems"))
+    # only Undock leaves: with work still outstanding (a fitting is queued), Undock anyway takes her out
+    js("const s=sim.s; s.yardHull=true; s.hull=60; sim.step(1)")
+    js("C.runOrder('Undock','helm')"); pg.wait_for_timeout(500)
+    js("C.runOrder('Undock anyway','engineering')"); pg.wait_for_timeout(12500)
+    check("Undock anyway: she leaves the dock with the work outstanding", js("return sim.s.docked") is False)
     check("no page errors", not errs, str(errs))
     b.close()
 print("FAILED: " + ", ".join(fails) if fails else "All checks passed."); raise SystemExit(1 if fails else 0)
