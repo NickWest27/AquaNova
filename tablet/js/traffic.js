@@ -75,7 +75,7 @@ function buildFerries() {
       for (let n = 0; n <= 24 && ok; n++) { const dd = seafloor.depthAt(A.lat + ((B.lat - A.lat) * n) / 24, A.lon + ((B.lon - A.lon) * n) / 24); if (dd == null || dd < 6) ok = false; else if (n >= 2 && n <= 22) { floorMin = Math.min(floorMin, dd); if (dd < lo + 25) ok = false; } }   // water all the way, deep enough along the middle
       if (!ok) continue;
       const fac = (sim.world.factions || {})[site.faction] || (sim.world.factions || {})[k.faction] || {}, hi = Math.max(lo, Math.min(cap, floorMin - 25)), kt = between(rng, k.kt);
-      const v = { id, kind: 'ferry', depth: 0, quiet: k.quiet, sub: true, lo, hi, cap, dive: k.dive_mps, turn: k.turn, route: true, cruise: Math.round(lo + (hi - lo) * (0.6 + 0.4 * rng())), dA: dockDepth(site), dB: dockDepth(q), faction: site.faction || k.faction, factionName: fac.name || k.faction, stance: fac.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, d), phase: rng() * 2, boldness: 0,
+      const v = { id, kind: 'ferry', depth: 0, quiet: k.quiet, sub: true, lo, hi, cap, dive: k.dive_mps, turn: k.turn, route: true, cruise: Math.round(lo + (hi - lo) * (0.6 + 0.4 * rng())), dA: dockDepth(site), dB: dockDepth(q), faction: site.faction || k.faction, factionName: fac.name || k.faction, stance: fac.stance || 'neutral', label: k.label, mass: !!k.mass, size: k.size, kt, A, B, L: Math.max(0.5, d), phase: rng() * 2, boldness: 0,
         ais: false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: uniqueName(pick(rng, k.names), id), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
       v.depth = Math.round(subDepth(v, 0)); out.push(v);
     }
@@ -93,7 +93,7 @@ function buildMeridian() {
     const A = { lat: org.lat, lon: org.lon - toLon(half) }, B = { lat: org.lat, lon: org.lon + toLon(half) };
     let ok = true, floorMin = 1e9; for (let q = 0; q <= 64 && ok; q++) { const dd = seafloor.depthAt(A.lat, A.lon + ((B.lon - A.lon) * q) / 64); ok = dd != null && dd >= minD; if (dd != null) floorMin = Math.min(floorMin, dd); }
     if (!ok) continue;
-    const hi = Math.max(lo, Math.min(k.depth[1], k.max_depth || 1e9, floorMin - 25)), v = { id: MERIDIAN_ID, kind: 'dsv', depth: 0, quiet: k.quiet || 1, sub: true, lo, hi, cap: hi, dive: k.dive_mps || 1, turn: k.turn || 0, route: false, cruise: 0, dA: 0, dB: 0, faction: k.faction, factionName: fac.name || k.faction, stance: fac.stance || 'friendly', label: k.label, size: k.size,
+    const hi = Math.max(lo, Math.min(k.depth[1], k.max_depth || 1e9, floorMin - 25)), v = { id: MERIDIAN_ID, kind: 'dsv', depth: 0, quiet: k.quiet || 1, sub: true, lo, hi, cap: hi, dive: k.dive_mps || 1, turn: k.turn || 0, route: false, cruise: 0, dA: 0, dB: 0, faction: k.faction, factionName: fac.name || k.faction, stance: fac.stance || 'friendly', label: k.label, mass: !!k.mass, size: k.size,
       kt: 3.5, A, B, L: 2 * half, phase: 0, boldness: 0, ais: false, bias: 0.4, name: 'DSV Meridian', mhz: 12.5, reply: 0, ident: false, alerted: false, dyn: null, hitAt: -1e9 };
     v.depth = Math.round(subDepth(v, 0)); return [v];
   }
@@ -136,7 +136,7 @@ function buildCell(cx, cy) {
     if (!ok) return null;   // no water for this ship here
     const hi = sub ? Math.max(lo, Math.min(cap, floorMin - 25)) : 0;
     const hostile = f2.stance === 'hostile', unreg = kind === 'raider' || kind === 'poacher' || !!k.unreg;
-    const vs = { id: `${cx}:${cy}:${i}`, kind, depth: 0, quiet: k.quiet || 1, sub, lo, hi, cap, dive: k.dive_mps || 1, turn: k.turn || 0, route: false, cruise: 0, dA: 0, dB: 0, faction: group, factionName: f2.name || group, stance: f2.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, leg), phase: rng() * 2, boldness: hostile && f2.boldness ? between(rng, f2.boldness) : 0,
+    const vs = { id: `${cx}:${cy}:${i}`, kind, depth: 0, quiet: k.quiet || 1, sub, lo, hi, cap, dive: k.dive_mps || 1, turn: k.turn || 0, route: false, cruise: 0, dA: 0, dB: 0, faction: group, factionName: f2.name || group, stance: f2.stance || 'neutral', label: k.label, mass: !!k.mass, size: k.size, kt, A, B, L: Math.max(0.5, leg), phase: rng() * 2, boldness: hostile && f2.boldness ? between(rng, f2.boldness) : 0,
       ais: k.ais !== false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: kind === 'poacher' ? 'Unmarked trawler' : uniqueName(unreg ? pick(rng, k.names) : (k.pre + ' ' + pick(rng, k.names)).trim(), `${cx}:${cy}:${i}`), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
     { const sp = c.ais_spoof;   // owner backlog T-10: some dark vessels broadcast the AIS of an honest merchant or trawler (decided by a hash, so the generator's draws and the world do not change)
       if (sp && sp.kinds.includes(kind) && seededU(vs.id, 'spoof', 0) < sp.share) { const as = sp.as[Math.floor(seededU(vs.id, 'spoofas', 0) * sp.as.length)], ak = c.kinds[as.kind], nm = ak.names[Math.floor(seededU(vs.id, 'spoofname', 0) * ak.names.length)];
@@ -174,7 +174,7 @@ function falseContacts(cx, cy) {
   const cdLat = c.cell_nm / NM, cdLon = toLon(c.cell_nm), lat = cy * cdLat + seededU(id, 'lat', 0) * cdLat, lon = cx * cdLon + seededU(id, 'lon', 0) * cdLon, wd = seafloor.depthAt(lat, lon);
   if (wd == null || wd < 20 || !seafloor.inside(lat, lon)) return [];
   const kt = k.kt[0] + seededU(id, 'kt', 0) * (k.kt[1] - k.kt[0]), A = { lat, lon }, B = { lat: lat + toLat(0.4 * Math.cos(seededU(id, 'h', 0) * 6.28)), lon: lon + toLon(0.4 * Math.sin(seededU(id, 'h', 0) * 6.28)) };
-  return [{ id, kind, nature: kind, falseContact: true, depth: Math.min(k.depth, Math.max(0, wd - 10)), quiet: k.quiet, sub: false, lo: 0, hi: 0, cap: 0, dive: 1, turn: 0, route: false, cruise: 0, dA: 0, dB: 0, faction: 'nature', factionName: 'Natural sound', stance: 'neutral', label: k.label, size: k.size, kt, A, B, L: 0.4, phase: seededU(id, 'ph', 0) * 2, boldness: 0, ais: false, bias: (seededU(id, 'bias', 0) - 0.5) * c.sensing.bearing_noise_deg * 2, name: k.label, mhz: 0, reply: 0, ident: false, alerted: true, dyn: null, hitAt: -1e9 }];
+  return [{ id, kind, nature: kind, falseContact: true, depth: Math.min(k.depth, Math.max(0, wd - 10)), quiet: k.quiet, sub: false, lo: 0, hi: 0, cap: 0, dive: 1, turn: 0, route: false, cruise: 0, dA: 0, dB: 0, faction: 'nature', factionName: 'Natural sound', stance: 'neutral', label: k.label, mass: !!k.mass, size: k.size, kt, A, B, L: 0.4, phase: seededU(id, 'ph', 0) * 2, boldness: 0, ais: false, bias: (seededU(id, 'bias', 0) - 0.5) * c.sensing.bearing_noise_deg * 2, name: k.label, mhz: 0, reply: 0, ident: false, alerted: true, dyn: null, hitAt: -1e9 }];
 }
 function cellVessels(cx, cy) {
   if (!seafloor.ready) { traffic.candKey = ''; return []; }   // the chart is still loading: build nothing and remember nothing
@@ -571,7 +571,7 @@ export function step() {
     if (ais || realId) v.ident = true;
     if (realId) v.identReal = true;
     if (v.ident && v.probText) { v.probText = null; if (v.prob === 0.6) v.prob = null; }
-    if (v.ident && v.falseContact && !v.natureSaid) { v.natureSaid = true; say('sensors', `Captain, the contact bearing ${String(Math.round(b.brg)).padStart(3, '0')} is not a ship. It is ${/^[aeiou]/i.test(v.label) ? 'an' : 'a'} ${v.label.toLowerCase()}.`, '', { notice: 'NOT A SHIP' }); }
+    if (v.ident && v.falseContact && !v.natureSaid) { v.natureSaid = true; say('sensors', `Captain, the contact bearing ${String(Math.round(b.brg)).padStart(3, '0')} is not a ship. It is ${v.mass ? '' : (/^[aeiou]/i.test(v.label) ? 'an ' : 'a ')}${v.label.toLowerCase()}.`, '', { notice: 'NOT A SHIP' }); }
     if (v.ident && v.misFixed && v.misAs && !v.misSaid) { v.misSaid = true; say('sensors', `Captain, a correction on the contact bearing ${String(Math.round(b.brg)).padStart(3, '0')}: she is not a ${c.kinds[v.misAs].label.toLowerCase()}. She is ${v.name}, ${v.label.toLowerCase()}.`, '', { notice: 'CLASS CORRECTED' }); }
     if (v.aisFake && ais && !v.identReal && !v.aisMismatch && ears.some((e) => e.sig >= 0.4 && dist(e.from, p) <= 10)) {   // her AIS says one thing and her screw says another
       v.aisMismatch = true; sim.emit('ais-mismatch', { id: v.id, name: v.aisFake.name, declared: v.aisFake.label });
