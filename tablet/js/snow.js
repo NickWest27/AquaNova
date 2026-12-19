@@ -123,6 +123,7 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
     // the flakes are drawn in the ship's frame, tilted with the hull like the floor (absolute pitch and roll, so a slow frame cannot make them lag or jump)
     const PXD2 = ((W / 2) / Math.tan((FOV / 2) * Math.PI / 180)) * Math.tan(Math.PI / 180), cy2 = H * 0.42;
     g.save(); g.translate(W / 2, cy2); g.rotate((-(sv.roll || 0) * Math.PI) / 180); g.translate(-W / 2, -cy2 + (sv.pitch || 0) * PXD2);
+    if (cr.depth < 2) { g.beginPath(); g.rect(-W, cy2, 3 * W, 3 * H); g.clip(); }   // at the surface the air above the horizon has no sea snow (owner, 2026-12-19, B-066); the horizon is the floor's own level line, tilted with the hull
     // flakes
     const f = W * 0.9, cx = W / 2, cy = H / 2, blur = 1 / 8;   // a long exposure, so speed shows as streaks
     for (const p of P) {

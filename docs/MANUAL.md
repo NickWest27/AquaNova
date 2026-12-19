@@ -778,10 +778,10 @@ Under the water, the only way to talk is with sound. The Aqua Nova's **LPI** lin
 [Diagram: Which antenna reaches the surface at which depth.]
 ![The Comms station, Contacts page.](manual/comms_contacts.png)
 1. **The radios.** VHF, HF, SAT (UHF) and LPI along the top: pick one. The line beside them says whether its antenna is up.
-2. **The frequencies.** The stations the radio knows, the calling and distress channels, and what a scan heard. Tap one to make it **ACTIVE**. **Swipe up or down** in it, or use the **scroll bar** (the same bar as the other Comms lists).
+2. **The frequencies.** The stations you have **met** (each has its own frequency; one that has not answered a hail is not listed: **SCAN BAND** finds it), the calling and distress channels, the common channels 16, 13, 6 and 67, and what a scan heard. Under them, on VHF, the **ships** you have met, listed by **name**: a ship has no frequency of her own. Tap a frequency to make it **ACTIVE**; tap a ship to call her by name on a common channel. **Swipe up or down** in it, or use the **scroll bar** (the same bar as the other Comms lists).
 3. **The head.** **ACTIVE** is what a call goes out on; **STANDBY** is the next one. The four step buttons tune the standby (coarse and fine steps for that radio), **FLIP** swaps the two, **SECURE** switches scrambling and **SCAN BAND** listens for carriers on the radio's band.
-4. **HAIL.** Calls on the active frequency. Any frequency can be called: a station there answers, otherwise you hear only static.
-5. **The strip.** The station on the active frequency, with its head-and-shoulders picture when it has one, and what was said on it (kept with the game).
+4. **HAIL.** Calls on the active frequency. Any frequency can be called: a station there answers, otherwise you hear only static. A ship is called by name (tap her in the list).
+5. **The strip.** The station on the active frequency, with its head-and-shoulders picture when it has one, and what was said on it (kept with the game). The distance is shown only where the ship can know it: a charted station, or a ship she is tracking; otherwise there is none. A long reply scrolls (the bar at the right).
 
 ### The Comms console
 Nicole's console is one picture with four tabs: **LINKS, CONTROLS, CONTACTS, COMMS**. The ten keys under the picture change with the tab (top row = actions, bottom row = view).

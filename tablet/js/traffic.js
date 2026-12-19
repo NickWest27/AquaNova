@@ -13,6 +13,8 @@ import { loadSound } from './sound.js';
 import { seafloor } from './seafloor.js';
 import { gameState } from './persist.js';
 import { say } from './notify.js';
+/** Ships have no frequency of their own (owner, 2026-12-19, B-070): they talk on the common VHF channels (16, 13, 6, 67) and are hailed by name. */
+const COMMON_MHZ = [156.8, 156.65, 156.3, 156.375];
 /** Land between a listener and a contact (owner, 2026-12-09): the coast blocks sound, sight and AIS. A ship at a pier sits on the coastline, so a crossing within 0.3 nm of either end does not count. */
 const landBetween = (a, b) => seafloor.ready && seafloor.crossesCoast(a, b, 0.3) && seafloor.crossesCoast(b, a, 0.3);
 
@@ -76,7 +78,7 @@ function buildFerries() {
       if (!ok) continue;
       const fac = (sim.world.factions || {})[site.faction] || (sim.world.factions || {})[k.faction] || {}, hi = Math.max(lo, Math.min(cap, floorMin - 25)), kt = between(rng, k.kt);
       const v = { id, kind: 'ferry', depth: 0, quiet: k.quiet, sub: true, lo, hi, cap, dive: k.dive_mps, turn: k.turn, route: true, cruise: Math.round(lo + (hi - lo) * (0.6 + 0.4 * rng())), dA: dockDepth(site), dB: dockDepth(q), faction: site.faction || k.faction, factionName: fac.name || k.faction, stance: fac.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, d), phase: rng() * 2, boldness: 0,
-        ais: false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: uniqueName(pick(rng, k.names), id), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
+        ais: false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: uniqueName(pick(rng, k.names), id), mhz: COMMON_MHZ[Math.floor(rng() * COMMON_MHZ.length)], reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
       v.depth = Math.round(subDepth(v, 0)); out.push(v);
     }
   }
@@ -137,7 +139,7 @@ function buildCell(cx, cy) {
     const hi = sub ? Math.max(lo, Math.min(cap, floorMin - 25)) : 0;
     const hostile = f2.stance === 'hostile', unreg = kind === 'raider' || kind === 'poacher' || !!k.unreg;
     const vs = { id: `${cx}:${cy}:${i}`, kind, depth: 0, quiet: k.quiet || 1, sub, lo, hi, cap, dive: k.dive_mps || 1, turn: k.turn || 0, route: false, cruise: 0, dA: 0, dB: 0, faction: group, factionName: f2.name || group, stance: f2.stance || 'neutral', label: k.label, size: k.size, kt, A, B, L: Math.max(0.5, leg), phase: rng() * 2, boldness: hostile && f2.boldness ? between(rng, f2.boldness) : 0,
-      ais: k.ais !== false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: kind === 'poacher' ? 'Unmarked trawler' : uniqueName(unreg ? pick(rng, k.names) : (k.pre + ' ' + pick(rng, k.names)).trim(), `${cx}:${cy}:${i}`), mhz: +(156 + 0.025 * Math.floor(rng() * 240)).toFixed(3), reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
+      ais: k.ais !== false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: kind === 'poacher' ? 'Unmarked trawler' : uniqueName(unreg ? pick(rng, k.names) : (k.pre + ' ' + pick(rng, k.names)).trim(), `${cx}:${cy}:${i}`), mhz: COMMON_MHZ[Math.floor(rng() * COMMON_MHZ.length)], reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
     { const sp = c.ais_spoof;   // owner backlog T-10: some dark vessels broadcast the AIS of an honest merchant or trawler (decided by a hash, so the generator's draws and the world do not change)
       if (sp && sp.kinds.includes(kind) && seededU(vs.id, 'spoof', 0) < sp.share) { const as = sp.as[Math.floor(seededU(vs.id, 'spoofas', 0) * sp.as.length)], ak = c.kinds[as.kind], nm = ak.names[Math.floor(seededU(vs.id, 'spoofname', 0) * ak.names.length)];
         vs.ais = true; vs.aisFake = { kind: as.kind, name: uniqueName((ak.pre + ' ' + nm).trim(), vs.id, ':spoof'), label: ak.label, size: ak.size, stance: 'neutral', factionName: as.factionName, sub: false, depth: 0 }; } }

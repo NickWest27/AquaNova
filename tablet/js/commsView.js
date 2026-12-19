@@ -11,7 +11,7 @@ import { mailZoom, sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
 import { toast } from './util.js';
 import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth, buoyNeed, BUOY_KT, SOURCES, cm, LINKS, BANDS, linkState, activeLink, canTransmit, bestSource,
-  DIAL, loadContacts, isActive, hailed, tune, hail, emf, authCode, bandOpen, distNm, scan, stationAt, talkKey, talkLog, GUARDS, allContacts, rangeOf } from './commsModel.js';
+  DIAL, loadContacts, isActive, hailed, tune, hail, emf, authCode, bandOpen, distNm, scan, stationAt, talkKey, talkLog, GUARDS, allContacts, rangeOf, COMMON_VHF, onCommon, isShip, met, knownRange, setTarget } from './commsModel.js';
 import { startReport, transferring, logSent } from './transfer.js';
 import missions from '../../game/systems/missionManager.js';
 import { logAccepted } from './missionLog.js';
@@ -191,14 +191,19 @@ export function antButtons(k) {
 export const DIR_ROWS = 8;
 export const dirList = () => {
   if (ui.kind === 'heard') return cm.heard.slice(0, 40).map((h, i) => ({ key: 'h' + i, id: h.id, name: h.name, kind: 'heard', band: h.band, mhz: h.mhz, heard: h, brg: h.brg }));
-  return (cm.contacts || []).filter((c) => c.kind === ui.kind && isActive(c)).map((c) => ({ key: c.id, id: c.id, name: c.name, kind: c.kind, band: c.band, mhz: c.mhz, range: c.range, c }));
+  return (cm.contacts || []).filter((c) => c.kind === ui.kind && isActive(c) && met(c)).map((c) => ({ key: c.id, id: c.id, name: c.name, kind: c.kind, band: c.band, mhz: c.mhz, range: c.range, c }));
 };
 /** the directory scrolls (a bar on the page), it does not page (owner, 2026-12-08) */
 export const dirTo = (n) => { ui.dirTop = Math.max(0, Math.min(Math.max(0, dirList().length - DIR_ROWS), n)); sim.touch(); };
 export const rangeText = (it) => (it.band === 'LPI' ? 'ACOUSTIC' : it.range > 9999 ? 'VIA SAT' : `${it.range} NM`);
-export const distText = (it) => { const c = it.c || (cm.contacts || []).find((x) => x.id === it.id); return c ? `${Math.round(distNm(sim.s, c))} NM` : it.brg != null ? `BRG ${deg3(it.brg)}` : '--'; };
+export const distText = (it) => {   // a range only where the ship has a way to know it (owner, B-067): else the bearing she holds, else nothing
+  const c = it.c || (cm.contacts || []).find((x) => x.id === it.id) || allContacts().find((x) => x.id === it.id), d = c ? knownRange(c) : null;
+  if (d != null) return `${Math.round(d)} NM`;
+  const f = (cm.found || []).find((x) => x.id === it.id); const brg = it.brg != null ? it.brg : f ? f.brg : null;
+  return brg != null ? `BRG ${deg3(brg)}` : '--';
+};
 export const callLog = (id) => cm.log.find((e) => e.id === id) || null;
-export const callRows = (e) => [['CALL ORIGIN', 'AQN-101-' + new Date(timeBase.epoch).getUTCFullYear()], ['TO STATION', authCode(e.id) + '-' + e.band], ['AUTH CODE', authCode('aqn' + e.id)], ['LINK', e.secure ? 'SECURED' : 'UNSECURED'], ['CALL ROUTE', e.route], ['RANGE', `${e.dist} NM`]];
+export const callRows = (e) => [['CALL ORIGIN', 'AQN-101-' + new Date(timeBase.epoch).getUTCFullYear()], ['TO STATION', authCode(e.id) + '-' + e.band], ['AUTH CODE', authCode('aqn' + e.id)], ['LINK', e.secure ? 'SECURED' : 'UNSECURED'], ['CALL ROUTE', e.route], ...(e.dist == null ? [] : [['RANGE', `${e.dist} NM`]])];
 /** what the contact page says: the call's particulars and the answer (or why there was none) */
 export function contactLines(it) {
   const e = callLog(it.id), out = [];
@@ -221,7 +226,8 @@ export function closeContact() {
 export const contactTo = (n) => { const it = ui.contact; if (!it) return; ui.top = Math.max(0, Math.min(Math.max(0, contactLines(it).length - LPP), n)); sim.touch(); };
 /** HAIL: tune to the contact and call; the answer is shown on its page */
 export function hailContact(it) {
-  tune(it.band, it.mhz); const r = hail(); ui.fail = r.ok ? null : { id: it.id, msg: r.msg || '' }; ui.top = 0; ui.msg = '';
+  const c = it.c || allContacts().find((x) => x.id === it.id); if (isShip(c)) setTarget(c.id); else tune(it.band, it.mhz);   // a ship is hailed by name on a common channel; a station on its own frequency
+  const r = hail(); ui.fail = r.ok ? null : { id: it.id, msg: r.msg || '' }; ui.top = 0; ui.msg = '';
   if (r.ok) { sfx('radioSquelch', 0.7); toast(r.msg); } else if (!r.closed) { sfx('radioSquelch', 0.5); const st = sfxLoop('radioStatic', 0.8); setTimeout(() => st.stop(), 1800); }
   sim.touch();
 }
@@ -242,14 +248,20 @@ export function setRadio(b) {
 /** the frequencies on the radio's list: the stations it knows (named), the calling channels, what the last SCAN heard, and the calls overheard; by frequency */
 export function freqList(b = radioNow()) {
   const rows = new Map(), add = (mhz, name, extra = {}) => { const k = (+mhz).toFixed(3); if (!rows.has(k) || (!rows.get(k).name && name)) rows.set(k, { mhz: +mhz, name: name || null, ...extra }); };
-  for (const c of allContacts()) if (c.band === b && isActive(c) && (!c.vessel || c.vessel.ident || hailed().includes(c.id))) add(c.mhz, c.name.toUpperCase(), { c, near: distNm(sim.s, c) <= rangeOf(c) });
+  const all = allContacts();
+  for (const c of all) if (!isShip(c) && c.band === b && isActive(c) && met(c)) add(c.mhz, c.name.toUpperCase(), { c, near: distNm(sim.s, c) <= rangeOf(c) });   // stations only: each has its own frequency
   for (const [gb, m, l] of GUARDS) if (gb === b) add(m, l);
+  if (b === 'VHF') for (const [l, m] of COMMON_VHF) add(m, l);   // the common channels ships talk on
   for (const f of cm.found || []) if (cm.band === b) add(f.mhz, f.name ? f.name.toUpperCase() : `HEARD BRG ${deg3(f.brg)} ${f.dB} DB`);
   for (const h of cm.heard || []) if (h.band === b) add(h.mhz, h.name ? h.name.toUpperCase() : 'HEARD');
-  return [...rows.values()].sort((x, y) => x.mhz - y.mhz);
+  const out = [...rows.values()].sort((x, y) => x.mhz - y.mhz);
+  if (b === 'VHF') for (const c of all) if (isShip(c) && met(c)) out.push({ mhz: null, ship: true, name: c.name.toUpperCase(), c, near: distNm(sim.s, c) <= rangeOf(c) });   // ships met, by NAME
+  return out;
 }
 export const freqTo = (n) => { ui.freqTop = Math.max(0, Math.min(Math.max(0, freqList().length - FREQ_ROWS), n)); sim.touch(); };
 /** a tap on a listed frequency: it becomes ACTIVE, the old ACTIVE becomes STANDBY */
+/** a tap on a ship in the list: she is called by name, on a common channel */
+export function pickShip(c) { setTarget(c.id); ui.msg = ''; sim.touch(); }
 export function recall(mhz) { const b = radioNow(); if (Math.abs(mhz - cm.mhz) < 1e-6) return; ui.sby = { ...(ui.sby || {}), [b]: cm.mhz }; tune(b, mhz); ui.msg = ''; sim.touch(); }
 export function flip() { const b = radioNow(), a = cm.mhz; tune(b, sbyOf(b)); ui.sby = { ...(ui.sby || {}), [b]: a }; ui.msg = ''; sim.touch(); }
 const clampF = (b, m) => +Math.max(DIAL[b].min, Math.min(DIAL[b].max, m)).toFixed(3);
@@ -263,8 +275,9 @@ export function scanBand() { const r = scan(); ui.msg = r.msg; ui.freqTop = 0; s
 export function hailNow() {
   const r = hail(); ui.msg = r.ok ? '' : r.msg || '';
   if (r.ok) { sfx('radioSquelch', 0.7); toast(r.msg); } else if (!r.closed) { sfx('radioSquelch', 0.5); const st = sfxLoop('radioStatic', 0.8); setTimeout(() => st.stop(), 1800); }
-  ui.talkTop = 0; sim.touch();
+  ui.talkTop = null; sim.touch();   // follow the newest line
 }
+export const talkTo = (n, max) => { ui.talkTop = Math.max(0, Math.min(max, n)); sim.touch(); };
 /** the contact panel: the station on the ACTIVE frequency (or none), and what was said on it */
 export function headPanel() { const st = stationAt(cm.band, cm.mhz), key = talkKey(cm.band, cm.mhz); return { st, key, log: talkLog(key), name: st ? st.name.toUpperCase() : null }; }
 

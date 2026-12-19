@@ -14,6 +14,14 @@ Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The
 - `python3 tools/run_all.py [words]` runs every `tools/*_test.py` one at a time (parallel runs make the timers flaky). Only a test not in `KNOWN_FAILING` counts as a new failure; a fixed one shows FIXED: take it off the list. `KNOWN_FAILING` is empty (2026-12-09): every test passes.
 - Pictures for the manual: `python3 tools/manual_shots.py <name>` (`docs/manual/*.png`). The sea-snow animates, so two runs never match pixel for pixel.
 
+## Owner notes 2026-12-19, build 597db6fa0f (UI; owner to test on the iPad)
+- B-058: crew dialogue boxes: the Captain's answers at the bottom, the crew's words at the top, a gap between (CSS in tablet.css: `.rd-box` first answer and `.comm-chips` take `margin-top:auto`).
+- B-061: the Quarters wall display uses the bridge NAV dart (`craftIcons.drawDart`, `nd.js`).
+- B-063: Manny's first meeting offers only "That's all" (`manny.js` `first`); a tap outside his box ends the dialogue.
+- B-066: at the surface (depth < 2 m) no sea snow above the horizon (`snow.js` clip); synthetic vision draws a vertical red/green IALA line from the surface to the floor at each buoy, and the can only when the ship is at the surface (`synth.js`).
+- B-067: the radio head shows a range only where the ship can know it (`commsModel.knownRange`: a charted station, or a ship with a position in `traffic.plotted()`); a long reply in the strip has a scroll bar.
+- B-070: ships have no frequency of their own: traffic ships sit on the common VHF channels (16, 13, 6, 67) and are hailed by NAME (`cm.target`, `setTarget`, `stationAt`). Lists show only what is MET (`commsModel.met`): ships once identified or hailed; stations once they have answered a hail, except the Captain's own (UOA Woods Hole, UOA Ops) and the scripted ships and sub, which are known from the start. Directory and radio head agree. Tests: `tools/owner_1219_test.py`.
+
 ## Time compression removed (UI, 2026-12-17; owner decision)
 - Time runs 1:1. The PED > Settings card, the saved `settings.timeScale` (an old save's value is ignored: `restoreSim` sets 1), the "back to normal" line for mission offers and the `warped` flag are gone. Sleep and Time warp (`sim.warp`, `away.js`) do not read the scale and are unchanged.
 - `sim.setTimeScale(n)` stays as a **tests-only** hook (never saved, no UI); tests that speed up the sim keep using it. `cruise_test` now checks that there is no card and that an old stored value is ignored.

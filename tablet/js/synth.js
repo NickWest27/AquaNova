@@ -188,8 +188,13 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
       for (const q0 of ch.pts) { const dd = seafloor.depthAt(q0.lat, q0.lon), q = dd == null || dd <= 0 || toward(craft, q0).nm > range ? null : P(q0.lat, q0.lon, dd); if (!q || !shown(q)) { open = false; continue; } if (!open) { g.moveTo(q.x, q.y); open = true; } else g.lineTo(q.x, q.y); }
       g.stroke(); g.restore();
       for (const b of ch.buoys) {
-        const q = P(b.lat, b.lon, 0); if (!q || q.nm > range || q.x < -20 || q.x > W + 20) continue;
-        const r = Math.max(2.5, Math.min(11, 5200 / (q.fwd * M_PER_NM))), col = b.side === 'red' ? '#FF004D' : '#3DDC84';
+        const col = b.side === 'red' ? '#FF004D' : '#3DDC84', fl = seafloor.depthAt(b.lat, b.lon), top = P(b.lat, b.lon, 0), bot = P(b.lat, b.lon, fl != null && fl > 0 ? fl : 30);
+        if (!top || top.nm > range) continue;
+        // synthetic vision draws a vertical line from the surface to the floor at each buoy, in its IALA colour (owner, 2026-12-19, B-066)
+        if (bot && top.x > -20 && top.x < W + 20) { g.save(); g.strokeStyle = col; g.globalAlpha = 0.85; g.lineWidth = 2; g.beginPath(); g.moveTo(top.x, top.y); g.lineTo(bot.x, bot.y); g.stroke(); g.restore(); }
+        // the can itself floats on the surface: it is only seen from the surface (below it there is no marker buoy to see)
+        if (craft.depth >= 2 || top.x < -20 || top.x > W + 20) continue;
+        const q = top, r = Math.max(2.5, Math.min(11, 5200 / (q.fwd * M_PER_NM)));
         g.fillStyle = '#0B0F1A'; g.fillRect(q.x - r - 1, q.y - 2 * r - 1, 2 * r + 2, 2 * r + 2);   // a can with a dark edge
         g.fillStyle = col; g.fillRect(q.x - r, q.y - 2 * r, 2 * r, 2 * r); g.fillStyle = '#D8E6F2'; g.fillRect(q.x - r * 0.15, q.y - 2 * r - r * 0.9, r * 0.3, r * 0.9);   // and a short mast
       }

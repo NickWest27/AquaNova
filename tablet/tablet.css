@@ -1498,3 +1498,7 @@ body.px-station .ped-lbl { font-size: 0.9rem; }
 .scene.drydock .dd-dlg-btns { display: flex; gap: 16px; margin-top: 18px; }
 .scene.drydock .dd-dlg-btns .btn { flex: 1; font-size: 34px; padding: 14px 8px; }
 .scene.drydock .dd-dlg-box.side-left { left: 3%; right: 56%; }
+
+/* Crew dialogue boxes (owner, build 597db6fa0f, B-058): the crew's words at the top, the Captain's answers at the bottom, with a clear gap between */
+.rd-box .comm-reply { margin-bottom: 1.2rem; }
+.rd-box > button.comm-line:first-of-type, .rd-box > .comm-chips { margin-top: auto; }
