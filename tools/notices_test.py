@@ -64,7 +64,7 @@ def main():
         page.locator(".comm-line", has_text="take her to sea").first.tap(); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(5500)   # orders run once the communicator closes
         r = js("const s=sim.s; return {docked:s.docked, thr:s.throttle, td:s.targetDepth, hdg:s.targetHeading}")
-        check("take her to sea: undocked, surface, slow", r["docked"] is False and r["thr"] <= 0.35 and r["td"] == 0, r)
+        check("take her to sea: undocked, surface, slow", r["docked"] is False and r["thr"] <= 0.4 and r["td"] == 0, r)   # 5 knots (B-062)
         r2 = js("""const s=sim.s; const pts=(s.route||[]); let min=1e9; for(const q of pts){ const f=sf.depthAt(q.lat,q.lon); min=Math.min(min,f); } return {min, n:pts.length, wpt:!!s.wpt}""")
         check("course out (B-062: by the channel) stays in water, every point of the route 8 m or more", r2["wpt"] and r2["n"] >= 3 and r2["min"] >= 8, r2)
         # dive clamp
