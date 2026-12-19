@@ -43,5 +43,5 @@ export function run(id) {
   splashTake(); warned = false;
   Object.assign(sim.s, { yardHull: false, yardDoors: false, yardSystems: false }); sim.touch();
   setTimeout(() => document.dispatchEvent(new CustomEvent('manny-splash')), 2500);
-  return { ok: true, done: true, text: line(id === 'Splash anyway' ? 'manny.splashAnyway' : 'manny.splashClear', {}, 'Lines coming off, Captain.') };
+  return { ok: true, done: true, text: line(id === 'Splash anyway' ? 'manny.splashAnyway' : 'manny.splashClear', {}, 'She is signed off, Captain. Aboard you go.') };
 }
