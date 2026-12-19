@@ -12,6 +12,14 @@ const DART = [[0, -1], [0.15, -0.6], [0.62, 0.1], [0.62, 0.26], [0.16, 0.16], [0
 const path = (ctx, pts, u) => { ctx.beginPath(); pts.forEach(([px, py], n) => (n ? ctx.lineTo(px * u, py * u) : ctx.moveTo(px * u, py * u))); ctx.closePath(); };
 /** The Aqua Nova at (x, y): k is the old triangle's half-height in px (about 19 on a chart), hdgDeg her heading on the screen (0 = up).
  *  Small (k < 30): the simplified top view. Large: the outline traced from the blueprint, with her pressure hull lighter (owner, 2026-12-04). */
+/** The Aqua Nova's mark on the bridge NAV display (pxMarks.js ownShip): a white dart along her heading with a green dot. hdgDeg: degrees clockwise from up; k scales it (1 = the NAV size in art pixels). */
+export function drawDart(ctx, x, y, k = 1, hdgDeg = 0) {
+  const a = (hdgDeg * Math.PI) / 180, ux = Math.sin(a), uy = -Math.cos(a), b = 5 * k, w = 5 * k, n = 8 * k;
+  const bx = x - ux * b, by = y - uy * b, wx = -uy * w, wy = ux * w, nx = x + ux * n, ny = y + uy * n, mx = x - ux * k, my = y - uy * k;
+  ctx.save(); ctx.fillStyle = '#FFFDF5'; ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(bx + wx, by + wy); ctx.lineTo(mx, my); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(bx - wx, by - wy); ctx.lineTo(mx, my); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3DDC84'; ctx.beginPath(); ctx.arc(x, y, Math.max(1.2, k * 0.8), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
 export function drawAquaNova(ctx, x, y, k = 18, hdgDeg = 0, { faint = false } = {}) {
   ctx.save(); ctx.translate(x, y); if (faint) ctx.globalAlpha = 0.6;
   ctx.rotate((hdgDeg * Math.PI) / 180); ctx.lineJoin = 'round'; ctx.lineCap = 'round';

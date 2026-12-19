@@ -54,8 +54,8 @@ def main():
           return {bold:run(0.9), timid:run(0.05)}""")
         print("     reaction (change in range, nm)", r)
         check("a bold vessel closes and a timid one runs", r["bold"] < -0.3 and r["timid"] > 0.3, r)
-        # hail: a ship in the bubble answers on its channel and is identified
-        r = js(place + """sim.s.lat=39.8; sim.s.lon=-58.0; tr.traffic.cells.clear(); g.updateProperty('world.seed', 777); tr.traffic.candKey=''; let v=null; for(let k=0;k<48&&!v;k++){ sim.s.clock=k*1800; tr.step(); v=tr.traffic.active.find(a=>!(a.v.depth>15)&&!a.v.falseContact); } if(!v) return {none:true}; const x=tr.hailContacts().find(c=>c.vessel===v.v); cm.cm.band='VHF'; cm.cm.mhz=x.mhz; sim.s.depth=0; sim.s.ants && 0; cm.setAnt && 0; const before=v.v.ident; const res=cm.hail(); return {before, ok:res.ok, msg:res.msg, after:v.v.ident, reply:x.reply}""")
+        # hail: a ship in the bubble answers when called by name on a common channel and is identified (B-070)
+        r = js(place + """sim.s.lat=39.8; sim.s.lon=-58.0; tr.traffic.cells.clear(); g.updateProperty('world.seed', 777); tr.traffic.candKey=''; let v=null; for(let k=0;k<48&&!v;k++){ sim.s.clock=k*1800; tr.step(); v=tr.traffic.active.find(a=>!(a.v.depth>15)&&!a.v.falseContact); } if(!v) return {none:true}; const x=tr.hailContacts().find(c=>c.vessel===v.v); cm.cm.band='VHF'; cm.cm.mhz=x.mhz; cm.setTarget(x.id); sim.s.depth=0;   /* ships are hailed by name on a common channel (B-070) */  sim.s.ants && 0; cm.setAnt && 0; const before=v.v.ident; const res=cm.hail(); return {before, ok:res.ok, msg:res.msg, after:v.v.ident, reply:x.reply}""")
         print("     hail", r)
         check("a hail gets an answer or a clear refusal, and names the ship", r.get("none") or (r.get("ok") and r["after"]) or "Antenna" in r.get("msg", "") or "too far" in r.get("msg", ""), r)
         # nobody sails over land: every leg of every ship near the coast is over water

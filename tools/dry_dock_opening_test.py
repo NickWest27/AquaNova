@@ -34,10 +34,7 @@ with sync_playwright() as p:
     check("Manny's first-meeting greeting is the owner's, word for word", FIRST in dlg.replace("\n", " ").replace("  ", " ") or FIRST in dlg, dlg[:300])
     check("the greeting has no hull-tap instruction and no Voss", "tap" not in dlg.lower() and "voss" not in dlg.lower(), dlg[:300])
     check("he is recorded as met and the opening is over", JS("return [G.getProperty('progress.met.yardForeman'), G.getProperty('progress.opening') || null]") == [True, None])
-    check("his orders are Get a quote, That's all, Splash now", pg.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].map(b=>b.textContent)") == ["Get a quote", "That's all", "Splash now"])
-    pg.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].find(b=>b.textContent==='Splash now').click()"); pg.wait_for_timeout(400)
-    dlg = pg.evaluate("document.querySelector('.dd-dialogue').innerText.toLowerCase()")
-    check("Splash now is refused until the crew are aboard", "crew are not aboard" in dlg, dlg[:200])
+    check("the first meeting offers only That's all (no Get a quote, no Splash now) (owner, B-063)", pg.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].map(b=>b.textContent)") == ["That's all"])
     check("Washington has not spoken yet", JS("return [window.__aq && true, G.getProperty('progress.met.security') || false, N.transcript('security').length]") == [True, False, 0])
     pg.evaluate("[...document.querySelectorAll('.dd-dialogue .comm-line')].find(b=>b.textContent===\"That's all\").click()"); pg.wait_for_timeout(2800)
     # aboard: the tap on the submarine, then the Launch Bay

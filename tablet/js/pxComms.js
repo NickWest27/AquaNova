@@ -4,7 +4,7 @@
 import { sim } from './sim.js';
 import { clockText } from './sim.js';
 import { senderImage, drawSender } from './senderPicture.js';
-import { cm, LINKS, ANTS, linkState, DIAL, hailed, bandOpen } from './commsModel.js';
+import { cm, LINKS, ANTS, linkState, DIAL, hailed, bandOpen, onCommon } from './commsModel.js';
 import { keyBank } from './pxKeys.js';
 import { fillPoly, chamfer, frame } from './pxFrame.js';
 import { xferInfo, transferring } from './transfer.js';
@@ -151,11 +151,11 @@ function pageCon(scr) {
   panel(scr, LX, LY, LW, LH, `FREQUENCIES ${b}`);
   if (!list.length) scr.text('NONE KNOWN. SCAN BAND.', 10, 56, C.dim);
   list.slice(top, top + V.FREQ_ROWS).forEach((r, i) => {
-    const y = LY + 12 + i * 17, on = Math.abs(r.mhz - act) < 1e-6;
+    const y = LY + 12 + i * 17, on = r.ship ? cm.target === r.c.id && onCommon(act) : Math.abs(r.mhz - act) < 1e-6;   // a ship is listed by NAME: she has no frequency of her own
     scr.rect(LX + 3, y, 150, 16, on ? C.yel : C.ring); scr.rect(LX + 4, y + 1, 148, 14, on ? C.key : '#0C213D');
-    scr.text(V.freqStr(b, r.mhz), LX + 7, y + 4, on ? C.yel : C.white);
+    scr.text(r.ship ? 'SHIP' : V.freqStr(b, r.mhz), LX + 7, y + 4, on ? C.yel : r.ship ? C.lbl : C.white);
     scr.text(scr.fit(r.name || '--', 150 - 55), LX + 52, y + 4, r.c && r.near === false ? C.dim : on ? C.white : C.txt);
-    scr.hit(LX + 3, y, 150, 16, () => V.recall(r.mhz), false, 'freq.' + V.freqStr(b, r.mhz));
+    scr.hit(LX + 3, y, 150, 16, () => (r.ship ? V.pickShip(r.c) : V.recall(r.mhz)), false, r.ship ? 'ship.' + r.c.id : 'freq.' + V.freqStr(b, r.mhz));
   });
   scrollBar(scr, { x: LX + 156, y: LY + 11, h: 85, total: list.length, view: V.FREQ_ROWS, pos: top, set: V.freqTo, id: 'freqbar', from: LX + 3 });
   // the head: ACTIVE, STANDBY, FLIP, the step buttons, SECURE and SCAN, HAIL
@@ -173,10 +173,11 @@ function pageCon(scr) {
   const tx = img ? 50 : 8, tw = 312 - tx;
   scr.text(scr.fit(hp.name || 'NO STATION ON THIS FREQUENCY', tw - 70), tx, FY + 3, hp.name ? C.white : C.dim);
   if (hp.st) scr.text(V.distText({ id: hp.st.id, c: hp.st }), 313, FY + 3, C.yel, 'right');
-  const rows = []; for (const e of hp.log) V.wrap(`${e.who === 'out' ? '>' : '<'} ${e.text}`.toUpperCase(), Math.floor(tw / 6)).forEach((t, k) => rows.push([t, e.who]));
-  const at = Math.max(0, rows.length - 4);
+  const cols = Math.floor((tw - 10) / 6), rows = []; for (const e of hp.log) V.wrap(`${e.who === 'out' ? '>' : '<'} ${e.text}`.toUpperCase(), cols).forEach((t, k) => rows.push([t, e.who]));
+  const maxTop = Math.max(0, rows.length - 4), at = V.ui.talkTop == null ? maxTop : Math.min(V.ui.talkTop, maxTop);   // newest at the foot; a long reply scrolls (B-067: the top of it was cut off)
   if (!rows.length) scr.text(scr.fit(V.ui.msg ? V.ui.msg.toUpperCase() : 'NOTHING SAID YET. HAIL TO CALL.', tw), tx, FY + 14, C.dim);
   rows.slice(at, at + 4).forEach(([t, who], i) => scr.text(t, tx, FY + 14 + i * 9, who === 'out' ? C.txt : C.white));
+  scrollBar(scr, { x: 306, y: FY + 12, h: 36, total: rows.length, view: 4, pos: at, set: (n) => V.talkTo(n, maxTop), id: 'talkbar', from: tx });
 }
 
 // ---- COMMS (owner, 2026-12-08): every message that comes or goes: from, date, time, the link it used, the subject and a blue dot for unread.

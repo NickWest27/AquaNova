@@ -6,6 +6,7 @@ import { toast } from './util.js';
 import { sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
 import { hailContacts, gates, allVessels, posAt, vhfNm } from './traffic.js';
+import { contactsFor } from './sonar.js';
 import { esmFound } from './sonar.js';
 
 const RE = 6371, rad = Math.PI / 180;
@@ -166,9 +167,9 @@ export async function loadContacts() {
     for (const p of sim.s.pois) {
       if (!p.mhz) continue;
       const f = (sim.world.factions || {})[p.faction] || {};
-      cm.contacts.push({ id: 'place-' + p.id, kind: p.kind === 'port' || p.kind === 'base' ? 'base' : 'org', name: p.name, band: 'VHF', mhz: p.mhz, lat: p.lat, lon: p.lon, range: 60, faction: p.faction,
+      cm.contacts.push({ id: 'place-' + p.id, kind: p.kind === 'port' || p.kind === 'base' ? 'base' : 'org', place: true, name: p.name, band: 'VHF', mhz: p.mhz, lat: p.lat, lon: p.lon, range: 60, faction: p.faction,
         reply: p.reply || `${p.name}. ${f.name ? f.name + ' here. ' : ''}We read you, Aqua Nova.` });
-      if (UNDERSEA.has(p.kind)) cm.contacts.push({ id: 'lpi-' + p.id, kind: 'org', name: p.name, band: 'LPI', mhz: +(10 + Math.round((p.mhz - 156) * 40) / 10).toFixed(1), lat: p.lat, lon: p.lon, range: LPI_NM, faction: p.faction,
+      if (UNDERSEA.has(p.kind)) cm.contacts.push({ id: 'lpi-' + p.id, kind: 'org', place: true, name: p.name, band: 'LPI', mhz: +(10 + Math.round((p.mhz - 156) * 40) / 10).toFixed(1), lat: p.lat, lon: p.lon, range: LPI_NM, faction: p.faction,
         reply: (p.reply || `${p.name}. ${f.name ? f.name + ' here. ' : ''}We read you, Aqua Nova.`) + ' Good to hear a quiet voice down here.' });
     }
     if (!cm.followHook && sim.afterStep) { cm.followHook = true; let at = -1e9; sim.afterStep.push(() => { if (sim.s.clock - at >= 5) { at = sim.s.clock; syncFollow(); } }); }   // the directory and the chat see the moving contact where she is
@@ -228,10 +229,10 @@ function hailRaw() {
   const s = sim.s;
   if (!bandOpen(cm.band)) return { ok: false, closed: true, msg: bandWhy(cm.band) };   // closed: the antenna is under water, nothing to hear
   const step = DIAL[cm.band].fine;
-  const c = allContacts().find((x) => isActive(x) && x.band === cm.band && Math.abs(x.mhz - cm.mhz) < step * 0.6);
+  const c = stationAt(cm.band, cm.mhz);
   if (!c) { const x = cm.hailHook && cm.hailHook(cm.band, cm.mhz); return x || { ok: false, msg: 'Only static. Nobody answers on this frequency.' }; }
   if (distNm(s, c) > (c.band === 'VHF' ? Math.min(rangeOf(c), vhfNm(s)) : rangeOf(c))) return { ok: false, msg: c.band === 'LPI' ? `Too far for LPI (${Math.round(distNm(s, c))} nm, range ${lpiRange()} nm). In the deep sound channel, ${SOFAR_M[0]} to ${SOFAR_M[1]} m, it carries ${LPI_SOFAR_NM} nm.` : `A faint carrier, but too far to answer (${Math.round(distNm(s, c))} nm).` };
-  const entry = { at: s.clock, id: c.id, name: c.name, text: c.reply, secure: cm.secure, band: c.band, mhz: c.mhz, route: c.band === 'UHF' ? 'NORPAC CH 26-H' : c.band === 'LPI' ? 'LPI ACOUSTIC (QUIET)' : `${c.band} DIRECT`, dist: Math.round(distNm(s, c)), distress: !!c.distress };
+  const entry = { at: s.clock, id: c.id, name: c.name, text: c.reply, secure: cm.secure, band: c.band, mhz: c.mhz, route: c.band === 'UHF' ? 'NORPAC CH 26-H' : c.band === 'LPI' ? 'LPI ACOUSTIC (QUIET)' : `${c.band} DIRECT`, dist: knownRange(c, s) == null ? null : Math.round(knownRange(c, s)), distress: !!c.distress };
   cm.log = [entry, ...cm.log].slice(0, 6);
   if (c.vessel) c.vessel.ident = true;   // a ship that answers a hail gives its name
   if (!c.vessel && !hailed().includes(c.id)) gameState.updateProperty('mission.comms.hailed', [...hailed(), c.id]);
@@ -239,9 +240,46 @@ function hailRaw() {
   return { ok: true, msg: `${c.name} answers.`, entry };
 }
 
+// ---- who can be called (owner, 2026-12-19, B-070) ----
+// A SHIP has no frequency of her own: ships talk on the common channels and are hailed by NAME. A STATION (a port, a base, an organisation) has its own frequency.
+// The lists show only what the Captain has MET: a ship that has answered or been identified (and is still afloat), a station that has answered a hail.
+export const COMMON_VHF = [['CH 16', 156.8], ['CH 13', 156.65], ['CH 6', 156.3], ['CH 67', 156.375]];
+export const onCommon = (mhz) => COMMON_VHF.some(([, m]) => Math.abs(m - mhz) < 0.0125);
+export const isShip = (c) => !!c && (c.kind === 'ship' || String(c.id).startsWith('ship-'));
+const HOME_STATIONS = ['oera-woodshole', 'oera-ops'];   // the Captain's own people are known from the start
+/** What the ship knows of a traffic ship: her record in the shared contact file (docs/TRACKING.md, "Contacts page facts"), or null. Never her true place. `cm.facts` lets a test supply one. */
+export function shipFacts(c) {
+  if (cm.facts) return cm.facts(c);
+  const id = c.vessel ? String(c.vessel.id) : String(c.id).replace(/^ship-/, '');
+  const e = contactsFor('ship').find((x) => x.ref && String(x.ref.id) === id);
+  return e && e.rec ? e.rec : null;
+}
+export const met = (c) => {
+  if (c.vessel) { const r = shipFacts(c); return !!(r && r.ident && r.alive && !r.disabled); }   // a traffic ship: identified, afloat and on the ship's file (owner, B-070)
+  if (isShip(c) || c.kind === 'sub') return true;                      // the scripted vessels of the story are known by name
+  return hailed().includes(c.id) || HOME_STATIONS.includes(c.id) || (c.hidden && activated().includes(c.id));   // a station: once it has answered a hail (SCAN BAND finds it), or the Captain's own
+};
+/** The range to a contact, only where the ship has a way to know it (owner, B-067): a charted station, or a ship whose record holds a place (rec.pos; a bearing alone gives none).
+ *  Returns { nm, approx, ageS } or null. */
+export function rangeFacts(c, s = sim.s) {
+  if (!c) return null;
+  if (!c.vessel && !isShip(c)) return { nm: distNm(s, c), approx: false, ageS: 0 };
+  const r = shipFacts(c); if (!r || !r.pos) return null;
+  return { nm: distNm(s, r.pos), approx: r.fix === 'tma' || (r.pos.err || 0) > 0.3, ageS: r.stale ? r.ageS || 0 : 0 };
+}
+export const knownRange = (c, s = sim.s) => { const f = rangeFacts(c, s); return f ? f.nm : null; };
+/** A bearing the ship holds on a ship she cannot range: from her record's lines (sonar, ESM). */
+export function knownBearing(c) { const r = c && (c.vessel || isShip(c)) ? shipFacts(c) : null; const L = r && [...(r.lines || []), ...(r.esmLines || [])]; return L && L.length ? L[L.length - 1].brg : null; }
+/** Call a ship by name: the Captain picks her from the list; the radio goes to a common channel if it is not on one. */
+export function setTarget(id) { cm.target = id; if (cm.band !== 'VHF' || !onCommon(cm.mhz)) tune('VHF', COMMON_VHF[0][1]); }
+
 // ---- the radio head (owner, 2026-12-14, B-056): any frequency can be hailed; what was said is kept per station ----
 /** the station on a frequency, if one is there (the same test hail() uses) */
-export const stationAt = (band, mhz) => { const step = DIAL[band].fine; return allContacts().find((x) => isActive(x) && x.band === band && Math.abs(x.mhz - mhz) < step * 0.6) || null; };
+export const stationAt = (band, mhz) => {
+  const step = DIAL[band].fine, t = cm.target && allContacts().find((x) => x.id === cm.target);
+  if (t && band === 'VHF' && onCommon(mhz)) return t;   // a ship called by name, on a common channel
+  return allContacts().find((x) => !isShip(x) && isActive(x) && x.band === band && Math.abs(x.mhz - mhz) < step * 0.6) || null;
+};
 const TALK = 'mission.comms.talk';
 /** the key a frequency's talk is kept under: the station's id, or the band and frequency when nobody is there */
 export const talkKey = (band, mhz) => { const c = stationAt(band, mhz); return c ? c.id : `${band}:${(+mhz).toFixed(3)}`; };
