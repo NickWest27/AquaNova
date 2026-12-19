@@ -724,8 +724,8 @@
   "kinds": {
    "whale":  { "label": "Whale", "size": 1, "kt": [1, 4], "quiet": 0.5, "depth": 80 },
    "squall": { "label": "Rain squall", "size": 2, "kt": [6, 12], "quiet": 0.6, "depth": 0 },
-   "ice":    { "label": "Ice", "size": 2, "kt": [0.2, 1], "quiet": 0.5, "depth": 0 },
-   "seabed": { "label": "Seabed noise", "size": 1, "kt": [0, 0.3], "quiet": 0.4, "depth": 0 }
+   "ice":    { "label": "Ice", "mass": true, "size": 2, "kt": [0.2, 1], "quiet": 0.5, "depth": 0 },
+   "seabed": { "label": "Seabed noise", "mass": true, "size": 1, "kt": [0, 0.3], "quiet": 0.4, "depth": 0 }
   },
   "misclass": { "cargo": "tanker", "tanker": "cargo", "trawler": "poacher", "poacher": "trawler", "patrol": "navy", "navy": "patrol" }
  },
