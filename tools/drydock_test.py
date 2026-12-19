@@ -30,6 +30,7 @@ def main():
         page.mouse.click(*at(500, 420)); page.wait_for_timeout(3200)
         check("tap the submarine: back to the launch bay", page.evaluate("document.querySelector('.scene.drydock').hidden && !document.querySelector('.scene.bay').hidden"))
         page.evaluate("window.__aq.scene('drydock')"); page.wait_for_timeout(300)
+        page.evaluate("(async()=>{const G=(await import('./js/persist.js')).gameState; G.updateProperty('progress.met.yardForeman', true)})()")   # not the first meeting: that offers only That's all (owner, B-063)
         page.mouse.click(*at(100, 120)); page.wait_for_timeout(1500)
         D = "!document.querySelector('.dd-dialogue').hidden"
         check("tap elsewhere: Manny's dialogue, built like a crew dialogue (scene picture, rd-box, his words; no portrait row)", page.evaluate(D + " && document.querySelector('.dd-dialogue .rd img').getAttribute('src').includes('yardForeman_scene') && !!document.querySelector('.dd-dialogue .rd-box .comm-reply') && !document.querySelector('.dd-dialogue .comm-face, .dd-dialogue .comm-say')"))

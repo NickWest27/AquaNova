@@ -12,7 +12,7 @@ export function mannyDialogue() {
     el('div', { class: 'comm-reply' }, reply), kids);   // no portrait row: the scene picture is his face (as every crew dialogue on the full picture)
   const root = el('div', { class: 'dd-dialogue', hidden: true }, sceneScreen('yardForeman', box));
   let timer = 0;
-  root.addEventListener('click', (e) => { if (!e.target.closest('.rd-box')) { clearTimeout(timer); root.hidden = true; } });   // a tap outside the box ends his dialogue (owner, B-063), as on the communicator
+  root.addEventListener('click', (e) => { if (e.target.isConnected && !e.target.closest('.rd-box')) {   /* a tapped button replaced by his reply is detached: that was a tap inside the box */ clearTimeout(timer); root.hidden = true; } });   // a tap outside the box ends his dialogue (owner, B-063), as on the communicator
   const menu = (text) => { reply.textContent = text; kids.replaceChildren(...orders().map((t) => el('button', { class: 'comm-line chip', text: t, 'data-order': t, onclick: () => pick(t) }))); };
   function pick(t) {
     const r = run(t);
