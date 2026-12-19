@@ -126,7 +126,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     if (tiles.length) {
       ctx.save(); const clip = new Path2D();
       for (const r of view.runs) clip.rect(p.x(r.lon0), p.y(r.lat1), (r.lon1 - r.lon0) * kx, (r.lat1 - r.lat0) * ky);
-      for (const q of src) { const n = q.live || q.nm, cx = p.x(q.lon), cy = p.y(q.lat); clip.moveTo(cx + n * scale, cy); clip.arc(cx, cy, n * scale, 0, 6.2832); }   // live rings (a sweep shows what it has charted, not its whole 8 nm)
+      for (const q of src) { const n = q.live || q.nm; seafloor.visPoints(q.lat, q.lon, n).forEach((v, i) => (i ? clip.lineTo(p.x(v.lon), p.y(v.lat)) : clip.moveTo(p.x(v.lon), p.y(v.lat)))); clip.closePath(); }   // a ring cut short by any coast in the way (line of sight, B-069)   // live rings (a sweep shows what it has charted, not its whole 8 nm)
       ctx.clip(clip);
       for (const t of tiles) strokeLevels(t, p, w, h, true, ox, oy);
       // the mapping sonar at work (owner, 2026-11-30): the contours light up as the sound passes over them, then dim back.

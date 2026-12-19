@@ -102,8 +102,8 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
       const tiles = seafloor.loadTiles([...view.keys, ...live.flatMap((q) => seafloor.tilesNear(q.lat, q.lon, q.nm))], () => {});
       if (tiles.length) {
         const rects = view.runs.map((r) => ({ e0: (r.lon0 - c.lon) * kx, e1: (r.lon1 - c.lon) * kx, n0: (r.lat0 - c.lat) * ky, n1: (r.lat1 - c.lat) * ky }));
-        const rings = live.map((q) => ({ e: (q.lon - c.lon) * kx, n: (q.lat - c.lat) * ky, r2: ((q.live || q.nm) * scale) ** 2 }));
-        const clip = (x, y) => { const u = unrot(x, y); return rings.some((g) => (u.e - g.e) ** 2 + (u.n - g.n) ** 2 <= g.r2) || rects.some((r) => u.e >= r.e0 && u.e <= r.e1 && u.n >= r.n0 && u.n <= r.n1); };
+        const rings = live.map((q) => ({ e: (q.lon - c.lon) * kx, n: (q.lat - c.lat) * ky, r2: ((q.live || q.nm) * scale) ** 2, R: seafloor.reach(q.lat, q.lon, q.live || q.nm) }));
+        const clip = (x, y) => { const u = unrot(x, y); return rings.some((g) => (u.e - g.e) ** 2 + (u.n - g.n) ** 2 <= g.r2 && seafloor.losClear(g.R, (u.e - g.e) / scale, (u.n - g.n) / scale)) || rects.some((r) => u.e >= r.e0 && u.e <= r.e1 && u.n >= r.n0 && u.n <= r.n1); };
         const [c100, cMin] = st.fill ? ['#4A6582', '#263B59'] : ['#2673AD', '#174575'];   // over the fill: grey-blue, so the lines still show on the bands
         const fine = (l) => (l === 0 ? null : l >= -20 ? C.shallow : !(l > -200 || (l > -1000 ? l % 20 === 0 : l > -3500 ? l % 50 === 0 : l % 100 === 0)) ? null : l % 100 === 0 ? c100 : cMin);
         if (on('contours')) for (const t of tiles) lines(t, fine, false, clip);   // the sweep and survey glow below show even with contours off: the sonar at work

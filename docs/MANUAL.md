@@ -461,7 +461,7 @@ Every harbour with shallow water round its dock has a **buoyed channel**: a dred
 
 ### Charts
 - **Colours:** bold dark yellow is **land**; light yellow is **shallow water** (20 m or less); blue lines are depth contours; the **purple dashed line is 120 m**, the least water super cruise needs (it is on the published charts, so it shows everywhere the survey has it: the shelf and the canyons).
-- **Fog of war:** the chart starts rough. Wherever the ship (or an AURA) has been with her sonar on, the sea floor stays charted in detail. With the sonar on (passive or active) the ship maps **4 nm** round her, shown by a dashed ring; with the sonar **off** she charts nothing new and the ring is gone. AURAs map round themselves.
+- **Fog of war:** the chart starts rough. Wherever the ship (or an AURA) has been with her sonar on, the sea floor stays charted in detail. With the sonar on (passive or active) the ship maps **4 nm** round her, shown by a dashed ring; with the sonar **off** she charts nothing new and the ring is gone. AURAs map round themselves. **Land blocks the sonar's view:** a cell behind a headland or an island is not charted (shoals and ridges do not block, only the coast); the synthetic view still draws a continuous floor round you.
 - **Area of Operations:** outside the charted area is hatched red. Missions may add a box (a trials or patrol area).
 - **Zoom:** 0.5 to 256 nm.
 

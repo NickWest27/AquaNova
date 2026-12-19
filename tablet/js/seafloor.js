@@ -256,14 +256,61 @@ seafloor.loadTiles = (keys, onLoad) => {
 // The map starts dark. Anywhere the ship's sonar, or an AURA, has looked stays charted in fine detail for good.
 // One bit per 0.01 degree cell (about 0.6 nm). Saved as a run-length string under navigation.charted.
 const CC = 0.01;
-const chart = seafloor.chart = { nx: 0, ny: 0, bits: null, last: new Map(), pending: null, version: 0 };
+const chart = seafloor.chart = { nx: 0, ny: 0, bits: null, rbits: null, last: new Map(), pending: null, version: 0 };
 function initChart() {
   const [W, S, E, N] = seafloor.idx.bounds;
-  chart.nx = Math.ceil((E - W) / CC); chart.ny = Math.ceil((N - S) / CC); chart.bits = new Uint8Array(chart.nx * chart.ny); chart.last.clear();
+  chart.nx = Math.ceil((E - W) / CC); chart.ny = Math.ceil((N - S) / CC); chart.bits = new Uint8Array(chart.nx * chart.ny); chart.rbits = new Uint8Array(chart.nx * chart.ny); chart.last.clear();
   if (chart.pending != null) { const s = chart.pending; chart.pending = null; seafloor.setChart(s); }
 }
 const baseLoad = seafloor.load;
 seafloor.load = async () => { const ok = await baseLoad(); if (ok && !chart.bits) initChart(); return ok; };
+
+// ---------- Line of sight (owner, 2026-12-19, B-069: land blocks mapping of the contours behind it) ----------
+// The chart is charted only where the sound can reach: a cell behind a headland or an island, seen from the sensor, is not mapped. Shoals and ridges do not block, only the
+// drawn coast line does (the same line the chart draws and the ship stops at). Rays every degree from the sensor find the first coast crossing; crossings within LOS_SKIP_NM of the
+// sensor are ignored, so a ship at a pier (whose berth the line puts on land) is not blinded by her own harbour wall.
+//   chart.bits  = what the sensors have reached in line of sight: saved, drawn on the NAV chart (fine contours, fog), what missions count.
+//   chart.rbits = what has been within sensor RANGE, shadows or not (this session only): synthetic vision draws a continuous floor from bits OR rbits (isSeen),
+//                 so a land shadow never leaves a pit in the 3D sea floor; the true bathymetry is drawn, limited to what a sensor's range has covered.
+const LOS_SKIP_NM = 0.3, LOS_RAYS = 360;
+const reachCache = new Map();
+/** Distance in nm from (lat, lon) to the first coast line along each whole-degree bearing (index = bearing), out to about nm; Infinity where clear. Cached by position and range. */
+seafloor.reach = (lat, lon, nm) => {
+  const key = `${Math.round(lat / 0.002)}_${Math.round(lon / 0.002)}_${Math.ceil(nm / 2)}`, hit = reachCache.get(key); if (hit) return hit;
+  const R = new Float32Array(LOS_RAYS).fill(Infinity), coast = seafloor.rough && seafloor.rough.find((l) => l.l === 0);
+  if (coast && nm > LOS_SKIP_NM) {
+    const reachNm = Math.ceil(nm / 2) * 2 + 0.5, kx = Math.cos((lat * Math.PI) / 180), dLat = reachNm / NM_PER_DEG, dLon = dLat / kx, segs = [];
+    for (const ln of coast.lines) {
+      if (ln.x1 < lon - dLon || ln.x0 > lon + dLon || ln.y1 < lat - dLat || ln.y0 > lat + dLat) continue;
+      const a = ln.a;
+      for (let i = 0; i + 3 < a.length; i += 2) {   // only the segments that touch the box round the sensor (a mainland coast is one line of thousands of points)
+        const x0 = a[i], y0 = a[i + 1], x1 = a[i + 2], y1 = a[i + 3];
+        if ((x0 < lon - dLon && x1 < lon - dLon) || (x0 > lon + dLon && x1 > lon + dLon) || (y0 < lat - dLat && y1 < lat - dLat) || (y0 > lat + dLat && y1 > lat + dLat)) continue;
+        segs.push((x0 - lon) * NM_PER_DEG * kx, (y0 - lat) * NM_PER_DEG, (x1 - lon) * NM_PER_DEG * kx, (y1 - lat) * NM_PER_DEG);
+      }
+    }
+    for (let b = 0; b < LOS_RAYS; b++) {
+      const dx = Math.sin((b * Math.PI) / 180), dy = Math.cos((b * Math.PI) / 180); let best = Infinity;
+      for (let q = 0; q < segs.length; q += 4) {
+        const ax = segs[q], ay = segs[q + 1], ex = segs[q + 2] - ax, ey = segs[q + 3] - ay, den = dx * ey - dy * ex; if (!den) continue;
+        const t = (ax * ey - ay * ex) / den, u = (ax * dy - ay * dx) / den;   // ray: t * d ; segment: a + u * e
+        if (t >= LOS_SKIP_NM && t < best && u >= 0 && u <= 1) best = t;
+      }
+      R[b] = best;
+    }
+  }
+  if (reachCache.size > 24) reachCache.delete(reachCache.keys().next().value);
+  reachCache.set(key, R); return R;
+};
+/** Is a point at (e, n) nm east and north of the sensor in its line of sight, given its reach array? (The ray either side of the bearing must be clear too, so a thin spit does not leak.) */
+const losClear = (R, e, n) => { const d = Math.hypot(e, n), b = Math.round((Math.atan2(e, n) * 180) / Math.PI + 360) % 360; return d <= Math.min(R[(b + 359) % 360], R[b], R[(b + 1) % 360]); };
+seafloor.losClear = losClear;
+/** The outline of what a sensor at (lat, lon) can see out to nm, as [{ lat, lon }] every 2 degrees: a circle cut short by any coast in the way (for the NAV chart's live ring). */
+seafloor.visPoints = (lat, lon, nm) => {
+  const R = seafloor.reach(lat, lon, nm), kx = Math.cos((lat * Math.PI) / 180), out = [];
+  for (let b = 0; b < LOS_RAYS; b += 2) { const d = Math.min(nm, Math.min(R[b], R[(b + 1) % 360] ?? R[b])), r = (b * Math.PI) / 180; out.push({ lat: lat + (d * Math.cos(r)) / NM_PER_DEG, lon: lon + (d * Math.sin(r)) / (NM_PER_DEG * kx) }); }
+  return out;
+};
 
 /** Mark everything within nm of a point as charted. key names the source (ship, an AURA) so a source that has not moved costs nothing. */
 seafloor.forget = (key) => chart.last && chart.last.delete(key);   // a new pass (a fresh map sweep) charts from the start
@@ -275,29 +322,35 @@ seafloor.mark = (key, lat, lon, nm) => {
   const [W, , , N] = seafloor.idx.bounds, kx = Math.cos((lat * Math.PI) / 180), dLat = nm / NM_PER_DEG, dLon = dLat / kx, half = (Math.hypot(CC, CC * kx) / 2) * NM_PER_DEG;
   const i0 = Math.max(0, Math.floor((lon - dLon - W) / CC)), i1 = Math.min(chart.nx - 1, Math.floor((lon + dLon - W) / CC));
   const j0 = Math.max(0, Math.floor((N - lat - dLat) / CC)), j1 = Math.min(chart.ny - 1, Math.floor((N - lat + dLat) / CC));
+  const R = seafloor.reach(lat, lon, nm);
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-    const cl = N - (j + 0.5) * CC, co = W + (i + 0.5) * CC;
-    if (Math.hypot((cl - lat) * NM_PER_DEG, (co - lon) * NM_PER_DEG * kx) + half <= nm && !chart.bits[j * chart.nx + i]) { chart.bits[j * chart.nx + i] = 1; chart.version++; }   // only a cell wholly inside the ring: the chart never shows past the dashed ring (owner, 2026-11-30)
+    const cl = N - (j + 0.5) * CC, co = W + (i + 0.5) * CC, k = j * chart.nx + i;
+    if (Math.hypot((cl - lat) * NM_PER_DEG, (co - lon) * NM_PER_DEG * kx) + half <= nm) {
+      chart.rbits[k] = 1;
+      if (!chart.bits[k] && losClear(R, (co - lon) * NM_PER_DEG * kx, (cl - lat) * NM_PER_DEG)) { chart.bits[k] = 1; chart.version++; }   // only a cell wholly inside the ring: the chart never shows past the dashed ring (owner, 2026-11-30)
+    }
   }
 };
 /** Chart a wedge out to nm, between true bearings a0 and a1 (degrees, a1 > a0): the full map sweep fills the chart in as its beam turns
  *  (owner, 2026-11-30: it used to give all the contours at once). */
 seafloor.markWedge = (lat, lon, nm, a0, a1) => {
   if (!chart.bits || a1 <= a0) return;
-  const [W, , , N] = seafloor.idx.bounds, kx = Math.cos((lat * Math.PI) / 180), dLat = nm / NM_PER_DEG, dLon = dLat / kx, span = a1 - a0;
+  const [W, , , N] = seafloor.idx.bounds, kx = Math.cos((lat * Math.PI) / 180), dLat = nm / NM_PER_DEG, dLon = dLat / kx, span = a1 - a0, R = seafloor.reach(lat, lon, nm);
   const i0 = Math.max(0, Math.floor((lon - dLon - W) / CC)), i1 = Math.min(chart.nx - 1, Math.floor((lon + dLon - W) / CC));
   const j0 = Math.max(0, Math.floor((N - lat - dLat) / CC)), j1 = Math.min(chart.ny - 1, Math.floor((N - lat + dLat) / CC));
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-    const k = j * chart.nx + i; if (chart.bits[k]) continue;
+    const k = j * chart.nx + i; if (chart.bits[k] && chart.rbits[k]) continue;
     const e = (W + (i + 0.5) * CC - lon) * NM_PER_DEG * kx, n = (N - (j + 0.5) * CC - lat) * NM_PER_DEG, r = Math.hypot(e, n);
     if (r > nm + 0.15) continue;
     const b = (((Math.atan2(e, n) * 180) / Math.PI) + 360) % 360;
-    if (r < 0.3 || span >= 360 || (((b - a0) % 360) + 360) % 360 <= span) { chart.bits[k] = 1; chart.version++; }
+    if (r < 0.3 || span >= 360 || (((b - a0) % 360) + 360) % 360 <= span) { chart.rbits[k] = 1; if (losClear(R, e, n)) { chart.bits[k] = 1; chart.version++; } }
   }
 };
-seafloor.clearChart = () => { if (chart.bits) { chart.bits.fill(0); chart.last.clear(); chart.version++; } };
+seafloor.clearChart = () => { if (chart.bits) { chart.bits.fill(0); chart.rbits.fill(0); chart.last.clear(); chart.version++; } };
 seafloor.chartedCount = () => { let n = 0; if (chart.bits) for (let i = 0; i < chart.bits.length; i++) n += chart.bits[i]; return n; };
 seafloor.isCharted = (lat, lon) => { if (!chart.bits || !seafloor.inside(lat, lon)) return false; const [W, , , N] = seafloor.idx.bounds; return chart.bits[Math.min(chart.ny - 1, Math.floor((N - lat) / CC)) * chart.nx + Math.min(chart.nx - 1, Math.floor((lon - W) / CC))] === 1; };
+/** Charted in line of sight OR within a sensor's range at some time this session (shadows or not): what synthetic vision draws, so land shadows leave no pits in the 3D floor. */
+seafloor.isSeen = (lat, lon) => { if (!chart.bits || !seafloor.inside(lat, lon)) return false; const [W, , , N] = seafloor.idx.bounds, k = Math.min(chart.ny - 1, Math.floor((N - lat) / CC)) * chart.nx + Math.min(chart.nx - 1, Math.floor((lon - W) / CC)); return chart.bits[k] === 1 || chart.rbits[k] === 1; };
 
 /** Charted cells inside a view box, as horizontal runs { lat0, lat1, lon0, lon1 }, plus the fine tile keys they need. */
 seafloor.chartView = (latMin, latMax, lonMin, lonMax) => {
@@ -330,7 +383,7 @@ seafloor.chartToString = () => {
 };
 seafloor.setChart = (str) => {
   if (!chart.bits) { chart.pending = str || ''; return; }
-  chart.bits.fill(0); chart.last.clear(); chart.version++;
+  chart.bits.fill(0); chart.rbits.fill(0); chart.last.clear(); chart.version++;
   if (!str) return;
   // New saves start with "w<columns>"; saves from before the map grew have no prefix and were 463 columns wide. Rows start at the same north edge, so cells map straight across.
   const parts = String(str).split(','); let nxo = 463;
