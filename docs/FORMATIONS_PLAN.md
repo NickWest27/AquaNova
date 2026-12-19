@@ -1,4 +1,4 @@
-# AURA formation shapes: line abreast, trail, arrow (B-068, a plan, nothing built; 2026-12-19)
+# AURA formation shapes: line abreast, trail, arrow (B-068; plan 2026-12-19, BUILT the same day, see the end)
 Owner idea: "Advanced AURA formation can be: line abreast, trail, and arrow."
 
 ## Where it lives now
@@ -36,3 +36,10 @@ With one or two AURAs: line abreast and arrow both put them either side of the t
 2. At rest, all shapes fall back to the picket all round. Right?
 3. Should the trail put one AURA astern of the ship, to cover her stern arc (the ship's own blind spot)? (Proposed: yes for n >= 3.)
 4. Should a shape be a research (like `aura-fast-ears`) or available from the start?
+
+## Built (2026-12-19), with the owner's answers
+1. Orientation: the ship's heading (the plotted course ahead is the heading anyway).
+2. At rest all shapes fall back to the picket; investigate and intercept orders are unchanged (the AURA leaves its slot and returns; slots are kept for every formation member, so the others do not shuffle).
+3. Trail: 1 AURA: one behind; 2: one in front, one behind; 3: one in front, two behind; 4: one in front, three behind.
+4. Unlocked by the research `aura-shapes` ("Advanced AURA control": 10 research hours, $150,000, installs at the dock in 12 h). Locked: the order is refused (`sim.setAuraShape` returns `{ ok: false, why: 'locked' }`), the shape in force is the screen (`auraShapeNow()`), and the shape box on the AURA page says LOCKED.
+Code: `sim.js` (`AURA_SHAPES`, `shapeOffsets`, `shapeSlot`, `auraShapeNow`, `sim.setAuraShape`, the escort goal), `persist.js` (`navigation.auraShape`), `science.js` (the topic), `auraView.js` (`shapeInfo`, `cycleShape`), `pxAura.js` (the shape box, hit id `shape`). Spacing is still WIDE/NARROW (R, the formation radius); the whole shape is scaled to stay inside 0.85 of the control link.

@@ -545,6 +545,29 @@ with sync_playwright() as p:
       T.traffic.cand=[v]; T.traffic.known.clear(); for(let i=0;i<4;i++) sim.step(5); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:al'); const out={alive:c&&c.rec.alive, dis:c&&c.rec.disabled, esm:Array.isArray(c&&c.rec.esmLines), ident:c&&c.rec.ident};
       T.traffic.sunk.add('t:al'); const c2=S.contactsFor('ship').find(c=>c.id==='ship:t:al'); out.alive2=c2?c2.rec.alive:null; T.traffic.sunk.delete('t:al'); T.traffic.cand=[]; return out""")
     check("Contacts page facts: the record carries alive, disabled and esmLines, so the Comms page lists only identified, living vessels and knows an ESM contact is a bearing only", r["alive"] is True and r["dis"] is False and r["esm"] and r["ident"] and r["alive2"] in (False, None), r)
+    # ---- AURA formation shapes (owner, 2026-12-19, B-068): locked until the research Advanced AURA control ----
+    r = js("""const SM=await import('./js/sim.js'); const Sc=await import('./js/science.js'); const V=await import('./js/auraView.js'); const g=(await import('./js/persist.js')).gameState; const learn=(ids)=>{const q=g.getProperty('mission.science')||{}; g.updateProperty('mission.science',{...q, done: ids});};
+      const out={}; learn([]); out.topic=Sc.TOPICS.some(t=>t.id==='aura-shapes'); out.locked=sim.setAuraShape('arrow'); out.nowLocked=SM.auraShapeNow(); out.infoLocked=V.shapeInfo().unlocked; out.cycleLocked=V.cycleShape();
+      learn(['aura-shapes']); out.ok=sim.setAuraShape('trail'); out.now=SM.auraShapeNow(); out.bad=sim.setAuraShape('wedge');
+      const off=(sh,n)=>SM.shapeOffsets(sh,n).map(q=>[+q.f.toFixed(2),+q.s.toFixed(2)]);
+      out.trail=[1,2,3,4].map(n=>off('trail',n)); out.abreast=off('abreast',4); out.arrow=off('arrow',5);
+      out.cap=SM.shapeSlot(3,4,'trail',2).ring; out.unc=SM.shapeSlot(3,4,'trail',99).ring;
+      out.cyc=[]; sim.setAuraShape('screen'); for(let i=0;i<5;i++){ V.cycleShape(); out.cyc.push(sim.s.auraShape); }
+      sim.setAuraShape('arrow'); const P=await import('./js/persist.js'); P.snapshotSim(); out.saved=g.getProperty('navigation.auraShape'); sim.s.auraShape='screen'; P.restoreSim(); out.kept=sim.s.auraShape; learn([]); out.afterLoss=SM.auraShapeNow(); sim.setAuraShape('screen'); return out""")
+    tr = r["trail"]
+    check("shapes: a research topic 'Advanced AURA control' exists; until it is done the screen is the only shape (the order is refused with 'locked', the shape box says so)", r["topic"] and r["locked"] == {"ok": False, "why": "locked"} and r["nowLocked"] == "screen" and not r["infoLocked"] and r["cycleLocked"] is False, r)
+    check("shapes: once researched the shape can be set and cycles screen, abreast, trail, arrow; it is saved, and lost research falls back to the screen", r["ok"]["ok"] and r["now"] == "trail" and not r["bad"]["ok"] and r["cyc"][:4] == ["abreast", "trail", "arrow", "screen"] and r["saved"] == "arrow" and r["kept"] == "arrow" and r["afterLoss"] == "screen", r)
+    check("shapes: trail by number of AURAs: one behind; one in front and one behind; one in front and two behind; one in front and three behind", tr[0] == [[-1, 0]] and tr[1][0][0] > 0 and tr[1][1][0] < 0 and tr[2][0][0] > 0 and all(q[0] < 0 for q in tr[2][1:]) and tr[3][0][0] > 0 and all(q[0] < 0 for q in tr[3][1:]) and len(tr[3]) == 4 and all(q[1] == 0 for q in tr[3]), r)
+    check("shapes: line abreast is one line across the bow (same distance ahead, evenly spaced, centred); arrow has one at the point and arms swept back either side", len({q[0] for q in r["abreast"]}) == 1 and abs(sum(q[1] for q in r["abreast"])) < 0.01 and r["abreast"][0][1] < r["abreast"][1][1] and r["arrow"][0] == [1, 0] and r["arrow"][1][1] == -r["arrow"][2][1] != 0 and all(q[0] < 1 for q in r["arrow"][1:]), r)
+    check("shapes: a shape is scaled to stay inside the control link (no AURA further than the cap)", r["cap"] <= 2.0001 and r["unc"] > 2, r)
+    r = js("""const SM=await import('./js/sim.js'); const g=(await import('./js/persist.js')).gameState; const q=g.getProperty('mission.science')||{}; g.updateProperty('mission.science',{...q, done:['aura-shapes']});
+      const s=sim.s, k=Math.cos(s.lat*Math.PI/180)*60; Object.defineProperty(s,'speed',{value:0,writable:true,configurable:true,enumerable:true}); const c0=s.pois.find(p=>p.name==='Deep Trench Alpha'); Object.assign(s,{lat:c0.lat,lon:c0.lon,docked:false,at:null,wpt:null,route:null,heading:90,targetHeading:90,depth:100,targetDepth:100,throttle:0}); s.cruise=false; s.auraForm='tight';
+      const mk=(n,df,ds)=>({n,lat:s.lat+ds/60,lon:s.lon+df/k,mode:'escort',thr:0,target:null,busy:0,bat:100,heading:90,dark:false,dead:false,surfaced:false}); s.auras=[mk(1,1,0),mk(2,0.3,0.3),mk(3,-0.3,-0.3)]; sim.setAuraAuto(false);
+      sim.setAuraShape('trail'); s.speed=10; const fwd=(w)=>((w.lon-s.lon)*k);   // heading east: forward is +lon
+      const R=SM.formationRadius('tight', s.auras[0]); for(let i=0;i<900;i++){ s.speed=10; s.lon+=0; sim.step(0.5); }
+      const out={R, f:s.auras.map(w=>+fwd(w).toFixed(2)), brg:s.auras.map(w=>Math.round(SM.toward(s,w).brg))};
+      s.speed=0; sim.setAuraShape('screen'); s.auras=[]; return out""")
+    check("shapes: underway in trail an AURA takes the front place and the others fall in behind the ship (the AURAs are ahead and astern along the heading)", sorted(r["f"])[0] < -0.2 and sorted(r["f"])[-1] > 0.2, r)
     check("no page errors", not errs, errs)
     b.close()
 server.shutdown(); print("\nAll checks passed." if not fails else f"\n{len(fails)} FAILED: {fails}")

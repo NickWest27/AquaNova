@@ -49,7 +49,7 @@ export const sim = {
     throttle: 0, speed: 0, depth: 0, targetDepth: 0,
     battery: 100, oxygen: 100, hull: 100, co2: 0.04, temp: 4.1, power: 0,
     ballast: 100, comms: true, sonar: true, sonarActive: false, pingAt: -1e9, activeSince: 0, lights: true, pois: [], beam: null, mapping: true, listen: null, wpt: null, fixes: [], wpN: 0, route: [], routeSnapped: false, _routeFor: null, at: null,
-    clock: 6 * 3600, docked: false, damage: 0, floor: null, auras: [], cruise: false, hug: false, auraForm: 'loose', auraAuto: true, auraChased: [], auraDepth: 'auto', sweepUntil: 0,     // clock = game seconds since Day 1 00:00
+    clock: 6 * 3600, docked: false, damage: 0, floor: null, auras: [], cruise: false, hug: false, auraForm: 'loose', auraShape: 'screen', auraAuto: true, auraChased: [], auraDepth: 'auto', sweepUntil: 0,     // clock = game seconds since Day 1 00:00
   },
   listeners: new Set(),
   dirty: true,
@@ -355,6 +355,28 @@ export function screenSlot(i, n, form, underway = true) {
   return { rel: k < mids.length ? mids[k] : 0, ring: k < mids.length ? 1.8 : 2.6, buzz: true };
 }
 export const AURA_OVERLAP = { loose: 0.05, tight: 0.5 };
+/** Formation shapes (owner, 2026-12-19, B-068): screen is the arc ahead of the bow (always there); the others are unlocked by the research 'aura-shapes' (Advanced AURA control). */
+export const AURA_SHAPES = { screen: 'Screen', abreast: 'Line abreast', trail: 'Trail', arrow: 'Arrow' };
+export const SHAPE_RESEARCH = 'aura-shapes';
+/** The shape in force: the chosen one only once the research is done (a save from before it, or a lost research, falls back to the screen). */
+export const auraShapeNow = () => (sim.researched && sim.researched(SHAPE_RESEARCH) && AURA_SHAPES[sim.s.auraShape] ? sim.s.auraShape : 'screen');
+/** The place of member i of n in a shape, in units of the formation radius R: forward f (along the heading) and to starboard s.
+ *  Trail: 1: one behind; 2: one in front, one behind; 3: one in front, two behind; 4: one in front, three behind (owner). Abreast: a line across the bow. Arrow: one at the point, the rest on two arms swept back. */
+export function shapeOffsets(shape, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    if (shape === 'abreast') out.push({ f: 0.8, s: (i - (n - 1) / 2) * 0.9 });
+    else if (shape === 'trail') out.push(n === 1 ? { f: -1, s: 0 } : i === 0 ? { f: 1, s: 0 } : { f: -(1 + 0.7 * (i - 1)), s: 0 });
+    else if (shape === 'arrow') { const k = Math.ceil(i / 2), side = i % 2 ? 1 : -1; out.push(i === 0 ? { f: 1, s: 0 } : { f: 1 - 0.7 * k, s: side * 0.7 * k }); }
+    else out.push({ f: 1, s: 0 });
+  }
+  return out;
+}
+/** A shape's slot for member i of n as the screen's polar form: { rel: degrees off the heading, ring: x R, buzz }. capR: the farthest allowed from the ship in units of R (the control link): the whole shape is scaled to fit. */
+export function shapeSlot(i, n, shape, capR = Infinity) {
+  const o = shapeOffsets(shape, n), far = Math.max(...o.map((q) => Math.hypot(q.f, q.s))), k = far > capR ? capR / far : 1, q = o[i] || o[0];
+  return { rel: (Math.atan2(q.s, q.f) * 180) / Math.PI, ring: Math.hypot(q.f, q.s) * k, buzz: false };
+}
 /** Distance between two scan-ring centres (nm) at which the rings overlap by `frac` of the SMALLER ring's area. */
 export function ringDistance(r1, r2, frac) {
   const lens = (d) => {
@@ -425,6 +447,11 @@ sim.orderAura = (n, order, opts = {}) => {
 };
 sim.setAuraDepth = (dep) => { if (!AURA_DEPTHS[dep]) return false; sim.s.auraDepth = dep; sim.touch(); return true; };
 sim.setAuraAuto = (on) => { sim.s.auraAuto = !!on; sim.touch(); return sim.s.auraAuto; };
+sim.setAuraShape = (k) => {
+  if (!AURA_SHAPES[k]) return { ok: false, why: 'unknown' };
+  if (k !== 'screen' && !(sim.researched && sim.researched(SHAPE_RESEARCH))) return { ok: false, why: 'locked' };
+  sim.s.auraShape = k; sim.s.auras.forEach((w) => { if (w.mode === 'escort') w.route = null; }); sim.touch(); return { ok: true };
+};
 sim.setAuraForm = (f) => { if (f !== 'loose' && f !== 'tight') return false; sim.s.auraForm = f; sim.s.auras.forEach((w) => { if (w.mode === 'escort') w.route = null; }); sim.touch(); return true; };
 /** Manual helm: turn -1/0/1 (held), thr 0..1 (share of top speed). */
 sim.auraHelm = (n, { turn, thr } = {}) => { const w = sim.s.auras.find((q) => q.n === n); if (!w || w.mode !== 'manual' || !sim.auraLink(w).raw) return false; if (turn != null) w.turn = turn; if (thr != null) w.thr = Math.max(0, Math.min(1, thr)); return true; };
@@ -657,7 +684,8 @@ function stepAuras(dt) {
       }
       return true;
     }
-    if (w.mode === 'escort') { const i = esc.indexOf(w), sl = screenSlot(i, esc.length, s.auraForm, s.speed > 1), buzz = sl.buzz ? SCREEN_BUZZ_DEG * (s.auraForm === 'tight' ? 0.5 : 1) * Math.sin((s.clock / 300) * 2 * Math.PI + w.n * 1.7) : 0, a = ((s.heading + sl.rel + buzz) * Math.PI) / 180, rr = ring * sl.ring; goal = { lat: s.lat + (Math.cos(a) * rr) / NM_PER_DEG_LAT, lon: s.lon + (Math.sin(a) * rr) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)) }; w.slotNm = toward(w, goal).nm; w.rejoin = w.slotNm > 0.6 || (w.rejoin && w.slotNm > 0.25); }   // how far from its place in the formation (the AURA page: Returning to formation)
+    if (w.mode === 'escort') { const shp = auraShapeNow(), members = s.auras.filter((q) => !q.dead && !q.arrived && q.mode !== 'relay').sort((x, y) => x.n - y.n), shaped = shp !== 'screen' && s.speed > 1 && members.indexOf(w) >= 0, i = esc.indexOf(w), capNm = AURA_LINK_NM * sim.lpiFactor(w) * 0.85,
+        sl = shaped ? shapeSlot(members.indexOf(w), members.length, shp, capNm / Math.max(0.1, ring)) : screenSlot(i, esc.length, s.auraForm, s.speed > 1), buzz = sl.buzz ? SCREEN_BUZZ_DEG * (s.auraForm === 'tight' ? 0.5 : 1) * Math.sin((s.clock / 300) * 2 * Math.PI + w.n * 1.7) : 0, a = ((s.heading + sl.rel + buzz) * Math.PI) / 180, rr = ring * sl.ring; goal = { lat: s.lat + (Math.cos(a) * rr) / NM_PER_DEG_LAT, lon: s.lon + (Math.sin(a) * rr) / (NM_PER_DEG_LAT * Math.cos((s.lat * Math.PI) / 180)) }; w.slotNm = toward(w, goal).nm; w.rejoin = w.slotNm > 0.6 || (w.rejoin && w.slotNm > 0.25); }   // how far from its place in the formation (the AURA page: Returning to formation)
     else if (w.mode === 'search') { const pts = patternPoints(w.pat || (w.pat = { lat: w.lat, lon: w.lon, k: 1, t: 0 })); goal = pts[w.pat.k - 1]; if (!goal) { w.mode = 'escort'; w.pat = null; w.route = null; sim.emit('aura-search-done', w); return true; } }
     else if (w.mode === 'reach') {   // reaching for a lost AURA: done when it is back (or gone), or if the ship runs away from us
       const lost = s.auras.find((q) => q.n === w.reachFor);
