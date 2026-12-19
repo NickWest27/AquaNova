@@ -53,12 +53,13 @@ def main():
         setup = """const A=T.traffic.active; A.length=0; const mk=(id,name,ident,pos)=>({v:{id,name,mhz:156.8,depth:0,ident,falseContact:false,reply:0,kind:'trader'}, lat:sim.s.lat+0.05, lon:sim.s.lon, shown:true, pos:pos?{lat:sim.s.lat+0.05,lon:sim.s.lon,err:0.1}:null, nm:3});
           A.push(mk('Q1','MV Unmet',false,false), mk('Q2','MV Met',true,true), mk('Q3','MV Tracked',true,false)); """
         js(setup)
+        js("CM.cm.facts = (c) => ({'ship-Q1': null, 'ship-Q2': {ident:true, alive:true, fix:'fix', pos:{lat:sim.s.lat+0.05, lon:sim.s.lon, err:0.05}}, 'ship-Q3': {ident:true, alive:true, fix:'bearing', pos:null, lines:[{brg:42}]}})[c.id] || null;")
         res = js("const hs=T.hailContacts(); const rows=V.freqList('VHF'); const ships=rows.filter(r=>r.ship).map(r=>r.name); return {ships, mh:hs.map(h=>h.mhz), common:CM.COMMON_VHF.map(c=>c[1])}")
         check("B-070: ships have no frequency of their own: every ship is on a common channel", all(m in res["common"] for m in res["mh"]), res)
         check("B-070: only the ships that are met are listed, by name (an unmet one is not)", res["ships"] == ["MV MET", "MV TRACKED"], res)
         d = js("const a=T.hailContacts().find(h=>h.id==='ship-Q2'), c=T.hailContacts().find(h=>h.id==='ship-Q3'); return {tracked:V.distText({id:'ship-Q2', c:a}), notTracked:V.distText({id:'ship-Q3', c:c})}")
         check("B-067: a range for a ship with a position fix", d["tracked"].endswith("NM"), d)
-        check("B-067: no range for a ship the ship cannot range (no number made up)", "NM" not in d["notTracked"], d)
+        check("B-067: no range for a ship the ship cannot range (no number made up); the bearing she holds instead", "NM" not in d["notTracked"] and "042" in d["notTracked"], d)
         r = js("const c=T.hailContacts().find(h=>h.id==='ship-Q2'); V.pickShip(c); const st=CM.stationAt(CM.cm.band, CM.cm.mhz); const r=V.hailNow(); return {band:CM.cm.band, on:CM.onCommon(CM.cm.mhz), target:CM.cm.target, st:st&&st.name, log:CM.talkLog('ship-Q2').length}")
         check("B-070: tapping a ship in the list tunes a common channel and calls her by name", r["band"] == "VHF" and r["on"] and r["target"] == "ship-Q2" and r["st"] == "MV Met" and r["log"] >= 2, r)
         # stations: listed once met; the home stations from the start

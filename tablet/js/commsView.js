@@ -11,7 +11,7 @@ import { mailZoom, sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
 import { toast } from './util.js';
 import { ANTS, ant, setAnt, antDepth, deployBuoy, stowBuoy, buoyState, buoyDepth, buoyNeed, BUOY_KT, SOURCES, cm, LINKS, BANDS, linkState, activeLink, canTransmit, bestSource,
-  DIAL, loadContacts, isActive, hailed, tune, hail, emf, authCode, bandOpen, distNm, scan, stationAt, talkKey, talkLog, GUARDS, allContacts, rangeOf, COMMON_VHF, onCommon, isShip, met, knownRange, setTarget } from './commsModel.js';
+  DIAL, loadContacts, isActive, hailed, tune, hail, emf, authCode, bandOpen, distNm, scan, stationAt, talkKey, talkLog, GUARDS, allContacts, rangeOf, COMMON_VHF, onCommon, isShip, met, knownRange, rangeFacts, knownBearing, setTarget } from './commsModel.js';
 import { startReport, transferring, logSent } from './transfer.js';
 import missions from '../../game/systems/missionManager.js';
 import { logAccepted } from './missionLog.js';
@@ -197,9 +197,9 @@ export const dirList = () => {
 export const dirTo = (n) => { ui.dirTop = Math.max(0, Math.min(Math.max(0, dirList().length - DIR_ROWS), n)); sim.touch(); };
 export const rangeText = (it) => (it.band === 'LPI' ? 'ACOUSTIC' : it.range > 9999 ? 'VIA SAT' : `${it.range} NM`);
 export const distText = (it) => {   // a range only where the ship has a way to know it (owner, B-067): else the bearing she holds, else nothing
-  const c = it.c || (cm.contacts || []).find((x) => x.id === it.id) || allContacts().find((x) => x.id === it.id), d = c ? knownRange(c) : null;
-  if (d != null) return `${Math.round(d)} NM`;
-  const f = (cm.found || []).find((x) => x.id === it.id); const brg = it.brg != null ? it.brg : f ? f.brg : null;
+  const c = it.c || (cm.contacts || []).find((x) => x.id === it.id) || allContacts().find((x) => x.id === it.id), f = c ? rangeFacts(c) : null;
+  if (f) return `${f.approx ? '~' : ''}${Math.round(f.nm)} NM${f.ageS ? ` ${Math.round(f.ageS)}S AGO` : ''}`;
+  const kb = c ? knownBearing(c) : null, fd = (cm.found || []).find((x) => x.id === it.id), brg = kb != null ? kb : it.brg != null ? it.brg : fd ? fd.brg : null;
   return brg != null ? `BRG ${deg3(brg)}` : '--';
 };
 export const callLog = (id) => cm.log.find((e) => e.id === id) || null;

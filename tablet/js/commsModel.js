@@ -5,7 +5,8 @@ import { sim, TIMESCALE } from './sim.js';
 import { toast } from './util.js';
 import { sfx, sfxLoop } from './audio.js';
 import { gameState } from './persist.js';
-import { hailContacts, gates, allVessels, posAt, vhfNm, plotted } from './traffic.js';
+import { hailContacts, gates, allVessels, posAt, vhfNm } from './traffic.js';
+import { contactsFor } from './sonar.js';
 import { esmFound } from './sonar.js';
 
 const RE = 6371, rad = Math.PI / 180;
@@ -246,17 +247,29 @@ export const COMMON_VHF = [['CH 16', 156.8], ['CH 13', 156.65], ['CH 6', 156.3],
 export const onCommon = (mhz) => COMMON_VHF.some(([, m]) => Math.abs(m - mhz) < 0.0125);
 export const isShip = (c) => !!c && (c.kind === 'ship' || String(c.id).startsWith('ship-'));
 const HOME_STATIONS = ['oera-woodshole', 'oera-ops'];   // the Captain's own people are known from the start
+/** What the ship knows of a traffic ship: her record in the shared contact file (docs/TRACKING.md, "Contacts page facts"), or null. Never her true place. `cm.facts` lets a test supply one. */
+export function shipFacts(c) {
+  if (cm.facts) return cm.facts(c);
+  const id = c.vessel ? String(c.vessel.id) : String(c.id).replace(/^ship-/, '');
+  const e = contactsFor('ship').find((x) => x.ref && String(x.ref.id) === id);
+  return e && e.rec ? e.rec : null;
+}
 export const met = (c) => {
-  if (c.vessel) return !!(c.vessel.ident || hailed().includes(c.id));   // a traffic ship: once she has been identified (sonar, AIS, a hail)
+  if (c.vessel) { const r = shipFacts(c); return !!(r && r.ident && r.alive && !r.disabled); }   // a traffic ship: identified, afloat and on the ship's file (owner, B-070)
   if (isShip(c) || c.kind === 'sub') return true;                      // the scripted vessels of the story are known by name
   return hailed().includes(c.id) || HOME_STATIONS.includes(c.id) || (c.hidden && activated().includes(c.id));   // a station: once it has answered a hail (SCAN BAND finds it), or the Captain's own
 };
-/** The range to a contact, only where the ship has a way to know it (owner, B-067): a charted place or station (its position is on the chart), a ship with a track that holds a position. Else null: no number. */
-export function knownRange(c, s = sim.s) {
+/** The range to a contact, only where the ship has a way to know it (owner, B-067): a charted station, or a ship whose record holds a place (rec.pos; a bearing alone gives none).
+ *  Returns { nm, approx, ageS } or null. */
+export function rangeFacts(c, s = sim.s) {
   if (!c) return null;
-  if (isShip(c)) { const a = plotted().find((x) => 'ship-' + x.v.id === c.id || (c.vessel && x.v === c.vessel)); return a && a.pos ? distNm(s, a.pos) : null; }
-  return distNm(s, c);
+  if (!c.vessel && !isShip(c)) return { nm: distNm(s, c), approx: false, ageS: 0 };
+  const r = shipFacts(c); if (!r || !r.pos) return null;
+  return { nm: distNm(s, r.pos), approx: r.fix === 'tma' || (r.pos.err || 0) > 0.3, ageS: r.stale ? r.ageS || 0 : 0 };
 }
+export const knownRange = (c, s = sim.s) => { const f = rangeFacts(c, s); return f ? f.nm : null; };
+/** A bearing the ship holds on a ship she cannot range: from her record's lines (sonar, ESM). */
+export function knownBearing(c) { const r = c && (c.vessel || isShip(c)) ? shipFacts(c) : null; const L = r && [...(r.lines || []), ...(r.esmLines || [])]; return L && L.length ? L[L.length - 1].brg : null; }
 /** Call a ship by name: the Captain picks her from the list; the radio goes to a common channel if it is not on one. */
 export function setTarget(id) { cm.target = id; if (cm.band !== 'VHF' || !onCommon(cm.mhz)) tune('VHF', COMMON_VHF[0][1]); }
 

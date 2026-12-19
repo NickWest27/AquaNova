@@ -367,6 +367,7 @@ function airlockTo(room) {
   sfx('airlockDrain', 0.8); setTimeout(() => sfx('hatchOpen', 0.9), 1300);
   setTimeout(() => { airlockBusy = false; openScene(room); }, 2400);
 }
+document.addEventListener('manny-splash', () => { if (document.querySelector('.scene.drydock:not([hidden])')) airlockTo('launchbay'); });   // B-060: Splash now ends the yard work and takes the Captain back aboard, still docked
 function openScene(name) {
   if (name !== 'log' && logbookLocked()) return;
   if (name === 'bridge' && !isOpen('bridge')) name = 'enter-bridge';   // the bridge's doors open it directly: before the pin they are locked (rooms.js)
