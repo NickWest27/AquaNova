@@ -283,7 +283,7 @@ export function contactsFor(id) {
     const mk = c.kind === 'ship' ? markOf(cid) : null, marked = mk && !(live2 && live2.ident && (c.ref.identReal || !c.ref.aisFake)), why = lost ? whyLost(c) : null;
     if (marked && icon.type === 'unknown') { icon.aff = mk.side; icon.marked = true; if (rec) { rec.icon = { ...rec.icon, aff: mk.side, marked: true }; } }   // the player's own label, until a real source says what she is
     const stored = (c.kind === 'ship' && storedFor(cid)) || null, delivered = c.report ? { by: c.report.by, at: c.report.at, delayS: c.report.delayS } : null;
-    if (rec) { rec.sound = c.kind === 'ship' ? soundNote(c.ref) : null; rec.stored = stored; rec.delivered = delivered; rec.late = delivered ? delivered.delayS : 0; }
+    if (rec) { rec.alive = c.kind !== 'ship' || !(traffic.sunk && traffic.sunk.has(c.ref.id)); rec.disabled = c.kind === 'ship' && traffic.disabled.has(c.ref.id); rec.sound = c.kind === 'ship' ? soundNote(c.ref) : null; rec.stored = stored; rec.delivered = delivered; rec.late = delivered ? delivered.delayS : 0; }
     if (rec) { rec.mark = mk ? { side: mk.side, player: !!marked, truth: !marked && mk.truth ? mk.truth : null, right: !marked && mk.truth ? mk.truth === mk.side : null } : null; rec.why = why; }
     out.push({ ...c, icon, mark: rec && rec.mark, why, stored, delivered, late: delivered ? delivered.delayS : 0, rec, letter: c.kind === 'ship' ? sensorLetter(cid) : 'S', pos, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
   }
