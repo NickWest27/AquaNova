@@ -1,11 +1,7 @@
 // Manny Tavares, the yard foreman (owner, 2026-12-14, B-054): a crew-style dialogue in the dry dock, no popups. The screen (UI) shows his greeting,
 // then the orders from orders(); run(id) does one and gives his reply. His lines are in data/gen/phrases.json under crew.manny.
-<<<<<<< HEAD
 //   the first meeting offers only  "That's all"
-//   orders:  'Get a quote'  |  "That's all"  |  'Splash now'   and, after a Splash now with work still under way:  'Splash anyway'  |  'Wait'
-=======
 //   orders:  'Get a quote'  |  "That's all"  |  'Splash now' (the yard's repairs stop and the Captain goes back to the launch bay, still docked; B-060)   and, after a Splash now with work still under way:  'Splash anyway'  |  'Wait'
->>>>>>> origin/tablet
 import { sim } from './sim.js';
 import { yardWork } from './economy.js';
 import { openQuote } from './quote.js';
