@@ -130,7 +130,19 @@ document.addEventListener('comms-message', () => {
   const list = gameState.getProperty('mission.inbox') || [], last = list[list.length - 1];
   if (last && last.gameClock == null) gameState.updateProperty('mission.inbox', list.map((m, i) => i === list.length - 1 ? { ...m, gameClock: Math.round(sim.s.clock) } : m));
 });
-document.addEventListener('crew-say', (e) => say(e.detail.role, e.detail.text, 'mission'));   // a mission has a crew member speak
+// a mission has a crew member speak. A line with `where` is said only when the Captain is in that room (the ship tour: the quarters tour in the quarters, the bridge in the bridge); otherwise it waits for him to walk in (B-064).
+const waitingSay = () => gameState.getProperty('progress.pendingSay') || [];
+document.addEventListener('crew-say', (e) => {
+  const d = e.detail, here = viewProbe.room ? viewProbe.room() : null;
+  if (d.where && here !== d.where) gameState.updateProperty('progress.pendingSay', [...waitingSay(), { role: d.role, text: d.text, where: d.where }]);
+  else say(d.role, d.text, 'mission');
+});
+document.addEventListener('location-enter', (e) => {
+  const loc = e.detail && e.detail.location, due = waitingSay().filter((x) => x.where === loc);
+  if (!due.length) return;
+  gameState.updateProperty('progress.pendingSay', waitingSay().filter((x) => x.where !== loc));
+  due.forEach((x, i) => setTimeout(() => say(x.role, x.text, 'mission'), 400 + i * 600));
+});
 let scene, current = null, missions = null, boarded = false;
 const pendingModals = [];
 let zoom = 1;
@@ -765,7 +777,7 @@ async function boot() {
       else if (type === 'round-incoming') play('depthAlarm', 0.9);   // a round has been sent at us
       else if (type === 'ship-hit') play('impact', 1);
       else if (type === 'quote-accepted') play('chaChing', 0.9);
-      else if (type === 'docked-resupply') { if (!sim.away) { setTimeout(() => openQuote({ where: data.where, kind: 'ship' }), 1500); } }   // the quote waits for the lines to be made fast
+      else if (type === 'docked-resupply') { if (!sim.away && !(sim.outOfWater && sim.outOfWater())) { setTimeout(() => openQuote({ where: data.where, kind: 'ship' }), 1500); } }   // the quote waits for the lines to be made fast
       else if (type === 'decoy-away') play('decoyLaunch', 0.9);   // the decoy is meant to be heard from anywhere in the ship
       else if (type === 'bay-launched') play(data && data.craft === 'aura' ? 'torpedoLaunch' : 'bubbles', 0.8, 'launchbay');   // an AURA leaves its tube; the Tern or Remora clears the bay
       else if (type === 'aura-recovered') { play('bubbles', 0.8, 'launchbay'); setTimeout(() => play('dockClamps', 0.7, 'launchbay'), 1200); }   // an AURA is back in its tube: the water drains, the clamps latch (owner, 2026-12-09)

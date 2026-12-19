@@ -727,6 +727,15 @@
      "Not yet, Captain. Your crew are not aboard. Go aboard first, then give me the word."
     ]
    }
+  },
+  "dock": {
+   "_note": "DRAFT (B-059): ARIA's line when we dock in the dry dock at Woods Hole. The first time only, she points to Manny for a quote. Edit here only.",
+   "drydock": [
+    "We are docked at {where} and in dry dock, {captain}. The crew have gone ashore."
+   ],
+   "drydockFirst": [
+    "Manny Tavares, the yard foreman, will quote you for repairs or supplies, {captain}. You will find him on the dock."
+   ]
   }
  }
 }
