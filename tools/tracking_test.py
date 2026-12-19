@@ -540,6 +540,11 @@ with sync_playwright() as p:
       const p0=[near.lat,near.lon]; for(let i=0;i<60;i++) sim.step(1); out.stayed=Math.abs(near.lat-p0[0])+Math.abs(near.lon-p0[1])<1e-9;
       s.depth=5; s.targetDepth=5; for(let i=0;i<20;i++) sim.step(1); out.farTold2=far.elt&&far.elt.told; out.farKnown2=far.known&&far.known.beacon; out.ev=ev; off(); s.depth=60; s.targetDepth=60; s.auras=[]; return out""")
     check("B-046: an AURA under 5 percent surfaces, stops and switches its ELT on; the ship has its place at once if it hears it (Alex says so once); an AURA out of comms is reported by UOA (Nicole) with the place only when the ship can next hear, and the place stays as the last-known recovery marker", r["near"][0] and r["near"][1] and not r["near"][2] and r["near"][3] and r["stayed"] and not r["farTold"] and r["farTold2"] == "uoa" and r["farKnown2"] and [e for e in r["ev"] if e[0] == 1 and e[1] == "ship"] and [e for e in r["ev"] if e[0] == 2 and e[1] == "uoa"] and len([e for e in r["ev"] if e[0] == 1 and e[1] == "ship"]) == 1, r)
+    r = js("""const s=sim.s; s.auras=[]; s.speed=0; s.throttle=0; const A={lat:s.lat+3/60,lon:s.lon};
+      const v={id:'t:al',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:0,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV al',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9,quiet:3,scanFixUntil:1e12};
+      T.traffic.cand=[v]; T.traffic.known.clear(); for(let i=0;i<4;i++) sim.step(5); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:al'); const out={alive:c&&c.rec.alive, dis:c&&c.rec.disabled, esm:Array.isArray(c&&c.rec.esmLines), ident:c&&c.rec.ident};
+      T.traffic.sunk.add('t:al'); const c2=S.contactsFor('ship').find(c=>c.id==='ship:t:al'); out.alive2=c2?c2.rec.alive:null; T.traffic.sunk.delete('t:al'); T.traffic.cand=[]; return out""")
+    check("Contacts page facts: the record carries alive, disabled and esmLines, so the Comms page lists only identified, living vessels and knows an ESM contact is a bearing only", r["alive"] is True and r["dis"] is False and r["esm"] and r["ident"] and r["alive2"] in (False, None), r)
     check("no page errors", not errs, errs)
     b.close()
 server.shutdown(); print("\nAll checks passed." if not fails else f"\n{len(fails)} FAILED: {fails}")
