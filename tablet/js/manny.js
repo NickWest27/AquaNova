@@ -5,7 +5,7 @@
 import { sim } from './sim.js';
 import { yardWork } from './economy.js';
 import { openQuote } from './quote.js';
-import { splashTake } from './dock.js';
+import { splashTake, stopYardWork } from './dock.js';
 import { line } from './crewLines.js';
 import { gameState } from './persist.js';
 
@@ -41,8 +41,6 @@ export function run(id) {
   if (id === 'Splash now' && y.here && y.left > 0) { warned = true; return { ok: true, text: line('manny.splashWarn', { jobs: jobsText(y) }, 'Captain, the work is not done. Your call.') }; }
   // Splash now with nothing outstanding, or Splash anyway: the lines come off
   // B-060 (owner): Splash now stops all the yard's repair work and takes the Captain back to the launch bay; the ship stays docked. Marcus's Undock order is what gets her underway.
-  splashTake(); warned = false;
-  Object.assign(sim.s, { yardHull: false, yardDoors: false, yardSystems: false }); sim.touch();
-  setTimeout(() => document.dispatchEvent(new CustomEvent('manny-splash')), 2500);
+  splashTake(); warned = false; stopYardWork();   // B-060: no undocking here; the work stops and the Captain goes back aboard
   return { ok: true, done: true, text: line(id === 'Splash anyway' ? 'manny.splashAnyway' : 'manny.splashClear', {}, 'Lines coming off, Captain.') };
 }

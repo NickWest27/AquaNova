@@ -22,15 +22,20 @@ const placeName = () => { const s = sim.s, p = s.at && s.at.type === 'dock' ? s.
 
 /** onChange runs after the ship docks or undocks (the Helm resets its throttle lever there); a text it returns is added to ARIA's line. */
 // Leaving the dry dock before the yard has finished (owner, 2026-12-09): Chief Doyle says what would be left undone, and the Captain answers
-// with Finish the dock work or Splash now (orders in stations/crew.js).
+// with Finish the dock work, Splash now (stops the work and boards, still docked) or Undock anyway (leaves the dock; orders in stations/crew.js).
 let pendingSplash = null;
 export const splashPending = () => !!pendingSplash && sim.s.docked;
 export const splashTake = () => { const p = pendingSplash; pendingSplash = null; return p; };
+/** "Splash now" (owner, B-060): stop all the yard's repair work and board the Aqua Nova. It never undocks: only the word Undock leaves the dock. The scene (app.js) takes the Captain from the dry dock to the launch bay. */
+export function stopYardWork() {
+  Object.assign(sim.s, { yardHull: false, yardDoors: false, yardSystems: false }); sim.touch();
+  setTimeout(() => document.dispatchEvent(new CustomEvent('manny-splash')), 2500);
+}
 /** True (and Doyle asks) when the yard has work left; the caller then stops. onChange is kept for the undocking that follows. */
 export function splashGate(onChange = () => {}) {
   const y = yardWork(); if (!sim.s.docked || !y.here || y.left <= 0) return false;
   pendingSplash = { onChange };
-  say('engineering', `Captain, Manny Tavares says the yard has not finished. Splashing now would leave ${y.jobs.map((j) => j.name).join(', ')} outstanding. Do we finish the work, or splash now?`, 'mission', { key: 'splash', valid: () => splashPending(), choices: ['Finish the dock work', 'Splash now'] });
+  say('engineering', `Captain, Manny Tavares says the yard has not finished. Leaving now would leave ${y.jobs.map((j) => j.name).join(', ')} outstanding. Do we finish the work, stop it and stay aboard, or undock anyway?`, 'mission', { key: 'splash', valid: () => splashPending(), choices: ['Finish the dock work', 'Splash now', 'Undock anyway'] });
   return true;
 }
 export function toggleDock(onChange = () => {}, splash = false) {
