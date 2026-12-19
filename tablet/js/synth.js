@@ -60,7 +60,7 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
     const PXD = F * Math.tan(Math.PI / 180), pitch = craft.pitch || 0, roll = craft.roll || 0;
     g.save(); g.translate(cx, cy); g.rotate((-roll * Math.PI) / 180); g.translate(-cx, -cy + pitch * PXD);
     const kx = NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180);
-    const seen = (lat, lon) => !!seafloor.ready && (seafloor.isCharted(lat, lon) || toward(craft, { lat, lon }).nm <= HULL_NM);   // fine ground: charted, or inside the hull patch
+    const seen = (lat, lon) => !!seafloor.ready && (seafloor.isSeen(lat, lon) || toward(craft, { lat, lon }).nm <= HULL_NM);   // fine ground: seen (charted in line of sight, or within a sensor's range: land shadows leave no pits, B-069), or inside the hull patch
     if (seafloor.ready) seafloor.fineFor([{ lat: craft.lat, lon: craft.lon, nm: range + 0.3 }]);   // start loading the real 10 m lines around us
     // grid of sea floor points on a flat plan in the craft's own frame: rows at distances ahead, columns at fixed sideways offsets.
     // (A fan of bearings would put every grid line through the eye, and those always draw as straight up-and-down lines.
@@ -75,7 +75,7 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
         if (f < 15 || Math.abs(u) > f * Math.tan((FOV / 2) * Math.PI / 180) * 1.6) { row.push(null); continue; }   // behind the glass or far outside the view
         const north = f * cH - u * sH, east = f * sH + u * cH;
         const lat = craft.lat + north / (M_PER_NM * NM_PER_DEG), lon = craft.lon + east / (M_PER_NM * kx);
-        const dn = Math.hypot(f, u) / M_PER_NM, ch = seafloor.ready && seafloor.isCharted(lat, lon);
+        const dn = Math.hypot(f, u) / M_PER_NM, ch = seafloor.ready && seafloor.isSeen(lat, lon);
         if (!ch && dn > HULL_NM) { row.push(null); continue; }   // fog: not charted, beyond the hull patch
         const fl = seafloor.ready ? seafloor.depthAt(lat, lon) : null;
         if (fl == null || fl <= 0) { row.push(null); continue; }

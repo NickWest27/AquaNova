@@ -64,7 +64,7 @@ def main():
         page.locator(".comm-line", has_text="take her to sea").first.tap(); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(5500)   # orders run once the communicator closes
         r = js("const s=sim.s; return {docked:s.docked, thr:s.throttle, td:s.targetDepth, hdg:s.targetHeading}")
-        check("take her to sea: undocked, surface, slow", r["docked"] is False and r["thr"] <= 0.35 and r["td"] == 0, r)
+        check("take her to sea: undocked, surface, slow", r["docked"] is False and r["thr"] <= 0.4 and r["td"] == 0, r)   # 5 knots (B-062)
         r2 = js("""const s=sim.s; const pts=(s.route||[]); let min=1e9; for(const q of pts){ const f=sf.depthAt(q.lat,q.lon); min=Math.min(min,f); } return {min, n:pts.length, wpt:!!s.wpt}""")
         check("course out (B-062: by the channel) stays in water, every point of the route 8 m or more", r2["wpt"] and r2["n"] >= 3 and r2["min"] >= 8, r2)
         # dive clamp
@@ -85,10 +85,12 @@ def main():
         # 3b. held messages: a missed message waits in the communicator
         page.evaluate("window.__aq.scene('bridge')"); page.wait_for_timeout(300)
         page.evaluate("window.__notes=[]")
+        js("sim.cancelCourse({quiet:true}); sim.stop(); return 1"); page.wait_for_timeout(1500)   # she is still under way from the course out (B-062): stop her, so no other officer speaks while we wait
         js("N.clearHeld && N.clearHeld(); N.say('comms', 'Captain, sorry to interrupt, but we have an incoming message.', 'mission', { notice: 'INCOMING MESSAGE', keep: 'We have an incoming message from Test. It is waiting at the Comms station.' })"); page.wait_for_timeout(500)
         check("upper display says Incoming message", "INCOMING MESSAGE" in " ".join(page.evaluate("window.__notes")).upper(), page.evaluate("window.__notes"))
         page.wait_for_timeout(6500)
         check("pin glows while a message is unread", "unread" in page.get_attribute("#pin", "class"))
+        js("for (const id of ['captain','executiveOfficer','helm','science','engineering','security','sensors']) N.takeHeld(id); return 1")   # any other officer's line (Alex hears something while she is under way) is read, so only the Comms message is waiting
         js("g.updateProperty('progress.met.communications', true)")   # already introduced: the held message comes first
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(600)
         check("communicator says messages are waiting", "waiting" in page.inner_text("#comm-pop"), page.inner_text("#comm-pop"))

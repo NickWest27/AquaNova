@@ -172,7 +172,7 @@ const ORDERS = {
   "Let's take her to sea": (ctx) => {
     const go = () => {
       const ch = takeToSea();   // from a dock, or near a port with a charted channel: follow the channel out (B-062)
-      if (ch.ok) return `Aye, Captain: ${ch.text}. On the surface at about four knots, steering through the buoys. We will go deeper once we are in open water.`;
+      if (ch.ok) return `Aye, Captain. ${ch.text}. On the surface, steering through the buoys; take her deeper once you have open water.`;
       const c = sim.safeHeading();
       if (!c || c.clearNm < 1) return no('I cannot find a mile of safe water in any direction, Captain. Better to plot a course ourselves.');
       sim.setHeading(c.heading); sim.setDepth(0); sim.setThrottle(0.3); sim.cancelCourse({ quiet: true });
@@ -181,6 +181,8 @@ const ORDERS = {
     if (docked()) { const onChange = () => textOf(go()); if (splashGate(onChange)) return SPLASH_ASK; setTimeout(() => toggleDock(onChange), 600); return 'Undocking first, Captain. Then I will set a safe course out.'; }   // her course goes in her 'clear of the berth' line
     return go();
   },
+  'Take us to sea': (ctx) => ORDERS["Let's take her to sea"](ctx),
+  'Take us out': (ctx) => ORDERS["Let's take her to sea"](ctx),   // the owner's wording (2026-12-19); the menu keeps "Let's take her to sea"
   'Make periscope depth': () => (docked() ? no('We are docked, Captain.') : dive(PERISCOPE_M, 'Periscope depth, aye.')),
   "Let's go home": () => {
     const dock = sim.dockPoi(); if (!dock) return no('No dock on the charts.');

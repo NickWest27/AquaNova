@@ -12,7 +12,7 @@ def check(n, ok, x=""):
     if not ok: fails.append(n)
 def main():
     users = sorted({os.path.relpath(os.path.join(d, f), ROOT) for top in ("tablet", "ped") for d, _, fs in os.walk(os.path.join(ROOT, top)) for f in fs if f.endswith(".js") and re.search(r"channelNav|/channels\.js|buoysNear", open(os.path.join(d, f), encoding="utf-8", errors="ignore").read())})
-    ok = {"tablet/js/channelNav.js", "tablet/js/channels.js", "tablet/js/pxNav.js", "tablet/js/synth.js", "tablet/js/sim.js"}
+    ok = {"tablet/js/channelNav.js", "tablet/js/channels.js", "tablet/js/pxNav.js", "tablet/js/synth.js", "tablet/js/sim.js", "tablet/js/portOrders.js"}   # portOrders.js (B-062: "take us out" follows the channel) is route code too
     check("only the NAV chart, the synthetic view and the route code use the channels (not TAC, SNR or the phone PED)", set(users) <= ok, users)
     server, _ = smoke.start_server(); base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?intake=0"
     with sync_playwright() as p:
