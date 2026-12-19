@@ -39,7 +39,7 @@ with sync_playwright() as p:
     r = js("return M.run('Wait')")
     check("Wait returns to the first orders", js("return M.orders()") == ["Get a quote", "That's all", "Splash now"], r)
     js("M.run('Splash now')"); r = js("return M.run('Splash anyway')")
-    check("Splash anyway ends the dialogue", r["done"] is True and ("patch is not a repair" in r["text"].lower() or "she goes out as she is" in r["text"].lower()), r)
+    check("Splash anyway ends the dialogue", r["done"] is True and ("patch is not a repair" in r["text"].lower() or "stop the crews" in r["text"].lower()) and "goes out" not in r["text"].lower() and "lines" not in r["text"].lower(), r)
     check("B-060: the yard's repair work stops at once", js("return !sim.s.yardHull && !sim.s.yardDoors && !sim.s.yardSystems"))
     pg.wait_for_timeout(4000)
     check("B-060: she stays docked (Splash does not undock her)", js("return sim.s.docked") is True and js("return sim.s.speed") == 0)

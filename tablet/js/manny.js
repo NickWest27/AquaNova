@@ -42,5 +42,5 @@ export function run(id) {
   // Splash now with nothing outstanding, or Splash anyway: the lines come off
   // B-060 (owner): Splash now stops all the yard's repair work and takes the Captain back to the launch bay; the ship stays docked. Marcus's Undock order is what gets her underway.
   splashTake(); warned = false; stopYardWork();   // B-060: no undocking here; the work stops and the Captain goes back aboard
-  return { ok: true, done: true, text: line(id === 'Splash anyway' ? 'manny.splashAnyway' : 'manny.splashClear', {}, 'Lines coming off, Captain.') };
+  return { ok: true, done: true, text: line(id === 'Splash anyway' ? 'manny.splashAnyway' : 'manny.splashClear', {}, 'She is signed off, Captain. Aboard you go.') };
 }

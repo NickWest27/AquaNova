@@ -692,15 +692,15 @@
     "All right. You know where to find me."
    ],
    "splashClear": [
-    "She is signed off, Captain. I would sail in her myself. Lines are coming off."
+    "She is signed off, Captain. I would sail in her myself. Aboard you go, whenever you are ready."
    ],
    "splashWarn": [
     "Captain, the work is not done: {jobs} still outstanding. I would rather finish it. Your call.",
     "Not yet, Captain. {jobs} not done. I will not tell you what to do with your ship, but I will tell you it is not ready."
    ],
    "splashAnyway": [
-    "Your ship, your call. I will patch what I can. A patch is not a repair, Captain.",
-    "Aye. She goes out as she is. Bring her back and we will set her right."
+    "Your ship, your call. The work stops where it is. A patch is not a repair, Captain.",
+    "Aye. I will stop the crews where they stand. She stays as she is until you take her out. Bring her back and we will set her right."
    ],
    "wait": [
     "Good. I will have her done.",
