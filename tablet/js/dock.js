@@ -2,10 +2,11 @@
 import { sim } from './sim.js';
 import { toast } from './util.js';
 import { say } from './notify.js';
-import { liveNav, checkpoint } from './persist.js';
+import { liveNav, checkpoint, gameState } from './persist.js';
+import { line as crewLine } from './crewLines.js';
 import { sfx } from './audio.js';
 import { enemyDock } from './reputation.js';
-import { yardWork } from './economy.js';
+import { yardWork, atDryDock } from './economy.js';
 
 let busy = false, gen = 0;   // gen: a revert or an eject cancels a sequence under way (it would otherwise dock the restored ship)
 export function cancelDock() { gen++; busy = false; pendingSplash = null; }
@@ -49,7 +50,10 @@ export function toggleDock(onChange = () => {}, splash = false) {
   sequence([[100, null, 'DOCKING'], [200, 'dockBump', 'ALONGSIDE'], [1200, 'dockClamps', 'CLAMPS LATCHED'], [4000, 'shorePower', 'SHORE POWER CONNECTED']], () => {
     s.docked = true; s.throttle = 0; s.speed = 0; liveNav(); checkpoint();
     const more = onChange();
-    say('aria', `We are docked at ${where}, {captain}. Shore power is on and she is charging, and the away team is going ashore.${typeof more === 'string' ? ' ' + more : ''}`);
+    if (atDryDock()) {   // in the dry dock ARIA does not offer the yard quote: the Captain finds Manny for it (B-059); she says so the first time only
+      const first = !gameState.getProperty('progress.mannyTold'); if (first) gameState.updateProperty('progress.mannyTold', true);
+      say('aria', `${crewLine('dock.drydock', { where }, `We are docked at ${where} and in dry dock, {captain}. The crew have gone ashore.`)}${first ? ' ' + crewLine('dock.drydockFirst', {}, 'Manny Tavares, the yard foreman, will quote you for repairs or supplies, {captain}.') : ''}${typeof more === 'string' ? ' ' + more : ''}`);
+    } else say('aria', `We are docked at ${where}, {captain}. Shore power is on and she is charging, and the away team is going ashore.${typeof more === 'string' ? ' ' + more : ''}`);
     // then the pier's supplies (economy.js): ARIA asks before she spends (owner, 2026-12-01: "docked first, then the Captain gives the go-ahead"). Never at an enemy's.
     if (!(s.at && enemyDock(s.at))) sim.emit('docked-resupply', { where });
   });

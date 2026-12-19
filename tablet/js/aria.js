@@ -7,11 +7,14 @@ import { say, hush } from './notify.js';
 import { fill } from './player.js';
 import missionManager from '../../game/systems/missionManager.js';
 import { sim } from './sim.js';
+import { viewProbe } from './util.js';
 // A hint waits while the Captain is already doing what it would ask (owner, 2026-12-02: "you know the drill" came after the sample was taken;
 // the analysis reminder came while the analysis ran). Mission JSON: "waitWhile": "remora" | "lab".
 const BUSY = {
   remora: () => { const s = sim.s, r = s.rov, b = s.bay || {}; return !!((r && (r.job || (r.cargo || []).length || r.auto)) || ((b.ops && b.ops.rov) || (b.op && b.op.craft === 'rov')) || b.rearm); },
   lab: () => ((gameState.getProperty('mission.science') || {}).jobs || []).length > 0,
+  notQuarters: () => !!viewProbe.room && viewProbe.room() !== 'quarters',   // the tour's quarters hints wait until he is in the quarters (B-064)
+  tourLeft: () => ['log', 'ped', 'walkway'].some((k) => { const o = (gameState.getProperty('mission.objectives') || []).find((x) => x.id === 'shipTour_' + k); return o && o.status !== 'completed'; }),   // the bridge hint waits for the quarters steps
 };
 
 // ---------- decisions ----------

@@ -384,7 +384,7 @@ class MissionManager {
                     gameStateInstance.unlockStation(action.station);
                     break;
                 case 'crew_say':
-                    document.dispatchEvent(new CustomEvent('crew-say', { detail: { role: action.role, text: action.text } }));
+                    document.dispatchEvent(new CustomEvent('crew-say', { detail: { role: action.role, text: action.text, where: action.where } }));   // where: only when the Captain is in that room (tablet/js/app.js holds it until he is)
                     break;
                 case 'aria_decision':   // ARIA puts a choice to the Captain (tablet/js/aria.js)
                     document.dispatchEvent(new CustomEvent('aria-decision', { detail: action }));
