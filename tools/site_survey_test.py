@@ -36,10 +36,10 @@ def main():
         if "key.SURVEY" in IDS(): page.mouse.click(*page.evaluate(HB, "key.SURVEY")); page.wait_for_timeout(400)
         r = js("const v=V.surveying(); return v && {mins:(v.end-v.start)/60}")
         check("Active survey starts a 30 minute survey", r and r["mins"] == 30, r)
-        r = js("const s=sim.s; for(let i=0;i<1700;i++) sim.step(1); const mid=!!V.surveying(); for(let i=0;i<200;i++) sim.step(1); const p=window.__p; return {mid, done:!V.surveying(), count:V.surveyCount(p), finding:(g.getProperty('mission.discoveries')||[]).some(f=>f.id==='survey-'+p.id), chart:sf.isCharted(p.lat+2/60, p.lon)}")
+        r = js("const s=sim.s; for(let i=0;i<1700;i++) sim.step(1); const mid=!!V.surveying(); for(let i=0;i<200;i++) sim.step(1); const p=window.__p; return {mid, done:!V.surveying(), count:V.surveyCount(p), finding:(g.getProperty('mission.discoveries')||[]).some(f=>f.id==='survey-'+p.id), chart:[[2,0],[-2,0],[0,2],[0,-2]].filter(([a,b])=>{ const la=p.lat+a/60, lo=p.lon+b/(60*Math.cos(p.lat*Math.PI/180)); return (sf.depthAt(la,lo)||0)>0 && sf.isCharted(la,lo); }).length>0}")
         check("it runs the full half hour", r["mid"], r)
         check("then the site is surveyed: count up, finding filed", r["done"] and r["count"] >= 1 and r["finding"], r)
-        check("and the sea floor round it is charted in detail (2 nm out)", r["chart"], r)
+        check("and the sea floor round it is charted in detail (water 2 nm out in some direction; land blocks the rest, B-069)", r["chart"], r)
         # moving off station breaks it off
         r = js(place + "V.startSurvey(); sim.s.lat+=1/60; for(let i=0;i<3;i++) sim.step(1); return {running:!!V.surveying()}")
         check("moving off station breaks the survey off", not r["running"], r)
