@@ -2,7 +2,7 @@
 // says and does: which AURA is picked, the chart range, the picked AURA's view, the words on each tile, and the two banks of keys.
 // With nothing picked the keys act on every AURA; with one picked they act on it. (Ported from the old HTML panel, stations/aura.js.)
 import { tell } from './notify.js';
-import { sim, auraName, auraCraft, auraMinutes, AURA_PERKS, AURA_DEPTHS, AURA_LOST_MIN, AURA_LOW_PCT, AURA_CHARGE_H, toward } from './sim.js';
+import { sim, auraName, auraCraft, auraMinutes, AURA_SHAPES, SHAPE_RESEARCH, auraShapeNow, AURA_PERKS, AURA_DEPTHS, AURA_LOST_MIN, AURA_LOW_PCT, AURA_CHARGE_H, toward } from './sim.js';
 import { selectedContact, contactList, targetOf } from './contacts.js';
 import { launchAura, launchAllAuras, launchText, bayToldOk, tooFastToLaunch, rackBat, tubeBusy, tubeStatus, MIN_LAUNCH_PCT, BAY_SAFE_KT } from './bayops.js';
 import { asTarget, targetMenuFor, toggleMenu } from './craftTarget.js';
@@ -163,4 +163,14 @@ export function commands() {
       key('INVEST', lowHome ? 'LOW CHARGE' : poi ? String(c.label).toUpperCase() : 'TAP A SITE', () => { const r = sim.taskAura(poi, w.n); say(r ? `${auraName(w)} sent to ${poi.name}` : `${auraName(w)} cannot take that now`); }, w.mode === 'task' && !!poi && w.target === poi.id, off || !poi || lowHome)],   // a low-charge AURA is on its way home to charge: no new task (owner, 2026-12-01)
     bottom: [view, ...rng, key('RECALL', null, () => { sim.recallAura(w.n); say(`${auraName(w)} recalled`); }, w.mode === 'recall', w.dead || w.arrived), back],
   };
+}
+
+// ---- formation shape (owner, 2026-12-19, B-068): screen, line abreast, trail, arrow; unlocked by the research "Advanced AURA control" ----
+export const shapeInfo = () => ({ now: auraShapeNow(), unlocked: !!(sim.researched && sim.researched(SHAPE_RESEARCH)), name: AURA_SHAPES[auraShapeNow()] });
+export function cycleShape() {
+  const st = shapeInfo();
+  if (!st.unlocked) { say('Formation shapes need the research Advanced AURA control. The AURAs hold the screen.'); return false; }
+  const ks = Object.keys(AURA_SHAPES), k = ks[(ks.indexOf(st.now) + 1) % ks.length], r = sim.setAuraShape(k);
+  if (r.ok) say(`Formation: ${AURA_SHAPES[k].toLowerCase()}`);
+  return r.ok;
 }

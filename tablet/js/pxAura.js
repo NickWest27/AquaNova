@@ -3,7 +3,7 @@
 // With one picked: a blue frame with a notch top right (the cut-out holds its name, order, link and battery), over its synthetic view or its nav map,
 // VIEW: ... top left, the yellow target box bottom right (tap it for the next contact).
 // What it says and does is in auraView.js; the two banks of keys are drawn by pxKeys.js (top: orders, bottom: view).
-import { sim, AURA_CODES, auraCraft, toward } from './sim.js';
+import { sim, AURA_CODES, auraCraft, toward, shapeOffsets } from './sim.js';
 import { drawNav } from './pxNav.js';
 import { keyBank } from './pxKeys.js';
 import { frame, chamfer, clipTo } from './pxFrame.js';
@@ -46,11 +46,21 @@ function tiles(scr) {
     scr.hit(x, y, w, TILE.h, () => V.toggle(n), false, 'tile.' + n);
   }
 }
+/** The formation shape box (owner B-068): a small drawing of the shape with the ship at its middle, and its name; tap to change the shape (locked until the research Advanced AURA control). Floats over the chart's bottom left corner. */
+const SHAPE_BOX = { x: CHART.x + 6, y: CHART.y + CHART.h - 28, w: 72, h: 22 };
+function shapeBox(scr) {
+  const b = SHAPE_BOX, st = V.shapeInfo(), cx = b.x + 13, cy = b.y + 12;
+  scr.rect(b.x, b.y, b.w, b.h, st.unlocked ? C.ring : C.dim); scr.rect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, C.panel);
+  scr.rect(cx - 1, cy - 1, 3, 3, C.white);   // the ship, heading up
+  if (st.unlocked || st.now === 'screen') (st.now === 'screen' ? [{ f: 0.6, s: -0.9 }, { f: 1, s: 0 }, { f: 0.6, s: 0.9 }, { f: -0.9, s: 0 }] : shapeOffsets(st.now, 4)).forEach((q) => scr.rect(Math.round(cx + q.s * 7) - 1, Math.round(cy - q.f * 7) - 1, 3, 3, C.ok));
+  scr.text(st.unlocked ? st.name.toUpperCase().replace('LINE ', '') : 'LOCKED', b.x + 28, b.y + 7, st.unlocked ? C.ok : C.dim);
+  scr.hit(b.x, b.y, b.w, b.h, () => V.cycleShape(), false, 'shape');
+}
 function drawAll(scr) {
   const pts = chamfer(CHART.x, CHART.y, CHART.w, CHART.h, [8, 8, 8, 8]), inner = frame(scr, pts, 2, C.ringOut, C.bg);
   navAll.range = V.ui.range;
   clipTo(scr, inner, () => drawNav(scr, navAll, act, { x: CHART.x + 2, y: CHART.y + 2, w: CHART.w - 4, h: CHART.h - 4 }, { keys: false, auras: { sel: V.ui.sel } }));
-  tiles(scr);
+  tiles(scr); shapeBox(scr);
 }
 
 // ---- with one picked ----
