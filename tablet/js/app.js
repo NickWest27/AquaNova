@@ -213,7 +213,7 @@ function fit() {
   const vw = window.innerWidth, vh = window.innerHeight, W = vw - L - R, H = vh - T - B, dpr = window.devicePixelRatio || 1;
   if (W <= 0 || H <= 0) return;
   const n = Math.max(1, Math.floor(Math.min((W * dpr) / ART_W, (H * dpr) / ART_H))), bw = (ART_W * n) / dpr, bh = (ART_H * n) / dpr;
-  const snap = (v) => Math.round(v * dpr) / dpr, left = snap(L + (W - bw) / 2), top = snap(T + (H - bh) / 2);
+  const snap = (v) => Math.round(v * dpr) / dpr, left = snap(L + (W - bw) / 2), top = snap(T + (H - bh) / 2);   // centred in the safe area (B-079: the safe area is the border iPadOS needs; n is never changed to make room)
   Object.assign(picture, { left, top, w: bw, h: bh, n });
   const root = document.documentElement.style;
   root.setProperty('--pic-l', left + 'px'); root.setProperty('--pic-t', top + 'px'); root.setProperty('--pic-w', bw + 'px'); root.setProperty('--pic-h', bh + 'px');
@@ -856,6 +856,7 @@ async function boot() {
       else if (type === 'eng-report') {   // one report from Chief Doyle: what hit us, what is hurt, what he is doing about it (owner, 2026-12-08)
         const CN = { fwd: 'bow', mid: 'midships', aft: 'aft' }, LK = { fwd: 'bow, forward of the bridge bulkhead', aft: 'aft compartments, behind the midship bulkhead' }, BK = { fwd: 'bridge bulkhead', aft: 'midship bulkhead' };
         const p = [`We just ${data.kind === 'shoal' ? 'ran aground' : 'touched bottom'} there, Captain. Hull damage ${Math.round(data.damage)}%, and the ${data.system} took the worst of it: ${data.hp}% left.`];
+        if (data.hp < 100 && data.system && !(data.leak && data.team && data.system === 'Bulkheads')) p.push(`No team is on the ${data.system} yet: assign one at the engineering computer, or tell me, Captain: Repairs, Assign a repair team.`);   // B-088: repair teams never start by themselves
         if (data.fire) p.push(`We have a fire ${data.fire === 'mid' ? 'midships' : data.fire === 'aft' ? 'aft' : 'forward'}. ${E.eng().armed ? 'Suppression is on it.' : 'Suppression is off: discharge it by hand.'}`);
         if (data.leak) p.push(`We have flooding in the ${LK[data.leak]}. I am securing the ${BK[data.leak]} and ${data.team ? `sending ${data.took ? `the ${(E.SYSTEMS.find((x) => x.id === data.took) || {}).name || 'other'} team` : 'a crew'} to patch the leak, about ${Math.round(E.PATCH_S / 60)} minutes` : 'we have no spares left to patch it with: we need supplies'}.`);
         say('engineering', p.join(' '), 'error', { notice: data.leak ? `FLOODING ${data.leak === 'fwd' ? 'BOW' : 'AFT'}` : data.fire ? 'FIRE' : 'DAMAGE' });

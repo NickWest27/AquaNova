@@ -121,6 +121,8 @@ function storedFor(cid) {
 }
 /** For the AURA no-link display: every AURA holding unsent data: [{ n, name, count, oldest, kinds }]. */
 export const auraStores = () => sim.s.auras.filter((w) => w.store && Object.keys(w.store).length).map((w) => { const rs = Object.values(w.store); return { n: w.n, name: auraName(w), count: rs.length, oldest: Math.min(...rs.map((r) => r.at)), kinds: [...new Set(rs.map((r) => r.kind || 'cam'))] }; });
+/** Facts only (owner B-083, 2026-12-20): how far off the track's last place is (from the record, never the true range) and how far our ears reach. Nothing about what she sounded like. */
+const beyondText = (c, reachNm) => `BEYOND EAR RANGE: ${c.pos ? `LAST PLACE ${toward(sim.s, c.pos).nm.toFixed(0)} NM OFF, ` : ''}OUR EARS REACH ${reachNm.toFixed(0)} NM`;
 /** Why a lost contact is lost: the crew know their own noise, their mast, their ear and the light. */
 export function whyLost(c) {
   const s = sim.s; if (c.kind !== 'ship') return 'OUT OF RANGE';
@@ -139,8 +141,8 @@ export function whyLost(c) {
       if (e.douglas >= 4) return 'ROUGH SEA: NOISY';
       if (e.ship >= 0.7) return 'SHIPPING NOISE';
     } }
-  const d = a && a.v.det && a.v.det[by]; if (d && d.d > d.R) return `BEYOND EAR RANGE: SHE IS ${d.d.toFixed(0)} NM OFF, OUR EARS REACH ${d.R.toFixed(0)} NM`;
-  if (!a) { const v = allVessels().find((x) => 'ship:' + x.id === c.id); if (v) { const nm = toward(s, posAt(v, s.clock)).nm, ear = sonarNm(s) * 1.2; if (nm > ear) return `BEYOND EAR RANGE: SHE IS ${nm.toFixed(0)} NM OFF, OUR EARS REACH ${ear.toFixed(0)} NM`; } }   // out of the bubble altogether
+  const d = a && a.v.det && a.v.det[by]; if (d && d.d > d.R) return beyondText(c, d.R);
+  if (!a) { const v = allVessels().find((x) => 'ship:' + x.id === c.id); if (v) { const nm = toward(s, posAt(v, s.clock)).nm, ear = sonarNm(s) * 1.2; if (nm > ear) return beyondText(c, ear); } }   // out of the bubble altogether
   return 'FADED: SIGNAL TOO WEAK';
 }
 function assignTrack(id, c, held = []) {
@@ -285,7 +287,8 @@ export function contactsFor(id) {
     const stored = (c.kind === 'ship' && storedFor(cid)) || null, delivered = c.report ? { by: c.report.by, at: c.report.at, delayS: c.report.delayS } : null;
     if (rec) { rec.alive = c.kind !== 'ship' || !(traffic.sunk && traffic.sunk.has(c.ref.id)); rec.disabled = c.kind === 'ship' && traffic.disabled.has(c.ref.id); rec.sound = c.kind === 'ship' ? soundNote(c.ref) : null; rec.stored = stored; rec.delivered = delivered; rec.late = delivered ? delivered.delayS : 0; }
     if (rec) { rec.mark = mk ? { side: mk.side, player: !!marked, truth: !marked && mk.truth ? mk.truth : null, right: !marked && mk.truth ? mk.truth === mk.side : null } : null; rec.why = why; }
-    out.push({ ...c, icon, mark: rec && rec.mark, why, stored, delivered, late: delivered ? delivered.delayS : 0, rec, letter: c.kind === 'ship' ? sensorLetter(cid) : 'S', pos, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
+    const beyondEar = !!why && why.startsWith('BEYOND EAR RANGE'); if (beyondEar) { if (rec) rec.sound = null; }   // beyond the acoustic range there is no sound or type description at all (B-083)
+    out.push({ ...c, notes: beyondEar ? [] : c.notes, icon, mark: rec && rec.mark, why, stored, delivered, late: delivered ? delivered.delayS : 0, rec, letter: c.kind === 'ship' ? sensorLetter(cid) : 'S', pos, desig: desigOf(cid), bearing: t ? t.brg : c.bearing, range: t ? t.nm : null, remote: !c.pos && lid !== mine, lost, heardBy: heardBy.get(cid) || [], age: s.clock - (since.get(cid) || c.last), inv: sim.trailing(c.kind, c.ref.id).map(auraName) });
   }
   out.sort((a, b) => (a.range != null && b.range != null ? a.range - b.range : a.range != null ? -1 : b.range != null ? 1 : a.age - b.age));
   return out;

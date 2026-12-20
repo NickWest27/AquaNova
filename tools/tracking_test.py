@@ -513,9 +513,9 @@ with sync_playwright() as p:
     r = js("""const s=sim.s, k=Math.cos(s.lat*Math.PI/180)*60; s.auras=[]; s.speed=0; s.throttle=0; const A={lat:s.lat+8/60,lon:s.lon};
       const v={id:'t:br',kind:'cargo',faction:'cargo',factionName:'Merchant',stance:'neutral',label:'Ship',size:3,kt:0,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'MV br',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9,quiet:3};
       T.traffic.cand=[v]; T.traffic.known.clear(); for(let i=0;i<4;i++) sim.step(5); const c=S.contactsFor('ship').find(c=>c.id==='ship:t:br'); const out={has:!!c, fix:c&&c.rec.fix, lines:c&&c.rec.lines&&c.rec.lines.length, brg:c&&c.rec.lines&&c.rec.lines[0]&&Math.round(c.rec.lines[0].brg), pos:c&&c.rec.pos};
-      const v2={...v,id:'t:br2',quiet:3}; T.traffic.cand=[v2]; for(let i=0;i<4;i++) sim.step(5); const F={lat:s.lat+30/60,lon:s.lon}; v2.A=F; v2.B=F; for(let i=0;i<4;i++) sim.step(5); const c2=S.contactsFor('ship').find(c=>c.id==='ship:t:br2'); out.why=c2&&c2.why; out.lost2=c2&&c2.lost; T.traffic.cand=[]; return out""")
+      const v2={...v,id:'t:br2',quiet:3}; T.traffic.cand=[v2]; for(let i=0;i<4;i++) sim.step(5); const F={lat:s.lat+30/60,lon:s.lon}; v2.A=F; v2.B=F; for(let i=0;i<4;i++) sim.step(5); const c2=S.contactsFor('ship').find(c=>c.id==='ship:t:br2'); out.why=c2&&c2.why; out.lost2=c2&&c2.lost; out.notes2=c2&&c2.notes; out.sound2=c2&&c2.rec?c2.rec.sound:null; T.traffic.cand=[]; return out""")
     check("B-032: a contact with only a bearing carries its bearing lines in the shared record (rec.lines) for NAV to draw", r["has"] and r["fix"] == "bearing" and r["lines"] >= 1 and r["brg"] is not None and (r["brg"] <= 5 or r["brg"] >= 355) and r["pos"] is None, r)
-    check("B-031: a lost contact beyond the ear range says how far she is and how far our ears reach, not 'we hear'", r["lost2"] and "OUR EARS REACH" in (r["why"] or "") and "WE HEAR" not in (r["why"] or ""), r)
+    check("B-031/B-083: a lost contact beyond the ear range says only the facts (how far our ears reach, and her last place if the record has one): no true range, no 'we hear', and no sound or type description at all", r["lost2"] and "OUR EARS REACH" in (r["why"] or "") and "WE HEAR" not in (r["why"] or "") and "SHE IS" not in (r["why"] or "") and r["notes2"] == [] and r["sound2"] is None, r)
     # ---- owner notes B-039, B-044, B-045 (2026-12-13) ----
     r = js("""const s=sim.s, k=Math.cos(s.lat*Math.PI/180)*60; s.auras=[]; s.speed=0; s.throttle=0; const A={lat:s.lat+4/60,lon:s.lon};
       const v={id:'t:sb',kind:'minesub',faction:'cargo',factionName:'Navy',stance:'neutral',label:'Sub',size:2,kt:5,A,B:A,L:1,phase:0,boldness:0,ais:false,bias:0,name:'XS',mhz:156,reply:0,ident:false,alerted:true,dyn:null,hitAt:-1e9,sub:true,lo:100,hi:100,cap:300,dive:1,turn:4,route:false,cruise:0,dA:0,dB:0,depth:100};
@@ -568,6 +568,9 @@ with sync_playwright() as p:
       const out={R, f:s.auras.map(w=>+fwd(w).toFixed(2)), brg:s.auras.map(w=>Math.round(SM.toward(s,w).brg))};
       s.speed=0; sim.setAuraShape('screen'); s.auras=[]; return out""")
     check("shapes: underway in trail an AURA takes the front place and the others fall in behind the ship (the AURAs are ahead and astern along the heading)", sorted(r["f"])[0] < -0.2 and sorted(r["f"])[-1] > 0.2, r)
+    r = js("""const ids=[]; for(let i=0;i<300;i++) ids.push('c:'+i+':'+(i%7)); T.nameUse.clear(); const a=ids.map(id=>T.designation('Unmarked trawler',id)), b=ids.map(id=>T.designation('Whale',id)), again=ids.slice(0,5).map(id=>T.designation('Unmarked trawler',id));
+      return {n:a.length, ua:new Set(a).size, ub:new Set(b).size, stable:JSON.stringify(again)===JSON.stringify(a.slice(0,5)), sample:[a[0],b[0]]}""")
+    check("B-075: unmarked trawlers and natural sounds get a number of their own, so no two contacts share a name (and the same one keeps its name)", r["ua"] == r["n"] and r["ub"] == r["n"] and r["stable"] and r["sample"][0].startswith("Unmarked trawler ") and r["sample"][1].startswith("Whale "), r)
     check("no page errors", not errs, errs)
     b.close()
 server.shutdown(); print("\nAll checks passed." if not fails else f"\n{len(fails)} FAILED: {fails}")

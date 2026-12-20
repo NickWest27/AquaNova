@@ -37,6 +37,15 @@ def main():
         check("the briefing says so", any("Area of Operations" in l for l in r["lines"]), r["lines"])
         check("the plan is cleared after waking", r["away"] is False, r)
 
+        # 1b. B-078: the XO holds the last ordered depth; from the surface she keeps periscope depth (deep water only)
+        r = js(setup + "Object.assign(s,{lat:39.5,lon:-69.0,heading:20,targetHeading:20,depth:50,targetDepth:50,floor:3000}); A.armAway(8); return {t:s.targetDepth,log:sim.away.log.map(l=>l.t)}")
+        check("B-078: given the con at 50 m, the XO holds 50 m", r["t"] == 50, r)
+        r = js(setup + "Object.assign(s,{lat:39.5,lon:-69.0,heading:20,targetHeading:20,depth:0,targetDepth:0,floor:3000}); A.armAway(8); return {t:s.targetDepth,log:sim.away.log.map(l=>l.t)}")
+        check("B-078: given the con at the surface, the XO keeps periscope depth (10 m)", r["t"] == 10 and any("periscope" in l for l in r["log"]), r)
+        r = js(setup + "Object.assign(s,{lat:39.5,lon:-69.0,heading:20,targetHeading:20,depth:0,targetDepth:0,floor:14}); A.armAway(8); return {t:s.targetDepth}")
+        check("B-078: over shallow water she stays at the surface", r["t"] == 0, r)
+        js("sim.away = null")
+
         # 2. arrival at a place on the course
         r = js(setup + "const d=s.pois.find(p=>p.name==='Canyon Head'); Object.assign(s,{lat:39.25,lon:-72.1,heading:330,targetHeading:330,speed:10,throttle:10/sim.maxKt(),depth:40,targetDepth:40}); sim.setCourse ? sim.setCourse(d) : (s.wpt=d); A.armAway(8); sim.away.real = Date.now() - 4*3600*1000; const rep=A.catchUp(); return {stop: rep && rep.away.stop, speed:s.speed, nm: T.toward(s,d).nm, text: rep && A.briefing(rep).lines.join(' ')}")
         check("the crew stop on arrival", r["stop"] and r["stop"]["kind"] == "arrived" and r["speed"] < 0.5, r)
