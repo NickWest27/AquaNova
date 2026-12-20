@@ -13,6 +13,7 @@ import { sim, toward } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { SITE_NM } from './rov.js';
 import { channelsNear } from './channelNav.js';
+import { drawSurface } from './synthSurface.js';
 
 const NM_PER_DEG = 60, M_PER_NM = 1852, W0 = 640, H0 = 360, SCALE = 2, ROWS = 44;
 // Colours: only the 64-colour palette (data/palette.json, owner 2026-12-02). Fades step down a ramp instead of using transparency.
@@ -20,6 +21,11 @@ const PAL = { sky: ['#071324', '#0C213D', '#113259', '#174575'], major: ['#87DCF
   interp: ['#87DCFF', '#59C3F7', '#3DA8E3'], rough: ['#829BB3', '#647E99', '#4A6582'], mesh: ['#59C3F7', '#3DA8E3', '#2F8EC9'], meshRough: ['#2F8EC9', '#2673AD', '#1E5B91'],
   site: '#FFE066', ship: '#008751', line: '#A6BCCF', ink: '#D8E6F2', box: '#071324', ord: '#FFA300', trend: '#FFFDF5' };
 const ramp = (r, fade) => r[Math.max(0, Math.min(r.length - 1, Math.floor((1 - fade) * r.length * 1.2)))];   // fade 1 = near (brightest)
+// Version 2 of the floor (owner, 2026-12-20, to compare with the old one): one triangle surface for the contours, the lattice and the hidden lines (synthSurface.js), a constant
+// height stretch EXAG2 instead of one that grows with distance. Switch: the SV 3D key on the VW tab (saved in the browser), or window.__sv2.
+export const EXAG2 = 3;
+export const svV2 = () => { try { return typeof window !== 'undefined' && (window.__sv2 === true || (window.__sv2 !== false && localStorage.getItem('aq_sv') === 'v2')); } catch (e) { return false; } };
+export const setSvV2 = (on) => { try { localStorage.setItem('aq_sv', on ? 'v2' : 'v1'); } catch (e) { /* private window: the switch lasts until reload */ } if (typeof window !== 'undefined') window.__sv2 = !!on; };
 export const FOV = 70, VIEW_NM = 4, HULL_NM = 0.25, EXAG = 5;   // a window: 70 degrees across, 4 nm of sight at most; only ground the craft can see is drawn (see seen() below). EXAG stretches height only, so gentle slopes read (1 = true scale, which looks flat).
 /** Height stretch at f metres ahead: true scale up close (so a mound looks as tall as it is, and agrees with the camera floor in snow.js), full EXAG far off. */
 export const exag = (f) => { const t = Math.max(0, Math.min(1, (f - 20) / 130)); return 1 + (EXAG - 1) * t * t * (3 - 2 * t); };
@@ -68,8 +74,11 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
     // Lines running ahead on a plan grid meet at the vanishing point on the horizon, as they should.)
     const fmax = range * M_PER_NM, DL = 24, hc = Math.ceil((fmax * Math.tan((FOV / 2) * Math.PI / 180) * 1.05) / DL), NC = hc * 2;
     const hr = (craft.heading * Math.PI) / 180, sH = Math.sin(hr), cH = Math.cos(hr);
-    const pts = [], rowD = [];
-    for (let j = 0; j < ROWS; j++) {
+    const V2 = svV2(), EXF = V2 ? () => EXAG2 : exag;   // the height stretch the markers use too
+    let rowD = [], snap = [];
+    if (V2) { const r = drawSurface(g, { craft, W, cx, cy, F, range, FOV, PAL, ramp, seen, K: EXAG2, HULL_NM, levelsFor, fineLoaded, seafloor, dbg }); rowD = r.rowD; snap = r.snap; }
+    const pts = [];
+    for (let j = 0; j < (V2 ? 0 : ROWS); j++) {
       const f = fmax * ((j + 1) / ROWS) ** 1.35, row = []; rowD.push(f / M_PER_NM);
       for (let i = 0; i <= NC; i++) {
         const u = (i - hc) * DL;
@@ -85,7 +94,7 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
       pts.push(row);
     }
     // floating horizon: hz[x] is the highest point on screen (smallest y) of the nearer ground in column x. Below it, things are hidden.
-    const hz = new Float32Array(W + 2).fill(Infinity), snap = [];
+    const hz = new Float32Array(W + 2).fill(Infinity);
     // a line from (x1,y1) to (x2,y2), drawn only where it is above the horizon; dashed when asked (dash pattern runs along the visible line)
     const seg = (x1, y1, x2, y2, dash) => {
       const n = Math.max(1, Math.ceil(Math.max(Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 4)));   // dashes follow the screen position, so they stay even across short pieces
@@ -99,7 +108,7 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
     };
     g.lineJoin = 'round'; g.lineCap = 'butt';
     // near to far, one strip of cells at a time
-    for (let j = 1; j < ROWS; j++) {
+    for (let j = 1; j < (V2 ? 1 : ROWS); j++) {
       snap[j] = hz.slice();                                       // what the nearer ground hides, for markers at this distance
       const cells = [];
       for (let i = 0; i < pts[j].length - 1; i++) {
@@ -132,12 +141,12 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
     }
     // things in view: points of interest, with a ring showing sampling reach. No names. Hidden ones are not drawn.
     const sinH = sH, cosH = cH;
-    const P = (lat, lon, depth) => { const t = toward(craft, { lat, lon }), fwd = t.dy * cosH + t.dx * sinH, side = t.dx * cosH - t.dy * sinH; const f = fwd * M_PER_NM; if (f < 15) return null; return { x: cx + (F * side * M_PER_NM) / f, y: cy + (F * exag(f) * (depth - craft.depth)) / f, nm: t.nm, fwd: fwd }; };
-    const shown = (q) => { if (!q || q.x < -40 || q.x > W + 40 || q.nm > range * 1.05) return false; let j = rowD.findIndex((d) => d >= q.fwd); if (j < 1) j = 1; if (j >= ROWS) j = ROWS - 1; const col = Math.round(q.x); return col < 0 || col > W || q.y < snap[j][col] + 0.6; };
+    const P = (lat, lon, depth) => { const t = toward(craft, { lat, lon }), fwd = t.dy * cosH + t.dx * sinH, side = t.dx * cosH - t.dy * sinH; const f = fwd * M_PER_NM; if (f < 15) return null; return { x: cx + (F * side * M_PER_NM) / f, y: cy + (F * EXF(f) * (depth - craft.depth)) / f, nm: t.nm, fwd: fwd }; };
+    const shown = (q) => { if (!q || q.x < -40 || q.x > W + 40 || q.nm > range * 1.05) return false; let j = rowD.findIndex((d) => d >= q.fwd); if (j < 1) j = 1; if (j >= rowD.length) j = rowD.length - 1; const col = Math.round(q.x); return col < 0 || col > W || q.y < snap[j][col] + 0.6; };
     // the floor mesh is fixed to the sea floor (a 100 m lattice, north-south and east-west), so it slides past as the craft moves.
     // East-west spacing uses the nearest whole degree of latitude: square to within 1%, and the lines only shift when she crosses a degree (60 nm).
     // Perspective does the rest: lines near the window sweep by quickly, far ones barely creep.
-    {
+    if (!V2) {
       const GM = 100, STEP = 30, KFIX = Math.cos((Math.round(craft.lat) * Math.PI) / 180), dLat = GM / (M_PER_NM * NM_PER_DEG), dLon = GM / (M_PER_NM * NM_PER_DEG * KFIX);
       const MESH_NM = 1.2, Rm = MESH_NM * M_PER_NM, rLat = Rm / (M_PER_NM * NM_PER_DEG), rLon = Rm / (M_PER_NM * NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180));
       const tanH = Math.tan((FOV / 2) * Math.PI / 180) * 1.3;

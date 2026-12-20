@@ -1,10 +1,10 @@
 // The VW page on the 320 x 240 grid (owner, 2026-12-08: one layout everywhere): the forward camera (marine snow, the lit floor: snow.js)
-// with the synthetic view and its tapes over it (synth.js), one key row along the bottom (LIGHTS, SYNTH).
+// with the synthetic view and its tapes over it (synth.js), one key row along the bottom (LIGHTS, SYNTH, SV 3D).
 // The camera and the synthetic view are drawn off screen and laid into the page's box: smooth in HD, the camera keeps its hard pixels.
 // Each screen keeps its own layers (a WeakMap on the screen), so the bridge's two copies and the Main display do not share a canvas.
 import { sim } from './sim.js';
 import { createSnow } from './snow.js';
-import { createSynth } from './synth.js';
+import { createSynth, svV2, setSvV2 } from './synth.js';
 import { shipView } from './helmDisplay.js';
 import { research } from './science.js';
 import { GATES_ON } from './unlocks.js';
@@ -44,5 +44,5 @@ export function drawVw(scr, VIEW = VIEW_BOX) {
 /** the VW keys: two banks' rows. Top: LIGHTS (an action). Bottom: SYNTH (the view). */
 export const vwKeys = () => [
   [{ l: 'LIGHTS', fn: () => { sim.s.lights = !sim.s.lights; }, on: () => !!sim.s.lights }],
-  [{ l: 'SYNTH', fn: toggleSynth, on: synthOn, unusable: () => !synthOk() }],
+  [{ l: 'SYNTH', fn: toggleSynth, on: synthOn, unusable: () => !synthOk() }, { l: 'SV 3D', fn: () => setSvV2(!svV2()), on: svV2, unusable: () => !synthOn() }],   // SV 3D: the new floor (one surface for contours, lattice and hidden lines; owner's comparison, 2026-12-20)
 ];
