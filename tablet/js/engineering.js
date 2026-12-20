@@ -89,13 +89,19 @@ export const status = (id) => { const e = eng(), h = e.health[id], x = SYSTEMS.f
 export const fusionOk = () => working('propulsion') && eng().on.fusion && eng().health.propulsion >= 25 && part('prop.coolant');   // the coolant pump keeps the drive alive
 /** Top speed from the hydro-jets: full at 50 health or more, falling to half as they are hurt; nothing without relay A. */
 export const jetFactor = () => (!working('propulsion') || !part('prop.intake') ? 0 : clamp(0.5 + eng().health.propulsion / 100, 0.5, 1) * ((part('prop.port') ? 0.5 : 0) + (part('prop.stbd') ? 0.5 : 0)));   // each hydro-jet is half the thrust
+/** A helper ship alongside (owner, 2026-12-20, B-092): one more team, for REPAIRS only, so the ship's own teams stay free for floods (distress.js sets sim.helperTeams). */
+export const helperTeams = () => (sim.helperTeams ? sim.helperTeams() : 0);
+export const teamCount = () => TEAMS + helperTeams();
+/** The helper leaves: its repairs go to a free team of ours, or stop. */
+export function dropHelperRepairs() { const e = eng(); let own = e.repairs.filter((r) => !r.helper).length; e.repairs = e.repairs.filter((r) => { if (!r.helper) return true; if (own < TEAMS) { own++; delete r.helper; return true; } return false; }); sim.touch(); }
+sim.onHelperLeft = dropHelperRepairs;
 export const busyTeams = () => eng().repairs.length;   // teams on repairs (a repair can always take a team from fitting work)
 /** Who does what (owner, 2026-11-30): two teams. Each repair takes a team first; a fitting job at sea (economy.js) gets what is left;
  *  a team with nothing to do joins the first repair. Two teams on one job do it in half the time. */
 export function teamPlan() {
-  const e = eng(), r = e.repairs.length, fitJob = installs().some((j) => j.where === 'sea' && !j.stalled);
-  let free = Math.max(0, TEAMS - r); const fit = fitJob ? free : 0; free -= fit;
-  return { repair: e.repairs.map((x, i) => 1 + (i === 0 ? free : 0)), fit };
+  const e = eng(), r = e.repairs.filter((x) => !x.helper).length, fitJob = installs().some((j) => j.where === 'sea' && !j.stalled);
+  let free = Math.max(0, TEAMS - r); const fit = fitJob ? free : 0; free -= fit; const first = e.repairs.findIndex((x) => !x.helper);
+  return { repair: e.repairs.map((x, i) => 1 + (i === first ? free : 0)), fit };
 }
 sim.engFitTeams = () => teamPlan().fit;
 
@@ -118,9 +124,10 @@ export function blow() {
 export function repair(id) {
   const e = eng(); if (e.health[id] >= 100) return { ok: false, why: 'full' }; if (e.repairs.some((r) => r.id === id)) return { ok: false, why: 'already' };
   if (e.health[id] >= repairCap(id)) return { ok: false, why: 'cap', cap: repairCap(id) };   // as far as it goes at sea
-  if (e.repairs.length >= TEAMS) return { ok: false, why: 'teams' };
+  const own = e.repairs.filter((r) => !r.helper).length, onHelper = e.repairs.length - own, leak = id === 'bulkheads' && (e.leak.fwd || e.leak.aft), toHelper = id !== 'bulkheads' && onHelper < helperTeams();   // a repair goes to the helper's team first, so ours stay free for floods
+  if (!toHelper && own >= TEAMS) return { ok: false, why: 'teams' };
   if (!sim.s.docked && supplies() <= 0) return { ok: false, why: 'supplies' };   // no spares left (owner, 2026-11-30)
-  if (id === 'bulkheads' && (e.leak.fwd || e.leak.aft)) e.repairs.unshift({ id }); else e.repairs.push({ id });   // a leak comes first: it gets the spare team
+  if (leak) e.repairs.unshift({ id }); else e.repairs.push(toHelper ? { id, helper: true } : { id });   // a leak comes first: it gets the spare team
   sim.touch(); sim.emit('eng-repair-start', { id, name: SYSTEMS.find((x) => x.id === id).name, cap: repairCap(id), away: !!sim.away }); return { ok: true };   // the crew say they have started (app.js)
 }
 export function standDown(id) { const e = eng(); e.repairs = e.repairs.filter((r) => r.id !== id); sim.touch(); }
@@ -131,7 +138,7 @@ function teamToLeak() {
   if (!sim.s.docked && supplies() <= 0 && !e.repairs.some((r) => r.id === 'bulkheads')) return { team: false, why: 'supplies' };
   const have = e.repairs.findIndex((r) => r.id === 'bulkheads');
   if (have > 0) e.repairs.unshift(e.repairs.splice(have, 1)[0]);
-  else if (have < 0) { if (e.repairs.length >= TEAMS) took = e.repairs.pop().id; e.repairs.unshift({ id: 'bulkheads' }); }
+  else if (have < 0) { if (e.repairs.filter((r) => !r.helper).length >= TEAMS) { let k = e.repairs.length - 1; while (k >= 0 && e.repairs[k].helper) k--; if (k >= 0) took = e.repairs.splice(k, 1)[0].id; } e.repairs.unshift({ id: 'bulkheads' }); }   // the leak takes one of OUR teams, never the helper's
   return { team: true, took };
 }
 /** Damage a system (in turn round the list): twice the hull damage. Big hits start a fire; bigger ones open a leak. One report, 'eng-report', says what happened and what the crew are doing. */

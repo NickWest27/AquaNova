@@ -42,6 +42,11 @@ Branch: tracking (from tablet)   Parent: integration session   Written 2026-12-1
 - Tests: `tracking_test` has 6 shape checks (research topic, locked state, cycle and save, trail layouts, abreast and arrow geometry, link cap, a dynamic trail run).
 - **iPad test:** AURA page: tap the box (LOCKED, a line says why); in Science start "Advanced AURA control" (or set `mission.science.done` to include `aura-shapes` in the debug panel), then tap the box to cycle the four shapes while under way with 3 or 4 AURAs out; they take their places over a minute; stop the ship: they go to the picket.
 
+## UPDATE 2026-12-20: distress call built (B-092 to B-094; `docs/DISTRESS_PLAN.md`, "Built")
+- Nicole: *Send a distress call* (warning), then *for repairs* / *for defence* / *cancel*; *Release the helper*. `distress.js` holds the rules and her lines (`LINES`: Story to rewrite). One responder, comes alongside under 6 kt, one extra repair team (repairs only), 30 min, costs supplies on leaving, 60 min cooldown, the call alerts hostile ships.
+- **For `ui`:** NAV tags the helper (`rec.assist`; done in `pxNav.js`, restyle freely); the Engineering page counts `teamCount()` teams (3 while alongside). A distress call/ helper status line on the Comms page is optional.
+- **iPad test:** at periscope depth near a friendly ship (a CGC or a research ship) open Nicole's orders, Send a distress call, answer for repairs: she names the ship, bearing, range and ETA; slow below 6 kt; when it is alongside Engineering shows three team squares and a repair goes to its team; tell Nicole to release it: she reports the supplies it cost. Try with the masts down (she says so), and deep in the water (LPI: only submarines answer).
+
 ## How a contact becomes a track today (`traffic.js` `step()`)
 1. **Who listens:** the ship, and each AURA the control link reaches. Each has a 50% range `R50 = base × size × loudness × gains × flow` (12 nm ship, 6 nm AURA). Gains: scan ×2, active ×2 (directed ×3), focused beam ×1.6 in / ×0.6 out, listen sweep ×2, decoys (`mask`) and a ship's own decoy (`hide`).
 2. **Chance, not a wall:** `P = 1/(1+(d/R50)^6)`, nothing beyond 2×R50. A check every 5 s per ship and listener; heard until 2 checks in a row miss (`hears()`). An AURA within 0.5 nm (`AURA_CLOSE_NM`) always hears. Land between listener and contact hides it (sound, sight, AIS).

@@ -4,6 +4,7 @@ import { desigOf } from './sonar.js'   // passive sonar: contacts, sweep and sca
 import { loadReputation } from './reputation.js';
 import { installs as econInstalls, resupply as econResupply, money as econMoney, supplies as econSupplies } from './economy.js';
 import './arms.js';   // other ships' rounds and decoys (owner, 2026-12-03)
+import './distress.js';   // Nicole's distress call: a helper ship alongside (owner, 2026-12-20)
 import { openQuote, takeCargo } from './quote.js';   // the port quote pop-up (owner, 2026-12-03)
 import { initGenerator, startOffers } from './missionGen.js';
 import { dlog } from '../../utils/log.js';

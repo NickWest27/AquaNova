@@ -13,7 +13,7 @@ import { TOPICS, research } from '../science.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { loadHull, loadHullHD, drawShip, SHIP, C, fillPoly } from '../engShip.js';
 import { scrollBar } from '../pxScroll.js';
-import { seaCapOf, issues, discharge, repairCap, teamPlan, SYSTEMS, COMPS, TEAMS, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, repair, standDown } from '../engineering.js';
+import { seaCapOf, issues, discharge, repairCap, teamPlan, SYSTEMS, COMPS, TEAMS, teamCount, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, repair, standDown } from '../engineering.js';
 
 const NAME = { relays: 'POWER RELAYS', propulsion: 'PROPULSION', reactor: 'REACTOR', scrubbers: 'CO2 SCRUBBERS', o2: 'O2', water: 'WATER', hvac: 'HEATING/COOLING', fire: 'FIRE SUPPRESSION', bulkheads: 'BULKHEADS', ballast: 'BALLAST', air: 'AIR CHARGE' };
 const TAB = { scrubbers: 'CO2', o2: 'O2', water: 'WATER', hvac: 'HEAT', ballast: 'BALLAST', air: 'AIR', fire: 'FIRE', bulkheads: 'BULKHEADS' };
@@ -53,7 +53,7 @@ export function mount(body) {
 
   function header() {   // the same header height as every console page: 16 art px and a line under it (pxMain TAB_H; owner, B-091)
     scr.rect(0, 0, W, 16, C.bg);
-    const s = sim.s, e = eng(), blink = (f >> 2) % 2 === 0, pl = teamPlan(), onRep = pl.repair.reduce((a, b) => a + b, 0), free = TEAMS - onRep - pl.fit;
+    const s = sim.s, e = eng(), blink = (f >> 2) % 2 === 0, pl = teamPlan(), onRep = pl.repair.reduce((a, b) => a + b, 0), free = teamCount() - onRep - pl.fit;
     const fu = fusionOk() ? ['ONLINE', C.ok] : e.on.fusion ? ['FAULT', C.bad] : ['STANDBY', C.amber];
     // the line runs between the corner buttons (art x 30 to 276: back and ? on the left, the PED and pin on the right; owner, 2026-12-08)
     let x = scr.text('FUSION ', 30, 4, C.dim); scr.text(fu[0], x + 1, 4, fu[1]);
@@ -115,7 +115,7 @@ export function mount(body) {
     { const cap = seaCapOf(sid); if (cap < 100) scr.rect(43 + Math.round(160 * cap / 100), y + 18, 1, 8, C.warn); }   // the most the crew can mend at sea (damage step 2)
     scr.text(`${Math.floor(h)}%`, 208, y + 19, C.text); if (team) scr.text('TEAM', 257, y + 19, (f >> 2) % 2 ? C.amber : C.faint, 'right'); }
     // REPAIR / STAND DOWN
-    const cap = repairCap(sid), full = h >= 100, dock = !full && h >= cap, busy = !team && busyTeams() >= TEAMS;
+    const cap = repairCap(sid), full = h >= 100, dock = !full && h >= cap, busy = !team && busyTeams() >= teamCount();
     const lines = team ? ['STAND', 'DOWN'] : full ? ['NO', 'DAMAGE'] : dock ? ['DOCK', `ONLY ${cap}%`.slice(0, 9)] : busy ? ['TEAMS', 'BUSY'] : ['REPAIR'];
     const off = !team && (full || dock), bx = 262, by = y - 1, bw = 56, bh = 27, c = off ? C.faint : team ? C.amber : C.cyan;
     scr.rect(bx, by, bw, bh, C.dark); scr.box(bx, by, bw, bh, c);
@@ -187,10 +187,10 @@ export function mount(body) {
     scr.rect(x, 15, w, 24, C.dark); scr.box(x, 15, w, 24, C.faint); scr.text(label, x + 3, 17, C.dim); fill(x + 3, 26, w - 6);
   }
   function workList() {
-    const e = eng(), s = sim.s, pl = teamPlan(), onRep = pl.repair.reduce((a, b) => a + b, 0), free = Math.max(0, TEAMS - onRep - pl.fit), blink = (f >> 2) % 2 === 0;
+    const e = eng(), s = sim.s, pl = teamPlan(), onRep = pl.repair.reduce((a, b) => a + b, 0), free = Math.max(0, teamCount() - onRep - pl.fit), blink = (f >> 2) % 2 === 0;
     scr.rect(0, 17, W, 128, C.bg);
     const issuesAll = boardRows(), all = boardMode === 'fitted' ? fittedRows() : issuesAll, crit = issuesAll.filter((r) => r.sev === 'crit');
-    tile(4, 74, 'TEAMS', (x, y) => { for (let i = 0; i < TEAMS; i++) { const busy = i < onRep + pl.fit; scr.rect(x + i * 11, y, 9, 9, busy ? C.amber : C.cyan); scr.box(x + i * 11, y, 9, 9, C.white); } scr.text(`${free} FREE`, x + 26, y + 1, free ? C.cyan : C.amber); });
+    tile(4, 74, 'TEAMS', (x, y) => { for (let i = 0; i < teamCount(); i++) { const busy = i < onRep + pl.fit; scr.rect(x + i * 11, y, 9, 9, busy ? C.amber : C.cyan); scr.box(x + i * 11, y, 9, 9, C.white); } scr.text(`${free} FREE`, x + 26, y + 1, free ? C.cyan : C.amber); });
     tile(82, 74, 'SUPPLIES', (x, y, w) => { const v = Math.round(supplies()); scr.box(x, y + 1, 36, 7, C.faint); scr.rect(x + 1, y + 2, Math.round(34 * v / 100), 5, v < 25 ? C.bad : C.cyan); scr.text(`${v}%`, x + 40, y + 1, C.text); });
     { const n = fitted().length, on = boardMode === 'fitted'; tile(160, 74, 'UPGRADES', (x, y) => { scr.text(on ? 'TAP: BOARD' : `${n} FITTED`, x, y + 1, on ? C.amber : n ? C.cyan : C.dim); });   // tap: the list of what is fitted
       scr.hit(160, 15, 74, 24, () => { boardMode = on ? 'repairs' : 'fitted'; workTop = 0; }, false, 'fitted'); }
@@ -202,7 +202,7 @@ export function mount(body) {
       scr.rect(4, y, RW, WH, hot ? '#5C1622' : C.dark); scr.box(4, y, RW, WH, c);
       scr.rect(6, y + 2, 12, WH - 4, c); scr.text(String(top + i + 1), 12, y + 6, C.bg, 'center');
       scr.text(scr.fit(r.title, 124), 22, y + 2, C.white);
-      if (r.kind !== 'fitted') for (let k = 0; k < TEAMS; k++) { const on = k < r.pips; scr.rect(150 + k * 9, y + 2, 7, 7, on ? ((f >> 2) % 2 ? C.amber : '#D66B27') : C.bg); scr.box(150 + k * 9, y + 2, 7, 7, on ? C.amber : C.faint); }
+      if (r.kind !== 'fitted') for (let k = 0; k < teamCount(); k++) { const on = k < r.pips; scr.rect(150 + k * 9, y + 2, 7, 7, on ? ((f >> 2) % 2 ? C.amber : '#D66B27') : C.bg); scr.box(150 + k * 9, y + 2, 7, 7, on ? C.amber : C.faint); }
       scr.text(scr.fit(r.state, 80), 172, y + 2, c);
       if (r.eta != null) scr.text(`ETA ${eta(r.eta)}`, 4 + RW - 4, y + 2, '#FFEC27', 'right');
       if (r.frac != null) { scr.box(22, y + 10, 74, 6, C.faint); scr.rect(23, y + 11, Math.max(0, Math.round(72 * r.frac)), 4, r.kind === 'flood' ? C.cyan : hcol(r.frac * 100)); }

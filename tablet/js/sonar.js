@@ -285,6 +285,7 @@ export function contactsFor(id) {
     const mk = c.kind === 'ship' ? markOf(cid) : null, marked = mk && !(live2 && live2.ident && (c.ref.identReal || !c.ref.aisFake)), why = lost ? whyLost(c) : null;
     if (marked && icon.type === 'unknown') { icon.aff = mk.side; icon.marked = true; if (rec) { rec.icon = { ...rec.icon, aff: mk.side, marked: true }; } }   // the player's own label, until a real source says what she is
     const stored = (c.kind === 'ship' && storedFor(cid)) || null, delivered = c.report ? { by: c.report.by, at: c.report.at, delayS: c.report.delayS } : null;
+    if (rec) { const hi = c.kind === 'ship' && sim.helperInfo ? sim.helperInfo() : null; rec.assist = hi && String(hi.id) === String(c.ref.id) ? { phase: hi.phase, etaS: hi.etaS, until: hi.until } : null; }   // our helper ship (a distress call): NAV tags it
     if (rec) { rec.alive = c.kind !== 'ship' || !(traffic.sunk && traffic.sunk.has(c.ref.id)); rec.disabled = c.kind === 'ship' && traffic.disabled.has(c.ref.id); rec.sound = c.kind === 'ship' ? soundNote(c.ref) : null; rec.stored = stored; rec.delivered = delivered; rec.late = delivered ? delivered.delayS : 0; }
     if (rec) { rec.mark = mk ? { side: mk.side, player: !!marked, truth: !marked && mk.truth ? mk.truth : null, right: !marked && mk.truth ? mk.truth === mk.side : null } : null; rec.why = why; }
     const beyondEar = !!why && why.startsWith('BEYOND EAR RANGE'); if (beyondEar) { if (rec) rec.sound = null; }   // beyond the acoustic range there is no sound or type description at all (B-083)

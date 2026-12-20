@@ -18,6 +18,7 @@
 //   active     its place is an active echo: range and bearing from one listener (the ping gives you away)
 //   ambiguous  its place is only an unconfirmed crossing of bearings (ghost fixes): `pos` is null and the crossings are in `ghostsFor()`
 //   lines      [{ src, brg, from, sig }] the sonar bearing lines now: with no `pos` (fix 'bearing') NAV draws these, so a contact heard on the sonar display is on NAV too (B-032)
+//   assist     { phase: 'coming' | 'alongside', etaS, until } when this is the ship that answered our distress call (NAV: an ASSIST tag with the ETA); null otherwise
 //   esmLines   [{ src, brg, from }] the ESM bearings now (bearing only: no range, no place)
 //   sig        0..1 signal strength; stale, ageS: how old (a stale track)
 import { sim } from './sim.js';

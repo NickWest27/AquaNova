@@ -267,6 +267,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     if (isSel || (st.picked && st.picked.kind === 'ship' && st.picked.a.v.id === v.id)) ring(scr, q.x, q.y, 6, '#FFFDF5', inChart);
     hits.push({ x: q.x, y: q.y, pick: { kind: 'ship', a } }); reserve(q.x, q.y);
     if (st.range <= 16) label((v.ident ? idName(v) : 'UNKNOWN').toUpperCase().slice(0, 14), q.x + 5, q.y - 3, col, 'left', 2);
+    if (rec && rec.assist) label(rec.assist.phase === 'alongside' ? 'ASSIST ALONGSIDE' : `ASSIST ETA ${Math.max(1, Math.round(rec.assist.etaS / 60))} MIN`, q.x + 5, q.y + 5, '#5CD1D4', 'left', 2);   // our helper (owner B-092)
   }
   for (const g of ghostsFor()) { const q = at(g.pos); if (inChart(q.x, q.y, 3)) ghostMark(scr, q.x, q.y, g.pos.err * scale, inChart); }   // unconfirmed fixes: faint, never a contact
   if (st.bearings) for (const g of fading(live, s.clock)) {   // a contact no longer heard: its line dies away

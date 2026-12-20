@@ -269,7 +269,9 @@ const searchMenu = (craft) => ({ title: 'Search pattern …', opts: KIND_IDS.map
 PARAM['Plot a search pattern'] = () => searchMenu('ship');
 /** B-088 (owner): Doyle > Repairs > Assign a repair team > the broken system. Repair teams never start a job by themselves. */
 const repairable = () => { const e = E.eng(); return E.SYSTEMS.filter((x) => e.health[x.id] < 99.5 && e.health[x.id] < E.repairCap(x.id) && !e.repairs.some((r) => r.id === x.id)); };
-const teamFree = () => E.busyTeams() < E.TEAMS;
+const distressAsked = () => { try { return gameState.getProperty('mission.distress').phase === 'asked'; } catch (e) { return false; } };
+const helperHere = () => { try { const p = gameState.getProperty('mission.distress').phase; return p === 'alongside' || p === 'coming'; } catch (e) { return false; } };
+const teamFree = () => E.busyTeams() < E.teamCount();
 PARAM['Assign a repair team'] = () => ({ title: 'Assign a repair team to …', opts: repairable().map((x) => [`${x.name} (${Math.round(E.eng().health[x.id])}%)`, () => {
   const r = E.repair(x.id);
   if (r.ok) return `Aye, Captain. A team is on the ${x.name}.`;
@@ -295,6 +297,12 @@ PARAM['Launch the Tern to'] = () => ({ title: 'Launch the Tern to …', opts: [
 ORDERS['Call back the Tern'] = () => callBackTern();
 ORDERS['Hail the nearest contact'] = async () => { const C = await import('../commsModel.js'); await C.loadContacts(); return C.hailNearest(); };
 ORDERS['Report on the Tern'] = () => ternReport();
+// the distress call (owner, 2026-12-20): Nicole warns first, the Captain answers repairs, defence or cancel; one helper alongside at a time
+ORDERS['Send a distress call'] = async () => { const D = await import('../distress.js'); const r = D.ask(); return r.ok ? r.text : no(r.text); };
+ORDERS['Distress call: for repairs'] = async () => { const D = await import('../distress.js'); const r = D.callFor('repairs'); return r.ok ? r.text : no(r.text); };
+ORDERS['Distress call: for defence'] = async () => { const D = await import('../distress.js'); const r = D.callFor('defence'); return r.ok ? r.text : no(r.text); };
+ORDERS['Distress call: cancel'] = async () => { const D = await import('../distress.js'); return D.cancel(); };
+ORDERS['Release the helper'] = async () => { const D = await import('../distress.js'); const r = D.release(); return r.ok ? r.text : no(r.text); };
 // NAV (owner, 2026-11-30): Plot on the NAV page draws the course; Marcus steers it on this order (or the NAV key). Any other heading order ends it.
 ORDERS['Navigate the route'] = () => { const r = sim.engageNav(); return r.ok ? `LNAV on, aye: navigating the route. ${sim.s.fixes.length} fix${sim.s.fixes.length === 1 ? '' : 'es'} to ${sim.s.wpt.name}.${sim.s.throttle > 0.01 ? '' : ' We are stopped, Captain: give me a speed.'}` : r.why === 'empty' ? no('There is no route, Captain. Give me a course and I will steer it.') : r.why === 'docked' ? no('We are docked, Captain.') : no(`No safe way to ${r.fix.name}, Captain: land or shallows block every way round.`); };
 ORDERS['Steer by hand'] = () => { sim.cancelCourse({ quiet: true }); return `LNAV off, aye. Holding ${hdgText(sim.s.targetHeading)}. The route stays plotted.`; };   // plain orders, not menus (they were in PARAM by mistake: Marcus turned but said nothing; owner, 2026-12-01)
@@ -320,6 +328,7 @@ ORDERS['Reel in the comm buoy'] = async () => { const C = await import('../comms
 const SPLASH_ASK = 'Hold on, Captain. Let me check with Manny Tavares at the yard, and I will tell you where the work stands.';
 const SAY = {
   'Assign a repair team': 'Assign a repair team …', 'Finish the dock work': 'Finish the dock work.', 'Splash now': 'Splash now: stop the work, and we stay alongside.', 'Undock anyway': 'Undock anyway.',
+  'Send a distress call': 'Nicole, send a distress call.', 'Distress call: for repairs': 'Send it: we need help with repairs.', 'Distress call: for defence': 'Send it: we need help to defend the ship.', 'Distress call: cancel': 'Cancel the call.', 'Release the helper': 'Release the ship alongside.',
   'Keep slowing': 'Keep slowing, and stop at the waypoint.', 'Hold my speed': 'Hold the speed I ordered.',
   'Status Report': 'How is the ship, ARIA?', 'XO has the con': 'You have the con.',
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
@@ -378,7 +387,7 @@ const TREE = {
   engineering: () => [F('Dry dock', O('Finish the dock work', splashPending), O('Splash now', splashPending), O('Undock anyway', splashPending)), F('Repairs', O('Assign a repair team', () => repairable().length > 0 && teamFree())), F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
   science: () => [F('Remora', O('Remora: take a water sample', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: drill a core', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: come home now', () => !!(sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home)), O('Bring her aboard', () => !!(sim.s.rov && sim.s.rov.home)), O('Remora: stand by', () => !!(sim.s.rov && sim.s.rov.home))), F('Lab', O('Start analysis', () => labSamples().some((q) => q.status === 'raw')), O('Analyse later', () => labSamples().some((q) => q.status === 'raw'))), F('Ship', O('Status report'), O('Crew health report'))],
   communications: () => [
-    F('Radio', O('Hail the nearest contact'), O('Send the debrief', debriefReady), O('No debrief', debriefReady), O('Send a science report', () => reportReady('science')), O('Send a position report'), O('Send an action report', () => reportReady('action')), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),
+    F('Radio', O('Hail the nearest contact'), O('Send a distress call'), O('Distress call: for repairs', distressAsked), O('Distress call: for defence', distressAsked), O('Distress call: cancel', distressAsked), O('Release the helper', helperHere), O('Send the debrief', debriefReady), O('No debrief', debriefReady), O('Send a science report', () => reportReady('science')), O('Send a position report'), O('Send an action report', () => reportReady('action')), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),
     F('The Tern', O('Cleared to dock', () => !!shuttle().awaitClear), O('Tern: stand by', () => !!shuttle().awaitClear), O('Order the Tern to', ternOut), O('Call back the Tern', ternOut), O('Report on the Tern', ternOut)),
     F('Ship', O('Status report')),
   ],

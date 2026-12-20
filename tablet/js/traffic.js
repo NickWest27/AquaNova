@@ -481,8 +481,8 @@ export function step() {
     if (traffic.sunk.has(v.id)) continue;
     let p = posAt(v, now), d = dist(s, p);
     const dead = traffic.disabled.has(v.id);
-    if (v.dyn && !dead && !v.ordnance) {   // (rounds and decoys move themselves: arms.js) a reacting vessel is moved a step at a time; far away it goes back to its leg
-      if (d > (v.drawn ? 45 : v.spooked || v.fleeFrom ? 30 : 14)) { v.dyn = null; v.vNow = null; v.drawn = v.spooked = false; p = posAt(v, now); d = dist(s, p); }
+    if (v.dyn && !dead && !v.ordnance && !v.assist) {   // (rounds and decoys move themselves: arms.js) a reacting vessel is moved a step at a time; far away it goes back to its leg
+      if (d > (v.drawn ? 45 : v.spooked || v.fleeFrom ? 30 : 14)) { v.dyn = null; v.vNow = null; v.fleeFrom = null; v.drawn = v.spooked = false; p = posAt(v, now); d = dist(s, p); }
       else if (dt > 0 && dt < 120) {   // a poacher that heard our ping runs; a hostile that heard it comes for us; otherwise boldness decides
         const tg = v.fleeFrom || (traffic.lure && traffic.lure(p)) || s, toS = Math.atan2((tg.lon - p.lon) * SK, tg.lat - p.lat), a0 = v.fleeFrom || v.spooked ? toS + Math.PI : v.drawn ? toS : v.boldness >= 0.5 ? toS : toS + Math.PI, want = v.kt * (v.spooked || v.drawn || v.fleeFrom ? 1.5 : 1.2), acc = (traffic.cfg.sub_motion || {}).acc_kts_s || 0.25;
         v.vNow = v.vNow == null ? v.kt : v.vNow + Math.max(-acc * dt, Math.min(acc * dt, want - v.vNow));   // owner B-039: a reacting vessel speeds up gradually, it does not jump to flank
@@ -675,7 +675,7 @@ export const lostArea = (v, now) => { const h = v.heardPos; return stalePos({ la
 export const chartShips = () => { const now = sim.s.clock; return [...traffic.recent.values()].map((x) => { let e = x.at >= now - 1e-6 ? x.a : { ...x.a, stale: true, ageS: now - x.at, pos: stalePos(x.a.pos, x.a.v, now - x.at, x.a.man) }; if (!e.pos && traffic.tmaOf) { const t = traffic.tmaOf('ship:' + e.v.id); if (t) e = { ...e, pos: t }; }
     if (traffic.anchorOf) { const q = traffic.anchorOf(e.v, e.pos, !!e.stale); if (q && q !== e.pos) e = { ...e, pos: q }; }   // a track that had a fix is carried forward, not thrown to a rough estimate (B-044)
     //   the TMA estimate is this contact's place on the chart as on the SNR page
-    e.rec = recordOf(e, traffic.trackOf ? traffic.trackOf('ship:' + e.v.id) : null); e.rec.stored = (traffic.storedOf && traffic.storedOf('ship:' + e.v.id)) || null; e.rec.delivered = e.report ? { by: e.report.by, at: e.report.at, delayS: e.report.delayS } : null; e.rec.late = e.rec.delivered ? e.rec.delivered.delayS : 0; return e; }); };   // each entry carries the shared record `rec` (contactRecord.js): the same icon, class, place and vector as the SNR contact
+    e.rec = recordOf(e, traffic.trackOf ? traffic.trackOf('ship:' + e.v.id) : null); { const hi = sim.helperInfo ? sim.helperInfo() : null; e.rec.assist = hi && String(hi.id) === String(e.v.id) ? { phase: hi.phase, etaS: hi.etaS, until: hi.until } : null; } e.rec.stored = (traffic.storedOf && traffic.storedOf('ship:' + e.v.id)) || null; e.rec.delivered = e.report ? { by: e.report.by, at: e.report.at, delayS: e.report.delayS } : null; e.rec.late = e.rec.delivered ? e.rec.delivered.delayS : 0; return e; }); };   // each entry carries the shared record `rec` (contactRecord.js): the same icon, class, place and vector as the SNR contact
 /** Contacts with a position the player may use (AIS, a fix, or seen by eye). */
 export const plotted = () => traffic.active.filter((a) => a.shown && a.pos);
 /** While only AIS has told us who she is (owner backlog T-10), what she broadcasts: the honest identity of a spoofer. Null once a real source (sight, a camera, her screw, a scan or a sweep) has identified her. */
