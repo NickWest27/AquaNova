@@ -107,6 +107,8 @@ export const allVessels = () => traffic.cand.concat(traffic.ferries || [], traff
 // (II, III, ...) chosen from the vessel's own hash first, then the next free one. The same vessel gets the same name again when its cell is rebuilt. A duplicate is now only ever a flagged spoof's declared name, never the generator's.
 export const nameUse = new Map();
 const roman = (n) => { const t = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let o = ''; for (const [v, r] of t) while (n >= v) { o += r; n -= v; } return o; };
+/** A designation that is never shared (owner B-075): the class name and a number from the vessel's own hash ("Unmarked trawler 417", "Whale 212"). */
+export const designation = (base, id) => uniqueName(`${base} ${100 + Math.floor(seededU(id, 'des', 0) * 900)}`, id, ':des');
 export function uniqueName(base, id, tag = '') {
   const key = (n) => n.toLowerCase(), owner = (n) => nameUse.get(key(n));
   if (!owner(base) || owner(base) === id + tag) { nameUse.set(key(base), id + tag); return base; }
@@ -139,7 +141,7 @@ function buildCell(cx, cy) {
     const hi = sub ? Math.max(lo, Math.min(cap, floorMin - 25)) : 0;
     const hostile = f2.stance === 'hostile', unreg = kind === 'raider' || kind === 'poacher' || !!k.unreg;
     const vs = { id: `${cx}:${cy}:${i}`, kind, depth: 0, quiet: k.quiet || 1, sub, lo, hi, cap, dive: k.dive_mps || 1, turn: k.turn || 0, route: false, cruise: 0, dA: 0, dB: 0, faction: group, factionName: f2.name || group, stance: f2.stance || 'neutral', label: k.label, mass: !!k.mass, size: k.size, kt, A, B, L: Math.max(0.5, leg), phase: rng() * 2, boldness: hostile && f2.boldness ? between(rng, f2.boldness) : 0,
-      ais: k.ais !== false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: kind === 'poacher' ? 'Unmarked trawler' : uniqueName(unreg ? pick(rng, k.names) : (k.pre + ' ' + pick(rng, k.names)).trim(), `${cx}:${cy}:${i}`), mhz: COMMON_MHZ[Math.floor(rng() * COMMON_MHZ.length)], reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
+      ais: k.ais !== false, bias: (rng() - 0.5) * c.sensing.bearing_noise_deg * 2, name: kind === 'poacher' ? designation('Unmarked trawler', `${cx}:${cy}:${i}`) : uniqueName(unreg ? pick(rng, k.names) : (k.pre + ' ' + pick(rng, k.names)).trim(), `${cx}:${cy}:${i}`), mhz: COMMON_MHZ[Math.floor(rng() * COMMON_MHZ.length)], reply: Math.floor(rng() * 1000), ident: false, alerted: false, dyn: null, hitAt: -1e9 };
     { const sp = c.ais_spoof;   // owner backlog T-10: some dark vessels broadcast the AIS of an honest merchant or trawler (decided by a hash, so the generator's draws and the world do not change)
       if (sp && sp.kinds.includes(kind) && seededU(vs.id, 'spoof', 0) < sp.share) { const as = sp.as[Math.floor(seededU(vs.id, 'spoofas', 0) * sp.as.length)], ak = c.kinds[as.kind], nm = ak.names[Math.floor(seededU(vs.id, 'spoofname', 0) * ak.names.length)];
         vs.ais = true; vs.aisFake = { kind: as.kind, name: uniqueName((ak.pre + ' ' + nm).trim(), vs.id, ':spoof'), label: ak.label, size: ak.size, stance: 'neutral', factionName: as.factionName, sub: false, depth: 0 }; } }
@@ -176,7 +178,7 @@ function falseContacts(cx, cy) {
   const cdLat = c.cell_nm / NM, cdLon = toLon(c.cell_nm), lat = cy * cdLat + seededU(id, 'lat', 0) * cdLat, lon = cx * cdLon + seededU(id, 'lon', 0) * cdLon, wd = seafloor.depthAt(lat, lon);
   if (wd == null || wd < 20 || !seafloor.inside(lat, lon)) return [];
   const kt = k.kt[0] + seededU(id, 'kt', 0) * (k.kt[1] - k.kt[0]), A = { lat, lon }, B = { lat: lat + toLat(0.4 * Math.cos(seededU(id, 'h', 0) * 6.28)), lon: lon + toLon(0.4 * Math.sin(seededU(id, 'h', 0) * 6.28)) };
-  return [{ id, kind, nature: kind, falseContact: true, depth: Math.min(k.depth, Math.max(0, wd - 10)), quiet: k.quiet, sub: false, lo: 0, hi: 0, cap: 0, dive: 1, turn: 0, route: false, cruise: 0, dA: 0, dB: 0, faction: 'nature', factionName: 'Natural sound', stance: 'neutral', label: k.label, mass: !!k.mass, size: k.size, kt, A, B, L: 0.4, phase: seededU(id, 'ph', 0) * 2, boldness: 0, ais: false, bias: (seededU(id, 'bias', 0) - 0.5) * c.sensing.bearing_noise_deg * 2, name: k.label, mhz: 0, reply: 0, ident: false, alerted: true, dyn: null, hitAt: -1e9 }];
+  return [{ id, kind, nature: kind, falseContact: true, depth: Math.min(k.depth, Math.max(0, wd - 10)), quiet: k.quiet, sub: false, lo: 0, hi: 0, cap: 0, dive: 1, turn: 0, route: false, cruise: 0, dA: 0, dB: 0, faction: 'nature', factionName: 'Natural sound', stance: 'neutral', label: k.label, mass: !!k.mass, size: k.size, kt, A, B, L: 0.4, phase: seededU(id, 'ph', 0) * 2, boldness: 0, ais: false, bias: (seededU(id, 'bias', 0) - 0.5) * c.sensing.bearing_noise_deg * 2, name: designation(k.label, id), mhz: 0, reply: 0, ident: false, alerted: true, dyn: null, hitAt: -1e9 }];
 }
 function cellVessels(cx, cy) {
   if (!seafloor.ready) { traffic.candKey = ''; return []; }   // the chart is still loading: build nothing and remember nothing
