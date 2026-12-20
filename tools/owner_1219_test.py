@@ -49,7 +49,7 @@ def main():
           return {boxB:bx.bottom, repB:r.bottom, first:a[0].top, last:a[a.length-1].bottom}})()""")
         check("B-058: in any crew dialogue the answers are at the bottom, the words at the top, a gap between", m["boxB"] - m["last"] < 40 and m["first"] - m["repB"] > 40, m)
         # ---- B-070 and B-067: the radio
-        js("CM.cm.contacts = CM.cm.contacts || []; sim.s.depth = 0; CM.tune('VHF', 156.8);")
+        js("sim.pause(); CM.cm.contacts = CM.cm.contacts || []; sim.s.depth = 0; CM.tune('VHF', 156.8);")
         setup = """const A=T.traffic.active; A.length=0; const mk=(id,name,ident,pos)=>({v:{id,name,mhz:156.8,depth:0,ident,falseContact:false,reply:0,kind:'trader'}, lat:sim.s.lat+0.05, lon:sim.s.lon, shown:true, pos:pos?{lat:sim.s.lat+0.05,lon:sim.s.lon,err:0.1}:null, nm:3});
           A.push(mk('Q1','MV Unmet',false,false), mk('Q2','MV Met',true,true), mk('Q3','MV Tracked',true,false)); """
         js(setup)

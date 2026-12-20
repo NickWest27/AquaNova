@@ -55,7 +55,7 @@ const tileName = (n) => {
   return (pre ? `${pre} ${rest[rest.length - 1]}` : rest.length > 2 ? `${rest[0]} ${rest[rest.length - 1]}` : rest.join(' ')).toUpperCase();
 };
 export const knownCrew = () => Object.values(gameState.getProperty('contacts.crew') || {})
-  .filter((c) => c && c.id !== 'captain' && (c.known || unreadFor(c.id) > 0) && c.name);   // someone who has called in is reachable
+  .filter((c) => c && c.id !== 'captain' && c.id !== 'yardForeman' && (c.known || unreadFor(c.id) > 0) && c.name);   // someone who has called in is reachable
 
 const docked = () => sim.s.docked;
 /** Dive to a depth, but never deeper than the water allows. */

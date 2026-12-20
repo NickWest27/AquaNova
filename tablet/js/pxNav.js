@@ -18,6 +18,7 @@ import { seafloor } from './seafloor.js';
 import { chartShips, shownName, idName, declaredAs } from './traffic.js';
 import { shuttle } from './bayops.js';
 import { affiliation, placeAffiliation } from './contactIcons.js';
+import { scrollBar } from './pxScroll.js';
 import { keyBank } from './pxKeys.js';
 import { tone, strengthOf, noteLine, fading, auraAim } from './pxTrace.js';
 
@@ -326,7 +327,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   // ---- the navigational position log (owner's concept art): toggled with the LOG key ----
   if (st.log) drawLog(scr, ox + 3 + logDx, oy + 12);   // top left, under the orientation (owner, 2026-12-08: bottom left it covered the ship)
   // ---- the information box for a tapped site or ship (tap the box to close it) ----
-  if (st.picked) infoBox(scr, st, act, ox + W - 131 - logDx, oy + 13);   // top right: the log has the top left
+  if (st.picked) infoBox(scr, st, act, ox + W - 131 - logDx, oy + 13, oy + H - 4);   // top right: the log has the top left
   // ---- taps on the chart: the nearest site or ship within a finger's reach, else nothing (closes the box) ----
   scr.hit(ox, oy, W, H, (x, y) => { if (st.panMode && act.panTo) { if (st.menu) { act.toggleMenu(); return; }
     let near = null, nd = 12; for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < nd) { nd = d; near = h.pick; } }
@@ -372,7 +373,7 @@ function showMenu(scr, st, act, box) {
 const lastSpot = new Map();   // label text -> the spot it used last frame (stops labels hopping)
 
 // ---- the information box ----
-function infoBox(scr, st, act, x, y) {
+function infoBox(scr, st, act, x, y, limitY = 1e9) {
   const s = sim.s, p = st.picked, rows = [];
   let name, type;
   if (p.kind === 'beacon') {   // an AURA's recovery beacon: who, how much battery it had, when it was heard
@@ -393,14 +394,19 @@ function infoBox(scr, st, act, x, y) {
     if (a.rec && a.rec.active) rows.push(['FIX', 'ECHO']);   // a range from an active ping
     if (a.stale) rows.push(['STALE', Math.round(a.ageS || 0) + ' S']);
   }
-  const notes = p.kind === 'poi' && p.p.text ? wrap(String(p.p.text).toUpperCase(), 20).slice(0, 3) : [];
-  const w = 128, h = 23 + rows.length * 9 + (notes.length ? notes.length * 9 + 3 : 0);
+  // the whole description (owner, B-080): the box grows to hold it; if the chart is not tall enough it scrolls with the game's bar
+  const all = p.kind === 'poi' && p.p.text ? wrap(String(p.p.text).toUpperCase(), 18) : [], w = 128, base = 23 + rows.length * 9 + 3;
+  const fit = Math.max(2, Math.floor((limitY - y - base) / 9)), scroll = all.length > fit, view = scroll ? fit : all.length;
+  if (st.noteFor !== p.p) { st.noteFor = p.p; st.noteTop = 0; }
+  const top = scroll ? Math.max(0, Math.min(st.noteTop || 0, all.length - view)) : 0, notes = all.slice(top, top + view);
+  const h = 23 + rows.length * 9 + (notes.length ? notes.length * 9 + 3 : 0);
   scr.rect(x, y, w, h, C.panel); scr.box(x, y, w, h, C.line);
   scr.text(String(name).toUpperCase().slice(0, 20), x + 4, y + 3, '#FFFDF5');
   scr.text(String(type).toUpperCase().slice(0, 20), x + 4, y + 12, C.dim);
   rows.forEach(([k, v], i) => { scr.text(k, x + 4, y + 22 + i * 9, C.lbl); scr.text(v, x + w - 4, y + 22 + i * 9, C.yel, 'right'); });
   notes.forEach((l, i) => scr.text(l, x + 4, y + 25 + rows.length * 9 + i * 9, C.txt));
   scr.hit(x, y, w, h, () => act.pick(null), false, 'info');
+  if (scroll) scrollBar(scr, { x: x + w - 9, y: y + 24 + rows.length * 9, h: view * 9 + 2, total: all.length, view, pos: top, set: (n) => { st.noteTop = n; sim.touch(); }, id: 'infobar', from: x + 3 });
 }
 const wrap = (t, n) => { const out = []; let line = ''; for (const wd of t.split(/\s+/)) { if ((line + ' ' + wd).trim().length > n) { if (line) out.push(line); line = wd.slice(0, n); } else line = (line + ' ' + wd).trim(); } if (line) out.push(line); return out; };
 

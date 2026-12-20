@@ -8,15 +8,15 @@
 .bmain .bm-info { position: absolute; top: 0; bottom: 0; box-sizing: border-box; }
 .bmain .bm-info.il { left: 0; width: 230px; padding: 0 0 0 52px; justify-content: center; gap: 22px; background: linear-gradient(90deg, rgba(7, 19, 36, .92) 70%, rgba(7, 19, 36, 0)); }
 .bmain .bm-info.il .ilr b { font-size: 44px; line-height: 44px; } .bmain .bm-info.il .ilr small { font-size: 16px; }
-.bmain .bm-info.ir { right: 0; width: 230px; padding: 0 50px 0 16px; justify-content: center; background: linear-gradient(270deg, rgba(7, 19, 36, .92) 70%, rgba(7, 19, 36, 0)); }
-.bmain .bm-info.ir .nav-prof { width: 170px; height: 330px; } .bmain .bm-info.ir .nav-prof canvas { width: 170px !important; height: 330px !important; }
+.bmain .bm-info.ir { right: 0; width: 276px; padding: 0 46px 0 14px; justify-content: center; background: linear-gradient(270deg, rgba(7, 19, 36, .92) 70%, rgba(7, 19, 36, 0)); }
+.bmain .bm-info.ir .nav-prof { margin-left: auto; width: 170px; height: 330px; } .bmain .bm-info.ir .nav-prof canvas { width: 170px !important; height: 330px !important; }
 .bd-nav:not(.compact) .nav-log { left: 240px !important; top: 10px !important; bottom: auto !important; }
-.bm-view .bd-expand { right: 250px; }
+.bm-view .bd-expand { right: 296px; }
 
 
 /* Info Right on every page but NAV (owner, 2026-12-14): a basic NAV position log, vertically centred like the profile */
-.bmain .bm-info.ir .nav-log-dom { display: flex; flex-direction: column; gap: 5px; width: 170px; padding: 10px 10px 12px; box-sizing: border-box; background: rgba(11, 15, 26, .8); border: 2px solid #1C7082; border-radius: 8px; color: #D8E6F2; font: 600 14px/1.25 var(--mono); pointer-events: none; }
+.bmain .bm-info.ir .nav-log-dom { display: flex; flex-direction: column; gap: 6px; width: 216px; padding: 12px 12px 14px; box-sizing: border-box; background: rgba(11, 15, 26, .8); border: 2px solid #1C7082; border-radius: 8px; color: #D8E6F2; font: 600 17px/1.25 var(--mono); pointer-events: none; }
 .bmain .bm-info.ir .nav-log-dom[hidden] { display: none; }
-.bmain .bm-info.ir .nav-log-dom small { font-size: 13px; letter-spacing: .14em; color: var(--dim); }
+.bmain .bm-info.ir .nav-log-dom small { font-size: 15px; letter-spacing: .14em; color: var(--dim); }
 .bmain .bm-info.ir .nav-log-dom b { font-weight: 600; color: #E8B894; word-break: break-word; }
 .bmain .bm-info.ir .nav-log-dom span { color: #87DCFF; word-break: break-word; }

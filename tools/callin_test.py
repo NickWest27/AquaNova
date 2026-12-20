@@ -33,7 +33,7 @@ def main():
         check("a call that came in while the line was busy comes on when it closes", "incoming message" in t.lower(), t[:200])
         while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
         # owner, 2026-12-02: urgent calls interrupt; ordinary ones wait their turn; the same room never chirps, another room chirps as the line opens
-        page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; g.updateProperty('contacts.crew.engineering.known', true); g.updateProperty('progress.met.engineering', true);})()")
+        page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; g.updateProperty('contacts.crew.engineering.known', true); g.updateProperty('contacts.crew.helm.known', true); g.updateProperty('progress.met.engineering', true);})()")
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(800)
         page.locator(".comm-tile", has_text="Marcus").first.tap(); page.wait_for_timeout(500)
         js("N.say('science', 'Captain, the lab has finished its inventory.', 'mission'); return 1"); page.wait_for_timeout(600)

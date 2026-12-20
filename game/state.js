@@ -176,7 +176,7 @@ class GameState {
                 crew: {
                     captain: { communicator: true, known: true, contextual: [] },
                     executiveOfficer: { communicator: true, known: true, contextual: [] },
-                    helm: { communicator: true, known: true, contextual: [] },
+                    helm: { communicator: true, known: false, contextual: [] },
                     science: { communicator: true, known: false, contextual: [] },
                     engineering: { communicator: true, known: false, contextual: [] },
                     security: { communicator: true, known: false, contextual: [] },

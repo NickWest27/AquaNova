@@ -14,6 +14,13 @@ Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The
 - `python3 tools/run_all.py [words]` runs every `tools/*_test.py` one at a time (parallel runs make the timers flaky). Only a test not in `KNOWN_FAILING` counts as a new failure; a fixed one shows FIXED: take it off the list. `KNOWN_FAILING` is empty (2026-12-09): every test passes.
 - Pictures for the manual: `python3 tools/manual_shots.py <name>` (`docs/manual/*.png`). The sea-snow animates, so two runs never match pixel for pixel.
 
+## Owner notes 2026-12-20, build ca0236d329 (UI; owner to test on the iPad)
+- B-073: the pin lists only met crew (`game/state.js`: helm starts unknown; `knownCrew` never lists yardForeman). B-076: the contacts list is contacts first, nearest first where the range is known, else A to Z, then channels (`commsView.freqList`).
+- B-080: the NAV info box shows the whole POI text (it grows; a scroll bar if the chart is too short). B-081: the comm buoy carries VHF as well as UHF and satellite (`BANDS.VHF.alt`), terrestrial reach x0.35 without the mast (`rangeOf`, `noMast`).
+- B-082: the bridge side windows use the main view's aspect, so the floor shows only when it shows there (`scene.js`). B-086: the position box beside the main screen is larger (`bridgeView.css`).
+- B-089: long messages in the engineering strip wrap instead of being cut. B-091: the engineering computer and the ship plan have the same 16 px header and line as the console tabs. DOM stations (lab, log) keep their own bar.
+- Tests: `tools/owner_1220_test.py`; `callin_test` fails a check on a clean tree too (not from this).
+
 ## Owner notes 2026-12-19, build 597db6fa0f (UI; owner to test on the iPad)
 - B-058: crew dialogue boxes: the Captain's answers at the bottom, the crew's words at the top, a gap between (CSS in tablet.css: `.rd-box` first answer and `.comm-chips` take `margin-top:auto`).
 - B-061: the Quarters wall display uses the bridge NAV dart (`craftIcons.drawDart`, `nd.js`).

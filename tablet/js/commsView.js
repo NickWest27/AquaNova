@@ -148,7 +148,7 @@ export function linkData(n = ui.link) {
   ];
   return { L, st, sig: sig.map(([k, v]) => [k, String(v).toUpperCase()]), banner, sat: sat.map(([k, v]) => [k, String(v).toUpperCase()]), satLabel: L.relay ? 'INTEL SAT COM' : 'SHORE STATION COM' };
 }
-export const bandRows = () => BANDS.map((b) => { const ok = antDepth(b.ant) <= b.max; return { id: b.id, fr: b.fr, ok, v: b.ant === 'hull' ? 'ANY' : ok ? 'OPEN' : `<${b.max}M` }; });
+export const bandRows = () => BANDS.map((b) => { const ok = bandOpen(b.id); return { id: b.id, fr: b.fr, ok, v: b.ant === 'hull' ? 'ANY' : ok ? 'OPEN' : `<${b.max}M` }; });
 export const txSource = () => activeLink().n;
 
 // ---- the controls page ----
@@ -247,16 +247,22 @@ export function setRadio(b) {
 }
 /** the frequencies on the radio's list: the stations it knows (named), the calling channels, what the last SCAN heard, and the calls overheard; by frequency */
 export function freqList(b = radioNow()) {
+  // the contacts first (owner, B-076): only those known, nearest first where the distance is known, the rest A to Z; then the channels and what was heard, by frequency
   const rows = new Map(), add = (mhz, name, extra = {}) => { const k = (+mhz).toFixed(3); if (!rows.has(k) || (!rows.get(k).name && name)) rows.set(k, { mhz: +mhz, name: name || null, ...extra }); };
-  const all = allContacts();
-  for (const c of all) if (!isShip(c) && c.band === b && isActive(c) && met(c)) add(c.mhz, c.name.toUpperCase(), { c, near: distNm(sim.s, c) <= rangeOf(c) });   // stations only: each has its own frequency
-  for (const [gb, m, l] of GUARDS) if (gb === b) add(m, l);
-  if (b === 'VHF') for (const [l, m] of COMMON_VHF) add(m, l);   // the common channels ships talk on
-  for (const f of cm.found || []) if (cm.band === b) add(f.mhz, f.name ? f.name.toUpperCase() : `HEARD BRG ${deg3(f.brg)} ${f.dB} DB`);
-  for (const h of cm.heard || []) if (h.band === b) add(h.mhz, h.name ? h.name.toUpperCase() : 'HEARD');
-  const out = [...rows.values()].sort((x, y) => x.mhz - y.mhz);
-  if (b === 'VHF') for (const c of all) if (isShip(c) && met(c)) out.push({ mhz: null, ship: true, name: c.name.toUpperCase(), c, near: distNm(sim.s, c) <= rangeOf(c) });   // ships met, by NAME
-  return out;
+  const all = allContacts(), contacts = [];
+  for (const c of all) if (c.band === b && isActive(c) && met(c)) {
+    const f = rangeFacts(c), nm = f ? f.nm : null;
+    if (isShip(c)) { if (b === 'VHF') contacts.push({ mhz: null, ship: true, name: c.name.toUpperCase(), c, near: distNm(sim.s, c) <= rangeOf(c), nm }); }   // a ship, by NAME: she has no frequency of her own
+    else contacts.push({ mhz: c.mhz, name: c.name.toUpperCase(), c, near: distNm(sim.s, c) <= rangeOf(c), nm });   // a station, on its own frequency
+  }
+  if (b === 'VHF') for (const c of all) if (isShip(c) && c.band !== 'VHF' && met(c)) { /* a ship is only called on VHF */ }
+  contacts.sort((x, y) => (x.nm != null && y.nm != null ? x.nm - y.nm : x.nm != null ? -1 : y.nm != null ? 1 : x.name.localeCompare(y.name)));
+  const taken = new Set(contacts.filter((r) => !r.ship).map((r) => (+r.mhz).toFixed(3)));
+  for (const [gb, m, l] of GUARDS) if (gb === b && !taken.has(m.toFixed(3))) add(m, l);
+  if (b === 'VHF') for (const [l, m] of COMMON_VHF) if (!taken.has(m.toFixed(3))) add(m, l);   // the common channels ships talk on
+  for (const f of cm.found || []) if (cm.band === b && !taken.has((+f.mhz).toFixed(3))) add(f.mhz, f.name ? f.name.toUpperCase() : `HEARD BRG ${deg3(f.brg)} ${f.dB} DB`);
+  for (const h of cm.heard || []) if (h.band === b && !taken.has((+h.mhz).toFixed(3))) add(h.mhz, h.name ? h.name.toUpperCase() : 'HEARD');
+  return [...contacts, ...[...rows.values()].sort((x, y) => x.mhz - y.mhz)];
 }
 export const freqTo = (n) => { ui.freqTop = Math.max(0, Math.min(Math.max(0, freqList().length - FREQ_ROWS), n)); sim.touch(); };
 /** a tap on a listed frequency: it becomes ACTIVE, the old ACTIVE becomes STANDBY */

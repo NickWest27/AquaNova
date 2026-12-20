@@ -51,26 +51,29 @@ export function mount(body) {
 
   const why = { teams: 'Both teams are busy', supplies: 'No supplies for repairs: resupply first', cap: 'That is as far as it goes at sea. The rest needs a dock.' };
 
-  function header() {
+  function header() {   // the same header height as every console page: 16 art px and a line under it (pxMain TAB_H; owner, B-091)
+    scr.rect(0, 0, W, 16, C.bg);
     const s = sim.s, e = eng(), blink = (f >> 2) % 2 === 0, pl = teamPlan(), onRep = pl.repair.reduce((a, b) => a + b, 0), free = TEAMS - onRep - pl.fit;
     const fu = fusionOk() ? ['ONLINE', C.ok] : e.on.fusion ? ['FAULT', C.bad] : ['STANDBY', C.amber];
     // the line runs between the corner buttons (art x 30 to 276: back and ? on the left, the PED and pin on the right; owner, 2026-12-08)
-    let x = scr.text('FUSION ', 30, 1, C.dim); scr.text(fu[0], x + 1, 1, fu[1]);
-    scr.text(`BATT ${Math.round(s.battery)}%`, 114, 1, isCritical('battery', s.battery) ? C.bad : C.text);
-    scr.text(`HULL ${Math.round(s.hull)}%`, 174, 1, isCritical('hull', s.hull) ? C.bad : C.text);
+    let x = scr.text('FUSION ', 30, 4, C.dim); scr.text(fu[0], x + 1, 4, fu[1]);
+    scr.text(`BATT ${Math.round(s.battery)}%`, 114, 4, isCritical('battery', s.battery) ? C.bad : C.text);
+    scr.text(`HULL ${Math.round(s.hull)}%`, 174, 4, isCritical('hull', s.hull) ? C.bad : C.text);
     const flood = e.flood.fwd > 0 || e.flood.aft > 0 || e.leak.fwd || e.leak.aft;
-    if ((e.fire || flood) && blink) scr.text(e.fire ? 'FIRE' : 'FLOOD', 276, 1, C.bad, 'right');   // a casualty flashes where the teams are
-    else scr.text(`TEAMS ${free}`, 276, 1, free ? C.dim : C.amber, 'right');   // free damage-control teams
-    scr.rect(0, 10, W, 1, C.deck);
+    if ((e.fire || flood) && blink) scr.text(e.fire ? 'FIRE' : 'FLOOD', 276, 4, C.bad, 'right');   // a casualty flashes where the teams are
+    else scr.text(`TEAMS ${free}`, 276, 4, free ? C.dim : C.amber, 'right');   // free damage-control teams
+    scr.rect(0, 16, W, 1, C.deck);
   }
 
+  // a message is shown in full (owner, B-089): it wraps on to the next rows instead of being cut at the edge
+  const wrapPx = (t, px) => { const out = []; let line = ''; for (const w of String(t).split(' ')) { const tryL = line ? line + ' ' + w : w; if (line && scr.textW(tryL) > px) { out.push(line); line = w; } else line = tryL; } if (line) out.push(line); return out; };
   function strip() {
     const e = eng(), s = sim.s, y = STRIP_Y;
     scr.rect(0, y - 2, W, 1, C.deck);
     if (sel === 'work') {
       const n = issues().length, m = msg && msg.until > performance.now() ? msg : null;
       scr.text('DAMAGE CONTROL', 3, y + 1, C.text); scr.text(`${n} ISSUE${n === 1 ? '' : 'S'}`, 3, y + 10, n ? C.warn : C.ok);
-      scr.text(m ? m.s : '', 3, y + 19, m ? m.c : C.faint);
+      if (m) wrapPx(m.s, 312).slice(0, 3).forEach((t, i) => scr.text(t, 3, y + 19 + i * 9, m.c)); else scr.text('', 3, y + 19, C.faint);
       return;
     }
     const sid = sysOf(sel), x = SYSTEMS.find((q) => q.id === sid), h = e.health[sid], st = ST[status(sid)], team = e.repairs.some((r) => r.id === sid), g = GROUPS[grp];
@@ -105,11 +108,12 @@ export function mount(body) {
       air: `${Math.round(e.air * 2.5)} BAR · ${airCharging() ? 'CHARGING' : 'NOT CHARGING'}`,
     }[sel];
     const m = msg && msg.until > performance.now() ? msg : null;
-    scr.text(scr.fit(m ? m.s : sum, 254), 3, y + 10, m ? m.c : C.cyan);
+    const ml = m ? wrapPx(m.s, 254) : null, long = !!ml && ml.length > 1;   // a long message takes the rows of the health bar while it shows
+    if (long) ml.slice(0, 3).forEach((t, i) => scr.text(t, 3, y + 10 + i * 9, m.c)); else scr.text(scr.fit(m ? m.s : sum, 254), 3, y + 10, m ? m.c : C.cyan);
     // health bar
-    scr.text('HEALTH', 3, y + 19, C.dim); scr.box(42, y + 20, 162, 6, C.faint); scr.rect(43, y + 21, Math.round(160 * h / 100), 4, hcol(h));
+    if (!long) { scr.text('HEALTH', 3, y + 19, C.dim); scr.box(42, y + 20, 162, 6, C.faint); scr.rect(43, y + 21, Math.round(160 * h / 100), 4, hcol(h));
     { const cap = seaCapOf(sid); if (cap < 100) scr.rect(43 + Math.round(160 * cap / 100), y + 18, 1, 8, C.warn); }   // the most the crew can mend at sea (damage step 2)
-    scr.text(`${Math.floor(h)}%`, 208, y + 19, C.text); if (team) scr.text('TEAM', 257, y + 19, (f >> 2) % 2 ? C.amber : C.faint, 'right');
+    scr.text(`${Math.floor(h)}%`, 208, y + 19, C.text); if (team) scr.text('TEAM', 257, y + 19, (f >> 2) % 2 ? C.amber : C.faint, 'right'); }
     // REPAIR / STAND DOWN
     const cap = repairCap(sid), full = h >= 100, dock = !full && h >= cap, busy = !team && busyTeams() >= TEAMS;
     const lines = team ? ['STAND', 'DOWN'] : full ? ['NO', 'DAMAGE'] : dock ? ['DOCK', `ONLY ${cap}%`.slice(0, 9)] : busy ? ['TEAMS', 'BUSY'] : ['REPAIR'];
@@ -184,7 +188,7 @@ export function mount(body) {
   }
   function workList() {
     const e = eng(), s = sim.s, pl = teamPlan(), onRep = pl.repair.reduce((a, b) => a + b, 0), free = Math.max(0, TEAMS - onRep - pl.fit), blink = (f >> 2) % 2 === 0;
-    scr.rect(0, 11, W, 134, C.bg);
+    scr.rect(0, 17, W, 128, C.bg);
     const issuesAll = boardRows(), all = boardMode === 'fitted' ? fittedRows() : issuesAll, crit = issuesAll.filter((r) => r.sev === 'crit');
     tile(4, 74, 'TEAMS', (x, y) => { for (let i = 0; i < TEAMS; i++) { const busy = i < onRep + pl.fit; scr.rect(x + i * 11, y, 9, 9, busy ? C.amber : C.cyan); scr.box(x + i * 11, y, 9, 9, C.white); } scr.text(`${free} FREE`, x + 26, y + 1, free ? C.cyan : C.amber); });
     tile(82, 74, 'SUPPLIES', (x, y, w) => { const v = Math.round(supplies()); scr.box(x, y + 1, 36, 7, C.faint); scr.rect(x + 1, y + 2, Math.round(34 * v / 100), 5, v < 25 ? C.bad : C.cyan); scr.text(`${v}%`, x + 40, y + 1, C.text); });
@@ -218,7 +222,6 @@ export function mount(body) {
   function draw() {
     if (dead) return;
     scr.clear(C.bg);
-    header();
     if (sel === 'work') workList();
     else drawShip(scr, sel, f, null, (n, r) => {   // a part was tapped: say what it is now
       if (r && r.ok === false) { flash({ air: 'Not enough air in the bank', offline: 'System offline', valve: 'A valve is shut', surface: 'Already on the surface', agent: 'No agent left' }[r.why] || 'Cannot do that', true); return; }
@@ -226,7 +229,7 @@ export function mount(body) {
       const state = !now || now.kind === 'btn' ? '' : now.kind === 'valve' ? (now.on ? ': OPEN' : ': SHUT') : now.kind === 'breaker' ? (now.on ? ': CLOSED' : ': OPEN') : now.kind === 'door' ? (now.on ? ': OPEN' : ': SHUT') : now.kind === 'reactor' ? (eng().on.fusion ? ': ON' : ': STANDBY') : now.kind === 'nozzle' ? '' : (now.on ? ': ON' : ': OFF');
       flash(`${n.name || ''}${state}` || 'Done');
     });
-    strip(); cards();
+    header(); strip(); cards();
   }
   function loop(t) {
     if (dead) return; raf = requestAnimationFrame(loop);

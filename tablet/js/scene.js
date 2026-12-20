@@ -102,7 +102,7 @@ export function createScene(stage, { onOpen }) {
     const GL = [[0, 296], [32, 296], [59, 324], [59, 520], [38, 546], [0, 546]], BW = 61, BH = 250;   // the left window's glass (stage pixels); the right one is its mirror
     const mk = (pts, x0) => { const cv = el('canvas', { width: BW, height: BH, class: 'bwin-cv' }), d = el('div', { class: 'bwin', style: `left:${x0}px;top:296px;width:${BW}px;height:${BH}px;clip-path:polygon(${pts.map(([x, y]) => `${x - (x0 ? x0 : 0)}px ${y - 296}px`).join(',')})` }, cv); return { d, g: cv.getContext('2d') }; };
     const L = mk(GL, 0), R = mk(GL.map(([x, y]) => [1920 - x, y]), 1920 - BW);
-    const snowCv = document.createElement('canvas'), snow = createSnow(snowCv, undefined, { aspect: (BW * 2) / BH });
+    const snowCv = document.createElement('canvas'), snow = createSnow(snowCv, undefined, { aspect: 320 / 177 });   // the same aspect as the main view (pxVw.js), so the floor shows only when it shows there: the windows are an extension of it (owner, 2026-12-20, B-082)
     let last = 0;
     const tick = (t) => {
       requestAnimationFrame(tick);

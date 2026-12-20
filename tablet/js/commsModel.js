@@ -16,7 +16,7 @@ export const CUTLER = { name: 'NAA CUTLER ME', lat: 44.645, lon: -67.281 };
 // ---- antennas: ext = metres of antenna above the hull, set = where it is being sent ----
 export const ANTS = {
   mast: { label: 'Mast', note: 'HF, VHF, AM, laser head', max: 12, rate: 2.5, kt: 8 },   // ext: metres above the keel line (depth is measured at the keel): at periscope depth, 10 m, the raised mast clears the surface (owner, 2026-11-29)
-  buoy: { label: 'Comm buoy', note: 'UHF satellite, on a 1,100 m tether', max: 1100, rate: 4, kt: 10, tether: true },   // a towed float on a tether (owner, 2026-12-01): see the buoy section below
+  buoy: { label: 'Comm buoy', note: 'UHF, VHF and satellite, on a 1,100 m tether (no mast: short terrestrial range)', max: 1100, rate: 4, kt: 10, tether: true },   // a towed float on a tether (owner, 2026-12-01): see the buoy section below
   wire: { label: 'VLF wire', note: 'VLF, ELF', max: 100, rate: 5, kt: 6 },
 };
 sim.s.ants = sim.s.ants || { mast: { set: 0, ext: 0 }, buoy: { set: 0, ext: 0 }, wire: { set: 0, ext: 0 } };
@@ -29,7 +29,9 @@ export const setAnt = (k, m) => {
   a.set = want; return true;
 };
 /** Why a band cannot be used here, or null. */
-export const bandWhy = (id) => { const b = BANDS.find((x) => x.id === id); if (!b || antDepth(b.ant) <= b.max) return null;
+/** the depth of the best antenna for a band: its own, or one it can use instead (VHF: the mast, or the comm buoy at the surface) */
+export const bandDepth = (b, s = sim.s) => Math.min(antDepth(b.ant, s), ...(b.alt || []).map((a) => antDepth(a, s)));
+export const bandWhy = (id) => { const b = BANDS.find((x) => x.id === id); if (!b || bandDepth(b) <= b.max) return null;
   if (b.ant === 'buoy') { const st = buoyState(); return st === 'fixing' || st === 'broken' ? `${id} needs the comm buoy, and it is lost: the spare is being fitted.` : st === 'stowed' || st === 'reeling' ? `${id} needs the comm buoy at the surface: float it (Comms, Controls).` : `${id} needs the comm buoy at the surface, and 300 m of tether is not enough here: it is at ${Math.round(buoyDepth())} m. Slow down or come shallower.`; }
   const D = ANTS[b.ant], room = Math.max(0, sim.s.depth - D.max); return `${id} needs the ${D.label.toLowerCase()} at ${b.max} m or shallower. It is at ${Math.round(antDepth(b.ant))} m${room > b.max ? `: come up to ${b.max + D.max} m or shallower and raise it` : sim.s.speed > D.kt ? `: slow below ${D.kt} knots and raise it` : ': raise it'}.`; };
 export const antDepth = (k, s = sim.s) => (k === 'hull' ? 0 : s === sim.s && sim.relayUp && sim.relayUp() ? 0 : k === 'buoy' ? buoyDepth(s) : Math.max(0, s.depth - ant(k).ext));   // a relay AURA at the surface stands in for the antenna
@@ -90,7 +92,7 @@ export const BANDS = [
   { id: 'VLF', fr: '3-30 kHz', max: 40, mode: 'RX', ant: 'wire' },
   { id: 'AM', fr: '530-1700 kHz', max: 5, mode: 'RX', ant: 'mast' },
   { id: 'HF', fr: '3-30 MHz', max: 5, mode: 'TX/RX', ant: 'mast' },
-  { id: 'VHF', fr: '118-162 MHz', max: 5, mode: 'TX/RX', ant: 'mast' },
+  { id: 'VHF', fr: '118-162 MHz', max: 5, mode: 'TX/RX', ant: 'mast', alt: ['buoy'] },   // the comm buoy carries a VHF set too (owner, 2026-12-20, B-081), without a mast's height
   { id: 'UHF', fr: '243-318 MHz', max: 15, mode: 'TX/RX', ant: 'buoy' },
   { id: 'LPI', fr: '8-40 kHz', max: 99999, mode: 'TX/RX', ant: 'hull' },   // the quiet acoustic link (below): any depth, no antenna
   { id: 'LASER', fr: '470-540 nm', max: 15, mode: 'TX/RX', ant: 'mast' },
@@ -158,7 +160,8 @@ export const DIAL = {   // per band: tuning range, coarse and fine steps (MHz)
 export const LPI_NM = 25, LPI_SOFAR_NM = 120, SOFAR_M = [600, 1200];
 export const lpiRange = (s = sim.s) => Math.round((s.depth >= SOFAR_M[0] && s.depth <= SOFAR_M[1] ? LPI_SOFAR_NM : LPI_NM) * (s === sim.s && sim.lpiFactor ? sim.lpiFactor(null) : 1));   // super cruise drowns it (sim.lpiFactor)
 const UNDERSEA = new Set(['colony', 'mine']);   // places that live on the sea floor answer on LPI as well as VHF
-export const rangeOf = (c) => (c.band === 'LPI' ? lpiRange() : c.range * sim.commFactor());   // relay C halves the radio range; failed: none
+export const BUOY_TERR = 0.35;   // the comm buoy has no mast: terrestrial radio (VHF, UHF) reaches about a third as far
+export const rangeOf = (c) => (c.band === 'LPI' ? lpiRange() : c.range * sim.commFactor() * ((c.band === 'VHF' || c.band === 'UHF') && c.range < 9999 && noMast() ? BUOY_TERR : 1));   // relay C halves the radio range; failed: none
 export async function loadContacts() {
   if (cm.contacts) return cm.contacts;
   try {
@@ -181,7 +184,9 @@ export const hailed = () => gameState.getProperty('mission.comms.hailed') || [];
 export const isActive = (c) => !c.hidden || activated().includes(c.id);
 export const authCode = (id) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 9000; return `${String(h + 1000).slice(0, 2)}-${String(h + 1000).slice(2)}`; };
 export const tune = (band, mhz) => { const d = DIAL[band]; cm.band = band; cm.mhz = +Math.max(d.min, Math.min(d.max, mhz)).toFixed(3); };
-export const bandOpen = (id) => { const b = BANDS.find((x) => x.id === id); return antDepth(b.ant) <= b.max; };
+export const bandOpen = (id) => { const b = BANDS.find((x) => x.id === id); return bandDepth(b) <= b.max; };
+/** terrestrial radio (VHF, UHF, not satellite) on the comm buoy alone has no mast: a short reach */
+export const noMast = () => antDepth('mast') > 5;
 gates.ais = () => bandOpen('VHF');   // AIS is heard on the VHF mast
 const sig = (c, s = sim.s) => Math.max(1, Math.round(44 - 16 * Math.log10(1 + distNm(s, c) / 5)));
 

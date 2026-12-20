@@ -29,7 +29,7 @@ export function navPrefs() { try { const p = JSON.parse(localStorage.getItem(NAV
 export function setNavPrefs(obj) { try { localStorage.setItem(NAV_KEY, JSON.stringify({ ...navPrefs(), ...obj })); } catch (e) { /* the choice lasts until reload */ } }
 export const setNavPref = (k, v) => setNavPrefs({ [k]: v });
 /** the NAV page's state for a picture: read fresh each time it is drawn, so every screen shows the same chart */
-function navPicture() {
+export function navPicture() {
   const p = navPrefs();
   const st = { range: snrRange(), up: p.up, ahead: !!p.ahead, log: p.log !== false, picked: null, sel: null, menu: false,
     contours: p.contours !== false, fill: !!p.fill, grid: p.grid !== false, names: p.names !== false, pan: navPan };   // panMode stays off: a picture is not touched

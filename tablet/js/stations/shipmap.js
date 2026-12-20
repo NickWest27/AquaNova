@@ -34,9 +34,10 @@ export function mount(body) {
     if (dead) return;
     const blink = (f >> 2) % 2 === 0;
     scr.clear(C.bg);
-    scr.text('AQUA NOVA', 32, 1, C.cyan); scr.text('SHIP PLAN · ONE LEVEL', 95, 1, C.dim); scr.text('BOW ▸', 276, 1, C.dim, 'right');   // clear of the corner buttons (back left, PED and pin right)
-    scr.rect(0, 10, W, 1, C.frame);
     drawHull(scr, hull);
+    scr.rect(0, 0, W, 16, C.bg);   // the same header height as every console page: 16 art px and a line under it (pxMain TAB_H; owner, B-091)
+    scr.text('AQUA NOVA', 32, 4, C.cyan); scr.text('SHIP PLAN · ONE LEVEL', 95, 4, C.dim); scr.text('BOW ▸', 276, 4, C.dim, 'right');   // clear of the corner buttons (back left, PED and pin right)
+    scr.rect(0, 16, W, 1, C.frame);
     // the plan: every room a white outline round the floor it fills (unused rooms dotted), its number in the middle; the picked room lit
     if (shapes) for (const r of ROOMS) {
       const sh = shapes[r.id], on = pick === r.id, c = on ? LIT : r.unused ? C.faint : C.white;
