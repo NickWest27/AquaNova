@@ -91,8 +91,10 @@ textarea, input { font: inherit; font-size: 16px; user-select: text; -webkit-use
 .grow { flex: 1; }
 
 /* ---------- Splash ---------- */
-#splash { position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; text-align: center; }
-.splash-bg { position: absolute; inset: 0; background: #071324 url("assets/splash.webp") center / cover no-repeat; }
+/* B-079: iPadOS 26 draws a glass blur over the top strip of a page. The game keeps a plain dark border, the same at the top and the bottom (so everything stays centred), where that strip falls. */
+:root { --glass-pad: max(env(safe-area-inset-top), 28px); }
+#splash { position: absolute; inset: 0; background: var(--bg); z-index: 50; display: flex; align-items: center; justify-content: center; text-align: center; }
+.splash-bg { position: absolute; inset: var(--glass-pad) 0; background: #071324 url("assets/splash.webp") center / cover no-repeat; }
 .splash-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(11, 15, 26,0.35), rgba(11, 15, 26,0.8)); }
 .splash-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 2rem; }
 .splash-card h1 { font-size: 3.6rem; letter-spacing: 0.22em; font-weight: 800; text-shadow: 0 0 18px rgba(92, 209, 212,0.45); }
