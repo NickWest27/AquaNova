@@ -60,6 +60,7 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
     const PXD = F * Math.tan(Math.PI / 180), pitch = craft.pitch || 0, roll = craft.roll || 0;
     g.save(); g.translate(cx, cy); g.rotate((-roll * Math.PI) / 180); g.translate(-cx, -cy + pitch * PXD);
     const kx = NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180);
+    const dbg = (typeof window !== 'undefined' && window.__synthDebug) || {};   // tools/synth_lab.py: switch the lattice or the contours off to compare them
     const seen = (lat, lon) => !!seafloor.ready && (seafloor.isSeen(lat, lon) || toward(craft, { lat, lon }).nm <= HULL_NM);   // fine ground: seen (charted in line of sight, or within a sensor's range: land shadows leave no pits, B-069), or inside the hull patch
     if (seafloor.ready) seafloor.fineFor([{ lat: craft.lat, lon: craft.lon, nm: range + 0.3 }]);   // start loading the real 10 m lines around us
     // grid of sea floor points on a flat plan in the craft's own frame: rows at distances ahead, columns at fixed sideways offsets.
@@ -108,6 +109,7 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
         const fade = Math.max(0, (1 - (rowD[j] / range) ** 1.4 * 0.9) * Math.min(...q.map((p) => p.hv)));   // fog: dimmer with distance and at the edge of the hull patch
         // contour lines on the floor: marching squares on the cell, solid when known, dashed when interpolated
         const v = q.map((p) => p.fl), lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 0.01) continue;
+        if (dbg.noContours) continue;
         const rough = q.some((p) => p.rough);   // not charted in detail: the rough survey, wide spacing, faint and dashed
         for (const [L, known, mid] of (rough ? roughLevels(lo, hi) : levelsFor(lo, hi, seafloor.ready && fineLoaded(q[0].lat, q[0].lon)))) {
           const hit = [];
@@ -164,7 +166,7 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
         }
         const fade = 1 - Math.min(1, (a0 == null ? 1 : a0) / MESH_NM) * 0.8; g.strokeStyle = ramp(rough ? PAL.meshRough : PAL.mesh, fade); g.lineWidth = 1; g.stroke();
       };
-      for (const rough of [false]) {
+      for (const rough of dbg.noMesh ? [] : [false]) {
         for (let i = Math.ceil((craft.lat - rLat) / dLat); i <= Math.floor((craft.lat + rLat) / dLat); i++) trace((v) => [i * dLat, v], craft.lon - rLon, craft.lon + rLon, (STEP / (M_PER_NM * NM_PER_DEG * KFIX)), rough);
         for (let i = Math.ceil((craft.lon - rLon) / dLon); i <= Math.floor((craft.lon + rLon) / dLon); i++) trace((v) => [v, i * dLon], craft.lat - rLat, craft.lat + rLat, STEP / (M_PER_NM * NM_PER_DEG), rough);
       }
