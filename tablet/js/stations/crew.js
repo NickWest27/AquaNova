@@ -267,6 +267,15 @@ const auraPick = (go) => { const A = sim.s.auras || []; if (!A.length) return 'A
 // A search in two taps and no dialog (owner, 2026-12-08): the pattern, then its size; it runs round the craft's own position.
 const searchMenu = (craft) => ({ title: 'Search pattern …', opts: KIND_IDS.map((k) => [KINDS[k].name, () => ({ title: `${KINDS[k].name}: how big?`, opts: SIZE_IDS.map((z) => [SIZES[z].name[0] + SIZES[z].name.slice(1).toLowerCase(), () => startSearch(craft, k, z).text]).concat(contactDatum() ? [['Small, round the picked contact', () => startSearch(craft, k, 'small', 'contact').text], ['Medium, round the picked contact', () => startSearch(craft, k, 'medium', 'contact').text]] : []) })]) });
 PARAM['Plot a search pattern'] = () => searchMenu('ship');
+/** B-088 (owner): Doyle > Repairs > Assign a repair team > the broken system. Repair teams never start a job by themselves. */
+const repairable = () => { const e = E.eng(); return E.SYSTEMS.filter((x) => e.health[x.id] < 99.5 && e.health[x.id] < E.repairCap(x.id) && !e.repairs.some((r) => r.id === x.id)); };
+const teamFree = () => E.busyTeams() < E.TEAMS;
+PARAM['Assign a repair team'] = () => ({ title: 'Assign a repair team to …', opts: repairable().map((x) => [`${x.name} (${Math.round(E.eng().health[x.id])}%)`, () => {
+  const r = E.repair(x.id);
+  if (r.ok) return `Aye, Captain. A team is on the ${x.name}.`;
+  return no({ teams: 'Both teams are busy, Captain. Stand one down first, or let one finish.', supplies: 'We have no spares left to mend with, Captain: we need supplies.', cap: 'The crew can do no more at sea, Captain: the dry dock must finish it.', already: 'A team is on it already, Captain.', full: 'That system is sound, Captain.' }[r.why] || 'I cannot do that now, Captain.');
+}]) });
+
 PARAM['Order the Tern to'] = () => ({ title: 'Order the Tern to …', opts: [
   ['Hold position', () => orderTern({ kind: 'hold' })],
   ['Surface', () => orderTern({ kind: 'surface' })],
@@ -310,7 +319,7 @@ ORDERS['Reel in the comm buoy'] = async () => { const C = await import('../comms
 // What the Captain says when picking an order: conversational, not a menu item (owner, 2026-11-27). The key is the order's id.
 const SPLASH_ASK = 'Hold on, Captain. Let me check with Manny Tavares at the yard, and I will tell you where the work stands.';
 const SAY = {
-  'Finish the dock work': 'Finish the dock work.', 'Splash now': 'Splash now: stop the work, and we stay alongside.', 'Undock anyway': 'Undock anyway.',
+  'Assign a repair team': 'Assign a repair team …', 'Finish the dock work': 'Finish the dock work.', 'Splash now': 'Splash now: stop the work, and we stay alongside.', 'Undock anyway': 'Undock anyway.',
   'Keep slowing': 'Keep slowing, and stop at the waypoint.', 'Hold my speed': 'Hold the speed I ordered.',
   'Status Report': 'How is the ship, ARIA?', 'XO has the con': 'You have the con.',
   'Engineering status report': 'How is she running, Ryan?', 'Crew health report': "How's the crew?",
@@ -343,6 +352,7 @@ const canSail = () => docked() || nearBerth();
 const CONTEXT = {
   helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...(s.speedAsk ? ['Keep slowing', 'Hold my speed'] : []), ...(aurasWaiting() ? ['Slow for the recovery'] : []), ...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
   sensors: () => (!sim.s.docked && !sim.s.sonar ? ['Go passive', 'Go active'] : []),
+  engineering: () => (repairable().length > 0 && teamFree() ? ['Assign a repair team'] : []),   // damage is waiting for a team (B-088)
   communications: () => [...(shuttle().awaitClear ? ['Cleared to dock', 'Tern: stand by'] : []), ...(debriefReady() ? ['Send the debrief', 'No debrief'] : []), ...(reportAsked() ? [`Send a${reportAsked() === 'action' ? 'n' : ''} ${reportAsked()} report`] : []), ...(pendingGrants() > 0 && reportAsked() !== 'science' ? ['Send a science report'] : [])],   // the report the mission asks for comes first (B-005)
   science: () => (sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home ? ['Remora: come home now'] : sim.s.rov && sim.s.rov.home ? ['Bring her aboard', 'Remora: stand by'] : labSamples().some((q) => q.status === 'raw') ? ['Start analysis'] : []),
 };
@@ -365,7 +375,7 @@ const TREE = {
     F('AURAs', O('Launch all AURAs', underway), O('Recall all AURAs', () => sim.s.auras.length > 0), O('Set up a relay', () => underway() && !relayOut()), O('Stand down the relay', relayOut)),
     F('Ship', O('Status report')),
   ],
-  engineering: () => [F('Dry dock', O('Finish the dock work', splashPending), O('Splash now', splashPending), O('Undock anyway', splashPending)), F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
+  engineering: () => [F('Dry dock', O('Finish the dock work', splashPending), O('Splash now', splashPending), O('Undock anyway', splashPending)), F('Repairs', O('Assign a repair team', () => repairable().length > 0 && teamFree())), F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
   science: () => [F('Remora', O('Remora: take a water sample', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: drill a core', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: come home now', () => !!(sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home)), O('Bring her aboard', () => !!(sim.s.rov && sim.s.rov.home)), O('Remora: stand by', () => !!(sim.s.rov && sim.s.rov.home))), F('Lab', O('Start analysis', () => labSamples().some((q) => q.status === 'raw')), O('Analyse later', () => labSamples().some((q) => q.status === 'raw'))), F('Ship', O('Status report'), O('Crew health report'))],
   communications: () => [
     F('Radio', O('Hail the nearest contact'), O('Send the debrief', debriefReady), O('No debrief', debriefReady), O('Send a science report', () => reportReady('science')), O('Send a position report'), O('Send an action report', () => reportReady('action')), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),
