@@ -134,14 +134,14 @@ document.addEventListener('comms-message', () => {
 const waitingSay = () => gameState.getProperty('progress.pendingSay') || [];
 document.addEventListener('crew-say', (e) => {
   const d = e.detail, here = viewProbe.room ? viewProbe.room() : null;
-  if (d.where && here !== d.where) gameState.updateProperty('progress.pendingSay', [...waitingSay(), { role: d.role, text: d.text, where: d.where }]);
-  else say(d.role, d.text, 'mission');
+  if (d.where && here !== d.where) gameState.updateProperty('progress.pendingSay', [...waitingSay(), { role: d.role, text: d.text, where: d.where, notice: d.notice }]);
+  else say(d.role, d.text, 'mission', d.notice ? { notice: d.notice } : {});
 });
 document.addEventListener('location-enter', (e) => {
   const loc = e.detail && e.detail.location, due = waitingSay().filter((x) => x.where === loc);
   if (!due.length) return;
   gameState.updateProperty('progress.pendingSay', waitingSay().filter((x) => x.where !== loc));
-  due.forEach((x, i) => setTimeout(() => say(x.role, x.text, 'mission'), 400 + i * 600));
+  due.forEach((x, i) => setTimeout(() => say(x.role, x.text, 'mission', x.notice ? { notice: x.notice } : {}), 400 + i * 600));
 });
 let scene, current = null, missions = null, boarded = false;
 const pendingModals = [];
@@ -333,8 +333,9 @@ async function openStation(name) {
 function closeStation() {
   if (!current) return;
   if (logbookLocked()) return;
+  const leaving = current.name;
   try { current.api.destroy(); } catch (e) { console.error(e); }
-  current = null; document.body.classList.remove('has-line'); $('#station').hidden = true; $('#station').replaceChildren(); $('#ped-btn').hidden = !hasPed();
+  current = null; if (leaving === 'eng') flag('left_eng'); document.body.classList.remove('has-line'); $('#station').hidden = true; $('#station').replaceChildren(); $('#ped-btn').hidden = !hasPed();   // "check out the engineering computer" is done when he leaves it, not when he opens it (B-085) $('#station').hidden = true; $('#station').replaceChildren(); $('#ped-btn').hidden = !hasPed();
   scene.update(); syncUI();
 }
 function updateChips() {
@@ -616,7 +617,7 @@ document.addEventListener('mission-notify', (e) => {
     const all = objectives(), next = all.find((o) => o.status !== 'completed'), done = all.find((o) => o.description === e.detail.title && o.status === 'completed');
     // ARIA is the XO: she reports and proposes, she does not order the Captain about (owner, 2026-12-05). Only the goal is spoken (the first sentence of the task), never the screen directions.
     const goal = next && next.description.split(/(?<!\bDr)(?<!\bLt)(?<!\bMr)\.\s+(?=[A-Z])/)[0].replace(/[.\s]+$/, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
-    say('aria', done && done.doneSay ? done.doneSay : goal ? `That is done, Captain. Next on our list is to ${goal}.` : 'That is done, Captain.', 'mission', { hold: false, key: 'objective-done' }); return;   // key: several at once leave only the latest (owner, 2026-12-02)
+    say('aria', done && done.doneSay ? done.doneSay : crewLine(goal ? 'aria.done' : 'aria.doneLast', { goal }, goal ? `Logged, {captain}. Next on our list is to ${goal}.` : 'Logged, {captain}.', e.detail.title), 'mission', { hold: false, key: 'objective-done' }); return;   // key: several at once leave only the latest (owner, 2026-12-02)
   }
   if (e.detail.subtitle !== 'Mission Complete!') return;   // no "New Mission Started" from ARIA
   // ARIA congratulates the Captain once the mission is done. Most missions end with the report to UOA, so she waits a few seconds to come in

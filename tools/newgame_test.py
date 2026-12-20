@@ -57,7 +57,7 @@ def main():
         check("the second time it does not pop up by itself", page.is_visible("#station") and not page.is_visible(".st-brief"))
         page.evaluate("document.querySelector('#station .st-head .btn').click()"); page.wait_for_timeout(300)
         js("U.setDevOpen(false); return 1")
-        page.evaluate("window.__aq.open('helm')"); page.wait_for_timeout(500)
+        page.evaluate("window.__aq.open('lab')"); page.wait_for_timeout(500)   # (the helm is commissioned by the first visit to the bridge, B-064)
         check("switch off: the story locks are back", not page.is_visible("#station"))
         r = js("return {rooms:(await import('./js/rooms.js')).isOpen('science')}")
         check("rooms stay locked too", r["rooms"] is False, r)

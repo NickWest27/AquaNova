@@ -50,6 +50,12 @@ with sync_playwright() as p:
     js("for (let i=0;i<40;i++) sim.step(30); return 1"); pg.wait_for_timeout(500)
     r = js("const g=G.getProperty('mission.gen')||{}; return {offer:!!g.offer, held:!!g.held}")
     check("a random mission offer comes within the first game hour", r["offer"] or r["held"], r)
+    # B-072: the first minutes of Free Play: no crew dialogue at all (no grant talk, lab tour, sonar talk); only Nicole for an incoming offer
+    ids = ["executiveOfficer", "helm", "science", "sensors", "engineering", "security"]
+    js("for (let i=0;i<20;i++) sim.step(30); return 1"); pg.wait_for_timeout(6000)
+    r = js("const ids=%s; const out={}; for (const id of ids) out[id]=[N.unreadFor(id), N.transcript(id).length]; return out" % json.dumps(ids))
+    check("the first game minutes of Free Play have no crew dialogue (nothing unread, nothing said)", all(v == [0, 0] for v in r.values()), r)
+    check("the survey grant (set by the first-survey flag) is not paid or announced: the flag is not set", js("return [G.getProperty('progress.firstSurveyComplete') || false, ((G.getProperty('mission.science')||{}).bonus||{}).firstSurvey || false]") == [False, False])
     check("no page errors", not errs, errs)
     b.close()
 server.shutdown()

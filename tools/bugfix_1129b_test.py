@@ -58,7 +58,7 @@ def main():
         r = js("M.startMission('navLesson'); await new Promise(r=>setTimeout(r,300)); const L=sim.s.pois.find(p=>p.name==='Vineyard Ledge'); Object.assign(sim.s,{lat:39.9,lon:-71,docked:false,at:null}); sim.setWpt(sim.newFix({lat:L.lat+0.003,lon:L.lon})); await new Promise(r=>setTimeout(r,2500)); return g.getProperty('tutorial.plotted_ledge')")
         check("a waypoint at Vineyard Ledge counts as plotting to it", r is True, r)
         # station introduction
-        js("N.clearHeld(); g.updateProperty('tutorial.opened_eng', false); return 1")
+        js("N.clearHeld(); g.updateProperty('tutorial.left_eng', false); return 1")
         page.evaluate("window.__aq.open('eng')"); page.wait_for_timeout(1500)
         # since 2026-12-02 the first-use explanation is a card (tests do not pop it up by themselves: the ? shows it)
         page.evaluate("document.querySelector('.st-help').click()"); page.wait_for_timeout(300)

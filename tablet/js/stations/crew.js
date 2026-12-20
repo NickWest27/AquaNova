@@ -31,7 +31,7 @@ import { incomingNow } from '../arms.js';
 import { send as sendRound, readyDecoy, decoysOut } from '../defense.js';
 import { alarmOn, soundAlarm, secureAlarm } from '../engineering.js';
 import * as E from '../engineering.js';
-import { say as crewSay, takeHeld, heldChoices, unreadFor, unreadCount, transcript, logLine, setOpenCrew } from '../notify.js';
+import { say as crewSay, takeHeld, takeHeldOne, heldChoices, unreadFor, unreadCount, transcript, logLine, setOpenCrew } from '../notify.js';
 
 // First meeting with each crew member. Spoken once, saved in progress.met.<id>. {captain} = "Captain Surname".
 const ARRIVAL_DIRECTIONS = 'ARIA tells me your communicator pin is on the desk in your quarters. The pin will let you speak to the crew. Your quarters are forward: through the hatch to the hub, on into the main corridor, then the near door on the right. ARIA asks that you put the pin on and give her a call.';
@@ -495,8 +495,8 @@ export function mount(body, ctx, opts = {}) {
       // just aboard, before the pin (owner, 2026-12-02): Washington, in the bay where the Captain arrives, sends him to his quarters
       const arriving = c.id === 'security' && !!opts.face && (gameState.getProperty('mission.objectives') || []).some((o) => o.id === 'meetTheCrew_pickup_communicator' && o.status !== 'completed');   // the pin not picked up yet (app.js commsLocked)
       const intro = INTRO[c.id] + (arriving ? ' ' + ARRIVAL_DIRECTIONS : ''); logLine(c.id, 'crew', fill(intro)); reply = { said: null, text: fill(intro) }; page = 'reply'; markRead(); render(); return; }
-    const answers = heldChoices(c.id), held = takeHeld(c.id);   // what they tried to tell the Captain while he was elsewhere, and the orders that answer it
-    if (held.length) { greeted = true; reply = { said: null, text: held.map((h, i) => (i || /\bCaptain\b/.test(h) ? h : `Captain, ${lcFirst(h)}`)).join('\n\n'), held: true, called: !!opts.called, answers }; page = 'reply'; } else page = 'cat';
+    const one = takeHeldOne(c.id);   // what they tried to tell the Captain while he was elsewhere: ONE message per dialogue (the good-morning briefing first, then each other message on its own, B-084), and the orders that answer it
+    if (one) { greeted = true; reply = { said: null, text: /\bCaptain\b/.test(one.text) ? one.text : `Captain, ${lcFirst(one.text)}`, held: true, called: !!opts.called, answers: one.choices, more: one.more }; page = 'reply'; } else page = 'cat';
     markRead(); render();
   }
   // developer: rewrite the line on screen (editText.js). The box has the keyboard; Save keeps it here and writes a bug note for Claude.
@@ -552,6 +552,7 @@ export function mount(body, ctx, opts = {}) {
         reply.said && el('div', { class: 'comm-you', text: `You: ${reply.said}` }),
         withFace(el('div', { class: 'comm-reply' + (reply.stub ? ' stub' : '') }, el('small', { text: cur.name }), el('p', { text: rewrite(reply.text, first(cur)) }), editOn() && !reply.stub && el('button', { class: 'comm-pencil', text: '✎', 'aria-label': 'Rewrite this line', onclick: () => editLine(reply.text) }))),
         nextLine(),
+        reply.more > 0 && line(`Next message (${reply.more} more)`, () => pick(cur), ''),   // the next held message is its own dialogue (B-084)
         ...(reply.held && reply.called
           ? [...contextLeaves(reply.answers || [], true).map((k) => line(k.label, k.run, k.cls || '')), line('That is all.', () => ctx.closeComm(), 'back')]   // they called: only what answers them
           : [...((reply.held || sim.s.speedAsk) ? contextLeaves(reply.answers || [], !!reply.held).map((k) => line(k.label, k.run, k.cls || '')) : []),   // a question is waiting (held, or Marcus's speed question): its answers come first (owner, 2026-12-05)

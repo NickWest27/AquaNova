@@ -43,7 +43,7 @@ with sync_playwright() as p:
     check("a dock shows a quote and buys nothing until the Captain accepts (owner, 2026-12-03)", r["opened"] and r["before"] == 0 and r["closed"], r)
     check("accepting sells supplies back to 100%, at $1,500 a percent", r["now"] >= 99.5 and abs(r["paid"] - round(r["got"]) * 1500) <= 1500, r)
     js("s.docked=false; return 1")
-    r = js("const f0=E.funds(); document.dispatchEvent(new CustomEvent('mission-completed',{detail:{id:'seaTrials'}})); await new Promise(r=>setTimeout(r,300)); return E.funds()-f0")
+    r = js("const f0=E.funds(); document.dispatchEvent(new CustomEvent('mission-completed',{detail:{id:'seaTrialsAO'}})); await new Promise(r=>setTimeout(r,300)); return E.funds()-f0")
     check("Sea Trials pays its contract ($250,000)", r == 250000, r)
     r = js("Object.assign(s,{docked:false,depth:100}); const n=C.lpiRange(); s.cruise=true; s.speed=100; const q=C.lpiRange(); const w={n:1,lat:s.lat,lon:s.lon+5/60,super:true,moving:true}; const f=sim.lpiFactor(w); s.cruise=false; s.speed=0; return {n,q,f}")
     check("super cruise cuts LPI to a quarter (25 nm -> 6)", r["n"] == 25 and r["q"] == 6 and r["f"] == 0.25, r)

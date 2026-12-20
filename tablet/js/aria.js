@@ -66,7 +66,7 @@ export function checkHints() {
       if (!entry || entry.status === 'completed' || (def.after && !(prev && prev.status === 'completed'))) { since.delete(oid); return; }
       if (h.waitWhile && BUSY[h.waitWhile] && BUSY[h.waitWhile]()) { since.set(oid, now); return; }   // busy with it: the clock starts again
       if (!since.has(oid)) since.set(oid, now);
-      if (now - since.get(oid) >= Math.max(60, c.seconds) * scale) {   // a hint never comes sooner than a minute (owner, 2026-11-27)
+      if (now - since.get(oid) >= Math.max(120, c.seconds * 2) * scale) {   // a hint never comes sooner than two minutes, and every delay is doubled (owner, 2026-11-27; 2026-12-20: not enough time to do it himself)
         gameState.updateProperty('progress.hintsShown', [...shown(), key]);
         say('aria', h.message, 'mission', { hold: false });   // heard at once; not kept for later
       }
