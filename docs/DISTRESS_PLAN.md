@@ -56,3 +56,9 @@ Owner ideas: Nicole can send a distress call for the ship; a friendly ship pulls
 2. Does the call give our position away to hostile ships (proposed: yes, it is a radio call)?
 3. Should a merchant ship be allowed to come (repairs only, no fighting)?
 4. A cost in supplies for a commercial helper, or always free?
+
+## Built (2026-12-20), with the owner's answers
+- **Owner's answers:** an armed responder only raises an enemy's chance to break off (no guarantee); the call gives our position away (a hostile ship that hears it may react by its boldness, and the Captain is warned first); the extra team works on REPAIRS only (our own teams are freed for floods); ANY friendly ship may come for repairs, only ARMED friendly ships for a call for defence, neutral and hostile never; the cost is SUPPLIES, charged when the helper leaves (by kind and minutes alongside), in Nicole's report.
+- **Code:** `distress.js` (state `mission.distress`; `ask`, `callFor('repairs' | 'defence')`, `cancel`, `release`, `hears(v, band)`, `usableBands`, the per-step hook, `helperInfo`; Nicole's lines are in its `LINES` table for Story to rewrite), `engineering.js` (`helperTeams`, `teamCount`, repair entries with `helper: true`, `dropHelperRepairs`), `traffic.js` (a vessel with `assist` is moved by distress.js; `fleeFrom` is cleared when a reacting vessel is far), `stations/crew.js` (Nicole's orders: Send a distress call, Distress call: for repairs / for defence / cancel, Release the helper), `sonar.js` and `traffic.js chartShips` (`rec.assist`), `pxNav.js` (the ASSIST tag with its ETA), `stations/eng.js` (the team count).
+- **Numbers (`D` in distress.js):** cooldown 3600 s (300 s unanswered), the same ship again after 6 h, stays 30 min, 6 kt to come alongside and 10 kt to fall away, HF reach 60 nm, defence check every 10 s within 6 nm with a chance of strength / (strength + theirs) x 0.35 (patrol 0.5, navy 0.8, navysub 0.7).
+- **Tests:** `tools/distress_test.py`.
