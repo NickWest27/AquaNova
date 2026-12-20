@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Damage step 5 (docs/DAMAGE_MODEL.md, owner 2026-12-13): the crew repair while the Captain sleeps, up to the sea cap, then stop and report; the
-briefing says what was repaired; a repair the Captain orders is acknowledged by the crew; no supplies: the repair is refused; B-088: no repair starts by itself, the Captain assigns the team.   python3 tools/crew_repair_sleep_test.py"""
+briefing says what was repaired; a repair the Captain orders is acknowledged by the crew; no supplies: the repair is refused; B-088: awake no repair starts by itself (the Captain assigns the team); asleep A.R.I.A assigns the free teams, worst first.   python3 tools/crew_repair_sleep_test.py"""
 import importlib.util, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import detlab
 from playwright.sync_api import sync_playwright
@@ -43,11 +43,17 @@ with sync_playwright() as p:
     js("const p=(await import('./js/persist.js')).gameState; const k='mission.economy'; const v=p.getProperty(k); if(v){ v.supplies=0; p.updateProperty(k, v); } return 1")
     r = js("E.eng().health.ballast=30; const ok=E.repair('ballast'); return {ok:ok.ok, why:ok.why, supplies:EC.supplies()}")
     check("no supplies: the repair is refused at sea", G(r, "ok") is False and G(r, "why") == "supplies", r)
-    # B-088 (owner): no repair starts by itself, asleep or awake; the Captain assigns a team (engineering computer, or Doyle > Repairs > Assign a repair team)
-    js("sim.away=null; const e=E.eng(); e.repairs=[]; for (const k of Object.keys(e.health)) e.health[k]=100; e.health.ballast=30; e.health.propulsion=40; return 1")
-    r = js("A.armAway(2); sim.away.real = Date.now() - 3*3600*1000; sim.step(3600); const e=E.eng(); const rep=A.catchUp(); return {b:e.health.ballast, p:e.health.propulsion, repairs:e.repairs.length, lines:rep?A.briefing(rep).lines:[]}")
-    check("asleep: damage with no team assigned is not repaired by itself", G(r, "b") == 30 and G(r, "p") == 40 and G(r, "repairs") == 0, r)
-    check("the briefing says damage is waiting for a repair team", any("waiting for a repair team" in l for l in (G(r, "lines") or [])), G(r, "lines"))
+    # no supplies while asleep: the crew stop and say so (the stop is in the briefing)
+    r = js("sim.away=null; E.eng().repairs=[]; A.armAway(2); E.eng().health.ballast=30; sim.step(60); const f=(sim.away&&sim.away.fixes)||[]; return f")
+    check("no supplies while asleep: the briefing says the crew stopped", any(f.get("stop") == "supplies" for f in (r if isinstance(r, list) else [])), r)
+    # B-088 (owner, 2026-12-20): awake, no repair starts by itself (the Captain assigns a team: engineering computer, or Doyle > Repairs > Assign a repair team);
+    # while the XO has the con (asleep) A.R.I.A puts each free team on the most urgent damaged system, worst first, and the briefing says so
+    js("const p=(await import('./js/persist.js')).gameState; const v=p.getProperty('mission.economy'); if(v){ v.supplies=80; p.updateProperty('mission.economy', v); } sim.away=null; const e=E.eng(); e.repairs=[]; for (const k of Object.keys(e.health)) e.health[k]=100; e.health.ballast=30; e.health.propulsion=40; e.health.o2=80; return 1")
+    r = js("const e=E.eng(); sim.step(600); return {repairs:e.repairs.length, b:e.health.ballast}")
+    check("awake: damage with no team assigned is not repaired by itself", G(r, "repairs") == 0 and G(r, "b") == 30, r)
+    r = js("A.armAway(2); sim.away.real = Date.now() - 20*60*1000; sim.step(60); const e=E.eng(); const ids=e.repairs.map(x=>x.id); const rep=A.catchUp(); return {ids, lines:rep?A.briefing(rep).lines:[]}")
+    check("asleep: A.R.I.A puts the two teams on the two worst systems (Ballast 30%, Propulsion 40%), not on O2 (80%)", G(r, "ids") == ["ballast", "propulsion"], r)
+    check("the briefing says what she assigned", any("A.R.I.A put a repair team on the Ballast" in l for l in (G(r, "lines") or [])) and any("O2" in l and "still waiting" in l for l in (G(r, "lines") or [])), G(r, "lines"))
     r = js("sim.away=null; const e=E.eng(); e.repairs=[]; sim.hurt(2,'bottom'); sim.step(5); return {repairs:e.repairs.length}")
     check("awake: a hit does not send a team to a repair either", G(r, "repairs") == 0, r)
     r = js("const C=await import('./js/stations/crew.js'); const t=C.orderTables(); const p=t.PARAM['Assign a repair team'](); const names=p.opts.map(o=>o[0]); const inTree=JSON.stringify(Object.values(t.TREE.engineering()).map(f=>f.items.map(i=>i.text))); return {names, inTree, say:t.SAY['Assign a repair team']}")

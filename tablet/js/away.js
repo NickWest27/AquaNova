@@ -177,13 +177,23 @@ function tendRemora(a, s) {
 }
 sim.speedCaps.push(Object.assign(() => (sim.away && sim.away.rovHold ? 0 : null), { why: 'rov' }));
 /** Damage control while the crew have the con: close a flooding compartment, send a team to seal the leak, put out a fire by hand if the
- *  automatic suppression is off. Repair teams are the Captain's to assign (B-088). */
+ *  automatic suppression is off, and A.R.I.A sends the free repair teams to the damaged systems, worst first (B-088; awake, the Captain assigns). */
 function damageControl(a) {
   const e = eng();
   for (const c of ['fwd', 'aft']) if (e.leak[c] && e.bulk[c]) { setBulkhead(c, false); note(`Flooding ${c === 'fwd' ? 'forward' : 'aft'}: the crew closed the bulkhead.`); }
   if ((e.leak.fwd || e.leak.aft) && !e.repairs.some((r) => r.id === 'bulkheads')) { if (e.repairs.length >= TEAMS) e.repairs.shift(); repair('bulkheads'); }
   if (e.fire && !e.armed && discharge().ok) note('The crew put out a fire by hand.');
-  // B-088 (owner): no team goes to a repair job by itself, asleep or awake. Teams the Captain assigned keep working; damage with no team waits, and the briefing says so.
+  // B-088 (owner, 2026-12-20): awake, no team goes to a repair job by itself; while the XO has the con (this function runs only then) A.R.I.A puts each free team on the
+  // most urgent damaged system, in the order of the damage-control board (engineering issues(): the worst first). Leaks are handled above. The briefing lists what she assigned.
+  for (const it of E.issues()) {
+    if (it.kind !== 'sys' || e.repairs.length >= TEAMS) continue;
+    if (e.repairs.some((r) => r.id === it.id) || e.health[it.id] >= E.repairCap(it.id)) continue;
+    const r = repair(it.id);
+    if (r.ok) note(`A.R.I.A put a repair team on the ${E.SYSTEMS.find((x) => x.id === it.id).name}.`);
+  }
+  // no supplies and nothing being mended: the crew stop and say so once (owner, 2026-12-13); the cap is reported by the repair itself
+  const hurt = E.SYSTEMS.filter((x) => e.health[x.id] < 99.5 && e.health[x.id] < E.repairCap(x.id));
+  const a2 = sim.away; if (a2 && hurt.length && !e.repairs.length && !sim.s.docked && supplies() <= 0 && !a2.noSupplies) { a2.noSupplies = true; (a2.fixes ||= []).push({ stop: 'supplies' }); }
 }   // the ship holds still while Remora comes home
 sim.hooks.push(() => {
   const a = sim.away, s = sim.s; if (!a) return;
@@ -278,7 +288,7 @@ export function briefing(rep) {
   if (fixes.length) lines.push(`Repairs: ${fixes.map((f) => f.stop === 'supplies' ? 'the crew stopped, with no supplies left to mend with' : f.capped ? `${f.name} brought up to ${f.to} percent at sea, the most the crew can do out here (the rest needs the dry dock)` : `${f.name} repaired to ${f.to} percent`).join('. ')}.`);
   if (!st && n.moving) lines.push('We are still under way on your course.');
   const bits = [`battery ${n.battery}%`, `oxygen ${n.oxygen}%`, `hull ${n.hull}%`];
-  { const waiting = E.SYSTEMS.filter((x) => E.eng().health[x.id] < 99.5 && !E.eng().repairs.some((r) => r.id === x.id) && E.eng().health[x.id] < E.repairCap(x.id)).map((x) => `${x.name} (${Math.round(E.eng().health[x.id])}%)`); if (waiting.length) lines.push(`Damage is waiting for a repair team, Captain: ${waiting.join(', ')}. Assign a team at the engineering computer, or tell Chief Doyle.`); }   // B-088
+  { const waiting = E.SYSTEMS.filter((x) => E.eng().health[x.id] < 99.5 && !E.eng().repairs.some((r) => r.id === x.id) && E.eng().health[x.id] < E.repairCap(x.id)).map((x) => `${x.name} (${Math.round(E.eng().health[x.id])}%)`); if (waiting.length) lines.push(`Damage is still waiting for a repair team, Captain: ${waiting.join(', ')}. Assign a team at the engineering computer, or tell Chief Doyle.`); }   // B-088
   lines.push(`Status: ${bits.join(', ')}.${n.hull < a.fromHull ? ` Hull is down ${a.fromHull - n.hull} points.` : ''}`);
   lines.push(st ? 'Your orders, Captain?' : n.moving ? 'The ship is yours again, Captain.' : 'Quiet watch, Captain. The ship is yours again.');
   return { title: st && st.kind !== 'cap' && st.kind !== 'arrived' ? 'ARIA: we stopped' : 'ARIA: while you were away', lines };
