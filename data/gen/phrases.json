@@ -736,6 +736,21 @@
    "drydockFirst": [
     "Manny Tavares, the yard foreman, will quote you for repairs or supplies, {captain}. You will find him on the dock."
    ]
+  },
+  "aria": {
+   "_note": "ARIA's line when a task is completed (never the old stock line). {goal} is the next task, lower case. Picked by the task name, so a task always gets the same line.",
+   "done": [
+    "Logged, {captain}. Next on our list is to {goal}.",
+    "That task is complete, {captain}. The next one is to {goal}.",
+    "Complete, {captain}. After that, we are to {goal}.",
+    "Task closed, {captain}. Next, we are to {goal}."
+   ],
+   "doneLast": [
+    "Logged, {captain}.",
+    "That task is complete, {captain}.",
+    "Complete, {captain}. Nothing more is waiting on the list.",
+    "Task closed, {captain}."
+   ]
   }
  }
 }

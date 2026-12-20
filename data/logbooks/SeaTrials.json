@@ -547,7 +547,7 @@
             {
               "type": "crew_say",
               "role": "aria",
-              "text": "This is the bridge, {captain}. The centre desk is yours, with the chart, the helm and the ship's systems all at your fingertips. Marcus Chen has the helm and will take us wherever you wish. Nicole Brooks, on your left, runs communications, and Alex Torres, on your right, is on the sensors. The others you will meet as we need them. Dr. Patel is in the science lab and Chief Doyle is in engineering. Lieutenant Washington keeps the launch bay, where you came aboard. The helm and systems are signed off. U.O.A.'s orders will come soon, and Nicole will tell you when they arrive. They will be waiting at her console, on the left.",
+              "text": "This is the bridge, {captain}. The centre desk is yours, with the chart, the helm and the ship's systems all at your fingertips. Marcus Chen has the helm and will take us wherever you wish. Nicole Brooks, on your left, runs communications, and Alex Torres, on your right, is on the sensors. The others you will meet as we need them. Dr. Patel is in the science lab and Chief Doyle is in engineering. Lieutenant Washington is head of security and runs the launch bay, where you came aboard. The helm and systems are signed off. U.O.A.'s orders will come soon, and Nicole will tell you when they arrive. They will be waiting at her console, on the left.",
               "where": "bridge"
             }
           ]
@@ -570,7 +570,7 @@
             "from": "Admiral Okafor, U.O.A.",
             "subject": "Commissioning orders",
             "missionId": "seaTrials",
-            "text": "{captain},\n\nThank you for answering the call at such short notice. The Alliance is aware of the circumstances of Captain Voss's departure, and we are grateful for your steadiness.\n\nYour first task is to commission the Aqua Nova with a series of system tests. You are to depart immediately for the Area of Operations (AO), centred on 39°54'N 071°00'W, on the edge of the continental shelf about 100 nm south of Woods Hole. The AO is about 20 nm across and is drawn on your chart as the Trials AO. En route, do not exceed 15 knots or 300 meters. Her hull was built for the deepest trenches on Earth, but it is a new design: the Atlantic Classification Society certifies her depth in steps, and each step is approved only after the strain data from the last dives has been reviewed. Until then, 300 meters is her limit.\n\nIn the AO you will test her depth and speed. Your orders for the trials will be waiting when you arrive.\n\nARIA has the full trials checklist. It is a long transit: she can take the con while you rest. Accept these orders in Comms and get underway.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A."
+            "text": "{captain},\n\nThank you for answering the call at such short notice. The Alliance is aware of the circumstances of Captain Voss's departure, and we are grateful for your steadiness.\n\nYour first task is to commission the Aqua Nova with a series of system tests. You are to depart immediately for the Area of Operations (AO), centred on 39°54'N 071°00'W, on the edge of the continental shelf about 100 nm south of Woods Hole. The AO is about 20 nm across and is drawn on your chart as the Trials AO. En route, do not exceed 15 knots or 300 meters. Her hull was built for the deepest trenches on Earth, but it is a new design: the Atlantic Classification Society certifies her depth in steps, and each step is approved only after the strain data from the last dives has been reviewed. Until then, 300 meters is her limit.\n\nIn the AO you will test her depth and speed. Your orders for the trials will be waiting when you arrive.\n\nIt is a long transit: she can take the con while you rest. Accept these orders in Comms and get underway.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A."
           }
         }
       ],
@@ -606,8 +606,8 @@
     },
     {
       "id": "seaTrials",
-      "name": "Sea Trials",
-      "description": "Commission the Aqua Nova: take her to the Trials AO, test her depth and speed, and report to UOA.",
+      "name": "Passage to the Trials AO",
+      "description": "Take the Aqua Nova to the Trials AO, about 100 nm south of Woods Hole. On the way: no more than 15 knots or 300 metres.",
       "category": "main",
       "priority": "high",
       "autoStart": false,
@@ -724,11 +724,68 @@
                 "id": "oera-welcome-ao",
                 "from": "Admiral Okafor, U.O.A.",
                 "subject": "Welcome to the AO",
-                "text": "{captain},\n\nWelcome to the AO. There are friendly vessels in the area while testing is being conducted. You may be the most formidable ship out there, but not everyone wants to see you succeed. The Aqua Nova is still untested and your crew still new.\n\nYou are to push the limits of speed and figure out where they are. Computer models and theory can only take us so far. The Aqua Nova has a state-of-the-art hull skin, designed for high-speed supercavitation, paired with a new hydro-jet propulsion system and a quantum fusion drive to power you. You should be able to get over 100 knots.\n\nChief Doyle has signed off the engineering computer and super cruise. Take her to 300 meters, the first step of her depth certification, run her at full speed, then engage super cruise. The shelf is shallow to the north, so run south over deep water. When you are done, come up to 15 meters or shallower and send us your trials report.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A."
+                "text": "{captain},\n\nWelcome to the AO. There are friendly vessels in the area while testing is being conducted. You may be the most formidable ship out there, but not everyone wants to see you succeed. The Aqua Nova is still untested and your crew still new.\n\nYou are to push the limits of speed and figure out where they are. Computer models and theory can only take us so far. The Aqua Nova has a state-of-the-art hull skin, designed for high-speed supercavitation, paired with a new hydro-jet propulsion system and a quantum fusion drive to power you. You should be able to get over 100 knots.\n\nChief Doyle has signed off the engineering computer and super cruise. Take her to 300 meters, the first step of her depth certification, run her at full speed, then engage super cruise. The shelf is shallow to the north, so run south over deep water. When you are done, come up to 15 meters or shallower and send us your trials report.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A.",
+                "missionId": "seaTrialsAO"
               }
             }
           ]
+        }
+      ],
+      "onComplete": [],
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "plot",
+            "seconds": 60
+          },
+          "message": "The Trials AO is the amber box on the chart, {captain}. At your desk, with the NAV page up, tap Dest, choose Lat / Long and enter a point inside it, for example 39 54 N, 71 00 W. Then tap LNAV and the helm plots the course and steers it. Set a speed too."
         },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "undock",
+            "seconds": 60
+          },
+          "message": "When you are ready to sail, {captain}, Marcus can undock us. Or say \"Let's take her to sea\" and I will see to it."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "underway",
+            "seconds": 60
+          },
+          "message": "LNAV steers, {captain}, but it does not set the speed. Tap Fast on the Helm, or ask Marcus for a speed. Fourteen knots is a good cruising speed."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "rest",
+            "seconds": 120
+          },
+          "message": "It is a long way at 14 knots, {captain}, and I can mind her. Rest in your quarters and choose Until arrival, or say \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you."
+        }
+      ],
+      "logBriefing": "The Captain has taken command of the Aqua Nova. Her last captain left in a hurry, and I have not been asked to explain why. Admiral Okafor's orders: take her to the Trials AO on the edge of the shelf and prove her depth, speed and super cruise. The ship is a new design and the crew have never sailed together. The Task list on the Captain's PED has been updated.",
+      "logOutcome": "The Aqua Nova is in the Trials AO. Admiral Okafor's trials orders have arrived.",
+      "area": {
+        "name": "TRIALS AO",
+        "lat0": 39.75,
+        "lat1": 40.05,
+        "lon0": -71.25,
+        "lon1": -70.75
+      }
+    },
+    {
+      "id": "seaTrialsAO",
+      "name": "Sea Trials: the Tests",
+      "description": "In the Trials AO: test her depth, speed and super cruise, and report to UOA.",
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "onStart": [],
+      "objectives": [
         {
           "id": "eng",
           "description": "Check the fusion drive. Engineering is now open (from the hub, the near door on the right). Use the engineering console",
@@ -736,11 +793,10 @@
           "triggers": [
             {
               "type": "property_change",
-              "property": "tutorial.opened_eng",
+              "property": "tutorial.left_eng",
               "value": true
             }
-          ],
-          "after": "arrive"
+          ]
         },
         {
           "id": "deep",
@@ -781,7 +837,15 @@
             }
           ],
           "after": "speed",
-          "doneSay": "One hundred knots, Captain. Come out of super cruise and bring us to the surface, 15 metres or shallower, so the antenna has a link. On the surface we are limited to 7 knots."
+          "doneSay": "One hundred knots, Captain. Come out of super cruise and bring us to the surface, 15 metres or shallower, so the antenna has a link. On the surface we are limited to 7 knots.",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "helm",
+              "notice": "SUPER CRUISE: 100 KNOTS",
+              "text": "Captain. One hundred knots. One hundred, in a full-size boat, in the open sea. I have flown this in the simulator more times than I will admit, and the simulator did not tell me the whole deck would hum like that. Nobody has done this before us, sir, not on a hull this big. I will remember today for the rest of my life. Please forgive me if I am insufferable at the next port."
+            }
+          ]
         },
         {
           "id": "surface",
@@ -835,14 +899,6 @@
         {
           "condition": {
             "type": "objective_active_for",
-            "objectiveId": "plot",
-            "seconds": 60
-          },
-          "message": "The Trials AO is the amber box on the chart, {captain}. At your desk, with the NAV page up, tap Dest, choose Lat / Long and enter a point inside it, for example 39 54 N, 71 00 W. Then tap LNAV and the helm plots the course and steers it. Set a speed too."
-        },
-        {
-          "condition": {
-            "type": "objective_active_for",
             "objectiveId": "eng",
             "seconds": 90
           },
@@ -855,30 +911,6 @@
             "seconds": 90
           },
           "message": "Super cruise is on the Helm station, or ask Marcus. We should head south first, {captain}, as it needs deep water ahead."
-        },
-        {
-          "condition": {
-            "type": "objective_active_for",
-            "objectiveId": "undock",
-            "seconds": 60
-          },
-          "message": "When you are ready to sail, {captain}, Marcus can undock us. Or say \"Let's take her to sea\" and I will see to it."
-        },
-        {
-          "condition": {
-            "type": "objective_active_for",
-            "objectiveId": "underway",
-            "seconds": 60
-          },
-          "message": "LNAV steers, {captain}, but it does not set the speed. Tap Fast on the Helm, or ask Marcus for a speed. Fourteen knots is a good cruising speed."
-        },
-        {
-          "condition": {
-            "type": "objective_active_for",
-            "objectiveId": "rest",
-            "seconds": 120
-          },
-          "message": "It is a long way at 14 knots, {captain}, and I can mind her. Rest in your quarters and choose Until arrival, or say \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you."
         },
         {
           "condition": {
@@ -897,7 +929,7 @@
           "message": "Nicole has the trials report ready to send, {captain}. Open her station and choose Transmit report."
         }
       ],
-      "logBriefing": "The Captain has taken command of the Aqua Nova. Her last captain left in a hurry, and I have not been asked to explain why. Admiral Okafor's orders: take her to the Trials AO on the edge of the shelf and prove her depth, speed and super cruise. The ship is a new design and the crew have never sailed together. The Task list on the Captain's PED has been updated.",
+      "logBriefing": "In the Trials AO. Admiral Okafor wants her pushed: depth to three hundred metres, full speed, then super cruise, and a report to UOA. The Task list on the Captain's PED has been updated.",
       "logOutcome": "Sea trials are complete. We reached three hundred metres, ran at full speed and opened her up in super cruise. She answered, with a few bruises. The report went to UOA from {location}. The Directorate wants the science systems proven before they sign the papers, so that is the work for the trip home.",
       "area": {
         "name": "TRIALS AO",

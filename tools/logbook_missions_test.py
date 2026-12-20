@@ -13,7 +13,7 @@ seat = json.load(open(os.path.join(R, "data", "logbooks", "SeaTrials.json")))
 idx = json.load(open(os.path.join(R, "data", "missions", "index.json")))["missions"]
 files = [json.load(open(os.path.join(R, "data", "missions", f))) for f in idx]
 # step 4: the embedded story is the files, word for word
-check("Sea Trials carries the 8 tutorial missions", [m["id"] for m in seat.get("missions", [])] == [f["id"] for f in files] and len(files) == 8, [m["id"] for m in seat.get("missions", [])])
+check("Sea Trials carries the 9 story missions (the passage to the AO and the trials in it are two)", [m["id"] for m in seat.get("missions", [])] == [f["id"] for f in files] and len(files) == 9, [m["id"] for m in seat.get("missions", [])])
 check("each embedded mission equals its file exactly (no wording change in the move)", seat.get("missions") == files)
 check("Sea Trials has a campaign id", seat.get("campaignId") == "sea-trials")
 def fixture(id_, **kw):

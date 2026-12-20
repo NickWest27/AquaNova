@@ -15,7 +15,7 @@ const ESCORTS = [
   { id: 'esc:seaward', name: 'UOA Seaward', kind: 'research', faction: 'oera', factionName: 'U.O.A.', stance: 'friendly', label: 'Support ship', size: 3, kt: 8, A: { lat: 39.82, lon: -71.17 }, B: { lat: 39.82, lon: -70.83 }, L: 15.7, phase: 0.2, boldness: 0, ais: true, bias: 0, escort: true },
   { id: 'esc:vigilant', name: 'CGC Vigilant', kind: 'patrol', faction: 'civil', factionName: 'Civil Harbour Authority', stance: 'friendly', label: 'Patrol cutter', size: 2, kt: 14, A: { lat: 40.02, lon: -70.95 }, B: { lat: 39.78, lon: -71.05 }, L: 15.4, phase: 0.7, boldness: 0, ais: true, bias: 0, escort: true },
 ];
-const trialsRunning = () => (gameState.getProperty('mission.objectives') || []).some((o) => o.missionId === 'seaTrials');
+const trialsRunning = () => (gameState.getProperty('mission.objectives') || []).some((o) => o.missionId === 'seaTrialsAO');
 
 // The jets test (owner, 2026-11-28). Depth is only a certification tick (300 m) and super cruise is not pushed. The hydro-jets are the real
 // test: after the full-speed trial Marcus keeps asking to try a knot more, each step riskier, until something gives. The last speed reached
@@ -26,7 +26,7 @@ const STEP_KT = 1, RISK0 = 0.1, RISK_STEP = 0.12;   // 15 kt: 10%, 16 kt: 22%, 1
 const HELM = ['the helm answers cleanly and she tracks straight', 'she is a little light at the stern but still answering well', 'she is starting to buck and he is working for it', 'she is fighting him now, and he says so'];
 const JETS = ['the hydro-jets are running cool and he can take them past their rating', 'the jets are hot but inside his limits', 'the jets are near the red line and he would not stay there long', 'the jets are past anything he has seen and he does not like the noise'];
 export const TRIALS = {
-  speed: { obj: 'seaTrials_speed', who: 'helm', name: 'Marcus', unit: 'kt', hit: ['propulsion'],
+  speed: { obj: 'seaTrialsAO_speed', who: 'helm', name: 'Marcus', unit: 'kt', hit: ['propulsion'],
     ask: (b, t, step) => `{captain}, we are holding ${b} knots on the hydro-jets. Marcus reports ${HELM[Math.min(step, 3)]}. Chief Doyle reports ${JETS[Math.min(step, 3)]}. Shall we push her to ${t} knots, or back it off?`,
     ok: (t) => `${t} knots on the jets, Captain. Holding her there.`,
     record: (t) => `Top speed on the hydro-jets: ${t} knots, found in the Sea Trials (rated ${MAX_KT}).` },
@@ -40,7 +40,7 @@ const put = (v) => gameState.updateProperty('progress.trials', v);
 const objActive = (id) => ((gameState.getProperty('mission.objectives') || []).find((o) => o.id === id) || {}).status === 'active';
 const objDone = (id) => ((gameState.getProperty('mission.objectives') || []).find((o) => o.id === id) || {}).status === 'completed';
 const commOpen = () => { const c = typeof document !== 'undefined' && document.getElementById('comm-pop'); return !!(c && !c.hidden); };
-const trialsOn = () => (gameState.getProperty('mission.objectives') || []).some((o) => o.missionId === 'seaTrials');
+const trialsOn = () => (gameState.getProperty('mission.objectives') || []).some((o) => o.missionId === 'seaTrialsAO');
 
 /** The ship's records (logbook too). records().speed = top speed on the jets found in the trials. */
 export const records = () => gameState.getProperty('progress.records') || {};
@@ -91,7 +91,7 @@ function check() {
   }
   if (!trialsOn() || sim.s.clock < waitUntil) return;
   if (pendingDecisions().some((d) => d.id.startsWith('trials_'))) return;   // one question at a time
-  if (t.speed && t.speed.done && !t.briefed && objActive('seaTrials_cruise') && !commOpen()) {   // what next, and the rules of super cruise (owner, 2026-12-02)
+  if (t.speed && t.speed.done && !t.briefed && objActive('seaTrialsAO_cruise') && !commOpen()) {   // what next, and the rules of super cruise (owner, 2026-12-02)
     put({ ...t, briefed: true });
     say('helm', CRUISE_BRIEF, 'mission');
     return;

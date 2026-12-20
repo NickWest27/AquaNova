@@ -31,6 +31,14 @@ export function retire(key) { let gone = false; for (const [id, l] of held) { co
 /** The orders that answer what this crew member is waiting to tell the Captain (read before takeHeld clears them). */
 export function heldChoices(id) { prune(); return [...new Set((held.get(id) || []).flatMap((m) => m.choices || []))]; }
 export function takeHeld(id) { prune(); const l = held.get(id) || []; held.delete(id); if (l.length) emitChange(); for (const m of l) logLine(id, 'crew', m.text); return l.map((m) => m.text); }
+/** One held message at a time (B-084): the good-morning briefing first, then the rest oldest first, each its own dialogue. Returns { text, choices, more } or null. */
+export function takeHeldOne(id) {
+  prune(); const l = held.get(id) || []; if (!l.length) return null;
+  const i = Math.max(0, l.findIndex((m) => m.key === 'briefing')), m = l[i], rest = l.filter((_, k) => k !== i);
+  if (rest.length) held.set(id, rest); else held.delete(id);
+  emitChange(); logLine(id, 'crew', m.text);
+  return { text: m.text, choices: m.choices || [], more: rest.length };
+}
 export function clearHeld() { held.clear(); emitChange(); }
 // The crew member whose communicator page is open right now: what they say meanwhile is read as it arrives.
 let openCrew = null;

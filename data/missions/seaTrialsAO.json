@@ -1,0 +1,166 @@
+{
+  "id": "seaTrialsAO",
+  "name": "Sea Trials: the Tests",
+  "description": "In the Trials AO: test her depth, speed and super cruise, and report to UOA.",
+  "category": "main",
+  "priority": "high",
+  "autoStart": false,
+  "prerequisites": [],
+  "onStart": [],
+  "objectives": [
+    {
+      "id": "eng",
+      "description": "Check the fusion drive. Engineering is now open (from the hub, the near door on the right). Use the engineering console",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.left_eng",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "deep",
+      "description": "Dive to 300 m, the first depth certification step. The Dn key on the Helm (50 m a tap), or tell Marcus \"Make your depth\"",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_at_least",
+          "property": "navigation.depth",
+          "value": 295
+        }
+      ],
+      "after": "eng"
+    },
+    {
+      "id": "speed",
+      "description": "Run her at full speed. Tap Fast on the Helm until she makes 13 knots or more. Marcus may ask to push her a knot further. It is your call, and each knot is riskier",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_at_least",
+          "property": "navigation.speed",
+          "value": 13
+        }
+      ],
+      "after": "deep",
+      "doneSay": "Thirteen knots, Captain. Whatever top speed we reach in these trials becomes her certified speed, so push her as far as you and Marcus think wise. Super cruise comes after, and not before you are done."
+    },
+    {
+      "id": "cruise",
+      "description": "Take her to 100 knots in super cruise. The Cruise key on the Helm. She needs deep water ahead (120 m or more), so head south first",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_at_least",
+          "property": "navigation.speed",
+          "value": 99
+        }
+      ],
+      "after": "speed",
+      "doneSay": "One hundred knots, Captain. Come out of super cruise and bring us to the surface, 15 metres or shallower, so the antenna has a link. On the surface we are limited to 7 knots.",
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "helm",
+          "notice": "SUPER CRUISE: 100 KNOTS",
+          "text": "Captain. One hundred knots. One hundred, in a full-size boat, in the open sea. I have flown this in the simulator more times than I will admit, and the simulator did not tell me the whole deck would hum like that. Nobody has done this before us, sir, not on a hull this big. I will remember today for the rest of my life. Please forgive me if I am insufferable at the next port."
+        }
+      ]
+    },
+    {
+      "id": "surface",
+      "description": "Come out of super cruise and bring her up to 15 m or shallower so the antenna has a link. On the surface she is limited to 7 knots. The Srfc key on the Helm",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_at_most",
+          "property": "navigation.depth",
+          "value": 15
+        }
+      ],
+      "after": "cruise",
+      "doneSay": "We have a link, Captain. Nicole can send the trials report whenever you are ready."
+    },
+    {
+      "id": "report",
+      "description": "Send the trials report from Nicole's Comms station, with Transmit report",
+      "required": true,
+      "triggers": [
+        {
+          "type": "report_sent"
+        }
+      ],
+      "after": "surface"
+    }
+  ],
+  "onComplete": [
+    {
+      "type": "set_property",
+      "property": "progress.seaTrialsComplete",
+      "value": true
+    },
+    {
+      "type": "send_message",
+      "message": {
+        "id": "oera-trials-done",
+        "linkMinutes": 20,
+        "from": "UOA Operations",
+        "subject": "Sea trials passed: science on the way home",
+        "text": "{captain},\n\nReport received. The Aqua Nova passes her sea trials. Well done.\n\nBefore the Directorate signs her commissioning papers, her science systems must be proven too. Bring her home to Woods Hole by way of Vineyard Ledge and Mystic Reef: Dr. Patel and the sensors team will test their equipment at both. Then put her into the dry dock at Woods Hole, and the yard will put right anything the trials found.\n\nU.O.A. Operations Directorate",
+        "missionId": "navLesson"
+      }
+    },
+    {
+      "type": "unlock_station",
+      "station": "nav"
+    }
+  ],
+  "hints": [
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "eng",
+        "seconds": 90
+      },
+      "message": "The engineering computer is the console in Engineering, {captain}. From the hub, it is the near door on the right."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "cruise",
+        "seconds": 90
+      },
+      "message": "Super cruise is on the Helm station, or ask Marcus. We should head south first, {captain}, as it needs deep water ahead."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "deep",
+        "seconds": 90
+      },
+      "message": "Dn on the Helm takes her down 50 metres a tap, {captain}. Or tell Marcus \"Make your depth\" and pick 300."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "report",
+        "seconds": 90
+      },
+      "message": "Nicole has the trials report ready to send, {captain}. Open her station and choose Transmit report."
+    }
+  ],
+  "logBriefing": "In the Trials AO. Admiral Okafor wants her pushed: depth to three hundred metres, full speed, then super cruise, and a report to UOA. The Task list on the Captain's PED has been updated.",
+  "logOutcome": "Sea trials are complete. We reached three hundred metres, ran at full speed and opened her up in super cruise. She answered, with a few bruises. The report went to UOA from {location}. The Directorate wants the science systems proven before they sign the papers, so that is the work for the trip home.",
+  "area": {
+    "name": "TRIALS AO",
+    "lat0": 39.75,
+    "lat1": 40.05,
+    "lon0": -71.25,
+    "lon1": -70.75
+  },
+  "rewards": {
+    "money": 250000
+  }
+}
