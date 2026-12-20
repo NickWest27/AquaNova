@@ -4,17 +4,17 @@ GEBCO grid compared with the NOAA Coastal Relief Model (US East Coast, about 90 
 
 ## US East Coast (CRM)
 
-Area -74.63 to -69.00 E, 37.00 to 42.40 N; 21,063,085 water cells compared.
+Area -74.63 to -69.00 E, 37.00 to 42.40 N; 31,459,453 water cells compared.
 
 | error vs fine data | share of water cells |
 |---|---|
-| over 8 m | 31.7 % |
-| over 25 m | 17.5 % |
-| over 50 m | 7.8 % |
-| over 100 m | 2.7 % |
-| over 200 m | 1.0 % |
+| over 8 m | 21.1 % |
+| over 25 m | 11.5 % |
+| over 50 m | 5.0 % |
+| over 100 m | 1.7 % |
+| over 200 m | 0.6 % |
 
-Blocks (0.025 degree) with a cell over 8 m off: 11195 of 28573. Kept in the fine layer: 9626.
+Blocks (0.025 degree) with a cell over 8 m off: 11155 of 39678. Kept in the fine layer: 9908.
 
 Worst 40 blocks (largest error in each): fine depth against grid depth.
 
@@ -24,7 +24,6 @@ Worst 40 blocks (largest error in each): fine depth against grid depth.
 | 38.758 | -72.242 | 1014 | 2609 | 1595 |
 | 38.078 | -73.719 | 2230 | 882 | 1348 |
 | 40.004 | -69.006 | 1125 | 209 | 916 |
-| 37.410 | -70.864 | 4021 | 3115 | 907 |
 | 38.213 | -73.487 | 598 | 1502 | 905 |
 | 38.073 | -73.753 | 1711 | 885 | 826 |
 | 39.404 | -71.863 | 774 | 1572 | 798 |
@@ -33,37 +32,38 @@ Worst 40 blocks (largest error in each): fine depth against grid depth.
 | 37.332 | -74.270 | 2106 | 1381 | 725 |
 | 37.812 | -70.570 | 3208 | 3881 | 673 |
 | 40.004 | -69.056 | 783 | 123 | 661 |
-| 37.410 | -70.855 | 4025 | 3395 | 630 |
-| 37.400 | -70.865 | 4028 | 3465 | 563 |
-| 39.611 | -69.540 | 2625 | 2111 | 514 |
-| 39.611 | -69.556 | 2614 | 2120 | 494 |
-| 39.608 | -69.615 | 2612 | 2121 | 491 |
-| 39.671 | -69.006 | 2600 | 2119 | 481 |
-| 39.608 | -69.605 | 2613 | 2136 | 477 |
-| 39.610 | -69.631 | 2601 | 2127 | 474 |
+| 37.402 | -70.859 | 4030 | 3427 | 603 |
+| 37.404 | -70.855 | 4029 | 3446 | 583 |
+| 37.400 | -70.862 | 4030 | 3473 | 557 |
 | 37.400 | -70.855 | 4032 | 3558 | 474 |
-| 39.611 | -69.530 | 2633 | 2160 | 473 |
-| 39.676 | -69.006 | 2570 | 2103 | 467 |
+| 39.620 | -69.540 | 2566 | 2093 | 472 |
 | 38.367 | -73.290 | 1992 | 1531 | 461 |
+| 39.617 | -69.615 | 2555 | 2096 | 459 |
+| 39.680 | -69.007 | 2544 | 2092 | 452 |
 | 39.002 | -71.848 | 1970 | 2419 | 449 |
+| 39.620 | -69.556 | 2554 | 2110 | 444 |
+| 39.620 | -69.631 | 2540 | 2100 | 439 |
 | 39.626 | -69.540 | 2528 | 2090 | 438 |
-| 39.677 | -69.031 | 2549 | 2112 | 437 |
+| 39.621 | -69.530 | 2569 | 2138 | 431 |
 | 39.626 | -69.620 | 2503 | 2074 | 429 |
+| 39.617 | -69.605 | 2556 | 2127 | 428 |
 | 39.643 | -71.412 | 2173 | 1745 | 428 |
-| 39.686 | -69.260 | 2395 | 1975 | 420 |
 | 39.626 | -69.631 | 2504 | 2085 | 419 |
-| 39.685 | -69.255 | 2401 | 1984 | 418 |
-| 39.682 | -69.320 | 2406 | 1993 | 413 |
-| 39.624 | -69.488 | 2594 | 2182 | 413 |
 | 38.193 | -70.900 | 3652 | 3240 | 411 |
-| 39.618 | -69.656 | 2552 | 2141 | 411 |
-| 39.626 | -69.486 | 2588 | 2177 | 411 |
-| 39.682 | -69.331 | 2403 | 1995 | 409 |
-| 39.689 | -69.144 | 2420 | 2013 | 408 |
+| 39.687 | -69.031 | 2489 | 2082 | 406 |
+| 38.170 | -70.890 | 3670 | 3266 | 404 |
+| 40.004 | -69.125 | 460 | 56 | 404 |
+| 39.626 | -69.530 | 2537 | 2134 | 403 |
+| 38.195 | -70.906 | 3629 | 3228 | 402 |
+| 39.626 | -69.556 | 2516 | 2115 | 401 |
+| 40.004 | -69.131 | 465 | 65 | 400 |
+| 38.032 | -73.754 | 1270 | 870 | 400 |
+| 38.201 | -70.905 | 3633 | 3235 | 398 |
+| 38.201 | -70.906 | 3630 | 3232 | 397 |
 
 ## madeira
 
-Area -17.33 to -16.10 E, 32.30 to 33.30 N; 1,648,229 water cells compared.
+Area -17.33 to -16.10 E, 32.30 to 33.30 N; 1,649,459 water cells compared.
 
 | error vs fine data | share of water cells |
 |---|---|
@@ -73,7 +73,7 @@ Area -17.33 to -16.10 E, 32.30 to 33.30 N; 1,648,229 water cells compared.
 | over 100 m | 20.2 % |
 | over 200 m | 5.8 % |
 
-Blocks (0.025 degree) with a cell over 8 m off: 1870 of 1871. Kept in the fine layer: 1740.
+Blocks (0.025 degree) with a cell over 8 m off: 1870 of 1871. Kept in the fine layer: 1739.
 
 Worst 40 blocks (largest error in each): fine depth against grid depth.
 
@@ -122,11 +122,11 @@ Worst 40 blocks (largest error in each): fine depth against grid depth.
 
 ## azores_flores_corvo
 
-Area -31.38 to -30.90 E, 39.30 to 39.80 N; 316,026 water cells compared.
+Area -31.38 to -30.90 E, 39.30 to 39.80 N; 316,028 water cells compared.
 
 | error vs fine data | share of water cells |
 |---|---|
-| over 8 m | 84.3 % |
+| over 8 m | 84.2 % |
 | over 25 m | 56.4 % |
 | over 50 m | 36.0 % |
 | over 100 m | 16.7 % |
@@ -160,8 +160,8 @@ Worst 40 blocks (largest error in each): fine depth against grid depth.
 | 39.723 | -31.157 | 146 | 444 | 298 |
 | 39.735 | -31.144 | 109 | 403 | 294 |
 | 39.335 | -31.214 | 882 | 589 | 293 |
-| 39.724 | -31.155 | 131 | 423 | 292 |
 | 39.683 | -31.071 | 124 | 416 | 292 |
+| 39.724 | -31.155 | 131 | 423 | 292 |
 | 39.346 | -31.181 | 147 | 439 | 291 |
 | 39.323 | -31.298 | 388 | 669 | 281 |
 | 39.405 | -31.058 | 989 | 1269 | 280 |
@@ -181,17 +181,17 @@ Worst 40 blocks (largest error in each): fine depth against grid depth.
 
 ## azores_central
 
-Area -28.98 to -26.80 E, 38.20 to 39.20 N; 2,924,156 water cells compared.
+Area -28.98 to -26.80 E, 38.20 to 39.20 N; 2,925,189 water cells compared.
 
 | error vs fine data | share of water cells |
 |---|---|
 | over 8 m | 88.4 % |
 | over 25 m | 66.7 % |
 | over 50 m | 44.3 % |
-| over 100 m | 20.7 % |
-| over 200 m | 5.1 % |
+| over 100 m | 20.6 % |
+| over 200 m | 5.0 % |
 
-Blocks (0.025 degree) with a cell over 8 m off: 3335 of 3342. Kept in the fine layer: 2767.
+Blocks (0.025 degree) with a cell over 8 m off: 3338 of 3342. Kept in the fine layer: 2762.
 
 Worst 40 blocks (largest error in each): fine depth against grid depth.
 
@@ -200,7 +200,7 @@ Worst 40 blocks (largest error in each): fine depth against grid depth.
 | 38.645 | -27.197 | 847 | 56 | 791 |
 | 38.803 | -27.502 | 317 | 910 | 593 |
 | 38.823 | -27.549 | 862 | 1451 | 589 |
-| 38.638 | -28.150 | 650 | 79 | 571 |
+| 38.640 | -28.150 | 575 | 5 | 571 |
 | 39.050 | -27.620 | 668 | 1236 | 568 |
 | 39.036 | -28.543 | 1338 | 1899 | 561 |
 | 39.051 | -27.631 | 733 | 1293 | 559 |
@@ -223,8 +223,8 @@ Worst 40 blocks (largest error in each): fine depth against grid depth.
 | 39.046 | -27.544 | 369 | 877 | 508 |
 | 39.028 | -27.594 | 2121 | 1619 | 503 |
 | 39.050 | -27.634 | 836 | 1338 | 502 |
-| 38.630 | -28.156 | 1099 | 598 | 501 |
 | 38.427 | -27.335 | 435 | 935 | 500 |
+| 38.630 | -28.156 | 1099 | 600 | 499 |
 | 38.773 | -27.766 | 743 | 1239 | 496 |
 | 39.025 | -27.587 | 2166 | 1670 | 496 |
 | 39.074 | -27.702 | 823 | 1319 | 496 |
@@ -240,7 +240,7 @@ Worst 40 blocks (largest error in each): fine depth against grid depth.
 
 ## azores_sao_miguel
 
-Area -25.88 to -24.70 E, 36.85 to 37.95 N; 1,732,620 water cells compared.
+Area -25.88 to -24.70 E, 36.85 to 37.95 N; 1,732,989 water cells compared.
 
 | error vs fine data | share of water cells |
 |---|---|
@@ -250,13 +250,13 @@ Area -25.88 to -24.70 E, 36.85 to 37.95 N; 1,732,620 water cells compared.
 | over 100 m | 18.3 % |
 | over 200 m | 3.4 % |
 
-Blocks (0.025 degree) with a cell over 8 m off: 1961 of 1967. Kept in the fine layer: 1672.
+Blocks (0.025 degree) with a cell over 8 m off: 1961 of 1967. Kept in the fine layer: 1670.
 
 Worst 40 blocks (largest error in each): fine depth against grid depth.
 
 | lat | lon | fine m | grid m | error m |
 |---|---|---|---|---|
-| 37.730 | -25.707 | 1080 | 99 | 981 |
+| 37.730 | -25.707 | 1080 | 100 | 979 |
 | 37.731 | -25.687 | 981 | 79 | 902 |
 | 36.858 | -25.697 | 810 | 1459 | 649 |
 | 37.732 | -25.680 | 677 | 70 | 607 |
@@ -271,7 +271,7 @@ Worst 40 blocks (largest error in each): fine depth against grid depth.
 | 37.296 | -24.781 | 178 | 684 | 505 |
 | 36.862 | -25.707 | 1020 | 1523 | 503 |
 | 37.514 | -24.857 | 1869 | 2348 | 479 |
-| 36.948 | -24.996 | 57 | 494 | 438 |
+| 36.948 | -24.996 | 57 | 495 | 438 |
 | 37.510 | -24.855 | 1910 | 2345 | 435 |
 | 37.403 | -25.124 | 328 | 757 | 428 |
 | 37.027 | -25.376 | 1002 | 1430 | 427 |

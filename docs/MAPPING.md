@@ -102,3 +102,23 @@ Not yet done: roll/pitch of the camera in v2 is only the existing canvas rotatio
 
 ## How to test and finish
 `python3 tools/smoke.py`, then `python3 tools/run_all.py <words>` for the related tests (`land_fill seafloor aura route cruise ao sonar nav main_display plot limits dock quote`), Do NOT run the full suite (owner, 2026-12-10: the integration session runs it once on the merged build). Run `python3 tools/update_sw.py` before each commit. Commit with the two trailer lines from the session instructions, push `mapping`, never open a PR. Update this file when something changes.
+
+## B-096: sheer cliff in deep water (39°33.2'N 71°04.4'W)
+
+**Symptom (owner, build ca0236d329):** NAV contours looked normal, but the vertical display and synthetic vision showed a wall from over 2000 m to the surface.
+
+**Cause:** the NOAA CRM volume 2 (lat 37 to 40) has no data over 43 % of its area (deep ocean off the shelf; NaN). `tools/make_fine_dem.py` turned NaN into depth 0 ("land"). A 0.025° block that was kept in the fine layer (steep or bad grid somewhere in it) then got nodes of 0 m inside 2400 m of water. The game's `demAt` returns 0 for such a node, so the floor jumped to the surface. The base grid (GEBCO) and the contours were right, which is why NAV looked fine.
+
+**Fix:** NaN is now "no data", not land. Those cells take the game's grid depth, blended in over 12 cells (1 km) from the data edge so there is no step where the CRM stops. Same rule for EMODnet. Dredge and channels unchanged. The fine layer is 1.60 MB (was 1.59).
+At the owner's point the chart now reads 2399 m (grid 2389 m); profiles N-S, E-W and diagonal through it have no step over 100 m per 50 m.
+
+**Tests:** `tools/deep_floor_test.py` (profiles through the point), `tools/dem_scan.py` (scan of every fine block). Pictures: `docs/mockups/b096_vw_before.png`, `b096_vw_after.png`, `b096_sv3d_before.png`, `b096_sv3d_after.png` (ship at the point, 100 m, heading 020).
+
+**Scan of the whole chart** (`python3 tools/dem_scan.py [dir]`: a node under 5 m where the grid is over 100 m, or a step over 300 m between neighbouring nodes about 185 m apart):
+
+| | blocks with a fault | of them in deep water (grid over 1000 m) |
+|---|---|---|
+| before | 1041 of 16117 | 860 (CRM no-data area, lon -73.5 to -69.0, lat 37.0 to 39.7) |
+| after | 189 of 16391 | 8 |
+
+Left over, none of it the B-096 fault: about 180 blocks are nodes that read land at steep coasts (Madeira and Azores cliffs, the US shore), where the grid is smoothed and the DEM is right. Six US blocks are very steep canyon walls with a step of 300 to 720 m between nodes (real CRM data, no zero): 37.812/-70.567, 38.062/-73.743, 38.062/-73.718, 38.087/-73.718, 38.763/-72.243, 39.412/-71.868. Two Atlantic blocks have 1 to 2 nodes of 0 to 2 m beside a cliff coast (32.987/-16.367 Madeira, 37.263/-24.792 Azores).

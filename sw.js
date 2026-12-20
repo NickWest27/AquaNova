@@ -2,8 +2,8 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = 'fe967fc8db';
-const BUILT = '20 Dec 21:37 UTC';
+const VERSION = '983a9e7c17';
+const BUILT = '20 Dec 21:52 UTC';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -62,7 +62,9 @@ const ASSETS = [
  "data/seafloor/fine/10_4.json",
  "data/seafloor/fine/10_5.dem",
  "data/seafloor/fine/10_5.json",
+ "data/seafloor/fine/10_6.dem",
  "data/seafloor/fine/10_6.json",
+ "data/seafloor/fine/10_7.dem",
  "data/seafloor/fine/10_7.json",
  "data/seafloor/fine/10_8.json",
  "data/seafloor/fine/10_9.json",
@@ -85,7 +87,9 @@ const ASSETS = [
  "data/seafloor/fine/11_4.json",
  "data/seafloor/fine/11_5.dem",
  "data/seafloor/fine/11_5.json",
+ "data/seafloor/fine/11_6.dem",
  "data/seafloor/fine/11_6.json",
+ "data/seafloor/fine/11_7.dem",
  "data/seafloor/fine/11_7.json",
  "data/seafloor/fine/11_8.json",
  "data/seafloor/fine/11_9.json",
@@ -180,7 +184,9 @@ const ASSETS = [
  "data/seafloor/fine/5_6.json",
  "data/seafloor/fine/5_7.dem",
  "data/seafloor/fine/5_7.json",
+ "data/seafloor/fine/5_8.dem",
  "data/seafloor/fine/5_8.json",
+ "data/seafloor/fine/5_9.dem",
  "data/seafloor/fine/5_9.json",
  "data/seafloor/fine/6_1.dem",
  "data/seafloor/fine/6_1.json",
@@ -199,6 +205,7 @@ const ASSETS = [
  "data/seafloor/fine/6_7.json",
  "data/seafloor/fine/6_8.dem",
  "data/seafloor/fine/6_8.json",
+ "data/seafloor/fine/6_9.dem",
  "data/seafloor/fine/6_9.json",
  "data/seafloor/fine/7_-1.json",
  "data/seafloor/fine/7_0.dem",
@@ -240,6 +247,7 @@ const ASSETS = [
  "data/seafloor/fine/8_5.dem",
  "data/seafloor/fine/8_5.json",
  "data/seafloor/fine/8_6.json",
+ "data/seafloor/fine/8_7.dem",
  "data/seafloor/fine/8_7.json",
  "data/seafloor/fine/8_8.dem",
  "data/seafloor/fine/8_8.json",
@@ -287,9 +295,9 @@ const ASSETS = [
  "data/seafloor/fine/9_4.json",
  "data/seafloor/fine/9_5.dem",
  "data/seafloor/fine/9_5.json",
+ "data/seafloor/fine/9_6.dem",
  "data/seafloor/fine/9_6.json",
  "data/seafloor/fine/9_7.json",
- "data/seafloor/fine/9_8.dem",
  "data/seafloor/fine/9_8.json",
  "data/seafloor/fine/9_9.dem",
  "data/seafloor/fine/9_9.json",
