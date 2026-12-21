@@ -22,6 +22,10 @@ import { scrollBar } from './pxScroll.js';
 import { keyBank } from './pxKeys.js';
 import { tone, strengthOf, noteLine, fading, auraAim } from './pxTrace.js';
 
+/** The depth numbers on the major contours (B-098): which levels get one, by the chart's range, so a far-out chart is not a column of numbers. Multiples of this many metres. */
+export const depthStep = (range) => (range <= 8 ? 100 : range <= 32 ? 500 : 1000);
+/** the depth numbers of the last drawing (for tests): where the labelled lines met the edges, and which numbers were placed */
+export const navDepth = { hits: 0, placed: [] };
 export const RANGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256];
 export const TYPES = { reef: 'Reef', wreck: 'Wreck', vent: 'Hydrothermal vent', dock: 'Port', base: 'Base', colony: 'Undersea colony', mine: 'Mine', platform: 'Platform', canyon: 'Canyon', seamount: 'Seamount' };
 /** What a site is, for its shape: port, base, colony, mine, platform, or a plain site (a triangle). */
@@ -58,6 +62,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   const on = (k) => st[k] !== false;   // SHOW menu toggles (contours, fill, grid, names); missing = on, except fill (off until chosen)
 
   // ---- sea floor ----
+  const depthHits = [];   // where the labelled contours meet the chart's left and right edges: { l (negative metres), y, right }
   if (seafloor.ready) {
     // depth fill (SHOW > FILL): bands from shallow (light) to deep (dark); rebuilt when the view moves, and every 5 s as charting goes on
     const reach = Math.hypot(W, H) / 2 + 4, dLon = reach / kx, dLat = reach / ky;
@@ -79,16 +84,27 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     const fillCoastId = (sf) => { const lv = sf.rough && sf.rough.find((l) => l.l === 0); return lv ? sf.rough.length + ':' + lv.lines.length : 'none'; };
     const coastSegs = () => { const lv = seafloor.rough.find((l) => l.l === 0), out = []; if (lv) forSegs(lv, (p0, p1) => out.push(p0.x | 0, p0.y | 0, p1.x | 0, p1.y | 0)); return Int32Array.from(out); };
     drawFill(scr, box, (x, y) => { const u = unrot(x, y); return { lat: c.lat + u.n / ky, lon: c.lon + u.e / kx }; }, [Math.round(c.lat * ky * 8), Math.round(c.lon * kx * 8), st.range, upDeg.toFixed(2), box.x, box.y, box.w, box.h, fillCoastId(seafloor), st.fill ? Math.floor(Date.now() / 5000) : 0].join(), !st.fill, coastSegs);
-    const lines = (levels, colFor, dash, clip) => {
+    // depth numbers on the major contours, at the chart's left and right edges (owner, 2026-12-21, B-098): while a level that is to be labelled is drawn, note where its segments cross
+    // the two edge columns (no second pass over the lines); the numbers are queued with the other labels below
+    const marks3 = on('contours') && !small ? depthStep(st.range) : 0, edgeL = ox + edge + 1, edgeR = ox + W - edge - 2, yLo = oy + 24 + edge, yHi = oy + H - 24 - edge;
+    const cross = (l, p0, p1, clip) => {
+      for (const xe of [edgeL, edgeR]) {
+        if ((p0.x - xe) * (p1.x - xe) >= 0 || p0.x === p1.x) continue;
+        const y = p0.y + ((xe - p0.x) / (p1.x - p0.x)) * (p1.y - p0.y); if (y < yLo || y > yHi || (clip && !clip(xe, y))) continue;
+        depthHits.push({ l, y: Math.round(y), right: xe === edgeR });
+      }
+    };
+    const lines = (levels, colFor, dash, clip, tag) => {
       for (const lv of levels) {
         const col = colFor(lv.l); if (!col) continue;
-        if (!dash && !clip) { scr.batch(col, { x: ox, y: oy, w: W, h: H }, (seg) => forSegs(lv, (p0, p1) => seg(p0.x, p0.y, p1.x, p1.y))); continue; }   // one stroke for the whole level (HD)
+        const lab = tag && marks3 && lv.l < 0 && lv.l % marks3 === 0;
+        if (!dash && !clip) { scr.batch(col, { x: ox, y: oy, w: W, h: H }, (seg) => forSegs(lv, (p0, p1) => { seg(p0.x, p0.y, p1.x, p1.y); if (lab) cross(lv.l, p0, p1); })); continue; }   // one stroke for the whole level (HD)
         let k = 0;
-        forSegs(lv, (p0, p1, first) => { if (first) k = 0; k += scr.line(p0.x, p0.y, p1.x, p1.y, col, (j, x, y) => (inChart(x, y) && (!clip || clip(x, y)) && (!dash || ((k + j) % 6) < 3) ? col : null)); });
+        forSegs(lv, (p0, p1, first) => { if (first) k = 0; k += scr.line(p0.x, p0.y, p1.x, p1.y, col, (j, x, y) => (inChart(x, y) && (!clip || clip(x, y)) && (!dash || ((k + j) % 6) < 3) ? col : null)); if (lab) cross(lv.l, p0, p1, clip); });
       }
     };
     // the coast always; the rough depth lines only with CONTOURS on and FILL off (the fill's band edges are those lines)
-    lines(seafloor.rough, (l) => (l === 0 ? C.coast : !on('contours') || st.fill ? null : l > -100 ? '#1E5B91' : l > -500 ? '#2673AD' : '#2F8EC9'));
+    lines(seafloor.rough, (l) => (l === 0 ? C.coast : !on('contours') || st.fill ? null : l > -100 ? '#1E5B91' : l > -500 ? '#2673AD' : '#2F8EC9'), false, null, true);
     if (seafloor.c120 && on('contours')) lines(seafloor.c120, () => '#829BB3', true);   // 120 m: super cruise needs this much water
     // fine contours where charted, and in the live sonar ring (out to 16 nm range: further out they only clutter)
     if (st.range <= 16) {
@@ -107,7 +123,7 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
         const clip = (x, y) => { const u = unrot(x, y); return rings.some((g) => (u.e - g.e) ** 2 + (u.n - g.n) ** 2 <= g.r2 && seafloor.losClear(g.R, (u.e - g.e) / scale, (u.n - g.n) / scale)) || rects.some((r) => u.e >= r.e0 && u.e <= r.e1 && u.n >= r.n0 && u.n <= r.n1); };
         const [c100, cMin] = st.fill ? ['#4A6582', '#263B59'] : ['#2673AD', '#174575'];   // over the fill: grey-blue, so the lines still show on the bands
         const fine = (l) => (l === 0 ? null : l >= -20 ? C.shallow : !(l > -200 || (l > -1000 ? l % 20 === 0 : l > -3500 ? l % 50 === 0 : l % 100 === 0)) ? null : l % 100 === 0 ? c100 : cMin);
-        if (on('contours')) for (const t of tiles) lines(t, fine, false, clip);   // the sweep and survey glow below show even with contours off: the sonar at work
+        if (on('contours')) for (const t of tiles) lines(t, fine, false, clip, true);   // the sweep and survey glow below show even with contours off: the sonar at work
         // the mapping sonar at work (owner, 2026-11-30): contours light as the sound passes over them. A full map sweep: one pulse out to
         // MAP_SWEEP_NM (yellow); a site survey: a pulse every 4 s out to 3 nm (teal). Lit inside a ring just behind the pulse front.
         const glow = (gx, gy, r0, r1, col) => {
@@ -199,14 +215,14 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     const taken = [...marks], free = (b) => inChart(b[0], b[1]) && inChart(b[2], b[3]) && !taken.some((o) => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3]);
     queue.sort((a, b) => b.pri - a.pri || a.n - b.n);
     for (const q of queue) {
-      const w = scr.textW(q.t), spots = q.align === 'center' ? [[q.x - (w >> 1), q.y], [q.x - (w >> 1), q.y - 18], [q.x + 6, q.y - 9], [q.x - w - 6, q.y - 9]] : q.align === 'right' ? [[q.x - w, q.y]]
+      const w = scr.textW(q.t), spots = q.align === 'edge' ? [[q.x, q.y]] : q.align === 'center' ? [[q.x - (w >> 1), q.y], [q.x - (w >> 1), q.y - 18], [q.x + 6, q.y - 9], [q.x - w - 6, q.y - 9]] : q.align === 'right' ? [[q.x - w, q.y]]
         : [[q.x, q.y], [q.x - w - 10, q.y], [q.x - 5 - (w >> 1), q.y - 9], [q.x - 5 - (w >> 1), q.y + 11]];   // right, left, above, below its mark
       const last = lastSpot.get(q.t), order = last != null && last < spots.length ? [last, ...spots.keys()].filter((v, i, a) => a.indexOf(v) === i) : [...spots.keys()];
       for (const k of order) {
         const [x0, y0] = spots[k];
         const b = [Math.round(x0) - 1, Math.round(y0) - 1, Math.round(x0) + w + 1, Math.round(y0) + 8];
         if (!free(b)) continue;
-        taken.push(b); lastSpot.set(q.t, k); scr.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], C.bg); scr.text(q.t, x0, y0, q.col); break;   // a dark backing: lines do not run through the words
+        taken.push(b); lastSpot.set(q.t, k); if (q.depth != null) navDepth.placed.push({ l: q.depth, x: Math.round(x0), y: Math.round(y0), right: q.align === 'right' }); scr.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], C.bg); scr.text(q.t, x0, y0, q.col); break;   // a dark backing: lines do not run through the words
       }
     }
   };
@@ -313,6 +329,10 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
   reserve(ship.x, ship.y, 8);
   if (st.log) { const b = drawLog(scr, ox + 3 + logDx, oy + 12, true); marks.push([b.x, b.y, b.x + b.w, b.y + b.h]); }   // names keep clear of the log
   for (const [t, x, y] of gridLabels) if (!small && x >= ox + logDx && x + t.length * 6 <= ox + W - logDx) label(t, x, y, '#A1B1C4', 'left', 0);   // none under the info bars   // after the marks' names: a name wins a crowded spot
+  if (st.up !== 'north') marks.push([ox + 4, oy + H - 32, ox + 26, oy + H - 2]);   // the N pointer's corner: no number under it
+  navDepth.hits = depthHits.length; navDepth.placed = [];
+  { const seen = new Set(), xL = ox + edge + 2, xR = ox + W - edge - 2;   // one number per level per edge crossing; a crowded spot is left to the first (labels do not overlap)
+    for (const h of depthHits) { const k = h.l + (h.right ? 'r' : 'l') + Math.round(h.y / 9); if (seen.has(k)) continue; seen.add(k); queue.push({ t: String(-h.l), x: h.right ? xR : xL, y: h.y - 4, col: C.lbl, align: h.right ? 'right' : 'edge', pri: 0, n: queue.length, depth: h.l }); } }
   placeLabels();
 
   // ---- chrome: orientation top left, range top right, scale bar bottom right, N pointer when turned ----
