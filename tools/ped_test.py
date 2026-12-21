@@ -36,7 +36,7 @@ def main():
         t = text(); check("tasks: objectives of the accepted mission", "Undock" in t and "PASSAGE TO THE TRIALS AO" in t, t[:300])
         tab("Missions"); t = text(); check("missions: Sea Trials moves to active with progress", "tasks done" in t and "ACTIVE" in t.upper(), t[:300])
         tab("Contacts"); t = text(); check("contacts: nobody listed before they are met", "Marcus Chen" not in t and "ARIA" not in t and "not met the crew" in t, t[:200])
-        page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; g.updateProperty('progress.met.executiveOfficer', true); g.updateProperty('progress.met.helm', true);})()"); tab("Status"); tab("Contacts")
+        page.evaluate("(async()=>{const g=(await import('./js/persist.js')).gameState; g.updateProperty('progress.met.executiveOfficer', true); g.updateProperty('progress.met.helm', true); g.updateProperty('contacts.crew.helm.known', true);})()"); tab("Status"); tab("Contacts")
         t = text(); check("contacts: known crew with a bio", "XO ARIA" in t and "Advanced Research" in t and "Marcus Chen" in t, t[:200])
         check("contacts: unmet crew hidden", "Andre Washington" not in t)
         tab("Settings"); t = text()
