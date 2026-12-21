@@ -16,6 +16,7 @@ with sync_playwright() as p:
     js = lambda code: pg.evaluate("(async()=>{const M=await import('./js/sim.js'); const sim=M.sim; const s=sim.s; const B=await import('./js/bayops.js'); const N=await import('./js/notify.js');" + code + "})()")
     pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); pg.tap("#board-btn"); pg.wait_for_timeout(800)
     if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
+    js("const g=(await import('./js/persist.js')).gameState; g.updateProperty('contacts.crew.helm.known', true); return 1")   # the Captain has met Marcus (since 2026-12-20 he is unknown until then, and an unknown crew member's calls go through ARIA)
     SETUP = "const c=sim.dockPoi(); Object.assign(s,{lat:c.lat-0.3,lon:c.lon,docked:false,at:null,wpt:null,fixes:[],speed:14,throttle:0.8,depth:50,targetDepth:50,heading:0,targetHeading:0,rov:null}); s.auras=[{n:1,lat:s.lat,lon:s.lon,mode:'escort',arrived:true,busy:0,bat:60,heading:0}]; s.bay.override=false; s.bay.slowOrder=false;"
     r = js(SETUP + "let said=0; const off=sim.on((t)=>{ if(t==='bay-wait') said++; }); for(let i=0;i<3;i++) sim.step(0.5); return {said, speed:s.speed, held:!!(s.bay.tubes&&Object.keys(s.bay.tubes).length), waiting:B.aurasWaiting()}")
     check("too fast: the AURA waits, nothing slows by itself", r["said"] >= 1 and r["speed"] > 8 and not r["held"] and r["waiting"], r)
