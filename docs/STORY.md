@@ -219,3 +219,95 @@ Logic and lines are done in `tablet/js/manny.js` (lines: `data/gen/phrases.json`
 - **B-095.** Completing the super cruise task gives Marcus a dialogue of his own (his line is in `seaTrialsAO.json`; DRAFT wording for the owner) and a banner, SUPER CRUISE: 100 KNOTS; ARIA's instruction follows as another dialogue. `crew_say` can now carry a `notice`. The bible records Marcus's arc.
 - **B-092 to B-094 (Nicole's distress call): plan only.** I wait for Tracking's plan and will then write the wording needs here.
 - **A mistake worth knowing:** a trailing `//` comment appended to a one-line JS statement swallowed the rest of `closeStation` once (the pin step in `intake_test` caught it). Comments go after the full line or on their own.
+
+## Commissioning arc, draft (2026-12-21, design only: nothing built, no mission edited)
+The owner's frame: the first logbook is the commissioning of the Aqua Nova. Interest comes from unlocking a capability and learning to use it, wrapped in "testing the systems". Act 1 is a normal submarine, Act 2 the Aqua Nova's own abilities, Act 3 puts it together. Delivery is by communicator only. A **task** where a mistake costs something (helm, nav, engineering, AURA recovery); a short **explanation** for read-only pages. Detail stays in `docs/MANUAL.md`.
+
+### What is locked today (read from code and data, 2026-12-21)
+- Locks work through `progress.stationsUnlocked` / `progress.roomsOpen` (`unlocks.js`, `rooms.js`). The Sea Trials logbook starts `stations: "gated"`. Always open: PED, communicator, log, manual, Main display, ship map. Rooms open from the start: launch bay, both corridors, quarters, bridge (the bridge door needs the pin).
+- **Unlocked by missions now:** Comms by First Contact (end); Helm and Systems by Know Your Ship (bridge step); NAV by Passage to the Trials AO (start; the Tests also re-unlock it, a harmless duplicate); Engineering room, Engineering computer and Cruise by Passage (arrival); Sensors and AURA by Charting a Course (start); Science Lab by The Lab Bench (start); Remora and Launch Bay controls by Remora Checkout (start); Science room and sick bay by First Survey and Remora Checkout (start).
+- **Not locked at all today:** the Main display tabs (NAV, HLM, TAC, SNR, VW, SYS: they follow the station they show, but the tab itself has no lock), the Sensors pages (SONAR, WTRFL, AURA, ESM), the Comms pages, TAC, VW, the Tern, the yard and the quote, Doyle's repair cards, research and the shop.
+- **Research gates** (`aura-orders`, `synthetic-view`) are off in normal play: `GATES_ON` is `?locked=1` only (tests). So VW and AURA orders are open to every player today.
+- **Order problem:** Sensors opens only in Charting a Course, which runs *after* the Tests. Today the player sails, trials and goes to 100 knots with no sonar. Engineering opens on arrival, so nothing breaks before the first long trip: the "something goes wrong, fix it" beat is not there.
+
+### 1. Arc outline
+Missions in brackets: existing (EX) or NEW. "Lock" = what the step would open; **proposed** means no lock exists today and I suggest one.
+
+| # | Act | Step and capability | Who teaches | Task / explain | Unlocks (today → proposed) | Mission |
+|---|---|---|---|---|---|---|
+| 1 | 1 | Walk aboard, quarters, PED, laptop, welcome message | ARIA (on the PED), Manny at the pier | Task (walk), explain (laptop) | Today: nothing locked; the bridge door waits for the pin | Know Your Ship (EX) |
+| 2 | 1 | Communicator, ARIA, crew roles, dialogue orders | ARIA, then each in person | Task (call ARIA), explain | Comms station (EX) | First Contact (EX) |
+| 3 | 1 | Bridge, Helm: depth, speed, heading | Marcus | Task | Helm, Systems (EX) | Know Your Ship (EX) then a NEW Helm lesson |
+| 4 | 1 | NAV, LNAV, undock, underway | Marcus | Task | NAV (EX) | Passage to the Trials AO (EX) |
+| 5 | 1 | Crew roles while underway | each crew in turn | Explain | Crew contact | Passage (EX) |
+| 6 | 1 | Sonar stretch: passive, active, scope, identify contacts | Alex | Task for scope and identify; explain for the rest | Sensors **today only after the Tests**; proposed: open at the start of this step, SONAR page only | NEW "Listening" (move part of Charting a Course) |
+| 7 | 1 | Engineering stretch: repair, systems management, valves, power | Doyle | Task (a fault the player must fix) | Engineering (EX, on arrival); proposed: a planted minor fault on the transit | NEW "Something in the Plant" |
+| 8 | 1 | Dock, yard quote, repairs, supplies | Manny, Doyle | Task | Nothing locked; proposed: first yard visit free (already built) | Home by the Reef (EX) in part; NEW "Alongside" |
+| 9 | 2 | Speed and super cruise | Marcus, Doyle | Task | Cruise (EX) | Sea Trials: the Tests (EX) |
+| 10 | 2 | Extreme depth | Marcus, Doyle | Task | Proposed: depth beyond 300 m locked until step 7 is done | Sea Trials: the Tests (EX, 300 m only); NEW "Deep Certification" |
+| 11 | 2 | Synthetic vision (after mapping sonar) | Alex | Task: map, then see the map ahead | Proposed: VW tab locked until a mapping sweep is done; research gate stays off | NEW "See Ahead" |
+| 12 | 2 | AURAs: launch, orders, recovery | Alex (excited), Washington | Task | AURA station (EX, in Charting a Course); proposed: orders (relay, formation) open in a second lesson | Charting a Course (EX, launch only); NEW "Drones" |
+| 13 | 2 | Science: Remora, lab bench, samples, reports | Patel, Washington | Task | Lab, Remora, Bay (EX) | Remora Checkout, The Lab Bench, First Survey (EX) |
+| 14 | 3 | Survey run | Patel, Alex | Task | – | First Survey (EX) |
+| 15 | 3 | Trouble run: damage, repair, distress call, helper | Doyle, Nicole, Tern crew | Task | Needs Tracking's distress call (B-092 to B-094) | NEW "Answering the Call" |
+| 16 | 3 | Deep run: extreme depth plus SV with AURAs ahead | Marcus, Alex | Task | – | NEW "The Long Way Down" |
+
+### 2. Coverage by station and page
+"Now" = what teaches it today. Gap = nothing teaches it, or it comes too late or too early.
+
+| Station / page | Teaches now | Gap |
+|---|---|---|
+| Bridge desk | Know Your Ship (walk there), station card (first open) | OK |
+| Main display, NAV tab | Passage (plot, LNAV) | OK |
+| Main display, HLM tab | Station card only | No task; Passage uses it for speed only |
+| Main display, TAC tab | Nothing | **No lesson.** Contacts, bearings, identify: belongs to the sonar stretch |
+| Main display, SNR tab | Nothing (Charting a Course uses the Sensors station) | Duplicate of Sensors SONAR; one line of explanation |
+| Main display, VW tab | Nothing | **No lesson.** Synthetic view is a headline capability |
+| Main display, SYS tab | Station card; Know Your Ship unlocks it | No task; link to the Engineering stretch |
+| Helm | Passage (speed), the Tests (depth, speed, cruise) | Heading, depth hold, NOE are not taught |
+| NAV and LNAV | Passage, Charting a Course | OK; Search pattern not taught |
+| Sensors, SONAR (passive, active, mapping) | Charting a Course (one sweep, one scan) | Too late (after the Tests); passive and scope not taught |
+| Sensors, WTRFL (waterfall) | Station card | No task |
+| Sensors, AURA page | Charting a Course (launch) | Orders, recovery, battery not taught |
+| Sensors, ESM | Station card | No task; no contact to use it on |
+| AURA station | Charting a Course (launch) | As the AURA page |
+| Comms: LINKS, CONTROLS, CONTACTS, COMMS (mail) | Passage and the Tests (transmit report) | Links and antenna depth taught by one hint; contacts and mail not taught |
+| Engineering computer (seven cards) | The Tests ("check the fusion drive") | **Weak**: one check, no fault, no repair task |
+| Doyle's repairs | None in the logbook | Only met in play when damage occurs; needs the planted fault |
+| Systems page (SYS) | Know Your Ship unlocks it | No task |
+| Log | Know Your Ship (open it), First Contact | OK |
+| Science Lab (computer, analyse) | The Lab Bench | OK |
+| Research and shop | First Survey (grant) | Not taught; the research gates are off in normal play |
+| PED | Know Your Ship (take it) | Tasks list read; Settings not taught (fine) |
+| Launch bay (Washington) | Remora Checkout | OK |
+| Tern (shuttle) | Offers in play (Tern requests) | No lesson; belongs to the trouble run |
+| Remora | Remora Checkout, First Survey | OK |
+| Dock and yard (quote, dry dock, Manny) | Home by the Reef (dock), Manny's dry-dock lines | Quote and supplies not taught; free first visit is the lesson |
+| Time, sleep | Passage (rest while she runs south) | OK |
+
+### 3. Proposed new or split missions (objectives only, no wording)
+Names are working titles. Existing missions stay unless the owner says to move steps.
+1. **Know Your Ship** (EX, unchanged): quarters, laptop, PED, bridge.
+2. **Helm Lesson** (NEW, small, before undock): hold a heading, change speed, hold a depth. A mistake costs nothing at the pier, so no risk.
+3. **Passage to the Trials AO** (EX): undock, plot, underway, rest, arrive. Add one objective: a minor fault appears (see 6).
+4. **Listening** (NEW, split from Charting a Course, during the transit): open Sensors, listen passively, read the waterfall, find one contact on TAC, identify it with the scope. No new lock beyond opening Sensors at the start of the transit.
+5. **Something in the Plant** (NEW, during the transit, before the Tests): a minor fault is flagged on SYS, Doyle asks the Captain to come to Engineering, the player finds it on the cards, isolates and repairs it. The Tests then asks to "check the fusion drive" with meaning.
+6. **Sea Trials: the Tests** (EX): depth, speed, super cruise, surface, report. Keep the 300 m limit; proposed lock on deeper dives.
+7. **Charting a Course** (EX, reduced): NAV plus one mapping sweep (the mapping half of the sonar lesson stays here).
+8. **See Ahead** (NEW): after a mapping sweep, open VW, read the contour lines ahead, steer away from a ridge using only VW.
+9. **Drones** (NEW, split from Charting a Course): launch an AURA, give it an order, recover it. Alex's excitement. Failure means a lost drone, which is the cost.
+10. **Remora Checkout, The Lab Bench, First Survey** (EX): science stretch, unchanged.
+11. **Alongside** (NEW, or part of Home by the Reef): dock, ask Manny for a quote, accept the free first visit, buy supplies.
+12. **Answering the Call** (NEW, Act 3): damage, repair, then a distress call and a helper (Tern). Needs Tracking's plan for B-092 to B-094.
+13. **The Long Way Down** (NEW, Act 3): extreme depth with VW and AURAs ahead.
+14. **Home by the Reef** (EX): last step before the yard, moved after Act 3 only if the owner wants it as the finale.
+
+### 4. Questions for the owner (with my recommendation)
+1. **Sonar before the Tests.** Open Sensors during the transit (Listening) instead of after the Tests? Recommended: yes. The transit is seven hours of dead time, and the owner wants sonar as its own stretch in Act 1.
+2. **A planted fault.** The engineering stretch needs something to fix before the first long trip. Plant a minor fault on the transit that the player must repair with Doyle? Recommended: yes, small and harmless (a pump), so the repair is learned with no lost ship.
+3. **Order of Act 2.** Your draft puts speed, extreme depth, then SV, AURAs and science. Today the Tests already cover speed and 300 m. Keep the Tests as the "speed and first depth" mission and move the real extreme-depth dive into a new mission in Act 3? Recommended: yes.
+4. **Locks to add.** Proposed: VW locked until a mapping sweep is done; depths beyond 300 m locked until the engineering stretch is done; AURA orders (relay, formation) open in the Drones lesson. Add them? Recommended: yes for VW and deep dives; for AURA orders yes too, but only as a lesson unlock, not as research (research gates stay for the shop).
+5. **Research gates.** `aura-orders` and `synthetic-view` research exist but are off in normal play. Turn them on, or keep research as the shop only and use the lessons as the lock? Recommended: keep them off; two locks for one thing confuse the player.
+6. **TAC, HLM, ESM, WTRFL.** Give each a short explanation line in the lesson that first uses it, no task of its own? Recommended: yes. They are read-only.
+7. **Home by the Reef.** Keep it as the end of the logbook, or move it so Act 3 is the finale? Recommended: Act 3 is the finale; Home by the Reef moves to Act 3's last mission or becomes the epilogue.
+8. **How many new missions.** Eight new missions (2, 4, 5, 8, 9, 11, 12, 13) is a lot of wording and tests. Build Act 1 first (2, 4, 5) and then stop for your review? Recommended: yes.
