@@ -5,7 +5,7 @@ import * as ART from './art.js';
 
 export const hook = { fn: null };   // tests: a function (contactId) -> an image, in place of art.js tightPicture
 const SENDERS = [   // what a message's `from` says -> the contact's id (data/contacts.json, the crew)
-  [/okafor|uoa operations/i, 'operationsDirector'], [/mitchell|harbou?r master/i, 'harbormaster'], [/webb|u\.o\.a\. research/i, 'researchCoordinator'], [/tavares|manny/i, 'yardForeman'], [/rescue co-?ordination/i, 'rescueCoordinator'],
+  [/okafor|uoa operations/i, 'operationsDirector'], [/mitchell|harbou?r master/i, 'harbormaster'], [/nantucket/i, 'nantucket'], [/webb|u\.o\.a\. research/i, 'researchCoordinator'], [/tavares|manny/i, 'yardForeman'], [/rescue co-?ordination/i, 'rescueCoordinator'],
   [/\baria\b/i, 'executiveOfficer'], [/marcus|chen/i, 'helm'], [/doyle/i, 'engineering'], [/alex|torres/i, 'sensors'], [/nicole|brooks/i, 'communications'], [/patel/i, 'science'], [/washington/i, 'security'],
 ];
 export const senderId = (from) => { const t = String(from || ''); const hit = SENDERS.find(([re]) => re.test(t)); return hit ? hit[1] : null; };
