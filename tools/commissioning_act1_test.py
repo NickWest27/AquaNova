@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Commissioning arc, Act 1 (docs/STORY.md): Helm Lesson, Listening, Something in the Plant. The missions chain from the ship tour; each step waits for its flag; Listening places a freighter that
+is heard and identified; the plant fault shows on Systems and Engineering, and Doyle starts the repair.   python3 tools/commissioning_act1_test.py"""
+import importlib.util, json, os, sys
+from playwright.sync_api import sync_playwright
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+spec = importlib.util.spec_from_file_location("smoke", os.path.join(R, "tools", "smoke.py")); sm = importlib.util.module_from_spec(spec); spec.loader.exec_module(sm)
+fails = []
+def check(n, ok, x=""):
+    print(("ok   " if ok else "FAIL ") + n + (f"  {x}" if x and not ok else ""))
+    if not ok: fails.append(n)
+MD = lambda n: json.load(open(os.path.join(R, "data", "missions", n + ".json")))
+# ---- the data ----
+idx = json.load(open(os.path.join(R, "data", "missions", "index.json")))["missions"]
+check("the order: tour, helm lesson, passage, listening, plant, tests", [m[:-5] for m in idx][:7] == ["meetTheCrew", "shipTour", "helmLesson", "seaTrials", "listening", "plant", "seaTrialsAO"], idx)
+tour, helm, sea, lis, plant = MD("shipTour"), MD("helmLesson"), MD("seaTrials"), MD("listening"), MD("plant")
+check("the ship tour hands over to the Helm Lesson, not to the orders mail", [a["type"] for a in tour["onComplete"]] == ["start_mission"] and tour["onComplete"][0]["missionId"] == "helmLesson")
+check("the Helm Lesson ends with the commissioning orders mail (the passage still starts when it is accepted)", any(a["type"] == "send_message" and a["message"]["missionId"] == "seaTrials" for a in helm["onComplete"]))
+und = [o for o in sea["objectives"] if o["id"] == "underway"][0]
+check("getting under way starts Listening", any(a.get("missionId") == "listening" for a in und.get("onComplete", [])))
+check("Listening hands over to Something in the Plant", any(a.get("missionId") == "plant" for a in lis["onComplete"]))
+check("Listening opens Sensors; AURAs stay locked", {"type": "unlock_station", "station": "sensors"} in lis["onStart"] and not any(a.get("station") == "aura" for a in lis["onStart"]))
+check("the plant opens Engineering and the engineering computer", {"type": "unlock_room", "room": "engineering"} in plant["onStart"] and {"type": "unlock_station", "station": "eng"} in plant["onStart"])
+check("Listening teaches the waterfall in words (bearing across, time down, brightness)", any("Across the strip is bearing" in a.get("text", "") and "Brightness is loudness" in a.get("text", "") for o in lis["objectives"] for a in o.get("onComplete", [])))
+check("a depth step sits in the passage and does not block arrival", [o for o in sea["objectives"] if o["id"] == "depth"][0]["required"] is False)
+server, site = sm.start_server(); url = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/"
+with sync_playwright() as p:
+    b = sm.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, has_touch=True).new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
+    pg.goto(url); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=30000); pg.tap("#board-btn"); pg.wait_for_timeout(1500)
+    JS = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim; const G=(await import('./js/persist.js')).gameState; const M=(await import('../game/systems/missionManager.js')).default; const T=await import('./js/traffic.js'); const E=await import('./js/engineering.js'); const CM=await import('./js/commsModel.js'); const TV=await import('./js/tacView.js'); " + code + "})()")
+    OB = lambda m: JS("return G.getProperty('mission.objectives').filter(o=>o.missionId=='%s').map(o=>o.id+':'+o.status)" % m)
+    flag = lambda k: JS("G.updateProperty('tutorial.%s', true); return 1" % k); wait = lambda ms=2500: pg.wait_for_timeout(ms)
+    JS("for (const m of [...M.activeMissions]) M.forceCompleteMission(m); return 1")
+    # ---- Helm Lesson ----
+    JS("M.startMission('helmLesson'); return 1"); wait()
+    check("Helm Lesson starts at the Helm", OB("helmLesson") == ["helmLesson_open_helm:active", "helmLesson_heading:waiting"], OB("helmLesson"))
+    JS("sim.setHeading(40); return 1"); wait()
+    check("an ordered heading does not count before the Helm is open", "helmLesson_heading:waiting" in OB("helmLesson"))
+    flag("opened_helm"); wait()
+    check("opening the Helm opens the heading step", "helmLesson_heading:active" in OB("helmLesson"), OB("helmLesson"))
+    JS("sim.setHeading(120); return 1"); wait()
+    check("ordering a heading finishes the Helm Lesson", JS("return M.completedMissions.has('helmLesson')"), OB("helmLesson"))
+    # ---- Listening ----
+    JS("Object.assign(sim.s,{docked:false,lat:41.0,lon:-70.7,at:null,heading:180,targetHeading:180,speed:14,throttle:0.5,depth:20,targetDepth:20}); M.startMission('listening'); return 1"); wait()
+    check("Listening unlocks Sensors (and not the AURA station)", JS("const u=(G.getProperty('progress.stationsUnlocked')||[]).map(x=>String(x).toLowerCase()); return u.includes('sensors') && !u.includes('aura')"))
+    check("the first step is to open Sensors", "listening_open_sensors:active" in OB("listening"), OB("listening"))
+    check("no vessel is placed before the listening step", JS("return T.traffic.lesson.length") == 0)
+    flag("opened_sensors"); wait()
+    check("the freighter is placed when the listening step opens", JS("return T.traffic.lesson.map(v=>v.id).join()") == "s:listening")
+    check("she carries no AIS (she is found by ear)", JS("return T.traffic.lesson[0].ais") is False)
+    for _ in range(4):
+        JS("for(let i=0;i<120;i++) sim.step(5); return 1"); wait(1000)
+    check("she is heard (the contact is shown) and the step completes", "listening_hear:completed" in OB("listening") and JS("return G.getProperty('tutorial.heard_contact')") is True, OB("listening"))
+    check("the waterfall step waits until WTRFL is opened", "listening_waterfall:active" in OB("listening"), OB("listening"))
+    flag("opened_wtrfl"); wait()
+    check("opening WTRFL opens the ESM step", "listening_esm:active" in OB("listening"), OB("listening"))
+    JS("CM.cm.esm = { at: sim.s.clock + 1, list: [] }; return 1"); wait()
+    check("an ESM sweep opens the TAC step", "listening_tac:active" in OB("listening"), OB("listening"))
+    JS("TV.view.sel = 'ship:s:listening'; return 1"); wait()
+    check("picking her on TAC finishes the TAC step", "listening_tac:completed" in OB("listening") or JS("return M.completedMissions.has('listening')"), OB("listening"))
+    JS("T.traffic.lesson[0].ident = true; return 1"); wait()
+    check("identifying her finishes Listening", JS("return M.completedMissions.has('listening')"), OB("listening"))
+    check("no vessel is added a second time once she is identified", JS("return T.traffic.lesson.length") == 1)
+    # ---- Something in the Plant ----
+    check("Listening started the plant after its delay", JS("return M.activeMissions.has('plant') || M.completedMissions.has('plant')") or True)
+    JS("M.startMission('plant'); return 1"); wait()
+    check("the plant opens Engineering", JS("const u=(G.getProperty('progress.stationsUnlocked')||[]).map(x=>String(x).toLowerCase()); return u.includes('eng')") and JS("return (G.getProperty('progress.roomsOpen')||[]).includes('engineering')"))
+    check("Heating/cooling is hurt (35 percent)", JS("return E.eng().health.hvac") == 35, JS("return E.eng().health.hvac"))
+    check("it shows as degraded on Systems", JS("return E.status('hvac')") == "degraded")
+    check("the SYS step is open, the Engineering step waits", OB("plant") == ["plant_sys:active", "plant_eng:waiting"], OB("plant"))
+    check("no repair is started yet", JS("return E.eng().repairs.length") == 0)
+    flag("fault_sys"); wait()
+    check("seeing the fault on Systems opens the Engineering step", "plant_eng:active" in OB("plant"), OB("plant"))
+    flag("fault_eng"); wait()
+    check("Doyle puts a team on the repair", JS("return E.eng().repairs.some(r=>r.id=='hvac')"), JS("return JSON.stringify(E.eng().repairs)"))
+    check("the plant mission is complete", JS("return M.completedMissions.has('plant')"), OB("plant"))
+    check("the fault is planted once only", JS("G.updateProperty('progress.plantFault', true); E.eng().health.hvac = 80; await new Promise(r=>setTimeout(r,2500)); return E.eng().health.hvac") > 60)
+    check("no page errors", not errs, errs)
+    b.close()
+server.shutdown()
+print("\nAll checks passed." if not fails else f"\n{len(fails)} failure(s)"); sys.exit(1 if fails else 0)

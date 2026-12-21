@@ -23,7 +23,7 @@ def main():
         js = lambda code: page.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const P=await import('./js/persist.js');const g=P.gameState;const M=(await import('../game/systems/missionManager.js')).default;M.delayScale=0;" + code + "})()")
         entries = lambda: js("return (P.saveManager.getActiveLogbook().entries||[]).map(e=>({id:e.logbook.entryId,type:e.logbook.type,text:e.logbook.content,tasks:e.logbook.tasks,done:e.logbook.completedTasks,snap:!!e.gameSnapshot,rev:e.metadata.canRevert!==false}))")
         n0 = len(entries())
-        js("M.forceCompleteMission('meetTheCrew'); M.forceCompleteMission('shipTour'); return 1"); page.wait_for_timeout(500)
+        js("M.forceCompleteMission('meetTheCrew'); M.forceCompleteMission('shipTour'); M.forceCompleteMission('helmLesson'); return 1"); page.wait_for_timeout(500)
         check("tutorial lessons write no mission logs", len(entries()) == n0, entries()[n0:])
         # accept Sea Trials from the mail window
         page.evaluate("window.__aq.open('comms')"); page.wait_for_timeout(500)

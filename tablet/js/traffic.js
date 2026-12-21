@@ -21,7 +21,7 @@ const landBetween = (a, b) => seafloor.ready && seafloor.crossesCoast(a, b, 0.3)
 const NM = 60, LON_K = 0.82;   // nm per degree of latitude; a fixed squash so cells are roughly square in the mid-latitudes
 /** Gates other modules set: is the VHF mast up high enough to hear AIS? */
 export const gates = { ais: () => true };
-export const traffic = { level: null, ocean: null, shipBearingAt: null, phrases: null, ghosts: [], storedOf: null, tmaOf: null, trackOf: null, anchorOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: null, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
+export const traffic = { level: null, ocean: null, shipBearingAt: null, phrases: null, ghosts: [], storedOf: null, tmaOf: null, trackOf: null, anchorOf: null, lure: null, mask: null, npcMask: null, disabled: new Map(), health: new Map(), cfg: null, cells: new Map(), cand: [], scripted: [], lesson: [], escorts: [], ordnance: [], candKey: '', active: [], sunk: new Set(), known: new Map(), recent: new Map(), rand: null, ready: false, stats: { active: 0, cells: 0, ms: 0 }, lastClock: null };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const mix = (seed, x, y) => (Math.imul(seed ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) | 0;
 const pick = (rng, a) => a[Math.floor(rng() * a.length)];
@@ -102,7 +102,7 @@ function buildMeridian() {
   return [];
 }
 /** Every vessel that can be a contact: the cells' vessels, the ferries, mission vessels and escorts. */
-export const allVessels = () => traffic.cand.concat(traffic.ferries || [], traffic.scripted || [], traffic.escorts || [], traffic.ordnance || []);
+export const allVessels = () => traffic.cand.concat(traffic.ferries || [], traffic.scripted || [], traffic.lesson || [], traffic.escorts || [], traffic.ordnance || []);
 // Names are unique (owner B-013, 2026-12-12): the name pools are short and two kinds share a prefix, so the same name came up twice. Every vessel (and every AIS spoof) claims its name here; a taken name gets a numeral
 // (II, III, ...) chosen from the vessel's own hash first, then the next free one. The same vessel gets the same name again when its cell is rebuilt. A duplicate is now only ever a flagged spoof's declared name, never the generator's.
 export const nameUse = new Map();

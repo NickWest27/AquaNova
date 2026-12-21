@@ -18,7 +18,7 @@ check("B-077: ARIA's task-complete lines are a varied pool with the next task, a
 tour = read("data/missions/shipTour.json")
 check("B-074: ARIA describes Washington as head of security who runs the launch bay", "Lieutenant Washington is head of security and runs the launch bay" in tour)
 # B-090: the first message says go to the AO; the trial tasks come with the message in the AO
-mm = json.load(open(os.path.join(R, "data", "missions", "shipTour.json")))
+mm = json.load(open(os.path.join(R, "data", "missions", "helmLesson.json")))   # the orders mail now goes out at the end of the Helm Lesson
 first = [a for a in mm["onComplete"] if a["type"] == "send_message"][0]["message"]
 check("B-090: Okafor's first message does not hand ARIA a checklist", "checklist" not in first["text"] and first["missionId"] == "seaTrials")
 server, site = sm.start_server(); url = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/"
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     J = lambda code: pg.evaluate("(async()=>{const M=(await import('../game/systems/missionManager.js')).default; const G=(await import('./js/persist.js')).gameState; const N=await import('./js/notify.js'); const A=await import('./js/aria.js'); const sim=(await import('./js/sim.js')).sim;" + code + "})()")
     ids = lambda mid: J("return (G.getProperty('mission.objectives')||[]).filter(o=>o.missionId==='%s').map(o=>o.id.split('_').pop())" % mid)
     J("M.startMission('seaTrials'); return 1"); pg.wait_for_timeout(400)
-    check("B-090: accepting the first message gives only the passage tasks", ids("seaTrials") == ["undock", "plot", "underway", "rest", "crew", "arrive"] and ids("seaTrialsAO") == [], [ids("seaTrials"), ids("seaTrialsAO")])
+    check("B-090: accepting the first message gives only the passage tasks", ids("seaTrials") == ["undock", "plot", "underway", "depth", "rest", "crew", "arrive"] and ids("seaTrialsAO") == [], [ids("seaTrials"), ids("seaTrialsAO")])
     # B-087: every nudge waits twice as long
     h0 = J("const m=M.missions.get('seaTrials'); return m.hints.map(h=>[h.condition.objectiveId,h.condition.seconds])")
     J("G.updateProperty('progress.hintsShown', []); sim.s.clock = 100000; A.checkHints(); return 1")

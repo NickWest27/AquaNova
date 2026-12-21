@@ -49,7 +49,27 @@
           "value": true
         }
       ],
-      "after": "plot"
+      "after": "plot",
+      "onComplete": [
+        {
+          "type": "start_mission",
+          "missionId": "listening",
+          "delaySeconds": 30
+        }
+      ]
+    },
+    {
+      "id": "depth",
+      "description": "Take her down to 20 metres or deeper. The Dn key on the Helm (50 m a tap), or tell Marcus \"Make your depth\". No more than 300 m on the way",
+      "required": false,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.dived",
+          "value": true
+        }
+      ],
+      "after": "underway"
     },
     {
       "id": "rest",
@@ -110,7 +130,7 @@
         {
           "type": "crew_say",
           "role": "aria",
-          "text": "We are in the AO, Captain. The engineering computer and super cruise are signed off. I suggest a look at the fusion drive in Engineering, Captain, before we open her up. UOA's trials orders are in your mail."
+          "text": "We are in the AO, Captain. Super cruise is signed off. I suggest a look at the fusion drive in Engineering, Captain, before we open her up. UOA's trials orders are in your mail."
         },
         {
           "type": "send_message",
@@ -158,6 +178,14 @@
         "seconds": 120
       },
       "message": "It is a long way at 14 knots, {captain}, and I can mind her. Rest in your quarters and choose Until arrival, or say \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "depth",
+        "seconds": 90
+      },
+      "message": "Depth is the other half of the helm, {captain}. Tap Dn on the Helm and she goes down fifty metres. Srfc brings her back up."
     }
   ],
   "logBriefing": "The Captain has taken command of the Aqua Nova. Her last captain left in a hurry, and I have not been asked to explain why. Admiral Okafor's orders: take her to the Trials AO on the edge of the shelf and prove her depth, speed and super cruise. The ship is a new design and the crew have never sailed together. The Task list on the Captain's PED has been updated.",

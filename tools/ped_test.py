@@ -28,7 +28,7 @@ def main():
         check("tabs", tabs[:7] == ["Status", "Missions", "Tasks", "Contacts", "Findings", "Journal", "Settings"], tabs)
         tab("Missions"); check("missions: First Contact is active", "First Contact" in text() or "Meet" in text(), text()[:200])
         page.evaluate("document.querySelector('#ped-pop').click()"); page.wait_for_timeout(300)
-        js("M.forceCompleteMission('meetTheCrew'); M.forceCompleteMission('shipTour'); return 1"); page.wait_for_timeout(500)
+        js("M.forceCompleteMission('meetTheCrew'); M.forceCompleteMission('shipTour'); M.forceCompleteMission('helmLesson'); return 1"); page.wait_for_timeout(500)
         page.evaluate("window.__aq.open('ped')"); page.wait_for_timeout(500); tab("Missions")
         t = text(); check("missions: Sea Trials is available", "AVAILABLE" in t.upper() and "Passage to the Trials AO" in t, t[:300])
         check("missions: completed list shows Know Your Ship", "Know Your Ship" in t, t[:400])

@@ -563,15 +563,9 @@
       ],
       "onComplete": [
         {
-          "type": "send_message",
-          "delaySeconds": 90,
-          "message": {
-            "id": "oera-sea-trials",
-            "from": "Admiral Okafor, U.O.A.",
-            "subject": "Commissioning orders",
-            "missionId": "seaTrials",
-            "text": "{captain},\n\nThank you for answering the call at such short notice. The Alliance is aware of the circumstances of Captain Voss's departure, and we are grateful for your steadiness.\n\nYour first task is to commission the Aqua Nova with a series of system tests. You are to depart immediately for the Area of Operations (AO), centred on 39°54'N 071°00'W, on the edge of the continental shelf about 100 nm south of Woods Hole. The AO is about 20 nm across and is drawn on your chart as the Trials AO. En route, do not exceed 15 knots or 300 meters. Her hull was built for the deepest trenches on Earth, but it is a new design: the Atlantic Classification Society certifies her depth in steps, and each step is approved only after the strain data from the last dives has been reviewed. Until then, 300 meters is her limit.\n\nIn the AO you will test her depth and speed. Your orders for the trials will be waiting when you arrive.\n\nIt is a long transit: she can take the con while you rest. Accept these orders in Comms and get underway.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A."
-          }
+          "type": "start_mission",
+          "missionId": "helmLesson",
+          "delaySeconds": 8
         }
       ],
       "hints": [
@@ -601,6 +595,90 @@
           },
           "message": "The bridge is the door at the end of the main corridor, {captain}. Out of your quarters and straight ahead.",
           "waitWhile": "tourLeft"
+        }
+      ]
+    },
+    {
+      "id": "helmLesson",
+      "tutorial": true,
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "name": "Helm Lesson",
+      "description": "Commissioning, part one: the helm. At the pier only the heading answers; speed and depth come once we are under way.",
+      "logBriefing": "Before we cast off, Marcus Reyes wants the Captain to have the helm in hand: heading, speed and depth. We are tied up, so only the heading answers at the pier. The Task list on the Captain's PED has been updated.",
+      "logOutcome": "The Captain has the helm. Heading is ordered with the compass card; speed and depth wait for open water.",
+      "onStart": [
+        {
+          "type": "crew_say",
+          "role": "helm",
+          "text": "Captain, the helm is yours. Three things steer her: heading, speed and depth. We are tied up, so only the heading answers at the pier. Open the Helm on your desk and tap the compass card to order a heading. Nothing moves until we cast off."
+        }
+      ],
+      "objectives": [
+        {
+          "id": "open_helm",
+          "description": "Open the Helm on your bridge desk",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.opened_helm",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "heading",
+          "description": "Order a heading. On the Helm, tap the compass card and turn it; or use the Port and Stbd keys (10 degrees a tap)",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.ordered_heading",
+              "value": true
+            }
+          ],
+          "after": "open_helm",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "helm",
+              "text": "That is the heading, Captain: where the bow points. Speed and depth need water under us. Fast and Slow change the power a tenth at a time, and Up and Dn change the depth fifty metres a tap. Say the word and I will undock us."
+            }
+          ]
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "send_message",
+          "delaySeconds": 20,
+          "message": {
+            "id": "oera-sea-trials",
+            "from": "Admiral Okafor, U.O.A.",
+            "subject": "Commissioning orders",
+            "missionId": "seaTrials",
+            "text": "{captain},\n\nThank you for answering the call at such short notice. The Alliance is aware of the circumstances of Captain Voss's departure, and we are grateful for your steadiness.\n\nYour first task is to commission the Aqua Nova with a series of system tests. You are to depart immediately for the Area of Operations (AO), centred on 39°54'N 071°00'W, on the edge of the continental shelf about 100 nm south of Woods Hole. The AO is about 20 nm across and is drawn on your chart as the Trials AO. En route, do not exceed 15 knots or 300 meters. Her hull was built for the deepest trenches on Earth, but it is a new design: the Atlantic Classification Society certifies her depth in steps, and each step is approved only after the strain data from the last dives has been reviewed. Until then, 300 meters is her limit.\n\nIn the AO you will test her depth and speed. Your orders for the trials will be waiting when you arrive.\n\nIt is a long transit: she can take the con while you rest. Accept these orders in Comms and get underway.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A."
+          }
+        }
+      ],
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "open_helm",
+            "seconds": 60
+          },
+          "message": "The Helm is on your bridge desk, {captain}: tap the helm station, the wheel on the left of the desk."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "heading",
+            "seconds": 60
+          },
+          "message": "Tap the compass card on the Helm and drag it to a new heading, {captain}. Nothing will move: we are alongside, and only the heading answers at the pier."
         }
       ]
     },
@@ -655,7 +733,27 @@
               "value": true
             }
           ],
-          "after": "plot"
+          "after": "plot",
+          "onComplete": [
+            {
+              "type": "start_mission",
+              "missionId": "listening",
+              "delaySeconds": 30
+            }
+          ]
+        },
+        {
+          "id": "depth",
+          "description": "Take her down to 20 metres or deeper. The Dn key on the Helm (50 m a tap), or tell Marcus \"Make your depth\". No more than 300 m on the way",
+          "required": false,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.dived",
+              "value": true
+            }
+          ],
+          "after": "underway"
         },
         {
           "id": "rest",
@@ -716,7 +814,7 @@
             {
               "type": "crew_say",
               "role": "aria",
-              "text": "We are in the AO, Captain. The engineering computer and super cruise are signed off. I suggest a look at the fusion drive in Engineering, Captain, before we open her up. UOA's trials orders are in your mail."
+              "text": "We are in the AO, Captain. Super cruise is signed off. I suggest a look at the fusion drive in Engineering, Captain, before we open her up. UOA's trials orders are in your mail."
             },
             {
               "type": "send_message",
@@ -764,6 +862,14 @@
             "seconds": 120
           },
           "message": "It is a long way at 14 knots, {captain}, and I can mind her. Rest in your quarters and choose Until arrival, or say \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "depth",
+            "seconds": 90
+          },
+          "message": "Depth is the other half of the helm, {captain}. Tap Dn on the Helm and she goes down fifty metres. Srfc brings her back up."
         }
       ],
       "logBriefing": "The Captain has taken command of the Aqua Nova. Her last captain left in a hurry, and I have not been asked to explain why. Admiral Okafor's orders: take her to the Trials AO on the edge of the shelf and prove her depth, speed and super cruise. The ship is a new design and the crew have never sailed together. The Task list on the Captain's PED has been updated.",
@@ -777,6 +883,305 @@
       }
     },
     {
+      "id": "listening",
+      "tutorial": true,
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "name": "Listening",
+      "description": "Commissioning, part two: the sensors. Hear a ship, read the waterfall, sweep the radio, pick her on TAC and identify her.",
+      "logBriefing": "We are under way, and Alex Torres wants the Captain to learn to listen before the water gets busy: hear a ship, read the waterfall, sweep the radio, plot her on TAC and identify her. The Task list on the Captain's PED has been updated.",
+      "logOutcome": "A freighter without AIS crossed our bow. We heard her, read her on the waterfall, found her radio, plotted her on TAC and put a name to her.",
+      "onStart": [
+        {
+          "type": "unlock_station",
+          "station": "sensors"
+        },
+        {
+          "type": "crew_say",
+          "role": "sensors",
+          "text": "Captain, the Sensors station is signed off, and we are under way in quiet water. Before it gets busy, let me show you how a submarine listens. Open the Sensors station, on the right of the bridge."
+        }
+      ],
+      "objectives": [
+        {
+          "id": "open_sensors",
+          "description": "Open the Sensors station",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.opened_sensors",
+              "value": true
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "sensors",
+              "text": "This is the SONAR page, Captain. A submarine does not use pings, because a ping tells everyone where we are. We listen, and the hull's own ears give each sound a bearing. Wait here until a contact appears in the list."
+            }
+          ]
+        },
+        {
+          "id": "hear",
+          "description": "Listen on the SONAR page until a contact appears (about 10 minutes)",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.heard_contact",
+              "value": true
+            }
+          ],
+          "after": "open_sensors",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "sensors",
+              "text": "I have a contact, Captain. Now I want you to see how I know. The WTRFL tab, beside SONAR, is the waterfall. Think of a paper strip pulled slowly out of a recorder. Across the strip is bearing, from 90 degrees left of the bow to 90 degrees right. Down the strip is time: now at the top, the past below. Brightness is loudness."
+            },
+            {
+              "type": "crew_say",
+              "role": "sensors",
+              "text": "A ship that makes steady noise draws a bright line. If the line slides sideways, her bearing is changing and she is passing us. If it stays on one bearing while we close, she is on a steady course for us, and that is how ships meet. A faint line is far or quiet. Open WTRFL and find the bright line."
+            }
+          ]
+        },
+        {
+          "id": "waterfall",
+          "description": "Open the WTRFL page and find the bright line",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.opened_wtrfl",
+              "value": true
+            }
+          ],
+          "after": "hear",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "sensors",
+              "text": "Good. Next, ESM, Captain. It does not hear engines. It hears radio: a ship that talks gives off a carrier, and ESM gives its bearing without a ping and without her knowing. On the ESM page tap Sweep. A sweep takes about half a minute, and the emitters appear as the arm goes round."
+            }
+          ]
+        },
+        {
+          "id": "esm",
+          "description": "Open the ESM page and run a Sweep",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.esm_swept",
+              "value": true
+            }
+          ],
+          "after": "waterfall",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "sensors",
+              "text": "Two ears are better than one: the sonar and the radio agree on where she is. Now put her on the plot. On the bridge desk, open the TAC page on the Main display and tap her contact to pick her. Her card gives the bearing, the range and the track."
+            }
+          ]
+        },
+        {
+          "id": "tac",
+          "description": "On the Main display, open TAC and tap the contact to pick her",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.tac_picked",
+              "value": true
+            }
+          ],
+          "after": "esm",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "sensors",
+              "text": "That is her bearing and her track, Captain. One thing left: who is she? A ship can lie about her name, so I trust what I hear. Inside 8 miles I can run a sensor sweep on the SONAR page, and inside 4 miles her screw gives her away. Identify her."
+            }
+          ]
+        },
+        {
+          "id": "identify",
+          "description": "Identify the contact. On the SONAR page, pick her and run a Sensor sweep (she must be inside 8 nm), or let her come inside 4 nm",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.identified_contact",
+              "value": true
+            }
+          ],
+          "after": "tac",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "sensors",
+              "text": "She is a container ship, the Harbor Star, and she is not broadcasting AIS, which is why we had to find her by ear. That is the whole of listening, Captain: hear her, read her, plot her, name her. Well done."
+            }
+          ]
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "start_mission",
+          "missionId": "plant",
+          "delaySeconds": 60
+        }
+      ],
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "open_sensors",
+            "seconds": 90
+          },
+          "message": "The Sensors station is the right-hand console on the bridge, {captain}. Tap it, and the SONAR page opens."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "hear",
+            "seconds": 600
+          },
+          "message": "Listening takes patience, {captain}. A ship far away is a faint sound, and the water is quiet. Keep her moving; she will come."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "waterfall",
+            "seconds": 90
+          },
+          "message": "The WTRFL tab is on the Sensors station, beside SONAR, {captain}."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "esm",
+            "seconds": 90
+          },
+          "message": "The ESM page is the fourth tab on the Sensors station, {captain}. Tap Sweep and wait about half a minute."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "tac",
+            "seconds": 90
+          },
+          "message": "TAC is a tab on the Main display, the centre screen of the bridge desk, {captain}. Tap the contact in its list to pick her."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "identify",
+            "seconds": 120
+          },
+          "message": "Pick her on the SONAR page, {captain}, and tap Sensor sweep. She needs to be inside 8 nautical miles."
+        }
+      ]
+    },
+    {
+      "id": "plant",
+      "tutorial": true,
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "name": "Something in the Plant",
+      "description": "Commissioning, part three: systems and Engineering. A small fault on the plant: find it on the Systems display, then with Chief Doyle.",
+      "logBriefing": "Chief Doyle has found a small fault on the plant: Heating/cooling is reading low. It is not dangerous, and it is a good way to learn where the ship tells us what is wrong. The Task list on the Captain's PED has been updated.",
+      "logOutcome": "Heating/cooling was reading low. The Captain found it on the Systems display and in Engineering, and Chief Doyle put a team on it. How we mend the ship properly comes later.",
+      "onStart": [
+        {
+          "type": "unlock_room",
+          "room": "engineering"
+        },
+        {
+          "type": "unlock_station",
+          "station": "eng"
+        },
+        {
+          "type": "set_property",
+          "property": "progress.plantFault",
+          "value": true
+        },
+        {
+          "type": "crew_say",
+          "role": "engineering",
+          "text": "Captain, Doyle. Heating/cooling is reading low, and I would like you to see how we find these. It is nothing dangerous, but it is a good small job to start on. Open the Systems display on your bridge desk and look for the amber."
+        }
+      ],
+      "objectives": [
+        {
+          "id": "sys",
+          "description": "Open the Systems display on your bridge desk and find the amber system",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.fault_sys",
+              "value": true
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "engineering",
+              "text": "That amber is it, Captain: Heating/cooling. Systems is the ship at a glance. Green is well, amber is hurt, red is off. It tells you what is wrong, and never mends it. For that, come down to Engineering, through the near door on the right of the hub."
+            }
+          ]
+        },
+        {
+          "id": "eng",
+          "description": "Go to Engineering and open the engineering computer. Find Heating/cooling",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.fault_eng",
+              "value": true
+            }
+          ],
+          "after": "sys",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "engineering",
+              "text": "There she is, Captain. Seven cards at the bottom, one for each part of the plant. Heating/cooling has a pump and a compressor in it, and one of them is not pulling its weight. I have put a team on it, and it will mend as we sail. Teams, spares and what we cannot fix at sea, I will take you through when she has something worth mending.",
+              "where": "engineering"
+            }
+          ]
+        }
+      ],
+      "onComplete": [],
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "sys",
+            "seconds": 90
+          },
+          "message": "The Systems display is on your bridge desk, {captain}: tap the systems station. The amber shows the system that is hurt."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "eng",
+            "seconds": 90
+          },
+          "message": "Engineering is down the corridor from the hub, the near door on the right, {captain}. The engineering computer is in the room."
+        }
+      ]
+    },
+    {
       "id": "seaTrialsAO",
       "name": "Sea Trials: the Tests",
       "description": "In the Trials AO: test her depth, speed and super cruise, and report to UOA.",
@@ -788,7 +1193,7 @@
       "objectives": [
         {
           "id": "eng",
-          "description": "Check the fusion drive. Engineering is now open (from the hub, the near door on the right). Use the engineering console",
+          "description": "Check the fusion drive. Engineering is off the hub, the near door on the right. Use the engineering console",
           "required": true,
           "triggers": [
             {
@@ -1051,7 +1456,7 @@
         {
           "type": "crew_say",
           "role": "aria",
-          "text": "Orders accepted, Captain. Navigation, Sensors and the AURA link are signed off, and we will commission the rest on the way home. I recommend we set course for Vineyard Ledge, about 16 nautical miles south. LNAV plots the course and steers it, but it does not change the speed, so we will want a speed too. Super cruise will save us time, and we should slow below 8 knots before an AURA goes out."
+          "text": "Orders accepted, Captain. Navigation and the AURA link are signed off, and we will commission the rest on the way home. I recommend we set course for Vineyard Ledge, about 16 nautical miles south. LNAV plots the course and steers it, but it does not change the speed, so we will want a speed too. Super cruise will save us time, and we should slow below 8 knots before an AURA goes out."
         }
       ],
       "onComplete": [

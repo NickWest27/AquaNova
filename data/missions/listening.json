@@ -1,0 +1,206 @@
+{
+  "id": "listening",
+  "tutorial": true,
+  "category": "main",
+  "priority": "high",
+  "autoStart": false,
+  "prerequisites": [],
+  "name": "Listening",
+  "description": "Commissioning, part two: the sensors. Hear a ship, read the waterfall, sweep the radio, pick her on TAC and identify her.",
+  "logBriefing": "We are under way, and Alex Torres wants the Captain to learn to listen before the water gets busy: hear a ship, read the waterfall, sweep the radio, plot her on TAC and identify her. The Task list on the Captain's PED has been updated.",
+  "logOutcome": "A freighter without AIS crossed our bow. We heard her, read her on the waterfall, found her radio, plotted her on TAC and put a name to her.",
+  "onStart": [
+    {
+      "type": "unlock_station",
+      "station": "sensors"
+    },
+    {
+      "type": "crew_say",
+      "role": "sensors",
+      "text": "Captain, the Sensors station is signed off, and we are under way in quiet water. Before it gets busy, let me show you how a submarine listens. Open the Sensors station, on the right of the bridge."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "open_sensors",
+      "description": "Open the Sensors station",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.opened_sensors",
+          "value": true
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "sensors",
+          "text": "This is the SONAR page, Captain. A submarine does not use pings, because a ping tells everyone where we are. We listen, and the hull's own ears give each sound a bearing. Wait here until a contact appears in the list."
+        }
+      ]
+    },
+    {
+      "id": "hear",
+      "description": "Listen on the SONAR page until a contact appears (about 10 minutes)",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.heard_contact",
+          "value": true
+        }
+      ],
+      "after": "open_sensors",
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "sensors",
+          "text": "I have a contact, Captain. Now I want you to see how I know. The WTRFL tab, beside SONAR, is the waterfall. Think of a paper strip pulled slowly out of a recorder. Across the strip is bearing, from 90 degrees left of the bow to 90 degrees right. Down the strip is time: now at the top, the past below. Brightness is loudness."
+        },
+        {
+          "type": "crew_say",
+          "role": "sensors",
+          "text": "A ship that makes steady noise draws a bright line. If the line slides sideways, her bearing is changing and she is passing us. If it stays on one bearing while we close, she is on a steady course for us, and that is how ships meet. A faint line is far or quiet. Open WTRFL and find the bright line."
+        }
+      ]
+    },
+    {
+      "id": "waterfall",
+      "description": "Open the WTRFL page and find the bright line",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.opened_wtrfl",
+          "value": true
+        }
+      ],
+      "after": "hear",
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "sensors",
+          "text": "Good. Next, ESM, Captain. It does not hear engines. It hears radio: a ship that talks gives off a carrier, and ESM gives its bearing without a ping and without her knowing. On the ESM page tap Sweep. A sweep takes about half a minute, and the emitters appear as the arm goes round."
+        }
+      ]
+    },
+    {
+      "id": "esm",
+      "description": "Open the ESM page and run a Sweep",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.esm_swept",
+          "value": true
+        }
+      ],
+      "after": "waterfall",
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "sensors",
+          "text": "Two ears are better than one: the sonar and the radio agree on where she is. Now put her on the plot. On the bridge desk, open the TAC page on the Main display and tap her contact to pick her. Her card gives the bearing, the range and the track."
+        }
+      ]
+    },
+    {
+      "id": "tac",
+      "description": "On the Main display, open TAC and tap the contact to pick her",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.tac_picked",
+          "value": true
+        }
+      ],
+      "after": "esm",
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "sensors",
+          "text": "That is her bearing and her track, Captain. One thing left: who is she? A ship can lie about her name, so I trust what I hear. Inside 8 miles I can run a sensor sweep on the SONAR page, and inside 4 miles her screw gives her away. Identify her."
+        }
+      ]
+    },
+    {
+      "id": "identify",
+      "description": "Identify the contact. On the SONAR page, pick her and run a Sensor sweep (she must be inside 8 nm), or let her come inside 4 nm",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.identified_contact",
+          "value": true
+        }
+      ],
+      "after": "tac",
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "sensors",
+          "text": "She is a container ship, the Harbor Star, and she is not broadcasting AIS, which is why we had to find her by ear. That is the whole of listening, Captain: hear her, read her, plot her, name her. Well done."
+        }
+      ]
+    }
+  ],
+  "onComplete": [
+    {
+      "type": "start_mission",
+      "missionId": "plant",
+      "delaySeconds": 60
+    }
+  ],
+  "hints": [
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "open_sensors",
+        "seconds": 90
+      },
+      "message": "The Sensors station is the right-hand console on the bridge, {captain}. Tap it, and the SONAR page opens."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "hear",
+        "seconds": 600
+      },
+      "message": "Listening takes patience, {captain}. A ship far away is a faint sound, and the water is quiet. Keep her moving; she will come."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "waterfall",
+        "seconds": 90
+      },
+      "message": "The WTRFL tab is on the Sensors station, beside SONAR, {captain}."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "esm",
+        "seconds": 90
+      },
+      "message": "The ESM page is the fourth tab on the Sensors station, {captain}. Tap Sweep and wait about half a minute."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "tac",
+        "seconds": 90
+      },
+      "message": "TAC is a tab on the Main display, the centre screen of the bridge desk, {captain}. Tap the contact in its list to pick her."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "identify",
+        "seconds": 120
+      },
+      "message": "Pick her on the SONAR page, {captain}, and tap Sensor sweep. She needs to be inside 8 nautical miles."
+    }
+  ]
+}

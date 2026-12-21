@@ -6,6 +6,9 @@ import { tell } from '../notify.js';
 import { isCommissioned, EXCUSES } from '../unlocks.js';
 import { mountPxPage } from '../pxPage.js';
 import { SENS_TABS } from '../pxMain.js';
+import { gameState } from '../persist.js';
+// lesson flags (Listening): the waterfall and the ESM page have been opened. Saved, like app.js flag().
+const seen = (k) => { if (gameState.getProperty('tutorial.' + k) !== true) { gameState.updateProperty('tutorial.' + k, true); gameState.updateProperty('progress.flags', { ...(gameState.getProperty('progress.flags') || {}), [k]: true }); } };
 
 export function mount(body) {
   body.classList.add('eng-px', 'helm-st');
@@ -13,6 +16,8 @@ export function mount(body) {
   const go = (t) => {
     if (t === 'aur' && !isCommissioned('aura')) { tell('sensors', EXCUSES.aura, 'error'); return; }
     tab = t; page.setTab(t);
+    if (t === 'wtr') seen('opened_wtrfl');
+    if (t === 'esm') seen('opened_esm');
   };
   page = mountPxPage(body, 'snr', { page: true, tabs: SENS_TABS, go });
   return { update() { page.update(); }, destroy() { page.destroy(); } };

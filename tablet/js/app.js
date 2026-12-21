@@ -44,6 +44,7 @@ import { line as crewLine, loadCrewLines } from './crewLines.js';
 import { applyStart, activeStart, takeStartScene } from './startBlock.js';
 import { debriefReady, lastEnded } from './reports.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
+import { tick as commissionTick } from './commission.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim, isEjected } from './persist.js';
 import './guard.js';   // the guard watch on 156.8, 121.5 and 243.0 (comms)
 import { makeJournalEntry } from '../../utils/ledgerSync.js';
@@ -166,6 +167,8 @@ viewProbe.room = () => (boarded && scene ? scene.where : null);   // the room th
 viewProbe.bridge = () => boarded && !!scene && scene.where === 'bridge';   // the Captain is on the bridge (a station open or not): the crew who sit there talk to him in person
 
 const flag = (k) => { if (gameState.getProperty('tutorial.' + k) !== true) { gameState.updateProperty('tutorial.' + k, true); gameState.updateProperty('progress.flags', { ...(gameState.getProperty('progress.flags') || {}), [k]: true }); } };   // saved, so a reload does not forget what the Captain has done   // lesson steps watch these
+// Helm Lesson: an ordered heading counts while that step is open (the compass card, the Port and Stbd keys, the communicator: all end in sim.setHeading)
+{ const was = sim.setHeading; sim.setHeading = (h) => { was(h); if (objStatus('helmLesson_heading') === 'active') flag('ordered_heading'); }; }
 const ctx = {
   flag, closePed: () => closePed(),
   place: () => (current ? STATIONS[current.name].title : WHERE[scene.where] || scene.where),   // for bug notes
@@ -320,6 +323,7 @@ async function openStation(name) {
   if (!isCommissioned(name)) { if (hush.fn()) return; else say('aria', excuse(name)); return; }   // before the pin ARIA cannot speak: a note instead   // ARIA explains: she sees what is and is not commissioned
   const firstTime = gameState.getProperty('tutorial.opened_' + name) !== true;
   flag('opened_' + name);
+  if ((name === 'sys' || name === 'eng') && gameState.getProperty('progress.faultPlanted')) flag('fault_' + name);   // Something in the Plant: the Captain has looked (tablet/js/commission.js)
   // the first time, whoever runs it shows the controls on a card (owner, 2026-12-02); the ? in the header shows it again
   if (name === 'log') gameState.updateProperty('progress.read_welcome', true);
   const root = $('#station');
@@ -682,6 +686,8 @@ function syncLessonFlags() {
   const reef = (p) => p && p.name === 'Mystic Reef', RP = s.pois.find(reef);
   if ((dest && (reef(dest) || (RP && dest.lat != null && toward(dest, RP).nm < 0.5))) || (reef(s.at) && objStatus('mysticReef_arrive'))) flag('plotted_reef');
   if (reef(s.at)) flag('arrived_reef');
+  if (s.depth >= 40) flag('dived');   // Passage to the Trials AO: the Captain has taken her down
+  commissionTick(objStatus, flag);
   missions.checkTriggers();
 }
 let started = null;   // started: the logbook's start block when this boot applied it (docs/LOGBOOK_CAMPAIGNS.md)   // the Mission seed, when this boot applied it (a new Mission game starts on the bridge, not in the logbook)

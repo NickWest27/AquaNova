@@ -10,7 +10,7 @@
   "objectives": [
     {
       "id": "eng",
-      "description": "Check the fusion drive. Engineering is now open (from the hub, the near door on the right). Use the engineering console",
+      "description": "Check the fusion drive. Engineering is off the hub, the near door on the right. Use the engineering console",
       "required": true,
       "triggers": [
         {

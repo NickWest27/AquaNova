@@ -2,7 +2,10 @@
   "missions": [
     "meetTheCrew.json",
     "shipTour.json",
+    "helmLesson.json",
     "seaTrials.json",
+    "listening.json",
+    "plant.json",
     "seaTrialsAO.json",
     "navLesson.json",
     "firstSurvey.json",
