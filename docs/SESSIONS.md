@@ -29,6 +29,9 @@ A session may touch another session's files for a small, needed change. Say so i
 5. **One truth for the owner's decisions.** Each doc has a "Needs the owner" list. The integration session gathers them into HANDOFF. A topic session that must wait carries on with the next item and does not guess a design decision (the owner's rules in `CLAUDE.md` win).
 6. **Same repo rules everywhere:** relative paths, case-exact names, `dlog()`, no popups, touch first, do not edit `temp_backup/`; commit with the two trailer lines from the session instructions.
 
+## Reports to the main session (short)
+The owner reads the main session, not yours. When you finish a job, send ONE message of at most 12 lines: (1) commit id and branch; (2) tests run and result (name any failure and whether it also fails without your change); (3) what the owner tests on the iPad, one line each; (4) decisions you need from the owner, as numbered questions with your recommendation; (5) anything that touches another session's files. Put long detail (numbers, tables, reasoning) in your docs file (for example docs/MAPPING.md) and name the section. No recap of the brief, no step-by-step story. Answer questions from the main session in the same short form.
+
 ## Merge routine (integration session)
 1. `git fetch origin <branch>`; read the branch's doc and `git log tablet..origin/<branch>`.
 2. `git merge --no-ff origin/<branch>` into `tablet`; resolve `sw.js` with `update_sw.py`; check `docs/` for duplicated sections.
