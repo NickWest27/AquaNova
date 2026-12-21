@@ -21,7 +21,7 @@ def main():
         page.goto(base); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
         page.tap("#board-btn"); page.wait_for_timeout(1200)
         if page.is_visible(".modal .btn"): page.tap(".modal .btn"); page.wait_for_timeout(300)
-        page.evaluate("(async()=>{const m=(await import('../game/systems/missionManager.js')).default; for (const id of ['meetTheCrew','shipTour']) m.forceCompleteMission(id);})()"); page.wait_for_timeout(500)
+        page.evaluate("(async()=>{const m=(await import('../game/systems/missionManager.js')).default; for (const id of ['meetTheCrew','shipTour']) m.forceCompleteMission(id); const g=(await import('./js/persist.js')).gameState; g.unlockCrewMember('communications'); g.updateProperty('progress.met.executiveOfficer', true); g.updateProperty('progress.met.communications', true);})()"); page.wait_for_timeout(500)   # forceCompleteMission skips the bridge step that meets Nicole (crew start unmet since UI's 110bee1), and a first meeting shows before any held line (the intro now offers 'Next message' for what they held)
         page.evaluate("window.__aq.scene('quarters')"); page.wait_for_timeout(400)
         if page.is_visible("#comm-pop"): page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)
         while page.is_visible("#comm-pop"): page.wait_for_timeout(800); page.evaluate("document.querySelector('#comm-pop').click()"); page.wait_for_timeout(2500)

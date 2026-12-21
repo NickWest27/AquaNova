@@ -513,7 +513,7 @@ export function mount(body, ctx, opts = {}) {
     if (INTRO[c.id] && !met) { gameState.updateProperty('progress.met.' + c.id, true); greeted = true;
       // just aboard, before the pin (owner, 2026-12-02): Washington, in the bay where the Captain arrives, sends him to his quarters
       const arriving = c.id === 'security' && !!opts.face && (gameState.getProperty('mission.objectives') || []).some((o) => o.id === 'meetTheCrew_pickup_communicator' && o.status !== 'completed');   // the pin not picked up yet (app.js commsLocked)
-      const intro = INTRO[c.id] + (arriving ? ' ' + ARRIVAL_DIRECTIONS : ''); logLine(c.id, 'crew', fill(intro)); reply = { said: null, text: fill(intro) }; page = 'reply'; markRead(); render(); return; }
+      const intro = INTRO[c.id] + (arriving ? ' ' + ARRIVAL_DIRECTIONS : ''); logLine(c.id, 'crew', fill(intro)); reply = { said: null, text: fill(intro), more: unreadFor(c.id) }; page = 'reply'; markRead(); render(); return; }   // more: what they held back waits behind the first meeting, one tap away (B-084)
     const one = takeHeldOne(c.id);   // what they tried to tell the Captain while he was elsewhere: ONE message per dialogue (the good-morning briefing first, then each other message on its own, B-084), and the orders that answer it
     if (one) { greeted = true; reply = { said: null, text: /\bCaptain\b/.test(one.text) ? one.text : `Captain, ${lcFirst(one.text)}`, held: true, called: !!opts.called, answers: one.choices, more: one.more }; page = 'reply'; } else page = 'cat';
     markRead(); render();

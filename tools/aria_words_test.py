@@ -63,6 +63,15 @@ with sync_playwright() as p:
     t = pg.inner_text("#comm-pop")
     check("B-084: the next dialogue is the task completion alone", "Task one" in t and "Good morning" not in t.split("Task one")[-1], t[:300])
     pg.evaluate("document.querySelector('#comm-pop') && document.querySelector('#comm-pop').click()"); pg.wait_for_timeout(500); pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(800)   # on the bridge, nothing open: the banner shows
+    # a first meeting comes before what the person held back, and offers it as the next message (nothing is lost)
+    J("N.clearHeld(); G.updateProperty('progress.met.communications', false); G.unlockCrewMember('communications'); N.say('comms', 'Captain, we have an incoming message.', 'mission', {key:'mail'}); return 1")
+    pg.evaluate("document.querySelector('#comm-pop') && document.querySelector('#comm-pop').click()"); pg.wait_for_timeout(400)
+    pg.evaluate("window.__aq.scene('talk-communications')"); pg.wait_for_timeout(2500)
+    t = pg.inner_text("#comm-pop") if pg.is_visible("#comm-pop") else ""
+    check("a first meeting comes first and offers what she held as the next message", "Nicole Brooks, communications" in t and "Next message (1 more)" in t, t[:300])
+    pg.evaluate("[...document.querySelectorAll('#comm-pop .comm-line')].find(b=>/Next message/.test(b.textContent)).click()"); pg.wait_for_timeout(500)
+    check("and the held message follows", "incoming message" in pg.inner_text("#comm-pop").lower())
+    pg.evaluate("document.querySelector('#comm-pop') && document.querySelector('#comm-pop').click()"); pg.wait_for_timeout(500); pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(800)   # back on the bridge, nothing open
     # B-095: the super cruise trial is celebrated, in its own dialogue from Marcus
     J("N.clearHeld(); window.__notices = []; document.addEventListener('notice', (e) => window.__notices.push(e.detail.text)); M.completeObjective('seaTrialsAO', 'speed'); M.completeObjective('seaTrialsAO', 'cruise'); return 1"); pg.wait_for_timeout(1200)
     said = J("return {helm: N.transcript('helm').map(x=>x.text).join(' | '), helmHeld: N.unreadFor('helm'), aria: N.transcript('executiveOfficer').map(x=>x.text).join(' | '), ariaHeld: N.unreadFor('executiveOfficer')}")
