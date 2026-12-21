@@ -1,46 +1,30 @@
-// Synthetic vision: a 3D forward view built from the mapped sea floor, like looking out of a window in front of a craft.
-// Charted ground is drawn in full; ground not yet charted in detail is drawn faint and dashed from the rough survey (owner, 2026-12-01:
-// with the mapping sonar off you still see the lie of the land, but not its detail). A fixed field of view, viewing distance and (mild) height stretch, no labels or legends.
-// Hidden lines are removed with a floating horizon: strips are drawn near to far, and a line is only drawn where it rises above
-// the highest nearer ground in that screen column, so anything behind a ridge or the curve of a slope is not shown.
+// Synthetic vision: a 3D forward view built from the mapped sea floor, like looking out of a window in front of a craft. (This is the only synthetic view:
+// the "SV 3D" version, owner 2026-12-21; the old floor and its switch are gone.) No labels or legends.
+// The floor is ONE triangle surface (synthSurface.js): the contour lines, the 100 m lattice and the hidden-line test all come from the same triangles, so they agree.
+// Heights are stretched by one constant (EXAG, 5x) so gentle slopes read. The view is 70 degrees across and 4 nm deep.
 // Fog (owner, 2026-12-05): the view shows only fine ground. That is the chart the mapping sonar and the AURAs have made (the same ground the
 // nav map shows charted), and a small patch round the craft that its own sensors always cover (HULL_NM). Everything else is dark water: nothing
-// is drawn, so the rough survey never shows. Lines fade into the fog with distance and at the edge of the hull patch.
+// is drawn, so the rough survey never shows. Lines fade into the fog with distance (one fade for contours and lattice) and at the edge of the hull patch.
 // Used by the Remora and AURA pages and the bridge VIEW screen.
-// Contour lines lie on the floor. SOLID = a contour that is in the survey data (real 10 m lines where the fine tile is loaded,
-// otherwise only the 100 m and 500 m lines). DASHED = interpolated: a level halfway between known ones, estimated from the surface.
+// Contour lines lie on the floor, one interval per frame (10, 50 or 100 m by the depth in view). SOLID = in the survey data (real lines where the fine tile is loaded,
+// otherwise only the 100 m and 500 m lines). DASHED = interpolated, estimated from the surface.
 import { sim, toward } from './sim.js';
 import { seafloor } from './seafloor.js';
 import { SITE_NM } from './rov.js';
 import { channelsNear } from './channelNav.js';
 import { drawSurface } from './synthSurface.js';
 
-const NM_PER_DEG = 60, M_PER_NM = 1852, W0 = 640, H0 = 360, SCALE = 2, ROWS = 44;
+const NM_PER_DEG = 60, M_PER_NM = 1852, W0 = 640, H0 = 360, SCALE = 2;
 // Colours: only the 64-colour palette (data/palette.json, owner 2026-12-02). Fades step down a ramp instead of using transparency.
 const PAL = { sky: ['#071324', '#0C213D', '#113259', '#174575'], major: ['#87DCFF', '#5CD1D4', '#36B0BA'], minor: ['#5CD1D4', '#36B0BA', '#258E9E'],
-  interp: ['#87DCFF', '#59C3F7', '#3DA8E3'], rough: ['#829BB3', '#647E99', '#4A6582'], mesh: ['#59C3F7', '#3DA8E3', '#2F8EC9'], meshRough: ['#2F8EC9', '#2673AD', '#1E5B91'],
+  interp: ['#87DCFF', '#59C3F7', '#3DA8E3'], mesh: ['#59C3F7', '#3DA8E3', '#2F8EC9'],
   site: '#FFE066', ship: '#008751', line: '#A6BCCF', ink: '#D8E6F2', box: '#071324', ord: '#FFA300', trend: '#FFFDF5' };
 const ramp = (r, fade) => r[Math.max(0, Math.min(r.length - 1, Math.floor((1 - fade) * r.length * 1.2)))];   // fade 1 = near (brightest)
-// Version 2 of the floor (owner, 2026-12-20, to compare with the old one): one triangle surface for the contours, the lattice and the hidden lines (synthSurface.js), a constant
-// height stretch EXAG2 instead of one that grows with distance. Switch: the SV 3D key on the VW tab (saved in the browser), or window.__sv2.
-export const EXAG2 = 5;
-export const svV2 = () => { try { return typeof window !== 'undefined' && (window.__sv2 === true || (window.__sv2 !== false && localStorage.getItem('aq_sv') === 'v2')); } catch (e) { return false; } };
-export const setSvV2 = (on) => { try { localStorage.setItem('aq_sv', on ? 'v2' : 'v1'); } catch (e) { /* private window: the switch lasts until reload */ } if (typeof window !== 'undefined') window.__sv2 = !!on; };
 export const FOV = 70, VIEW_NM = 4, HULL_NM = 0.25, EXAG = 5;   // a window: 70 degrees across, 4 nm of sight at most; only ground the craft can see is drawn (see seen() below). EXAG stretches height only, so gentle slopes read (1 = true scale, which looks flat).
 /** Height stretch at f metres ahead: true scale up close (so a mound looks as tall as it is, and agrees with the camera floor in snow.js), full EXAG far off. */
 export const exag = (f) => { const t = Math.max(0, Math.min(1, (f - 20) / 130)); return 1 + (EXAG - 1) * t * t * (3 - 2 * t); };
 // Is the fine (10 m) contour tile for this spot in memory? Then every 10 m line there is real data.
 const fineLoaded = (lat, lon) => { const { bounds: [Wd, , , Nd], tile } = seafloor.idx; return !!seafloor.tiles.get(`${Math.floor((lon - Wd) / tile)}_${Math.floor((Nd - lat) / tile)}`); };
-// Contour levels crossing a cell whose floor runs lo..hi metres: [level, known]. Spacing thins with depth so slopes stay readable.
-function levelsFor(lo, hi, loaded) {
-  const mid = (lo + hi) / 2, S = mid < 200 ? 10 : mid < 500 ? 50 : 100, K = loaded ? S : (mid < 500 ? 100 : 500), step = K / 2, out = [];
-  for (let L = Math.ceil(lo / step) * step; L <= hi; L += step) if (L > 0) out.push([L, Math.abs(L % K) < 1e-6, mid]);
-  return out;
-}
-
-// Rough survey ground: a line every 20 m in shallow water (100 m deeper), so the shape of the floor shows without pretending to detail.
-const roughLevels = (lo, hi) => { const S = (lo + hi) / 2 < 300 ? 20 : 100, out = []; for (let L = Math.ceil(lo / S) * S; L <= hi; L += S) if (L > 0) out.push([L, false, (lo + hi) / 2]); return out; };
-
 export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {   // overlay: no water of its own, the lines are drawn over whatever lies beneath (the bridge camera: owner, 2026-12-05)   // scale: canvas pixels per view pixel (the quarters screen uses less than 1: chunky, 90s)
   const canvas = document.createElement('canvas');
   let W = W0, H = H0;   // view units; setAspect() changes the shape (the AURA page fills a tall frame)
@@ -65,121 +49,19 @@ export function createSynth(parent, { scale = SCALE, overlay = false } = {}) {  
     // Remora pass none: their view stays level.
     const PXD = F * Math.tan(Math.PI / 180), pitch = craft.pitch || 0, roll = craft.roll || 0;
     g.save(); g.translate(cx, cy); g.rotate((-roll * Math.PI) / 180); g.translate(-cx, -cy + pitch * PXD);
-    const kx = NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180);
     const dbg = (typeof window !== 'undefined' && window.__synthDebug) || {};   // tools/synth_lab.py: switch the lattice or the contours off to compare them
     const seen = (lat, lon) => !!seafloor.ready && (seafloor.isSeen(lat, lon) || toward(craft, { lat, lon }).nm <= HULL_NM);   // fine ground: seen (charted in line of sight, or within a sensor's range: land shadows leave no pits, B-069), or inside the hull patch
     if (seafloor.ready) seafloor.fineFor([{ lat: craft.lat, lon: craft.lon, nm: range + 0.3 }]);   // start loading the real 10 m lines around us
     // grid of sea floor points on a flat plan in the craft's own frame: rows at distances ahead, columns at fixed sideways offsets.
     // (A fan of bearings would put every grid line through the eye, and those always draw as straight up-and-down lines.
     // Lines running ahead on a plan grid meet at the vanishing point on the horizon, as they should.)
-    const fmax = range * M_PER_NM, DL = 24, hc = Math.ceil((fmax * Math.tan((FOV / 2) * Math.PI / 180) * 1.05) / DL), NC = hc * 2;
     const hr = (craft.heading * Math.PI) / 180, sH = Math.sin(hr), cH = Math.cos(hr);
-    const V2 = svV2(), EXF = V2 ? () => EXAG2 : exag;   // the height stretch the markers use too
-    let rowD = [], snap = [];
-    if (V2) { const r = drawSurface(g, { craft, W, cx, cy, F, range, FOV, PAL, ramp, seen, K: EXAG2, HULL_NM, levelsFor, fineLoaded, seafloor, dbg }); rowD = r.rowD; snap = r.snap; }
-    const pts = [];
-    for (let j = 0; j < (V2 ? 0 : ROWS); j++) {
-      const f = fmax * ((j + 1) / ROWS) ** 1.35, row = []; rowD.push(f / M_PER_NM);
-      for (let i = 0; i <= NC; i++) {
-        const u = (i - hc) * DL;
-        if (f < 15 || Math.abs(u) > f * Math.tan((FOV / 2) * Math.PI / 180) * 1.6) { row.push(null); continue; }   // behind the glass or far outside the view
-        const north = f * cH - u * sH, east = f * sH + u * cH;
-        const lat = craft.lat + north / (M_PER_NM * NM_PER_DEG), lon = craft.lon + east / (M_PER_NM * kx);
-        const dn = Math.hypot(f, u) / M_PER_NM, ch = seafloor.ready && seafloor.isSeen(lat, lon);
-        if (!ch && dn > HULL_NM) { row.push(null); continue; }   // fog: not charted, beyond the hull patch
-        const fl = seafloor.ready ? seafloor.depthAt(lat, lon) : null;
-        if (fl == null || fl <= 0) { row.push(null); continue; }
-        row.push({ x: cx + (F * u) / f, y: cy + (F * exag(f) * (fl - craft.depth)) / f, d: f / M_PER_NM, fl, lat, lon, rough: false, hv: ch ? 1 : Math.max(0.1, Math.min(1, (HULL_NM - dn) / 0.08)) });
-      }
-      pts.push(row);
-    }
-    // floating horizon: hz[x] is the highest point on screen (smallest y) of the nearer ground in column x. Below it, things are hidden.
-    const hz = new Float32Array(W + 2).fill(Infinity);
-    // a line from (x1,y1) to (x2,y2), drawn only where it is above the horizon; dashed when asked (dash pattern runs along the visible line)
-    const seg = (x1, y1, x2, y2, dash) => {
-      const n = Math.max(1, Math.ceil(Math.max(Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 4)));   // dashes follow the screen position, so they stay even across short pieces
-      let open = false;
-      for (let k = 0; k < n; k++) {
-        const t0 = k / n, t1 = (k + 1) / n, ax = x1 + (x2 - x1) * t0, ay = y1 + (y2 - y1) * t0, bx = x1 + (x2 - x1) * t1, by = y1 + (y2 - y1) * t1;
-        const mx = (ax + bx) / 2, my = (ay + by) / 2, col = Math.round(mx);
-        const vis = col >= 0 && col <= W && my < hz[col] + 0.6 && !(dash && ((((mx + my) % 13) + 13) % 13) >= 7);
-        if (vis) { if (!open) { g.moveTo(ax, ay); open = true; } g.lineTo(bx, by); } else open = false;
-      }
-    };
-    g.lineJoin = 'round'; g.lineCap = 'butt';
-    // near to far, one strip of cells at a time
-    for (let j = 1; j < (V2 ? 1 : ROWS); j++) {
-      snap[j] = hz.slice();                                       // what the nearer ground hides, for markers at this distance
-      const cells = [];
-      for (let i = 0; i < pts[j].length - 1; i++) {
-        const q = [pts[j - 1][i], pts[j - 1][i + 1], pts[j][i + 1], pts[j][i]];   // near-left, near-right, far-right, far-left
-        if (q.some((v) => !v) || q.every((v) => v.x < -30) || q.every((v) => v.x > W + 30)) continue;   // missing ground, or wholly off screen
-        cells.push(q);
-        const fade = Math.max(0, (1 - (rowD[j] / range) ** 1.4 * 0.9) * Math.min(...q.map((p) => p.hv)));   // fog: dimmer with distance and at the edge of the hull patch
-        // contour lines on the floor: marching squares on the cell, solid when known, dashed when interpolated
-        const v = q.map((p) => p.fl), lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 0.01) continue;
-        if (dbg.noContours) continue;
-        const rough = q.some((p) => p.rough);   // not charted in detail: the rough survey, wide spacing, faint and dashed
-        for (const [L, known, mid] of (rough ? roughLevels(lo, hi) : levelsFor(lo, hi, seafloor.ready && fineLoaded(q[0].lat, q[0].lon)))) {
-          const hit = [];
-          for (let k = 0; k < 4; k++) { const a = q[k], b = q[(k + 1) % 4]; if ((a.fl < L) !== (b.fl < L)) { const t = (L - a.fl) / (b.fl - a.fl); hit.push([a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t]); } }
-          if (hit.length < 2) continue;
-          const major = known && L % (mid < 200 ? 50 : 100) === 0, al = (0.55 + 0.45 * fade).toFixed(2);
-          g.beginPath(); g.lineWidth = rough ? 1.1 : known ? (major ? 2.4 : 1.6) : 1.3;
-          g.strokeStyle = ramp(rough ? PAL.rough : known ? (major ? PAL.major : PAL.minor) : PAL.interp, fade);
-          seg(hit[0][0], hit[0][1], hit[1][0], hit[1][1], rough || !known); if (hit.length === 4) seg(hit[2][0], hit[2][1], hit[3][0], hit[3][1], rough || !known);
-          g.stroke();
-        }
-      }
-      // this strip now hides what lies behind it: raise the horizon along its near and far edges
-      for (const q of cells) {
-        for (const [A, B] of [[q[0], q[1]], [q[3], q[2]]]) {
-          const lx = Math.min(A.x, B.x), rx = Math.max(A.x, B.x); if (rx - lx < 1e-6) continue;
-          for (let x = Math.max(0, Math.ceil(lx)); x <= Math.min(W, Math.floor(rx)); x++) { const y = A.y + ((B.y - A.y) * (x - A.x)) / (B.x - A.x); if (y < hz[x]) hz[x] = y; }
-        }
-      }
-    }
+    const EXF = () => EXAG;   // the height stretch the markers use too: the same constant as the surface
+    const { rowD, snap } = drawSurface(g, { craft, W, cx, cy, F, range, FOV, PAL, ramp, seen, K: EXAG, HULL_NM, fineLoaded, seafloor, dbg });
     // things in view: points of interest, with a ring showing sampling reach. No names. Hidden ones are not drawn.
     const sinH = sH, cosH = cH;
     const P = (lat, lon, depth) => { const t = toward(craft, { lat, lon }), fwd = t.dy * cosH + t.dx * sinH, side = t.dx * cosH - t.dy * sinH; const f = fwd * M_PER_NM; if (f < 15) return null; return { x: cx + (F * side * M_PER_NM) / f, y: cy + (F * EXF(f) * (depth - craft.depth)) / f, nm: t.nm, fwd: fwd }; };
     const shown = (q) => { if (!q || q.x < -40 || q.x > W + 40 || q.nm > range * 1.05) return false; let j = rowD.findIndex((d) => d >= q.fwd); if (j < 1) j = 1; if (j >= rowD.length) j = rowD.length - 1; const col = Math.round(q.x); return col < 0 || col > W || q.y < snap[j][col] + 0.6; };
-    // the floor mesh is fixed to the sea floor (a 100 m lattice, north-south and east-west), so it slides past as the craft moves.
-    // East-west spacing uses the nearest whole degree of latitude: square to within 1%, and the lines only shift when she crosses a degree (60 nm).
-    // Perspective does the rest: lines near the window sweep by quickly, far ones barely creep.
-    if (!V2) {
-      const GM = 100, STEP = 30, KFIX = Math.cos((Math.round(craft.lat) * Math.PI) / 180), dLat = GM / (M_PER_NM * NM_PER_DEG), dLon = GM / (M_PER_NM * NM_PER_DEG * KFIX);
-      const MESH_NM = 1.2, Rm = MESH_NM * M_PER_NM, rLat = Rm / (M_PER_NM * NM_PER_DEG), rLon = Rm / (M_PER_NM * NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180));
-      const tanH = Math.tan((FOV / 2) * Math.PI / 180) * 1.3;
-      // the lattice lies on the same surface as the contour lines (2026-12-08): inside the ground mesh a point is placed by the mesh cell it
-      // falls in (its four corners, as the contours are), not by the depth under it. Sampling the true depth every 30 m put the lines up to a
-      // few metres off the contours' surface (tens of pixels with the height stretch) and let the hidden-line test cut them wrongly.
-      const M0 = fmax * (1 / ROWS) ** 1.35;   // the mesh's first row: nearer than this the depth under the point is used
-      const onMesh = (lat, lon) => {
-        const north = (lat - craft.lat) * M_PER_NM * NM_PER_DEG, east = (lon - craft.lon) * M_PER_NM * kx, f = north * cH + east * sH, u = east * cH - north * sH;
-        if (f < M0) return undefined;
-        const j = Math.max(1, Math.ceil((f / fmax) ** (1 / 1.35) * ROWS - 1)); if (j >= ROWS) return null;
-        const i = Math.floor(u / DL) + hc, r0 = pts[j - 1], r1 = pts[j]; if (i < 0 || i >= NC) return null;
-        const a = r0[i], b = r0[i + 1], c = r1[i + 1], d = r1[i]; if (!a || !b || !c || !d) return null;
-        const f0 = fmax * (j / ROWS) ** 1.35, f1 = fmax * ((j + 1) / ROWS) ** 1.35, t = Math.max(0, Math.min(1, (f - f0) / (f1 - f0))), sx = u / DL - (i - hc);
-        const lerp = (k) => (1 - t) * ((1 - sx) * a[k] + sx * b[k]) + t * ((1 - sx) * d[k] + sx * c[k]);
-        return { x: lerp('x'), y: lerp('y'), nm: Math.hypot(f, u) / M_PER_NM, fwd: f / M_PER_NM };
-      };
-      const trace = (fn, from, to, stepDeg, rough = false) => {   // fn(v) -> [lat, lon]; draws the visible parts as one path (rough: the not-yet-charted ground, fainter)
-        let open = false, a0 = null; g.beginPath();
-        for (let v = from; v <= to; v += stepDeg) {
-          const [lat, lon] = fn(v), m = seen(lat, lon) ? onMesh(lat, lon) : null;
-          const q = m !== undefined ? m : (() => { const dd = seafloor.depthAt(lat, lon); return dd == null || dd <= 0 ? null : P(lat, lon, dd); })();
-          if (!q || Math.abs(q.x - cx) > W || q.nm > MESH_NM || !shown(q)) { open = false; continue; }   // the lattice only near the craft: far out it packs into a bright band
-          if (a0 === null) a0 = q.nm;
-          if (!open) { g.moveTo(q.x, q.y); open = true; } else g.lineTo(q.x, q.y);
-        }
-        const fade = 1 - Math.min(1, (a0 == null ? 1 : a0) / MESH_NM) * 0.8; g.strokeStyle = ramp(rough ? PAL.meshRough : PAL.mesh, fade); g.lineWidth = 1; g.stroke();
-      };
-      for (const rough of dbg.noMesh ? [] : [false]) {
-        for (let i = Math.ceil((craft.lat - rLat) / dLat); i <= Math.floor((craft.lat + rLat) / dLat); i++) trace((v) => [i * dLat, v], craft.lon - rLon, craft.lon + rLon, (STEP / (M_PER_NM * NM_PER_DEG * KFIX)), rough);
-        for (let i = Math.ceil((craft.lon - rLon) / dLon); i <= Math.floor((craft.lon + rLon) / dLon); i++) trace((v) => [v, i * dLon], craft.lat - rLat, craft.lat + rLat, STEP / (M_PER_NM * NM_PER_DEG), rough);
-      }
-    }
     for (const p of sim.s.pois) {
       if (p.type === 'dock') continue; const fl = seafloor.depthAt(p.lat, p.lon); if (fl == null || toward(craft, p).nm > range * 1.1 || !seen(p.lat, p.lon)) continue;
       g.strokeStyle = PAL.site; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); let st = false;

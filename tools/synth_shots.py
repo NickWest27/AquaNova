@@ -7,7 +7,6 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("smoke", os.path.join(ROOT, "tools", "smoke.py")); smoke = importlib.util.module_from_spec(spec); spec.loader.exec_module(smoke)
 tag = sys.argv[1] if len(sys.argv) > 1 else "now"
-V2 = "v2" in tag   # tags containing v2 draw the new floor (the SV 3D key)
 LOSONLY = tag == "losonly"   # what synthetic vision would look like if it drew only the line-of-sight chart (holes behind land): the rejected option
 PLACES = {"vineyard": (41.488, -70.70, 250, 12, 4), "woodshole": (41.49, -70.665, 350, 10, 4), "sea": (40.0, -70.5, 180, 60, 4), "owner": (39.5533, -71.0733, 20, 100, 4), "slope": (39.30, -72.00, 11, 750, 4), "canyon": (39.45, -72.05, 330, 400, 4)}
 server, site = smoke.start_server()
@@ -22,7 +21,6 @@ with sync_playwright() as p:
         if os.environ.get("PLACE") and os.environ["PLACE"] != name: continue
         js(f"const s=sim.s; Object.assign(s,{{lat:{la},lon:{lo},heading:{hdg},targetHeading:{hdg},depth:{depth},targetDepth:{depth},docked:false,at:null,speed:0,throttle:0,wpt:null,sonar:true}}); sf.fineFor([{{lat:{la},lon:{lo},nm:{nm}+1}}]); return 1"); page.wait_for_timeout(2500)
         js(f"sf.mark('shot', {la}, {lo}, {nm}); sf.mark('shot2', {la}, {lo}, {nm}+0.01); " + ("sf.isSeen = sf.isCharted; " if LOSONLY else "") + "return 1"); page.wait_for_timeout(300)
-        page.evaluate(f"window.__sv2 = {'true' if V2 else 'false'}")
         page.evaluate("window.__aq.open('main')"); page.wait_for_timeout(700)
         page.mouse.click(*page.evaluate(HB, "tab.vw")); page.wait_for_timeout(1500)
         page.screenshot(path=os.path.join(ROOT, "tools", "shots", f"sv_{name}_{tag}.png")); print("shot", name)

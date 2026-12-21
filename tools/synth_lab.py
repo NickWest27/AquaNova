@@ -15,7 +15,7 @@ with sync_playwright() as p:
     page.goto(f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?open=1&intake=0"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); page.wait_for_timeout(1000)
     for name, expr in TERRAINS.items():
         for hdg in (0, 37):
-            page.evaluate("""async ([expr, hdg, v2]) => { window.__sv2 = v2; const { createSynth } = await import('./js/synth.js'); const { seafloor: sf } = await import('./js/seafloor.js');
+            page.evaluate("""async ([expr, hdg, v2]) => { const { createSynth } = await import('./js/synth.js'); const { seafloor: sf } = await import('./js/seafloor.js');
               const lat0 = 40.0, lon0 = -70.0, kx = Math.cos(lat0*Math.PI/180);
               sf.depthAt = (la, lo) => { const n = (la-lat0)*111120, e = (lo-lon0)*111120*kx; return eval(expr); };
               sf.isSeen = () => true; sf.fineFor = () => {}; sf.tiles = { get: () => true }; sf.inside = () => true;

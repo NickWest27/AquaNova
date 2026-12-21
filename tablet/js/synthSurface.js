@@ -1,18 +1,15 @@
-// Synthetic vision, version 2 (owner, 2026-12-20: "the grid doesn't match the contour lines"; lines missing on slopes). The sea floor is ONE surface:
+// Synthetic vision floor (owner, 2026-12-20: "the grid doesn't match the contour lines"; lines missing on slopes). The sea floor is ONE surface:
 // a view-dependent height-field mesh in the craft's frame (forward f, sideways u, depth d), split into triangles. Contour lines (where depth crosses a level), the 100 m floor
-// lattice (where north or east crosses a multiple of 100 m, 500 m or 1 nm by distance) and the hidden-line horizon are all taken from the SAME triangles, interpolated in 3D
+// lattice (where north or east crosses a multiple of 100 m) and the hidden-line horizon are all taken from the SAME triangles, interpolated in 3D
 // and projected at the end (perspective-correct), so they agree by construction. The height stretch is one constant factor K (not one that grows with distance, which folded
 // the far floor in front of the near floor on slopes). Hidden lines: floating horizon, with a tolerance, from the strips nearer than the line's own.
 // drawSurface(g, env) draws it and returns { rowD, snap } for the markers and buoys (shown()).
-// Owner, 2026-12-20 (B-097): "two or three different grid sizes, relief hard to see". So: ONE lattice spacing (100 m, as the old floor), out to the whole view range, faded with distance exactly as the contours
-// are (it used to change 100 m / 500 m / 1 nm by distance); where perspective packs the lines closer than a few pixels, every 2nd (4th, 8th) line is dropped, never a new spacing; ONE contour spacing per frame (chosen from the floor in view, not per cell: it used to change with each cell's depth and with the
-// 0.5 degree tile that holds the fine data); and a hill-shade under the lines (lit and shaded faces of the same triangles) so slope and height read at a glance.
-const M_PER_NM = 1852, NM_PER_DEG = 60, ROWS2_D = 60, DL_D = 24, G = 100, SHADE_BINS = 5;
-const LIGHT = (() => { const l = [-0.55, 0.35, 0.76], n = Math.hypot(...l); return l.map((v) => v / n); })();   // from behind the viewer and a little to the left, high
+// B-097 (owner, 2026-12-20/21): ONE lattice spacing (100 m) out to the whole view range, faded with distance exactly as the contours are; where perspective packs the
+// lines closer than a few pixels every 2nd (4th, 8th) line is dropped, never a new spacing; ONE contour step per frame, chosen from the floor in view (not per cell).
+const M_PER_NM = 1852, NM_PER_DEG = 60, ROWS2 = 60, DL = 24, G = 100;
 
 export function drawSurface(g, e) {
-  const ROWS2 = e.dbg.rows || ROWS2_D, DL = e.dbg.dl || DL_D;   // debug switches (window.__synthDebug.rows / .dl) for measuring the cost
-  const { craft, W, cx, cy, F, range, FOV, PAL, ramp, seen, K, HULL_NM, levelsFor, fineLoaded, seafloor, dbg } = e;
+  const { craft, W, cx, cy, F, range, FOV, PAL, ramp, seen, K, HULL_NM, fineLoaded, seafloor, dbg } = e;
   const kx = NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180), hr = (craft.heading * Math.PI) / 180, sH = Math.sin(hr), cH = Math.cos(hr), tanH = Math.tan((FOV / 2) * Math.PI / 180);
   const fmax = range * M_PER_NM, f0 = 10, hc = Math.ceil((fmax * tanH * 1.3) / DL), NC = hc * 2, KFIX = Math.cos((Math.round(craft.lat) * Math.PI) / 180);
   const rowF = [], rowD = [];
@@ -41,31 +38,6 @@ export function drawSurface(g, e) {
     for (let L = Math.ceil(lo / step) * step; L <= hi; L += step) if (L > 0) out.push([L, loaded ? true : Math.abs(L % K) < 1e-6, S0]);
     return out;
   };
-  // shade of each vertex from the slope over a wide stencil (3 cells across, a row each way along): per-triangle slopes of a 90 m source are speckle
-  for (let j = 0; j < ROWS2; j++) for (let i = 0; i <= NC; i++) {
-    const v = V[j][i]; if (!v) continue; const W3 = 3, A = V[j][i - W3], B = V[j][i + W3], C = V[Math.max(0, j - 1)][i], D = V[Math.min(ROWS2 - 1, j + 1)][i];
-    const du = A && B ? (B.d - A.d) / (B.u - A.u) : 0, df = C && D && D.f > C.f ? (D.d - C.d) / (D.f - C.f) : 0, X = 6, nl = Math.hypot(df * X, du * X, 1);
-    v.sh = ((df * X) * LIGHT[0] + (du * X) * LIGHT[1] + LIGHT[2]) / nl - LIGHT[2];   // 0 on flat floor; > 0 lit
-  }
-  // ---- the hill-shade: lit and shaded faces, painted far to near (each strip over the one behind it), before any line ----
-  if (dbg.shade) for (let j = ROWS2 - 1; j >= 1; j--) {
-    const paths = []; for (let b = 0; b < 2 * SHADE_BINS; b++) paths.push(null);
-    const fadeR = Math.max(0, 1 - (rowD[j] / range) ** 1.4 * 0.9);
-    for (let i = 0; i < NC; i++) {
-      const a = V[j - 1][i], b = V[j - 1][i + 1], c = V[j][i + 1], d = V[j][i];
-      if (!a || !b || !c || !d || a.hv < 0.5 || b.hv < 0.5 || c.hv < 0.5 || d.hv < 0.5 || [a, b, c, d].every((v) => v.x < -30) || [a, b, c, d].every((v) => v.x > W + 30)) continue;
-      for (const tri of (i + j) & 1 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]) {
-        const [P, Q, R] = tri, sh = (P.sh + Q.sh + R.sh) / 3;
-        const k = Math.max(-1, Math.min(1, sh / 0.45)), bin = k >= 0 ? SHADE_BINS + Math.min(SHADE_BINS - 1, Math.floor(k * SHADE_BINS)) : SHADE_BINS - 1 - Math.min(SHADE_BINS - 1, Math.floor(-k * SHADE_BINS));
-        if (Math.abs(k) < 0.04) continue;
-        const pth = paths[bin] || (paths[bin] = new Path2D()); pth.moveTo(P.x, P.y); pth.lineTo(Q.x, Q.y); pth.lineTo(R.x, R.y); pth.closePath();
-      }
-    }
-    for (let b = 0; b < paths.length; b++) if (paths[b]) {
-      const lit = b >= SHADE_BINS, m = (lit ? b - SHADE_BINS : SHADE_BINS - 1 - b) + 1, al = (m / SHADE_BINS) * (lit ? 0.34 : 0.5) * fadeR;
-      g.fillStyle = lit ? `rgba(140,210,255,${al.toFixed(3)})` : `rgba(0,6,22,${al.toFixed(3)})`; g.fill(paths[b]);
-    }
-  }
   // ---- hidden lines: the floating horizon (smallest y of the nearer ground in each screen column) ----
   const hz = new Float32Array(W + 2).fill(Infinity), snap = [], TOL = 1.4;
   const segDraw = (path, x1, y1, x2, y2, dash) => {   // appends the visible pieces of a line to a path
