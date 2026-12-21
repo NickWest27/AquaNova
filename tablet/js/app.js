@@ -30,6 +30,8 @@ import { getPlayer, setPlayer, fill } from './player.js';
 import { runIntake } from './intake.js';
 import { startAria } from './aria.js';
 import { applyFit, portrait, getBezel } from './art.js';
+import { fullSize } from './screenInfo.js';
+import { BEZEL_CASE } from './pxFit.js';
 import { drawBezel } from './pxFit.js';
 import { armAway, catchUp, wakeNow, briefing, onWake, AWAY_CAPS, skipTime, peekAway, note as awayNote } from './away.js';
 import { isCommissioned, excuse, startLocked } from './unlocks.js';
@@ -211,9 +213,12 @@ function fit() {
   if (picture.w && ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return;
   if (!safe) { safe = document.createElement('div'); safe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(safe); }
   const cs = getComputedStyle(safe), T = parseFloat(cs.paddingTop) || 0, R = parseFloat(cs.paddingRight) || 0, B = parseFloat(cs.paddingBottom) || 0, L = parseFloat(cs.paddingLeft) || 0;
-  // B-099: the screen is the box the game paints in, the fixed body (inset 0), not window.innerHeight: on the iPad in standalone mode innerHeight can be a strip shorter than the
-  // painted area, which put the picture high and left a differently coloured strip at the bottom. The scale n is still chosen inside the safe area.
-  const vw = document.body.clientWidth || window.innerWidth, vh = document.body.clientHeight || window.innerHeight, W = Math.min(window.innerWidth, vw) - L - R, H = Math.min(window.innerHeight, vh) - T - B, dpr = window.devicePixelRatio || 1;
+  // B-099: the screen is the box the game paints in. window.innerHeight and the fixed body were both about 32 CSS px short of the real screen on the iPad in the Home Screen app, which put
+  // the picture high and left a strip under the bezel. screenInfo.fullSize() takes the largest of the window, 100vh, 100lvh and (in the Home Screen app) the screen; the body is sized to it,
+  // and the picture and the bezel are centred in it. n is still chosen inside the safe area and the window (never bigger than before).
+  const full = fullSize(), vw = full.w, vh = full.h, W = Math.min(window.innerWidth, vw) - L - R, H = Math.min(window.innerHeight, vh) - T - B, dpr = window.devicePixelRatio || 1;
+  Object.assign(document.body.style, { bottom: 'auto', right: 'auto', width: vw + 'px', height: vh + 'px' });
+  document.documentElement.style.background = document.body.style.background = getBezel() ? BEZEL_CASE : '';   // the same colour as the bezel under it, so no strip can show
   if (W <= 0 || H <= 0) return;
   const n = Math.max(1, Math.floor(Math.min((W * dpr) / ART_W, (H * dpr) / ART_H))), bw = (ART_W * n) / dpr, bh = (ART_H * n) / dpr;
   const snap = (v) => Math.round(v * dpr) / dpr, left = snap((vw - bw) / 2), top = snap((vh - bh) / 2);   // centred in the whole screen, equal margins on every side (owner, B-099); the safe-area insets only limit n

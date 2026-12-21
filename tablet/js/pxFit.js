@@ -11,6 +11,7 @@ import { GLYPHS } from './pxglyphs.js';
 
 const P = { case: '#343E52', hi: '#526075', lo: '#1D2330', rimHi: '#424E63', rim: '#12161F', glass: '#0B0F1A', vent: '#283040', led: '#3DDC84', ledLo: '#008751', plate: '#424E63', plateHi: '#637387', ink: '#12161F' };
 
+export const BEZEL_CASE = P.case;   // the monitor case colour: the page behind the bezel is this colour too (B-099)
 /** Keep the screen canvas cv fitted inside wrap. Returns { fit, destroy }. */
 export function pxFit(wrap, cv, { page = false, bezel = true, flex = false, onResize = null, coarse = 0 } = {}) {   // coarse: a flex screen drawn on a coarse grid, this many CSS px of the player's screen per art pixel (the bridge's NAV screens: 2.2), instead of 240 art rows   // flex: the screen takes the box's shape (320 x 240 or wider or taller) and fills it; onResize: draw again
   let bez = null;
