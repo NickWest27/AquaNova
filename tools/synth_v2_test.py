@@ -14,7 +14,7 @@ def check(name, ok, extra=""):
 server, site = smoke.start_server()
 IMG = {}
 DRAW = """async ([mode, expr, depth, hdg, v2]) => { const { createSynth } = await import('./js/synth.js'); const { seafloor: sf } = await import('./js/seafloor.js');
-  window.__sv2 = v2; window.__synthDebug = { noMesh: mode==='contours' || mode==='none', noContours: mode==='mesh' || mode==='none' };
+  window.__sv2 = v2; window.__synthDebug = { noMesh: mode==='contours' || mode==='none', noContours: mode==='mesh' || mode==='none', noShade: true };
   const dLat = 100/(1852*60), latC = Math.round(40/dLat)*dLat, lon0 = -70.0, kx = Math.cos(40*Math.PI/180);
   sf.depthAt = (la, lo) => { const n = (la-latC)*111120, e = (lo-lon0)*111120*kx; return eval(expr); };
   sf.isSeen = () => true; sf.fineFor = () => {}; sf.tiles = { get: () => true }; sf.inside = () => true;
@@ -40,10 +40,10 @@ with sync_playwright() as p:
     ys = lines(mesh, base, 250)
     miss = [n for n in (100, 200, 300, 400, 500) if not any(abs(y - yexp(n, 25, ramp)) < 1.6 for y in ys)]
     check("5 % slope: the lattice lines 100 to 500 m ahead are all there, within 1.6 px of the independent projection", not miss, (miss, [round(y, 1) for y in ys], {n: round(yexp(n, 25, ramp), 1) for n in (100, 200, 300, 400, 500)}))
-    # 2. contours and lattice agree where a contour lies on a lattice line (35, 40, 45, 50 m at 100, 200, 300, 400 m)
+    # 2. contours and lattice agree where a contour lies on a lattice line (50 m at 400 m: one contour spacing per frame (50 m here))
     yc = lines(cont, base, 400)
     bad = []
-    for n in (100, 200, 300, 400):
+    for n in (400,):
         e = yexp(n, 25, ramp)
         if not any(abs(y - e) < 1.6 for y in yc): bad.append((n, round(e, 1)))
     check("contours lie on the same lines as the lattice (within 1.6 px of the projection, near field included)", not bad, (bad, [round(y, 1) for y in yc]))
@@ -59,6 +59,14 @@ with sync_playwright() as p:
       window.__sv2 = true; window.__synthDebug = {}; document.body.innerHTML='<div id="h"></div>'; const syn=createSynth(document.getElementById('h'),{overlay:false,scale:1}); syn.setAspect(960/540); window.__real=[]; for(let i=0;i<5;i++){ const t=performance.now(); syn.draw({lat:41.49,lon:-70.7,heading:250,depth:12,pitch:0,roll:0,speed:0}); window.__real.push(performance.now()-t); } }""")
     ms = min(page.evaluate("window.__real"))
     check("a frame over the real chart takes under 150 ms (the best of five)", ms < 150, round(ms))
+    # 6. B-097: one lattice spacing in the whole frame (it was 100 m / 500 m / 1 nm by distance), and the hill-shade is painted (lit and shaded faces differ)
+    page.goto(f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?open=1&intake=0"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); page.wait_for_timeout(800)   # a fresh page: the earlier checks stub the sea floor
+    r = page.evaluate("""async () => { const sf=(await import('./js/seafloor.js')).seafloor; const { createSynth } = await import('./js/synth.js'); sf.loadTiles(sf.tilesNear(39.3,-72,30)); await new Promise(r=>setTimeout(r,4000)); sf.mark('s1',39.3,-72,4); sf.mark('s2',39.3,-72,8);
+      window.__sv2 = true; const out = {}; for (const shade of [true, false]) { window.__synthDebug = { stats: {}, noContours: true, noMesh: false, noShade: !shade }; document.body.innerHTML='<div id="h"></div>'; const syn=createSynth(document.getElementById('h'),{overlay:false,scale:1}); syn.setAspect(960/540); syn.draw({lat:39.3,lon:-72,heading:11,depth:200,pitch:0,roll:0,speed:0});
+        const c = syn.canvas, d = c.getContext('2d').getImageData(0,0,c.width,c.height).data; let n = 0, lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i+2]; if (v < lo) lo = v; if (v > hi) hi = v; } out[shade ? 'shaded' : 'plain'] = [lo, hi]; out.G = [...(window.__synthDebug.stats.G || [])]; }
+      return out; }""")
+    check("one lattice spacing (100 m) in the frame", r["G"] == [100], r["G"])
+    check("the hill-shade changes the picture", r["shaded"] != r["plain"], r)
     check("no page errors", not errs, errs)
     b.close()
 server.shutdown()

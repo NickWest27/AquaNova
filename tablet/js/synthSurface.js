@@ -4,7 +4,11 @@
 // and projected at the end (perspective-correct), so they agree by construction. The height stretch is one constant factor K (not one that grows with distance, which folded
 // the far floor in front of the near floor on slopes). Hidden lines: floating horizon, with a tolerance, from the strips nearer than the line's own.
 // drawSurface(g, env) draws it and returns { rowD, snap } for the markers and buoys (shown()).
-const M_PER_NM = 1852, NM_PER_DEG = 60, ROWS2 = 60, DL = 24;
+// Owner, 2026-12-20 (B-097): "two or three different grid sizes, relief hard to see". So: ONE lattice spacing (100 m, as the old floor), shown out to MESH_NM and faded smoothly to nothing there
+// (it used to change 100 m / 500 m / 1 nm by distance); ONE contour spacing per frame (chosen from the floor in view, not per cell: it used to change with each cell's depth and with the
+// 0.5 degree tile that holds the fine data); and a hill-shade under the lines (lit and shaded faces of the same triangles) so slope and height read at a glance.
+const M_PER_NM = 1852, NM_PER_DEG = 60, ROWS2 = 60, DL = 24, G = 100, MESH_NM = 1.2, SHADE_BINS = 5;
+const LIGHT = (() => { const l = [-0.55, 0.35, 0.76], n = Math.hypot(...l); return l.map((v) => v / n); })();   // from behind the viewer and a little to the left, high
 
 export function drawSurface(g, e) {
   const { craft, W, cx, cy, F, range, FOV, PAL, ramp, seen, K, HULL_NM, levelsFor, fineLoaded, seafloor, dbg } = e;
@@ -28,6 +32,39 @@ export function drawSurface(g, e) {
   }
   const proj = (f, u, d) => [cx + (F * u) / f, cy + (F * K * (d - craft.depth)) / f];
   for (const row of V) for (const v of row) if (v) { v.x = cx + (F * v.u) / v.f; v.y = cy + (F * K * (v.d - craft.depth)) / v.f; }
+  // one contour step for the whole frame, from the typical depth of the floor in view
+  const ds = []; for (const row of V) for (const v of row) if (v) ds.push(v.d); ds.sort((a, b) => a - b);
+  const med = ds.length ? ds[ds.length >> 1] : 500, S0 = med < 200 ? 10 : med < 500 ? 50 : 100;
+  const levels = (lo, hi, loaded) => {   // [level, known]: one line every S0 (every fifth one heavy); real data where the fine tile is loaded, else only the coarse levels are known
+    const out = [], step = S0, K = med < 500 ? 100 : 500;
+    for (let L = Math.ceil(lo / step) * step; L <= hi; L += step) if (L > 0) out.push([L, loaded ? true : Math.abs(L % K) < 1e-6, S0]);
+    return out;
+  };
+  // shade of each vertex from the slope over a wide stencil (3 cells across, a row each way along): per-triangle slopes of a 90 m source are speckle
+  for (let j = 0; j < ROWS2; j++) for (let i = 0; i <= NC; i++) {
+    const v = V[j][i]; if (!v) continue; const W3 = 3, A = V[j][i - W3], B = V[j][i + W3], C = V[Math.max(0, j - 1)][i], D = V[Math.min(ROWS2 - 1, j + 1)][i];
+    const du = A && B ? (B.d - A.d) / (B.u - A.u) : 0, df = C && D && D.f > C.f ? (D.d - C.d) / (D.f - C.f) : 0, X = 6, nl = Math.hypot(df * X, du * X, 1);
+    v.sh = ((df * X) * LIGHT[0] + (du * X) * LIGHT[1] + LIGHT[2]) / nl - LIGHT[2];   // 0 on flat floor; > 0 lit
+  }
+  // ---- the hill-shade: lit and shaded faces, painted far to near (each strip over the one behind it), before any line ----
+  if (!dbg.noShade) for (let j = ROWS2 - 1; j >= 1; j--) {
+    const paths = []; for (let b = 0; b < 2 * SHADE_BINS; b++) paths.push(null);
+    const fadeR = Math.max(0, 1 - (rowD[j] / range) ** 1.4 * 0.9);
+    for (let i = 0; i < NC; i++) {
+      const a = V[j - 1][i], b = V[j - 1][i + 1], c = V[j][i + 1], d = V[j][i];
+      if (!a || !b || !c || !d || a.hv < 0.5 || b.hv < 0.5 || c.hv < 0.5 || d.hv < 0.5 || [a, b, c, d].every((v) => v.x < -30) || [a, b, c, d].every((v) => v.x > W + 30)) continue;
+      for (const tri of (i + j) & 1 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]) {
+        const [P, Q, R] = tri, sh = (P.sh + Q.sh + R.sh) / 3;
+        const k = Math.max(-1, Math.min(1, sh / 0.45)), bin = k >= 0 ? SHADE_BINS + Math.min(SHADE_BINS - 1, Math.floor(k * SHADE_BINS)) : SHADE_BINS - 1 - Math.min(SHADE_BINS - 1, Math.floor(-k * SHADE_BINS));
+        if (Math.abs(k) < 0.04) continue;
+        const pth = paths[bin] || (paths[bin] = new Path2D()); pth.moveTo(P.x, P.y); pth.lineTo(Q.x, Q.y); pth.lineTo(R.x, R.y); pth.closePath();
+      }
+    }
+    for (let b = 0; b < paths.length; b++) if (paths[b]) {
+      const lit = b >= SHADE_BINS, m = (lit ? b - SHADE_BINS : SHADE_BINS - 1 - b) + 1, al = (m / SHADE_BINS) * (lit ? 0.34 : 0.5) * fadeR;
+      g.fillStyle = lit ? `rgba(140,210,255,${al.toFixed(3)})` : `rgba(0,6,22,${al.toFixed(3)})`; g.fill(paths[b]);
+    }
+  }
   // ---- hidden lines: the floating horizon (smallest y of the nearer ground in each screen column) ----
   const hz = new Float32Array(W + 2).fill(Infinity), snap = [], TOL = 1.4;
   const segDraw = (path, x1, y1, x2, y2, dash) => {   // appends the visible pieces of a line to a path
@@ -48,8 +85,8 @@ export function drawSurface(g, e) {
   for (let j = 1; j < ROWS2; j++) {
     snap[j] = hz.slice();
     const cells = [], styles = new Map();   // style key -> { path, colour, width }
-    const style = (colour, width) => { const k = colour + '|' + width; let s = styles.get(k); if (!s) { s = { path: new Path2D(), colour, width }; styles.set(k, s); } return s; };
-    const fRowMean = (rowF[j - 1] + rowF[j]) / 2, G = fRowMean < 700 ? 100 : fRowMean < 3000 ? 500 : M_PER_NM;
+    const style = (colour, width, alpha = 1) => { const k = colour + '|' + width + '|' + alpha; let s = styles.get(k); if (!s) { s = { path: new Path2D(), colour, width, alpha }; styles.set(k, s); } return s; };
+    const fRowMean = (rowF[j - 1] + rowF[j]) / 2, meshFade = Math.max(0, Math.min(1, (MESH_NM - fRowMean / M_PER_NM) / 0.4));   // the lattice: one spacing, fading out between 0.8 and 1.2 nm
     for (let i = 0; i < NC; i++) {
       const a = V[j - 1][i], b = V[j - 1][i + 1], c = V[j][i + 1], d = V[j][i];
       if (!a || !b || !c || !d || [a, b, c, d].every((v) => v.x < -30) || [a, b, c, d].every((v) => v.x > W + 30)) continue;
@@ -59,24 +96,24 @@ export function drawSurface(g, e) {
       for (const tri of tris) {
         if (!dbg.noContours) {
           const lo = Math.min(tri[0].d, tri[1].d, tri[2].d), hi = Math.max(tri[0].d, tri[1].d, tri[2].d);
-          if (hi - lo >= 0.01) for (const [L, known, mid] of levelsFor(lo, hi, fineLoaded(a.lat, a.lon))) {
+          if (hi - lo >= 0.01) for (const [L, known, mid] of levels(lo, hi, fineLoaded(a.lat, a.lon))) {
             const segs = []; isoline(tri, 'd', L, segs); if (!segs.length) continue;
-            const major = known && L % (mid < 200 ? 50 : 100) === 0, st = style(ramp(known ? (major ? PAL.major : PAL.minor) : PAL.interp, fade), known ? (major ? 2.4 : 1.6) : 1.3);
+            const major = Math.abs(L % (mid * 5)) < 1e-6, st = style(ramp(known ? (major ? PAL.major : PAL.minor) : PAL.interp, fade), known ? (major ? 2.4 : 1.6) : 1.3);
             for (const s of segs) segDraw(st.path, s[0], s[1], s[2], s[3], !known);
           }
         }
-        if (!dbg.noMesh) for (const field of ['N', 'E']) {   // the lattice: lines of equal north or east, spaced by distance
+        if (!dbg.noMesh && meshFade > 0) for (const field of ['N', 'E']) {   // the lattice: lines of equal north or east, spaced by distance
           const lo = Math.min(tri[0][field], tri[1][field], tri[2][field]), hi = Math.max(tri[0][field], tri[1][field], tri[2][field]);
           for (let k = Math.ceil(lo / G); k * G <= hi; k++) {
             const segs = []; isoline(tri, field, k * G, segs); if (!segs.length) continue;
-            const st = style(ramp(PAL.mesh, Math.max(0, fade * 0.9)), 1);
+            const st = style(ramp(PAL.mesh, Math.max(0, fade * 0.9)), 1, Math.round(meshFade * 8) / 8);
             for (const s of segs) segDraw(st.path, s[0], s[1], s[2], s[3], false);
             if (dbg.stats) { dbg.stats[field] = (dbg.stats[field] || 0) + segs.length; dbg.stats.G = dbg.stats.G || new Set(); dbg.stats.G.add(G); }
           }
         }
       }
     }
-    for (const s of styles.values()) { g.lineWidth = s.width; g.strokeStyle = s.colour; g.stroke(s.path); }
+    for (const s of styles.values()) { g.globalAlpha = s.alpha; g.lineWidth = s.width; g.strokeStyle = s.colour; g.stroke(s.path); } g.globalAlpha = 1;
     // this strip hides what lies behind it: raise the horizon along its near and far edges
     for (const q of cells) for (const [A, B] of [[q[0], q[1]], [q[3], q[2]]]) {
       const lx = Math.min(A.x, B.x), rx = Math.max(A.x, B.x); if (rx - lx < 1e-6) continue;
