@@ -27,11 +27,16 @@ with sync_playwright() as p:
     # "screen full": the browser's window AND the fixed body are 32 px short (viewport 1180 x 788) but screen.height is the full 820 and the app is in Home Screen mode (the owner's iPad, B-099)
     cases = [("iPad Air 11 (1180 x 820, DPR 2)", 1180, 820, 2, 0), ("iPad Air 11, innerHeight 32 px short", 1180, 820, 2, 32), ("iPad Air 11, innerHeight 62 px short", 1180, 820, 2, 62),
              ("iPad Air 11, window AND body 32 px short, screen full (Home Screen app)", 1180, 788, 2, "screen820"),
+             ("iPad Air 11, the owner's iPad: window 788, body 820, status bar inset 32, home bar inset 25", 1180, 788, 2, "owner"),
              ("iPad mini (1133 x 744, DPR 2)", 1133, 744, 2, 0), ("iPad 13-inch (1376 x 1032, DPR 2)", 1376, 1032, 2, 0), ("iPhone landscape (844 x 390, DPR 3)", 844, 390, 3, 0)]
     for name, w, h, dpr, short in cases:
         ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr, has_touch=True)
         mock = ""
-        if short == "screen820": mock = "Object.defineProperty(navigator, 'standalone', { get: () => true }); Object.defineProperty(window.screen, 'width', { get: () => 1180 }); Object.defineProperty(window.screen, 'height', { get: () => 820 });"
+        inset = 0
+        if short == "owner":
+            inset = 32   # the owner's Screen numbers (B-099 round 3): status bar 32 at the top, home bar 25 at the bottom (it overlays: not taken off), screen 820, window 788
+            mock = "Object.defineProperty(navigator, 'standalone', { get: () => true }); Object.defineProperty(window.screen, 'width', { get: () => 1180 }); Object.defineProperty(window.screen, 'height', { get: () => 820 }); window.__safeOverride = { T: 32, R: 0, B: 25, L: 0 };"
+        elif short == "screen820": mock = "Object.defineProperty(navigator, 'standalone', { get: () => true }); Object.defineProperty(window.screen, 'width', { get: () => 1180 }); Object.defineProperty(window.screen, 'height', { get: () => 820 });"
         elif short: mock = SHORT % short
         ctx.add_init_script("try { localStorage.setItem('aquaNova_bezel', 'on'); } catch (e) {}" + mock)
         pg = ctx.new_page(); errs = []
@@ -41,13 +46,14 @@ with sync_playwright() as p:
         if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
         pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(1500)
         r = pg.evaluate("""(()=>{const b=document.querySelector('#scene-wrap').getBoundingClientRect(), z=document.getElementById('bezel'), zb=z&&z.getBoundingClientRect(), body=document.body;return {l:b.left,t:b.top,w:b.width,h:b.height,bw:body.clientWidth,bh:body.clientHeight,bez:!!z&&!z.hidden,zl:zb&&zb.left,zt:zb&&zb.top,zr:zb&&zb.right,zb:zb&&zb.bottom}})()""")
-        if short == "screen820": h = 820
+        if short in ("screen820", "owner"): h = 820
         n = max(1, int(min(w * dpr / 320, h * dpr / 240)))   # the scale rule: the biggest whole number that fits (no insets here)
         check(f"{name}: the picture is n = {n} (whole-number scale, unchanged)", abs(r["w"] - 320 * n / dpr) < 0.6 and abs(r["h"] - 240 * n / dpr) < 0.6, r)
-        check(f"{name}: centred in the whole screen, equal margins left/right and top/bottom", abs(r["l"] - (r["bw"] - r["l"] - r["w"])) < 1 and abs(r["t"] - (r["bh"] - r["t"] - r["h"])) < 1, r)
+        check(f"{name}: centred in what is visible: equal margins left/right, and top (below the status bar inset {inset}) = bottom", abs(r["l"] - (r["bw"] - r["l"] - r["w"])) < 1 and abs((r["t"] - inset) - (r["bh"] - r["t"] - r["h"])) < 1, r)
+        if short == "owner": check(f"{name}: the picture starts at 66 (32 + 34), 34 below it", abs(r["t"] - 66) < 1 and abs(r["bh"] - r["t"] - r["h"] - 34) < 1, r)
         check(f"{name}: the bezel is on and reaches every edge of the screen (no strip)", r["bez"] and r["zl"] <= 0.5 and r["zt"] <= 0.5 and r["zr"] >= r["bw"] - 0.5 and r["zb"] >= r["bh"] - 0.5, r)
-        if short == "screen820": check(f"{name}: the painted area is the whole screen (820 high), not the short window", r["bh"] == 820 and r["zb"] >= 819.5, r)
-        if short == "screen820": check(f"{name}: the page background is the bezel colour (no strip can show)", pg.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(52, 62, 82)", pg.evaluate("getComputedStyle(document.body).backgroundColor"))
+        if short in ("screen820", "owner"): check(f"{name}: the painted area is the whole screen (820 high), not the short window", r["bh"] == 820 and r["zb"] >= 819.5, r)
+        if short in ("screen820", "owner"): check(f"{name}: the page background is the bezel colour (no strip can show)", pg.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(52, 62, 82)", pg.evaluate("getComputedStyle(document.body).backgroundColor"))
         check(f"{name}: no page errors", not errs, errs)
         ctx.close()
 

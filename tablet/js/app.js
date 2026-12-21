@@ -30,7 +30,7 @@ import { getPlayer, setPlayer, fill } from './player.js';
 import { runIntake } from './intake.js';
 import { startAria } from './aria.js';
 import { applyFit, portrait, getBezel } from './art.js';
-import { fullSize } from './screenInfo.js';
+import { fullSize, measure } from './screenInfo.js';
 import { BEZEL_CASE } from './pxFit.js';
 import { drawBezel } from './pxFit.js';
 import { armAway, catchUp, wakeNow, briefing, onWake, AWAY_CAPS, skipTime, peekAway, note as awayNote } from './away.js';
@@ -206,22 +206,21 @@ document.addEventListener('pin-pulse', () => { const pin = $('#pin'); if (pin.hi
 // room stage (1920 x 1440) and the station pages, PED, communicator and corner buttons (1024 x 768) are all scaled to that box. Everything
 // outside it is the bezel (Display > Monitor bezel) or plain dark; nothing else is drawn there.
 const PAGE_W = 1024, PAGE_H = 768, ART_W = 320, ART_H = 240;
-let safe = null, bezCv = null;
+let bezCv = null;
 export const picture = { left: 0, top: 0, w: 0, h: 0, n: 1 };
 function fit() {
   const ae = document.activeElement;   // the iPad keyboard shrinks the visible area: keep the picture as it is while a text field has the keyboard (owner, 2026-12-09)
   if (picture.w && ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return;
-  if (!safe) { safe = document.createElement('div'); safe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(safe); }
-  const cs = getComputedStyle(safe), T = parseFloat(cs.paddingTop) || 0, R = parseFloat(cs.paddingRight) || 0, B = parseFloat(cs.paddingBottom) || 0, L = parseFloat(cs.paddingLeft) || 0;
   // B-099: the screen is the box the game paints in. window.innerHeight and the fixed body were both about 32 CSS px short of the real screen on the iPad in the Home Screen app, which put
-  // the picture high and left a strip under the bezel. screenInfo.fullSize() takes the largest of the window, 100vh, 100lvh and (in the Home Screen app) the screen; the body is sized to it,
-  // and the picture and the bezel are centred in it. n is still chosen inside the safe area and the window (never bigger than before).
-  const full = fullSize(), vw = full.w, vh = full.h, W = Math.min(window.innerWidth, vw) - L - R, H = Math.min(window.innerHeight, vh) - T - B, dpr = window.devicePixelRatio || 1;
+  // the picture high and left a strip under the bezel. screenInfo.fullSize() takes the largest of the window, 100vh, 100lvh and (in the Home Screen app) the screen; the body (and the bezel)
+  // fill it. The picture is centred in what the player can see: below the top safe-area inset (the status bar covers it) down to the bottom of the painted area (the home bar overlays, so the
+  // bottom inset is not taken off), and between the left and right insets. n is the biggest whole number that fits that region.
+  const { T, R, L } = measure(), full = fullSize(), vw = full.w, vh = full.h, W = vw - L - R, H = vh - T, dpr = window.devicePixelRatio || 1;
   Object.assign(document.body.style, { bottom: 'auto', right: 'auto', width: vw + 'px', height: vh + 'px' });
   document.documentElement.style.background = document.body.style.background = getBezel() ? BEZEL_CASE : '';   // the same colour as the bezel under it, so no strip can show
   if (W <= 0 || H <= 0) return;
   const n = Math.max(1, Math.floor(Math.min((W * dpr) / ART_W, (H * dpr) / ART_H))), bw = (ART_W * n) / dpr, bh = (ART_H * n) / dpr;
-  const snap = (v) => Math.round(v * dpr) / dpr, left = snap((vw - bw) / 2), top = snap((vh - bh) / 2);   // centred in the whole screen, equal margins on every side (owner, B-099); the safe-area insets only limit n
+  const snap = (v) => Math.round(v * dpr) / dpr, left = snap(L + (W - bw) / 2), top = snap(T + (H - bh) / 2);   // centred in the visible region (B-099 round 3)
   Object.assign(picture, { left, top, w: bw, h: bh, n });
   const root = document.documentElement.style;
   root.setProperty('--pic-l', left + 'px'); root.setProperty('--pic-t', top + 'px'); root.setProperty('--pic-w', bw + 'px'); root.setProperty('--pic-h', bh + 'px');

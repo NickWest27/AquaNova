@@ -21,7 +21,7 @@ export function measure() {
     innerW: window.innerWidth, innerH: window.innerHeight, bodyW: b.clientWidth, bodyH: b.clientHeight, docW: d.clientWidth, docH: d.clientHeight,
     vvW: vv ? px(vv.width) : null, vvH: vv ? px(vv.height) : null, vvTop: vv ? px(vv.offsetTop) : null, vvScale: vv ? vv.scale : null,
     scrW: screen.width, scrH: screen.height, availH: screen.availHeight, dpr: window.devicePixelRatio || 1, standalone: isStandalone(),
-    T: cs ? parseFloat(cs.paddingTop) || 0 : 0, R: cs ? parseFloat(cs.paddingRight) || 0 : 0, B: cs ? parseFloat(cs.paddingBottom) || 0 : 0, L: cs ? parseFloat(cs.paddingLeft) || 0 : 0,
+    ...(window.__safeOverride || { T: cs ? parseFloat(cs.paddingTop) || 0 : 0, R: cs ? parseFloat(cs.paddingRight) || 0 : 0, B: cs ? parseFloat(cs.paddingBottom) || 0 : 0, L: cs ? parseFloat(cs.paddingLeft) || 0 : 0 }),   // window.__safeOverride: tests only
     vh: h('vh'), svh: h('svh'), lvh: h('lvh'), dvh: h('dvh'), fixed100: h('full'),
   };
 }
