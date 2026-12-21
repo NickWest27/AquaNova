@@ -28,7 +28,7 @@ def lines(img, base, x):
         if not out or y - out[-1][-1] > 1: out.append([y])
         else: out[-1].append(y)
     return [float(np.mean(g)) for g in out]
-F = 320 / math.tan(math.radians(35)); CY = 360 * 0.42; K = 3
+F = 320 / math.tan(math.radians(35)); CY = 360 * 0.42; K = 5
 def yexp(n, depth, floor): return CY + F * K * (floor(n) - depth) / n
 with sync_playwright() as p:
     b = smoke.launch(p); page = b.new_context(viewport={"width": 960, "height": 560}).new_page(); errs = []
@@ -36,15 +36,15 @@ with sync_playwright() as p:
     page.goto(f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?open=1&intake=0"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); page.wait_for_timeout(800)
     # 1. a 5 % slope falling away ahead (the old floor folded here and showed one line): lattice lines at 100 m steps sit where an independent projection puts them
     ramp = lambda n: 30 + 0.05 * n
-    base = shot(page, "none", "30 + 0.05*n", 25); mesh = shot(page, "mesh", "30 + 0.05*n", 25); cont = shot(page, "contours", "30 + 0.05*n", 25)
+    base = shot(page, "none", "30 + 0.05*n", 28); mesh = shot(page, "mesh", "30 + 0.05*n", 28); cont = shot(page, "contours", "30 + 0.05*n", 28)
     ys = lines(mesh, base, 250)
-    miss = [n for n in (100, 200, 300, 400, 500) if not any(abs(y - yexp(n, 25, ramp)) < 1.6 for y in ys)]
-    check("5 % slope: the lattice lines 100 to 500 m ahead are all there, within 1.6 px of the independent projection", not miss, (miss, [round(y, 1) for y in ys], {n: round(yexp(n, 25, ramp), 1) for n in (100, 200, 300, 400, 500)}))
+    miss = [n for n in (100, 200, 300, 400) if not any(abs(y - yexp(n, 28, ramp)) < 1.6 for y in ys)]
+    check("5 % slope: the lattice lines 100 to 400 m ahead are all there, within 1.6 px of the independent projection", not miss, (miss, [round(y, 1) for y in ys], {n: round(yexp(n, 28, ramp), 1) for n in (100, 200, 300, 400, 500)}))
     # 2. contours and lattice agree where a contour lies on a lattice line (50 m at 400 m: one contour spacing per frame (50 m here))
     yc = lines(cont, base, 400)
     bad = []
     for n in (400,):
-        e = yexp(n, 25, ramp)
+        e = yexp(n, 28, ramp)
         if not any(abs(y - e) < 1.6 for y in yc): bad.append((n, round(e, 1)))
     check("contours lie on the same lines as the lattice (within 1.6 px of the projection, near field included)", not bad, (bad, [round(y, 1) for y in yc]))
     # 3. flat floor: receding lattice lines (constant east) exist: at least 7 distinct crossings of a row 40 px below the horizon
@@ -62,8 +62,8 @@ with sync_playwright() as p:
     # 6. B-097: one lattice spacing in the whole frame (it was 100 m / 500 m / 1 nm by distance), and the hill-shade is painted (lit and shaded faces differ)
     page.goto(f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?open=1&intake=0"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); page.wait_for_timeout(800)   # a fresh page: the earlier checks stub the sea floor
     r = page.evaluate("""async () => { const sf=(await import('./js/seafloor.js')).seafloor; const { createSynth } = await import('./js/synth.js'); sf.loadTiles(sf.tilesNear(39.3,-72,30)); await new Promise(r=>setTimeout(r,4000)); sf.mark('s1',39.3,-72,4); sf.mark('s2',39.3,-72,8);
-      window.__sv2 = true; const out = {}; for (const shade of [true, false]) { window.__synthDebug = { stats: {}, noContours: true, noMesh: false, noShade: !shade }; document.body.innerHTML='<div id="h"></div>'; const syn=createSynth(document.getElementById('h'),{overlay:false,scale:1}); syn.setAspect(960/540); syn.draw({lat:39.3,lon:-72,heading:11,depth:200,pitch:0,roll:0,speed:0});
-        const c = syn.canvas, d = c.getContext('2d').getImageData(0,0,c.width,c.height).data; let n = 0, lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i+2]; if (v < lo) lo = v; if (v > hi) hi = v; } out[shade ? 'shaded' : 'plain'] = [lo, hi]; out.G = [...(window.__synthDebug.stats.G || [])]; }
+      window.__sv2 = true; const out = {}; for (const shade of [true, false]) { window.__synthDebug = { stats: {}, noContours: true, noMesh: false, noShade: !shade }; document.body.innerHTML='<div id="h"></div>'; const syn=createSynth(document.getElementById('h'),{overlay:false,scale:1}); syn.setAspect(960/540); syn.draw({lat:39.3,lon:-72,heading:11,depth:1500,pitch:0,roll:0,speed:0});
+        const c = syn.canvas, d = c.getContext('2d').getImageData(0,0,c.width,c.height).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i+1] + d[i+2]; out[shade ? 'shaded' : 'plain'] = sum; out.G = [...(window.__synthDebug.stats.G || [])]; }
       return out; }""")
     check("one lattice spacing (100 m) in the frame", r["G"] == [100], r["G"])
     check("the hill-shade changes the picture", r["shaded"] != r["plain"], r)

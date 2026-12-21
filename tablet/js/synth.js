@@ -23,7 +23,7 @@ const PAL = { sky: ['#071324', '#0C213D', '#113259', '#174575'], major: ['#87DCF
 const ramp = (r, fade) => r[Math.max(0, Math.min(r.length - 1, Math.floor((1 - fade) * r.length * 1.2)))];   // fade 1 = near (brightest)
 // Version 2 of the floor (owner, 2026-12-20, to compare with the old one): one triangle surface for the contours, the lattice and the hidden lines (synthSurface.js), a constant
 // height stretch EXAG2 instead of one that grows with distance. Switch: the SV 3D key on the VW tab (saved in the browser), or window.__sv2.
-export const EXAG2 = 3;
+export const EXAG2 = 5;
 export const svV2 = () => { try { return typeof window !== 'undefined' && (window.__sv2 === true || (window.__sv2 !== false && localStorage.getItem('aq_sv') === 'v2')); } catch (e) { return false; } };
 export const setSvV2 = (on) => { try { localStorage.setItem('aq_sv', on ? 'v2' : 'v1'); } catch (e) { /* private window: the switch lasts until reload */ } if (typeof window !== 'undefined') window.__sv2 = !!on; };
 export const FOV = 70, VIEW_NM = 4, HULL_NM = 0.25, EXAG = 5;   // a window: 70 degrees across, 4 nm of sight at most; only ground the craft can see is drawn (see seen() below). EXAG stretches height only, so gentle slopes read (1 = true scale, which looks flat).
