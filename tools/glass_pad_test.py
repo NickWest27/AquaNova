@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""B-079 (owner): the whole game is centred in the screen, and the title keeps a plain dark border, equal at top and bottom, where iPadOS 26 draws its glass blur.
+"""B-079 (owner): the whole game is centred in the screen (B-099: also with the bezel on and a window.innerHeight shorter than the painted area), and the title keeps a plain dark border, equal at top and bottom, where iPadOS 26 draws its glass blur.
 The picture's scale n is not changed (iPad Air 11-inch, 1180 x 820 CSS at DPR 2: n = 6).  python3 tools/glass_pad_test.py"""
 import importlib.util, os
 from playwright.sync_api import sync_playwright
@@ -11,17 +11,36 @@ def check(n, ok, x=""):
     print(("ok   " if ok else "FAIL ") + n + (f"  {x}" if x and not ok else ""))
     if not ok: fails.append(n)
 with sync_playwright() as p:
-    b = sm.launch(p); pg = b.new_context(viewport={"width": 1180, "height": 820}, device_scale_factor=2, has_touch=True).new_page(); errs = []
+    b = sm.launch(p)
+    # the title and the picture on the iPad Air 11-inch (B-079)
+    pg = b.new_context(viewport={"width": 1180, "height": 820}, device_scale_factor=2, has_touch=True).new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
     pg.goto(base + "?open=1"); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
     t = pg.evaluate("""(()=>{const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return {l:b.left,t:b.top,w:b.width,h:b.height}};const bg=getComputedStyle(document.querySelector('.splash-bg'));return {card:r('.splash-card'),bg:r('.splash-bg'),top:parseFloat(bg.top),bottom:parseFloat(bg.bottom),vw:innerWidth,vh:innerHeight}})()""")
     check("title: the card is centred (left/right and top/bottom)", abs(t["card"]["l"] * 2 + t["card"]["w"] - t["vw"]) < 2 and abs(t["card"]["t"] * 2 + t["card"]["h"] - t["vh"]) < 2, t)
     check("title: a plain dark border at the top, the same at the bottom (28 px or the safe area)", t["top"] >= 28 and t["top"] == t["bottom"], t)
-    pg.tap("#board-btn"); pg.wait_for_timeout(2500)
-    if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
-    w = pg.evaluate("(()=>{const b=document.querySelector('#scene-wrap').getBoundingClientRect();return {l:b.left,t:b.top,w:b.width,h:b.height,vw:innerWidth,vh:innerHeight}})()")
-    check("the picture is n = 6 (960 x 720 CSS): the scale is unchanged", w["w"] == 960 and w["h"] == 720, w)
-    check("the picture is centred: equal left and right, equal top and bottom", abs(w["l"] - (w["vw"] - w["l"] - w["w"])) < 1 and abs(w["t"] - (w["vh"] - w["t"] - w["h"])) < 1, w)
-    check("no page errors", not errs, errs)
+    pg.context.close()
+
+    # B-099 (owner): the picture is centred in the whole screen with the bezel on, whatever innerHeight says, and the bezel reaches every edge (no strip at the bottom).
+    # Devices: iPad Air 11-inch, and a standalone iPad whose window.innerHeight is 32 px shorter than the painted area (the owner's iPad), iPad mini, 13-inch iPad, iPhone landscape.
+    SHORT = "Object.defineProperty(window, 'innerHeight', { get: () => document.documentElement.clientHeight - %d }); Object.defineProperty(window, 'outerHeight', { get: () => 0 });"
+    cases = [("iPad Air 11 (1180 x 820, DPR 2)", 1180, 820, 2, 0), ("iPad Air 11, innerHeight 32 px short", 1180, 820, 2, 32), ("iPad Air 11, innerHeight 62 px short", 1180, 820, 2, 62),
+             ("iPad mini (1133 x 744, DPR 2)", 1133, 744, 2, 0), ("iPad 13-inch (1376 x 1032, DPR 2)", 1376, 1032, 2, 0), ("iPhone landscape (844 x 390, DPR 3)", 844, 390, 3, 0)]
+    for name, w, h, dpr, short in cases:
+        ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr, has_touch=True)
+        ctx.add_init_script("try { localStorage.setItem('aquaNova_bezel', 'on'); } catch (e) {}" + (SHORT % short if short else ""))
+        pg = ctx.new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
+        pg.goto(base + "?open=1"); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000)
+        pg.tap("#board-btn"); pg.wait_for_timeout(2500)
+        if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
+        pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(1500)
+        r = pg.evaluate("""(()=>{const b=document.querySelector('#scene-wrap').getBoundingClientRect(), z=document.getElementById('bezel'), zb=z&&z.getBoundingClientRect(), body=document.body;return {l:b.left,t:b.top,w:b.width,h:b.height,bw:body.clientWidth,bh:body.clientHeight,bez:!!z&&!z.hidden,zl:zb&&zb.left,zt:zb&&zb.top,zr:zb&&zb.right,zb:zb&&zb.bottom}})()""")
+        n = max(1, int(min(w * dpr / 320, h * dpr / 240)))   # the scale rule: the biggest whole number that fits (no insets here)
+        check(f"{name}: the picture is n = {n} (whole-number scale, unchanged)", abs(r["w"] - 320 * n / dpr) < 0.6 and abs(r["h"] - 240 * n / dpr) < 0.6, r)
+        check(f"{name}: centred in the whole screen, equal margins left/right and top/bottom", abs(r["l"] - (r["bw"] - r["l"] - r["w"])) < 1 and abs(r["t"] - (r["bh"] - r["t"] - r["h"])) < 1, r)
+        check(f"{name}: the bezel is on and reaches every edge of the screen (no strip)", r["bez"] and r["zl"] <= 0.5 and r["zt"] <= 0.5 and r["zr"] >= r["bw"] - 0.5 and r["zb"] >= r["bh"] - 0.5, r)
+        check(f"{name}: no page errors", not errs, errs)
+        ctx.close()
     b.close()
 print("FAILED: " + ", ".join(fails) if fails else "All checks passed."); raise SystemExit(1 if fails else 0)
