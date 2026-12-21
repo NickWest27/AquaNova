@@ -18,7 +18,7 @@ Route B (a generator that makes short video clips): send me the clip (MP4 or a n
 ## Style paragraph (put this in front of every prompt)
 > 90s sci-fi PC game cut-scene art, painterly pixel art with visible chunky pixels and a thin dark outline, deep-sea setting: dark navy and cobalt water, teal and cyan highlights, warm amber rim light and amber lamps, light from the upper left, marine snow drifting. The submarine is the **Aqua Nova**: a long, smooth, dark blue-grey hull with a rounded blunt nose, a wide wing on each side with a hydro-jet intake underneath, a slim tail with a small vertical fin and two small horizontal fins, panel lines and a few small amber and cyan lights. Calm, believable, a little lonely (the feeling of SeaQuest DSV, not a monster movie). No readable text anywhere: no letters, numbers, logos or watermark.
 
-Reference pictures to attach: `art_src/concept/aqua_nova_concept_original.png` (the ship on transparency), `art_src/concept/aqua_nova_canyon_concept.jpg` (the ship in a canyon with lights), `tablet/retro/assets/drydock_original.jpg` (the painterly look of the current art).
+Reference pictures to attach: for the AURA, `art_src/concept/aura_reference_photo.jpg` (the boxy orange AURA); for the ship `art_src/concept/aqua_nova_concept_original.png` (the ship on transparency), `art_src/concept/aqua_nova_canyon_concept.jpg` (the ship in a canyon with lights), `tablet/retro/assets/drydock_original.jpg` (the painterly look of the current art).
 
 ## Cut scene 1: FLY BY
 **What the player sees (about 8 seconds):** the camera looks across a deep canyon in the dark. The Aqua Nova enters small and far on the left, glides across the frame, passing nearer the camera as she goes, and leaves on the right. The background drifts slowly the other way (parallax), marine snow streams past, her tail jets leave a faint bubble trail. The same cut scene works for any "from one place to another" trip.
@@ -62,10 +62,10 @@ Prompts:
 [style paragraph] Two searchlight beams on a PURE BLACK background, 4:3: two soft cones of pale cyan-white light starting at one point on the left-centre (where a ship's nose would be) and fanning out to the RIGHT, one pointing slightly up and one slightly down, with floating particles caught in the light. Nothing else in the picture, pure black everywhere else. No text.
 ```
 ```
-[style paragraph] A small autonomous underwater vehicle called an AURA, alone, side view, nose pointing LEFT, centred, on a FLAT SOLID MAGENTA (#FF00FF) background: a slim torpedo-shaped body about 3 metres long, matte grey-blue, small swept fins at the tail, a small cyan sensor ring behind the nose and an amber tail light. No text.
+[style paragraph] A small autonomous underwater vehicle called an AURA, alone, side view, front pointing LEFT, centred, on a FLAT SOLID MAGENTA (#FF00FF) background: a compact boxy machine about 2.5 metres long, a rounded-box body in bright safety orange with a darker panel on top and a few small black vent squares, a black open frame at the front holding a camera and sensor cluster with two glowing cyan lenses, a big round ducted thruster on each side at the rear (a shrouded fan with a glowing cyan hub), a black skid frame underneath. Chunky pixels, thin dark outline. No text.
 ```
 ```
-[style paragraph] The same small AURA vehicle shown as a fast motion streak, nose pointing LEFT, a long soft blur trailing behind it with a thin line of bubbles, on a FLAT SOLID MAGENTA (#FF00FF) background. No text.
+[style paragraph] The same boxy orange AURA vehicle (rounded orange body, black front frame with two cyan lenses, a round ducted thruster with a cyan hub on each side) shown as a fast motion streak, front pointing LEFT, a long soft blur trailing behind it from the thrusters with a thin line of bubbles, on a FLAT SOLID MAGENTA (#FF00FF) background. No text.
 ```
 ```
 [style paragraph] A cut-scene picture, 4:3, the same sea floor as the previous picture (the Aqua Nova hovering centre-left, nose toward the right) but now brightly lit by two searchlights sweeping across the floor on the right: rocks, the curved ribs of an old wreck, a drifting silt cloud, one small startled fish, everything beyond the beams still black. No text.
@@ -73,7 +73,7 @@ Prompts:
 **How the game plays it:** the camera drifts in very slowly (3% over the scene); S2 is added as glow (blend mode) and swings left and right with a soft ease; where the beams pass, S5 shows through (a mask follows the beam) so the floor is "revealed" by the light; the AURA crosses from right to left in about 1.2 seconds, first as the blurred streak (S4) then as the clean sprite (S3) as it slows, bubbles trailing; sound: `shipHum` low, `sonarPing` once when the beam hits the wreck, a quick `bubbles` as the AURA passes. Tap skips.
 
 ## What I need to know from the owner
-1. **The AURA's look.** The text above is a draft ("slim torpedo, grey-blue, cyan sensor ring"). If you have a picture of an AURA or a different idea, attach it and I rewrite the AURA prompt.
+1. **The AURA's look: settled** (the owner's picture of 2026-12-21, kept as `art_src/concept/aura_reference_photo.jpg`, a photo of the launch bay screen): a compact **boxy orange vehicle**, not a torpedo: rounded-box orange body, black open frame at the front with a camera and sensor cluster (cyan lenses), a round ducted thruster with a glowing cyan hub on each side at the rear, a black skid frame; it sits on a white cradle in the bay. The two AURA prompts above use it. Attach that picture as a reference for them.
 2. **Route A (layers) or route B (video clips)?** I recommend A.
 3. **Where the cut scenes play:** my suggestion is (1) on undocking and on arriving at a port, and during a long passage under time warp; (2) when the ship stops on a point of interest or a search, and when the Captain gives "hold position". The integration session decides the hooks.
 4. **More cut scenes later?** Candidates: docking at the pier, diving and surfacing, launching an AURA from the bay, the Tern leaving. Say which, and I write them the same way.
