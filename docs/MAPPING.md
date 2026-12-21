@@ -133,3 +133,19 @@ Left over, none of it the B-096 fault: about 180 blocks are nodes that read land
 **Height stretch 5x (owner, 2026-12-21):** `EXAG2` 3 to 5 in `tablet/js/synth.js`. One constant K for the surface, the markers (`EXF`), the buoys and the hidden-line test, so they agree. The SV 3D floor has no near-hull true-scale ramp (the old floor does): a growing stretch folded the far floor in front of the near floor on slopes, which is why v2 uses a constant. Checked: hill-shade has no clipping at the window top and no new speckle; `synth_v2_test` now uses K = 5 (craft 28 m over the test slope so the 100 m line stays on screen; lines 100 to 400 m). Note: with 5x, a floor more than about 700 m below the ship drops out of the window; the depth is still on the tape.
 
 **Lattice to the whole 4 nm window (owner decision, 2026-12-21):** the lattice is drawn at every distance in the window, still ONE 100 m spacing, and its colour and brightness follow the same distance fade as the contours (`fade`, the `(distance / range) ** 1.4` term; line alpha 0.3 to 1). Where perspective packs lines closer than a few pixels (vertical gap per 100 m under 3, 1.5, 0.75 px) every 2nd, 4th or 8th line is dropped (decided per strip from the floor's height under the craft): the spacing rule stays 100 m. The hill-shade uses the same row fade as the lines and covers only vertices the lines use (seen ground), so no dim ground shows past where the lines end. Frame time at 4 nm on the canyon scene, desktop headless: about 60 ms (first frames about 100 to 130 ms while tiles settle); the earlier 1.2 nm lattice was about 45 ms. Test: `synth_v2_test` checks the lattice reaches past 3 nm and has one spacing. Pictures: `b097_sv3d_off/on.png` updated.
+
+**Cost of SV 3D, measured 2026-12-21 (owner asked; canyon scene 39.45N 72.05W, 400 m, heading 330, 4 nm, desktop headless, median of 20 frames after 5 warm-up, three rounds; first three frames of a cold page: 90 / 64 / 41 ms, 153 / 92 / 97 in the first run):**
+
+| variant | ms / frame | what it loses |
+|---|---|---|
+| lattice + contours + hill-shade | 48 to 49 (49 to 69 on a busier run) | nothing |
+| lattice + contours (**now the default**) | 26 to 29 | no lit/shaded faces; relief is read from the lines only |
+| lattice only | 23 to 25 | no depth lines |
+| contours only | 14 to 15 | no lattice (the part that shows slope shape) |
+| 45 rows instead of 60 | 25 | far floor sampled more coarsely (long strips) |
+| 36 rows | 22 to 29 | same, more so |
+| lateral step 36 m instead of 24 m | 19 to 21 | lines a little less smooth across the view |
+| 45 rows + 36 m | 17 to 18 | both |
+| 36 rows + 36 m | 15 to 23 | both |
+
+The hill-shade was 22 ms of 48, **about 45 % of the frame**, so it is **off by default** in SV 3D (code kept: `window.__synthDebug.shade = true`). Debug knobs for the cost: `__synthDebug.rows`, `.dl`. Most of the rest is building the surface (a depth lookup per vertex), which is why the lattice alone is nearly as dear as everything: fewer vertices is the lever. Cheapest combination that keeps the look: the default without the shade, plus lateral step 36 m (about 20 ms, -25 %); 45 rows + 36 m is about 17 ms. Not applied: the owner has not asked for it.

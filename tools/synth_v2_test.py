@@ -14,7 +14,7 @@ def check(name, ok, extra=""):
 server, site = smoke.start_server()
 IMG = {}
 DRAW = """async ([mode, expr, depth, hdg, v2]) => { const { createSynth } = await import('./js/synth.js'); const { seafloor: sf } = await import('./js/seafloor.js');
-  window.__sv2 = v2; window.__synthDebug = { noMesh: mode==='contours' || mode==='none', noContours: mode==='mesh' || mode==='none', noShade: true };
+  window.__sv2 = v2; window.__synthDebug = { noMesh: mode==='contours' || mode==='none', noContours: mode==='mesh' || mode==='none' };
   const dLat = 100/(1852*60), latC = Math.round(40/dLat)*dLat, lon0 = -70.0, kx = Math.cos(40*Math.PI/180);
   sf.depthAt = (la, lo) => { const n = (la-latC)*111120, e = (lo-lon0)*111120*kx; return eval(expr); };
   sf.isSeen = () => true; sf.fineFor = () => {}; sf.tiles = { get: () => true }; sf.inside = () => true;
@@ -62,12 +62,12 @@ with sync_playwright() as p:
     # 6. B-097: one lattice spacing in the whole frame (it was 100 m / 500 m / 1 nm by distance), and the hill-shade is painted (lit and shaded faces differ)
     page.goto(f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?open=1&intake=0"); page.wait_for_function("!document.getElementById('board-btn').disabled", timeout=20000); page.wait_for_timeout(800)   # a fresh page: the earlier checks stub the sea floor
     r = page.evaluate("""async () => { const sf=(await import('./js/seafloor.js')).seafloor; const { createSynth } = await import('./js/synth.js'); sf.loadTiles(sf.tilesNear(39.3,-72,30)); await new Promise(r=>setTimeout(r,4000)); sf.mark('s1',39.3,-72,4); sf.mark('s2',39.3,-72,8);
-      window.__sv2 = true; const out = {}; for (const shade of [true, false]) { window.__synthDebug = { stats: {}, noContours: true, noMesh: false, noShade: !shade }; document.body.innerHTML='<div id="h"></div>'; const syn=createSynth(document.getElementById('h'),{overlay:false,scale:1}); syn.setAspect(960/540); syn.draw({lat:39.3,lon:-72,heading:11,depth:1500,pitch:0,roll:0,speed:0});
+      window.__sv2 = true; const out = {}; for (const shade of [true, false]) { window.__synthDebug = { stats: {}, noContours: true, noMesh: false, shade: shade }; document.body.innerHTML='<div id="h"></div>'; const syn=createSynth(document.getElementById('h'),{overlay:false,scale:1}); syn.setAspect(960/540); syn.draw({lat:39.3,lon:-72,heading:11,depth:1500,pitch:0,roll:0,speed:0});
         const c = syn.canvas, d = c.getContext('2d').getImageData(0,0,c.width,c.height).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i+1] + d[i+2]; out[shade ? 'shaded' : 'plain'] = sum; out.G = [...(window.__synthDebug.stats.G || [])]; out.maxF = window.__synthDebug.stats.maxF || 0; }
       return out; }""")
     check("one lattice spacing (100 m) in the frame", r["G"] == [100], r["G"])
     check("the lattice reaches past 3 nm (the whole window, not a patch near the ship)", r["maxF"] > 3 * 1852, r["maxF"])
-    check("the hill-shade changes the picture", r["shaded"] != r["plain"], r)
+    check("the hill-shade (debug switch, off by default) changes the picture", r["shaded"] != r["plain"], r)
     check("no page errors", not errs, errs)
     b.close()
 server.shutdown()

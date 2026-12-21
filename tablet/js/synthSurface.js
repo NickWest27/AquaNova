@@ -7,10 +7,11 @@
 // Owner, 2026-12-20 (B-097): "two or three different grid sizes, relief hard to see". So: ONE lattice spacing (100 m, as the old floor), out to the whole view range, faded with distance exactly as the contours
 // are (it used to change 100 m / 500 m / 1 nm by distance); where perspective packs the lines closer than a few pixels, every 2nd (4th, 8th) line is dropped, never a new spacing; ONE contour spacing per frame (chosen from the floor in view, not per cell: it used to change with each cell's depth and with the
 // 0.5 degree tile that holds the fine data); and a hill-shade under the lines (lit and shaded faces of the same triangles) so slope and height read at a glance.
-const M_PER_NM = 1852, NM_PER_DEG = 60, ROWS2 = 60, DL = 24, G = 100, SHADE_BINS = 5;
+const M_PER_NM = 1852, NM_PER_DEG = 60, ROWS2_D = 60, DL_D = 24, G = 100, SHADE_BINS = 5;
 const LIGHT = (() => { const l = [-0.55, 0.35, 0.76], n = Math.hypot(...l); return l.map((v) => v / n); })();   // from behind the viewer and a little to the left, high
 
 export function drawSurface(g, e) {
+  const ROWS2 = e.dbg.rows || ROWS2_D, DL = e.dbg.dl || DL_D;   // debug switches (window.__synthDebug.rows / .dl) for measuring the cost
   const { craft, W, cx, cy, F, range, FOV, PAL, ramp, seen, K, HULL_NM, levelsFor, fineLoaded, seafloor, dbg } = e;
   const kx = NM_PER_DEG * Math.cos((craft.lat * Math.PI) / 180), hr = (craft.heading * Math.PI) / 180, sH = Math.sin(hr), cH = Math.cos(hr), tanH = Math.tan((FOV / 2) * Math.PI / 180);
   const fmax = range * M_PER_NM, f0 = 10, hc = Math.ceil((fmax * tanH * 1.3) / DL), NC = hc * 2, KFIX = Math.cos((Math.round(craft.lat) * Math.PI) / 180);
@@ -47,7 +48,7 @@ export function drawSurface(g, e) {
     v.sh = ((df * X) * LIGHT[0] + (du * X) * LIGHT[1] + LIGHT[2]) / nl - LIGHT[2];   // 0 on flat floor; > 0 lit
   }
   // ---- the hill-shade: lit and shaded faces, painted far to near (each strip over the one behind it), before any line ----
-  if (!dbg.noShade) for (let j = ROWS2 - 1; j >= 1; j--) {
+  if (dbg.shade) for (let j = ROWS2 - 1; j >= 1; j--) {
     const paths = []; for (let b = 0; b < 2 * SHADE_BINS; b++) paths.push(null);
     const fadeR = Math.max(0, 1 - (rowD[j] / range) ** 1.4 * 0.9);
     for (let i = 0; i < NC; i++) {
