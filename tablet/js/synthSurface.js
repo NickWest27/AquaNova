@@ -4,10 +4,10 @@
 // and projected at the end (perspective-correct), so they agree by construction. The height stretch is one constant factor K (not one that grows with distance, which folded
 // the far floor in front of the near floor on slopes). Hidden lines: floating horizon, with a tolerance, from the strips nearer than the line's own.
 // drawSurface(g, env) draws it and returns { rowD, snap } for the markers and buoys (shown()).
-// Owner, 2026-12-20 (B-097): "two or three different grid sizes, relief hard to see". So: ONE lattice spacing (100 m, as the old floor), shown out to MESH_NM and faded smoothly to nothing there
-// (it used to change 100 m / 500 m / 1 nm by distance); ONE contour spacing per frame (chosen from the floor in view, not per cell: it used to change with each cell's depth and with the
+// Owner, 2026-12-20 (B-097): "two or three different grid sizes, relief hard to see". So: ONE lattice spacing (100 m, as the old floor), out to the whole view range, faded with distance exactly as the contours
+// are (it used to change 100 m / 500 m / 1 nm by distance); where perspective packs the lines closer than a few pixels, every 2nd (4th, 8th) line is dropped, never a new spacing; ONE contour spacing per frame (chosen from the floor in view, not per cell: it used to change with each cell's depth and with the
 // 0.5 degree tile that holds the fine data); and a hill-shade under the lines (lit and shaded faces of the same triangles) so slope and height read at a glance.
-const M_PER_NM = 1852, NM_PER_DEG = 60, ROWS2 = 60, DL = 24, G = 100, MESH_NM = 1.2, SHADE_BINS = 5;
+const M_PER_NM = 1852, NM_PER_DEG = 60, ROWS2 = 60, DL = 24, G = 100, SHADE_BINS = 5;
 const LIGHT = (() => { const l = [-0.55, 0.35, 0.76], n = Math.hypot(...l); return l.map((v) => v / n); })();   // from behind the viewer and a little to the left, high
 
 export function drawSurface(g, e) {
@@ -82,11 +82,12 @@ export function drawSurface(g, e) {
     for (let k = 0; k < 3; k++) { const P = tri[k], Q = tri[(k + 1) % 3], a = P[field], b = Q[field]; if ((a < L) !== (b < L)) pts.push(cross(P, Q, a, b, L)); }
     if (pts.length === 2) out.push([pts[0][0], pts[0][1], pts[1][0], pts[1][1]]);
   };
+  const rowMeanD = (j) => { let t = 0, n = 0; for (const v of V[j]) if (v) { t += v.d; n++; } return n ? t / n : craft.depth + 100; };
   for (let j = 1; j < ROWS2; j++) {
     snap[j] = hz.slice();
     const cells = [], styles = new Map();   // style key -> { path, colour, width }
     const style = (colour, width, alpha = 1) => { const k = colour + '|' + width + '|' + alpha; let s = styles.get(k); if (!s) { s = { path: new Path2D(), colour, width, alpha }; styles.set(k, s); } return s; };
-    const fRowMean = (rowF[j - 1] + rowF[j]) / 2, meshFade = Math.max(0, Math.min(1, (MESH_NM - fRowMean / M_PER_NM) / 0.4));   // the lattice: one spacing, fading out between 0.8 and 1.2 nm
+    const fRowMean = (rowF[j - 1] + rowF[j]) / 2, hAvg = Math.abs(craft.depth - rowMeanD(j)) + 20, pxPer = (F * K * hAvg * G) / (fRowMean * fRowMean), thin = pxPer >= 3 ? 1 : pxPer >= 1.5 ? 2 : pxPer >= 0.75 ? 4 : 8;   // the lattice: a line every 100 m, thinned by powers of two where it would pack into a band
     for (let i = 0; i < NC; i++) {
       const a = V[j - 1][i], b = V[j - 1][i + 1], c = V[j][i + 1], d = V[j][i];
       if (!a || !b || !c || !d || [a, b, c, d].every((v) => v.x < -30) || [a, b, c, d].every((v) => v.x > W + 30)) continue;
@@ -102,13 +103,14 @@ export function drawSurface(g, e) {
             for (const s of segs) segDraw(st.path, s[0], s[1], s[2], s[3], !known);
           }
         }
-        if (!dbg.noMesh && meshFade > 0) for (const field of ['N', 'E']) {   // the lattice: lines of equal north or east, spaced by distance
+        if (!dbg.noMesh) for (const field of ['N', 'E']) {   // the lattice: lines of equal north or east, spaced by distance
           const lo = Math.min(tri[0][field], tri[1][field], tri[2][field]), hi = Math.max(tri[0][field], tri[1][field], tri[2][field]);
           for (let k = Math.ceil(lo / G); k * G <= hi; k++) {
+            if (k % thin) continue;
             const segs = []; isoline(tri, field, k * G, segs); if (!segs.length) continue;
-            const st = style(ramp(PAL.mesh, Math.max(0, fade * 0.9)), 1, Math.round(meshFade * 8) / 8);
+            const st = style(ramp(PAL.mesh, fade), 1, Math.round((0.3 + 0.7 * fade) * 8) / 8);
             for (const s of segs) segDraw(st.path, s[0], s[1], s[2], s[3], false);
-            if (dbg.stats) { dbg.stats[field] = (dbg.stats[field] || 0) + segs.length; dbg.stats.G = dbg.stats.G || new Set(); dbg.stats.G.add(G); }
+            if (dbg.stats) { dbg.stats[field] = (dbg.stats[field] || 0) + segs.length; dbg.stats.G = dbg.stats.G || new Set(); dbg.stats.G.add(G); dbg.stats.maxF = Math.max(dbg.stats.maxF || 0, fRowMean); }
           }
         }
       }
