@@ -76,6 +76,24 @@ with sync_playwright() as p:
     check("Doyle puts a team on the repair", JS("return E.eng().repairs.some(r=>r.id=='hvac')"), JS("return JSON.stringify(E.eng().repairs)"))
     check("the plant mission is complete", JS("return M.completedMissions.has('plant')"), OB("plant"))
     check("the fault is planted once only", JS("G.updateProperty('progress.plantFault', true); E.eng().health.hvac = 80; await new Promise(r=>setTimeout(r,2500)); return E.eng().health.hvac") > 60)
+    # ---- B-100: the boat close to a coast ----
+    r = JS("""const C=await import('./js/commission.js'); const F=(await import('./js/seafloor.js')).seafloor; const out=[];
+      // off Woods Hole, off Martha's Vineyard and off Nantucket, heading every which way
+      for (const [lat,lon] of [[41.49,-70.68],[41.33,-70.65],[41.47,-70.55],[41.25,-70.05],[41.40,-70.95]]) for (const heading of [0,90,180,270]) {
+        const s={lat,lon,heading,clock:sim.s.clock}; if ((F.depthAt(lat,lon)??0)<5) continue;
+        const v=C.lessonVessel(s); if(!v){out.push({lat,lon,heading,none:1}); continue;}
+        const p=T.posAt(v,s.clock); out.push({lat,lon,heading,ok:C.clearFrom(s,p)&&C.clearFrom(s,v.A)&&C.clearFrom(s,v.B)}); }
+      return out""")
+    check("near a coast she is placed in open water, seen from the boat (%d positions)" % len(r), len(r) >= 8 and all(x.get("ok") for x in r), [x for x in r if not x.get("ok")])
+    r = JS("""const C=await import('./js/commission.js'); T.traffic.lesson=[]; Object.assign(sim.s,{lat:41.33,lon:-70.65,heading:0,at:null,docked:false,speed:0,throttle:0});
+      G.updateProperty('tutorial.identified_contact', false);
+      const st=(id)=>id==='listening_hear'?'active':'waiting'; C.tick(st,()=>{});
+      const v=T.traffic.lesson[0]; if(!v) return {none:1};
+      // put her behind the island, as if she or we had moved: she is placed again
+      v.A=v.B={lat:41.52,lon:-70.50}; const hidden=!C.clearFrom(sim.s,v.A);
+      for(let i=0;i<6;i++) C.tick(st,()=>{}); const w=T.traffic.lesson[0];
+      return {hidden, again: w!==v, ok: C.clearFrom(sim.s, T.posAt(w, sim.s.clock))}""")
+    check("moved behind land, she is placed again in clear water", r.get("hidden") and r.get("again") and r.get("ok"), r)
     check("no page errors", not errs, errs)
     b.close()
 server.shutdown()
