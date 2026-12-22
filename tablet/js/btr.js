@@ -18,6 +18,10 @@ const angDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 export const energyOf = (snr) => clamp((snr + 15) / 45);
 const hashU = (a, b) => { let h = (Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663)) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; h ^= h >>> 15; return (h >>> 0) / 4294967296; };
 
+/** How bright a listener's record of a vessel is (owner B-100: a loud line on the waterfall with nothing on the sonar display). Nothing through land; a vessel the sonar holds as a contact at her own strength;
+ *  one it does not hold never brighter than a faint trace. */
+const FAINT_SNR = -9;
+const lineEnergy = (d) => (d.land ? 0 : d.heard ? energyOf(d.snr) : Math.min(energyOf(d.snr), energyOf(FAINT_SNR)));
 /** The noise floor of a listener now, 0..1: the sea (its state), the shipping, and the listener's own flow noise (the ship at speed, an AURA in super cruise). */
 export function ambientFloor(id, now = sim.s.clock) {
   const s = sim.s, own = String(id) === 'ship' ? 1 - flowFactor(s.speed) : (s.auras || []).some((w) => String(w.n) === String(id) && w.super) ? 0.5 : 0;
@@ -45,8 +49,9 @@ export function sampleBtr(now, listeners, active, insts = null) {
     let h = hist.get(id); if (!h) { h = new Map(); hist.set(id, h); }
     for (const a of active) {
       const d = a.v.det && a.v.det[id]; if (!d || d.brg == null || d.snr == null || d.snr < -25) continue;
-      bump(row, d.brg, 0.9 * energyOf(d.snr), sigma);
-      if (d.P > 0.1) { let t = h.get(a.v.id); if (!t) { t = []; h.set(a.v.id, t); } if (t.length && now - t[t.length - 1][0] > 120) t.length = 0; t.push([now, d.brg, d.P, L.lat, L.lon]); if (t.length > BTR.histN) t.shift(); }
+      const le = lineEnergy(d); if (!le) continue;
+      bump(row, d.brg, 0.9 * le, sigma);
+      if (d.heard) { let t = h.get(a.v.id); if (!t) { t = []; h.set(a.v.id, t); } if (t.length && now - t[t.length - 1][0] > 120) t.length = 0; t.push([now, d.brg, d.P, L.lat, L.lon]); if (t.length > BTR.histN) t.shift(); }
     }
     const il = insts && insts.get(id) || []; instNow.set(id, il);
     for (const q of il) if (q.snr > -25) bump(row, q.brg, 0.9 * energyOf(q.snr), sigma);   // installations (mines, platforms, colonies) show too
@@ -96,7 +101,7 @@ export function lofarRow(id, brg, width = 10, now = sim.s.clock) {
   const lis = sid === 'ship' ? s : (s.auras || []).find((w) => String(w.n) === sid);
   for (const a of traffic.active) {
     const d = a.v.det && a.v.det[sid]; if (!d || d.brg == null || d.snr == null || angDiff(d.brg, brg) > width / 2) continue;
-    const e = energyOf(d.snr); if (e < 0.02) continue;
+    const e = lineEnergy(d); if (e < 0.02) continue;
     const kt = a.v.dyn ? a.v.kt * 1.2 : a.v.kt, vr = lis && a.hdg != null ? kt * Math.cos(((a.hdg - d.brg) * Math.PI) / 180) : 0, shift = 1 - (vr * 0.514) / 1500;   // opening speed lowers the pitch
     for (const t of tonalsOf(a.v, kt)) { const hz = t.hz * shift, lvl = t.lvl * e; if (hz < fmax) { addLine(hz, lvl); tonals.push({ hz, lvl, kind: t.kind, vid: a.v.id }); } }
     const b = broadbandOf(a.v, kt); if (b) addHump(b.hz, b.width, b.lvl * e * 0.6);

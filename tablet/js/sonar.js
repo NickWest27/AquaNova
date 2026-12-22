@@ -303,7 +303,10 @@ export const ghostsFor = () => (traffic.ghosts || []).map((g) => ({ id: g.id, ki
 /** Bearing history per track for the waterfall overlay: [{ id, desig, letter, samples: [[t, brg, sig], ...] }] for the listener (one sample every BTR.dt game seconds, the last BTR.histN). */
 export const btrTracks = (listenerId) => tracksRaw(listenerId).map((x) => ({ id: 'ship:' + x.vid, desig: desigOf('ship:' + x.vid), letter: sensorLetter('ship:' + x.vid), samples: x.samples }));
 export { btrRows, lofarRow, lofarRows, tonalsHeard, BTR } from './btr.js';
-export function select(id) { const st = snr(); st.sel = st.sel === id ? null : id; sim.touch(); return st.sel; }
+/** ONE selection for the Sensors pages (owner B-101): the sonar display, the waterfall, the scope target (sim.s.selContact) and TAC follow it. Selecting the picked contact again clears it. */
+export function select(id) { const st = snr(), was = st.sel; st.sel = was === id ? null : id; if (st.sel) sim.s.selContact = st.sel; else if (sim.s.selContact === was) sim.s.selContact = null; if (sim.tacFollow) sim.tacFollow(st.sel, was); sim.touch(); return st.sel; }
+/** TAC picked (or cleared) a contact: the Sensors pages and the scope target follow. */
+export function selectFromTac(id, was) { const st = snr(); if (id) { st.sel = id; sim.s.selContact = id; } else { if (st.sel === was) st.sel = null; if (sim.s.selContact === was) sim.s.selContact = null; } }
 
 // ---- sending an AURA ----
 /** Is there an AURA that can be sent (the chosen source if it is an AURA, else a free one in formation), or one already on this contact? */

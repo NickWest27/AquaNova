@@ -3,12 +3,13 @@
 // hold 3 s to send), the decoy keys, Destruct round and Deselect. The bridge desk's TAC pads are built here too; they run the same actions (tacAct).
 import { sim } from './sim.js';
 import { el } from './util.js';
-import { contactsFor } from './sonar.js';
+import { contactsFor, selectFromTac } from './sonar.js';
 import { CELLS, def, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, send, roundsAway, destructRound, readyDecoy } from './defense.js';
 import { tell } from './notify.js';
 
 const RANGES = [1, 2, 4, 8, 16, 32];
-export const view = { range: 8, sel: null };
+export const view = { range: 8, sel: null, byTac: true };   // byTac: the pick was made on TAC itself (the Listening lesson asks for that)
+sim.tacFollow = (id, was) => { if (id) { view.sel = id; view.byTac = false; } else if (view.sel === was) view.sel = null; };   // a pick on the sonar display or the waterfall (B-101)
 export const MAXR = { ctr: 6, lrc: 4, decoy: 6 };   // the pips a rounds row can show
 export const ROWS = CELLS.filter((t) => t.kind !== 'decoy');   // the guarded rounds: CTR 1, CTR 2, LRC 1, LRC 2
 export const DECOYS = CELLS.filter((t) => t.kind === 'decoy');
@@ -66,9 +67,9 @@ function decoyPress(t) { const r = send(t.id, null); if (!r.ok) tell('sensors', 
 export const tacAct = {
   zoom,
   range: () => view.range,
-  mark(id) { view.sel = view.sel === id ? null : id; sim.touch(); },   // a tap on the plot: the contact, or none
-  pick(id) { view.sel = id; sim.touch(); },                            // a tap on a list row
-  deselect() { swDisarm(); view.sel = null; sim.touch(); },
+  mark(id) { const was = view.sel; view.sel = was === id && view.byTac ? null : id; view.byTac = true; selectFromTac(view.sel, was); sim.touch(); },   // a tap on the plot: the contact, or none
+  pick(id) { view.sel = id; view.byTac = true; selectFromTac(id, id); sim.touch(); },                            // a tap on a list row
+  deselect() { swDisarm(); const was = view.sel; view.sel = null; selectFromTac(null, was); sim.touch(); },
   row(id) { pickCell(id); swDisarm(); sim.touch(); },                 // a rounds row
   swDown, swUp,
   decoy: decoyPress,

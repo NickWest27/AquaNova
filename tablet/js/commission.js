@@ -41,7 +41,7 @@ export function tick(st, flag) {
     if (!v || (far && !shownVessel())) place();
     v = vessel();
     if (st('listening_hear') === 'active' && shownVessel()) flag('heard_contact');
-    if (st('listening_tac') === 'active' && String(tacView.sel || '').includes(LISTEN_ID)) flag('tac_picked');
+    if (st('listening_tac') === 'active' && tacView.byTac && String(tacView.sel || '').includes(LISTEN_ID)) flag('tac_picked');
     if (st('listening_esm') === 'active' && sweepAt() != null && v && sweepAt() >= v.placedAt) flag('esm_swept');
     if (v && v.ident && st('listening_identify') === 'active') flag('identified_contact');
   }

@@ -549,6 +549,8 @@ export function step() {
     const seenBy = obs.find((w) => camSees(w, v, p, now));   // and its camera sees it: a contact and an optical position, even a silent ship
     // land blocks sound and sight (owner, 2026-12-09): a listener whose line to the contact crosses the coast hears nothing from it. A ship at a pier sits on the coastline, so a crossing within 0.3 nm of either end does not count
     for (let i = ears.length - 1; i >= 0; i--) if (landBetween(ears[i].from, p)) ears.splice(i, 1);
+    // B-100: the waterfall shows only what the sonar could: each listener's record says whether it holds her (`heard`: the same ears the contact lists use) and whether land is in the way (`land`)
+    for (const k in v.det) { const q = v.det[k]; if (!q) continue; q.heard = ears.some((e) => !e.esm && String(e.src) === k); const o = q.snr == null || q.snr < -25 ? null : k === 'ship' ? s : s.auras.find((w) => String(w.n) === k); q.land = !!o && !q.heard && landBetween(o, p); }
     // 3. a fix: two bearings from different places that cross at a good angle
     // T-02 (owner, 2026-12-10): an active ping gives a RANGE as well as a bearing from one listener: a single-listener fix, at the price of giving yourself away (the ping reactions below)
     const pe = ears.find((e) => e.ping), pa = pe ? pe.brg * Math.PI / 180 : 0, pr = pe ? pe.nm * (1 + 0.004 * v.bias + 0.003 * Math.sin(now / 53)) : 0;
