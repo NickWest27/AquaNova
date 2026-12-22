@@ -6,7 +6,7 @@
 //   Keys (one row): 5 MIN, 30 MIN, 60 MIN, CLEAR.
 // Data: btr.js (btrRows: energy per 2 degree bin of true bearing, a row every 5 game seconds; btrTracks in sonar.js; lofarRow and tonalsHeard for the audio profile), sound.js for the sound text.
 import { sim } from './sim.js';
-import { source, btrRows, btrTracks, lofarRows, tonalsHeard, BTR } from './sonar.js';
+import { source, btrRows, btrTracks, lofarRows, tonalsHeard, BTR, snr, select } from './sonar.js';
 import { traffic, ownNoise } from './traffic.js';
 import { specOf, descOf } from './sound.js';
 import { keyBank } from './pxKeys.js';
@@ -24,13 +24,13 @@ const wrap360 = (d) => ((d % 360) + 360) % 360;
 
 export const WF = { x: 4, y: 37, w: 214, h: 116 }, AP = { x: 222, y: 37, w: 94, h: 116 }, SIDE = { x: 4, y: 157, w: 74, h: 37 }, TXT = { x: 84, y: 158, w: 232 };
 const SPANS = [300, 1800, 3600];
-export const ui = { side: 'fwd', span: 300, brg: null, cid: null };   // brg: the picked bearing (true); cid: the track number's contact it snapped to
+export const ui = { side: 'fwd', span: 300, brg: null, cid: null, seen: null };   // brg: the picked bearing (true); cid: the track number's contact it snapped to
 const prof = { rows: [], times: [] };   // the picked bearing's spectrum history (btr.js lofarRows)
 
 export const wtrAct = {
   side(s) { ui.side = s; ui.brg = null; ui.cid = null; sim.touch(); },
   span(sec) { ui.span = sec; sim.touch(); },
-  clear() { ui.brg = null; ui.cid = null; sim.touch(); },
+  clear() { ui.brg = null; ui.cid = null; if (snr().sel) select(snr().sel); ui.seen = null; sim.touch(); },
 };
 
 /** How loud the Aqua Nova is (owner backlog T-07, traffic.js ownNoise: 0.15 at rest, 0.65 at 14 kt, up to 2 in super cruise): a small bar, right edge at x. Hostiles hear her in proportion. */
@@ -71,7 +71,12 @@ export function soundText(listener, brg) {
 }
 
 export function drawWtrfl(scr, { keys = true } = {}) {
-  const s = sim.s, now = s.clock, src = source(), id = src.id, hd = src.heading == null ? s.heading : src.heading, centre = wrap360(hd + (ui.side === 'aft' ? 180 : 0));
+  const s = sim.s, now = s.clock, src = source(), id = src.id, hd = src.heading == null ? s.heading : src.heading;
+  // the shared selection (owner B-101): a contact picked anywhere is picked here too, on the side of the ship it is on, and the picked bearing follows it
+  const sel = snr().sel, held = sel ? btrTracks(id).find((t) => t.id === sel) : null, at = held && held.samples[held.samples.length - 1];
+  if (sel !== ui.seen && (!sel || at)) { ui.seen = sel; prof.key = ''; if (sel) { ui.cid = sel; ui.side = Math.abs(((at[1] - hd + 540) % 360) - 180) > 90 ? 'aft' : 'fwd'; } else if (ui.cid) { ui.cid = null; ui.brg = null; } }
+  if (ui.cid && ui.cid === sel && at) ui.brg = at[1];
+  const centre = wrap360(hd + (ui.side === 'aft' ? 180 : 0));
   scr.rect(0, 17, 320, 223, C.bg);
   // ---- header ----
   scr.text(ui.side === 'fwd' ? 'FORWARD PASSIVE' : 'AFT PASSIVE', 6, 19, C.lbl, 'left', 2);
@@ -104,14 +109,15 @@ export function drawWtrfl(scr, { keys = true } = {}) {
     const rel = ((last[1] - centre + 540) % 360) - 180; if (Math.abs(rel) > 90) continue;
     tags.push({ t, x: xOfRel(rel), brg: last[1] });
   }
-  for (const g of tags) { const x = Math.round(g.x); scr.rect(x, PY, 1, 4, C.yel); scr.text(g.t.desig || g.t.letter || '?', Math.max(PX + 6, Math.min(PX + PW - 6, x)), PY + 5, C.yel, 'center'); }
+  for (const g of tags) { const x = Math.round(g.x), label = g.t.desig || g.t.letter || '?', tx = Math.max(PX + 6, Math.min(PX + PW - 6, x)), on = g.t.id === sel; scr.rect(x, PY, 1, 4, C.yel);
+    if (on) { const w = scr.textW(label) + 6; scr.rect(tx - (w >> 1), PY + 3, w, 11, C.yel); } scr.text(label, tx, PY + 5, on ? C.ink : C.yel, 'center'); }   // the selected contact: its number on a yellow tab
   // the picked bearing: a vertical line, and the tap that picks it
   const pr = ui.brg == null ? null : ((ui.brg - centre + 540) % 360) - 180;
   if (pr != null && Math.abs(pr) <= 90) { const x = Math.round(xOfRel(pr)); scr.rect(x, PY, 1, PH, C.amber); scr.rect(x - 2, PY, 5, 2, C.amber); }
   scr.hit(PX, PY, PW, PH, (tx) => {
-    let b = brgOfX(tx), near = null, nd = 5;
+    let b = brgOfX(tx), near = null, nd = (10 / PW) * 180;   // a finger: 10 art pixels either side of the track
     for (const g of tags) { const d = Math.abs(((g.brg - b + 540) % 360) - 180); if (d < nd) { nd = d; near = g; } }   // a tap near a track picks the track
-    ui.brg = near ? near.brg : b; ui.cid = near ? near.t.id : null; prof.key = ''; sim.touch();
+    ui.brg = near ? near.brg : b; ui.cid = near ? near.t.id : null; prof.key = ''; if (near) { if (snr().sel !== near.t.id) select(near.t.id); ui.seen = near.t.id; } sim.touch();
   }, false, 'wtr.plot');
   // ---- the audio profile of the picked bearing: frequency across, time down ----
   bold(scr, AP.x, AP.y, AP.w, AP.h, [10, 0, 0, 0]);

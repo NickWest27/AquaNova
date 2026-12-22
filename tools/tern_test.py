@@ -61,7 +61,9 @@ def main():
         line = lambda t: page.locator(".comm-line", has_text=t).first.tap()
         tap = lambda: page.wait_for_timeout(350)
         who("Nicole"); tap()
-        if page.locator(".comm-reply", has_text="Nicole Brooks").count(): page.locator(".comm-line").first.tap(); tap()
+        for _k in range(4):   # a first meeting and held messages come first, one dialogue at a time (B-084, "Next message"): each one's first line leads on, until the menu shows
+            if page.locator(".comm-line", has_text="Orders").count(): break
+            page.locator(".comm-line").first.tap(); tap()
         line("Orders"); tap()
         import re as _re
         fold = page.locator(".comm-line", has_text=_re.compile(r"^\s*The Tern"))
@@ -86,7 +88,9 @@ def main():
         page.evaluate("window.__aq.scene('launchbay')"); page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#pin').click()"); page.wait_for_timeout(700)
         who("Washington"); tap()
-        if page.locator(".comm-reply", has_text="Washington").count(): page.locator(".comm-line").first.tap(); tap()
+        for _k in range(4):   # a first meeting and held messages come first, one dialogue at a time (B-084, "Next message"): each one's first line leads on, until the menu shows
+            if page.locator(".comm-line", has_text="Orders").count(): break
+            page.locator(".comm-line").first.tap(); tap()
         line("Orders"); tap()
         fold = page.locator(".comm-line", has_text=_re.compile(r"^\s*The Tern"))
         if fold.count(): fold.first.tap(); tap()
