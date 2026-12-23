@@ -6,14 +6,14 @@
   "autoStart": false,
   "prerequisites": [],
   "name": "Helm Lesson",
-  "description": "Commissioning, part one: the helm. At the pier only the heading answers; speed and depth come once we are under way.",
-  "logBriefing": "Before we cast off, Marcus Reyes wants the Captain to have the helm in hand: heading, speed and depth. We are tied up, so only the heading answers at the pier. The Task list on the Captain's PED has been updated.",
-  "logOutcome": "The Captain has the helm. Heading is ordered with the compass card; speed and depth wait for open water.",
+  "description": "Commissioning, part one: the helm. Steer her by hand out of the Woods Hole passage.",
+  "logBriefing": "We have cast off, and Marcus Reyes wants the Captain to take her out of the Woods Hole passage by hand: heading, power, and the buoys to guide us. The Task list on the Captain's PED has been updated.",
+  "logOutcome": "The Captain steered the Aqua Nova out of the Woods Hole passage by hand.",
   "onStart": [
     {
       "type": "crew_say",
       "role": "helm",
-      "text": "Captain, the helm is yours. Three things steer her: heading, speed and depth. We are tied up, so only the heading answers at the pier. Open the Helm on your desk and tap the compass card to order a heading. Nothing moves until we cast off."
+      "text": "Captain, we are off the berth, so she is yours. Take her out by hand: no course plotted yet. Leaving harbour, the red buoys go on your left and the green on your right. The channel runs out to the south. Open the Helm on your desk."
     }
   ],
   "objectives": [
@@ -31,7 +31,7 @@
     },
     {
       "id": "heading",
-      "description": "Order a heading. On the Helm, tap the compass card and turn it; or use the Port and Stbd keys (10 degrees a tap)",
+      "description": "Order a heading down the channel (south-west at first). Tap the compass card, or use the Port and Stbd keys",
       "required": true,
       "triggers": [
         {
@@ -45,24 +45,32 @@
         {
           "type": "crew_say",
           "role": "helm",
-          "text": "That is the heading, Captain: where the bow points. Speed and depth need water under us. Fast and Slow change the power a tenth at a time, and Up and Dn change the depth fifty metres a tap. Say the word and I will undock us."
+          "text": "That is the heading. Now a little power: tap Fast once or twice. Three or four knots is plenty between buoys. Turn as the channel turns. If you touch, no harm done: ease off and steer back."
+        }
+      ]
+    },
+    {
+      "id": "passage",
+      "description": "Steer out of the passage between the buoys: red on your left, green on your right, until you are about 1 nm out",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.cleared_passage",
+          "value": true
+        }
+      ],
+      "after": "heading",
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "helm",
+          "text": "Clear of the passage, Captain, and nicely done. Up and Dn set depth, fifty metres a tap, when there is water for it. Now plot the course on your NAV page and LNAV will steer the long way."
         }
       ]
     }
   ],
-  "onComplete": [
-    {
-      "type": "send_message",
-      "delaySeconds": 20,
-      "message": {
-        "id": "oera-sea-trials",
-        "from": "Admiral Okafor, U.O.A.",
-        "subject": "Commissioning orders",
-        "missionId": "seaTrials",
-        "text": "{captain},\n\nThank you for answering the call at such short notice. The Alliance is aware of the circumstances of Captain Voss's departure, and we are grateful for your steadiness.\n\nYour first task is to commission the Aqua Nova with a series of system tests. You are to depart immediately for the Area of Operations (AO), centred on 39°54'N 071°00'W, on the edge of the continental shelf about 100 nm south of Woods Hole. The AO is about 20 nm across and is drawn on your chart as the Trials AO. En route, do not exceed 15 knots or 300 meters. Her hull was built for the deepest trenches on Earth, but it is a new design: the Atlantic Classification Society certifies her depth in steps, and each step is approved only after the strain data from the last dives has been reviewed. Until then, 300 meters is her limit.\n\nIn the AO you will test her depth and speed. Your orders for the trials will be waiting when you arrive.\n\nIt is a long transit: she can take the con while you rest. Accept these orders in Comms and get underway.\n\nAdmiral Catherine Okafor\nDirector of Operations, U.O.A."
-      }
-    }
-  ],
+  "onComplete": [],
   "hints": [
     {
       "condition": {
@@ -78,7 +86,15 @@
         "objectiveId": "heading",
         "seconds": 60
       },
-      "message": "Tap the compass card on the Helm and drag it to a new heading, {captain}. Nothing will move: we are alongside, and only the heading answers at the pier."
+      "message": "Tap the compass card on the Helm and drag it toward the next buoys, {captain}. The NAV page shows the channel."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "passage",
+        "seconds": 180
+      },
+      "message": "Keep her slow, {captain}, red buoys on your left and green on your right. The NAV page, zoomed in, shows you between them."
     }
   ]
 }

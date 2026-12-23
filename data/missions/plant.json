@@ -6,9 +6,9 @@
   "autoStart": false,
   "prerequisites": [],
   "name": "Something in the Plant",
-  "description": "Commissioning, part three: systems and Engineering. A small fault on the plant: find it on the Systems display, then with Chief Doyle.",
-  "logBriefing": "Chief Doyle has found a small fault on the plant: Heating/cooling is reading low. It is not dangerous, and it is a good way to learn where the ship tells us what is wrong. The Task list on the Captain's PED has been updated.",
-  "logOutcome": "Heating/cooling was reading low. The Captain found it on the Systems display and in Engineering, and Chief Doyle put a team on it. How we mend the ship properly comes later.",
+  "description": "Commissioning, part three: systems and Engineering. Find what is wrong on the Systems display, then put it right at the engineering computer.",
+  "logBriefing": "Chief Doyle has found two small things on the plant. Neither is dangerous, and they are a good way to learn where the ship tells us what is wrong and where we put it right. The Task list on the Captain's PED has been updated.",
+  "logOutcome": "The cabin fan was switched off and the Captain switched it back on. Water was slightly damaged, and the Captain sent a repair team to it.",
   "onStart": [
     {
       "type": "unlock_room",
@@ -26,13 +26,13 @@
     {
       "type": "crew_say",
       "role": "engineering",
-      "text": "Captain, Doyle. Heating/cooling is reading low, and I would like you to see how we find these. It is nothing dangerous, but it is a good small job to start on. Open the Systems display on your bridge desk and look for the amber."
+      "text": "Captain, Doyle. Heating/cooling is not right. Nothing dangerous. Have a look on the Systems display first. It is only a look: you cannot mend anything from there. Look for the amber."
     }
   ],
   "objectives": [
     {
       "id": "sys",
-      "description": "Open the Systems display on your bridge desk and find the amber system",
+      "description": "Look at the Systems display (SYS) and find the amber system. It only shows status",
       "required": true,
       "triggers": [
         {
@@ -45,13 +45,13 @@
         {
           "type": "crew_say",
           "role": "engineering",
-          "text": "That amber is it, Captain: Heating/cooling. Systems is the ship at a glance. Green is well, amber is hurt, red is off. It tells you what is wrong, and never mends it. For that, come down to Engineering, through the near door on the right of the hub."
+          "text": "Seen it, Captain, and I have it ticked off: Heating/cooling, amber. Systems is the ship at a glance: green is well, amber wants attention, red is off. It never mends anything. The fix is at the engineering computer, in the engineering bay, through the near door on the right of the hub. Come down."
         }
       ]
     },
     {
       "id": "eng",
-      "description": "Go to Engineering and open the engineering computer. Find Heating/cooling",
+      "description": "Go to the engineering bay and open the engineering computer",
       "required": true,
       "triggers": [
         {
@@ -65,7 +65,49 @@
         {
           "type": "crew_say",
           "role": "engineering",
-          "text": "There she is, Captain. Seven cards at the bottom, one for each part of the plant. Heating/cooling has a pump and a compressor in it, and one of them is not pulling its weight. I have put a team on it, and it will mend as we sail. Teams, spares and what we cannot fix at sea, I will take you through when she has something worth mending.",
+          "text": "Here we are. Seven cards at the bottom, one for each part of the plant. Open Life support, then the HEAT tab. Something there is switched off that should be on. Tap it.",
+          "where": "engineering"
+        }
+      ]
+    },
+    {
+      "id": "fan",
+      "description": "On the engineering computer: Life support, HEAT. Switch the CABIN FAN back on",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.fan_on",
+          "value": true
+        }
+      ],
+      "after": "eng",
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "engineering",
+          "text": "That is it: the cabin fan, off. Nothing broken, just set wrong, and a tap puts it right. Check for that first. Now a real one, small: Water has taken a knock. Switches will not mend that. Open the Repairs card and send a team to Water.",
+          "where": "engineering"
+        }
+      ]
+    },
+    {
+      "id": "team",
+      "description": "On the engineering computer, Repairs card: send a repair team to Water",
+      "required": true,
+      "triggers": [
+        {
+          "type": "property_change",
+          "property": "tutorial.team_sent",
+          "value": true
+        }
+      ],
+      "after": "fan",
+      "onComplete": [
+        {
+          "type": "crew_say",
+          "role": "engineering",
+          "text": "Team is on it. You choose what they work on; with only one job, both teams pile in. Spares are used as they go. What we cannot fix at sea, we will go through when she has something worth mending.",
           "where": "engineering"
         }
       ]
@@ -79,7 +121,7 @@
         "objectiveId": "sys",
         "seconds": 90
       },
-      "message": "The Systems display is on your bridge desk, {captain}: tap the systems station. The amber shows the system that is hurt."
+      "message": "The Systems display is on your bridge desk, {captain}: tap SYS. It only shows what is wrong."
     },
     {
       "condition": {
@@ -87,7 +129,23 @@
         "objectiveId": "eng",
         "seconds": 90
       },
-      "message": "Engineering is down the corridor from the hub, the near door on the right, {captain}. The engineering computer is in the room."
+      "message": "The engineering bay is down the corridor from the hub, the near door on the right, {captain}. The engineering computer is in the room."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "fan",
+        "seconds": 90
+      },
+      "message": "On the engineering computer, {captain}: the Life support card, the HEAT tab, then tap the cabin fan."
+    },
+    {
+      "condition": {
+        "type": "objective_active_for",
+        "objectiveId": "team",
+        "seconds": 90
+      },
+      "message": "On the engineering computer, {captain}: the Repairs card, then tap Water to send a team."
     }
   ]
 }

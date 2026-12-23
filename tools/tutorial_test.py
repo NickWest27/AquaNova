@@ -41,8 +41,6 @@ def main():
         d = done(); check("tour complete", "shipTour" in d, d)
         check("helm opens after the tour", opens("helm")); close()
         check("systems opens after the tour", opens("sys")); close()
-        check("the tour starts the Helm Lesson, which sends the orders", js("return M.activeMissions.has('helmLesson')"))
-        js("M.forceCompleteMission('helmLesson'); return 1"); page.wait_for_timeout(500)
         check("sea trials orders sent", js("return (g.getProperty('mission.inbox')||[]).some(m=>m.id==='oera-sea-trials')"))
         check("navigation still locked", not opens("nav"))
         # sea trials: the commissioning trip. Engineering and super cruise are commissioned in the Trials AO

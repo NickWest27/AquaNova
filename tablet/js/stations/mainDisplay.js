@@ -23,6 +23,7 @@ import { toggleNav } from '../helmKeys.js';
 
 export { MAIN_TABS } from '../pxMain.js';
 import { MAIN_TABS } from '../pxMain.js';
+import { pageShown } from '../lessonFlag.js';
 const pad3 = (n) => String(Math.round(((n % 360) + 360) % 360)).padStart(3, '0');
 
 let liveRange = null;   // the Main display on screen now: its range follows the master range
@@ -56,7 +57,7 @@ export function mount(body, ctx = {}) {
   }
   function go(t) {
     if (page && page.destroy) page.destroy();
-    tab = t; view.replaceChildren(); px = pixel(t);
+    tab = t; view.replaceChildren(); px = pixel(t); pageShown(t);
     tabs.hidden = px;
     if (px) { page = pxPage(); ctl = null; return; }
     page = build(t); ctl = controlsFor(t, page); if (ctl) view.append(ctl.el);

@@ -1,18 +1,20 @@
 // Commissioning lessons, Act 1 (docs/STORY.md "Commissioning arc"): the parts of Helm Lesson, Listening and Something in the Plant that need the ship's state.
 // The missions are data (data/missions/); this file only watches the ship and sets the lesson flags they wait for, and places the one vessel Listening needs.
 //   - Listening: a freighter without AIS is placed ahead of the ship, crossing the course. Alex teaches the listening steps on her.
-//   - Something in the Plant: Heating/cooling is hurt a little (a harmless fault). The Captain sees it on SYS, then in Engineering with Doyle.
+//   - Something in the Plant: the cabin fan is off, then Water is a little damaged. SYS shows it; the Captain mends both at the engineering computer.
 import { sim } from './sim.js';
 import { traffic, posAt } from './traffic.js';
 import { seafloor } from './seafloor.js';
 import { gameState } from './persist.js';
 import { view as tacView } from './tacView.js';
 import { sweepAt } from './esmView.js';
-import { eng, repair } from './engineering.js';
+import { eng, part, setPart } from './engineering.js';
 
 export const LISTEN_ID = 's:listening';
 const NM = 60;
-const FAULT = { id: 'hvac', hp: 35 };
+const FAN = 'hvac.fan';   // the misconfiguration: the cabin fan is switched off
+const DAMAGED = { id: 'water', hp: 45 };   // the small damage the Captain sends a team to
+const WOODS_HOLE = { lat: 41.5223, lon: -70.6709 }, CLEAR_NM = 1.1;   // the buoyed channel ends about 1.2 nm from the berth
 const get = (k) => gameState.getProperty(k);
 const put = (k, v) => gameState.updateProperty(k, v);
 const nmToLat = (nm) => nm / NM;
@@ -23,8 +25,8 @@ const MIN_WATER_M = 10, BLOCKED_TICKS = 4;
 const water = (p) => seafloor.inside(p.lat, p.lon) && (seafloor.depthAt(p.lat, p.lon) ?? 0) >= MIN_WATER_M;
 export const clearFrom = (s, p) => water(p) && !(seafloor.crossesCoast(s, p, 0.3) && seafloor.crossesCoast(p, s, 0.3));
 // where to try her, best first: [degrees off the bow, nm away, half the length of her leg in nm]. The first is the lesson's own (ahead and to starboard, crossing to port).
-const TRIES = [[34, 7.2, 4]];
-for (const half of [4, 2, 1]) for (const nm of [7.2, 5, 3, 1.5]) for (const off of [34, -34, 0, 70, -70, 110, -110, 150, -150, 180]) TRIES.push([off, nm, half]);
+const TRIES = [[34, 11, 4]];
+for (const half of [4, 2, 1]) for (const nm of [11, 7.2, 5, 3, 1.5]) for (const off of [34, -34, 0, 70, -70, 110, -110, 150, -150, 180]) TRIES.push([off, nm, half]);
 
 /** The freighter (a loud one, so she is heard well before she is close): ahead of the ship and to starboard, crossing to port at 8 knots; elsewhere if land is in the way.
  *  No AIS, so she is found by ear. Null when no open water can be seen from the ship (tried again at the next look). */
@@ -39,7 +41,7 @@ export function lessonVessel(s = sim.s, now = s.clock) {
     if (!ok) continue;
     const L = half * 2, kt = 8, phase = ((0.5 - ((now / 3600) * kt) / L) % 2 + 2) % 2;   // she starts in the middle of the leg just checked, heading for B
     return { id: LISTEN_ID, scripted: true, lesson: true, mission: 'listening', kind: 'cargo', faction: k.faction, factionName: fac.name || k.faction, stance: 'neutral', label: k.label, size: k.size,
-      kt, A, B, L, phase, boldness: 0, ais: false, quiet: 5, bias: 0.4, name: 'MV Harbor Star', mhz: 156.8, reply: 1, ident: false, alerted: false, dyn: null, hitAt: -1e9, placedAt: now };
+      kt, A, B, L, phase, boldness: 0, ais: false, quiet: 4, noIdent: true, bias: 0.4, name: 'MV Harbor Star', mhz: 156.8, reply: 1, ident: false, alerted: false, dyn: null, hitAt: -1e9, placedAt: now };
   }
   return null;
 }
@@ -51,6 +53,8 @@ const place = () => { const v = lessonVessel(); if (!v) return; blocked = 0; tra
 /** One look at the ship. `st(id)` is an objective's status, `flag(name)` sets a lesson flag (both from app.js). Called about once a second. */
 export function tick(st, flag) {
   const s = sim.s; if (!s || !traffic.ready) return;
+  // ---- Helm Lesson: clear of the Woods Hole passage ----
+  if (st('helmLesson_passage') === 'active' && !s.docked && Math.hypot((s.lat - WOODS_HOLE.lat) * NM, (s.lon - WOODS_HOLE.lon) * NM * 0.75) >= CLEAR_NM) flag('cleared_passage');
   // ---- Listening ----
   const lsn = ['hear', 'waterfall', 'esm', 'tac', 'identify'].some((o) => st('listening_' + o) === 'active');
   if (lsn && !get('tutorial.identified_contact')) {
@@ -59,18 +63,20 @@ export function tick(st, flag) {
     blocked = v && !clearFrom(s, posAt(v, s.clock)) ? blocked + 1 : 0;   // she, or we, have moved behind land
     if (!v || (far && !shownVessel()) || blocked >= BLOCKED_TICKS) place();
     v = vessel();
+    if (v) v.noIdent = st('listening_identify') !== 'active';   // she stays a stranger until the identify step (B-113)
     if (st('listening_hear') === 'active' && shownVessel()) flag('heard_contact');
     if (st('listening_tac') === 'active' && tacView.byTac && String(tacView.sel || '').includes(LISTEN_ID)) flag('tac_picked');
     if (st('listening_esm') === 'active' && sweepAt() != null && v && sweepAt() >= v.placedAt) flag('esm_swept');
     if (v && v.ident && st('listening_identify') === 'active') flag('identified_contact');
   }
-  // ---- Something in the Plant ----
+  // ---- Something in the Plant ----: first a switch the Captain puts back, then a small damaged system for which the Captain sends a team. Nothing starts by itself.
   if (get('progress.plantFault') && !get('progress.faultPlanted')) {
-    const e = eng(); if (e.health[FAULT.id] > FAULT.hp) e.health[FAULT.id] = FAULT.hp;
-    put('progress.faultPlanted', true); sim.touch();
+    setPart(FAN, false); put('progress.faultPlanted', true); sim.touch();
   }
-  if (get('progress.faultPlanted') && get('tutorial.fault_eng') && !get('progress.faultRepairStarted')) {
-    put('progress.faultRepairStarted', true);
-    const e = eng(); if (e.health[FAULT.id] < 100) repair(FAULT.id);   // Doyle puts a team on it himself: the full repair lesson comes after the speed trial
+  if (st('plant_fan') === 'active' && part(FAN)) flag('fan_on');
+  if (st('plant_team') === 'active') {
+    const e = eng();
+    if (!get('progress.waterPlanted')) { if (e.health[DAMAGED.id] > DAMAGED.hp) e.health[DAMAGED.id] = DAMAGED.hp; put('progress.waterPlanted', true); sim.touch(); }
+    if (e.repairs.some((r) => r.id === DAMAGED.id) || e.health[DAMAGED.id] >= 100) flag('team_sent');
   }
 }
