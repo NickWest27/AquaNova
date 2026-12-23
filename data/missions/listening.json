@@ -23,12 +23,12 @@
   "objectives": [
     {
       "id": "open_sensors",
-      "description": "Open the Sensors station",
+      "description": "Open a sonar page: the Sensors station, or SNR on your desk",
       "required": true,
       "triggers": [
         {
           "type": "property_change",
-          "property": "tutorial.opened_sensors",
+          "property": "tutorial.seen_sonar",
           "value": true
         }
       ],
@@ -42,7 +42,7 @@
     },
     {
       "id": "hear",
-      "description": "Listen on the SONAR page until a contact appears (about 10 minutes)",
+      "description": "Listen on a sonar page (SONAR or SNR) until a contact appears (about 10 minutes)",
       "required": true,
       "triggers": [
         {
@@ -67,7 +67,7 @@
     },
     {
       "id": "waterfall",
-      "description": "Open the WTRFL page and find the bright line",
+      "description": "At the Sensors station, open the WTRFL page and find the bright line",
       "required": true,
       "triggers": [
         {

@@ -24,7 +24,7 @@ def main():
         page.tap("#board-btn"); page.wait_for_timeout(1500)
         check("a new game opens the arrival form", page.is_visible(".signin"))
         # play on a little: skip the form, finish two missions, accept Sea Trials (a logbook entry)
-        js("const P=await import('./js/player.js'); P.setPlayer('Test','Captain'); g.updateProperty('progress.got_ped', true); m.forceCompleteMission('meetTheCrew'); m.forceCompleteMission('shipTour'); m.forceCompleteMission('helmLesson'); m.startMission('seaTrials'); (await import('./js/missionLog.js')).logAccepted('seaTrials'); return 1")
+        js("const P=await import('./js/player.js'); P.setPlayer('Test','Captain'); g.updateProperty('progress.got_ped', true); m.forceCompleteMission('meetTheCrew'); m.forceCompleteMission('shipTour'); m.startMission('seaTrials'); (await import('./js/missionLog.js')).logAccepted('seaTrials'); return 1")
         page.wait_for_timeout(800)
         page.evaluate("document.querySelector('.signin') && document.querySelector('.signin').remove()")
         page.evaluate("window.__aq.open('log')"); page.wait_for_timeout(600)

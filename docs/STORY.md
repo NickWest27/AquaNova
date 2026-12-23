@@ -330,3 +330,12 @@ Names are working titles. Existing missions stay unless the owner says to move s
 **Open items for the owner:** research gates (keep off?); the new wording in `data/missions/helmLesson.json`, `listening.json` and `plant.json` (my draft); whether Listening should ask the player to slow down (she is loud, so it works at 14 knots; slowing is not needed).
 
 **Owner's reply (2026-12-21), research gates:** the science room is locked until the story opens it, so research is locked too. Locking the gated features (synthetic vision, AURA orders) until a lesson introduces them is approved. No code change yet: the lock for those two will come with the Act 2 lessons (See Ahead, Drones). **Wording:** the owner has not read the Act 1 wording yet (`helmLesson`, `listening`, `plant`); treat it as draft.
+
+### Play-test fixes, B-107..B-113 (2026-12-23)
+- **Helm Lesson** (B-112) now starts when the ship undocks: open the Helm, order a heading, steer by hand out of the Woods Hole channel to about 1.1 nm. Buoys: red left, green right going out. While it runs (and within 3 nm of the berth) touching bottom does no damage. The orders mail is back at the end of the ship tour. Plotting is not blocked; the plot hint waits 10 minutes.
+- **Dive step removed** (B-111): the water off Woods Hole is too shallow. Depth practice stays in the Tests.
+- **Something in the Plant** (B-107, B-108, B-110): nothing starts by itself. Fault 1 is a switch: the CABIN FAN (engineering computer, Life support, HEAT), a control that already existed. A heating/cooling part switched off now shows amber on Systems. Fault 2 appears after the fan is fixed: Water at 45 percent, and the player sends the team from the Repairs card. Doyle's lines say SYS only shows status.
+- **Every route counts** (`tablet/js/lessonFlag.js`): SYS from the desk, the Main display or the station; any sonar page (SNR or SONAR).
+- **Harbor Star** (B-113): placed 11 nm off (was 7), a little quieter, and she cannot be identified by ear or eye until the identify step. A sensor sweep still names her.
+- Not changed: the duplicate SNR page (owner decision) the second-team rule is the tablet B-109 change (one tap, one team), and Doyle says so.
+- Wording in the three mission files is still draft.

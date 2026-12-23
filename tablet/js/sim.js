@@ -985,6 +985,7 @@ const stepOnce = (dt) => {
 let lastHurt = -1e9;
 sim.hurt = (kt, kind) => {
   const now = sim.s.clock; if (now - lastHurt < 30) return; lastHurt = now;   // game seconds
+  if (sim.lessonGrace && sim.lessonGrace(kind)) return;   // the helm lesson: a novice's bump costs nothing (B-112)
   const d = 2 + 1.5 * kt; sim.s.damage = Math.min(100, sim.s.damage + d);
   sim.emit('bump', { kind, damage: d });
 };

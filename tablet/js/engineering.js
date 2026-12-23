@@ -85,7 +85,8 @@ export const hp = (id) => eng().health[id];
 /** A system works when its relay is closed, the relay system itself is alive, and it has health left. */
 export const powered = (id) => { const e = eng(), x = SYSTEMS.find((q) => q.id === id); return !x.relay || (e.relays[x.relay] && e.health.relays > 0); };
 export const working = (id) => powered(id) && eng().health[id] > 0;
-export const status = (id) => { const e = eng(), h = e.health[id], x = SYSTEMS.find((q) => q.id === id); if (e.fire && e.fire.comp === x.comp) return 'fire'; if (!powered(id) || h <= 0) return 'offline'; return h < 50 ? 'degraded' : 'ok'; };
+export const status = (id) => { const e = eng(), h = e.health[id], x = SYSTEMS.find((q) => q.id === id); if (e.fire && e.fire.comp === x.comp) return 'fire'; if (!powered(id) || h <= 0) return 'offline'; if (id === 'hvac' && !(part('hvac.sea') && part('hvac.comp') && part('hvac.fan'))) return 'degraded';   // switched off somewhere in the chain (B-108)
+  return h < 50 ? 'degraded' : 'ok'; };
 export const fusionOk = () => working('propulsion') && eng().on.fusion && eng().health.propulsion >= 25 && part('prop.coolant');   // the coolant pump keeps the drive alive
 /** Top speed from the hydro-jets: full at 50 health or more, falling to half as they are hurt; nothing without relay A. */
 export const jetFactor = () => (!working('propulsion') || !part('prop.intake') ? 0 : clamp(0.5 + eng().health.propulsion / 100, 0.5, 1) * ((part('prop.port') ? 0.5 : 0) + (part('prop.stbd') ? 0.5 : 0)));   // each hydro-jet is half the thrust

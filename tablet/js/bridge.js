@@ -25,6 +25,7 @@ import { mountPxPage, setNavPan, getNavPan, panCentre, navDesk, navPrefs, setNav
 import { vwOpt as vopt, synthOk } from './pxVw.js';
 import { RANGES as NAV_RANGES } from './pxNav.js';
 import { createTacView } from './tacView.js';
+import { pageShown } from './lessonFlag.js';
 
 const KEY = 'aquaNova_bridgeDisplay';
 const set = (node, v) => { if (node._v !== v) { node._v = v; node.textContent = v; } };
@@ -306,6 +307,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
   function select(id) {
     if (!views[id]) id = 'nav';
     current = id;
+    pageShown(id);
     try { localStorage.setItem(KEY, id); } catch (e) { /* ignore */ }
     paint(); update();
   }
