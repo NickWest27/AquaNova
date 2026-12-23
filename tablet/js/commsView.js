@@ -165,9 +165,11 @@ export function antInfo(k) {
     note: `ANTENNA DEPTH ${antDepth(k, s).toFixed(0)} M${s.speed > D.kt ? ` · TOO FAST (OVER ${D.kt} KT)` : ''}` };
 }
 /** The links an antenna carries, and its state: OPERATIVE (all of them can be used at this depth), DEGRADED (some) or INOPERATIVE (none). The ESM reads the same antennas. */
-export const CARRIES = { mast: ['HF', 'VHF', 'AM', 'LASER'], buoy: ['UHF'], wire: ['VLF', 'ELF'], esm: ['HF', 'VHF', 'UHF'] };
+export const CARRIES = { mast: ['HF', 'VHF', 'AM', 'LASER'], buoy: ['VHF', 'UHF'], wire: ['VLF', 'ELF'], esm: ['HF', 'VHF', 'UHF'] };
+/** Can this antenna itself use the band at its depth now? (VHF rides both the mast and the buoy, so each card shows its own.) The ESM reads any of them. */
+export const carriedOpen = (k, id) => (k === 'esm' ? bandOpen(id) : antDepth(k) <= BANDS.find((b) => b.id === id).max);
 export function antStatus(k) {
-  const n = CARRIES[k].filter((id) => bandOpen(id)).length, all = CARRIES[k].length;
+  const n = CARRIES[k].filter((id) => carriedOpen(k, id)).length, all = CARRIES[k].length;
   return n === all ? ['OPERATIVE', 'ok'] : n ? ['DEGRADED', 'warn'] : ['INOPERATIVE', 'bad'];
 }
 /** the signal on an antenna: the best of the links that ride it (the mast: laser and HF), in dB, and how strong that is for the link, 0..1 (dB is null with no carrier) */

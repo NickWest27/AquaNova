@@ -15,7 +15,6 @@ import { getConfig, connect as connectSync, clearConfig, makeJournalEntry, newTa
 import { getSound, setSound, chirp, ping, mailZoom, testSound, audioState, audioOut, initAudio, sfx } from '../audio.js';
 import { playTheme, stopTheme, themePlaying } from '../theme.js';
 import { knownCrew } from './crew.js';
-import { report as screenReport, logReport as screenLog } from '../screenInfo.js';
 import { openSoundBoard } from '../soundboardKit.js';
 import missionManager from '../../../game/systems/missionManager.js';
 
@@ -260,13 +259,6 @@ export function mount(body, ctx) {
         el('div', { class: 'row' }, ...[[false, 'Off (play)'], [true, 'On (testing)']].map(([k, t]) => el('button', { class: 'btn' + (k === dev ? ' primary' : ''), text: t, onclick: () => { setDevOpen(k); render(); toast(k ? 'Everything open' : 'Story locks back on'); } }))),
         el('p', { text: 'For testing only. It changes nothing in the save: turn it off and the story locks are as they were.' }));
 
-      // Developer: screen (B-099): the numbers the browser gives for the painted area, live, read-only, with Copy (the owner's iPad was 32 px short)
-      const screenPre = el('pre', { class: 'dev-screen', text: screenReport() });
-      const screenTimer = setInterval(() => { if (!screenPre.isConnected) { clearInterval(screenTimer); return; } screenPre.textContent = screenReport(); }, 1000);
-      const screenCard = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Developer: screen' }), screenPre,
-        el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Copy', onclick: async () => { const t = screenLog(); try { await navigator.clipboard.writeText(t); toast('Screen numbers copied'); } catch (e) { toast('Could not copy: select the text'); } } })),
-        el('p', { text: 'Read-only. Screenshot it or tap Copy, and send it with a note.' }));
-
       const ed = editOn();
       const editCard = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Developer: rewrite dialogue' }),
         el('p', { text: ed ? 'ON: a pencil shows on crew replies in the communicator.' : 'OFF: no pencil.' }),
@@ -275,7 +267,7 @@ export function mount(body, ctx) {
         el('p', { text: 'A rewrite applies to that speaker and that exact sentence. Keep names and numbers as they are. Tap the pencil, type the new wording, Save. It shows on this device at once, and a REWRITE note goes into the bug notes. Copy all and paste it into the chat: the change is then made in the game for everyone.' }));
 
       // sections (owner, 2026-12-02: "settings need child pages: a developer section, one for audio")
-      const SECTIONS = [['general', 'General', [diff, det, sync, version]], ['display', 'Display', [screen, rooms]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, consoles, screenCard, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
+      const SECTIONS = [['general', 'General', [diff, det, sync, version]], ['display', 'Display', [screen, rooms]], ['sound', 'Sound', [sound]], ['dev', 'Developer', [devCard, consoles, editCard, bugs]]]   // text size gone, bug notes under Developer (owner, 2026-12-02);
       if (!SECTIONS.some(([k]) => k === setTab)) setTab = 'general';
       const nav = el('div', { class: 'row set-tabs' }, ...SECTIONS.map(([k, t]) => el('button', { class: `btn chip ${k === setTab ? 'on' : ''}`, text: t, onclick: () => { setTab = k; render(); } })));
       return [nav, ...SECTIONS.find(([k]) => k === setTab)[2]];

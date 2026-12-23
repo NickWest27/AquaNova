@@ -1,7 +1,4 @@
-// What the screen really is (B-099, owner's iPad): the numbers the browser gives for the painted area, the safe-area insets and the viewport units, for the layout (app.js fit())
-// and for PED > Settings > Developer > Screen (read-only, with Copy). On the iPad in the Home Screen app, window.innerHeight and the fixed body were both about 32 CSS px shorter than the real screen.
-import { dlog } from '../../utils/log.js';
-
+// What the screen really is (B-099, owner's iPad): the numbers the browser gives for the painted area, the safe-area insets and the viewport units, for the layout (app.js fit()). On the iPad in the Home Screen app, window.innerHeight and the fixed body were both about 32 CSS px shorter than the real screen.
 let probes = null;
 function ensure() {
   if (probes || !document.body) return probes;
@@ -13,7 +10,7 @@ function ensure() {
 const px = (v) => Math.round(v * 10) / 10;
 export const isStandalone = () => { try { return navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } };
 
-/** Every number, as measured now. A viewport unit the browser does not know reads 0. */
+/** The numbers the layout uses, as measured now. A viewport unit the browser does not know reads 0. */
 export function measure() {
   const p = ensure(), vv = window.visualViewport, cs = p ? getComputedStyle(p.safe) : null, b = document.body, d = document.documentElement;
   const h = (k) => (p ? p[k].getBoundingClientRect().height : 0);
@@ -38,18 +35,3 @@ export function fullSize() {
   }
   return { w, h };
 }
-
-const r = (e) => { const x = e && e.getBoundingClientRect(); return x ? `${px(x.left)}, ${px(x.top)}  ${px(x.width)} x ${px(x.height)}` : 'none'; };
-/** The text for the Developer card. */
-export function report() {
-  const m = measure(), f = fullSize(), wrap = document.getElementById('scene-wrap'), bez = document.getElementById('bezel');
-  const lines = [
-    `window inner      ${m.innerW} x ${m.innerH}`, `body client      ${m.bodyW} x ${m.bodyH}`, `html client      ${m.docW} x ${m.docH}`,
-    `visualViewport   ${m.vvW} x ${m.vvH}  top ${m.vvTop}  scale ${m.vvScale}`, `screen           ${m.scrW} x ${m.scrH}  avail height ${m.availH}`,
-    `pixel ratio      ${m.dpr}   standalone ${m.standalone ? 'yes' : 'no'}`, `safe area        top ${m.T}  right ${m.R}  bottom ${m.B}  left ${m.L}`,
-    `100vh ${m.vh}   100svh ${m.svh}   100lvh ${m.lvh}   100dvh ${m.dvh}   fixed 100% ${m.fixed100}`,
-    `painted area     ${f.w} x ${f.h}`, `picture (wrap)   ${r(wrap)}`, `bezel            ${r(bez)}`,
-  ];
-  return lines.join('\n');
-}
-export const logReport = () => { const t = report(); dlog('screen', '\n' + t); return t; };

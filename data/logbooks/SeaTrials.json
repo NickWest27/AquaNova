@@ -1205,7 +1205,7 @@
             {
               "type": "crew_say",
               "role": "engineering",
-              "text": "Team is on it. You choose what they work on; with only one job, both teams pile in. Spares are used as they go. What we cannot fix at sea, we will go through when she has something worth mending.",
+              "text": "Team is on it. One tap is one team; tap again and the second joins, twice as fast. Spares are used as they go. What we cannot fix at sea, we will go through when she has something worth mending.",
               "where": "engineering"
             }
           ]

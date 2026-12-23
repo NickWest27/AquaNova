@@ -141,6 +141,13 @@ const reportFor = (ctx, id) => statusReport(id, { mail: unreadMail(), objective:
 const DRY_SONAR = 'The sonar will not work out of the water, Captain. We are in the dry dock.';
 const no = (text) => ({ ok: false, text });   // an order that cannot be done: the reason, which the crew member reports
 const textOf = (r) => (r && typeof r === 'object' ? r.text : r);
+sim.hooks.push(() => {   // "Take us home" (B-106): the depth is the Captain's until the dock's channel begins; then she comes up, once
+  const s = sim.s; if (!s.surfaceAtChannel) return;
+  if (s.docked || !s.wpt || s.wpt.type !== 'dock') { s.surfaceAtChannel = false; return; }
+  if (!(s.route && s.route[0] && s.route[0].ch)) return;
+  s.surfaceAtChannel = false;
+  if (s.targetDepth > 0) { sim.setDepth(0); crewSay('helm', 'At the sea buoy, Captain. Surfacing for the channel.', '', { hold: false }); }
+});
 sim.hooks.push(() => {   // Marcus's Dock order: dock as soon as she is surfaced and slow; give it up if we leave the dock or someone takes the helm
   const s = sim.s; if (!s.dockWhenReady) return;
   if (s.docked || !atDock() || s.throttle > 0.05 || s.targetDepth > 5) { s.dockWhenReady = false; return; }
@@ -175,8 +182,8 @@ const ORDERS = {
       if (ch.ok) return `Aye, Captain. ${ch.text}. On the surface, steering through the buoys; take her deeper once you have open water.`;
       const c = sim.safeHeading();
       if (!c || c.clearNm < 1) return no('I cannot find a mile of safe water in any direction, Captain. Better to plot a course ourselves.');
-      sim.setHeading(c.heading); sim.setDepth(0); sim.setThrottle(0.3); sim.cancelCourse({ quiet: true });
-      return `Heading ${hdgText(c.heading)}, on the surface at about four knots. ${c.clearNm >= 9.9 ? 'Clear water for ten miles' : `${c.clearNm.toFixed(1)} miles of clear water ahead`}. We will go deeper once we are in open water.`;
+      sim.setHeading(c.heading); sim.setThrottle(0.3); sim.cancelCourse({ quiet: true });   // the depth stays as ordered (B-106): the floor avoidance looks after the rest
+      return `Heading ${hdgText(c.heading)} at about four knots, holding our depth. ${c.clearNm >= 9.9 ? 'Clear water for ten miles' : `${c.clearNm.toFixed(1)} miles of clear water ahead`}.`;
     };
     if (docked()) { const onChange = () => textOf(go()); if (splashGate(onChange)) return SPLASH_ASK; setTimeout(() => toggleDock(onChange), 600); return 'Undocking first, Captain. Then I will set a safe course out.'; }   // her course goes in her 'clear of the berth' line
     return go();
@@ -187,8 +194,9 @@ const ORDERS = {
   "Let's go home": () => {
     const dock = sim.dockPoi(); if (!dock) return no('No dock on the charts.');
     if (docked()) return no('We are already at the dock, Captain.');
-    sim.setWpt(dock); sim.setDepth(0); sim.setThrottle(0.5);   // sim.legsFor takes her to the sea end of the dock's channel and in by the centre line (B-062)
-    return `Course set for ${dock.name}${channelFor(dock, 0.3) ? ': to the sea buoy, then in by the channel' : ''}. ${toward(sim.s, dock).nm.toFixed(1)} nautical miles.`;
+    sim.setWpt(dock); sim.setThrottle(0.5); sim.s.surfaceAtChannel = true;   // B-106: the depth stays (the floor avoidance climbs when needed); she surfaces for the channel, and Dock surfaces her
+      // sim.legsFor takes her to the sea end of the dock's channel and in by the centre line (B-062)
+    return `Course set for ${dock.name}${channelFor(dock, 0.3) ? ': to the sea buoy, then in by the channel' : ''}. ${toward(sim.s, dock).nm.toFixed(1)} nautical miles.${sim.s.depth > 5 ? ` Holding ${Math.round(sim.s.targetDepth)} metres; I will bring her up ${channelFor(dock, 0.3) ? 'for the channel' : 'to dock'}.` : ''}`;
   },
   'XO has the con': (ctx) => { setTimeout(() => ctx.openScene('sleepAway'), 400); return 'Aye, Captain. I have the con. Choose how long I keep it.'; },
   'All stop': () => { sim.stop(); return 'All stop, aye.'; },
@@ -268,16 +276,19 @@ const auraPick = (go) => { const A = sim.s.auras || []; if (!A.length) return 'A
 const searchMenu = (craft) => ({ title: 'Search pattern …', opts: KIND_IDS.map((k) => [KINDS[k].name, () => ({ title: `${KINDS[k].name}: how big?`, opts: SIZE_IDS.map((z) => [SIZES[z].name[0] + SIZES[z].name.slice(1).toLowerCase(), () => startSearch(craft, k, z).text]).concat(contactDatum() ? [['Small, round the picked contact', () => startSearch(craft, k, 'small', 'contact').text], ['Medium, round the picked contact', () => startSearch(craft, k, 'medium', 'contact').text]] : []) })]) });
 PARAM['Plot a search pattern'] = () => searchMenu('ship');
 /** B-088 (owner): Doyle > Repairs > Assign a repair team > the broken system. Repair teams never start a job by themselves. */
-const repairable = () => { const e = E.eng(); return E.SYSTEMS.filter((x) => e.health[x.id] < 99.5 && e.health[x.id] < E.repairCap(x.id) && !e.repairs.some((r) => r.id === x.id)); };
+const repairable = () => { const e = E.eng(); return E.SYSTEMS.filter((x) => e.health[x.id] < 99.5 && e.health[x.id] < E.repairCap(x.id) && E.teamsOn(x.id) < E.MAX_ON_ONE); };
 const distressAsked = () => { try { return gameState.getProperty('mission.distress').phase === 'asked'; } catch (e) { return false; } };
 const helperHere = () => { try { const p = gameState.getProperty('mission.distress').phase; return p === 'alongside' || p === 'coming'; } catch (e) { return false; } };
 const teamFree = () => E.busyTeams() < E.teamCount();
-PARAM['Assign a repair team'] = () => ({ title: 'Assign a repair team to …', opts: repairable().map((x) => [`${x.name} (${Math.round(E.eng().health[x.id])}%)`, () => {
+PARAM['Assign a repair team'] = () => ({ title: 'Assign a repair team to …', opts: repairable().map((x) => [`${x.name} (${Math.round(E.eng().health[x.id])}%)${E.teamsOn(x.id) ? ' +1' : ''}`, () => {
   const r = E.repair(x.id);
-  if (r.ok) return `Aye, Captain. A team is on the ${x.name}.`;
-  return no({ teams: 'Both teams are busy, Captain. Stand one down first, or let one finish.', supplies: 'We have no spares left to mend with, Captain: we need supplies.', cap: 'The crew can do no more at sea, Captain: the dry dock must finish it.', already: 'A team is on it already, Captain.', full: 'That system is sound, Captain.' }[r.why] || 'I cannot do that now, Captain.');
+  if (r.ok) return `Aye, Captain. ${r.n > 1 ? 'A second team is' : 'A team is'} on the ${x.name}.`;
+  return no({ teams: 'Both teams are busy, Captain. Stand one down first, or let one finish.', supplies: 'We have no spares left to mend with, Captain: we need supplies.', cap: 'The crew can do no more at sea, Captain: the dry dock must finish it.', already: 'Both teams are on it already, Captain.', full: 'That system is sound, Captain.' }[r.why] || 'I cannot do that now, Captain.');
 }]) });
 
+/** B-109: one tap takes one team off a job. */
+const staffed = () => E.SYSTEMS.filter((x) => E.teamsOn(x.id) > 0);
+PARAM['Stand down a repair team'] = () => ({ title: 'Stand down a team from …', opts: staffed().map((x) => [`${x.name}${E.teamsOn(x.id) > 1 ? ' (2 teams)' : ''}`, () => { E.standDown(x.id); return `Aye, Captain. ${E.teamsOn(x.id) ? 'One team stays on' : 'No team is on'} the ${x.name} now.`; }]) });
 PARAM['Order the Tern to'] = () => ({ title: 'Order the Tern to …', opts: [
   ['Hold position', () => orderTern({ kind: 'hold' })],
   ['Surface', () => orderTern({ kind: 'surface' })],
@@ -327,7 +338,7 @@ ORDERS['Reel in the comm buoy'] = async () => { const C = await import('../comms
 // What the Captain says when picking an order: conversational, not a menu item (owner, 2026-11-27). The key is the order's id.
 const SPLASH_ASK = 'Hold on, Captain. Let me check with Manny Tavares at the yard, and I will tell you where the work stands.';
 const SAY = {
-  'Assign a repair team': 'Assign a repair team …', 'Finish the dock work': 'Finish the dock work.', 'Splash now': 'Splash now: stop the work, and we stay alongside.', 'Undock anyway': 'Undock anyway.',
+  'Assign a repair team': 'Assign a repair team …', 'Stand down a repair team': 'Stand down a repair team …', 'Finish the dock work': 'Finish the dock work.', 'Splash now': 'Splash now: stop the work, and we stay alongside.', 'Undock anyway': 'Undock anyway.',
   'Send a distress call': 'Nicole, send a distress call.', 'Distress call: for repairs': 'Send it: we need help with repairs.', 'Distress call: for defence': 'Send it: we need help to defend the ship.', 'Distress call: cancel': 'Cancel the call.', 'Release the helper': 'Release the ship alongside.',
   'Keep slowing': 'Keep slowing, and stop at the waypoint.', 'Hold my speed': 'Hold the speed I ordered.',
   'Status Report': 'How is the ship, ARIA?', 'XO has the con': 'You have the con.',
@@ -361,7 +372,7 @@ const canSail = () => docked() || nearBerth();
 const CONTEXT = {
   helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...(s.speedAsk ? ['Keep slowing', 'Hold my speed'] : []), ...(aurasWaiting() ? ['Slow for the recovery'] : []), ...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
   sensors: () => (!sim.s.docked && !sim.s.sonar ? ['Go passive', 'Go active'] : []),
-  engineering: () => (repairable().length > 0 && teamFree() ? ['Assign a repair team'] : []),   // damage is waiting for a team (B-088)
+  engineering: () => (repairable().some((x) => !E.teamsOn(x.id)) && teamFree() ? ['Assign a repair team'] : []),   // damage is waiting for a team (B-088)
   communications: () => [...(shuttle().awaitClear ? ['Cleared to dock', 'Tern: stand by'] : []), ...(debriefReady() ? ['Send the debrief', 'No debrief'] : []), ...(reportAsked() ? [`Send a${reportAsked() === 'action' ? 'n' : ''} ${reportAsked()} report`] : []), ...(pendingGrants() > 0 && reportAsked() !== 'science' ? ['Send a science report'] : [])],   // the report the mission asks for comes first (B-005)
   science: () => (sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home ? ['Remora: come home now'] : sim.s.rov && sim.s.rov.home ? ['Bring her aboard', 'Remora: stand by'] : labSamples().some((q) => q.status === 'raw') ? ['Start analysis'] : []),
 };
@@ -384,7 +395,7 @@ const TREE = {
     F('AURAs', O('Launch all AURAs', underway), O('Recall all AURAs', () => sim.s.auras.length > 0), O('Set up a relay', () => underway() && !relayOut()), O('Stand down the relay', relayOut)),
     F('Ship', O('Status report')),
   ],
-  engineering: () => [F('Dry dock', O('Finish the dock work', splashPending), O('Splash now', splashPending), O('Undock anyway', splashPending)), F('Repairs', O('Assign a repair team', () => repairable().length > 0 && teamFree())), F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
+  engineering: () => [F('Dry dock', O('Finish the dock work', splashPending), O('Splash now', splashPending), O('Undock anyway', splashPending)), F('Repairs', O('Assign a repair team', () => repairable().length > 0 && teamFree()), O('Stand down a repair team', () => staffed().length > 0)), F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
   science: () => [F('Remora', O('Remora: take a water sample', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: drill a core', () => !!(sim.s.rov && !sim.s.rov.lost)), O('Remora: come home now', () => !!(sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home)), O('Bring her aboard', () => !!(sim.s.rov && sim.s.rov.home)), O('Remora: stand by', () => !!(sim.s.rov && sim.s.rov.home))), F('Lab', O('Start analysis', () => labSamples().some((q) => q.status === 'raw')), O('Analyse later', () => labSamples().some((q) => q.status === 'raw'))), F('Ship', O('Status report'), O('Crew health report'))],
   communications: () => [
     F('Radio', O('Hail the nearest contact'), O('Send a distress call'), O('Distress call: for repairs', distressAsked), O('Distress call: for defence', distressAsked), O('Distress call: cancel', distressAsked), O('Release the helper', helperHere), O('Send the debrief', debriefReady), O('No debrief', debriefReady), O('Send a science report', () => reportReady('science')), O('Send a position report'), O('Send an action report', () => reportReady('action')), O('Request departure clearance', docked), O('Float the comm buoy', () => underway() && !(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on)), O('Reel in the comm buoy', () => !!(sim.s.ants && sim.s.ants.buoy && sim.s.ants.buoy.on))),

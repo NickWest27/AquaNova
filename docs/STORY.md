@@ -337,5 +337,5 @@ Names are working titles. Existing missions stay unless the owner says to move s
 - **Something in the Plant** (B-107, B-108, B-110): nothing starts by itself. Fault 1 is a switch: the CABIN FAN (engineering computer, Life support, HEAT), a control that already existed. A heating/cooling part switched off now shows amber on Systems. Fault 2 appears after the fan is fixed: Water at 45 percent, and the player sends the team from the Repairs card. Doyle's lines say SYS only shows status.
 - **Every route counts** (`tablet/js/lessonFlag.js`): SYS from the desk, the Main display or the station; any sonar page (SNR or SONAR).
 - **Harbor Star** (B-113): placed 11 nm off (was 7), a little quieter, and she cannot be identified by ear or eye until the identify step. A sensor sweep still names her.
-- Not changed: the duplicate SNR page (owner decision) and the second team joining a single repair (B-109, owner decision).
+- Not changed: the duplicate SNR page (owner decision) the second-team rule is the tablet B-109 change (one tap, one team), and Doyle says so.
 - Wording in the three mission files is still draft.

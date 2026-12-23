@@ -120,10 +120,16 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
     const sv = cr, wrap = (d) => ((d + 540) % 360) - 180, cl = (x) => Math.max(-0.2, Math.min(0.2, x));
     const dYaw = att ? cl((wrap(sv.heading - att.h) * Math.PI) / 180) : 0, dPit = 0, dRol = 0;   // the snow follows yaw only (owner, 2026-12-05: pitch and roll made it look wrong)
     att = { h: sv.heading, p: sv.pitch, r: sv.roll };
-    // the flakes are drawn in the ship's frame, tilted with the hull like the floor (absolute pitch and roll, so a slow frame cannot make them lag or jump)
+    // the flakes are drawn tilted with the hull like the floor (absolute pitch and roll, so a slow frame cannot make them lag or jump). The shift and turn are applied to each flake, and a
+    // flake field repeats like a tile, every copy that falls in the picture is drawn, so the picture stays full at any pitch or roll (B-103)
     const PXD2 = ((W / 2) / Math.tan((FOV / 2) * Math.PI / 180)) * Math.tan(Math.PI / 180), cy2 = H * 0.42;
-    g.save(); g.translate(W / 2, cy2); g.rotate((-(sv.roll || 0) * Math.PI) / 180); g.translate(-W / 2, -cy2 + (sv.pitch || 0) * PXD2);
-    if (cr.depth < 2) { g.beginPath(); g.rect(-W, cy2, 3 * W, 3 * H); g.clip(); }   // at the surface the air above the horizon has no sea snow (owner, 2026-12-19, B-066); the horizon is the floor's own level line, tilted with the hull
+    const rl = (-(sv.roll || 0) * Math.PI) / 180, cr2 = Math.cos(rl), sr2 = Math.sin(rl), dy2 = (sv.pitch || 0) * PXD2, WW = W + 8, HH = H + 8;
+    const tilt = (x, y) => { const rx = x - W / 2, ry = y - cy2 + dy2; return [W / 2 + rx * cr2 - ry * sr2, cy2 + rx * sr2 + ry * cr2]; };
+    const box = [[0, 0], [W, 0], [W, H], [0, H]].map(([x, y]) => { const rx = x - W / 2, ry = y - cy2; return [W / 2 + rx * cr2 + ry * sr2, cy2 - rx * sr2 + ry * cr2 - dy2]; });   // the picture's corners in the flakes' own frame
+    const bx0 = Math.min(...box.map((c) => c[0])) - 4, bx1 = Math.max(...box.map((c) => c[0])) + 4, by0 = Math.min(...box.map((c) => c[1])) - 4, by1 = Math.max(...box.map((c) => c[1])) + 4;
+    const atSurface = cr.depth < 2;   // at the surface the air above the horizon has no sea snow (owner, 2026-12-19, B-066); the horizon is the floor's own level line, tilted with the hull
+    g.save();
+    if (atSurface) { g.beginPath(); const c = [[-W, cy2], [2 * W, cy2], [2 * W, 4 * H], [-W, 4 * H]].map(([x, y]) => tilt(x, y)); c.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.clip(); }
     // flakes
     const f = W * 0.9, cx = W / 2, cy = H / 2, blur = 1 / 8;   // a long exposure, so speed shows as streaks
     for (const p of P) {
@@ -144,8 +150,12 @@ export function createSnow(canvas, getCraft = () => ({ ...shipView(), lights: si
       // in daylight a flake is a speck a little lighter than the water; in the lamps it shines
       g.fillStyle = g.strokeStyle = byLamp < bySky && idx >= 4 ? (WATER[idx + 2] || '#87DCFF') : FLAKE[Math.min(FLAKE.length - 1, Math.floor(Math.max(byLamp, bySky) * FLAKE.length))];
       const zb = p.z + v * blur, bx = cx + (p.x / zb) * f, by = cy + ((p.y - SINK * blur) / zb) * f;
-      if (Math.hypot(sx - bx, sy - by) > 1.5) { g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by); g.lineTo(sx, sy); g.stroke(); }
-      else { const sz = p.z < 1.2 ? 2 : 1; g.fillRect(Math.round(sx), Math.round(sy), sz, sz); }
+      const streak = Math.hypot(sx - bx, sy - by) > 1.5, sz = p.z < 1.2 ? 2 : 1, ox = bx - sx, oy = by - sy;
+      for (let i = Math.ceil((bx0 - sx) / WW); i <= Math.floor((bx1 - sx) / WW); i++) for (let j = Math.ceil((by0 - sy) / HH); j <= Math.floor((by1 - sy) / HH); j++) {
+        const [ex, ey] = tilt(sx + i * WW, sy + j * HH); if (ex < -4 || ex > W + 4 || ey < -4 || ey > H + 4) continue;
+        if (streak) { const [ux, uy] = tilt(sx + i * WW + ox, sy + j * HH + oy); g.lineWidth = 1; g.beginPath(); g.moveTo(ux, uy); g.lineTo(ex, ey); g.stroke(); }
+        else g.fillRect(Math.round(ex), Math.round(ey), sz, sz);
+      }
     }
     g.restore();
   }
