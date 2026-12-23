@@ -83,17 +83,17 @@ with sync_playwright() as p:
     check("more movement firms it up (better quality, closer range)", r["q"] > 0.8 and abs(r["est"] - r["real"]) <= 0.15 * r["real"], r)
     check("the track log shows the TMA quality", r["log"] and r["log"].get("tma"), r["log"])
     # the controls
-    tap = lambda t: pg.locator(f'.bbtn:visible:text-is("{t}")').first.dispatch_event("click")
-    tap("SNR"); pg.wait_for_timeout(300)
-    check("centre pad: Mode, Beam, Listen, Map, Source", all(pg.locator(f'.bbtn:visible:text-is("{t}")').count() for t in ["Passive", "360°", "Off", "On", "Ship"]))
+    ACT = {"360°": "beam()", "Passive": "setMode('passive')", "Active": "setMode('active')"}   # the sonar's controls are on the Sensors console (no SNR page on the Captain's desk: owner, B-107)
+    tap = lambda t: js("(await import('./js/sonarView.js')).snrAct." + ACT[t] + "; return 1")
     tap("360°"); pg.wait_for_timeout(200)
     check("Beam focuses (on the heading)", js("return sim.s.beam") == 0)
     pg.evaluate("window.__aq.open('sensors')"); pg.wait_for_timeout(700)   # the SONAR page is a canvas page: the scope and the contact list are hit areas
     HB = """([id,fx,fy])=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w*fx)*s,oy+(h.y+h.h*fy)*s]:null}"""
+    keys = pg.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id)")
+    check("the Sensors console has Mode, Beam, Map and Source", all(k in keys for k in ["key.MODE", "key.BEAM", "key.MAP", "key.SOURCE"]), keys)
     pg.mouse.click(*pg.evaluate(HB, ["scope", 0.8, 0.5])); pg.wait_for_timeout(300)   # due east of the scope's centre (track up, heading 000)
     b2 = js("return sim.s.beam")
     check("a tap on the scope aims the beam at that bearing", b2 is not None and abs(((b2 - 90 + 540) % 360) - 180) <= 15, str(b2))
-    pg.locator(".bbtn:visible", has_text="TRACK LOG").count() or None
     # a tap on a contact with a focused beam selects it AND centres the beam on it; a second tap keeps it (owner, 2026-12-03)
     js(SHIP % ("5", "0", "cargo", "neutral")); pg.wait_for_timeout(400)
     js("sim.setBeam(90); return 1"); pg.wait_for_timeout(500)

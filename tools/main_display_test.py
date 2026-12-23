@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Main display page (owner, 2026-12-01): a tap on the bridge's centre display opens it on the page the desk shows; its tabs are
-NAV, HLM, TAC, SNR, VW and SYS; on NAV a tap on a place opens its information box and a second tap closes it.   python3 tools/main_display_test.py"""
+NAV, HLM, TAC, VW and SYS; on NAV a tap on a place opens its information box and a second tap closes it.   python3 tools/main_display_test.py"""
 import os, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,9 +26,9 @@ def main():
         HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
         IDS = lambda: pg.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(Boolean)")
         tabs = [i[4:].upper() for i in IDS() if i.startswith("tab.")]
-        check("its tabs are NAV, HLM, TAC, SNR, VW, SYS", tabs == ["NAV", "HLM", "TAC", "SNR", "VW", "SYS"], tabs)
+        check("its tabs are NAV, HLM, TAC, VW, SYS (no SNR: sonar is on the Sensors console)", tabs == ["NAV", "HLM", "TAC", "VW", "SYS"], tabs)
         seen = {}
-        for t in ["hlm", "tac", "snr", "vw", "sys", "nav"]:
+        for t in ["hlm", "tac", "vw", "sys", "nav"]:
             pg.mouse.click(*pg.evaluate(HB, "tab." + t)); pg.wait_for_timeout(900)
             seen[t] = tuple(IDS())
             check(f"the {t.upper()} tab opens (its own set of hit areas)", "tab." + t in seen[t])

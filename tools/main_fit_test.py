@@ -12,7 +12,7 @@ fails = []
 def check(name, ok, info=""):
     print(("ok   " if ok else "FAIL ") + name + ("" if ok else f"  {info}"))
     if not ok: fails.append(name)
-TABS = ["nav", "hlm", "tac", "snr", "vw", "sys"]
+TABS = ["nav", "hlm", "tac", "vw", "sys"]
 def main():
     server, _ = smoke.start_server(); base = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?intake=0"
     with sync_playwright() as p:

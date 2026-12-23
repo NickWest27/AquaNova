@@ -24,7 +24,7 @@ with sync_playwright() as p:
     tap = lambda t: (pg.mouse.click(*pg.evaluate(HB, KEY[t])), pg.wait_for_timeout(250))
     tab = lambda t: (pg.mouse.click(*pg.evaluate(HB, "tab." + t)), pg.wait_for_timeout(500))
     st = lambda: js("const s=sim.s; return {wpt:s.wpt&&s.wpt.name, fixes:s.fixes.map(f=>f.name), tps:s.route.filter(q=>q.tp).length, route:s.route.length, thr:s.throttle, hug:s.hug}")
-    check("six pages on the Main display", [i for i in IDS() if i.startswith("tab.")] == ["tab.nav", "tab.hlm", "tab.tac", "tab.snr", "tab.vw", "tab.sys"])
+    check("five pages on the Main display (no SNR)", [i for i in IDS() if i.startswith("tab.")] == ["tab.nav", "tab.hlm", "tab.tac", "tab.vw", "tab.sys"])
     # Dest: the waypoint dialog, a known place; Done
     tap("Dest"); pg.wait_for_timeout(300)
     check("the waypoint dialog offers Place, Lat / Long and Bearing / Distance, with no name or depth", all(pg.locator(".pc .btn", has_text=t).count() for t in ("Place", "Lat / Long", "Bearing / Distance")) and not pg.locator("#pc-name:visible, #pc-depth:visible").count())

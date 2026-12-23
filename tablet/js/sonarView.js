@@ -2,7 +2,7 @@
 //   Left half of the display: a top-down, track-up map centred on the chosen source, with range rings. Every contact is a light bearing line from the source.
 //   With a fix the contact's symbol and name are at its place; with no fix a "?" sits at the end of the line, on the outer ring.
 //   Right half: the contacts by range (or, with no range, by age). A tap on a symbol, a line or a row opens the info box in its place.
-//   The same page is the main page of the Sensors station (mountSnr below).
+//   The Sensors station shows the same page drawn in pixels (pxSnr.js); this HD view is now only the Quarters wall display.
 //   Centre controls: Source (a list: the ship or an AURA), Full sweep, and with a contact picked, Scan and Clear.   Right desk: range - and +, DSP.
 import { MAP_SWEEP_NM, sim, toward, sonarMode, BEAM_HALF, LISTEN_DPS, clockText, clockHM, AURA_CODES } from './sim.js';
 import { el } from './util.js';
@@ -299,17 +299,4 @@ export function createSnrView({ bbtn }) {
   }
   const rng = [bbtn('−', () => zoom(1), 'sym'), el('div', { class: 'rngbox' }, el('small', { text: 'RANGE' }), rangeTxt), bbtn('+', () => zoom(-1), 'sym')];   // the Sensors station's range buttons (the bridge uses its yellow desk keys)
   return { make, c, v: [scanB, invB, clearB], rng, expand: null, side, zoom };
-}
-
-/** The Sensors station's main page: the SNR display with its controls and range buttons under it, in station buttons. */
-export function mountSnr(body) {
-  const bbtn = (text, onclick, cls = '') => el('button', { class: `bbtn ${cls}`, text, onclick });
-  const v = createSnrView({ bbtn }), page = v.make(false);
-  const screen = el('div', { style: 'position:relative;flex:1;min-height:330px' }, page.m);
-  const ctl = el('div', { class: 'bc', style: 'position:relative;inset:auto;flex:none;height:120px' }, ...v.c.children);
-  // the map's + and - in its corner, as on the AURA page (owner, 2026-12-01); the contact buttons under it
-  const z = mapZoom((d) => v.zoom(d)); page.m.querySelector('.snr-map').append(z.box);
-  const range = el('div', { class: 'rowN', style: 'flex:none;height:64px' }, ...v.v);
-  body.append(screen, el('div', { class: 'msc', style: 'flex:none;display:flex;flex-direction:column;gap:6px' }, ctl, range));
-  return { update() { page.update(); v.side(); set(z.label, `${snrRange()} nm`); }, el: [screen, ctl, range] };
 }
