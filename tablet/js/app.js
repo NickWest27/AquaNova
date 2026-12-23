@@ -350,7 +350,7 @@ function closeStation() {
   if (logbookLocked()) return;
   const leaving = current.name;
   try { current.api.destroy(); } catch (e) { console.error(e); }
-  current = null; if (leaving === 'eng') flag('left_eng'); document.body.classList.remove('has-line'); $('#station').hidden = true; $('#station').replaceChildren(); $('#ped-btn').hidden = !hasPed();   // "check out the engineering computer" is done when he leaves it, not when he opens it (B-085) $('#station').hidden = true; $('#station').replaceChildren(); $('#ped-btn').hidden = !hasPed();
+  current = null; if (leaving === 'eng' && objStatus('seaTrialsAO_eng') === 'active') flag('left_eng'); document.body.classList.remove('has-line'); $('#station').hidden = true; $('#station').replaceChildren(); $('#ped-btn').hidden = !hasPed();   // "check out the engineering computer" is done when he leaves it, not when he opens it (B-085) $('#station').hidden = true; $('#station').replaceChildren(); $('#ped-btn').hidden = !hasPed();
   scene.update(); syncUI();
 }
 function updateChips() {
@@ -690,6 +690,8 @@ function syncLessonFlags() {
   const reef = (p) => p && p.name === 'Mystic Reef', RP = s.pois.find(reef);
   if ((dest && (reef(dest) || (RP && dest.lat != null && toward(dest, RP).nm < 0.5))) || (reef(s.at) && objStatus('mysticReef_arrive'))) flag('plotted_reef');
   if (reef(s.at)) flag('arrived_reef');
+  // a page already showing on the Captain's desk counts as looked at, without another tap (B-110)
+  if (scene && scene.where === 'bridge' && !current && scene.console && scene.console.current === 'sys') pageShown('sys');
   commissionTick(objStatus, flag);
   missions.checkTriggers();
 }
