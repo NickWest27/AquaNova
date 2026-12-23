@@ -23,7 +23,7 @@
   "objectives": [
     {
       "id": "open_sensors",
-      "description": "Open a sonar page: the Sensors station, or SNR on your desk",
+      "description": "Open the SONAR page at the Sensors station",
       "required": true,
       "triggers": [
         {
@@ -42,7 +42,7 @@
     },
     {
       "id": "hear",
-      "description": "Listen on a sonar page (SONAR or SNR) until a contact appears (about 10 minutes)",
+      "description": "Listen on the SONAR page until a contact appears (about 10 minutes)",
       "required": true,
       "triggers": [
         {
