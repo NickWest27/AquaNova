@@ -1,39 +1,6 @@
 # Portraits still to make: prompts to paste into the image generator
 
-Nine portraits are left (the six finished ones are not listed). **Copy one whole block** (the text inside the grey box) into the image generator and attach the Manny Tavares portrait as the style reference: `art_src/crew/manny/manny_tavares_portrait.png`. Either side is fine (the empty side takes the dialogue text); some variety across the set is wanted. You may have a picture mirrored afterwards to choose its side (only if it has no readable text). Hand each finished PNG to the assets session in chat, named as the **File** line says. Source of these blocks: `docs/ASSET_BRIEFS.md`.
-
-### 7. Concord Naval Command
-File: `concord_navy.png` · who they are: Foreign navy liaison, early fifties, Central Asian; courteous, formal.
-
-```
-Head-and-shoulders portrait of the person described below, square 1:1, about 1250 x 1250 pixels. 90s sci-fi game portrait in a painterly pixel-art style: visible chunky pixels, a thin black outline round the figure, rich dark navy and cobalt blues for clothes and shadows, warm orange and amber rim light and background lamps, skin in warm brown and ochre tones. Slightly turned three-quarter pose, eyes to the camera, a calm working expression, a stub of the person's work in the frame (tool, clipboard, mug, headset). A dim, blurred, believable working background that says who they are (a dock, a bridge, an office, a platform) with a few warm lights. **No readable text anywhere**: no name patch, badge lettering, signs or labels (use symbols and colour only: an anchor on a hard hat, a colour stripe, a plain emblem). No logo, no watermark, no weapons, no gore.
-
-The person: A Central Asian naval liaison officer in his early fifties, light olive skin, high cheekbones, short black hair silvering at the temples, a still expression, perfect posture, a dark naval uniform with plain rank bars and no decoration. Background: a bare grey office with a small invented plain flag in the corner (not a real national flag).
-
-Composition: the person stands clearly to ONE side of the frame (either side is fine), the whole face inside that side's 60 percent. The other 40 percent is plain, calm, dark, softly blurred background with no objects or details, left empty for a text box; the working background details stay on the person's side. No readable text anywhere.
-```
-
-### 8. Fisheries Enforcement Office
-File: `fisheries_enforcement.png` · who they are: Senior fisheries officer, mid forties, Pacific Islander; fair, careful with words.
-
-```
-Head-and-shoulders portrait of the person described below, square 1:1, about 1250 x 1250 pixels. 90s sci-fi game portrait in a painterly pixel-art style: visible chunky pixels, a thin black outline round the figure, rich dark navy and cobalt blues for clothes and shadows, warm orange and amber rim light and background lamps, skin in warm brown and ochre tones. Slightly turned three-quarter pose, eyes to the camera, a calm working expression, a stub of the person's work in the frame (tool, clipboard, mug, headset). A dim, blurred, believable working background that says who they are (a dock, a bridge, an office, a platform) with a few warm lights. **No readable text anywhere**: no name patch, badge lettering, signs or labels (use symbols and colour only: an anchor on a hard hat, a colour stripe, a plain emblem). No logo, no watermark, no weapons, no gore.
-
-The person: A broad, strong Pacific Islander woman in her mid forties (Samoan or Maori heritage), warm brown skin, long black hair in a thick braid over one shoulder, a small bone-carving pendant, a pale green uniform shirt with an epaulette and a small fish-and-wave emblem (symbol only), a clipboard, a level, slightly sceptical look. Background: a quay with fish crates and a patrol boat tied up.
-
-Composition: the person stands clearly to ONE side of the frame (either side is fine), the whole face inside that side's 60 percent. The other 40 percent is plain, calm, dark, softly blurred background with no objects or details, left empty for a text box; the working background details stay on the person's side. No readable text anywhere.
-```
-
-### 9. RV Gannet: the chief scientist
-File: `institute_scientist.png` · who they are: University research vessel chief scientist, early thirties, Icelandic; enthusiastic, overworked.
-
-```
-Head-and-shoulders portrait of the person described below, square 1:1, about 1250 x 1250 pixels. 90s sci-fi game portrait in a painterly pixel-art style: visible chunky pixels, a thin black outline round the figure, rich dark navy and cobalt blues for clothes and shadows, warm orange and amber rim light and background lamps, skin in warm brown and ochre tones. Slightly turned three-quarter pose, eyes to the camera, a calm working expression, a stub of the person's work in the frame (tool, clipboard, mug, headset). A dim, blurred, believable working background that says who they are (a dock, a bridge, an office, a platform) with a few warm lights. **No readable text anywhere**: no name patch, badge lettering, signs or labels (use symbols and colour only: an anchor on a hard hat, a colour stripe, a plain emblem). No logo, no watermark, no weapons, no gore.
-
-The person: An Icelandic woman in her early thirties, pale and freckled, red-blonde hair in a messy bun, round tortoiseshell glasses, a yellow headband, a fleece jacket with a plain university crest (symbol only), a notebook and a mug, a bright hurried smile. Background: a cluttered ship's lab with a CTD rosette on deck through the door.
-
-Composition: the person stands clearly to ONE side of the frame (either side is fine), the whole face inside that side's 60 percent. The other 40 percent is plain, calm, dark, softly blurred background with no objects or details, left empty for a text box; the working background details stay on the person's side. No readable text anywhere.
-```
+Six portraits are left (the nine finished ones are not listed). **Copy one whole block** (the text inside the grey box) into the image generator and attach the Manny Tavares portrait as the style reference: `art_src/crew/manny/manny_tavares_portrait.png`. Either side is fine (the empty side takes the dialogue text); some variety across the set is wanted. You may have a picture mirrored afterwards to choose its side (only if it has no readable text). Hand each finished PNG to the assets session in chat, named as the **File** line says. Source of these blocks: `docs/ASSET_BRIEFS.md`.
 
 ### 10. FV Marguerite: the trawler skipper
 File: `fishing_skipper.png` · who they are: Fishing skipper, mid fifties, Azorean Portuguese descent; short on patience for paperwork.

@@ -2,8 +2,8 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = '9dee801a46';
-const BUILT = '23 Dec 05:39 UTC';
+const VERSION = '67ad2a3d68';
+const BUILT = '23 Dec 15:17 UTC';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -532,10 +532,18 @@ const ASSETS = [
  "tablet/retro/assets/contacts/coast_guard_tight_original.jpg",
  "tablet/retro/assets/contacts/communications_tight.png",
  "tablet/retro/assets/contacts/communications_tight_original.jpg",
+ "tablet/retro/assets/contacts/concord_navy.png",
+ "tablet/retro/assets/contacts/concord_navy_original.jpg",
+ "tablet/retro/assets/contacts/concord_navy_tight.png",
+ "tablet/retro/assets/contacts/concord_navy_tight_original.jpg",
  "tablet/retro/assets/contacts/engineering_tight.png",
  "tablet/retro/assets/contacts/engineering_tight_original.jpg",
  "tablet/retro/assets/contacts/executiveOfficer_tight.png",
  "tablet/retro/assets/contacts/executiveOfficer_tight_original.jpg",
+ "tablet/retro/assets/contacts/fisheries_enforcement.png",
+ "tablet/retro/assets/contacts/fisheries_enforcement_original.jpg",
+ "tablet/retro/assets/contacts/fisheries_enforcement_tight.png",
+ "tablet/retro/assets/contacts/fisheries_enforcement_tight_original.jpg",
  "tablet/retro/assets/contacts/grey_net.png",
  "tablet/retro/assets/contacts/grey_net_original.jpg",
  "tablet/retro/assets/contacts/grey_net_tight.png",
@@ -546,6 +554,10 @@ const ASSETS = [
  "tablet/retro/assets/contacts/harbour_office_tight_original.jpg",
  "tablet/retro/assets/contacts/helm_tight.png",
  "tablet/retro/assets/contacts/helm_tight_original.jpg",
+ "tablet/retro/assets/contacts/institute_scientist.png",
+ "tablet/retro/assets/contacts/institute_scientist_original.jpg",
+ "tablet/retro/assets/contacts/institute_scientist_tight.png",
+ "tablet/retro/assets/contacts/institute_scientist_tight_original.jpg",
  "tablet/retro/assets/contacts/okafor.png",
  "tablet/retro/assets/contacts/okafor_original.jpg",
  "tablet/retro/assets/contacts/okafor_tight.png",

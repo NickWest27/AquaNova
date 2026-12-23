@@ -79,7 +79,7 @@ function pic(set, id, cls) {
 for (const [id, side] of [['communications', 'left'], ['helm', 'left'], ['sensors', 'right']]) Object.assign(PORTRAITS[id], { native: side });
 // Portraits of the people who write or call the ship (the owner's pictures of 2026-12-13, tools/contact_art.py). file: [the id the game uses, the side the subject
 // stands on as drawn]. Pictures never flip: the side drawn is the side kept. Each of the 16 senders of docs/ASSET_BRIEFS.md joins this table.
-const CONTACT_PORTRAITS = { okafor: ['operationsDirector', 'right'], uoa_accounts: ['uoa_accounts', 'left'], webb: ['researchCoordinator', 'right'], grey_net: ['grey_net', 'right'], harbour_office: ['nantucket', 'left'], sarah_mitchell: ['harbormaster', 'left'], coast_guard: ['rescueCoordinator', 'left'] };
+const CONTACT_PORTRAITS = { okafor: ['operationsDirector', 'right'], uoa_accounts: ['uoa_accounts', 'left'], webb: ['researchCoordinator', 'right'], grey_net: ['grey_net', 'right'], harbour_office: ['nantucket', 'left'], sarah_mitchell: ['harbormaster', 'left'], coast_guard: ['rescueCoordinator', 'left'], institute_scientist: ['rv-gannet', 'left'], fisheries_enforcement: ['fisheries', 'left'], concord_navy: ['concordNavy', 'left'] };
 for (const [file, [id, native]] of Object.entries(CONTACT_PORTRAITS)) PORTRAITS[id] = { original: `retro/assets/contacts/${file}_original.jpg`, retro: `retro/assets/contacts/${file}.png`, native };
 // Manny Tavares, the yard foreman (a contact, not a crew id; owner's art of 2026-12-13, tools/manny_art.py): speaks only in the dry dock
 PORTRAITS.yardForeman = { original: 'retro/assets/crew/yardForeman_original.jpg', retro: 'retro/assets/crew/yardForeman.png', native: 'left' };   // 
@@ -118,7 +118,7 @@ export function textSide(id) {
 export const sidesDefaulted = () => [...Object.keys(PORTRAITS).filter((id) => !PORTRAITS[id].native).map((id) => ['face', id, 'left']), ...Object.keys(SCENES).filter((id) => !SCENES[id].native).map((id) => ['scene', id, 'text ' + textSide(id)])];
 // Tight head-and-shoulders pictures for the communications views, letters and mail (owner, 2026-12-13; tools/contact_art.py: 128 px smooth, 64 px Retro). Pictures never flip.
 // Keyed by the same id as PORTRAITS (a contact id or a crew id). Which ids have one: the file stems below.
-const TIGHT_IDS = { operationsDirector: 'okafor', uoa_accounts: 'uoa_accounts', researchCoordinator: 'webb', grey_net: 'grey_net', harbormaster: 'sarah_mitchell', rescueCoordinator: 'coast_guard', nantucket: 'harbour_office', yardForeman: 'yardForeman',
+const TIGHT_IDS = { operationsDirector: 'okafor', uoa_accounts: 'uoa_accounts', researchCoordinator: 'webb', grey_net: 'grey_net', harbormaster: 'sarah_mitchell', rescueCoordinator: 'coast_guard', nantucket: 'harbour_office', yardForeman: 'yardForeman', 'rv-gannet': 'institute_scientist', fisheries: 'fisheries_enforcement', concordNavy: 'concord_navy',
   communications: 'communications', helm: 'helm', sensors: 'sensors', executiveOfficer: 'executiveOfficer', science: 'science', engineering: 'engineering', security: 'security' };
 const TIGHTS = Object.fromEntries(Object.entries(TIGHT_IDS).map(([id, f]) => [id, { original: `retro/assets/contacts/${f}_tight_original.jpg`, retro: `retro/assets/contacts/${f}_tight.png` }]));
 /** The url of the sender's tight head-and-shoulders picture for the current Pictures setting (Original or Retro), or null when there is no portrait yet. */
