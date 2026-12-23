@@ -118,7 +118,7 @@ export function createND(wrap, { onPick, pickShips = false, stage = false, units
     const swNow = sh.snr && sh.snr.sweep && (sh.snr.sweep.src === 'ship' || sh.snr.sweep.src == null);
     // the dashed rings show what each sonar charts (owner, 2026-11-30): the ship's mapping ring, 8 nm while a full sweep runs, and each AURA's own range
     const sv = sh.survey && (sh.pois || []).find((q) => q.id === sh.survey.id);   // a site survey running: pulses ring out from the site, and what it has charted shows live (owner, 2026-12-02)
-    const src = [...(sv ? [{ lat: sv.lat, lon: sv.lon, nm: SURVEY_PULSE_NM, live: Math.max(0.2, sh.survey.nm || 0) }] : []), ...(sh.sonar ? [{ lat: sh.lat, lon: sh.lon, nm: swNow ? MAP_SWEEP_NM : fineNm(sh), live: fineNm(sh), ship: true }] : []), ...(sh.auras || []).filter((q) => !q.dark).map((q) => ({ lat: q.lat, lon: q.lon, nm: auraRingNm(q) }))];   // sonar off: no mapping ring round the ship
+    const src = [...(sv ? [{ lat: sv.lat, lon: sv.lon, nm: SURVEY_PULSE_NM, live: Math.max(0.2, sh.survey.nm || 0) }] : []), ...(sh.sonar && (sh.mapping !== false || swNow) ? [{ lat: sh.lat, lon: sh.lon, nm: swNow ? MAP_SWEEP_NM : fineNm(sh), live: fineNm(sh), ship: true }] : []), ...(sh.auras || []).filter((q) => !q.dark).map((q) => ({ lat: q.lat, lon: q.lon, nm: auraRingNm(q) }))];   // sonar off: no mapping ring round the ship
     // Fine contours show wherever we have charted (fog of war) plus what the sonar and AURAs see right now. At very wide ranges they would only clutter.
     const dLonV = (D || w) / 2 / kx, dLatV = (D || h) / 2 / ky;
     const view = nd.range <= 16 ? seafloor.chartView(s.lat - dLatV, s.lat + dLatV, s.lon - dLonV, s.lon + dLonV) : { runs: [], keys: [] };

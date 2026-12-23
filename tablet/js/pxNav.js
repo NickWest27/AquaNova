@@ -108,12 +108,12 @@ export function drawNav(scr, st, act, box = CH, { keys: withKeys = true, auras =
     if (seafloor.c120 && on('contours')) lines(seafloor.c120, () => '#829BB3', true);   // 120 m: super cruise needs this much water
     // fine contours where charted, and in the live sonar ring (out to 16 nm range: further out they only clutter)
     if (st.range <= 16) {
-      // what each sonar charts (as nd.js): a site survey's pulses, the ship's mapping ring (8 nm while a full sweep runs), each AURA's own range.
+      // what each sonar charts (as nd.js): a site survey's pulses, the ship's mapping ring (8 nm while a full sweep runs; none with the mapping sonar off, B-105), each AURA's own range.
       // nm: the dashed ring; live: what shows charted right now (a sweep shows what it has reached, not its whole 8 nm)
       const sw = s.snr && s.snr.sweep, swNow = sw && (sw.src === 'ship' || sw.src == null);
       const sv = s.survey && (s.pois || []).find((q) => q.id === s.survey.id);
       const live = [...(sv ? [{ lat: sv.lat, lon: sv.lon, nm: SURVEY_PULSE_NM, live: Math.max(0.2, s.survey.nm || 0) }] : []),
-        ...(s.sonar ? [{ lat: s.lat, lon: s.lon, nm: swNow ? MAP_SWEEP_NM : sim.fineNm(s), live: sim.fineNm(s) }] : []),
+        ...(s.sonar && (s.mapping !== false || swNow) ? [{ lat: s.lat, lon: s.lon, nm: swNow ? MAP_SWEEP_NM : sim.fineNm(s), live: sim.fineNm(s) }] : []),
         ...(s.auras || []).filter((q) => !q.dark && !q.dead).map((q) => ({ lat: q.lat, lon: q.lon, nm: auraRingNm(q) }))];
       const view = seafloor.chartView(c.lat - dLat, c.lat + dLat, c.lon - dLon, c.lon + dLon);
       const tiles = seafloor.loadTiles([...view.keys, ...live.flatMap((q) => seafloor.tilesNear(q.lat, q.lon, q.nm))], () => {});
