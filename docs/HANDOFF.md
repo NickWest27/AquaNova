@@ -1,6 +1,6 @@
 # Handoff (read this first when a session starts; update it before parking)
 
-Last updated: 2026-12-09. Branch: `tablet` (push there; never `main`). Repo: NickWest27/AquaNova, Pages path `/AquaNova/`. The owner tests on an iPad and does not use git: Claude does the git.
+Last updated: 2026-12-23. Branch: `tablet` (push there; never `main`). Repo: NickWest27/AquaNova, Pages path `/AquaNova/`. The owner tests on an iPad and does not use git: Claude does the git.
 Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The read-only audit of 2026-12-09: `docs/AUDIT.md`.
 
 ## Start here
@@ -13,6 +13,11 @@ Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The
 - `python3 tools/smoke.py` loads every screen at iPad size (fails on console errors, 404s, a broken debug panel). Look at `tools/shots/`.
 - `python3 tools/run_all.py [words]` runs every `tools/*_test.py` one at a time (parallel runs make the timers flaky). Only a test not in `KNOWN_FAILING` counts as a new failure; a fixed one shows FIXED: take it off the list. `KNOWN_FAILING` is empty (2026-12-09): every test passes.
 - Pictures for the manual: `python3 tools/manual_shots.py <name>` (`docs/manual/*.png`). The sea-snow animates, so two runs never match pixel for pixel.
+
+## Overnight 2026-12-23 (all on `tablet`, pushed)
+- Done: owner notes B-102..B-113 (screen debugger removed, sea snow at steep pitch, comm buoy radios, mapping-off contours, "take us home" keeps depth, one repair team per tap, SNR off the captain's console, Act 1 fixes). Story play-through: `docs/PLAYTHROUGH.md`, `tools/playthrough_flow.py`.
+- Test status: full suite run; `aura_orders` and `harbor` fail only under load; `dock_sleep` was a stale test (fixed).
+- Waiting on the owner: Story's play-through questions (docs/PLAYTHROUGH.md), Act 1 wording, research gates (kept off).
 
 ## Owner notes 2026-12-20, build ca0236d329 (UI; owner to test on the iPad)
 - B-073: the pin lists only met crew (`game/state.js`: helm starts unknown; `knownCrew` never lists yardForeman). B-076: the contacts list is contacts first, nearest first where the range is known, else A to Z, then channels (`commsView.freqList`).

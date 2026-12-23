@@ -80,6 +80,7 @@ def main():
         check("Marcus's Dock order: he surfaces, slows and docks", r["docked"] is True, r)
         page.evaluate("import('./js/sim.js').then(m=>m.setTimeScale(1))")
         # not at a dock: refused
+        js("const g=(await import('./js/persist.js')).gameState; g.updateProperty('contacts.crew.helm.known', true); return 1")   # the Captain has met Marcus (unmet crew speak through ARIA)
         page.evaluate(dockJs); page.wait_for_timeout(6500)
         js("sim.s.at = null; sim.s.lat += 0.5")
         page.evaluate(dockJs); page.wait_for_timeout(500)
@@ -99,7 +100,7 @@ def main():
         page.wait_for_timeout(200)
 
         # --- the ship keeps travelling while the player sleeps ---
-        js("sim.s.oxygen = 100; sim.s.battery = 100; sim.s.docked = false; sim.s.lat = 40.0; sim.s.lon = -73.0; sim.s.at = null; sim.s.wpt = null; sim.s.heading = 90; sim.s.targetHeading = 90; sim.setThrottle(0.5); sim.s.speed = 7;")
+        js("sim.s.scrubbers = 100; sim.s.depth = 0; sim.s.targetDepth = 0; (await import('./js/engineering.js')).eng().co2x = 0; sim.s.oxygen = 100; sim.s.battery = 100; sim.s.docked = false; sim.s.lat = 40.0; sim.s.lon = -73.0; sim.s.at = null; sim.s.wpt = null; sim.s.heading = 90; sim.s.targetHeading = 90; sim.setThrottle(0.5); sim.s.speed = 7;")
         start = js("return [sim.s.lat, sim.s.lon]")
         tap_hs("SLEEP"); page.locator('.modal button:text-is("Time warp")').tap(); page.locator('.modal .sl-row').first.locator('button:text-is("2 h")').tap(); page.wait_for_timeout(1500)
         moved = js("const t=(await import('./js/sim.js')).toward; return t({lat:" + str(start[0]) + ",lon:" + str(start[1]) + "}, sim.s).nm")
