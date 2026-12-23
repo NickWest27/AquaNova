@@ -141,6 +141,13 @@ const reportFor = (ctx, id) => statusReport(id, { mail: unreadMail(), objective:
 const DRY_SONAR = 'The sonar will not work out of the water, Captain. We are in the dry dock.';
 const no = (text) => ({ ok: false, text });   // an order that cannot be done: the reason, which the crew member reports
 const textOf = (r) => (r && typeof r === 'object' ? r.text : r);
+sim.hooks.push(() => {   // "Take us home" (B-106): the depth is the Captain's until the dock's channel begins; then she comes up, once
+  const s = sim.s; if (!s.surfaceAtChannel) return;
+  if (s.docked || !s.wpt || s.wpt.type !== 'dock') { s.surfaceAtChannel = false; return; }
+  if (!(s.route && s.route[0] && s.route[0].ch)) return;
+  s.surfaceAtChannel = false;
+  if (s.targetDepth > 0) { sim.setDepth(0); crewSay('helm', 'At the sea buoy, Captain. Surfacing for the channel.', '', { hold: false }); }
+});
 sim.hooks.push(() => {   // Marcus's Dock order: dock as soon as she is surfaced and slow; give it up if we leave the dock or someone takes the helm
   const s = sim.s; if (!s.dockWhenReady) return;
   if (s.docked || !atDock() || s.throttle > 0.05 || s.targetDepth > 5) { s.dockWhenReady = false; return; }
@@ -175,8 +182,8 @@ const ORDERS = {
       if (ch.ok) return `Aye, Captain. ${ch.text}. On the surface, steering through the buoys; take her deeper once you have open water.`;
       const c = sim.safeHeading();
       if (!c || c.clearNm < 1) return no('I cannot find a mile of safe water in any direction, Captain. Better to plot a course ourselves.');
-      sim.setHeading(c.heading); sim.setDepth(0); sim.setThrottle(0.3); sim.cancelCourse({ quiet: true });
-      return `Heading ${hdgText(c.heading)}, on the surface at about four knots. ${c.clearNm >= 9.9 ? 'Clear water for ten miles' : `${c.clearNm.toFixed(1)} miles of clear water ahead`}. We will go deeper once we are in open water.`;
+      sim.setHeading(c.heading); sim.setThrottle(0.3); sim.cancelCourse({ quiet: true });   // the depth stays as ordered (B-106): the floor avoidance looks after the rest
+      return `Heading ${hdgText(c.heading)} at about four knots, holding our depth. ${c.clearNm >= 9.9 ? 'Clear water for ten miles' : `${c.clearNm.toFixed(1)} miles of clear water ahead`}.`;
     };
     if (docked()) { const onChange = () => textOf(go()); if (splashGate(onChange)) return SPLASH_ASK; setTimeout(() => toggleDock(onChange), 600); return 'Undocking first, Captain. Then I will set a safe course out.'; }   // her course goes in her 'clear of the berth' line
     return go();
@@ -187,8 +194,9 @@ const ORDERS = {
   "Let's go home": () => {
     const dock = sim.dockPoi(); if (!dock) return no('No dock on the charts.');
     if (docked()) return no('We are already at the dock, Captain.');
-    sim.setWpt(dock); sim.setDepth(0); sim.setThrottle(0.5);   // sim.legsFor takes her to the sea end of the dock's channel and in by the centre line (B-062)
-    return `Course set for ${dock.name}${channelFor(dock, 0.3) ? ': to the sea buoy, then in by the channel' : ''}. ${toward(sim.s, dock).nm.toFixed(1)} nautical miles.`;
+    sim.setWpt(dock); sim.setThrottle(0.5); sim.s.surfaceAtChannel = true;   // B-106: the depth stays (the floor avoidance climbs when needed); she surfaces for the channel, and Dock surfaces her
+      // sim.legsFor takes her to the sea end of the dock's channel and in by the centre line (B-062)
+    return `Course set for ${dock.name}${channelFor(dock, 0.3) ? ': to the sea buoy, then in by the channel' : ''}. ${toward(sim.s, dock).nm.toFixed(1)} nautical miles.${sim.s.depth > 5 ? ` Holding ${Math.round(sim.s.targetDepth)} metres; I will bring her up ${channelFor(dock, 0.3) ? 'for the channel' : 'to dock'}.` : ''}`;
   },
   'XO has the con': (ctx) => { setTimeout(() => ctx.openScene('sleepAway'), 400); return 'Aye, Captain. I have the con. Choose how long I keep it.'; },
   'All stop': () => { sim.stop(); return 'All stop, aye.'; },

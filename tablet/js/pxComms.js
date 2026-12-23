@@ -101,10 +101,10 @@ function card(scr, x, y, w, h, name, on, col) {
   scr.rect(x + 1, y + h + 1, w - 2, 3, col);
 }
 /** a band's chip: a dot (green when the band can be used at this depth, red when not) and its name */
-function chips(scr, ids, x, y) {
+function chips(scr, ids, x, y, k = 'esm') {
   ids.forEach((id) => {
-    const open = bandOpen(id), tw = scr.textW(id), w = tw + 12;
-    scr.rect(x, y, w, 9, '#1D2B53'); scr.rect(x, y, w, 1, open ? C.green : C.dim); scr.rect(x + 2, y + 2, 5, 5, open ? C.green : C.bad); scr.text(id, x + 10, y + 1, open ? C.white : C.dim);
+    const open = V.carriedOpen(k, id), name = k === 'buoy' && id === 'UHF' ? 'UHF SAT-COM' : id, tw = scr.textW(name), w = tw + 12;   // the buoy's UHF is the satellite link (B-104)
+    scr.rect(x, y, w, 9, '#1D2B53'); scr.rect(x, y, w, 1, open ? C.green : C.dim); scr.rect(x + 2, y + 2, 5, 5, open ? C.green : C.bad); scr.text(name, x + 10, y + 1, open ? C.white : C.dim);
     x += w + 3;
   });
 }
@@ -123,7 +123,7 @@ function pageCtl(scr) {
     scr.text(st, x + 44, y + 11, col); scr.text(a.txt, x + w - 5, y + 11, C.yel, 'right');
     const N = 20, cw = 13, fill = Math.round(Math.max(0, Math.min(1, a.frac)) * N);   // the position as a row of cells
     for (let c = 0; c < N; c++) scr.rect(x + 44 + c * cw, y + 21, cw - 1, 4, c < fill ? C.ok : '#1D2B53');
-    chips(scr, CARRIES_OF(k), x + 44, y + 29); scr.text(scr.fit(a.note, 120), x + w - 5, y + 30, C.dim, 'right');
+    chips(scr, CARRIES_OF(k), x + 44, y + 29, k); scr.text(scr.fit(a.note, 120), x + w - 5, y + 30, C.dim, 'right');
     scr.hit(x, y, w, h + 4, () => { V.ui.ant = k; sim.touch(); }, false, 'ant.' + k);
   });
   { const x = 1, y = 160, w = 318, h = 30, [st, tn] = V.antStatus('esm'), col = stCol(tn);
