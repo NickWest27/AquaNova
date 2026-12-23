@@ -25,7 +25,7 @@ def main():
         # 1: controls under each tab of the Main display
         HB = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"""
         KEYS = lambda: pg.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(x => x && x.startsWith('key.'))")
-        for t, want in [("nav", ["key.CTR", "key.NUP", "key.LNAV"]), ("hlm", ["key.PORT"]), ("tac", []), ("snr", []), ("vw", []), ("sys", [])]:
+        for t, want in [("nav", ["key.CTR", "key.NUP", "key.LNAV"]), ("hlm", ["key.PORT"]), ("tac", []), ("vw", []), ("sys", [])]:
             pg.mouse.click(*pg.evaluate(HB, "tab." + t)); pg.wait_for_timeout(900)
             ks = KEYS()
             check(f"the {t.upper()} tab has its keys", all(w in ks for w in want) and (t in ("vw", "tac", "sys") or len(ks) >= 2), ks)

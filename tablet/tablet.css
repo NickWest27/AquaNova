@@ -1129,7 +1129,7 @@ button.route-row { width: 100%; text-align: left; color: var(--text); font: inhe
 /* no keyboard-style cursor arrow on the dialogue choices (owner, 2026-11-27: this is a touch screen); a press still highlights the line */
 
 /* bridge frame of 2026-11-27: the desk pads are wide and short, one row of buttons each */
-.bleft .selector { grid-template-columns: repeat(6, 1fr); grid-template-rows: 1fr; padding: 12px 14px; gap: 8px; }
+.bleft .selector { grid-template-columns: repeat(5, 1fr); grid-template-rows: 1fr; padding: 12px 14px; gap: 8px; }
 .bleft .selector .bbtn, .bright .msc .bbtn, .bctl .bbtn { font-size: 26px; border-width: 3px; }
 .bright .msc .bbtn.sym { font-size: 40px; } .bright .msc { padding: 12px 12px; } .bctl .bc { padding: 12px 16px; }
 .bright .msc .rngbox .rng { font-size: 26px; } .bright .msc .rngbox small { font-size: 13px; }

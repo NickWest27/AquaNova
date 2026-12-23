@@ -237,10 +237,10 @@ Shows the **NAV page** (the same chart as on the Main display, with its tabs; or
 
 ### The centre display and the Main display page
 
-**Every page fills its screen.** On the bridge each page takes the shape of its screen, as the NAV chart does: the picture is always 240 pixels tall and as wide as the screen, with square pixels (nothing is stretched). NAV fills the whole screen with the info bar and the vertical profile over its corners; HLM, TAC, SNR, VW and SYS lay out in the opening between those two, so nothing lies under them. On the Main display page every tab is the 320 x 240 grid picture. The SNR page's **LINES** button (bearing lines on, lit, or off) now sits in the scope's top-left corner.
+**Every page fills its screen.** On the bridge each page takes the shape of its screen, as the NAV chart does: the picture is always 240 pixels tall and as wide as the screen, with square pixels (nothing is stretched). NAV fills the whole screen with the info bar and the vertical profile over its corners; HLM, TAC, VW and SYS lay out in the opening between those two, so nothing lies under them. On the Main display page every tab is the 320 x 240 grid picture. The sonar page's **LINES** button (bearing lines on, lit, or off) now sits in the scope's top-left corner.
 **Every page but the NAV chart keeps its true 4:3 shape on the bridge's screens:** the page is drawn at its own size, centred in the screen, never stretched or spread apart; only the NAV chart fills its wide box.
 
-The **centre display** on the desk shows the page picked on the left pad (NAV, HLM, TAC, SNR, VW, SYS), the same as the main screen shows it. **The main screen is not a touch screen. The centre display opens one:** tap it and the **Main display** page opens on the same page, full size and touchable, with a tab for each page: **NAV, HLM, TAC, SNR, VW, SYS**. **Each tab has its controls along the bottom**, the same keys the desk shows for that page: NAV has the desk's NAV pads (**DEST**, **ROUTE**, **LNAV** and the range keys, then **PAN**, **SHW**, **CTR/AHD** and **N UP / HDG**); HLM has the ten helm keys; TAC and SNR have their range and contact keys; VW has **LIGHTS** and **SYNTH**. SYS has no keys: it only shows. Lights are on VW, the sonar is SNR's MODE key, and the bay speed-limit override is an order to Marcus. On the Main display the tabs sit between the corner buttons, so the back button and the PED never cover one. **Every page's keys are two banks of five, all the same size.** The top row does things; the bottom row changes what you see. An empty slot is a dark placeholder.
+The **centre display** on the desk shows the page picked on the left pad (NAV, HLM, TAC, VW, SYS), the same as the main screen shows it. **The main screen is not a touch screen. The centre display opens one:** tap it and the **Main display** page opens on the same page, full size and touchable, with a tab for each page: **NAV, HLM, TAC, VW, SYS**. **Each tab has its controls along the bottom**, the same keys the desk shows for that page: NAV has the desk's NAV pads (**DEST**, **ROUTE**, **LNAV** and the range keys, then **PAN**, **SHW**, **CTR/AHD** and **N UP / HDG**); HLM has the ten helm keys; TAC has its range and contact keys; VW has **LIGHTS** and **SYNTH**. SYS has no keys: it only shows. Lights are on VW, the sonar is SNR's MODE key, and the bay speed-limit override is an order to Marcus. On the Main display the tabs sit between the corner buttons, so the back button and the PED never cover one. **Every page's keys are two banks of five, all the same size.** The top row does things; the bottom row changes what you see. An empty slot is a dark placeholder.
 
 **The HLM page** is one screen laid out on a 320 x 240 grid and drawn sharp, tabs and keys drawn on it. It is the same page everywhere: the Main display, the bridge's main screen and centre display, and the **Helm station**. Left: SPD, DEP and HDG in big digits (what is ordered in amber beside them), **BOW PLANES** (P and S), the **LNAV** and **NOE** lamps (tap to toggle) and **THRUST** (green is what the jets give, the amber caret what is ordered). Centre: **BALLAST** (four tanks; red during an emergency blow) over the horizon (a pitch rung every 5 degrees to 30 up and down, long rungs on the tens; the pitch in degrees at its foot, ▲ nose up, ▼ nose down) in its compass bezel: ticks every 10 degrees, a number every 30 (N, E, S, W in yellow), and the heading in a box on top (tap the bezel to order that heading; the amber wedge is the ordered heading). Right: **AFT STEERING** (1 left stern plane, 2 upper rudder, 3 right stern plane, 4 lower rudder) and the **vertical profile**, 4 nm ahead along the heading (the floor turns amber, then red, where it comes close under her path; the orange dashed line is the commanded depth, its depth written on the line until she reaches it; the floor's depth under her now is bottom right; the depth scale in metres is on the right, the range along the bottom from 0 to 4 nm). Each control-surface scale shows its surface as a ringed marker: above the middle line is nose up. The ten keys, left to right: PORT, STBD, STOP, FAST, UP on top; SRFC, NOE, CRUISE, SLOW, DN below. TAC is still the older page until it is redrawn.
 
@@ -294,7 +294,7 @@ Turning the contours off only hides lines. It does not stop the mapping sonar, a
 [Picture: the Main display's NAV page]
 - **NAV:** the chart, with **−** and **+** to zoom. **Tap a place or a ship** and its information box opens: what it is, bearing and range, the floor depth (a place) or speed and AIS (a ship), and notes. **Tap it again** (or the box) to close it.
 - **HLM:** the ship-control panel; tap the compass card for a heading, LNAV and NOE to toggle them.
-- **TAC:** the tactical display (chapter 6, "The TAC page").  **SNR:** the sonar page with its buttons.  **VW:** the forward view (below).  **SYS:** the ship's health (below).
+- **TAC:** the tactical display (chapter 6, "The TAC page").  **VW:** the forward view (below).  **SYS:** the ship's health (below).
 
 **The VW page** is the forward camera filling the page: the water, the marine snow and the lit sea floor, with the synthetic view and its speed, depth and heading tapes drawn over it (see **The camera** and **Synthetic vision** below). Two keys along the bottom: **LIGHTS** (the lamps) and **SYNTH** (the synthetic view on or off; dark until the research is done). The desk's VW keys and the page share the same choices. The same page shows on the main screen, the centre display and the Main display.
 [Picture: the VW page with the synthetic view on]
@@ -342,7 +342,7 @@ The raised grey block of three keys on the desk, beside the coffee mug.
 
 ### The desk
 Three pads, **five buttons each**:
-- **Left pad: the page.** NAV, HLM, TAC, SNR, VW, SYS. The page shows on the centre display.
+- **Left pad: the page.** NAV, HLM, TAC, VW, SYS. The page shows on the centre display. Sonar is not on the Captain's desk: it is at the **Sensors station** (the SONAR tab).
 - **Centre pad: what the page does.**
 - **Right pad: more of the same page.**
 
@@ -351,7 +351,6 @@ Three pads, **five buttons each**:
 | **NAV** | Dest, Route, LNAV | PAN, SHW, CTR/AHD, N UP/HDG |
 | **HLM** | Port, Stbd, Stop, Slow, Fast | Up, Dn, Srfc, NOE, Cruise (LNAV and NOE are also on the panel: tap them) |
 | **TAC** | Top: LAUNCH, DCY, DESTRUCT. Bottom: RNG − and RNG +. Contact tags show the designation only | The tactical display |
-| **SNR** | Mode, Beam, Passive sweep, Mapping, Source | ID scan, Send AURA, Deselect (aim the beam by tapping the scope) |
 | **VW** | Lights and Synthetic. Each is bright when on and dim when off. Synthetic is greyed out until the research is done (the same choices as LIGHTS and SYNTH on the VW page) | |
 | **SYS** | status | |
 
@@ -486,14 +485,14 @@ The same family of sensors also **maps the sea floor**: fans of high-frequency s
 
 [Diagram: Passive sonar hears a bearing; active sonar times an echo.]
 [Diagram: Two bearings from the ship and an AURA cross to fix a contact's position.]
-![The SNR page in passive mode with seven contacts.](manual/snr.png)
+![The sonar page in passive mode with seven contacts.](manual/snr.png)
 1. **The scope.** Track up, four range rings. Each contact is a bearing line with its mark at the range, once you have one.
 2. **The list.** Contacts by range: track number, name, bearing, range. Tap one for its card.
 3. **MODE.** Off, Passive or Active.
 4. **SOURCE.** Listen with the ship or an AURA.
 5. **RNG -** and **RNG +.** Zoom the scope.
 
-A new game starts with the **sonar off** at the pier. Once you are under way Alex reminds you and explains the modes; tell him, or tap **Sonar** on the SNR page.
+A new game starts with the **sonar off** at the pier. Once you are under way Alex reminds you and explains the modes; tell him, or tap **MODE** on the Sensors station's SONAR tab.
 
 ### Sonar modes
 | Mode | All round | Focused beam (tap a bearing on the scope) |
@@ -601,9 +600,9 @@ The **WTRFL** tab sits beside **SONAR** on the Sensors station. It is the sonar'
 - **Send AURA:** the free AURA **nearest the contact** goes to it, closes to about a mile and stays with it; it shows the contact in its view. Tap **Recall AURA** to bring it back to the formation.
 - **Deselect:** drops the pick.
 
-**Zoom:** on the bridge, the two yellow keys. On the Sensors station and the Main display, **RNG −** and **RNG +** on the page.
+**Zoom:** on the bridge, the two yellow keys. On the Sensors station, **RNG −** and **RNG +** on the page.
 
-**The SNR page** is one screen on the 320 x 240 grid, drawn sharp. It is the same page on the Main display, the bridge screens and the **Sensors station's SONAR tab**, with the same controls:
+**The sonar page** is one screen on the 320 x 240 grid, drawn sharp. It is on the **Sensors station's SONAR tab**, with these controls:
 - **The scope** is on the left, in the same chamfered frame as the TAC plot, track up, with four range rings, the bearing scale and **the coast in amber**: land hides what is behind it.
   - Each contact is a bearing line that fades with the contact's strength, with its mark where it is. The marks are the same as on the NAV chart: the shape says what it is, the colour whose it is (see **NAV marks** in chapter 4).
   - Each mark carries its track number and range, for example *M4 4.2*. A contact with no fix carries its track number and bearing, with a **?** where its line meets the outer ring.
@@ -612,7 +611,7 @@ The **WTRFL** tab sits beside **SONAR** on the Sensors station. It is the sonar'
 - **The panel** is on the right: the mode and the Source, the number of contacts, then the contacts by range (track number, name, bearing, range). Tap a row or a mark to open its card; tap the card to close it. **LOG** shows the track log in place of the list.
 - **The keys** are two banks of five along the bottom. Top (things you do): **MODE, BEAM, LISTEN, ID SCAN, SEND AURA**, each with its setting under its name. Bottom (what you see): **MAP, SOURCE, DESELECT, RNG -** and **RNG +**. MODE swaps the top row for its choices, and MAP and SOURCE swap the bottom row for theirs, with a **BACK** key. **SEND AURA** reads *RECALL* while an AURA is on the contact. A key that cannot be used now is dark.
 
-[Picture: the SNR page with a contact picked and a focused beam]
+[Picture: the sonar page with a contact picked and a focused beam]
 
 **Or tell Alex:** Go passive, Go active, Sonar off, Focus the sonar on … (the picked contact, dead ahead, or a compass point), Listen all round, Run a listen sweep, Mapping sonar on or off, Give me a full map sweep.
 
@@ -649,7 +648,7 @@ A contact you only hear has a bearing but no range. **TMA** works the range out 
 
 [Diagram: TMA: the ship's leg across the line of bearing, and the bearings converging on the contact.]
 
-[Picture: The SNR page with a focused beam and the track log open.]
+[Picture: The sonar page with a focused beam and the track log open.]
 
 ---
 

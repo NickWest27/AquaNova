@@ -29,7 +29,7 @@ def main():
         pg.evaluate("(async()=>{const U=await import('./js/unlocks.js'); if(U.commissionAll) U.commissionAll();})()")
         pg.evaluate("window.__aq.scene('bridge')"); pg.wait_for_timeout(2500); judge("bridge", pg.evaluate(SCAN))
         pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "shots", "budget_bridge.png"))
-        for tab in ("hlm", "snr", "vw"):
+        for tab in ("hlm", "tac", "vw"):
             pg.evaluate("(t)=>{const c=window.__aq.console(); c.select(t); if(!c.dsp) c.toggleDsp();}", tab); pg.wait_for_timeout(900); judge(f"bridge {tab}", pg.evaluate(SCAN))
         pg.evaluate("window.__aq.open('main')"); pg.wait_for_timeout(1500)
         check("the Main display station opens (a canvas, no error toast)", pg.locator("#station canvas.px-screen").count() == 1)

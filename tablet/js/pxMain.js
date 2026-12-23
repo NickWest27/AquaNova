@@ -28,7 +28,7 @@ import { drawSys } from './pxSys.js';
 import { diveRate } from './sim.js';
 
 export const PX_PAGES = ['nav', 'hlm', 'tac', 'snr', 'vw', 'sys'];
-export const MAIN_TABS = [['nav', 'NAV'], ['hlm', 'HLM'], ['tac', 'TAC'], ['snr', 'SNR'], ['vw', 'VW'], ['sys', 'SYS']];   // the Main display's tabs
+export const MAIN_TABS = [['nav', 'NAV'], ['hlm', 'HLM'], ['tac', 'TAC'], ['vw', 'VW'], ['sys', 'SYS']];   // the Main display's tabs (sonar is on the Sensors console: owner, B-107)
 export const SENS_TABS = [['snr', 'SONAR'], ['wtr', 'WTRFL'], ['aur', 'AURA'], ['esm', 'ESM']];   // Alex's Sensors station: three pages in one picture
 // palette (data/palette.json)
 const C = { bg: '#0B0F1A', panel: '#12161F', line: '#2F8EC9', lbl: '#87DCFF', val: '#FFE066', ord: '#FFB838', dim: '#4A6582', ok: '#5CD1D4',

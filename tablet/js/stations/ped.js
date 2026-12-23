@@ -240,7 +240,7 @@ export function mount(body, ctx) {
       const choice = (name, hint, opts, cur, set) => el('div', { class: 'set-row' },
         el('div', { class: 'set-name' }, el('b', { text: name }), el('small', { text: hint })),
         el('div', { class: 'set-opts' }, ...opts.map(([k, t]) => el('button', { class: 'btn' + (k === cur ? ' primary' : ''), text: t, onclick: () => { set(k); render(); } }))));
-      const CONSOLE_NAMES = { bay: 'launch bay', main: 'Main display (NAV, HLM, SNR)', eng: 'engineering computer', shipmap: 'ship map' };
+      const CONSOLE_NAMES = { bay: 'launch bay', main: 'Main display (NAV, HLM, TAC)', eng: 'engineering computer', shipmap: 'ship map' };
       const screen = el('div', { class: 'card setting' }, el('div', { class: 'lbl', text: 'Screen' }),
         choice('Monitor bezel', 'Fill the space round the game picture with a pixel monitor case, or leave it dark.', [[false, 'Off'], [true, 'On']], getBezel(), setBezel),
         el('p', { text: 'The game is one 4:3 picture, 320 x 240 pixels grown by the biggest whole number your screen fits, so every pixel is the same size.' }));

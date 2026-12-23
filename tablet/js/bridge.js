@@ -3,7 +3,7 @@
 //   main    : the large screen. Navigation map by default; the player can send the medium display's picture to it.
 //   display : the medium screen in the center. Shows the page the left desk panel picks.
 //   control : the bottom center screen. Controls for the picked page.
-//   left    : bottom left desk panel. Picks the page: NAV, HLM, TAC, SNR, VW, SYS.
+//   left    : bottom left desk panel. Picks the page: NAV, HLM, TAC, VW, SYS.
 //   right   : bottom right desk panel. The view settings of the picked page (range, DSP, PAN, what to show).
 // Sized in the 1920x1080 stage. Only the visible displays are updated.
 import { sim, toward, gameDateText, clockText, cruiseWhy } from './sim.js';
@@ -20,7 +20,7 @@ import { openPlotDialog } from './plot.js';
 import { seafloor } from './seafloor.js';
 import { tell, ack } from './notify.js';
 import { sfx } from './audio.js';
-import { createSnrView, setSnrRange, onSnrRange, setSnrRangeAll, snrRange } from './sonarView.js';
+import { setSnrRange, onSnrRange, setSnrRangeAll, snrRange } from './sonarView.js';
 import { mountPxPage, setNavPan, getNavPan, panCentre, navDesk, navPrefs, setNavPref, setNavPrefs } from './pxPage.js';
 import { vwOpt as vopt, synthOk } from './pxVw.js';
 import { RANGES as NAV_RANGES } from './pxNav.js';
@@ -34,11 +34,11 @@ let SHORT = null;   // the retro skin has room for three letters on a button: cr
 const bbtn = (text, onclick, cls = '') => el('button', { class: `bbtn ${cls}`, text: (SHORT && SHORT[text]) || text, onclick });
 const rdRow = (label, valueNode) => el('div', { class: 'rdr' }, el('small', { text: label }), valueNode);
 const rd = (label, valueNode) => el('div', { class: 'rd' }, el('small', { text: label }), valueNode);
-const order = ['nav', 'hlm', 'tac', 'snr', 'vw', 'sys'];   // the left desk panel's six pages
+const order = ['nav', 'hlm', 'tac', 'vw', 'sys'];   // the left desk panel's five pages; sonar is on the Sensors console (owner, B-107)
 // VIEW: synthetic vision (a forward window built from the charted sea floor) or the exterior camera picture.
 // With the gates on, synthetic vision comes from the research topic of that name.
 // the synthetic view's on/off choice is shared with the VW page (pxVw.js): the desk key, both screens and the Main display agree
-const labels = { nav: 'NAV', hlm: 'HLM', tac: 'TAC', snr: 'SNR', vw: 'VW', sys: 'SYS' };
+const labels = { nav: 'NAV', hlm: 'HLM', tac: 'TAC', vw: 'VW', sys: 'SYS' };
 
 export function createBridgeConsole({ top, main, display, center, left, right, onExpand, retro = null }) {
   SHORT = retro ? retro.short || null : null;   // retro: { createND } swaps in the pixel chart of the retro skin
@@ -214,7 +214,7 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     // the Main display's SYS page: the hull with health call-outs (owner, 2026-12-08: one layout everywhere)
     const make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'sys', { picture: true, bare: true, infoBars: !compact, fit: true }); return { m, update: pg.update }; };
     const banner = el('div', { class: 'sbanner ok' });
-    // the SYS pad: the status only (owner, 2026-12-08: lights are on VW, the sonar on SNR; the SYS page has no keys either)
+    // the SYS pad: the status only (owner, 2026-12-08: lights are on VW, the sonar on the Sensors console; the SYS page has no keys either)
     const c = el('div', { class: 'bc' }, el('div', { class: 'rowN' }, banner));
     return { make, c, v: [], expand: 'sys', side() {
       const s = sim.s, bad = isCritical('battery', s.battery) || isCritical('oxygen', s.oxygen) || isCritical('hull', s.hull), warn = isLow('battery', s.battery) || isLow('oxygen', s.oxygen) || isLow('hull', s.hull);
@@ -237,13 +237,11 @@ export function createBridgeConsole({ top, main, display, center, left, right, o
     return { make, c, v: [], expand: null, side };
   })();
 
-  // ---------- TAC: named on the left desk panel and not built yet (SNR is in sonarView.js) ----------
+  // ---------- TAC: named on the left desk panel and not built yet (sonar is on the Sensors console) ----------
   const stub = (title) => ({ make: () => ({ m: el('div', { class: 'bd bd-stub' }, el('b', { text: title }), el('small', { text: 'NOT INSTALLED' })), update() {} }), c: el('div', { class: 'bc' }, el('div', { class: 'cap', text: 'NO CONTROLS' })), v: [], expand: null, side() {} });
   views.tac = createTacView({ bbtn });   // the tactical desk keys and actions: tacView.js
   views.tac.make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'tac', { picture: true, bare: true, infoBars: !compact, fit: true }); return { m, update: pg.update }; };   // the TAC picture: the Main display's page (pxTac.js), as SNR
-  views.snr = createSnrView({ bbtn });   // passive sonar: sonarView.js (its desk keys)
-  views.snr.make = (compact) => { const m = el('div', { class: 'bd bd-px' + (compact ? ' compact' : '') }), pg = mountPxPage(m, 'snr', { picture: true, bare: true, infoBars: !compact, fit: true }); return { m, update: pg.update }; };   // the Main display's SNR page (owner, 2026-12-08)
-  onSnrRange((r) => { views.nav.nds.forEach((n) => n.setRange(r)); views.nav.side(); });   // and the SNR range buttons move NAV too
+  onSnrRange((r) => { views.nav.nds.forEach((n) => n.setRange(r)); views.nav.side(); });   // and the sonar's range buttons (Sensors console) move NAV too
 
   // ---------- build: one large and one compact copy of each ----------
   // Info Left and Info Right are always on, either side of the main screen.
