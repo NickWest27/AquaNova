@@ -13,7 +13,7 @@ import { TOPICS, research } from '../science.js';
 import { createScreen, W, H } from '../pxcanvas.js';
 import { loadHull, loadHullHD, drawShip, SHIP, C, fillPoly } from '../engShip.js';
 import { scrollBar } from '../pxScroll.js';
-import { seaCapOf, issues, discharge, repairCap, teamPlan, SYSTEMS, COMPS, TEAMS, teamCount, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, repair, standDown } from '../engineering.js';
+import { seaCapOf, issues, discharge, repairCap, teamPlan, SYSTEMS, COMPS, TEAMS, teamCount, FIRE_AGENT, eng, status, powered, alarmOn, soundAlarm, secureAlarm, fusionOk, jetFactor, airCharging, busyTeams, repair, standDown, teamsOn } from '../engineering.js';
 
 const NAME = { relays: 'POWER RELAYS', propulsion: 'PROPULSION', reactor: 'REACTOR', scrubbers: 'CO2 SCRUBBERS', o2: 'O2', water: 'WATER', hvac: 'HEATING/COOLING', fire: 'FIRE SUPPRESSION', bulkheads: 'BULKHEADS', ballast: 'BALLAST', air: 'AIR CHARGE' };
 const TAB = { scrubbers: 'CO2', o2: 'O2', water: 'WATER', hvac: 'HEAT', ballast: 'BALLAST', air: 'AIR', fire: 'FIRE', bulkheads: 'BULKHEADS' };
@@ -76,7 +76,7 @@ export function mount(body) {
       if (m) wrapPx(m.s, 312).slice(0, 3).forEach((t, i) => scr.text(t, 3, y + 19 + i * 9, m.c)); else scr.text('', 3, y + 19, C.faint);
       return;
     }
-    const sid = sysOf(sel), x = SYSTEMS.find((q) => q.id === sid), h = e.health[sid], st = ST[status(sid)], team = e.repairs.some((r) => r.id === sid), g = GROUPS[grp];
+    const sid = sysOf(sel), x = SYSTEMS.find((q) => q.id === sid), h = e.health[sid], st = ST[status(sid)], team = teamsOn(sid), g = GROUPS[grp];
     let tx = 3;
     if (g.sys.length > 1) {   // the group's systems as tabs
       for (const id of g.sys) {
@@ -113,17 +113,19 @@ export function mount(body) {
     // health bar
     if (!long) { scr.text('HEALTH', 3, y + 19, C.dim); scr.box(42, y + 20, 162, 6, C.faint); scr.rect(43, y + 21, Math.round(160 * h / 100), 4, hcol(h));
     { const cap = seaCapOf(sid); if (cap < 100) scr.rect(43 + Math.round(160 * cap / 100), y + 18, 1, 8, C.warn); }   // the most the crew can mend at sea (damage step 2)
-    scr.text(`${Math.floor(h)}%`, 208, y + 19, C.text); if (team) scr.text('TEAM', 257, y + 19, (f >> 2) % 2 ? C.amber : C.faint, 'right'); }
-    // REPAIR / STAND DOWN
-    const cap = repairCap(sid), full = h >= 100, dock = !full && h >= cap, busy = !team && busyTeams() >= teamCount();
-    const lines = team ? ['STAND', 'DOWN'] : full ? ['NO', 'DAMAGE'] : dock ? ['DOCK', `ONLY ${cap}%`.slice(0, 9)] : busy ? ['TEAMS', 'BUSY'] : ['REPAIR'];
-    const off = !team && (full || dock), bx = 262, by = y - 1, bw = 56, bh = 27, c = off ? C.faint : team ? C.amber : C.cyan;
-    scr.rect(bx, by, bw, bh, C.dark); scr.box(bx, by, bw, bh, c);
-    lines.forEach((t, i) => scr.text(t, bx + bw / 2, by + (lines.length === 1 ? 10 : 5 + i * 9), off ? C.faint : C.text, 'center'));
-    if (!off) scr.hit(bx, by, bw, bh, () => {
-      if (team) { standDown(sid); flash('Team stood down'); return; }
-      const r = repair(sid); if (r.ok) flash(`Team sent to ${NAME[sid]}`); else flash(why[r.why] || 'Cannot repair', true);
-    }, false, 'repair');
+    scr.text(`${Math.floor(h)}%`, 208, y + 19, C.text); if (team) scr.text(team > 1 ? '2 TMS' : 'TEAM', 257, y + 19, (f >> 2) % 2 ? C.amber : C.faint, 'right'); }
+    // REPAIR / + TEAM / - TEAM (B-109: one team a tap; a second tap adds the second team; - TEAM takes one off)
+    const cap = repairCap(sid), full = h >= 100, dock = !full && h >= cap, busy = busyTeams() >= teamCount(), bx = 262, by = y - 1, bw = 56;
+    const btn = (top, ht, lines, c, id, fn) => {
+      scr.rect(bx, top, bw, ht, C.dark); scr.box(bx, top, bw, ht, c);
+      lines.forEach((t, i) => scr.text(t, bx + bw / 2, top + Math.round((ht - (lines.length * 9 - 2)) / 2) + i * 9, c === C.faint ? C.faint : C.text, 'center'));
+      if (fn) scr.hit(bx, top, bw, ht, fn, false, id);
+    };
+    const add = () => { const r = repair(sid); if (r.ok) flash(r.n > 1 ? `Second team sent to ${NAME[sid]}` : `Team sent to ${NAME[sid]}`); else flash(why[r.why] || 'Cannot repair', true); };
+    const off = () => { standDown(sid); flash('One team stood down'); };
+    if (team && team < 2 && !busy && !full && !dock) { btn(by, 13, ['+ TEAM'], C.cyan, 'repair', add); btn(by + 14, 13, ['- TEAM'], C.amber, 'standdown', off); }
+    else if (team) btn(by, 27, ['- TEAM'], C.amber, 'standdown', off);
+    else btn(by, 27, full ? ['NO', 'DAMAGE'] : dock ? ['DOCK', `ONLY ${cap}%`.slice(0, 9)] : busy ? ['TEAMS', 'BUSY'] : ['REPAIR'], full || dock ? C.faint : C.cyan, 'repair', full || dock ? null : add);
   }
 
   function cards() {
@@ -147,7 +149,7 @@ export function mount(body) {
         const n = sys.length, bw = Math.floor((r.w - 30 - (n - 1) * 3) / n);
         sys.forEach((id, i) => { const bx = tx + i * (bw + 3), h = e.health[id]; scr.rect(bx, r.y + 20, bw, 4, C.bg); scr.rect(bx, r.y + 20, Math.round(bw * h / 100), 4, hcol(h)); if (e.repairs.some((q) => q.id === id)) scr.rect(bx + bw - 3, r.y + 20, 3, 4, blink ? C.amber : C.bg); });
       } else if (r.id === 'repairs') {
-        const nJobs = e.repairs.length + installs().filter((j) => j.where === 'sea').length, yw = yardWork();
+        const nJobs = new Set(e.repairs.map((q) => q.id)).size + installs().filter((j) => j.where === 'sea').length, yw = yardWork();
         const t = issues().some((q) => q.sev === 'crit') ? 'ALERT' : nJobs ? `${nJobs} JOB${nJobs > 1 ? 'S' : ''}` : yw.here && yw.left > 0 ? 'YARD' : s.hull < 99.5 ? 'HULL' : 'CLEAR';
         scr.text(g.name, r.x + r.w / 2, r.y + 2, C.text, 'center'); scr.text(t, r.x + r.w / 2, r.y + 10, nJobs || s.hull < 99.5 ? C.amber : C.ok, 'center');
       } else {   // the centre column: name, lamp under it (Emergency's lamp is red, like the reference's emergency light)
@@ -206,15 +208,19 @@ export function mount(body) {
       scr.text(scr.fit(r.state, 80), 172, y + 2, c);
       if (r.eta != null) scr.text(`ETA ${eta(r.eta)}`, 4 + RW - 4, y + 2, '#FFEC27', 'right');
       if (r.frac != null) { scr.box(22, y + 10, 74, 6, C.faint); scr.rect(23, y + 11, Math.max(0, Math.round(72 * r.frac)), 4, r.kind === 'flood' ? C.cyan : hcol(r.frac * 100)); }
-      scr.text(scr.fit(r.note, 4 + RW - (r.frac != null ? 102 : 24)), r.frac != null ? 102 : 22, y + 10, C.dim);
+      const minus = r.pips && r.act && r.act !== 'fire';
+      scr.text(scr.fit(r.note, 4 + RW - (r.frac != null ? 102 : 24) - (minus ? 40 : 0)), r.frac != null ? 102 : 22, y + 10, C.dim);
       if (r.kind === 'job' && r.n > 1) [['▲', r.i > 0 && (() => reorder('installs', r.job.id, -1)), 'up'], ['▼', r.i < r.n - 1 && (() => reorder('installs', r.job.id, 1)), 'down']].forEach(([g, fn, nm], k) => {
         const bx = 4 + RW - 38 + k * 18; scr.box(bx, y + 10, 16, 8, fn ? C.cyan : C.faint); scr.text(g, bx + 8, y + 10, fn ? C.text : C.faint, 'center'); if (fn) scr.hit(bx, y + 10, 16, 8, fn, false, `${nm}.${r.job.id}`);
       });
       if (r.act) scr.hit(4, y, RW, WH, () => {
         if (r.act === 'fire') { const d = discharge(); flash(d.ok ? 'Fire suppression discharged' : d.why === 'agent' ? 'No agent left' : 'Cannot discharge', !d.ok); return; }
-        if (r.pips) { standDown(r.act); flash('Team stood down'); return; }
-        const q = repair(r.act); if (q.ok) flash(`Team sent to ${NAME[r.act]}`); else flash(why[q.why] || 'Cannot repair', true);
+        const q = repair(r.act); if (q.ok) flash(q.n > 1 ? `Second team sent to ${NAME[r.act]}` : `Team sent to ${NAME[r.act]}`); else flash(q.why === 'already' ? 'Both teams are on it' : why[q.why] || 'Cannot repair', true);
       }, false, 'issue.' + r.key);
+      if (minus) {   // - 1: take one team off (B-109); the small button wins over the row
+        const mx = 4 + RW - 38; scr.rect(mx, y + 10, 36, 8, C.dark); scr.box(mx, y + 10, 36, 8, C.amber); scr.text('- TEAM', mx + 18, y + 10, C.text, 'center');
+        scr.hit(mx, y + 8, 36, 11, () => { standDown(r.act); flash('One team stood down'); }, false, 'minus.' + r.key);
+      }
     });
     scrollBar(scr, { x: 306, y: WY, h: WROWS * (WH + 1) - 1, total: all.length, view: WROWS, pos: top, set: (n) => { workTop = Math.max(0, Math.min(Math.max(0, all.length - WROWS), n)); }, id: 'workbar' });
   }

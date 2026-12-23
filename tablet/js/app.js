@@ -776,7 +776,7 @@ async function boot() {
         if (data.kind === 'degraded') say('science', "Captain, Remora's tether is worn. It can only take half its line until it is mended in the bay.", 'mission');
         else say('science', "Remora's tether is back to full strength, Captain.");
       }
-      else if (type === 'eng-repair-start') { if (!data.away) say('engineering', `Aye, Captain. A team is on the ${data.name}. ${data.cap < 100 ? `They will bring it to ${data.cap} percent at sea, and the rest needs the dry dock.` : 'They will have it back to full.'}`); }   // the crew say they have started; while the Captain sleeps the briefing says what was done
+      else if (type === 'eng-repair-start') { if (!data.away) say('engineering', `Aye, Captain. ${data.n > 1 ? 'A second team is' : 'A team is'} on the ${data.name}. ${data.cap < 100 ? `They will bring it to ${data.cap} percent at sea, and the rest needs the dry dock.` : 'They will have it back to full.'}`); }   // the crew say they have started; while the Captain sleeps the briefing says what was done
       else if (type === 'eng-hull') {   // the hull under 60% and deep water (engineering.js): Doyle says what is happening and what helps
         if (data.kind === 'flood') say('engineering', `Captain, the hull is at ${data.hull} percent and we are ${data.depth} metres down. Water is getting in, and she will climb more slowly. Come up above 100 metres, or the crew will keep the damage down as far as they can.`, 'mission');
         else if (data.kind === 'sinking') say('engineering', `Captain, the hull can no longer hold her at ${data.depth} metres. We are sinking, and the helm cannot stop her. Emergency blow brings her to the surface.`, 'error', { urgent: true });
