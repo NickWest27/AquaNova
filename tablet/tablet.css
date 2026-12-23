@@ -1505,4 +1505,3 @@ body.px-station .ped-lbl { font-size: 0.9rem; }
 .rd-box .comm-reply { margin-bottom: 1.2rem; }
 .rd-box > button.comm-line:first-of-type, .rd-box > .comm-chips { margin-top: auto; }
 
-.dev-screen { font: 0.78rem/1.35 ui-monospace, Menlo, monospace; white-space: pre-wrap; user-select: text; -webkit-user-select: text; color: var(--text); background: rgba(0,0,0,0.25); padding: 0.5rem 0.6rem; border-radius: 6px; }   /* PED > Settings > Developer > Screen (B-099) */
