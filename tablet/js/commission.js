@@ -30,25 +30,29 @@ for (const half of [4, 2, 1]) for (const nm of [11, 7.2, 5, 3, 1.5]) for (const 
 
 /** The freighter (a loud one, so she is heard well before she is close): ahead of the ship and to starboard, crossing to port at 8 knots; elsewhere if land is in the way.
  *  No AIS, so she is found by ear. Null when no open water can be seen from the ship (tried again at the next look). */
-export function lessonVessel(s = sim.s, now = s.clock) {
+export function lessonVessel(s = sim.s, now = s.clock, ease = 0) {   // ease: how many times she has gone unheard; each one brings her nearer and makes her louder
   if (!seafloor.ready) return null;
   const k = traffic.cfg.kinds.cargo, fac = (sim.world.factions || {})[k.faction] || {};
   const from = (p, deg, nm) => { const r = (deg * Math.PI) / 180; return { lat: p.lat + nmToLat(Math.cos(r) * nm), lon: p.lon + nmToLon(Math.sin(r) * nm, p.lat) }; };
-  for (const [off, nm, half] of TRIES) {
+  for (const [off, far, half] of TRIES) {
+    const nm = Math.max(1.5, far - 2 * ease);
     const brg = s.heading + off, mid = from(s, brg, nm), side = off < 0 ? 90 : -90;   // across the line of sight, toward the other bow
     const A = from(mid, brg - side, half), B = from(mid, brg + side, half);
     const ok = [0, 0.25, 0.5, 0.75, 1].every((u) => clearFrom(s, { lat: A.lat + (B.lat - A.lat) * u, lon: A.lon + (B.lon - A.lon) * u })) && !seafloor.crossesCoast(A, B);
     if (!ok) continue;
     const L = half * 2, kt = 8, phase = ((0.5 - ((now / 3600) * kt) / L) % 2 + 2) % 2;   // she starts in the middle of the leg just checked, heading for B
     return { id: LISTEN_ID, scripted: true, lesson: true, mission: 'listening', kind: 'cargo', faction: k.faction, factionName: fac.name || k.faction, stance: 'neutral', label: k.label, size: k.size,
-      kt, A, B, L, phase, boldness: 0, ais: false, quiet: 4, noIdent: true, bias: 0.4, name: 'MV Harbor Star', mhz: 156.8, reply: 1, ident: false, alerted: false, dyn: null, hitAt: -1e9, placedAt: now };
+      kt, A, B, L, phase, boldness: 0, ais: false, quiet: 4 + 2 * ease, noIdent: true, bias: 0.4, name: 'MV Harbor Star', mhz: 156.8, reply: 1, ident: false, alerted: false, dyn: null, hitAt: -1e9, placedAt: now };
   }
   return null;
 }
 const vessel = () => traffic.lesson.find((v) => v.id === LISTEN_ID) || null;
 const shownVessel = () => traffic.active.find((a) => a.v.id === LISTEN_ID && a.shown) || null;
-let blocked = 0;
-const place = () => { const v = lessonVessel(); if (!v) return; blocked = 0; traffic.lesson = [v]; traffic.candKey = ''; sim.touch(); };
+let blocked = 0, ease = 0;
+const UNHEARD_S = 900, MAX_EASE = 3;   // a quarter of an hour of game time with nothing heard: the sea is noisy today, so she comes nearer
+// a revert or an eject drops the lesson's vessel: what she had learned about her (identified) belongs to the dropped moment
+for (const ev of ['game-reverted', 'game-held']) document.addEventListener(ev, () => { traffic.lesson = []; traffic.candKey = ''; blocked = 0; ease = 0; });
+const place = () => { const v = lessonVessel(sim.s, sim.s.clock, ease); if (!v) return; blocked = 0; traffic.lesson = [v]; traffic.candKey = ''; sim.touch(); };
 
 /** One look at the ship. `st(id)` is an objective's status, `flag(name)` sets a lesson flag (both from app.js). Called about once a second. */
 export function tick(st, flag) {
@@ -61,7 +65,9 @@ export function tick(st, flag) {
     let v = vessel();
     const far = v && Math.hypot((v.A.lat + v.B.lat) / 2 - s.lat, ((v.A.lon + v.B.lon) / 2 - s.lon) * 0.8) * NM > 14;   // the ship has left her behind: place her again, ahead
     blocked = v && !clearFrom(s, posAt(v, s.clock)) ? blocked + 1 : 0;   // she, or we, have moved behind land
-    if (!v || (far && !shownVessel()) || blocked >= BLOCKED_TICKS) place();
+    const unheard = v && !shownVessel() && s.clock - v.placedAt >= UNHEARD_S && ease < MAX_EASE;
+    if (unheard) ease++;
+    if (!v || unheard || (far && !shownVessel()) || blocked >= BLOCKED_TICKS) place();
     v = vessel();
     if (v) v.noIdent = st('listening_identify') !== 'active';   // she stays a stranger until the identify step (B-113)
     if (st('listening_hear') === 'active' && shownVessel()) flag('heard_contact');

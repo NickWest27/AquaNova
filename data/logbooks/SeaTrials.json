@@ -915,7 +915,7 @@
       "objectives": [
         {
           "id": "open_sensors",
-          "description": "Open the SONAR page at the Sensors station",
+          "description": "Open the Sensors station, on the right of the bridge",
           "required": true,
           "triggers": [
             {
@@ -1522,7 +1522,7 @@
         {
           "type": "crew_say",
           "role": "aria",
-          "text": "Orders accepted, Captain. Navigation and the AURA link are signed off, and we will commission the rest on the way home. I recommend we set course for Vineyard Ledge, about 16 nautical miles south. LNAV plots the course and steers it, but it does not change the speed, so we will want a speed too. Super cruise will save us time, and we should slow below 8 knots before an AURA goes out."
+          "text": "Orders accepted, Captain. Navigation and the AURA link are signed off, and we will commission the rest on the way home. I recommend we set course for Vineyard Ledge, about 16 nautical miles south of Woods Hole, on our way home. LNAV plots the course and steers it, but it does not change the speed, so we will want a speed too. Super cruise will save us time, and we should slow below 8 knots before an AURA goes out."
         }
       ],
       "onComplete": [

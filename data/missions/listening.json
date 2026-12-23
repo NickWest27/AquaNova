@@ -23,7 +23,7 @@
   "objectives": [
     {
       "id": "open_sensors",
-      "description": "Open the SONAR page at the Sensors station",
+      "description": "Open the Sensors station, on the right of the bridge",
       "required": true,
       "triggers": [
         {

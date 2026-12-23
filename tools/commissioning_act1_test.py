@@ -49,7 +49,7 @@ with sync_playwright() as p:
     check("the first step is to open Sensors", "listening_open_sensors:active" in OB("listening"), OB("listening"))
     check("no vessel is placed before the listening step", JS("return T.traffic.lesson.length") == 0)
     JS("(await import('./js/lessonFlag.js')).pageShown('snr'); return 1"); wait()
-    check("the SNR page on the desk counts as a sonar page (B-107)", "listening_open_sensors:completed" in OB("listening"), OB("listening"))
+    check("a sonar page shown counts for the first step (B-107)", "listening_open_sensors:completed" in OB("listening"), OB("listening"))
     check("the freighter is placed when the listening step opens", JS("return T.traffic.lesson.map(v=>v.id).join()") == "s:listening")
     check("she carries no AIS (she is found by ear)", JS("return T.traffic.lesson[0].ais") is False)
     for _ in range(4):
