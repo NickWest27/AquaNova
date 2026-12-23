@@ -191,6 +191,10 @@ function damageControl(a) {
     const r = repair(it.id);
     if (r.ok) note(`A.R.I.A put a repair team on the ${E.SYSTEMS.find((x) => x.id === it.id).name}.`);
   }
+  for (const it of E.issues()) {   // a team still free: the second one goes to the worst system that has one (B-109)
+    if (it.kind !== 'sys' || e.repairs.length >= TEAMS || E.teamsOn(it.id) !== 1 || e.health[it.id] >= E.repairCap(it.id)) continue;
+    if (repair(it.id).ok) note(`A.R.I.A put the second team on the ${E.SYSTEMS.find((x) => x.id === it.id).name}.`);
+  }
   // no supplies and nothing being mended: the crew stop and say so once (owner, 2026-12-13); the cap is reported by the repair itself
   const hurt = E.SYSTEMS.filter((x) => e.health[x.id] < 99.5 && e.health[x.id] < E.repairCap(x.id));
   const a2 = sim.away; if (a2 && hurt.length && !e.repairs.length && !sim.s.docked && supplies() <= 0 && !a2.noSupplies) { a2.noSupplies = true; (a2.fixes ||= []).push({ stop: 'supplies' }); }
