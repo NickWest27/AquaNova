@@ -5,7 +5,8 @@ import os, sys
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import crew_art
 SRC = os.path.join(crew_art.ROOT, 'art_src', 'radio'); OUT = os.path.join(crew_art.ROOT, 'tablet', 'retro', 'assets', 'radio')
-SHEETS = {'radio_faces_1': ['pirate_captain', 'poacher_bold', 'yacht_owner', 'merchant_master', 'habitat_chief', 'ridgeline_boss', 'patrol_captain', 'young_hand']}   # reading order
+SHEETS = {'radio_faces_1': ['pirate_captain', 'poacher_bold', 'yacht_owner', 'merchant_master', 'habitat_chief', 'ridgeline_boss', 'patrol_captain', 'young_hand'],
+          'radio_faces_2': ['old_fisher', 'fisherwoman', 'deckhand', 'ship_mate', 'tanker_captain', 'radio_officer', 'research_scientist', 'research_pilot']}   # reading order
 def main():
     os.makedirs(OUT, exist_ok=True)
     for sheet, names in SHEETS.items():

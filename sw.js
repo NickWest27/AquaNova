@@ -2,8 +2,8 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = '9312b732b4';
-const BUILT = '24 Dec 18:15 UTC';
+const VERSION = '8354213ac2';
+const BUILT = '24 Dec 19:24 UTC';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -718,18 +718,34 @@ const ASSETS = [
  "tablet/retro/assets/medbay_original.webp",
  "tablet/retro/assets/quarters.png",
  "tablet/retro/assets/quarters_original.webp",
+ "tablet/retro/assets/radio/deckhand.png",
+ "tablet/retro/assets/radio/deckhand_original.jpg",
+ "tablet/retro/assets/radio/fisherwoman.png",
+ "tablet/retro/assets/radio/fisherwoman_original.jpg",
  "tablet/retro/assets/radio/habitat_chief.png",
  "tablet/retro/assets/radio/habitat_chief_original.jpg",
  "tablet/retro/assets/radio/merchant_master.png",
  "tablet/retro/assets/radio/merchant_master_original.jpg",
+ "tablet/retro/assets/radio/old_fisher.png",
+ "tablet/retro/assets/radio/old_fisher_original.jpg",
  "tablet/retro/assets/radio/patrol_captain.png",
  "tablet/retro/assets/radio/patrol_captain_original.jpg",
  "tablet/retro/assets/radio/pirate_captain.png",
  "tablet/retro/assets/radio/pirate_captain_original.jpg",
  "tablet/retro/assets/radio/poacher_bold.png",
  "tablet/retro/assets/radio/poacher_bold_original.jpg",
+ "tablet/retro/assets/radio/radio_officer.png",
+ "tablet/retro/assets/radio/radio_officer_original.jpg",
+ "tablet/retro/assets/radio/research_pilot.png",
+ "tablet/retro/assets/radio/research_pilot_original.jpg",
+ "tablet/retro/assets/radio/research_scientist.png",
+ "tablet/retro/assets/radio/research_scientist_original.jpg",
  "tablet/retro/assets/radio/ridgeline_boss.png",
  "tablet/retro/assets/radio/ridgeline_boss_original.jpg",
+ "tablet/retro/assets/radio/ship_mate.png",
+ "tablet/retro/assets/radio/ship_mate_original.jpg",
+ "tablet/retro/assets/radio/tanker_captain.png",
+ "tablet/retro/assets/radio/tanker_captain_original.jpg",
  "tablet/retro/assets/radio/yacht_owner.png",
  "tablet/retro/assets/radio/yacht_owner_original.jpg",
  "tablet/retro/assets/radio/young_hand.png",

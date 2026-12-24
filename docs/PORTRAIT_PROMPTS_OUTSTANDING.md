@@ -1,29 +1,10 @@
 # Portraits still to make: prompts to paste into the image generator
 
-Two sheets of radio faces and six portraits are left (the nine finished ones are not listed). **Copy one whole block** (the text inside the grey box) into the image generator and attach the Manny Tavares portrait as the style reference: `art_src/crew/manny/manny_tavares_portrait.png`. Either side is fine (the empty side takes the dialogue text); some variety across the set is wanted. You may have a picture mirrored afterwards to choose its side (only if it has no readable text). Hand each finished PNG to the assets session in chat, named as the **File** line says. Source of these blocks: `docs/ASSET_BRIEFS.md`.
+One sheet of radio faces and six portraits are left (the nine finished ones are not listed). **Copy one whole block** (the text inside the grey box) into the image generator and attach the Manny Tavares portrait as the style reference: `art_src/crew/manny/manny_tavares_portrait.png`. Either side is fine (the empty side takes the dialogue text); some variety across the set is wanted. You may have a picture mirrored afterwards to choose its side (only if it has no readable text). Hand each finished PNG to the assets session in chat, named as the **File** line says. Source of these blocks: `docs/ASSET_BRIEFS.md`.
 
-## Do these first: more radio faces (two sheets of eight)
+## Do these first: more radio faces (one sheet of eight)
 
-Sheet 1 is done and in the game.
-
-### Sheet 2
-Attach the Manny Tavares portrait and your first face sheet as style references. File: `radio_faces_2.png`.
-
-```
-A sprite sheet of EIGHT different people's faces for a 90s sci-fi game, painterly pixel-art style: visible chunky pixels, thin black outline round each figure, deep navy and cobalt shadows, warm amber rim light. Wide image, 2:1, about 2048 x 1024 pixels. A strict grid of 4 columns and 2 rows, eight equal SQUARE cells, separated by thin straight black lines. In every cell: one person, head and top of shoulders only, the face large and centred (about 70 percent of the cell), looking at the camera, on a plain dark background with one soft colour glow. Each face must read clearly when shrunk very small. No text, no numbers, no labels, no logos, no weapons, no gore.
-
-Top row, left to right:
-1. A weathered fisherman, sixties, Irish, white beard, black wool cap, yellow oilskin, squinting, grey-blue glow.
-2. A sturdy fisherwoman, forties, Norwegian, blonde hair in a loose plait, knit sweater and oilskin bib, blunt tired look, green glow.
-3. A young deckhand, twenty, Portuguese, dark curls, orange hood, nervous grin, amber glow.
-4. A cargo ship mate, forties, Indian man, neat black beard and navy turban, white shirt with shoulder stripes, calm, blue glow.
-
-Bottom row, left to right:
-5. A tanker captain, sixties, German woman, short silver hair, reading glasses on a cord, dry unimpressed look, amber glow.
-6. A young cargo radio officer, thirties, Chinese man, round glasses, headset, polite, teal glow.
-7. A research ship scientist, fifties, Kenyan woman, silver-threaded braids, windbreaker, curious warm look, turquoise glow.
-8. A research sub pilot, forties, Japanese man, grey-streaked hair, padded vest, focused, deep blue glow.
-```
+Sheets 1 and 2 are done and in the game.
 
 ### Sheet 3
 Attach the Manny Tavares portrait and your first face sheet as style references. File: `radio_faces_3.png`.
