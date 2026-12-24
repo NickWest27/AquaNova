@@ -129,10 +129,12 @@ export const tightImg = (id, cls = 'tight') => pic(TIGHTS, id, cls);
 export const scenePic = (id, cls = 'rd-pic') => pic(SCENES, id, cls);
 
 // Radio faces for ships at sea (owner, 2026-12-24; tools/radio_faces.py). Traffic ships have random names, so the face goes by the kind of ship; where a kind has
-// more than one face, a ship keeps the same one (picked from her id). A kind with no face yet (the colony ferry) shows none.
+// more than one face, a ship keeps the same one (picked from her id).
 const RADIO_FACES = { cargo: ['merchant_master', 'ship_mate', 'radio_officer'], tanker: ['tanker_captain', 'ship_mate'], freight: ['radio_officer', 'merchant_master'],
-  trawler: ['old_fisher', 'fisherwoman', 'deckhand'], research: ['research_scientist', 'research_pilot'], survey: ['research_pilot', 'research_scientist'], dsv: ['research_pilot'], yacht: ['yacht_owner'], patrol: ['patrol_captain'], harbour: ['patrol_captain'],
-  raider: ['pirate_captain'], smuggler: ['young_hand', 'pirate_captain'], poacher: ['poacher_bold', 'young_hand'], dredger: ['poacher_bold', 'young_hand'], tender: ['habitat_chief'], minesub: ['habitat_chief'], rig: ['habitat_chief'] };
+  trawler: ['old_fisher', 'fisherwoman', 'deckhand'], yacht: ['yacht_owner', 'yacht_captain'], patrol: ['patrol_captain', 'harbour_inspector'], harbour: ['harbour_inspector', 'patrol_captain'],
+  research: ['research_scientist', 'research_pilot'], survey: ['research_pilot', 'research_scientist'], dsv: ['ferry_pilot', 'colony_elder'], ferry: ['ferry_pilot', 'colony_elder'],
+  raider: ['pirate_captain', 'raider_hand'], smuggler: ['smuggler_skipper', 'young_hand'], poacher: ['poacher_bold', 'young_hand'], dredger: ['poacher_bold', 'young_hand'],
+  tender: ['habitat_chief', 'sub_pilot'], minesub: ['sub_pilot', 'habitat_chief'], rig: ['supply_hand', 'habitat_chief'] };
 const radioUrls = (n) => ({ original: `retro/assets/radio/${n}_original.jpg`, retro: `retro/assets/radio/${n}.png` });
 /** The url of the radio face for a traffic vessel (see RADIO_FACES), or null. */
 export function radioFace(v) {

@@ -1,29 +1,10 @@
 # Portraits still to make: prompts to paste into the image generator
 
-One sheet of radio faces and six portraits are left (the nine finished ones are not listed). **Copy one whole block** (the text inside the grey box) into the image generator and attach the Manny Tavares portrait as the style reference: `art_src/crew/manny/manny_tavares_portrait.png`. Either side is fine (the empty side takes the dialogue text); some variety across the set is wanted. You may have a picture mirrored afterwards to choose its side (only if it has no readable text). Hand each finished PNG to the assets session in chat, named as the **File** line says. Source of these blocks: `docs/ASSET_BRIEFS.md`.
+Six portraits are left (the nine finished ones are not listed). **Copy one whole block** (the text inside the grey box) into the image generator and attach the Manny Tavares portrait as the style reference: `art_src/crew/manny/manny_tavares_portrait.png`. Either side is fine (the empty side takes the dialogue text); some variety across the set is wanted. You may have a picture mirrored afterwards to choose its side (only if it has no readable text). Hand each finished PNG to the assets session in chat, named as the **File** line says. Source of these blocks: `docs/ASSET_BRIEFS.md`.
 
-## Do these first: more radio faces (one sheet of eight)
+## Radio faces
 
-Sheets 1 and 2 are done and in the game.
-
-### Sheet 3
-Attach the Manny Tavares portrait and your first face sheet as style references. File: `radio_faces_3.png`.
-
-```
-A sprite sheet of EIGHT different people's faces for a 90s sci-fi game, painterly pixel-art style: visible chunky pixels, thin black outline round each figure, deep navy and cobalt shadows, warm amber rim light. Wide image, 2:1, about 2048 x 1024 pixels. A strict grid of 4 columns and 2 rows, eight equal SQUARE cells, separated by thin straight black lines. In every cell: one person, head and top of shoulders only, the face large and centred (about 70 percent of the cell), looking at the camera, on a plain dark background with one soft colour glow. Each face must read clearly when shrunk very small. No text, no numbers, no labels, no logos, no weapons, no gore.
-
-Top row, left to right:
-1. A colony ferry pilot, thirties, Maori man, short hair, face calm and friendly, teal coverall, sea-green glow.
-2. A colony elder, seventies, Scandinavian woman, long white hair, hand-knit collar, kind sharp eyes, green glow.
-3. A yacht owner, fifties, Italian woman, sunglasses on her head, white sailing jacket, haughty, pale blue glow.
-4. A smuggler, fifties, Greek man, heavy stubble, flat cap, sly smile, red-brown glow.
-
-Bottom row, left to right:
-5. A mining sub pilot, twenties, Chilean woman, short dark hair, grease smudge, padded work suit, confident, orange glow.
-6. A supply boat man, forties, Scottish, red hair, ear defenders round his neck, hi-visibility jacket, cheerful, yellow glow.
-7. A harbour inspector, forties, Korean woman, hair in a tight knot, uniform jacket with plain badge shape, sceptical, grey glow.
-8. A raider gunner type without any weapon, thirties, Russian man, buzz cut, broken nose, black sweater, hostile stare, dark red glow.
-```
+All three sheets (24 faces) are in the game.
 
 ## Then these
 

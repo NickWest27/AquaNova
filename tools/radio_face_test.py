@@ -13,14 +13,14 @@ def main():
     with sync_playwright() as p:
         b = smoke.launch(p); pg = b.new_page(); pg.goto(f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/?intake=0")
         r = pg.evaluate("""async()=>{const A=await import('./js/art.js'); const out={}, bad=[];
-          for (const k of ['cargo','tanker','freight','yacht','patrol','harbour','navy','navysub','raider','trawler','research','survey','dsv','smuggler','poacher','dredger','tender','minesub','rig'])
+          for (const k of ['cargo','tanker','freight','yacht','patrol','harbour','navy','navysub','raider','trawler','research','survey','dsv','ferry','smuggler','poacher','dredger','tender','minesub','rig'])
             for (const id of ['a','b']) { const u=A.radioFace({kind:k,id}); out[k]=u; if(!u||!(await fetch(u)).ok) bad.push(k+' '+u); }
           return {bad, out, same: A.radioFace({kind:'poacher',id:'x7'})===A.radioFace({kind:'poacher',id:'x7'}),
-            ridge: A.radioFace({kind:'tender',faction:'ridgeline',id:'a'}), none: A.radioFace({kind:'ferry',id:'a'})}}""")
+            ridge: A.radioFace({kind:'tender',faction:'ridgeline',id:'a'}), none: A.radioFace({kind:'nosuch',id:'a'})}}""")
         check("every ship kind with a face loads its picture", not r["bad"], r["bad"])
         check("a ship keeps the same face", r["same"])
         check("a Ridgeline ship shows the Ridgeline boss", "ridgeline_boss" in (r["ridge"] or ""), r["ridge"])
-        check("a kind with no face yet shows none", r["none"] is None, r["none"])
+        check("an unknown kind shows none", r["none"] is None, r["none"])
         b.close()
     server.shutdown(); print("all ok" if not fails else "FAILED: " + ", ".join(fails)); sys.exit(1 if fails else 0)
 if __name__ == '__main__':

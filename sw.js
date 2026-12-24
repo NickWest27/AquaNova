@@ -2,8 +2,8 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = '8354213ac2';
-const BUILT = '24 Dec 19:24 UTC';
+const VERSION = '74ce18af44';
+const BUILT = '24 Dec 19:27 UTC';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -718,12 +718,18 @@ const ASSETS = [
  "tablet/retro/assets/medbay_original.webp",
  "tablet/retro/assets/quarters.png",
  "tablet/retro/assets/quarters_original.webp",
+ "tablet/retro/assets/radio/colony_elder.png",
+ "tablet/retro/assets/radio/colony_elder_original.jpg",
  "tablet/retro/assets/radio/deckhand.png",
  "tablet/retro/assets/radio/deckhand_original.jpg",
+ "tablet/retro/assets/radio/ferry_pilot.png",
+ "tablet/retro/assets/radio/ferry_pilot_original.jpg",
  "tablet/retro/assets/radio/fisherwoman.png",
  "tablet/retro/assets/radio/fisherwoman_original.jpg",
  "tablet/retro/assets/radio/habitat_chief.png",
  "tablet/retro/assets/radio/habitat_chief_original.jpg",
+ "tablet/retro/assets/radio/harbour_inspector.png",
+ "tablet/retro/assets/radio/harbour_inspector_original.jpg",
  "tablet/retro/assets/radio/merchant_master.png",
  "tablet/retro/assets/radio/merchant_master_original.jpg",
  "tablet/retro/assets/radio/old_fisher.png",
@@ -736,6 +742,8 @@ const ASSETS = [
  "tablet/retro/assets/radio/poacher_bold_original.jpg",
  "tablet/retro/assets/radio/radio_officer.png",
  "tablet/retro/assets/radio/radio_officer_original.jpg",
+ "tablet/retro/assets/radio/raider_hand.png",
+ "tablet/retro/assets/radio/raider_hand_original.jpg",
  "tablet/retro/assets/radio/research_pilot.png",
  "tablet/retro/assets/radio/research_pilot_original.jpg",
  "tablet/retro/assets/radio/research_scientist.png",
@@ -744,8 +752,16 @@ const ASSETS = [
  "tablet/retro/assets/radio/ridgeline_boss_original.jpg",
  "tablet/retro/assets/radio/ship_mate.png",
  "tablet/retro/assets/radio/ship_mate_original.jpg",
+ "tablet/retro/assets/radio/smuggler_skipper.png",
+ "tablet/retro/assets/radio/smuggler_skipper_original.jpg",
+ "tablet/retro/assets/radio/sub_pilot.png",
+ "tablet/retro/assets/radio/sub_pilot_original.jpg",
+ "tablet/retro/assets/radio/supply_hand.png",
+ "tablet/retro/assets/radio/supply_hand_original.jpg",
  "tablet/retro/assets/radio/tanker_captain.png",
  "tablet/retro/assets/radio/tanker_captain_original.jpg",
+ "tablet/retro/assets/radio/yacht_captain.png",
+ "tablet/retro/assets/radio/yacht_captain_original.jpg",
  "tablet/retro/assets/radio/yacht_owner.png",
  "tablet/retro/assets/radio/yacht_owner_original.jpg",
  "tablet/retro/assets/radio/young_hand.png",
