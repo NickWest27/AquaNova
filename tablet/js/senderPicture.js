@@ -16,6 +16,13 @@ export function senderImage(from) {
   const id = senderId(from), fn = hook.fn || ART.tightPicture;
   if (!id || typeof fn !== 'function') return null;
   let img; try { img = fn(id); } catch (e) { return null; }
+  return ready(img);
+}
+/** the face on the radio head for a station: a traffic ship goes by her kind (art.js radioFace), anyone else by name */
+export function radioImage(station, name) {
+  return station && station.vessel ? ready(ART.radioFace(station.vessel)) : senderImage(name);
+}
+function ready(img) {
   if (!img) return null;
   if (typeof img === 'string') { let i = loaded.get(img); if (!i) { i = new Image(); i.src = img; loaded.set(img, i); } img = i; }
   return img.complete && img.naturalWidth ? img : null;

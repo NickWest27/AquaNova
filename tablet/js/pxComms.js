@@ -3,7 +3,7 @@
 // A letter fills the MAIL page; the transfer bar runs across the foot of every page while a report or a message is on the link.
 import { sim } from './sim.js';
 import { clockText } from './sim.js';
-import { senderImage, drawSender } from './senderPicture.js';
+import { senderImage, radioImage, drawSender } from './senderPicture.js';
 import { cm, LINKS, ANTS, linkState, DIAL, hailed, bandOpen, onCommon } from './commsModel.js';
 import { keyBank } from './pxKeys.js';
 import { fillPoly, chamfer, frame } from './pxFrame.js';
@@ -169,7 +169,7 @@ function pageCon(scr) {
   rbtn(scr, HX + 3, LY + 76, 140, 19, 'HAIL', { col: C.ink, bg: C.green, edge: C.ok, id: 'hail', fn: V.hailNow });
   // the station and what was said
   panel(scr, 3, FY, 314, 50, '');
-  const img = hp.name ? senderImage(hp.name) : null; if (img) drawSender(scr, img, 6, FY + 4, 40, 42);
+  const img = hp.name ? radioImage(hp.st, hp.name) : null; if (img) drawSender(scr, img, 6, FY + 4, 40, 42);
   const tx = img ? 50 : 8, tw = 312 - tx;
   scr.text(scr.fit(hp.name || 'NO STATION ON THIS FREQUENCY', tw - 70), tx, FY + 3, hp.name ? C.white : C.dim);
   if (hp.st) scr.text(V.distText({ id: hp.st.id, c: hp.st }), 313, FY + 3, C.yel, 'right');

@@ -2,8 +2,8 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = '67ad2a3d68';
-const BUILT = '23 Dec 15:17 UTC';
+const VERSION = '9312b732b4';
+const BUILT = '24 Dec 18:15 UTC';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -718,6 +718,22 @@ const ASSETS = [
  "tablet/retro/assets/medbay_original.webp",
  "tablet/retro/assets/quarters.png",
  "tablet/retro/assets/quarters_original.webp",
+ "tablet/retro/assets/radio/habitat_chief.png",
+ "tablet/retro/assets/radio/habitat_chief_original.jpg",
+ "tablet/retro/assets/radio/merchant_master.png",
+ "tablet/retro/assets/radio/merchant_master_original.jpg",
+ "tablet/retro/assets/radio/patrol_captain.png",
+ "tablet/retro/assets/radio/patrol_captain_original.jpg",
+ "tablet/retro/assets/radio/pirate_captain.png",
+ "tablet/retro/assets/radio/pirate_captain_original.jpg",
+ "tablet/retro/assets/radio/poacher_bold.png",
+ "tablet/retro/assets/radio/poacher_bold_original.jpg",
+ "tablet/retro/assets/radio/ridgeline_boss.png",
+ "tablet/retro/assets/radio/ridgeline_boss_original.jpg",
+ "tablet/retro/assets/radio/yacht_owner.png",
+ "tablet/retro/assets/radio/yacht_owner_original.jpg",
+ "tablet/retro/assets/radio/young_hand.png",
+ "tablet/retro/assets/radio/young_hand_original.jpg",
  "tablet/retro/assets/science.png",
  "tablet/retro/assets/science_original.webp",
  "tablet/retro/assets/walkway.png",

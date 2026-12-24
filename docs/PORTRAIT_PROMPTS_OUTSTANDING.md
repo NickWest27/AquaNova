@@ -1,25 +1,47 @@
 # Portraits still to make: prompts to paste into the image generator
 
-One sheet of radio faces and six portraits are left (the nine finished ones are not listed). **Copy one whole block** (the text inside the grey box) into the image generator and attach the Manny Tavares portrait as the style reference: `art_src/crew/manny/manny_tavares_portrait.png`. Either side is fine (the empty side takes the dialogue text); some variety across the set is wanted. You may have a picture mirrored afterwards to choose its side (only if it has no readable text). Hand each finished PNG to the assets session in chat, named as the **File** line says. Source of these blocks: `docs/ASSET_BRIEFS.md`.
+Two sheets of radio faces and six portraits are left (the nine finished ones are not listed). **Copy one whole block** (the text inside the grey box) into the image generator and attach the Manny Tavares portrait as the style reference: `art_src/crew/manny/manny_tavares_portrait.png`. Either side is fine (the empty side takes the dialogue text); some variety across the set is wanted. You may have a picture mirrored afterwards to choose its side (only if it has no readable text). Hand each finished PNG to the assets session in chat, named as the **File** line says. Source of these blocks: `docs/ASSET_BRIEFS.md`.
 
-## Do these first: radio faces (one sheet of eight)
+## Do these first: more radio faces (two sheets of eight)
 
-Attach the Manny Tavares portrait as the style reference. File: `radio_faces.png`.
+Sheet 1 is done and in the game.
+
+### Sheet 2
+Attach the Manny Tavares portrait and your first face sheet as style references. File: `radio_faces_2.png`.
 
 ```
 A sprite sheet of EIGHT different people's faces for a 90s sci-fi game, painterly pixel-art style: visible chunky pixels, thin black outline round each figure, deep navy and cobalt shadows, warm amber rim light. Wide image, 2:1, about 2048 x 1024 pixels. A strict grid of 4 columns and 2 rows, eight equal SQUARE cells, separated by thin straight black lines. In every cell: one person, head and top of shoulders only, the face large and centred (about 70 percent of the cell), looking at the camera, on a plain dark background with one soft colour glow. Each face must read clearly when shrunk very small. No text, no numbers, no labels, no logos, no weapons, no gore.
 
 Top row, left to right:
-1. A lean woman, late thirties, North African, cropped black hair, scar through one eyebrow, headset at her neck, confident half-smile, red glow.
-2. A stocky man, early thirties, Eastern European, shaved head, ginger beard, grey oilskin, scornful look, green-grey glow.
-3. A South Asian man, sixties, wet thinning grey hair, grey moustache, red sailing jacket, worried eyes, mouth slightly open, storm-grey glow.
-4. A Filipino woman, mid fifties, short greying black hair, orange survival jacket, tense steady look, amber glow.
+1. A weathered fisherman, sixties, Irish, white beard, black wool cap, yellow oilskin, squinting, grey-blue glow.
+2. A sturdy fisherwoman, forties, Norwegian, blonde hair in a loose plait, knit sweater and oilskin bib, blunt tired look, green glow.
+3. A young deckhand, twenty, Portuguese, dark curls, orange hood, nervous grin, amber glow.
+4. A cargo ship mate, forties, Indian man, neat black beard and navy turban, white shirt with shoulder stripes, calm, blue glow.
 
 Bottom row, left to right:
-5. A heavy-set Black man, fifties, close grey beard, reading glasses on his head, mustard-yellow coverall, measuring look, teal glow.
-6. A tall pale man, forties, Northern European, slicked fair hair, grey technical jacket, thin polite smile, cold eyes, blue glow.
-7. A Latin American woman, late thirties, dark hair tied back under a plain dark cap, navy foul-weather jacket, firm alert look, white-blue glow.
-8. A wiry man, twenties, East African, short twists, patched dark hoodie, earpiece, wary sideways glance, dim violet glow.
+5. A tanker captain, sixties, German woman, short silver hair, reading glasses on a cord, dry unimpressed look, amber glow.
+6. A young cargo radio officer, thirties, Chinese man, round glasses, headset, polite, teal glow.
+7. A research ship scientist, fifties, Kenyan woman, silver-threaded braids, windbreaker, curious warm look, turquoise glow.
+8. A research sub pilot, forties, Japanese man, grey-streaked hair, padded vest, focused, deep blue glow.
+```
+
+### Sheet 3
+Attach the Manny Tavares portrait and your first face sheet as style references. File: `radio_faces_3.png`.
+
+```
+A sprite sheet of EIGHT different people's faces for a 90s sci-fi game, painterly pixel-art style: visible chunky pixels, thin black outline round each figure, deep navy and cobalt shadows, warm amber rim light. Wide image, 2:1, about 2048 x 1024 pixels. A strict grid of 4 columns and 2 rows, eight equal SQUARE cells, separated by thin straight black lines. In every cell: one person, head and top of shoulders only, the face large and centred (about 70 percent of the cell), looking at the camera, on a plain dark background with one soft colour glow. Each face must read clearly when shrunk very small. No text, no numbers, no labels, no logos, no weapons, no gore.
+
+Top row, left to right:
+1. A colony ferry pilot, thirties, Maori man, short hair, face calm and friendly, teal coverall, sea-green glow.
+2. A colony elder, seventies, Scandinavian woman, long white hair, hand-knit collar, kind sharp eyes, green glow.
+3. A yacht owner, fifties, Italian woman, sunglasses on her head, white sailing jacket, haughty, pale blue glow.
+4. A smuggler, fifties, Greek man, heavy stubble, flat cap, sly smile, red-brown glow.
+
+Bottom row, left to right:
+5. A mining sub pilot, twenties, Chilean woman, short dark hair, grease smudge, padded work suit, confident, orange glow.
+6. A supply boat man, forties, Scottish, red hair, ear defenders round his neck, hi-visibility jacket, cheerful, yellow glow.
+7. A harbour inspector, forties, Korean woman, hair in a tight knot, uniform jacket with plain badge shape, sceptical, grey glow.
+8. A raider gunner type without any weapon, thirties, Russian man, buzz cut, broken nose, black sweater, hostile stare, dark red glow.
 ```
 
 ## Then these

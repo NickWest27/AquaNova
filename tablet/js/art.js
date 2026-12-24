@@ -127,3 +127,18 @@ export const tightPicture = (id) => (TIGHTS[id] ? TIGHTS[id][getQuality()] : nul
 export const tightImg = (id, cls = 'tight') => pic(TIGHTS, id, cls);
 /** A crew member's scene picture (or null). */
 export const scenePic = (id, cls = 'rd-pic') => pic(SCENES, id, cls);
+
+// Radio faces for ships at sea (owner, 2026-12-24; tools/radio_faces.py). Traffic ships have random names, so the face goes by the kind of ship; where a kind has
+// more than one face, a ship keeps the same one (picked from her id). A kind with no face yet (fishing, research, colony boats) shows none.
+const RADIO_FACES = { cargo: ['merchant_master'], tanker: ['merchant_master'], freight: ['merchant_master'], yacht: ['yacht_owner'], patrol: ['patrol_captain'], harbour: ['patrol_captain'],
+  raider: ['pirate_captain'], smuggler: ['young_hand', 'pirate_captain'], poacher: ['poacher_bold', 'young_hand'], dredger: ['poacher_bold', 'young_hand'], tender: ['habitat_chief'], minesub: ['habitat_chief'], rig: ['habitat_chief'] };
+const radioUrls = (n) => ({ original: `retro/assets/radio/${n}_original.jpg`, retro: `retro/assets/radio/${n}.png` });
+/** The url of the radio face for a traffic vessel (see RADIO_FACES), or null. */
+export function radioFace(v) {
+  if (!v) return null;
+  if (v.kind === 'navy' || v.kind === 'navysub') return TIGHTS.concordNavy[getQuality()];
+  const pool = v.faction === 'ridgeline' ? ['ridgeline_boss'] : RADIO_FACES[v.kind];
+  if (!pool) return null;
+  const k = [...String(v.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+  return radioUrls(pool[k % pool.length])[getQuality()];
+}
