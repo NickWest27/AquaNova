@@ -33,7 +33,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** The components drawn on each system's flow diagram (true = running / open). A system works only when its chain is complete. */
 export const PARTS = {
   'prop.coolant': true, 'prop.intake': true, 'prop.port': true, 'prop.stbd': true,
-  'scrub.fan': true, 'scrub.a': true, 'scrub.b': false,
+  'scrub.fan': true, 'scrub.a': true, 'scrub.b': true,   // both banks run in the normal position (owner, B-123)
   'o2.feed': true, 'o2.cell': true, 'o2.tank': true,
   'water.intake': true, 'water.hp': true, 'water.dist': true,
   'hvac.sea': true, 'hvac.comp': true, 'hvac.fan': true,
@@ -45,7 +45,7 @@ export const part = (k) => !!eng().parts[k];
 export function setPart(k, v) { if (!(k in PARTS)) return { ok: false }; eng().parts[k] = !!v; syncScrub(); sim.touch(); sim.emit('eng-part', { k, v: !!v }); return { ok: true }; }
 export const togglePart = (k) => setPart(k, !part(k));
 // what each chain gives
-const scrubFromParts = () => (!part('scrub.fan') ? 'off' : part('scrub.a') && part('scrub.b') ? 'boost' : part('scrub.a') || part('scrub.b') ? 'normal' : 'off');
+const scrubFromParts = () => (!part('scrub.fan') ? 'off' : part('scrub.a') && part('scrub.b') ? 'normal' : part('scrub.a') || part('scrub.b') ? 'half' : 'off');   // one bank clears at half the rate
 function syncScrub() { eng().scrubMode = scrubFromParts(); }
 export const o2Making = () => working('o2') && part('o2.feed') && part('o2.cell');
 export const desalMaking = () => working('water') && part('water.intake') && part('water.hp');
@@ -60,6 +60,7 @@ export function eng() {
   e.relays ||= { A: true, B: true, C: true, D: true };
   e.on ||= { o2: true, water: true, hvac: true, fusion: true, compressor: true };
   e.scrubMode ||= 'normal';
+  if (!e.banksNormal) { e.banksNormal = true; if (e.parts) e.parts['scrub.b'] = true; if (e.scrubMode === 'boost') e.scrubMode = 'normal'; }   // saves from before B-123 had bank B off
   e.parts ||= {}; for (const [k, v] of Object.entries(PARTS)) if (e.parts[k] == null) e.parts[k] = v;   // pumps, valves, fans: all on/open in a healthy ship
   if (e.water == null) e.water = 100; if (e.o2tank == null) e.o2tank = 100; if (e.air == null) e.air = 100; if (e.agent == null) e.agent = 100;
   if (e.cabin == null) e.cabin = 21; if (e.set == null) e.set = 21; if (e.co2x == null) e.co2x = 0;
@@ -116,7 +117,7 @@ sim.engFitTeams = () => teamPlan().fit;
 export function setRelay(r, on) { const e = eng(); e.relays[r] = !!on; sim.touch(); sim.emit('eng-relay', { r, on: !!on }); return { ok: true }; }
 const ON_PART = { o2: 'o2.cell', water: 'water.hp', hvac: 'hvac.comp', compressor: 'air.comp' };
 export function setOn(k, on) { if (ON_PART[k]) return setPart(ON_PART[k], on); eng().on[k] = !!on; sim.touch(); return { ok: true }; }
-export function setScrub(mode) { if (!['normal', 'boost', 'off'].includes(mode)) return { ok: false }; const p = eng().parts; p['scrub.fan'] = mode !== 'off'; if (mode !== 'off') { p['scrub.a'] = true; p['scrub.b'] = mode === 'boost'; } syncScrub(); sim.touch(); return { ok: true }; }
+export function setScrub(mode) { if (!['normal', 'half', 'off'].includes(mode)) return { ok: false }; const p = eng().parts; p['scrub.fan'] = mode !== 'off'; if (mode !== 'off') { p['scrub.a'] = true; p['scrub.b'] = mode === 'normal'; } syncScrub(); sim.touch(); return { ok: true }; }
 export function setCabin(t) { eng().set = clamp(Math.round(t), 18, 24); sim.touch(); return { ok: true }; }
 export function setArmed(on) { eng().armed = !!on; sim.touch(); return { ok: true }; }
 export function setBulkhead(c, open) { eng().bulk[c] = !!open; sim.touch(); sim.emit('eng-bulkhead', { c, open: !!open }); return { ok: true }; }
@@ -125,7 +126,7 @@ export function discharge() {
   e.agent -= FIRE_AGENT; const comp = e.fire.comp; e.fire = null; sim.touch(); sim.emit('eng-fire-out', { comp }); return { ok: true };
 }
 export function blow() {
-  const e = eng(), s = sim.s; if (e.air < BLOW_AIR) return { ok: false, why: 'air' }; if (!working('ballast')) return { ok: false, why: 'offline' }; if (!part('air.bank')) return { ok: false, why: 'valve' }; if (s.depth < 1) return { ok: false, why: 'surface' };
+  const e = eng(), s = sim.s; if (s.depth < 1) return { ok: false, why: 'surface' }; if (e.air < BLOW_AIR) return { ok: false, why: 'air' }; if (!working('ballast')) return { ok: false, why: 'offline' }; if (!part('air.bank')) return { ok: false, why: 'valve' };
   e.air -= BLOW_AIR; e.blowing = true; s.targetDepth = 0; sim.touch(); sim.emit('eng-blow', {}); return { ok: true };
 }
 export function repair(id) {
@@ -199,8 +200,7 @@ sim.hooks.push((dt) => {
   // CO2: scrubbers off or out (submerged) and it climbs; on, it settles back. Boost uses the canisters twice as fast and clears it quickly.
   syncScrub(); const scrub = working('scrubbers') && e.scrubMode !== 'off';
   if (sub && !scrub) e.co2x = clamp(e.co2x + 0.5 * h, 0, 4);
-  else e.co2x = clamp(e.co2x - (e.scrubMode === 'boost' ? 3 : 1) * h, 0, 4);
-  if (sub && scrub && e.scrubMode === 'boost' && s.scrubbers > 0) s.scrubbers = clamp(s.scrubbers - 100 * g / (90 * 86400), 0, 100);   // the second half of boost's use
+  else e.co2x = clamp(e.co2x - (e.scrubMode === 'half' ? 0.5 : 1) * h, 0, 4);
   // O2: the generator keeps the air; without it (submerged) the tank goes first, then the air
   if (sub && !o2Making()) { if (e.o2tank > 0 && part('o2.tank')) e.o2tank = clamp(e.o2tank - 8 * h, 0, 100); else s.oxygen = clamp(s.oxygen - 8 * h, 0, 100); }   // the tank only helps with its valve open
   else if (e.o2tank < 100 && o2Making() && part('o2.tank')) e.o2tank = clamp(e.o2tank + 5 * h, 0, 100);
@@ -252,6 +252,23 @@ sim.hooks.push((dt) => {
   if (e.casualty && !e.fire && !e.leak.fwd && !e.leak.aft) { e.casualty = false; if (e.general) sim.emit('general-alarm-clear', {}); else sim.emit('casualty-over', {}); }   // the XO suggests securing
   const done = e.repairs.filter((r) => e.health[r.id] >= repairCap(r.id)); if (done.length) { e.repairs = e.repairs.filter((r) => e.health[r.id] < repairCap(r.id)); [...new Map(done.map((r) => [r.id, r])).values()].forEach((r) => sim.emit('eng-repaired', { id: r.id, name: SYSTEMS.find((x) => x.id === r.id).name, partial: e.health[r.id] < 99.5 ? Math.floor(e.health[r.id]) : null })); }
 });
+
+// ---- what is not as it should be (owner, B-123, B-124, B-129): the SYS page and Chief Doyle's report read these ----
+const PART_NAMES = { 'prop.coolant': 'coolant pump', 'prop.intake': 'jet intake', 'prop.port': 'port jet', 'prop.stbd': 'starboard jet', 'scrub.fan': 'scrubber fan', 'scrub.a': 'scrubber bank A', 'scrub.b': 'scrubber bank B',
+  'o2.feed': 'O2 water feed', 'o2.cell': 'O2 cell', 'o2.tank': 'O2 tank valve', 'water.intake': 'water intake', 'water.hp': 'water pump', 'water.dist': 'water distribution', 'hvac.sea': 'sea water loop',
+  'hvac.comp': 'HVAC compressor', 'hvac.fan': 'cabin fan', 'fire.main': 'suppression valve', 'bulk.pump.fwd': 'bow bilge pump', 'bulk.pump.aft': 'aft bilge pump', 'air.intake': 'air intake', 'air.comp': 'air compressor', 'air.bank': 'air bank valve' };
+/** Every system below full health, worst first: { id, name, pct, dock (only the dry dock can do more) }. */
+export function damaged() { const e = eng(); return SYSTEMS.filter((x) => e.health[x.id] < 99.5).map((x) => ({ id: x.id, name: x.name, pct: Math.floor(e.health[x.id]), dock: e.health[x.id] >= repairCap(x.id) })).sort((a, b) => a.pct - b.pct); }
+/** Everything switched off, shut or set away from the normal position: { id, name, word: 'off' | 'shut' | 'standby' | 'manual' }. */
+export function offNormal() {
+  const e = eng(), out = [];
+  for (const [r, on] of Object.entries(e.relays)) if (!on) out.push({ id: 'relay.' + r, name: `relay ${r}`, word: 'off' });
+  if (e.on.fusion === false) out.push({ id: 'fusion', name: 'fusion drive', word: 'standby' });
+  for (const [k, v] of Object.entries(e.parts)) if (!v && PARTS[k]) out.push({ id: k, name: PART_NAMES[k] || k, word: /valve|feed|intake|tank|sea|dist/.test(k + PART_NAMES[k]) ? 'shut' : 'off' });
+  for (const [c, open] of Object.entries(e.bulk)) if (!open) out.push({ id: 'bulk.' + c, name: `${c === 'fwd' ? 'bow' : c === 'aft' ? 'aft' : c} bulkhead`, word: 'shut' });
+  if (e.armed === false) out.push({ id: 'armed', name: 'fire suppression', word: 'manual' });
+  return out;
+}
 
 // ---- the damage-control board (owner, 2026-12-08): what is wrong, most urgent first, and how long the repair takes ----
 /** Game seconds a repair of this system takes with n teams (null: at sea it cannot go further) */

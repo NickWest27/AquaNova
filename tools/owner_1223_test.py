@@ -25,6 +25,12 @@ with sync_playwright() as p:
           return q;""")
         check(f"B-103: sea snow in all four quarters at pitch {pitch}, roll {roll}", min(q) > 0.25 * max(q) and min(q) > 20, q)
 
+    # B-126: a standing pitch or roll does not shift the flakes (same picture, so no seam and one centre of motion)
+    r = js("""const {createSnow}=await import('./js/snow.js'); const rnd=Math.random; const shot=(pitch,roll)=>{ let n=7; Math.random=()=>(n=(n*16807)%2147483647)/2147483647; const c=document.createElement('canvas');
+      const sn=createSnow(c, ()=>({lat:35,lon:-40,heading:0,depth:600,speed:0,pitch,roll,lights:true}), {aspect:16/9}); for(let f=0;f<30;f++) sn.draw(0.05); return c.toDataURL(); };
+      const a=shot(0,0), b=shot(60,0), d=shot(-45,30); Math.random=rnd; return {up:a===b, rolled:a===d}""")
+    check("B-126: a steep or rolled attitude draws the same field edge to edge", r["up"] and r["rolled"], r)
+
     # B-104: the comm buoy carries VHF and UHF (the satellite link), and its own state follows its own depth
     r = js("""const V=await import('./js/commsView.js'), M=await import('./js/commsModel.js'); Object.assign(s,{docked:false,at:null,depth:100,targetDepth:100,speed:0}); M.ant('buoy').ext=0; M.ant('buoy').on=false; M.ant('mast').ext=100; const down=V.antStatus('buoy')[0]; const vhfDown=V.carriedOpen('buoy','VHF');
       M.ant('buoy').ext=200; const up=V.antStatus('buoy')[0]; return {c:V.CARRIES.buoy, down, vhfDown, up}""")

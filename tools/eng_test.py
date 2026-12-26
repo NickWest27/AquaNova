@@ -34,8 +34,8 @@ def main():
         check("relay C open: the sonar goes off", r["sonar"] is False, r)
         check("relay A open: no propulsion; closed again: she moves", r["sp"] < 0.5 and r["sp2"] > 1, r)
         # scrubbers and O2
-        r = js(fresh + "const c0=s.co2; E.setScrub('off'); for(let i=0;i<60;i++) sim.step(60); const c1=s.co2; E.setScrub('boost'); for(let i=0;i<60;i++) sim.step(60); return {c0, c1, c2:s.co2}")
-        check("scrubbers off submerged: CO2 climbs about 0.5% an hour; boost clears it", r["c1"] - r["c0"] > 0.4 and r["c2"] < r["c1"] - 0.3, r)
+        r = js(fresh + "const c0=s.co2; E.setScrub('off'); for(let i=0;i<60;i++) sim.step(60); const c1=s.co2; E.setScrub('normal'); for(let i=0;i<60;i++) sim.step(60); return {c0, c1, c2:s.co2}")
+        check("scrubbers off submerged: CO2 climbs about 0.5% an hour; both banks clear it", r["c1"] - r["c0"] > 0.4 and r["c2"] < r["c1"] - 0.3, r)
         r = js(fresh + "E.setOn('o2', false); for(let i=0;i<120;i++) sim.step(60); const t=E.eng().o2tank, o=s.oxygen; return {t, o}")
         check("O2 generator off submerged: the O2 tank goes down first", r["t"] < 90 and r["o"] > 99, r)
         # fusion drive
@@ -114,7 +114,7 @@ def main():
         tap("card.electronics"); tap("relayC")
         check("schematic: tapping relay C opens it", js("return E.eng().relays.C") is False)
         tap("card.life"); tap("tab.scrubbers"); tap("scrub.b")
-        check("schematic: opening scrubber bank B as well gives boost", js("return E.eng().scrubMode") == "boost")
+        check("schematic: a tap on scrubber bank B (on at the start, B-123) shuts it: half rate", js("return E.eng().scrubMode") == "half")
         tap("card.emergency"); tap("tab.bulkheads"); tap("door.fwd")
         check("schematic: tapping the forward door shuts it", js("return E.eng().bulk.fwd") is False)
         js("E.eng().health.water=40; return 1"); tap("card.life"); tap("tab.water"); tap("repair")

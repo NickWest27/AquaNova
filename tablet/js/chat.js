@@ -1,6 +1,7 @@
 // Small talk for the communicator. A reply is chosen from what the person is like and what is happening on the ship,
 // not at random. Each crew member remembers which lines they have used and cycles through the rest first.
 // Memory is saved under progress.talk.<id> = { n, used: { intent: [index, ...] } }.
+import * as E from './engineering.js';
 import { sim, auraName, toward } from './sim.js';
 import { gameState } from './persist.js';
 import { traffic } from './traffic.js';
@@ -230,6 +231,18 @@ const sensorsLine = () => {
   const bits = [esm.length ? `ESM has ${esm.length === 1 ? 'a carrier' : esm.length + ' carriers'} held` : null, opt.length ? `the cameras have ${opt.length === 1 ? 'one contact' : opt.length + ' contacts'} in sight` : null].filter(Boolean);
   return bits.length ? `${bits.join(', and ')}.` : 'ESM is quiet and the cameras see nothing.';
 };
+const spoken = (sec) => { const m = Math.max(1, Math.round(sec / 60)); return m < 90 ? `${m} minute${m === 1 ? '' : 's'}` : `${Math.floor(m / 60)} hours ${m % 60} minutes`; };
+/** Chief Doyle's part of the report (owner, B-124): damaged systems, what is off or shut, the repair teams and how long. */
+function systemLines(c) {
+  const hurt = E.damaged(), off = E.offNormal(), e = E.eng(), busy = [...new Set(e.repairs.map((r) => r.id))];
+  const free = Math.max(0, E.teamCount() - e.repairs.length);
+  return [
+    hurt.length ? `Damaged: ${hurt.map((d) => `${d.name} at ${d.pct} percent${d.dock ? ', the rest needs the dry dock' : ''}`).join('; ')}.` : 'No damaged systems.',
+    off.length ? `Not in the normal position: ${off.map((o) => `${o.name} ${o.word}`).join('; ')}.` : null,
+    busy.length ? `Repair teams: ${busy.map((id) => { const n = E.teamsOn(id), eta = E.repairEta(id, n); return `${n === 1 ? 'one team' : 'two teams'} on ${E.SYSTEMS.find((x) => x.id === id).name}${eta ? `, about ${spoken(eta)}` : ''}`; }).join('; ')}. ${free ? `${free} free.` : 'None free.'}` : hurt.some((d) => !d.dock) ? 'No repair team is on it. Say the word and I will assign one.' : null,
+    c.hull < 100 ? 'The hull damage is a job for the dry dock.' : null,
+  ];
+}
 const REPORT = {
   helm: (c, s) => [c.docked ? 'Helm report, Captain. We are docked and the lines are secure.' : `Helm report, Captain. Heading ${String(c.hdg).padStart(3, '0')}, ${c.kt} knots, ${c.depth} metres${c.under != null ? `, ${c.under} metres under the keel` : ''}.`,
     `Throttle is at ${Math.round(s.throttle * 100)} percent. Ordered depth is ${Math.round(s.targetDepth)} metres.`, courseLine(s, c),
@@ -240,7 +253,7 @@ const REPORT = {
     c.rov ? 'Remora is on the tether.' : null, contactsLine(), sensorsLine()],
   engineering: (c, s) => [`Engineering report, Captain. Battery is at ${c.bat} percent and power draw is ${Math.round(s.power || 0)} kilowatts.`,
     c.docked ? 'We are on shore power.' : `The plant is steady at ${c.kt} knots.`, `Hull integrity is ${c.hull} percent.`, `Oxygen is ${c.o2} percent.`,
-    c.cruise ? 'Super cruise is drawing heavily.' : null, c.bat < 30 ? 'The battery is low. I would not stay out long.' : null],
+    c.cruise ? 'Super cruise is drawing heavily.' : null, c.bat < 30 ? 'The battery is low. I would not stay out long.' : null, ...systemLines(c)],
   science: (c, s) => [`Science and medical report, Captain. The crew are healthy and rested. Air quality is ${c.o2} percent oxygen. The CO2 scrubbers are at ${Math.round(s.scrubbers == null ? 100 : s.scrubbers)} percent; they only wear out while we are submerged.`,
     c.rov ? 'Remora is out.' : 'Remora is aboard.', c.hull < 95 ? 'The hull took a knock; nobody is hurt.' : null],
   security: (c) => [`Security report, Captain. All secure.`, c.docked ? 'The gangway is secure and logged.' : 'The boat is sealed for sea.', 'No incidents on the watch.'],

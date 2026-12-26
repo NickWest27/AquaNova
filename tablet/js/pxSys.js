@@ -9,7 +9,7 @@
 import { sim } from './sim.js';
 import { isCritical, isLow } from './levels.js';
 import { loadHull, loadHullHD, drawHull, roomPath, TOP, C } from './engShip.js';
-import { eng, status, fusionOk } from './engineering.js';
+import { eng, status, fusionOk, damaged, offNormal } from './engineering.js';
 import { bay, bayDoorsOpen, BAY_SAFE_KT } from './bayops.js';
 
 const DY = 42;   // the top view sits 42 px lower than on the engineering screen (TOP.y 12 -> 54)
@@ -62,6 +62,9 @@ export function drawSys(scr, { extra = 0 } = {}) {   // extra: width added on a 
   else if (isCritical('battery', s.battery) || isCritical('oxygen', s.oxygen) || isCritical('hull', s.hull) || sysBad) { msg = 'CRITICAL: RETURN TO DOCK'; lvl = 'bad'; }
   else if (isLow('battery', s.battery) || isLow('oxygen', s.oxygen) || isLow('hull', s.hull) || sysWarn) { msg = 'CAUTION: CHECK SYSTEMS'; lvl = 'warn'; }
   else { msg = 'ALL SYSTEMS NOMINAL'; lvl = 'ok'; }
+  // name what is wrong (owner, B-123, B-129): any damage, and anything off its normal position
+  const odd = [...damaged().map((d) => `${d.name} ${d.pct}%`), ...offNormal().map((o) => `${o.name} ${o.word}`)];
+  if (odd.length && !cas.length) { if (lvl === 'ok') lvl = 'warn'; const head = lvl === 'bad' ? 'CRITICAL: ' : 'CHECK: ', shown = odd.slice(0, 2).join(', ').toUpperCase(); msg = head + shown + (odd.length > 2 ? ` +${odd.length - 2}` : ''); }
   const bc = lvl === 'bad' ? C.bad : lvl === 'warn' ? C.warn : C.ok;
   scr.rect(-(extra >> 1), 18, 320 + extra, 10, lvl === 'ok' ? '#0E3B4A' : lvl === 'warn' ? '#5E2A19' : FIRE_FILL);
   scr.text(msg, 160, 19, bc, 'center');
@@ -83,10 +86,12 @@ export function drawSys(scr, { extra = 0 } = {}) {   // extra: width added on a 
   g.restore();
 
   // ---- call-outs: above ----
-  const one = (id) => { const st = status(id), [w, c] = ST[st]; return [st === 'ok' || st === 'degraded' ? `${w} ${Math.round(e.health[id])}%` : w, c]; };
+  const one = (id) => { const st = status(id), [w, c] = ST[st], h = Math.floor(e.health[id]); return st === 'ok' && e.health[id] < 99.5 ? [`DAMAGED ${h}%`, C.warn] : [st === 'ok' || st === 'degraded' ? `${w} ${h}%` : w, c]; };
   { const [w, c] = one('propulsion'); callout(scr, 2, 30, 100, 'PROPULSION', w, c, [166, 30]); }
   { const fu = fusionOk() ? ['ONLINE', C.ok] : e.on.fusion ? ['FAULT', C.bad] : ['STANDBY', C.amber]; callout(scr, 110, 30, 100, 'REACTOR', fu[0], fu[1], [201, 44]); }
-  { const ids = ['scrubbers', 'o2', 'water', 'hvac'], st = worst(ids), [w, c] = ST[st]; callout(scr, 218, 30, 100, 'LIFE SUPPORT', st === 'ok' || st === 'degraded' ? `${w} ${minHp(ids)}%` : w, c, [240, 34]); }
+  { const ids = ['scrubbers', 'o2', 'water', 'hvac'], st = worst(ids), [w, c] = ST[st], off = offNormal().find((o) => /^(scrub|o2|water|hvac)\./.test(o.id)), hurt = minHp(ids) < 100;
+    const word = off && st !== 'offline' && st !== 'fire' ? `${off.name.replace('scrubber ', '').toUpperCase()} ${off.word.toUpperCase()}` : st === 'ok' && hurt ? `DAMAGED ${minHp(ids)}%` : st === 'ok' || st === 'degraded' ? `${w} ${minHp(ids)}%` : w;
+    callout(scr, 218, 30, 100, 'LIFE SUPPORT', word, st === 'ok' && (off || hurt) ? C.warn : c, [240, 34]); }
   // ---- call-outs: below ----
   { const ids = ['ballast', 'air'], st = worst(ids), [w, c] = ST[st]; callout(scr, 2, 158, 76, 'BALLAST', st === 'ok' ? `AIR ${Math.round(e.air)}%` : w, c, [80, 48]); }
   { const fast = doors && s.speed > BAY_SAFE_KT, w = doors ? (fast ? 'OPEN: FAST' : 'DOORS OPEN') : (b.doorDmg >= 100 || b.broken) ? 'JAMMED' : 'DOORS SHUT';
