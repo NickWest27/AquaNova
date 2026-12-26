@@ -75,6 +75,8 @@ export function reportReady(kind) {
 }
 
 /** B-025: the Captain's debrief of the mission that just ended (generated missions; `mission.lastEnded`, set when it closes). */
+/** The sea trials are over and UOA waits for the report: it is called the debrief everywhere (B-131). */
+export const storyDebriefDue = () => (gameState.getProperty('mission.objectives') || []).some((o) => o.id === 'seaTrialsAO_report' && o.status === 'active');
 export const lastEnded = () => gameState.getProperty('mission.lastEnded') || null;
 export const debriefReady = () => { const m = lastEnded(); return !!m && !m.sent && !/^(quit_distress|expired|declined)/.test(m.outcome); };
 export function markDebriefSent() { const m = lastEnded(); if (m) gameState.updateProperty('mission.lastEnded', { ...m, sent: true }); }

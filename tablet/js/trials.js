@@ -6,7 +6,7 @@ import { offerDecision, pendingDecisions } from './aria.js';
 import { tell, say } from './notify.js';
 import { toast } from './util.js';
 import { sfx } from './audio.js';
-import { eng, SYSTEMS } from './engineering.js';
+import { eng, SYSTEMS, teamsOn, repairCap } from './engineering.js';
 import { traffic } from './traffic.js';
 
 // The escort (owner, 2026-11-27): while Sea Trials runs, two friendly ships patrol the Trials AO on AIS, as Admiral Okafor's letter promised.
@@ -23,11 +23,12 @@ const trialsRunning = () => (gameState.getProperty('mission.objectives') || []).
 const STEP_KT = 1, RISK0 = 0.1, RISK_STEP = 0.12;   // 15 kt: 10%, 16 kt: 22%, 17 kt: 34% ...
 // Who says what (owner, 2026-11-29): Marcus tells ARIA how the helm is handling, Chief Doyle how the engine and jets are handling,
 // and ARIA puts it to the Captain: push her further, or back it off.
-const HELM = ['the helm answers cleanly and she tracks straight', 'she is a little light at the stern but still answering well', 'she is starting to buck and he is working for it', 'she is fighting him now, and he says so'];
-const JETS = ['the hydro-jets are running cool and he can take them past their rating', 'the jets are hot but inside his limits', 'the jets are near the red line and he would not stay there long', 'the jets are past anything he has seen and he does not like the noise'];
+// one line a step (B-127: the last line repeated from 16 knots on)
+const HELM = ['the helm answers cleanly and she tracks straight', 'she is a little light at the stern but still answering well', 'she is starting to buck and he is working for it', 'she is fighting him now, and he says so', 'the wheel is shaking in his hands', 'she wants to wander and he has to catch her every few seconds', 'he is holding her with both arms and not much to spare', 'he says she is barely steerable, and he means it'];
+const JETS = ['the hydro-jets are running cool and he can take them past their rating', 'the jets are hot but inside his limits', 'the jets are near the red line and he would not stay there long', 'the jets are past anything he has seen and he does not like the noise', 'the bearings are complaining and the pumps are flat out', 'something aft is vibrating that he cannot trace', 'the temperatures are climbing faster than he can bleed them off', 'it is a question of which part lets go first'];
 export const TRIALS = {
   speed: { obj: 'seaTrialsAO_speed', who: 'helm', name: 'Marcus', unit: 'kt', hit: ['propulsion'],
-    ask: (b, t, step) => `{captain}, we are holding ${b} knots on the hydro-jets. Marcus reports ${HELM[Math.min(step, 3)]}. Chief Doyle reports ${JETS[Math.min(step, 3)]}. Shall we push her to ${t} knots, or back it off?`,
+    ask: (b, t, step) => `{captain}, we are holding ${b} knots on the hydro-jets. Marcus reports ${HELM[Math.min(step, HELM.length - 1)]}. Chief Doyle reports ${JETS[Math.min(step, JETS.length - 1)]}. Shall we push her to ${t} knots, or back it off?`,
     ok: (t) => `${t} knots on the jets, Captain. Holding her there.`,
     record: (t) => `Top speed on the hydro-jets: ${t} knots, found in the Sea Trials (rated ${MAX_KT}).` },
 };
@@ -81,7 +82,7 @@ function check() {
       const name = SYSTEMS.find((x) => x.id === id).name;
       sfx('impact');
       say('engineering', `We touched ${target} knots, Captain, but we paid for it. ${name} took ${d}% damage. It is on the engineering computer for a repair team, and the yard at Woods Hole will finish the job. ${top} knots is her safe top speed. I would not push her past it. Nothing here stops the trials: super cruise is next.`, 'error', { notice: `DAMAGE: ${name.toUpperCase()} ${d}%` });
-      setTop(top); put({ ...t, push: null, speed: { top, done: true } });
+      setTop(top); put({ ...t, push: null, speed: { top, done: true }, damage: { id, name } });
     } else {
       toast(`JETS HOLDING ${target} KT`);   // a short ship notice instead of Marcus talking
       setTop(target); put({ ...t, push: null, speed: { top: target, done: false } });
@@ -90,7 +91,13 @@ function check() {
     return;
   }
   if (!trialsOn() || sim.s.clock < waitUntil) return;
-  if (pendingDecisions().some((d) => d.id.startsWith('trials_'))) return;   // one question at a time
+  if (t.damage) {   // the damage comes first (B-128): a team on it, or the Captain says carry on
+    const id = t.damage.id, ans = ((gameState.getProperty('progress.decisions') || {}).made || {})['trials_damage_' + id];
+    if (ans || teamsOn(id) > 0 || eng().health[id] >= repairCap(id)) { put({ ...t, damage: null }); return; }
+    if (!commOpen()) offerDecision({ id: 'trials_damage_' + id, text: `{captain}, ${t.damage.name} is damaged. I suggest we see to it before the next test: send a team from the engineering computer. Or shall we carry on as we are?`, options: [{ id: 'on', label: 'Carry on as we are', reply: 'Understood, {captain}. The damage stays on the list.', actions: [] }] });
+    return;
+  }
+  if (pendingDecisions().some((d) => d.id.startsWith('trials_speed'))) return;   // one question at a time
   if (t.speed && t.speed.done && !t.briefed && objActive('seaTrialsAO_cruise') && !commOpen()) {   // what next, and the rules of super cruise (owner, 2026-12-02)
     put({ ...t, briefed: true });
     say('helm', CRUISE_BRIEF, 'mission');

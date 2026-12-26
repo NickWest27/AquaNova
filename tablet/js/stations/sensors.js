@@ -6,7 +6,7 @@ import { tell } from '../notify.js';
 import { isCommissioned, EXCUSES } from '../unlocks.js';
 import { mountPxPage } from '../pxPage.js';
 import { SENS_TABS } from '../pxMain.js';
-import { pageShown } from '../lessonFlag.js';
+import { showing } from '../lessonFlag.js';
 
 export function mount(body) {
   body.classList.add('eng-px', 'helm-st');
@@ -14,8 +14,9 @@ export function mount(body) {
   const go = (t) => {
     if (t === 'aur' && !isCommissioned('aura')) { tell('sensors', EXCUSES.aura, 'error'); return; }
     tab = t; page.setTab(t);
-    pageShown(t);
+    showing('sensors', t);
   };
+  showing('sensors', tab);
   page = mountPxPage(body, 'snr', { page: true, tabs: SENS_TABS, go });
   return { update() { page.update(); }, destroy() { page.destroy(); } };
 }

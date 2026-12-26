@@ -85,7 +85,7 @@
     },
     {
       "id": "report",
-      "description": "Send the trials report from Nicole's Comms station, with Transmit report",
+      "description": "Send the debrief to UOA: at Nicole's Comms station tap Transmit report, then DEBRIEF (or tell her \"Send the debrief\")",
       "required": true,
       "triggers": [
         {
@@ -132,7 +132,8 @@
         "objectiveId": "cruise",
         "seconds": 90
       },
-      "message": "Super cruise is on the Helm station, or ask Marcus. We should head south first, {captain}, as it needs deep water ahead."
+      "message": "Super cruise is on the Helm station, or ask Marcus. We should head south first, {captain}, as it needs deep water ahead.",
+      "waitWhile": "damage"
     },
     {
       "condition": {

@@ -31,7 +31,7 @@ with sync_playwright() as p:
     mail = lambda i: until(f"return (G.getProperty('mission.inbox')||[]).some(m=>m.id==='{i}')", 20)
     scene = lambda n: (pg.evaluate(f"window.__aq.scene('{n}')"), wait(700))
     def station(n):
-        pg.evaluate(f"window.__aq.open('{n}')"); wait(900)
+        pg.evaluate(f"window.__aq.open('{n}')"); wait(4500)
         ok = pg.evaluate("!document.getElementById('station').hidden"); return ok
     def leave():
         if pg.evaluate("!document.getElementById('station').hidden") and pg.is_visible("#station .st-back"): pg.tap("#station .st-back"); wait(400)
@@ -66,7 +66,7 @@ with sync_playwright() as p:
     JS("sim.setThrottle(0.5); return 1")
     check("a speed completes the underway step", step("seaTrials_underway", 25), left("seaTrials"))
     # ---- Listening ----
-    check("Listening starts under way", active("listening", 20), left("listening"))
+    check("Listening starts after the Helm Lesson", active("listening", 20), left("listening"))
     sail(41.0, -70.7, speed=14, throttle=0.5, heading=180, targetHeading=180, depth=20, targetDepth=20)
     scene("bridge"); JS("sim.s.wpt=null; return 1")
     station("sensors")
@@ -80,14 +80,14 @@ with sync_playwright() as p:
     JS("await P.saveManager.flush && await P.saveManager.flush(); P.liveNav && P.liveNav(); return 1"); wait(1200); pg.reload(); boot()
     check("after a reload Listening is where it was", JS("return M.activeMissions.has('listening')") and ob("listening_waterfall") == "active", left("listening"))
     check("after a reload the freighter is placed again", until("return T.traffic.lesson.length===1", 10))
-    JS("LF.pageShown('wtr'); return 1"); check("WTRFL step", step("listening_waterfall"), left("listening"))
-    JS("const C=await import('./js/commsModel.js'); C.cm.esm={at:sim.s.clock+1,list:[]}; LF.pageShown('esm'); return 1"); check("ESM step", step("listening_esm"), left("listening"))
+    JS("(await import('./js/pxWtrfl.js')).wtrAct.tapped('ship:s:listening'); return 1"); check("WTRFL step", step("listening_waterfall"), left("listening"))
+    JS("const C=await import('./js/commsModel.js'); C.cm.esm={at:sim.s.clock+1,list:[]}; return 1"); check("ESM step", step("listening_esm"), left("listening"))
     JS("const TV=await import('./js/tacView.js'); TV.view.byTac=true; TV.view.sel='ship:s:listening'; return 1"); check("TAC step", step("listening_tac"), left("listening"))
     JS("T.traffic.lesson[0].ident=true; return 1"); check("Listening completes", done("listening"), left("listening"))
     # ---- the plant, with SYS already open on the desk when it starts (B-110) ----
     scene("bridge"); pg.evaluate("window.__aq.console().select('sys')")
     check("Something in the Plant starts", active("plant", 20))
-    check("SYS already on the desk counts as looked at", step("plant_sys", 8), left("plant"))
+    check("SYS already on the desk counts as looked at", step("plant_sys", 14), left("plant"))
     check("the engineering bay opens", (scene("engineering") or True) and station("eng"))
     check("plant: at the engineering computer", step("plant_eng"), left("plant"))
     check("plant: no team was sent by itself", JS("return E.eng().repairs.length") == 0)
@@ -98,9 +98,7 @@ with sync_playwright() as p:
     check("arrival in the AO completes the Passage", done("seaTrials"), left("seaTrials"))
     check("the Welcome to the AO orders arrive", mail("oera-welcome-ao"))
     JS("M.startMission('seaTrialsAO'); return 1")
-    wait(2000); check("the drive check is not already ticked off by the plant lesson's visit", ob("seaTrialsAO_eng") == "active", left("seaTrialsAO"))
-    scene("engineering"); check("engineering computer in the Tests", station("eng")); leave()
-    check("Tests: the drive check", step("seaTrialsAO_eng"), left("seaTrialsAO"))
+    check("the drive check is ticked for a Captain who did the plant lesson (B-125)", step("seaTrialsAO_eng"), left("seaTrialsAO"))
     scene("bridge")
     sail(39.8, -71.0, depth=300, targetDepth=300, speed=8); check("Tests: 300 m", step("seaTrialsAO_deep"), left("seaTrialsAO"))
     JS("sim.s.throttle=1; sim.s.speed=13.5; return 1"); check("Tests: full speed", step("seaTrialsAO_speed"), left("seaTrialsAO"))

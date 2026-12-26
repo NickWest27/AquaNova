@@ -16,6 +16,7 @@ import { startReport, transferring, logSent } from './transfer.js';
 import missions from '../../game/systems/missionManager.js';
 import { logAccepted } from './missionLog.js';
 import { debriefsDue, sendDebrief } from './debrief.js';
+import { storyDebriefDue } from './reports.js';
 import { isGenerated, acceptOffer, declineOffer, pendingOffer, activeDef, quitMission, requestOrders, reportAsked } from './missionGen.js';
 
 export const BUOY = BUOY_KT;
@@ -307,7 +308,7 @@ export function commands() {
   if (ui.reading != null) {
     return { top: [], bottom: [] };   // scroll bar only (B-052)
   }
-  if (ui.rep) { const ask = reportAsked(), pk = (l, k) => key(l, ask === k ? 'ASKED' : null, () => transmit(k), ask === k); return { top: [pk('SCIENCE', 'science'), pk('POSITION', 'position'), pk('ACTION', 'action'), key('CANCEL', null, () => { ui.rep = false; sim.touch(); })], bottom: [] }; }   // which report (owner, 2026-12-09); the one the mission asks for is marked ASKED (B-005)
+  if (ui.rep) { const ask = reportAsked(), pk = (l, k) => key(l, ask === k ? 'ASKED' : null, () => transmit(k), ask === k); return { top: [storyDebriefDue() ? key('DEBRIEF', 'ASKED', () => transmit('science'), true) : pk('SCIENCE', 'science'), pk('POSITION', 'position'), pk('ACTION', 'action'), key('CANCEL', null, () => { ui.rep = false; sim.touch(); })], bottom: [] }; }   // which report (owner, 2026-12-09); the one the mission asks for is marked ASKED (B-005)
   return { top: [key('TRANSMIT', 'REPORT', () => { ui.rep = true; sim.touch(); }, false, !canTransmit().ok || transferring()), ordersKey(), ...(debriefsDue().length ? [debriefKey()] : [])], bottom: [] };   // scroll bar only (B-052)
 }
 export { clockText };

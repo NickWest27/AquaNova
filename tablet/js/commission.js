@@ -1,6 +1,6 @@
 // Commissioning lessons, Act 1 (docs/STORY.md "Commissioning arc"): the parts of Helm Lesson, Listening and Something in the Plant that need the ship's state.
 // The missions are data (data/missions/); this file only watches the ship and sets the lesson flags they wait for, and places the one vessel Listening needs.
-//   - Listening: a freighter without AIS is placed ahead of the ship, crossing the course. Alex teaches the listening steps on her.
+//   - Listening: a U.O.A. escort without AIS keeps station on the ship all the way south. Alex teaches the listening steps on her.
 //   - Something in the Plant: the cabin fan is off, then Water is a little damaged. SYS shows it; the Captain mends both at the engineering computer.
 import { sim } from './sim.js';
 import { traffic, posAt } from './traffic.js';
@@ -9,6 +9,14 @@ import { gameState } from './persist.js';
 import { view as tacView } from './tacView.js';
 import { sweepAt } from './esmView.js';
 import { eng, part, setPart } from './engineering.js';
+import { wtrAct } from './pxWtrfl.js';
+import { setFlag } from './lessonFlag.js';
+import { desigOf } from './sonar.js';
+
+/** The lesson contact's track number as the pages show it (S4, E2, M1): lines say {lesson} (B-118). */
+export const lessonDesig = () => desigOf('ship:' + LISTEN_ID) || 'the new contact';
+// only while the step is open: an earlier tap does not count
+wtrAct.tapped = (cid) => { if (cid === 'ship:' + LISTEN_ID && (gameState.getProperty('mission.objectives') || []).some((o) => o.id === 'listening_waterfall' && o.status === 'active')) setFlag('tapped_line'); };
 
 export const LISTEN_ID = 's:listening';
 const NM = 60;
@@ -24,35 +32,41 @@ const nmToLon = (nm, lat) => nm / (NM * Math.max(0.2, Math.cos((lat * Math.PI) /
 const MIN_WATER_M = 10, BLOCKED_TICKS = 4;
 const water = (p) => seafloor.inside(p.lat, p.lon) && (seafloor.depthAt(p.lat, p.lon) ?? 0) >= MIN_WATER_M;
 export const clearFrom = (s, p) => water(p) && !(seafloor.crossesCoast(s, p, 0.3) && seafloor.crossesCoast(p, s, 0.3));
-// where to try her, best first: [degrees off the bow, nm away, half the length of her leg in nm]. The first is the lesson's own (ahead and to starboard, crossing to port).
-const TRIES = [[34, 11, 4]];
-for (const half of [4, 2, 1]) for (const nm of [11, 7.2, 5, 3, 1.5]) for (const off of [34, -34, 0, 70, -70, 110, -110, 150, -150, 180]) TRIES.push([off, nm, half]);
+// The escort (B-121): a U.O.A. ship sails south with us, keeping station off our beam, running without AIS. Where to try her, best first: degrees off the bow, nm away.
+const TRIES = [];
+for (const nm of [6, 5, 4, 3, 2]) for (const off of [60, -60, 40, -40, 80, -80, 20, -20, 110, -110, 150, -150, 180]) TRIES.push([off, nm]);
 
-/** The freighter (a loud one, so she is heard well before she is close): ahead of the ship and to starboard, crossing to port at 8 knots; elsewhere if land is in the way.
- *  No AIS, so she is found by ear. Null when no open water can be seen from the ship (tried again at the next look). */
-export function lessonVessel(s = sim.s, now = s.clock, ease = 0) {   // ease: how many times she has gone unheard; each one brings her nearer and makes her louder
+/** A station for the escort: in open water with a clear line from the ship. Null when there is none (tried again at the next look). */
+export function stationFor(s = sim.s, ease = 0) {
   if (!seafloor.ready) return null;
-  const k = traffic.cfg.kinds.cargo, fac = (sim.world.factions || {})[k.faction] || {};
-  const from = (p, deg, nm) => { const r = (deg * Math.PI) / 180; return { lat: p.lat + nmToLat(Math.cos(r) * nm), lon: p.lon + nmToLon(Math.sin(r) * nm, p.lat) }; };
-  for (const [off, far, half] of TRIES) {
-    const nm = Math.max(1.5, far - 2 * ease);
-    const brg = s.heading + off, mid = from(s, brg, nm), side = off < 0 ? 90 : -90;   // across the line of sight, toward the other bow
-    const A = from(mid, brg - side, half), B = from(mid, brg + side, half);
-    const ok = [0, 0.25, 0.5, 0.75, 1].every((u) => clearFrom(s, { lat: A.lat + (B.lat - A.lat) * u, lon: A.lon + (B.lon - A.lon) * u })) && !seafloor.crossesCoast(A, B);
-    if (!ok) continue;
-    const L = half * 2, kt = 8, phase = ((0.5 - ((now / 3600) * kt) / L) % 2 + 2) % 2;   // she starts in the middle of the leg just checked, heading for B
-    return { id: LISTEN_ID, scripted: true, lesson: true, mission: 'listening', kind: 'cargo', faction: k.faction, factionName: fac.name || k.faction, stance: 'neutral', label: k.label, size: k.size,
-      kt, A, B, L, phase, boldness: 0, ais: false, quiet: 4 + 2 * ease, noIdent: true, bias: 0.4, name: 'MV Harbor Star', mhz: 156.8, reply: 1, ident: false, alerted: false, dyn: null, hitAt: -1e9, placedAt: now };
+  for (const [off, far] of TRIES) {
+    const nm = Math.max(2, far - ease), r = ((s.heading + off) * Math.PI) / 180;
+    const p = { lat: s.lat + nmToLat(Math.cos(r) * nm), lon: s.lon + nmToLon(Math.sin(r) * nm, s.lat) };
+    if (clearFrom(s, p)) return { off, nm, p };
   }
   return null;
 }
+/** The escort herself. She is a loud one (so she is heard from her station) and is found by ear and radio first: no AIS until identified. */
+export function lessonVessel(s = sim.s, ease = 0) {
+  const at = stationFor(s, ease); if (!at) return null;
+  const k = traffic.cfg.kinds.research;
+  return { id: LISTEN_ID, scripted: true, lesson: true, station: at, mission: 'listening', kind: 'research', faction: 'oera', factionName: 'U.O.A.', stance: 'friendly', label: 'Support ship', size: k.size,
+    kt: 8, A: { ...at.p }, B: { ...at.p }, L: 1, phase: 0, boldness: 0, ais: false, quiet: 6 + 2 * ease, noIdent: true, bias: 0.4, name: NAME, mhz: 156.8, reply: 1, ident: false, alerted: false, dyn: { ...at.p, hdg: s.heading }, vNow: s.speed, hitAt: -1e9, placedAt: s.clock };
+}
+const NAME = 'UOA Shearwater';
+/** Every step of the game clock she moves with us. */
+sim.hooks.push(() => {
+  const v = traffic.lesson.find((x) => x.id === LISTEN_ID); if (!v || !v.station) return;
+  const s = sim.s, r = ((s.heading + v.station.off) * Math.PI) / 180, nm = v.station.nm;
+  v.dyn = { lat: s.lat + nmToLat(Math.cos(r) * nm), lon: s.lon + nmToLon(Math.sin(r) * nm, s.lat), hdg: s.heading }; v.vNow = s.speed; v.kt = Math.max(5, Math.min(16, s.speed));
+});
 const vessel = () => traffic.lesson.find((v) => v.id === LISTEN_ID) || null;
 const shownVessel = () => traffic.active.find((a) => a.v.id === LISTEN_ID && a.shown) || null;
-let blocked = 0, ease = 0;
+let blocked = 0, ease = 0, heardAt = null;   // heardAt: when she was last on the sonar (or was placed)
 const UNHEARD_S = 900, MAX_EASE = 3;   // a quarter of an hour of game time with nothing heard: the sea is noisy today, so she comes nearer
 // a revert or an eject drops the lesson's vessel: what she had learned about her (identified) belongs to the dropped moment
-for (const ev of ['game-reverted', 'game-held']) document.addEventListener(ev, () => { traffic.lesson = []; traffic.candKey = ''; blocked = 0; ease = 0; });
-const place = () => { const v = lessonVessel(sim.s, sim.s.clock, ease); if (!v) return; blocked = 0; traffic.lesson = [v]; traffic.candKey = ''; sim.touch(); };
+for (const ev of ['game-reverted', 'game-held']) document.addEventListener(ev, () => { traffic.lesson = []; traffic.candKey = ''; blocked = 0; ease = 0; heardAt = null; });
+const place = () => { const v = lessonVessel(sim.s, ease); if (!v) return; blocked = 0; heardAt = v.placedAt; traffic.lesson = [v]; traffic.candKey = ''; sim.touch(); };
 
 /** One look at the ship. `st(id)` is an objective's status, `flag(name)` sets a lesson flag (both from app.js). Called about once a second. */
 export function tick(st, flag) {
@@ -61,13 +75,14 @@ export function tick(st, flag) {
   if (st('helmLesson_passage') === 'active' && !s.docked && Math.hypot((s.lat - WOODS_HOLE.lat) * NM, (s.lon - WOODS_HOLE.lon) * NM * 0.75) >= CLEAR_NM) flag('cleared_passage');
   // ---- Listening ----
   const lsn = ['hear', 'waterfall', 'esm', 'tac', 'identify'].some((o) => st('listening_' + o) === 'active');
-  if (lsn && !get('tutorial.identified_contact')) {
+  const known = get('tutorial.identified_contact');
+  if (lsn && !known) {
     let v = vessel();
-    const far = v && Math.hypot((v.A.lat + v.B.lat) / 2 - s.lat, ((v.A.lon + v.B.lon) / 2 - s.lon) * 0.8) * NM > 14;   // the ship has left her behind: place her again, ahead
-    blocked = v && !clearFrom(s, posAt(v, s.clock)) ? blocked + 1 : 0;   // she, or we, have moved behind land
-    const unheard = v && !shownVessel() && s.clock - v.placedAt >= UNHEARD_S && ease < MAX_EASE;
+    blocked = v && !clearFrom(s, posAt(v, s.clock)) ? blocked + 1 : 0;   // land has come between us: another station
+    if (v && (shownVessel() || heardAt == null || s.clock < heardAt)) heardAt = s.clock;
+    const unheard = v && s.clock - heardAt >= UNHEARD_S && ease < MAX_EASE;   // a quarter hour without a sound, not one missed look
     if (unheard) ease++;
-    if (!v || unheard || (far && !shownVessel()) || blocked >= BLOCKED_TICKS) place();
+    if (!v || unheard || blocked >= BLOCKED_TICKS) place();
     v = vessel();
     if (v) v.noIdent = st('listening_identify') !== 'active';   // she stays a stranger until the identify step (B-113)
     if (st('listening_hear') === 'active' && shownVessel()) flag('heard_contact');
@@ -75,6 +90,11 @@ export function tick(st, flag) {
     if (st('listening_esm') === 'active' && sweepAt() != null && v && sweepAt() >= v.placedAt) flag('esm_swept');
     if (v && v.ident && st('listening_identify') === 'active') flag('identified_contact');
   }
+  // identified: she stays with us, on AIS now, until we reach the trials area (also after a reload)
+  if (known && st('seaTrials_arrive') === 'active') { if (!vessel()) { place(); } const v = vessel(); if (v && !v.ais) { v.ais = true; v.ident = true; v.identReal = true; v.noIdent = false; } }
+  else if (known && vessel() && st('seaTrials_arrive') === 'completed') { traffic.lesson = []; traffic.candKey = ''; }
+  // the drive check in the Tests is done for a Captain who has already worked the engineering computer with Doyle (B-125)
+  if (st('seaTrialsAO_eng') === 'active' && get('tutorial.team_sent')) flag('left_eng');
   // ---- Something in the Plant ----: first a switch the Captain puts back, then a small damaged system for which the Captain sends a team. Nothing starts by itself.
   if (get('progress.plantFault') && !get('progress.faultPlanted')) {
     setPart(FAN, false); put('progress.faultPlanted', true); sim.touch();

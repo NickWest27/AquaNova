@@ -56,14 +56,7 @@
           "value": true
         }
       ],
-      "after": "plot",
-      "onComplete": [
-        {
-          "type": "start_mission",
-          "missionId": "listening",
-          "delaySeconds": 30
-        }
-      ]
+      "after": "plot"
     },
     {
       "id": "rest",
@@ -171,7 +164,8 @@
         "objectiveId": "rest",
         "seconds": 120
       },
-      "message": "It is a long way at 14 knots, {captain}, and I can mind her. Rest in your quarters and choose Until arrival, or say \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you."
+      "message": "It is a long way at 14 knots, {captain}, and I can mind her. Rest in your quarters and choose Until arrival, or say \"XO has the con\". The standing orders keep her safe, and I will wake you if anything needs you.",
+      "waitWhile": "lesson"
     }
   ],
   "logBriefing": "The Captain has taken command of the Aqua Nova. Her last captain left in a hurry, and I have not been asked to explain why. Admiral Okafor's orders: take her to the Trials AO on the edge of the shelf and prove her depth, speed and super cruise. The ship is a new design and the crew have never sailed together. The Task list on the Captain's PED has been updated.",

@@ -28,6 +28,7 @@ export const ui = { side: 'fwd', span: 300, brg: null, cid: null, seen: null }; 
 const prof = { rows: [], times: [] };   // the picked bearing's spectrum history (btr.js lofarRows)
 
 export const wtrAct = {
+  tapped() {},   // the lesson listens for a tap on a contact's line (commission.js, B-116)
   side(s) { ui.side = s; ui.brg = null; ui.cid = null; sim.touch(); },
   span(sec) { ui.span = sec; sim.touch(); },
   clear() { ui.brg = null; ui.cid = null; if (snr().sel) select(snr().sel); ui.seen = null; sim.touch(); },
@@ -117,7 +118,7 @@ export function drawWtrfl(scr, { keys = true } = {}) {
   scr.hit(PX, PY, PW, PH, (tx) => {
     let b = brgOfX(tx), near = null, nd = (10 / PW) * 180;   // a finger: 10 art pixels either side of the track
     for (const g of tags) { const d = Math.abs(((g.brg - b + 540) % 360) - 180); if (d < nd) { nd = d; near = g; } }   // a tap near a track picks the track
-    ui.brg = near ? near.brg : b; ui.cid = near ? near.t.id : null; prof.key = ''; if (near) { if (snr().sel !== near.t.id) select(near.t.id); ui.seen = near.t.id; } sim.touch();
+    ui.brg = near ? near.brg : b; ui.cid = near ? near.t.id : null; prof.key = ''; if (near) { if (snr().sel !== near.t.id) select(near.t.id); ui.seen = near.t.id; wtrAct.tapped(near.t.id); } sim.touch();
   }, false, 'wtr.plot');
   // ---- the audio profile of the picked bearing: frequency across, time down ----
   bold(scr, AP.x, AP.y, AP.w, AP.h, [10, 0, 0, 0]);

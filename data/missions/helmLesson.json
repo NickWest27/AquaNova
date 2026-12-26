@@ -19,12 +19,12 @@
   "objectives": [
     {
       "id": "open_helm",
-      "description": "Open the Helm on your bridge desk",
+      "description": "Look at the Helm: HLM on your desk, or the Helm station",
       "required": true,
       "triggers": [
         {
           "type": "property_change",
-          "property": "tutorial.opened_helm",
+          "property": "tutorial.seen_helm",
           "value": true
         }
       ]
@@ -70,7 +70,13 @@
       ]
     }
   ],
-  "onComplete": [],
+  "onComplete": [
+    {
+      "type": "start_mission",
+      "missionId": "listening",
+      "delaySeconds": 45
+    }
+  ],
   "hints": [
     {
       "condition": {

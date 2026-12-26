@@ -17,11 +17,11 @@ tour, helm, sea, lis, plant = MD("shipTour"), MD("helmLesson"), MD("seaTrials"),
 check("the ship tour sends the orders mail; no helm lesson at the pier", [a["type"] for a in tour["onComplete"]] == ["send_message"] and tour["onComplete"][0]["message"]["missionId"] == "seaTrials")
 check("undocking starts the Helm Lesson (B-112)", any(a.get("missionId") == "helmLesson" for a in [o for o in sea["objectives"] if o["id"] == "undock"][0].get("onComplete", [])))
 und = [o for o in sea["objectives"] if o["id"] == "underway"][0]
-check("getting under way starts Listening", any(a.get("missionId") == "listening" for a in und.get("onComplete", [])))
+check("Listening waits for the Helm Lesson (B-115)", any(a.get("missionId") == "listening" for a in helm["onComplete"]) and not und.get("onComplete"))
 check("Listening hands over to Something in the Plant", any(a.get("missionId") == "plant" for a in lis["onComplete"]))
 check("Listening opens Sensors; AURAs stay locked", {"type": "unlock_station", "station": "sensors"} in lis["onStart"] and not any(a.get("station") == "aura" for a in lis["onStart"]))
 check("the plant opens Engineering and the engineering computer", {"type": "unlock_room", "room": "engineering"} in plant["onStart"] and {"type": "unlock_station", "station": "eng"} in plant["onStart"])
-check("Listening teaches the waterfall in words (bearing across, time down, brightness)", any("Across the strip is bearing" in a.get("text", "") and "Brightness is loudness" in a.get("text", "") for o in lis["objectives"] for a in o.get("onComplete", [])))
+check("Listening teaches the waterfall in words (bearing across, time down, brightness)", any("Across is bearing" in a.get("text", "") and "Brightness is loudness" in a.get("text", "") for o in lis["objectives"] for a in o.get("onComplete", [])))
 check("no dive step in the shallows off Woods Hole (B-111)", not any(o["id"] == "depth" for o in sea["objectives"]))
 server, site = sm.start_server(); url = f"http://127.0.0.1:{server.server_address[1]}/AquaNova/tablet/"
 with sync_playwright() as p:
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     # ---- Helm Lesson (under way) ----
     JS("Object.assign(sim.s,{docked:false,lat:41.5223,lon:-70.6709,at:null}); M.startMission('helmLesson'); return 1"); wait()
     check("Helm Lesson starts at the Helm", OB("helmLesson") == ["helmLesson_open_helm:active", "helmLesson_heading:waiting", "helmLesson_passage:waiting"], OB("helmLesson"))
-    flag("opened_helm"); wait()
+    flag("seen_helm"); wait()
     check("opening the Helm opens the heading step", "helmLesson_heading:active" in OB("helmLesson"), OB("helmLesson"))
     check("a bump during the lesson does no damage", JS("const d=sim.s.damage; sim.s.clock+=60; sim.hurt(5,'shoal'); return sim.s.damage-d") == 0)
     JS("sim.setHeading(225); return 1"); wait()
@@ -48,16 +48,16 @@ with sync_playwright() as p:
     check("Listening unlocks Sensors (and not the AURA station)", JS("const u=(G.getProperty('progress.stationsUnlocked')||[]).map(x=>String(x).toLowerCase()); return u.includes('sensors') && !u.includes('aura')"))
     check("the first step is to open Sensors", "listening_open_sensors:active" in OB("listening"), OB("listening"))
     check("no vessel is placed before the listening step", JS("return T.traffic.lesson.length") == 0)
-    JS("(await import('./js/lessonFlag.js')).pageShown('snr'); return 1"); wait()
+    JS("(await import('./js/lessonFlag.js')).pageSeen('snr'); return 1"); wait()
     check("a sonar page shown counts for the first step (B-107)", "listening_open_sensors:completed" in OB("listening"), OB("listening"))
     check("the freighter is placed when the listening step opens", JS("return T.traffic.lesson.map(v=>v.id).join()") == "s:listening")
-    check("she carries no AIS (she is found by ear)", JS("return T.traffic.lesson[0].ais") is False)
+    check("the escort carries no AIS until she is named", JS("return T.traffic.lesson[0].ais") is False)
     for _ in range(4):
         JS("for(let i=0;i<120;i++) sim.step(5); return 1"); wait(1000)
     check("she is heard (the contact is shown) and the step completes", "listening_hear:completed" in OB("listening") and JS("return G.getProperty('tutorial.heard_contact')") is True, OB("listening"))
     check("the waterfall step waits until WTRFL is opened", "listening_waterfall:active" in OB("listening"), OB("listening"))
-    flag("opened_wtrfl"); wait()
-    check("opening WTRFL opens the ESM step", "listening_esm:active" in OB("listening"), OB("listening"))
+    flag("tapped_line"); wait()
+    check("tapping her line opens the ESM step", "listening_esm:active" in OB("listening"), OB("listening"))
     JS("CM.cm.esm = { at: sim.s.clock + 1, list: [] }; return 1"); wait()
     check("an ESM sweep opens the TAC step", "listening_tac:active" in OB("listening"), OB("listening"))
     JS("TV.view.sel = 'ship:s:listening'; return 1"); wait()
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     check("the cabin fan is off", JS("return E.part('hvac.fan')") is False)
     check("Heating/cooling shows amber on Systems", JS("return E.status('hvac')") == "degraded")
     check("the steps in order", OB("plant") == ["plant_sys:active", "plant_eng:waiting", "plant_fan:waiting", "plant_team:waiting"], OB("plant"))
-    JS("(await import('./js/lessonFlag.js')).pageShown('sys'); return 1"); wait()
+    JS("(await import('./js/lessonFlag.js')).pageSeen('sys'); return 1"); wait()
     check("seeing SYS by any route ticks the first step (B-110)", "plant_eng:active" in OB("plant"), OB("plant"))
     flag("fault_eng"); wait()
     check("opening the engineering computer starts no repair (B-108)", JS("return E.eng().repairs.length") == 0 and "plant_fan:active" in OB("plant"), OB("plant"))
@@ -82,24 +82,29 @@ with sync_playwright() as p:
     check("then Water is a little damaged, and nobody is sent yet", JS("return E.eng().health.water") == 45 and JS("return E.eng().repairs.length") == 0)
     JS("E.repair('water'); return 1"); wait()
     check("sending a team finishes the lesson", JS("return M.completedMissions.has('plant')"), OB("plant"))
-    # ---- B-100: the boat close to a coast ----
+    # ---- B-100, B-121: the escort near a coast, and keeping station ----
     r = JS("""const C=await import('./js/commission.js'); const F=(await import('./js/seafloor.js')).seafloor; const out=[];
-      // off Woods Hole, off Martha's Vineyard and off Nantucket, heading every which way
-      for (const [lat,lon] of [[41.49,-70.68],[41.33,-70.65],[41.47,-70.55],[41.25,-70.05],[41.40,-70.95]]) for (const heading of [0,90,180,270]) {
-        const s={lat,lon,heading,clock:sim.s.clock}; if ((F.depthAt(lat,lon)??0)<5) continue;
+      for (const [lat,lon] of [[41.49,-70.68],[41.33,-70.65],[41.47,-70.55],[41.25,-70.05],[41.40,-70.95],[40.6,-70.8]]) for (const heading of [0,90,180,270]) {
+        const s={lat,lon,heading,speed:10,clock:sim.s.clock}; if ((F.depthAt(lat,lon)??0)<5) continue;
         const v=C.lessonVessel(s); if(!v){out.push({lat,lon,heading,none:1}); continue;}
-        const p=T.posAt(v,s.clock); out.push({lat,lon,heading,ok:C.clearFrom(s,p)&&C.clearFrom(s,v.A)&&C.clearFrom(s,v.B)}); }
+        out.push({lat,lon,heading,ok:C.clearFrom(s,v.dyn)}); }
       return out""")
-    check("near a coast she is placed in open water, seen from the boat (%d positions)" % len(r), len(r) >= 8 and all(x.get("ok") for x in r), [x for x in r if not x.get("ok")])
-    r = JS("""const C=await import('./js/commission.js'); T.traffic.lesson=[]; Object.assign(sim.s,{lat:41.33,lon:-70.65,heading:0,at:null,docked:false,speed:0,throttle:0});
-      G.updateProperty('tutorial.identified_contact', false);
-      const st=(id)=>id==='listening_hear'?'active':'waiting'; C.tick(st,()=>{});
-      const v=T.traffic.lesson[0]; if(!v) return {none:1};
-      // put her behind the island, as if she or we had moved: she is placed again
-      v.A=v.B={lat:41.52,lon:-70.50}; const hidden=!C.clearFrom(sim.s,v.A);
-      for(let i=0;i<6;i++) C.tick(st,()=>{}); const w=T.traffic.lesson[0];
-      return {hidden, again: w!==v, ok: C.clearFrom(sim.s, T.posAt(w, sim.s.clock))}""")
-    check("moved behind land, she is placed again in clear water", r.get("hidden") and r.get("again") and r.get("ok"), r)
+    check("near a coast the escort is placed in open water, seen from the boat (%d positions)" % len(r), len(r) >= 8 and all(x.get("ok") for x in r), [x for x in r if not x.get("ok")])
+    r = JS("""const C=await import('./js/commission.js'); T.traffic.lesson=[]; G.updateProperty('tutorial.identified_contact', false);
+      Object.assign(sim.s,{lat:40.6,lon:-70.8,heading:180,at:null,docked:false,speed:10});
+      C.tick((id)=>id==='listening_hear'?'active':'waiting',()=>{}); const v=T.traffic.lesson[0]; const d=()=>Math.hypot((v.dyn.lat-sim.s.lat)*60,(v.dyn.lon-sim.s.lon)*60*0.76);
+      const a=d(); Object.assign(sim.s,{lat:40.2}); sim.step(1); return {a, b:d()}""")
+    check("she keeps station as the ship sails on", abs(r["a"] - r["b"]) < 0.3 and r["a"] < 7, r)
+    # ---- B-128: after damage in the jets trial, no next test until it is seen to ----
+    JS("M.startMission('seaTrialsAO'); for (const o of ['eng','deep','speed']) M.completeObjective('seaTrialsAO',o); E.eng().health.propulsion=60; G.updateProperty('progress.trials',{speed:{top:18,done:true},damage:{id:'propulsion',name:'Propulsion'}}); return 1"); wait(1000)
+    for _ in range(3):
+        JS("sim.step(2); sim.step(2); return 1"); wait(400)
+    r = JS("const A=await import('./js/aria.js'); return {q:A.pendingDecisions().map(d=>d.id), t:G.getProperty('progress.trials')}")
+    check("ARIA puts the damage first, and super cruise is not briefed", r["q"] == ["trials_damage_propulsion"] and not r["t"].get("briefed"), r)
+    JS("E.repair('propulsion'); return 1")
+    for _ in range(3):
+        JS("sim.step(2); sim.step(2); return 1"); wait(400)
+    check("with a team on it the trials carry on", JS("return !G.getProperty('progress.trials').damage"), JS("return G.getProperty('progress.trials')"))
     check("no page errors", not errs, errs)
     b.close()
 server.shutdown()

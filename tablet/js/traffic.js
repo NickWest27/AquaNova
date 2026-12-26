@@ -481,7 +481,7 @@ export function step() {
     if (traffic.sunk.has(v.id)) continue;
     let p = posAt(v, now), d = dist(s, p);
     const dead = traffic.disabled.has(v.id);
-    if (v.dyn && !dead && !v.ordnance && !v.assist) {   // (rounds and decoys move themselves: arms.js) a reacting vessel is moved a step at a time; far away it goes back to its leg
+    if (v.dyn && !dead && !v.ordnance && !v.assist && !v.station) {   // (rounds and decoys move themselves: arms.js) a reacting vessel is moved a step at a time; far away it goes back to its leg
       if (d > (v.drawn ? 45 : v.spooked || v.fleeFrom ? 30 : 14)) { v.dyn = null; v.vNow = null; v.fleeFrom = null; v.drawn = v.spooked = false; p = posAt(v, now); d = dist(s, p); }
       else if (dt > 0 && dt < 120) {   // a poacher that heard our ping runs; a hostile that heard it comes for us; otherwise boldness decides
         const tg = v.fleeFrom || (traffic.lure && traffic.lure(p)) || s, toS = Math.atan2((tg.lon - p.lon) * SK, tg.lat - p.lat), a0 = v.fleeFrom || v.spooked ? toS + Math.PI : v.drawn ? toS : v.boldness >= 0.5 ? toS : toS + Math.PI, want = v.kt * (v.spooked || v.drawn || v.fleeFrom ? 1.5 : 1.2), acc = (traffic.cfg.sub_motion || {}).acc_kts_s || 0.25;

@@ -339,3 +339,12 @@ Names are working titles. Existing missions stay unless the owner says to move s
 - **Harbor Star** (B-113): placed 11 nm off (was 7), a little quieter, and she cannot be identified by ear or eye until the identify step. A sensor sweep still names her.
 - Not changed: the duplicate SNR page (owner decision) the second-team rule is the tablet B-109 change (one tap, one team), and Doyle says so.
 - Wording in the three mission files is still draft.
+
+### Owner notes B-114..B-131, story rows (2026-12-26)
+- **Flow (B-115, B-117):** Listening starts 45 s after the Helm Lesson (not at "underway"). While a lesson waits, the rest and meet-the-crew hints wait, and ARIA names the lesson step as "next", not rest.
+- **Looking (B-114, B-122):** a lesson page counts after about 3 seconds in front of the Captain, by any route (`lessonFlag.js` `look`). HLM on the desk counts for the helm step.
+- **Waterfall (B-116):** the step is a tap on the contact's line.
+- **Numbers (B-118):** Alex's lines carry `{lesson}`, replaced by the track number as the pages show it (S2, then M2 once ESM holds her too).
+- **Escort (B-121, built from the owner's "maybe"):** UOA Shearwater keeps station about 6 nm off, forward of the beam, without AIS. Named with ID SCAN; then AIS on, and she stays to the trials area. `commission.js` (`stationFor`, `vessel.station`; `traffic.js` leaves a station-keeper to it). The Harbor Star is gone.
+- **Trials (B-125, B-127, B-128):** the drive check is ticked after the plant lesson; eight different Marcus and Doyle lines for the jets; after damage ARIA holds the next test until a team is on it or the Captain says carry on.
+- **Debrief (B-131):** while the trials report is due, the Comms key reads DEBRIEF and Nicole's order is "Send the debrief".

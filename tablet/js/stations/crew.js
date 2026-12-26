@@ -24,7 +24,7 @@ import { clearToDock, recoverRemora, TERN_SAFE_M, BAY_SAFE_KT, crewDoors, shuttl
 import { toggleDock, splashGate, splashTake, splashPending, stopYardWork } from '../dock.js';
 import { takeToSea, channelFor } from '../portOrders.js';
 import { supplies, pendingGrants } from '../economy.js';
-import { reportReady, debriefReady, markDebriefSent } from '../reports.js';
+import { reportReady, debriefReady, markDebriefSent, storyDebriefDue } from '../reports.js';
 import { reportAsked } from '../missionGen.js';
 import { openQuote } from '../quote.js';
 import { incomingNow } from '../arms.js';
@@ -233,7 +233,7 @@ const ORDERS = {
   'Stand down the relay': () => { const r = sim.standDownRelay(); return r.ok ? `${auraName(r.aura)} is rejoining the formation.` : no('There is no relay up, Captain.'); },
   'Send a repair crew': () => (crewDoors() ? `Aye, Captain. A repair crew is going to the doors. ${bayDoorsOpen() ? 'They cannot work while the doors are open: they start as soon as the doors close.' : ''} ${bayState().broken ? 'They are jammed open, so the crew can only take them so far: the dry dock does the rest.' : 'About two to three hours for a bad one, and they will be good as new.'}` : no('The doors need nothing, Captain, or the crew are on them already.')),
   'Send a science report': () => sendReport('science'),
-  'Send the debrief': () => { if (!debriefReady()) return no('There is no debrief waiting, Captain.'); const r = sendReport('debrief'); if (typeof r === 'string') markDebriefSent(); return r; },
+  'Send the debrief': () => { if (storyDebriefDue()) return sendReport('science'); if (!debriefReady()) return no('There is no debrief waiting, Captain.'); const r = sendReport('debrief'); if (typeof r === 'string') markDebriefSent(); return r; },
   'No debrief': () => { if (!debriefReady()) return no('There is no debrief waiting, Captain.'); markDebriefSent(); return 'No debrief, Captain. The reply from them stands as the record.'; },
   'Send a position report': () => sendReport('position'),
   'Send an action report': () => sendReport('action'),
@@ -373,7 +373,7 @@ const CONTEXT = {
   helm: () => { const s = sim.s; return s.docked ? ['Undock'] : [...(s.speedAsk ? ['Keep slowing', 'Hold my speed'] : []), ...(aurasWaiting() ? ['Slow for the recovery'] : []), ...((s.at && s.at.type === 'dock') ? ['Dock'] : []), ...(!s.wpt && s.fixes && s.fixes.length ? ['Navigate the route'] : [])]; },
   sensors: () => (!sim.s.docked && !sim.s.sonar ? ['Go passive', 'Go active'] : []),
   engineering: () => (repairable().some((x) => !E.teamsOn(x.id)) && teamFree() ? ['Assign a repair team'] : []),   // damage is waiting for a team (B-088)
-  communications: () => [...(shuttle().awaitClear ? ['Cleared to dock', 'Tern: stand by'] : []), ...(debriefReady() ? ['Send the debrief', 'No debrief'] : []), ...(reportAsked() ? [`Send a${reportAsked() === 'action' ? 'n' : ''} ${reportAsked()} report`] : []), ...(pendingGrants() > 0 && reportAsked() !== 'science' ? ['Send a science report'] : [])],   // the report the mission asks for comes first (B-005)
+  communications: () => [...(shuttle().awaitClear ? ['Cleared to dock', 'Tern: stand by'] : []), ...(storyDebriefDue() ? ['Send the debrief'] : debriefReady() ? ['Send the debrief', 'No debrief'] : []), ...(reportAsked() ? [`Send a${reportAsked() === 'action' ? 'n' : ''} ${reportAsked()} report`] : []), ...(pendingGrants() > 0 && reportAsked() !== 'science' && !storyDebriefDue() ? ['Send a science report'] : [])],   // the report the mission asks for comes first (B-005)
   science: () => (sim.s.rov && !sim.s.rov.lost && !sim.s.rov.home ? ['Remora: come home now'] : sim.s.rov && sim.s.rov.home ? ['Bring her aboard', 'Remora: stand by'] : labSamples().some((q) => q.status === 'raw') ? ['Start analysis'] : []),
 };
 const TREE = {

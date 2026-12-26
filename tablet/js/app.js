@@ -44,8 +44,8 @@ import { line as crewLine, loadCrewLines } from './crewLines.js';
 import { applyStart, activeStart, takeStartScene } from './startBlock.js';
 import { debriefReady, lastEnded } from './reports.js';
 import { initAudio, updateHum, chirp, ping, sfx, sfxLoop, getSound } from './audio.js';
-import { tick as commissionTick } from './commission.js';
-import { pageShown } from './lessonFlag.js';
+import { tick as commissionTick, lessonDesig } from './commission.js';
+import { look, tabOf, lessonOn, LESSONS } from './lessonFlag.js';
 import { gameState, saveManager, loadGame, liveNav, startExitSave, saveBeforeSleep, checkpoint, restoreSim, isEjected } from './persist.js';
 import './guard.js';   // the guard watch on 156.8, 121.5 and 243.0 (comms)
 import { makeJournalEntry } from '../../utils/ledgerSync.js';
@@ -138,7 +138,7 @@ document.addEventListener('comms-message', () => {
 // a mission has a crew member speak. A line with `where` is said only when the Captain is in that room (the ship tour: the quarters tour in the quarters, the bridge in the bridge); otherwise it waits for him to walk in (B-064).
 const waitingSay = () => gameState.getProperty('progress.pendingSay') || [];
 document.addEventListener('crew-say', (e) => {
-  const d = e.detail, here = viewProbe.room ? viewProbe.room() : null;
+  const d = { ...e.detail, text: e.detail.text.replace(/\{lesson\}/g, lessonDesig) }, here = viewProbe.room ? viewProbe.room() : null;
   if (d.where && here !== d.where) gameState.updateProperty('progress.pendingSay', [...waitingSay(), { role: d.role, text: d.text, where: d.where, notice: d.notice }]);
   else say(d.role, d.text, 'mission', d.notice ? { notice: d.notice } : {});
 });
@@ -326,8 +326,6 @@ async function openStation(name) {
   if (!isCommissioned(name)) { if (hush.fn()) return; else say('aria', excuse(name)); return; }   // before the pin ARIA cannot speak: a note instead   // ARIA explains: she sees what is and is not commissioned
   const firstTime = gameState.getProperty('tutorial.opened_' + name) !== true;
   flag('opened_' + name);
-  if (name === 'eng' && gameState.getProperty('progress.faultPlanted')) flag('fault_eng');   // Something in the Plant: the Captain is at the engineering computer
-  if (name === 'sys') pageShown('sys'); if (name === 'sensors') pageShown('snr');
   // the first time, whoever runs it shows the controls on a card (owner, 2026-12-02); the ? in the header shows it again
   if (name === 'log') gameState.updateProperty('progress.read_welcome', true);
   const root = $('#station');
@@ -629,9 +627,10 @@ document.addEventListener('grants-paid', (e) => {
 document.addEventListener('mission-notify', (e) => {
   if (!boarded || e.detail.tutorial) return;   // tutorial steps are ticked off in the PED without ARIA announcing them
   if (e.detail.subtitle === 'Objective Complete') {   // ARIA keeps it short: done, and what is next
-    const all = objectives(), next = all.find((o) => o.status !== 'completed'), done = all.find((o) => o.description === e.detail.title && o.status === 'completed');
+    const all = objectives(), open = all.filter((o) => o.status !== 'completed' && !(lessonOn() && (o.id === 'seaTrials_rest' || o.id === 'seaTrials_crew'))), next = open.find((o) => LESSONS.includes(o.missionId)) || open[0], done = all.find((o) => o.description === e.detail.title && o.status === 'completed');
     // ARIA is the XO: she reports and proposes, she does not order the Captain about (owner, 2026-12-05). Only the goal is spoken (the first sentence of the task), never the screen directions.
     const goal = next && next.description.split(/(?<!\bDr)(?<!\bLt)(?<!\bMr)\.\s+(?=[A-Z])/)[0].replace(/[.\s]+$/, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+    if (done && done.id === 'seaTrialsAO_speed') return;   // the jets trial goes on: Marcus and Doyle speak for it (B-128)
     say('aria', done && done.doneSay ? done.doneSay : crewLine(goal ? 'aria.done' : 'aria.doneLast', { goal }, goal ? `Logged, {captain}. Next on our list is to ${goal}.` : 'Logged, {captain}.', e.detail.title), 'mission', { hold: false, key: 'objective-done' }); return;   // key: several at once leave only the latest (owner, 2026-12-02)
   }
   if (e.detail.subtitle !== 'Mission Complete!') return;   // no "New Mission Started" from ARIA
@@ -690,8 +689,8 @@ function syncLessonFlags() {
   const reef = (p) => p && p.name === 'Mystic Reef', RP = s.pois.find(reef);
   if ((dest && (reef(dest) || (RP && dest.lat != null && toward(dest, RP).nm < 0.5))) || (reef(s.at) && objStatus('mysticReef_arrive'))) flag('plotted_reef');
   if (reef(s.at)) flag('arrived_reef');
-  // a page already showing on the Captain's desk counts as looked at, without another tap (B-110)
-  if (scene && scene.where === 'bridge' && !current && scene.console && scene.console.current === 'sys') pageShown('sys');
+  // the page in front of the Captain: the open station's, or the one on his desk. It counts after a few seconds (lessonFlag.js).
+  look(current ? ({ helm: 'hlm', sys: 'sys', eng: 'eng', sensors: tabOf.sensors || 'snr', main: tabOf.main }[current.name] || null) : scene && scene.where === 'bridge' && scene.console ? scene.console.current : null);
   commissionTick(objStatus, flag);
   missions.checkTriggers();
 }

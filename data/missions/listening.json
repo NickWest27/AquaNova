@@ -7,8 +7,8 @@
   "prerequisites": [],
   "name": "Listening",
   "description": "Commissioning, part two: the sensors. Hear a ship, read the waterfall, sweep the radio, pick her on TAC and identify her.",
-  "logBriefing": "We are under way, and Alex Torres wants the Captain to learn to listen before the water gets busy: hear a ship, read the waterfall, sweep the radio, plot her on TAC and identify her. The Task list on the Captain's PED has been updated.",
-  "logOutcome": "A freighter without AIS crossed our bow. We heard her, read her on the waterfall, found her radio, plotted her on TAC and put a name to her.",
+  "logBriefing": "We are under way, and Alex Torres wants the Captain to learn to tell who is who: hear a contact, read it on the waterfall, check it on ESM, plot it on TAC and name it. The Task list on the Captain's PED has been updated.",
+  "logOutcome": "We heard her, read her on the waterfall, found her radio, plotted her and named her: UOA Shearwater, our escort to the trials area.",
   "onStart": [
     {
       "type": "unlock_station",
@@ -17,7 +17,7 @@
     {
       "type": "crew_say",
       "role": "sensors",
-      "text": "Captain, the Sensors station is signed off, and we are under way in quiet water. Before it gets busy, let me show you how a submarine listens. Open the Sensors station, on the right of the bridge."
+      "text": "Captain, the Sensors station is signed off. There is more than one ship about, and U.O.A. has one of them shadowing us south. Before it gets busy, let me show you how a submarine tells who is who. Open the Sensors station, on the right of the bridge."
     }
   ],
   "objectives": [
@@ -36,7 +36,7 @@
         {
           "type": "crew_say",
           "role": "sensors",
-          "text": "This is the SONAR page, Captain. A submarine does not use pings, because a ping tells everyone where we are. We listen, and the hull's own ears give each sound a bearing. Wait here until a contact appears in the list."
+          "text": "This is the SONAR page, Captain. We do not ping, because a ping tells everyone where we are. We listen, and each thing we hear gets a bearing and a number. S means sonar. Watch for the loud one off our beam."
         }
       ]
     },
@@ -56,23 +56,23 @@
         {
           "type": "crew_say",
           "role": "sensors",
-          "text": "I have a contact, Captain. Now I want you to see how I know. The WTRFL tab, beside SONAR, is the waterfall. Think of a paper strip pulled slowly out of a recorder. Across the strip is bearing, from 90 degrees left of the bow to 90 degrees right. Down the strip is time: now at the top, the past below. Brightness is loudness."
+          "text": "I have the one I want, Captain: sonar calls her {lesson}. Watch that number. Now the waterfall, the WTRFL tab beside SONAR. Across is bearing, from 90 degrees left of the bow to 90 degrees right. Down is time, now at the top. Brightness is loudness, and each line carries its number."
         },
         {
           "type": "crew_say",
           "role": "sensors",
-          "text": "A ship that makes steady noise draws a bright line. If the line slides sideways, her bearing is changing and she is passing us. If it stays on one bearing while we close, she is on a steady course for us, and that is how ships meet. A faint line is far or quiet. Open WTRFL and find the bright line."
+          "text": "A line that slides sideways is a ship passing us. A line that holds one bearing is keeping station, or coming straight at us. Open WTRFL and tap the line marked {lesson}."
         }
       ]
     },
     {
       "id": "waterfall",
-      "description": "At the Sensors station, open the WTRFL page and find the bright line",
+      "description": "At the Sensors station, open WTRFL and tap the line of the new contact",
       "required": true,
       "triggers": [
         {
           "type": "property_change",
-          "property": "tutorial.opened_wtrfl",
+          "property": "tutorial.tapped_line",
           "value": true
         }
       ],
@@ -81,7 +81,7 @@
         {
           "type": "crew_say",
           "role": "sensors",
-          "text": "Good. Next, ESM, Captain. It does not hear engines. It hears radio: a ship that talks gives off a carrier, and ESM gives its bearing without a ping and without her knowing. On the ESM page tap Sweep. A sweep takes about half a minute, and the emitters appear as the arm goes round."
+          "text": "That is her line. One sensor gives us a bearing and no more. We are near the surface, so try a second one: ESM, which hears radio. It numbers what it finds with E. On the ESM page tap Sweep, and give it half a minute."
         }
       ]
     },
@@ -101,7 +101,7 @@
         {
           "type": "crew_say",
           "role": "sensors",
-          "text": "Two ears are better than one: the sonar and the radio agree on where she is. Now put her on the plot. On the bridge desk, open the TAC page on the Main display and tap her contact to pick her. Her card gives the bearing, the range and the track."
+          "text": "When two different sensors hold the same ship her letter changes to M, for more than one. She is {lesson} now. The NAV and TAC pages show what all the sensors know together. On the desk, open TAC on the Main display and tap {lesson}."
         }
       ]
     },
@@ -121,13 +121,13 @@
         {
           "type": "crew_say",
           "role": "sensors",
-          "text": "That is her bearing and her track, Captain. One thing left: who is she? A ship can lie about her name, so I trust what I hear. Inside 8 miles I can run a sensor sweep on the SONAR page, and inside 4 miles her screw gives her away. Identify her."
+          "text": "That is {lesson}: bearing, range and track, put together. One thing left: her name. On the SONAR page, pick {lesson} and tap ID SCAN. She is well inside 8 miles."
         }
       ]
     },
     {
       "id": "identify",
-      "description": "Identify the contact. On the SONAR page, pick her and run a Sensor sweep (she must be inside 8 nm), or let her come inside 4 nm",
+      "description": "Name her. On the SONAR page, pick the contact and tap ID SCAN",
       "required": true,
       "triggers": [
         {
@@ -141,7 +141,7 @@
         {
           "type": "crew_say",
           "role": "sensors",
-          "text": "She is a container ship, the Harbor Star, and she is not broadcasting AIS, which is why we had to find her by ear. That is the whole of listening, Captain: hear her, read her, plot her, name her. Well done."
+          "text": "UOA Shearwater, Captain: our escort. The Admiral sent her to see us down to the trials area, and she will switch her AIS on now that we have found her. Hear her, read her, check her with a second sensor, name her. That is listening. Well done."
         }
       ]
     }
@@ -168,7 +168,7 @@
         "objectiveId": "hear",
         "seconds": 600
       },
-      "message": "Listening takes patience, {captain}. A ship far away is a faint sound, and the water is quiet. Keep her moving; she will come."
+      "message": "Listening takes patience, {captain}. Keep her moving; the escort will come up on the sonar."
     },
     {
       "condition": {
@@ -176,7 +176,7 @@
         "objectiveId": "waterfall",
         "seconds": 90
       },
-      "message": "The WTRFL tab is on the Sensors station, beside SONAR, {captain}."
+      "message": "The WTRFL tab is on the Sensors station, beside SONAR, {captain}. Tap the line that carries the contact's number."
     },
     {
       "condition": {
@@ -200,7 +200,7 @@
         "objectiveId": "identify",
         "seconds": 120
       },
-      "message": "Pick her on the SONAR page, {captain}, and tap Sensor sweep. She needs to be inside 8 nautical miles."
+      "message": "Pick her on the SONAR page, {captain}, and tap ID SCAN."
     }
   ]
 }
