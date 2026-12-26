@@ -1,6 +1,6 @@
 # Handoff (read this first when a session starts; update it before parking)
 
-Last updated: 2026-12-23. Branch: `tablet` (push there; never `main`). Repo: NickWest27/AquaNova, Pages path `/AquaNova/`. The owner tests on an iPad and does not use git: Claude does the git.
+Last updated: 2026-12-26. Branch: `tablet` (push there; never `main`). Repo: NickWest27/AquaNova, Pages path `/AquaNova/`. The owner tests on an iPad and does not use git: Claude does the git.
 Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The read-only audit of 2026-12-09: `docs/AUDIT.md`.
 
 ## Start here
@@ -13,6 +13,13 @@ Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The
 - `python3 tools/smoke.py` loads every screen at iPad size (fails on console errors, 404s, a broken debug panel). Look at `tools/shots/`.
 - `python3 tools/run_all.py [words]` runs every `tools/*_test.py` one at a time (parallel runs make the timers flaky). Only a test not in `KNOWN_FAILING` counts as a new failure; a fixed one shows FIXED: take it off the list. `KNOWN_FAILING` is empty (2026-12-09): every test passes.
 - Pictures for the manual: `python3 tools/manual_shots.py <name>` (`docs/manual/*.png`). The sea-snow animates, so two runs never match pixel for pixel.
+
+## Overnight 2026-12-26 (all on `tablet`, pushed)
+- Done: owner notes B-114..B-131 (bugs2, tracking, story). Escort UOA Shearwater replaces Harbor Star in Listening.
+- Also: all portraits and 24 radio faces are in the game; crew scene prompts in `docs/CREW_SCENE_BRIEFS.md`.
+- Tests: full suite (196) run; `aura_orders` and `harbor` fail only under load.
+- B-130 (no comms after emergency blow) not reproduced: need the warning text.
+- Waiting on the owner: keep the escort, super cruise while damaged, scrubber "boost" removed, docs/PLAYTHROUGH.md questions 2-7.
 
 ## Overnight 2026-12-23 (all on `tablet`, pushed)
 - Done: owner notes B-102..B-113 (screen debugger removed, sea snow at steep pitch, comm buoy radios, mapping-off contours, "take us home" keeps depth, one repair team per tap, SNR off the captain's console, Act 1 fixes). Story play-through: `docs/PLAYTHROUGH.md`, `tools/playthrough_flow.py`.
