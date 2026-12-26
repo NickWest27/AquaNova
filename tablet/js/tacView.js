@@ -17,8 +17,9 @@ const SEND_HOLD_MS = 3000;   // owner (2026-12-05): with the cover lifted, press
 const set = (node, v) => { if (node._v !== v) { node._v = v; node.textContent = v; } };
 const zoom = (d) => { const i = Math.max(0, Math.min(RANGES.length - 1, RANGES.indexOf(view.range) + d)); view.range = RANGES[i]; sim.touch(); };
 export const list = () => contactsFor('ship').filter((c) => !c.lost);
-/** Every contact the sonar page holds, for the TAC list (owner B-120): the live ones first, then the lost ones (marked LOST; they are not targets). */
-export const roster = () => { const all = contactsFor('ship'); return all.filter((c) => !c.lost).concat(all.filter((c) => c.lost)); };
+/** The TAC list (owner B-134): the live contacts only, hostile first, then unknown, then all others; each group nearest first, those with no range last in their group. */
+const rank = (c) => (c.icon.aff === 'hostile' ? 0 : c.icon.aff === 'unknown' ? 1 : 2);
+export const roster = () => list().sort((a, b) => rank(a) - rank(b) || (a.range ?? Infinity) - (b.range ?? Infinity));
 export const current = () => (view.sel ? list().find((c) => c.id === view.sel) || null : null);
 /** the picked contact, if one of our MAKOs is hunting it: the only target DESTRUCT has (owner, 2026-12-08) */
 export const destructTarget = () => { const c = current(); return c && roundsAway().some((r) => String(r.vid) === String(c.ref.id)) ? c : null; };
