@@ -2,8 +2,8 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = '74ce18af44';
-const BUILT = '24 Dec 19:27 UTC';
+const VERSION = 'ad8e573a04';
+const BUILT = '26 Dec 04:13 UTC';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -526,6 +526,10 @@ const ASSETS = [
  "tablet/retro/assets/bridge_alarm.png",
  "tablet/retro/assets/bridge_alarm_original.png",
  "tablet/retro/assets/bridge_original.png",
+ "tablet/retro/assets/contacts/abyssal_coop.png",
+ "tablet/retro/assets/contacts/abyssal_coop_original.jpg",
+ "tablet/retro/assets/contacts/abyssal_coop_tight.png",
+ "tablet/retro/assets/contacts/abyssal_coop_tight_original.jpg",
  "tablet/retro/assets/contacts/coast_guard.png",
  "tablet/retro/assets/contacts/coast_guard_original.jpg",
  "tablet/retro/assets/contacts/coast_guard_tight.png",
@@ -544,6 +548,14 @@ const ASSETS = [
  "tablet/retro/assets/contacts/fisheries_enforcement_original.jpg",
  "tablet/retro/assets/contacts/fisheries_enforcement_tight.png",
  "tablet/retro/assets/contacts/fisheries_enforcement_tight_original.jpg",
+ "tablet/retro/assets/contacts/fishing_skipper.png",
+ "tablet/retro/assets/contacts/fishing_skipper_original.jpg",
+ "tablet/retro/assets/contacts/fishing_skipper_tight.png",
+ "tablet/retro/assets/contacts/fishing_skipper_tight_original.jpg",
+ "tablet/retro/assets/contacts/freight_dispatcher.png",
+ "tablet/retro/assets/contacts/freight_dispatcher_original.jpg",
+ "tablet/retro/assets/contacts/freight_dispatcher_tight.png",
+ "tablet/retro/assets/contacts/freight_dispatcher_tight_original.jpg",
  "tablet/retro/assets/contacts/grey_net.png",
  "tablet/retro/assets/contacts/grey_net_original.jpg",
  "tablet/retro/assets/contacts/grey_net_tight.png",
@@ -558,6 +570,10 @@ const ASSETS = [
  "tablet/retro/assets/contacts/institute_scientist_original.jpg",
  "tablet/retro/assets/contacts/institute_scientist_tight.png",
  "tablet/retro/assets/contacts/institute_scientist_tight_original.jpg",
+ "tablet/retro/assets/contacts/mining_supervisor.png",
+ "tablet/retro/assets/contacts/mining_supervisor_original.jpg",
+ "tablet/retro/assets/contacts/mining_supervisor_tight.png",
+ "tablet/retro/assets/contacts/mining_supervisor_tight_original.jpg",
  "tablet/retro/assets/contacts/okafor.png",
  "tablet/retro/assets/contacts/okafor_original.jpg",
  "tablet/retro/assets/contacts/okafor_tight.png",
