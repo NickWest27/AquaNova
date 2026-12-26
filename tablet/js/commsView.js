@@ -182,7 +182,7 @@ export function antSignal(k) {
 const antStep = (k) => Math.max(1, Math.round(ANTS[k].max / 8));
 /** an antenna's buttons: [label, action]. The mast: LOWER, RAISE, STOW, MAX. The comm buoy: RETRIEVE, STREAM. The VLF wire: RETRIEVE, STREAM, STOW, MAX. (owner, 2026-12-08) */
 export function antButtons(k) {
-  const D1 = ANTS[k], a = ant(k), st = antStep(k), pick = (fn) => () => { ui.ant = k; fn(); sim.touch(); };
+  const D1 = ANTS[k], a = ant(k), st = antStep(k), pick = (fn) => () => { ui.ant = k; fn(); sim.touch(); document.dispatchEvent(new CustomEvent('antenna-set', { detail: { ant: k } })); };   // the comms lesson listens (commission.js)
   if (D1.tether) return [['RETRIEVE', pick(stowBuoy)], ['STREAM', pick(deployBuoy)]];
   const names = k === 'mast' ? ['LOWER', 'RAISE'] : ['RETRIEVE', 'STREAM'];
   return [[names[0], pick(() => setAnt(k, ant(k).set - st))], [names[1], pick(() => setAnt(k, ant(k).set + st))], ['STOW', pick(() => setAnt(k, 0))], ['MAX', pick(() => setAnt(k, D1.max))]];

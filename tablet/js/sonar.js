@@ -6,6 +6,7 @@
 //   Full sweep: a 360 degree sweep at 10 degrees a second. Sensitivity of the sweeping listener doubles. It stops for 2 s on every contact it passes.
 //   Scan: a contact the Captain picked. Sensitivity doubles on it for a few seconds; in range, the scan gives a fix, and names it.
 // State is in sim.s.snr and is not saved: a new session starts with the ship as the source and nothing selected.
+import { haveAuras } from './unlocks.js';
 import { sim, toward, auraName, MAP_SWEEP_NM, auraDepthFor } from './sim.js';
 import { traffic, sonarNm, snrGain, triangulate, onFile, probName, stalePos, deliverReport, declaredAs, flowFactor, gates, eyeHeightM, lightFactor, allVessels, posAt, envInfo, acrossLayer, layerLossDb, staleHoldS } from './traffic.js';
 import { descOf } from './sound.js';
@@ -347,7 +348,7 @@ function finishScan(sc, now) {
   if (nm <= (c.onFile ? traffic.cfg.sensing.sweep_nm_known : SCAN_NM)) {   // a signature on file is recognised further out
     if (c.kind === 'ship') { c.ref.scanFixUntil = now + 180; c.ref.ident = true; } else instState.set(c.ref.id, { ...(instState.get(c.ref.id) || {}), scanFixUntil: now + 180, named: true });
     say('sensors', `Scan complete, Captain. Contact bearing ${String(Math.round(c.bearing)).padStart(3, '0')}, range ${nm.toFixed(1)} miles. Fix and identity updated.`);
-  } else say('sensors', `Scan complete, Captain. That contact is too far for more detail. Closer than ${SCAN_NM} miles, or from an AURA that is nearer.`);
+  } else say('sensors', `Scan complete, Captain. That contact is too far for more detail. Closer than ${SCAN_NM} miles${haveAuras() ? ', or from an AURA that is nearer' : ''}.`);
 }
 const listener = (id) => sources().find((x) => x.id === id);
 /** Is bearing b inside the sweep step from a0 up to a1 (a1 may pass 360)? */

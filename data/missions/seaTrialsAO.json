@@ -85,7 +85,7 @@
     },
     {
       "id": "report",
-      "description": "Send the debrief to UOA: at Nicole's Comms station tap Transmit report, then DEBRIEF (or tell her \"Send the debrief\")",
+      "description": "Send the debrief to UOA: at Nicole's Comms station, COMMS tab, tap Transmit report, then DEBRIEF (or tell her \"Send the debrief\")",
       "required": true,
       "triggers": [
         {

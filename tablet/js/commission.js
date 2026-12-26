@@ -68,6 +68,12 @@ const UNHEARD_S = 900, MAX_EASE = 3;   // a quarter of an hour of game time with
 for (const ev of ['game-reverted', 'game-held']) document.addEventListener(ev, () => { traffic.lesson = []; traffic.candKey = ''; blocked = 0; ease = 0; heardAt = null; });
 const place = () => { const v = lessonVessel(sim.s, ease); if (!v) return; blocked = 0; heardAt = v.placedAt; traffic.lesson = [v]; traffic.candKey = ''; sim.touch(); };
 
+// ---- Making Contact (B-132): what the Captain does at Nicole's station, counted only while its step is open ----
+const open_ = (id) => (gameState.getProperty('mission.objectives') || []).some((o) => o.id === 'commsLesson_' + id && o.status === 'active');
+document.addEventListener('antenna-set', () => { if (open_('antenna')) setFlag('antenna_set'); });
+document.addEventListener('comms-hail', (e) => { const d = e.detail || {}; if (open_('ship') && d.name === NAME) setFlag('hailed_escort'); if (open_('base') && String(d.id || '').startsWith('oera-')) setFlag('hailed_base'); });
+document.addEventListener('report-sent', (e) => { if (open_('report') && e.detail && e.detail.kind === 'position') setFlag('sent_position'); });
+
 /** One look at the ship. `st(id)` is an objective's status, `flag(name)` sets a lesson flag (both from app.js). Called about once a second. */
 export function tick(st, flag) {
   const s = sim.s; if (!s || !traffic.ready) return;
@@ -91,8 +97,9 @@ export function tick(st, flag) {
     if (v && v.ident && st('listening_identify') === 'active') flag('identified_contact');
   }
   // identified: she stays with us, on AIS now, until we reach the trials area (also after a reload)
-  if (known && st('seaTrials_arrive') === 'active') { if (!vessel()) { place(); } const v = vessel(); if (v && !v.ais) { v.ais = true; v.ident = true; v.identReal = true; v.noIdent = false; } }
-  else if (known && vessel() && st('seaTrials_arrive') === 'completed') { traffic.lesson = []; traffic.candKey = ''; }
+  const talking = ['active', 'waiting'].includes(st('commsLesson_ship'));   // Making Contact hails her: she stays until then
+  if (known && (st('seaTrials_arrive') === 'active' || talking)) { if (!vessel()) { place(); } const v = vessel(); if (v && !v.ais) { v.ais = true; v.ident = true; v.identReal = true; v.noIdent = false; } }
+  else if (known && vessel() && st('seaTrials_arrive') === 'completed' && !talking) { traffic.lesson = []; traffic.candKey = ''; }
   // the drive check in the Tests is done for a Captain who has already worked the engineering computer with Doyle (B-125)
   if (st('seaTrialsAO_eng') === 'active' && get('tutorial.team_sent')) flag('left_eng');
   // ---- Something in the Plant ----: first a switch the Captain puts back, then a small damaged system for which the Captain sends a team. Nothing starts by itself.

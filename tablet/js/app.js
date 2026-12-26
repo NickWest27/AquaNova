@@ -34,7 +34,7 @@ import { fullSize, measure } from './screenInfo.js';
 import { BEZEL_CASE } from './pxFit.js';
 import { drawBezel } from './pxFit.js';
 import { armAway, catchUp, wakeNow, briefing, onWake, AWAY_CAPS, skipTime, peekAway, note as awayNote } from './away.js';
-import { isCommissioned, excuse, startLocked } from './unlocks.js';
+import { isCommissioned, excuse, startLocked, haveAuras } from './unlocks.js';
 import { isOpen, visit, LOCKED } from './rooms.js';
 sim.cruiseGate = sim.cruiseGate || []; sim.cruiseGate.push(() => (isCommissioned('cruise') ? null : 'commission'));   // super cruise is commissioned in the trials area
 import { initMissionLog } from './missionLog.js';
@@ -72,7 +72,7 @@ const BRIEFS = {
     'The big chart. Drag it to move; + and − zoom.',
     'Tap a place to pick it, then Plot a course. I steer round the land. LNAV on the bridge desk turns my steering on and off.',
     'A course does not set a speed: give me one, on the Helm or on the communicator.',
-    'Search pattern sets out a search box for an AURA or the Tern.'] },
+    'Search pattern sets out a search box for the Tern, or for an AURA once we have them.'] },
   sys: { who: 'engineering', ch: 'Engineering', lines: [
     'The ship at a glance: power, air, the hull and every system.',
     'Switches turn the lights and the big loads on and off.',
@@ -84,7 +84,7 @@ const BRIEFS = {
     'The strip under the ship has the reading, the health and REPAIR. Repairs is the work list: repairs first, then fitting, in your order (▲ ▼).',
     'My teams mend systems, not the hull. The hull is the dry dock\'s work, at Woods Hole.'] },
   sensors: { who: 'sensors', ch: 'Sonar and the sensors', lines: [
-    'The scope shows what we hear. Tap a contact for what we know: then ID scan, or Send AURA to look.',
+    'The scope shows what we hear. Tap a contact for what we know: then ID scan. Send AURA comes with the AURAs.',
     'PASSIVE SONAR listens; ACTIVE SONAR pings: it hears twice as far, but everyone hears it.',
     'PASSIVE SWEEP: one slow 360° listen round the ship. Silent: nobody hears us do it.',
     'MAPPING charts the sea floor 4 nm round us. Active map sweep charts 8 nm in one pulse, but it is loud.',
@@ -690,7 +690,7 @@ function syncLessonFlags() {
   if ((dest && (reef(dest) || (RP && dest.lat != null && toward(dest, RP).nm < 0.5))) || (reef(s.at) && objStatus('mysticReef_arrive'))) flag('plotted_reef');
   if (reef(s.at)) flag('arrived_reef');
   // the page in front of the Captain: the open station's, or the one on his desk. It counts after a few seconds (lessonFlag.js).
-  look(current ? ({ helm: 'hlm', sys: 'sys', eng: 'eng', sensors: tabOf.sensors || 'snr', main: tabOf.main }[current.name] || null) : scene && scene.where === 'bridge' && scene.console ? scene.console.current : null);
+  look(current ? ({ helm: 'hlm', sys: 'sys', eng: 'eng', sensors: tabOf.sensors || 'snr', main: tabOf.main, comms: 'comms' }[current.name] || null) : scene && scene.where === 'bridge' && scene.console ? scene.console.current : null);
   commissionTick(objStatus, flag);
   missions.checkTriggers();
 }
@@ -766,8 +766,8 @@ async function boot() {
       else if (type === 'cruise-spooled') play('cruiseEngage');
       else if (type === 'eng-blow') play('ballastBlow');
       else if (type === 'eng-relayc') {   // the sensors and comms relay (engineering.js relayCState): what it does to the sonar, the radio and the AURA link
-        if (data.state === 'degraded') say('engineering', 'Captain, the sensors and comms relay is degraded. Our own sonar and the radio have half their range, and the AURA control link is halved.', 'mission');
-        else if (data.state === 'failed') say('engineering', 'Captain, the sensors and comms relay has failed. Our sonar is out, we have no radio carrier, and the AURAs have lost their control link. They will come home.', 'error', { urgent: true });
+        if (data.state === 'degraded') say('engineering', 'Captain, the sensors and comms relay is degraded. Our own sonar and the radio have half their range' + (haveAuras() ? ', and the AURA control link is halved.' : '.'), 'mission');
+        else if (data.state === 'failed') say('engineering', 'Captain, the sensors and comms relay has failed. Our sonar is out, we have no radio carrier' + (haveAuras() ? ', and the AURAs have lost their control link. They will come home.' : '.'), 'error', { urgent: true });
         else say('engineering', 'The sensors and comms relay is back, Captain. Sonar, radio and the AURA link are at full range.');
       }
       else if (type === 'tern-hull') {   // the Tern's hull (bayops.js hitTern): Washington says what happened

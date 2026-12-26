@@ -6,7 +6,7 @@ import { startMapSweep, setSource, selected as snrSelected } from '../sonar.js';
 const snrSelBearing = () => { try { const c = snrSelected(); return c && c.bearing != null ? c.bearing : null; } catch (e) { return null; } };
 import { sim, toward, auraName, HUG_ALT, HUG_MIN_FLOOR, PERISCOPE_M, cruiseWhy, MAX_KT } from '../sim.js';
 import { jetTop } from '../trials.js';
-import { GATES_ON } from '../unlocks.js';
+import { GATES_ON, haveAuras } from '../unlocks.js';
 import { research, TOOLS, startAnalysis, samples as labSamples } from '../science.js';
 import { el, toast } from '../util.js';
 import { gameState } from '../persist.js';
@@ -39,7 +39,7 @@ const INTRO = {
   executiveOfficer: 'Welcome aboard, {captain}. I am A.R.I.A., the Advanced Research and Interface Assistant: the Aqua Nova\'s artificial intelligence, and her executive officer. I am wired into the ship, so I see every system and can reach every control. I am here to assist you, and to run the ship in your absence, when you sleep, step away, or hand me the con. The crew work their stations and make the calls, so talk to them first. I back them up, I keep the log, and I will say so plainly if I think something is unwise. A little about me. The Woods Hole team began teaching me before the keel was laid: decades of deep-sea mission records, every dive that went well and the ones that did not. I have lived in her wiring ever since, through each pressure test and each fitting, so I have been aboard longer than anyone. I do not claim to feel what you feel, and the engineers who built me stopped arguing the point. I do care how this ship comes home. Admiral Okafor speaks highly of you. I hope to earn the same opinion.',
   helm: 'Marcus Chen, helm, {captain}. I have spent the fitting-out in the simulator with her, and I am glad to finally have water under the keel. Tell me where you want to go and I will get us there. I will also tell you if the floor comes up to meet us.',
   science: 'Dr. Samira Patel, {captain}. I look after the laboratory and the sick bay, so I suppose I am responsible for both the samples and the people. Bring me something strange from the deep and I will be happy. Bring me yourself with a headache and I will be almost as happy.',
-  sensors: 'Alex Torres, sensors, {captain}. Everything this boat uses to sense the world is mine: the sonar, the AURAs, the radio listening gear, the cameras and the environmental sensors. If something is out there, big or small, I will find it before it finds us. Mostly.',
+  sensors: 'Alex Torres, sensors, {captain}. Everything this boat uses to sense the world is mine: the sonar, the radio listening gear, in time the AURAs,, the cameras and the environmental sensors. If something is out there, big or small, I will find it before it finds us. Mostly.',
   engineering: 'Ryan Doyle, chief engineer, {captain}. Boston born, twenty years in merchant engine rooms, and this is the first ship I ever loved on sight. The reactor, the pumps and the hull are mine, so please bring her back in one piece. If you hear a noise you do not like, call me before you worry.',
   security: 'Lieutenant Andre Washington, head of security, {captain}. Twelve years a Marine, and I still stand up when an officer walks in, so bear with me. Nothing is wrong on this boat, and I intend to keep it that way. If that changes, you hear it from me first.',
   communications: 'Nicole Brooks, communications, {captain}. Every message in and out of this boat comes through me. Satellite, laser, radio, whatever reaches us. I will tell you when U.O.A. calls.'
@@ -392,7 +392,7 @@ const TREE = {
   sensors: () => [
     F('Sonar', O('Go passive', () => !sim.s.sonar || !!sim.s.sonarActive), O('Go active', () => !sim.s.sonarActive), O('Sonar off', () => !!sim.s.sonar), O('Focus the sonar', () => !!sim.s.sonar), O('Listen all round', () => sim.s.sonar && sim.s.beam != null), O('Run a listen sweep', () => sim.s.sonar && !sim.s.sonarActive && !sim.s.listen)),
     F('Mapping', O('Mapping on', () => sim.s.sonar && sim.s.mapping === false), O('Mapping off', () => sim.s.sonar && sim.s.mapping !== false), O('Full sensor sweep', () => underway() && sim.s.sonar)),
-    F('AURAs', O('Launch all AURAs', underway), O('Recall all AURAs', () => sim.s.auras.length > 0), O('Set up a relay', () => underway() && !relayOut()), O('Stand down the relay', relayOut)),
+    haveAuras() && F('AURAs', O('Launch all AURAs', underway), O('Recall all AURAs', () => sim.s.auras.length > 0), O('Set up a relay', () => underway() && !relayOut()), O('Stand down the relay', relayOut)),
     F('Ship', O('Status report')),
   ],
   engineering: () => [F('Dry dock', O('Finish the dock work', splashPending), O('Splash now', splashPending), O('Undock anyway', splashPending)), F('Repairs', O('Assign a repair team', () => repairable().length > 0 && teamFree()), O('Stand down a repair team', () => staffed().length > 0)), F('Ship', O('Engineering status report'), O('Open the bulkheads', () => { const b = E.eng().bulk; return !b.fwd || !b.aft; }))],
@@ -431,7 +431,7 @@ export function mount(body, ctx, opts = {}) {
   const orderLeaf = (t) => ({ label: sayFor(t, cur && cur.id), run: () => speak(t) });
   const orderKids = () => {   // the folders in TREE, each order shown only when it makes sense now
     const id = cur && cur.id, kids = [];
-    for (const f of (TREE[id] ? TREE[id]() : [])) {
+    for (const f of (TREE[id] ? TREE[id]().filter(Boolean) : [])) {
       const shown = swapQueued(f.items.filter((i) => (i.text in ORDERS || i.text in PARAM) && i.show()).map((i) => i.text)).map((text) => ({ text }));
       if (shown.length) kids.push({ folder: true, label: f.label, title: f.label, kids: shown.map((i) => orderLeaf(i.text)) });
     }
@@ -454,7 +454,7 @@ export function mount(body, ctx, opts = {}) {
       top.push({ label: `Send ${h} as a relay toward ${l}`, cls: 'decide', run: () => { sim.acceptReach(); say(`Send ${h} as a relay toward ${l}.`, `Aye, Captain. ${h} is going out along ${l}'s last bearing. It stops short of our link limit, so we keep it.`); } },
         { label: `Keep ${h} in formation`, cls: 'decide', run: () => { sim.declineReach(); say(`Keep ${h} in formation.`, `Aye, Captain. ${h} stays with us. ${l} will have to find its own way back.`); } });
     }
-    const shown = new Set((TREE[id] ? TREE[id]() : []).flatMap((f) => f.items.filter((i) => i.show()).map((i) => i.text)));   // only orders that make sense now
+    const shown = new Set((TREE[id] ? TREE[id]().filter(Boolean) : []).flatMap((f) => f.items.filter((i) => i.show()).map((i) => i.text)));   // only orders that make sense now
     const want = [...new Set([...extra, ...(!onlyExtra && CONTEXT[id] ? CONTEXT[id]() : [])])].filter((t) => (t in ORDERS || t in PARAM) && shown.has(t));
     return [...top, ...swapQueued(want).map((t) => ({ ...orderLeaf(t), cls: 'context' }))];
   };

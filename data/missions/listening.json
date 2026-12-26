@@ -149,8 +149,8 @@
   "onComplete": [
     {
       "type": "start_mission",
-      "missionId": "plant",
-      "delaySeconds": 60
+      "missionId": "commsLesson",
+      "delaySeconds": 45
     }
   ],
   "hints": [

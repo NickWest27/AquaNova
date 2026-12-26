@@ -8,7 +8,7 @@ export const setFlag = (k) => { if (gameState.getProperty('tutorial.' + k) !== t
 export const tabOf = {};
 export const showing = (station, tab) => { tabOf[station] = tab; };
 /** An Act 1 lesson is waiting on the Captain: ARIA does not suggest rest or the next thing meanwhile (B-115, B-117). */
-export const LESSONS = ['helmLesson', 'listening', 'plant'];
+export const LESSONS = ['helmLesson', 'listening', 'commsLesson', 'plant'];
 export const lessonOn = () => (gameState.getProperty('mission.objectives') || []).some((o) => LESSONS.includes(o.missionId) && o.status !== 'completed');
 
 /** page: 'sys' | 'hlm' | 'snr' | 'esm' | 'eng' | ... */
@@ -18,6 +18,7 @@ export function pageSeen(page) {
   if (page === 'hlm' && isCommissioned('helm')) setFlag('seen_helm');
   if (page === 'snr' && isCommissioned('sensors')) setFlag('seen_sonar');
   if (page === 'esm') setFlag('opened_esm');
+  if (page === 'comms' && isCommissioned('comms')) setFlag('seen_comms');
 }
 /** One look, about once a second: the page in front of the Captain (null: none). */
 export const DWELL = 3;

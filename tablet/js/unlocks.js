@@ -34,6 +34,8 @@ export const EXCUSES = {
   cruise: 'Super cruise has not been commissioned yet. UOA wants it tested in the trials area first.',
 };
 export const isCommissioned = (name) => !stationGates() || ALWAYS.includes(name) || (gameState.getProperty('progress.stationsUnlocked') || []).map(norm).includes(name);
+/** Have the AURAs been signed off? Until then nobody speaks of them as ours (B-133). */
+export const haveAuras = () => isCommissioned('aura');
 const TOUR_STEPS = { log: 'open your logbook', ped: 'open your PED', walkway: 'step into the main corridor', bridge: 'go to the bridge' };
 /** ARIA's reason a station is not ready. For the ship tour stations she names only the steps still left. */
 export function excuse(name) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Steps 3 and 4 of the logbook campaigns: the story missions are read from the mounted logbook. A logbook with its own `missions` runs those instead of the tutorial; one with
-`missions: []` has none; one with no `missions` field reads the older files; the 12 story missions embedded in Sea Trials are exactly the files.   python3 tools/logbook_missions_test.py"""
+`missions: []` has none; one with no `missions` field reads the older files; the 13 story missions embedded in Sea Trials are exactly the files.   python3 tools/logbook_missions_test.py"""
 import copy, glob, importlib.util, json, os, sys
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -13,7 +13,7 @@ seat = json.load(open(os.path.join(R, "data", "logbooks", "SeaTrials.json")))
 idx = json.load(open(os.path.join(R, "data", "missions", "index.json")))["missions"]
 files = [json.load(open(os.path.join(R, "data", "missions", f))) for f in idx]
 # step 4: the embedded story is the files, word for word
-check("Sea Trials carries the 12 story missions (Act 1: Helm Lesson, Listening and Something in the Plant are three of them)", [m["id"] for m in seat.get("missions", [])] == [f["id"] for f in files] and len(files) == 12, [m["id"] for m in seat.get("missions", [])])
+check("Sea Trials carries the 13 story missions (Act 1: Helm Lesson, Listening and Something in the Plant are three of them)", [m["id"] for m in seat.get("missions", [])] == [f["id"] for f in files] and len(files) == 13, [m["id"] for m in seat.get("missions", [])])
 check("each embedded mission equals its file exactly (no wording change in the move)", seat.get("missions") == files)
 check("Sea Trials has a campaign id", seat.get("campaignId") == "sea-trials")
 def fixture(id_, **kw):

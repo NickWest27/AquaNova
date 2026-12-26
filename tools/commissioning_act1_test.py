@@ -12,13 +12,13 @@ def check(n, ok, x=""):
 MD = lambda n: json.load(open(os.path.join(R, "data", "missions", n + ".json")))
 # ---- the data ----
 idx = json.load(open(os.path.join(R, "data", "missions", "index.json")))["missions"]
-check("the order: tour, helm lesson, passage, listening, plant, tests", [m[:-5] for m in idx][:7] == ["meetTheCrew", "shipTour", "helmLesson", "seaTrials", "listening", "plant", "seaTrialsAO"], idx)
+check("the order: tour, helm lesson, passage, listening, plant, tests", [m[:-5] for m in idx][:7] == ["meetTheCrew", "shipTour", "helmLesson", "seaTrials", "listening", "commsLesson", "plant"], idx)
 tour, helm, sea, lis, plant = MD("shipTour"), MD("helmLesson"), MD("seaTrials"), MD("listening"), MD("plant")
 check("the ship tour sends the orders mail; no helm lesson at the pier", [a["type"] for a in tour["onComplete"]] == ["send_message"] and tour["onComplete"][0]["message"]["missionId"] == "seaTrials")
 check("undocking starts the Helm Lesson (B-112)", any(a.get("missionId") == "helmLesson" for a in [o for o in sea["objectives"] if o["id"] == "undock"][0].get("onComplete", [])))
 und = [o for o in sea["objectives"] if o["id"] == "underway"][0]
 check("Listening waits for the Helm Lesson (B-115)", any(a.get("missionId") == "listening" for a in helm["onComplete"]) and not und.get("onComplete"))
-check("Listening hands over to Something in the Plant", any(a.get("missionId") == "plant" for a in lis["onComplete"]))
+check("Listening hands over to Making Contact, and that to the plant (B-132)", any(a.get("missionId") == "commsLesson" for a in lis["onComplete"]) and any(a.get("missionId") == "plant" for a in MD("commsLesson")["onComplete"]))
 check("Listening opens Sensors; AURAs stay locked", {"type": "unlock_station", "station": "sensors"} in lis["onStart"] and not any(a.get("station") == "aura" for a in lis["onStart"]))
 check("the plant opens Engineering and the engineering computer", {"type": "unlock_room", "room": "engineering"} in plant["onStart"] and {"type": "unlock_station", "station": "eng"} in plant["onStart"])
 check("Listening teaches the waterfall in words (bearing across, time down, brightness)", any("Across is bearing" in a.get("text", "") and "Brightness is loudness" in a.get("text", "") for o in lis["objectives"] for a in o.get("onComplete", [])))

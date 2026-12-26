@@ -1041,8 +1041,8 @@
       "onComplete": [
         {
           "type": "start_mission",
-          "missionId": "plant",
-          "delaySeconds": 60
+          "missionId": "commsLesson",
+          "delaySeconds": 45
         }
       ],
       "hints": [
@@ -1093,6 +1093,175 @@
             "seconds": 120
           },
           "message": "Pick her on the SONAR page, {captain}, and tap ID SCAN."
+        }
+      ]
+    },
+    {
+      "id": "commsLesson",
+      "tutorial": true,
+      "category": "main",
+      "priority": "high",
+      "autoStart": false,
+      "prerequisites": [],
+      "name": "Making Contact",
+      "description": "Commissioning: communications. Get an antenna up, hail a ship and a shore station, and send UOA a position report.",
+      "logBriefing": "Nicole Brooks wants the Captain to be able to make contact: an antenna up, a hail to our escort and to the shore, and a report to UOA. The Task list on the Captain's PED has been updated.",
+      "logOutcome": "The Captain raised an antenna, hailed UOA Shearwater and the shore, and sent UOA a position report.",
+      "onStart": [
+        {
+          "type": "crew_say",
+          "role": "comms",
+          "text": "Captain, now that we can tell who she is, let us talk to her. Comms is my station, on the left of the bridge. Come and have a look."
+        }
+      ],
+      "objectives": [
+        {
+          "id": "open",
+          "description": "Open Nicole's Comms station",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.seen_comms",
+              "value": true
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "comms",
+              "text": "A radio needs an antenna above the water. We have two that matter. The mast is for when we are near the surface; it carries VHF, HF and the laser. The comm buoy floats up on a tether when we are deeper, for VHF and satellite. On the CONTROLS tab, raise the mast, or stream the buoy."
+            }
+          ]
+        },
+        {
+          "id": "antenna",
+          "description": "On the Comms station, CONTROLS tab: RAISE the mast, or STREAM the comm buoy",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.antenna_set",
+              "value": true
+            }
+          ],
+          "after": "open",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "comms",
+              "text": "We have an antenna up. Now the CONTACTS tab: it is the radio. Pick VHF along the top, which is line of sight, a few miles, and suits a neighbour. Ships we have identified are listed by name. Tap UOA Shearwater, then HAIL."
+            }
+          ]
+        },
+        {
+          "id": "ship",
+          "description": "Comms, CONTACTS tab: pick VHF, tap UOA Shearwater in the list, then HAIL",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.hailed_escort",
+              "value": true
+            }
+          ],
+          "after": "antenna",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "comms",
+              "text": "And she answers. For the shore we use HF, which carries over the horizon. Pick HF along the top, tap Woods Hole Station in the list, and HAIL."
+            }
+          ]
+        },
+        {
+          "id": "base",
+          "description": "Comms, CONTACTS tab: pick HF, tap UOA Woods Hole Station, then HAIL",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.hailed_base",
+              "value": true
+            }
+          ],
+          "after": "ship",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "comms",
+              "text": "Loud and clear. Last, a report. On the COMMS tab tap TRANSMIT REPORT, then POSITION. It tells UOA where we are. When the trials are over the same key will read DEBRIEF, and that is how you close a mission with them."
+            }
+          ]
+        },
+        {
+          "id": "report",
+          "description": "Comms, COMMS tab: TRANSMIT REPORT, then POSITION",
+          "required": true,
+          "triggers": [
+            {
+              "type": "property_change",
+              "property": "tutorial.sent_position",
+              "value": true
+            }
+          ],
+          "after": "base",
+          "onComplete": [
+            {
+              "type": "crew_say",
+              "role": "comms",
+              "text": "Position report away, Captain. Antenna, contact, hail, report. That is communications, and you have it."
+            }
+          ]
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "start_mission",
+          "missionId": "plant",
+          "delaySeconds": 60
+        }
+      ],
+      "hints": [
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "open",
+            "seconds": 90
+          },
+          "message": "The Comms station is the left-hand console on the bridge, {captain}."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "antenna",
+            "seconds": 90
+          },
+          "message": "On the Comms station, {captain}, the CONTROLS tab: pick the mast and tap RAISE."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "ship",
+            "seconds": 120
+          },
+          "message": "CONTACTS, {captain}: VHF along the top, tap UOA Shearwater in the list, then HAIL. The mast must be above water."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "base",
+            "seconds": 120
+          },
+          "message": "CONTACTS, {captain}: HF along the top, tap Woods Hole Station, then HAIL."
+        },
+        {
+          "condition": {
+            "type": "objective_active_for",
+            "objectiveId": "report",
+            "seconds": 90
+          },
+          "message": "TRANSMIT REPORT is on the COMMS tab, {captain}, the last one along the top. Then POSITION."
         }
       ]
     },
@@ -1334,7 +1503,7 @@
         },
         {
           "id": "report",
-          "description": "Send the debrief to UOA: at Nicole's Comms station tap Transmit report, then DEBRIEF (or tell her \"Send the debrief\")",
+          "description": "Send the debrief to UOA: at Nicole's Comms station, COMMS tab, tap Transmit report, then DEBRIEF (or tell her \"Send the debrief\")",
           "required": true,
           "triggers": [
             {

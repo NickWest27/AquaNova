@@ -1,5 +1,6 @@
 // Comms model: antennas, links, aim, contacts, tuning and the EMF detector.
 // The Comms station (stations/comms*.js) draws it; the sim hook below moves the antennas even when it is closed.
+import { haveAuras } from './unlocks.js';
 import { tell, say } from './notify.js';
 import { sim, TIMESCALE } from './sim.js';
 import { toast } from './util.js';
@@ -136,7 +137,7 @@ sim.hooks.push(() => {
   if (surf.up !== surf.said && s.clock - surfSince >= 10) {
     surf.said = surf.up;
     if (surf.up) say('comms', `Surface link back${sim.relayUp && sim.relayUp() ? ' through the relay' : ''}: ${up.map((L) => L.label).join(', ')}.`, '', { feedback: true });   // short: a notice on the bridge, the pin elsewhere
-    else say('comms', 'Captain, we have lost our link to the surface. No mail and no reports until we get it back. Float the comm buoy, put an AURA up as a relay, or bring us shallower.',
+    else say('comms', `Captain, we have lost our link to the surface. No mail and no reports until we get it back. Float the comm buoy, ${haveAuras() ? 'put an AURA up as a relay, ' : ''}or bring us shallower.`,
       'warn', { key: 'surface-link', valid: () => !!surf && !surf.up });   // her dialogue opens; if the link is back before it is read, it is dropped
   }
 });

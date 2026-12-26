@@ -84,6 +84,27 @@ with sync_playwright() as p:
     JS("const C=await import('./js/commsModel.js'); C.cm.esm={at:sim.s.clock+1,list:[]}; return 1"); check("ESM step", step("listening_esm"), left("listening"))
     JS("const TV=await import('./js/tacView.js'); TV.view.byTac=true; TV.view.sel='ship:s:listening'; return 1"); check("TAC step", step("listening_tac"), left("listening"))
     JS("T.traffic.lesson[0].ident=true; return 1"); check("Listening completes", done("listening"), left("listening"))
+    # ---- Making Contact (B-132), by the Comms screen itself ----
+    check("Making Contact follows Listening", active("commsLesson", 20), left("commsLesson"))
+    JS("Object.assign(sim.s,{speed:6,throttle:0.2,depth:4,targetDepth:4}); return 1")
+    check("the Comms station opens", station("comms")); check("comms: opened", step("commsLesson_open"), left("commsLesson"))
+    HB = "(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/320,r.height/240),ox=r.left+(r.width-320*s)/2,oy=r.top+(r.height-240*s)/2;const h=cv.hitBoxes().find(b=>b.id===id);return h?[ox+(h.x+h.w/2)*s,oy+(h.y+h.h/2)*s]:null}"
+    IDS = lambda: pg.evaluate("() => document.querySelector('#station canvas.px-screen').hitBoxes().map(b => b.id).filter(Boolean)")
+    def tap(i):
+        xy = pg.evaluate(HB, i)
+        if not xy: print("     no box", i, IDS(), flush=True); return False
+        pg.mouse.click(*xy); wait(900); return True
+    def key_with(*words):   # a tap on the first box whose id holds one of the words
+        hit = [i for i in IDS() if any(w in i for w in words)]
+        if not hit: print("     none of", words, IDS(), flush=True); return False
+        return tap(hit[0])
+    tap("tab.ctl"); key_with("RAISE", "STREAM"); check("comms: an antenna is up", step("commsLesson_antenna"), left("commsLesson"))
+    tap("tab.con"); tap("radio.VHF"); key_with("s:listening"); tap("hail")
+    check("comms: UOA Shearwater hailed", step("commsLesson_ship"), left("commsLesson"))
+    tap("radio.HF"); key_with("freq.8.145"); tap("hail")
+    check("comms: a shore station hailed", step("commsLesson_base"), left("commsLesson"))
+    tap("tab.mal"); key_with("TRANSMIT"); key_with("POSITION")
+    check("comms: position report sent", done("commsLesson", 60), left("commsLesson")); leave()
     # ---- the plant, with SYS already open on the desk when it starts (B-110) ----
     scene("bridge"); pg.evaluate("window.__aq.console().select('sys')")
     check("Something in the Plant starts", active("plant", 20))
