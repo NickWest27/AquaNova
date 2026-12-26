@@ -6,10 +6,4 @@ No portraits are left: all fifteen are in the game. **Copy one whole block** (th
 
 All three sheets (24 faces) are in the game.
 
-## Optional: a harder Black Tide
-
-To replace the go-between, paste your Black Tide prompt again and put this in place of "The person" line. No weapons or gore: the menace is in the face and the light.
-
-```
-The person: A gaunt man in his forties, hollow cheeks, an old scar splitting one eyebrow and running down the cheek, slicked-back greying hair, a dark scarf pulled high, one side of the face in deep shadow lit from below by a single red lamp, eyes half-lidded and cold, a thin crooked smile that is clearly a threat. A faded jacket with the badge torn off. Background: a black cabin with the edge of a chart on a table.
-```
+The harder Black Tide prompt is in `docs/CREW_SCENE_BRIEFS.md`.
