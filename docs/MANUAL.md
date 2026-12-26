@@ -304,7 +304,7 @@ Turning the contours off only hides lines. It does not stop the mapping sonar, a
 - **The ship's top view**, rooms in outline. A compartment on fire fills red; a flooding one fills blue. **Water:** the top view keeps the same blue however much water there is, and the side view shows the **level** (a bright waterline) rising or falling. **Fire:** the compartment stays the same size and the red thins out as the suppression puts the fire out.
 - **Seven call-outs**, each with a line to where the system sits in the hull, its border green, amber or red: **PROPULSION** (state and health), **REACTOR** (ONLINE, STANDBY or FAULT), **LIFE SUPPORT** (the worst of the scrubbers, oxygen, water and heating), **BALLAST** (the air bank, or the fault), **LAUNCH BAY** (the outer doors: SHUT, OPEN, or OPEN: FAST above the bay speed limit), **POWER** (the relays, and how many are switched off) and **EMERGENCY** (fire suppression and bulkheads: READY, DOORS SHUT, or the fire or flood).
 - **Six gauges:** BATT, POWER (kW drawn), O2, CO2, HULL and PRESS (bar outside the hull, against the hull's rating). A gauge turns red when it is low (or high, for CO2 and pressure).
-The SYS page only shows. Switching and repairs are on the engineering computer in the hub (chapter 11). The **Systems station** is the same page, filling the screen.
+The SYS page only shows. Switching and repairs are on the engineering computer in the hub (chapter 11). The **Systems station** is the same page, filling the screen. The banner **names what is wrong**: every damaged system with its health (Propulsion 70%), and everything switched off, shut or set away from its normal position (cabin fan off, scrubber bank B off). It reads ALL SYSTEMS NOMINAL only when nothing is. **Chief Doyle's status report** lists the same, the repair teams and how long they will take, and whether the dry dock is needed.
 [Picture: the SYS page with a fire midships]
 
 ### The HLM page
@@ -1056,7 +1056,7 @@ The **engineering computer** (the console in Engineering) shows ten systems, eac
 | **Power relays** | A propulsion, B life support, C sensors and comms, D hotel |
 - **Relay C (sensors and comms).** When relay C is **degraded** (its power relays below half health), the ship's own **sonar** and the **radio** have half their range, and the **AURA control link** is halved. AURA sonar is not changed. When relay C is **off, or failed**, the ship's sonar is out, there is no radio carrier, and the AURAs **lose their control link**: they fall back on the lost-link rules and come home. Doyle tells you once when relay C changes state.
 | **Propulsion** | Two conformal hydro-jet engines, one in each wing root (one out: half speed), and the fusion drive (out: no super cruise) |
-| **CO2 scrubbers** | Normal, boost (clears CO2 fast, double use), off |
+| **CO2 scrubbers** | Normal (both banks on, as at the start), half (one bank: clears CO2 at half the rate), off |
 | **O2** | Electrolysis generator and a reserve tank |
 | **Water** | Fresh-water tank and desalinator |
 | **Heating/cooling** | Holds the cabin at the set temperature |
