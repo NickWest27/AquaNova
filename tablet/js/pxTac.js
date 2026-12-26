@@ -183,7 +183,7 @@ function contactList(scr, cons, X, top, bottom, w) {
     { const lk = recordLook(c); markShape(scr, X + 8, yy + 11, lk.kind, lk.col, lk.faint); }
     scr.text(scr.fit(`${c.desig ? c.desig + ' ' : ''}${(c.pos ? c.name : 'UNKNOWN').toUpperCase()}`, w - 22), X + 18, yy + 4, C.white);
     scr.text(off ? 'OUT OF ACTION' : `BRG ${pad3(c.bearing)}`, X + 18, yy + 13, off ? C.bad : C.txt);
-    scr.text(c.lost ? 'LOST' : c.range != null ? c.range.toFixed(1) + ' NM' : '-', X + w - 4, yy + 13, c.lost ? C.dim : c.pos ? C.yel : C.dim, 'right');
+    scr.text(c.range != null ? c.range.toFixed(1) + ' NM' : '-', X + w - 4, yy + 13, c.pos ? C.yel : C.dim, 'right');
     if (view.sel === c.id) scr.box(X, yy, w, 22, C.yel);
     scr.hit(X, yy, w, 22, () => tacAct.pick(c.id), false, 'tac.list.' + c.id);
     yy += 25;

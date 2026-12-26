@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The TAC list holds every contact the sonar holds (B-120), and Comms gives a distance only where the ship has a track (B-119).   python3 tools/contacts_b119_test.py"""
+"""The TAC list holds every live sonar contact, enemies then unknowns first (B-120, B-134), and Comms gives a distance only where the ship has a track (B-119).   python3 tools/contacts_b119_test.py"""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from playwright.sync_api import sync_playwright
@@ -35,9 +35,14 @@ with sync_playwright() as p:
         ids = pg.evaluate(IDS); seen |= {i[len("tac.list."):] for i in ids if i.startswith("tac.list.ship")}
         if "tac.list.down" not in ids: break
         pg.mouse.click(*pg.evaluate(HB, "tac.list.down")); pg.wait_for_timeout(400)
-    check("B-120: every contact on the sonar page is in the TAC list, a lost one too, by paging", len(want) >= 8 and len(lost) >= 1 and set(want) <= seen, f"{sorted(set(want)-seen)} of {len(want)} lost {lost}")
+    live = js("return V.list().map(c=>c.id)")
+    check("B-134: every live sonar contact is in the TAC list by paging, and no lost one", len(lost) >= 1 and set(live) <= seen and not (set(lost) & seen), f"missing {sorted(set(live)-seen)}, lost shown {sorted(set(lost)&seen)}")
+    r = js("""const o=V.roster().map(c=>[c.icon.aff,c.range]); const g=a=>a==='hostile'?0:a==='unknown'?1:2; let ok=true; for(let i=1;i<o.length;i++){ const [a,x]=o[i-1],[b,y]=o[i]; if(g(a)>g(b)) ok=false; if(g(a)===g(b) && (x??1e9)>(y??1e9)) ok=false; } return {ok,o}""")
+    check("B-134: hostile first, then unknown, then others, each nearest first, no range last", r["ok"], r)
+    r = js("""const live=V.list(); if(live.length<4) return null; const save=live.map(c=>[c.ref,c.ref.stance,c.ref.ident]); const a=live[live.length-1].ref, b=live[live.length-2].ref; a.stance='hostile'; b.ident=false; const o=V.roster(); const out={first:o[0].ref===a, second:o[1].ref===b, aff:o.map(c=>c.icon.aff)}; save.forEach(([v,s,i])=>{v.stance=s; v.ident=i;}); return out""")
+    check("B-134: an enemy goes to the top and an unknown next, whatever their range", r and r["first"] and r["second"], r)
     if SHOTS: pg.screenshot(path=SHOTS + "/tac_list.png")
-    check("B-120: lost contacts are in the list but are not targets", js("return V.list().every(c=>!c.lost)"))
+    check("B-134: lost contacts are not targets", js("return V.list().every(c=>!c.lost)"))
     r = js("""const C=await import('./js/commsModel.js'); await C.loadContacts(); const sub=C.allContacts().find(c=>c.id==='dsv-meridian');
       const ghost={id:'ship-t:gone',kind:'ship',name:'Gone',vessel:{id:'t:gone'},lat:sim.s.lat+0.4,lon:sim.s.lon}; const held={id:'ship-t:0',kind:'ship',name:'MV 0',vessel:T.traffic.cand[0],lat:0,lon:0};
       const out={sub:C.rangeFacts(sub), ghost:C.rangeFacts(ghost), held:C.rangeFacts(held)}; C.cm.facts=()=>({pos:{lat:sim.s.lat+0.1,lon:sim.s.lon,err:0.05},ident:true,alive:true}); out.tracked=C.rangeFacts(sub); C.cm.facts=null; return out""")

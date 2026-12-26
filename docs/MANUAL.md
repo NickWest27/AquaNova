@@ -575,7 +575,7 @@ The **WTRFL** tab sits beside **SONAR** on the Sensors station. It is the sonar'
 - **Track tags:** the contacts the sonar holds show their number (S1, S2) at the head of their line.
 - **Tap the waterfall** to pick a bearing (a tap near a track picks the track). A yellow line marks it, and the box on the right, **TONALS**, shows the **audio profile** of that bearing: frequency across (0 to 500 Hz), time down. The steady lines are the sound of the screw and the machinery.
 - **NOISE:** the small bar at the top right shows **how loud the Aqua Nova is**: short at rest, longer with speed, full and red in super cruise. A hostile hears you in proportion: the louder you are, the farther away it can hear you.
-- **The TAC list** holds every contact the sonar holds. When there are more than fit, **UP** and **MORE** page through them; a lost contact is marked LOST and cannot be a target.
+- **The TAC list** holds every contact the sonar is hearing now: **hostile** ones first, then **unknown** ones, then the rest, each group nearest first (a contact with no range comes last in its group). When there are more than fit, **UP** and **MORE** page through them. A lost contact leaves the list; SONAR still shows where it was.
 - **One contact, one selection:** tap a contact on the SONAR page (on the scope or in the list) and the waterfall turns to its side of the ship, marks its line and puts its number on a yellow tab; tap near a line on the waterfall and the SONAR page opens that contact. TAC and the target on the other pages follow the same pick.
 - **Heard, not just loud:** the waterfall shows what your sonar can hold. Land blocks sound. A faint line with no number is something you do not yet hold as a contact.
 - **Turns and long spans:** each row of the waterfall is drawn on the heading you had when it was heard, so when you turn, the lines slide across the screen. The 30 and 60 minute views keep the strongest sound of each stretch of time. Mines, platforms and colonies are in the waterfall too (a lump at their bearing and their machinery in the tonals).
@@ -1103,6 +1103,7 @@ Sound it (the alarm key on the bridge desk, ARIA's emergencies, or GEN ALARM und
 ### Overview
 Sealed under water, the crew breathe the same air over and over. **Oxygen** is made from sea water by the fusion plant; the carbon dioxide the crew breathe out is taken out by **CO2 scrubbers**, which wear out while the ship is submerged and need fresh cartridges from a dock or a supply run.
 
+- **A fire** that is still burning while you are submerged fills her with carbon dioxide faster than both scrubber banks can clear it. Put it out, or surface and air the ship.
 - **CO2 scrubbers** are single-use canisters, enough for about **90 days** submerged. They wear only below 3 m. While they last, oxygen holds.
 - **At the surface** the air is refreshed (about 30% an hour).
 - **Docked:** oxygen refills and fresh scrubbers come aboard. A supply run with the Tern restocks them too.
