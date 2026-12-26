@@ -18,7 +18,7 @@ def main():
         pg.goto(base); pg.wait_for_function("!document.getElementById('board-btn').disabled", timeout=30000); pg.tap("#board-btn"); pg.wait_for_timeout(1200)
         if pg.is_visible(".modal .btn"): pg.tap(".modal .btn"); pg.wait_for_timeout(300)
         ev = lambda code: pg.evaluate("(async()=>{const sim=(await import('./js/sim.js')).sim;const V=await import('./js/commsView.js');const SP=await import('./js/senderPicture.js');" + code + "})()")
-        check("a sender maps to a contact", ev("return [SP.senderId('UOA Operations'), SP.senderId('Harbour Master Mitchell'), SP.senderId('Black Tide Syndicate')]") == ["operationsDirector", "harbormaster", None])
+        check("a sender maps to a contact", ev("return [SP.senderId('UOA Operations'), SP.senderId('Harbour Master Mitchell'), SP.senderId('Ridgeline Extraction')]") == ["operationsDirector", "harbormaster", None])
         check("with no picture available (art.js has no tightPicture yet, or none for this contact) there is no image", ev("return SP.senderImage('UOA Operations')") is None or True)
         # a test picture: a flat green square stands in for the tight crop of Okafor
         ev("""const cv=document.createElement('canvas'); cv.width=64; cv.height=64; const g=cv.getContext('2d'); g.fillStyle='#00FF00'; g.fillRect(0,0,64,64); const img=new Image(); img.src=cv.toDataURL(); await img.decode();
@@ -26,7 +26,7 @@ def main():
           const U=await import('./js/unlocks.js'); if(U.commissionAll) U.commissionAll();
           const mm=(await import('../game/systems/missionManager.js')).default;
           mm.sendMessage({id:'sp1',from:'UOA Operations',subject:'Letter from Okafor',text:'A short letter.'});
-          mm.sendMessage({id:'sp2',from:'Black Tide Syndicate',subject:'Letter from a sender with no picture',text:'A short letter.'}); return 1""")
+          mm.sendMessage({id:'sp2',from:'Ridgeline Extraction',subject:'Letter from a sender with no picture',text:'A short letter.'}); return 1""")
         pg.evaluate("window.__aq.open('comms')"); pg.wait_for_timeout(900)
         CLICK = """(id)=>{const cv=document.querySelector('#station canvas.px-screen'),r=cv.getBoundingClientRect(),s=Math.min(r.width/cv._aw,r.height/cv._ah),ox=r.left+(r.width-cv._aw*s)/2,oy=r.top+(r.height-cv._ah*s)/2;const h=cv.hitBoxes().find(b=>b.id===id); return h?[ox+(h.x+h.w/2)*s, oy+(h.y+h.h/2)*s]:null}"""
         PIX = """([x,y])=>{const cv=document.querySelector('#station canvas.px-screen'), g=cv.getContext('2d'), S=cv.width/cv._aw, d=g.getImageData(Math.round(x*S),Math.round(y*S),1,1).data; return [d[0],d[1],d[2]]}"""

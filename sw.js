@@ -2,8 +2,8 @@
    falls back to the saved copy when offline or slow. Covers the iPad game (tablet/) and the
    iPhone PED (ped/). Only same-origin GET requests are handled: GitHub sync calls go straight to
    the network. Run `python3 tools/update_sw.py` after adding or renaming files. */
-const VERSION = 'ad8e573a04';
-const BUILT = '26 Dec 04:13 UTC';
+const VERSION = 'e44583e601';
+const BUILT = '26 Dec 04:21 UTC';
 const CACHE = 'aquanova-' + VERSION;
 const ASSETS = [
  "tablet/",
@@ -530,6 +530,10 @@ const ASSETS = [
  "tablet/retro/assets/contacts/abyssal_coop_original.jpg",
  "tablet/retro/assets/contacts/abyssal_coop_tight.png",
  "tablet/retro/assets/contacts/abyssal_coop_tight_original.jpg",
+ "tablet/retro/assets/contacts/black_tide.png",
+ "tablet/retro/assets/contacts/black_tide_original.jpg",
+ "tablet/retro/assets/contacts/black_tide_tight.png",
+ "tablet/retro/assets/contacts/black_tide_tight_original.jpg",
  "tablet/retro/assets/contacts/coast_guard.png",
  "tablet/retro/assets/contacts/coast_guard_original.jpg",
  "tablet/retro/assets/contacts/coast_guard_tight.png",
@@ -570,6 +574,10 @@ const ASSETS = [
  "tablet/retro/assets/contacts/institute_scientist_original.jpg",
  "tablet/retro/assets/contacts/institute_scientist_tight.png",
  "tablet/retro/assets/contacts/institute_scientist_tight_original.jpg",
+ "tablet/retro/assets/contacts/meridian_colony.png",
+ "tablet/retro/assets/contacts/meridian_colony_original.jpg",
+ "tablet/retro/assets/contacts/meridian_colony_tight.png",
+ "tablet/retro/assets/contacts/meridian_colony_tight_original.jpg",
  "tablet/retro/assets/contacts/mining_supervisor.png",
  "tablet/retro/assets/contacts/mining_supervisor_original.jpg",
  "tablet/retro/assets/contacts/mining_supervisor_tight.png",
