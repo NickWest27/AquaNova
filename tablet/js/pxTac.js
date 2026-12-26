@@ -16,7 +16,7 @@ import { def, CELLS, stockOf, whyNot, roundsAway, decoysOut, spentMarks, disable
 import { ordnanceMarks, incomingNow } from './arms.js';
 import { drawCoast } from './pxCoast.js';
 import { AFF, markShape, recordLook, ghostMark, beaconMark, ageShort, tri, weapon, ownShip } from './pxMarks.js';
-import { tacAct, view, list, current, MAXR, ROWS, DECOYS, rowStatus, swState, destructTarget } from './tacView.js';
+import { tacAct, view, list, roster, current, MAXR, ROWS, DECOYS, rowStatus, swState, destructTarget } from './tacView.js';
 
 const C = { bg: '#0B0F1A', ring: '#1C7082', ringOut: '#36B0BA', lbl: '#87DCFF', txt: '#A6BCCF', white: '#D8E6F2', dim: '#4A6582', amber: '#FFB838',
   yel: '#FFE066', teal: '#5CD1D4', line: '#2F8EC9', grey: '#A1B1C4', bad: '#E04358', key: '#1D2B53', keyHi: '#263B59',
@@ -162,22 +162,29 @@ function panel(scr, cons, sel) {
   const top = away.length ? TP.y + 11 + away.length * 8 + 1 : TP.y + 6;   // below the away lines (each 8 px)
   const bottom = TP.y + TP.h - 4;
   if (sel) card(scr, sel, X, top, w);
-  else contactList(scr, cons, X, top, bottom, w);
+  else contactList(scr, roster(), X, top, bottom, w);
   function btn(bx, by, bw, bh, label, fn, id) { scr.rect(bx, by, bw, bh, C.key); scr.rect(bx, by, bw, 1, C.keyHi); scr.text(label, bx + (bw >> 1), by + 3, C.white, 'center'); scr.hit(bx, by, bw, bh, fn, false, id); }
 }
 
 /** the contacts by range: a row each (mark, desig and name, bearing, range); a tap picks the contact */
 function contactList(scr, cons, X, top, bottom, w) {
   if (!cons.length) { scr.text('NO CONTACTS', X, top + 4, C.dim); return; }
+  // as many rows as fit; when there are more, a row of two keys under them pages through the rest (owner B-120: contacts were cut off without a sign)
+  const all = Math.floor((bottom - top + 3) / 25), paged = cons.length > all, per = Math.max(1, paged ? Math.floor((bottom - top - 12) / 25) : all), last = Math.max(0, cons.length - per);
+  view.top = Math.max(0, Math.min(view.top, last));
   let yy = top;
-  for (const c of cons) {
-    if (yy + 22 > bottom) break;
+  if (paged) {
+    const by = bottom - 12, half = (w - 2) >> 1, key = (x, label, on, to, id) => { scr.rect(x, by, half, 12, C.key); scr.text(label, x + (half >> 1), by + 2, on ? C.white : C.dim, 'center'); if (on) scr.hit(x, by, half, 12, () => { view.top = to; sim.touch(); }, false, id); };
+    key(X, `UP ${view.top}`, view.top > 0, view.top - per, 'tac.list.up'); key(X + half + 2, `MORE ${last - view.top}`, view.top < last, view.top + per, 'tac.list.down');
+  }
+  for (const c of cons.slice(view.top, view.top + per)) {
     const col = c.pos ? AFF[c.icon.aff] || AFF.unknown : AFF.unknown, off = traffic.disabled.has(c.ref.id);
     cbox(scr, X, yy, w, 22, [0, 3, 0, 0], 1, C.line, C.panel); scr.rect(X, yy, 2, 22, col);
     { const lk = recordLook(c); markShape(scr, X + 8, yy + 11, lk.kind, lk.col, lk.faint); }
     scr.text(scr.fit(`${c.desig ? c.desig + ' ' : ''}${(c.pos ? c.name : 'UNKNOWN').toUpperCase()}`, w - 22), X + 18, yy + 4, C.white);
     scr.text(off ? 'OUT OF ACTION' : `BRG ${pad3(c.bearing)}`, X + 18, yy + 13, off ? C.bad : C.txt);
-    scr.text(c.range != null ? c.range.toFixed(1) + ' NM' : '-', X + w - 4, yy + 13, c.pos ? C.yel : C.dim, 'right');
+    scr.text(c.lost ? 'LOST' : c.range != null ? c.range.toFixed(1) + ' NM' : '-', X + w - 4, yy + 13, c.lost ? C.dim : c.pos ? C.yel : C.dim, 'right');
+    if (view.sel === c.id) scr.box(X, yy, w, 22, C.yel);
     scr.hit(X, yy, w, 22, () => tacAct.pick(c.id), false, 'tac.list.' + c.id);
     yy += 25;
   }

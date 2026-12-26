@@ -236,7 +236,7 @@ function hailRaw() {
   const step = DIAL[cm.band].fine;
   const c = stationAt(cm.band, cm.mhz);
   if (!c) { const x = cm.hailHook && cm.hailHook(cm.band, cm.mhz); return x || { ok: false, msg: 'Only static. Nobody answers on this frequency.' }; }
-  if (distNm(s, c) > (c.band === 'VHF' ? Math.min(rangeOf(c), vhfNm(s)) : rangeOf(c))) return { ok: false, msg: c.band === 'LPI' ? `Too far for LPI (${Math.round(distNm(s, c))} nm, range ${lpiRange()} nm). In the deep sound channel, ${SOFAR_M[0]} to ${SOFAR_M[1]} m, it carries ${LPI_SOFAR_NM} nm.` : `A faint carrier, but too far to answer (${Math.round(distNm(s, c))} nm).` };
+  if (distNm(s, c) > (c.band === 'VHF' ? Math.min(rangeOf(c), vhfNm(s)) : rangeOf(c))) return { ok: false, msg: c.band === 'LPI' ? `Too far for LPI${knownRange(c, s) == null ? '' : ` (${Math.round(knownRange(c, s))} nm)`}: its range is ${lpiRange()} nm. In the deep sound channel, ${SOFAR_M[0]} to ${SOFAR_M[1]} m, it carries ${LPI_SOFAR_NM} nm.` : `A faint carrier, but too far to answer${knownRange(c, s) == null ? '' : ` (${Math.round(knownRange(c, s))} nm)`}.` };
   const entry = { at: s.clock, id: c.id, name: c.name, text: c.reply, secure: cm.secure, band: c.band, mhz: c.mhz, route: c.band === 'UHF' ? 'NORPAC CH 26-H' : c.band === 'LPI' ? 'LPI ACOUSTIC (QUIET)' : `${c.band} DIRECT`, dist: knownRange(c, s) == null ? null : Math.round(knownRange(c, s)), distress: !!c.distress };
   cm.log = [entry, ...cm.log].slice(0, 6);
   if (c.vessel) c.vessel.ident = true;   // a ship that answers a hail gives its name
@@ -255,7 +255,7 @@ const HOME_STATIONS = ['oera-woodshole', 'oera-ops'];   // the Captain's own peo
 /** What the ship knows of a traffic ship: her record in the shared contact file (docs/TRACKING.md, "Contacts page facts"), or null. Never her true place. `cm.facts` lets a test supply one. */
 export function shipFacts(c) {
   if (cm.facts) return cm.facts(c);
-  const id = c.vessel ? String(c.vessel.id) : String(c.id).replace(/^ship-/, '');
+  const id = c.vessel ? String(c.vessel.id) : c.follow ? String(c.follow) : String(c.id).replace(/^ship-/, '');
   const e = contactsFor('ship').find((x) => x.ref && String(x.ref.id) === id);
   return e && e.rec ? e.rec : null;
 }
@@ -264,17 +264,19 @@ export const met = (c) => {
   if (isShip(c) || c.kind === 'sub') return true;                      // the scripted vessels of the story are known by name
   return hailed().includes(c.id) || HOME_STATIONS.includes(c.id) || (c.hidden && activated().includes(c.id));   // a station: once it has answered a hail (SCAN BAND finds it), or the Captain's own
 };
+// a ship or a submarine (traffic or the story's): she moves, so only her record can say where she is (B-119)
+const isCraft = (c) => !!c.vessel || isShip(c) || c.kind === 'sub' || !!c.follow;
 /** The range to a contact, only where the ship has a way to know it (owner, B-067): a charted station, or a ship whose record holds a place (rec.pos; a bearing alone gives none).
  *  Returns { nm, approx, ageS } or null. */
 export function rangeFacts(c, s = sim.s) {
   if (!c) return null;
-  if (!c.vessel && !isShip(c)) return { nm: distNm(s, c), approx: false, ageS: 0 };
+  if (!isCraft(c)) return { nm: distNm(s, c), approx: false, ageS: 0 };   // a charted station
   const r = shipFacts(c); if (!r || !r.pos) return null;
   return { nm: distNm(s, r.pos), approx: r.fix === 'tma' || (r.pos.err || 0) > 0.3, ageS: r.stale ? r.ageS || 0 : 0 };
 }
 export const knownRange = (c, s = sim.s) => { const f = rangeFacts(c, s); return f ? f.nm : null; };
 /** A bearing the ship holds on a ship she cannot range: from her record's lines (sonar, ESM). */
-export function knownBearing(c) { const r = c && (c.vessel || isShip(c)) ? shipFacts(c) : null; const L = r && [...(r.lines || []), ...(r.esmLines || [])]; return L && L.length ? L[L.length - 1].brg : null; }
+export function knownBearing(c) { const r = c && isCraft(c) ? shipFacts(c) : null; const L = r && [...(r.lines || []), ...(r.esmLines || [])]; return L && L.length ? L[L.length - 1].brg : null; }
 /** Call a ship by name: the Captain picks her from the list; the radio goes to a common channel if it is not on one. */
 export function setTarget(id) { cm.target = id; if (cm.band !== 'VHF' || !onCommon(cm.mhz)) tune('VHF', COMMON_VHF[0][1]); }
 

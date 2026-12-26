@@ -8,7 +8,7 @@ import { CELLS, def, cellLabel, stockOf, cycleLeft, pickCell, whyNot, whyTrack, 
 import { tell } from './notify.js';
 
 const RANGES = [1, 2, 4, 8, 16, 32];
-export const view = { range: 8, sel: null, byTac: true };   // byTac: the pick was made on TAC itself (the Listening lesson asks for that)
+export const view = { range: 8, sel: null, byTac: true, top: 0 };   // top: the first row the list shows   // byTac: the pick was made on TAC itself (the Listening lesson asks for that)
 sim.tacFollow = (id, was) => { if (id) { view.sel = id; view.byTac = false; } else if (view.sel === was) view.sel = null; };   // a pick on the sonar display or the waterfall (B-101)
 export const MAXR = { ctr: 6, lrc: 4, decoy: 6 };   // the pips a rounds row can show
 export const ROWS = CELLS.filter((t) => t.kind !== 'decoy');   // the guarded rounds: CTR 1, CTR 2, LRC 1, LRC 2
@@ -17,6 +17,8 @@ const SEND_HOLD_MS = 3000;   // owner (2026-12-05): with the cover lifted, press
 const set = (node, v) => { if (node._v !== v) { node._v = v; node.textContent = v; } };
 const zoom = (d) => { const i = Math.max(0, Math.min(RANGES.length - 1, RANGES.indexOf(view.range) + d)); view.range = RANGES[i]; sim.touch(); };
 export const list = () => contactsFor('ship').filter((c) => !c.lost);
+/** Every contact the sonar page holds, for the TAC list (owner B-120): the live ones first, then the lost ones (marked LOST; they are not targets). */
+export const roster = () => { const all = contactsFor('ship'); return all.filter((c) => !c.lost).concat(all.filter((c) => c.lost)); };
 export const current = () => (view.sel ? list().find((c) => c.id === view.sel) || null : null);
 /** the picked contact, if one of our MAKOs is hunting it: the only target DESTRUCT has (owner, 2026-12-08) */
 export const destructTarget = () => { const c = current(); return c && roundsAway().some((r) => String(r.vid) === String(c.ref.id)) ? c : null; };
