@@ -23,7 +23,7 @@ export const COMPS = { fwd: 'Forward', mid: 'Midships', aft: 'Aft' };
 // The hull is the yard's work alone (sim.js: only in the dry dock at the UOA base).
 export const SEA_CAP = { propulsion: 70, relays: 85, ballast: 80, bulkheads: 85, air: 90 };
 export const repairCap = (id) => (sim.s.docked ? 100 : SEA_CAP[id] ?? 100);
-export const AUTO_CLOSE_S = 60, TEAMS = 2, REPAIR_PER_H = 25, DOCK_REPAIR_PER_H = 100, FIRE_AUTO_S = 20, FIRE_AGENT = 25, BLOW_AIR = 60;
+export const AUTO_CLOSE_S = 60, TEAMS = 2, REPAIR_PER_H = 25, DOCK_REPAIR_PER_H = 100, FIRE_AUTO_S = 20, FIRE_AGENT = 25, BLOW_AIR = 60, FIRE_CO2_PER_H = 6;   // %CO2 an hour; both scrubber banks remove 1
 // General alarm: a crew already at emergency stations when a fire or leak starts answer it much faster.
 export const READY_FIRE_S = 8, READY_CLOSE_S = 15;
 // Patching a leak (owner, 2026-12-08: two teams could not stop the flooding): a team on the Bulkheads plugs the leak in 4 minutes of game time (two teams, 2); the structural repair of the Bulkheads is slower and comes after.
@@ -201,6 +201,8 @@ sim.hooks.push((dt) => {
   syncScrub(); const scrub = working('scrubbers') && e.scrubMode !== 'off';
   if (sub && !scrub) e.co2x = clamp(e.co2x + 0.5 * h, 0, 4);
   else e.co2x = clamp(e.co2x - (e.scrubMode === 'half' ? 0.5 : 1) * h, 0, 4);
+  // an active fire fouls the air faster than both banks can clean it (owner, 2026-12-26): put it out, or surface and vent
+  if (sub && e.fire) e.co2x = clamp(e.co2x + FIRE_CO2_PER_H * fireIntensity() * h, 0, 4);
   // O2: the generator keeps the air; without it (submerged) the tank goes first, then the air
   if (sub && !o2Making()) { if (e.o2tank > 0 && part('o2.tank')) e.o2tank = clamp(e.o2tank - 8 * h, 0, 100); else s.oxygen = clamp(s.oxygen - 8 * h, 0, 100); }   // the tank only helps with its valve open
   else if (e.o2tank < 100 && o2Making() && part('o2.tank')) e.o2tank = clamp(e.o2tank + 5 * h, 0, 100);

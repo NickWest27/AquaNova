@@ -1103,6 +1103,7 @@ Sound it (the alarm key on the bridge desk, ARIA's emergencies, or GEN ALARM und
 ### Overview
 Sealed under water, the crew breathe the same air over and over. **Oxygen** is made from sea water by the fusion plant; the carbon dioxide the crew breathe out is taken out by **CO2 scrubbers**, which wear out while the ship is submerged and need fresh cartridges from a dock or a supply run.
 
+- **A fire** that is still burning while you are submerged fills her with carbon dioxide faster than both scrubber banks can clear it. Put it out, or surface and air the ship.
 - **CO2 scrubbers** are single-use canisters, enough for about **90 days** submerged. They wear only below 3 m. While they last, oxygen holds.
 - **At the surface** the air is refreshed (about 30% an hour).
 - **Docked:** oxygen refills and fresh scrubbers come aboard. A supply run with the Tern restocks them too.
