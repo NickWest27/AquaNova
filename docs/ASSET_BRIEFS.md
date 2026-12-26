@@ -189,7 +189,7 @@ Composition: the person stands clearly to ONE side of the frame (either side is 
 
 Manny Tavares' existing pictures have a readable TAVARES patch (his subject stands left, text on the right), so they are never mirrored. Future art: no readable text.
 
-**Done so far (in the game):** #1 Okafor (`okafor`, id operationsDirector, right), #2 UOA Accounts (`uoa_accounts`, left), #3 Webb (`webb`, id researchCoordinator, right), #4 Mitchell (`sarah_mitchell`, id harbormaster, left), #5 Nantucket Harbor Office (`harbour_office`, id nantucket, left), #6 Coast Guard Rescue Coordination (`coast_guard`, id rescueCoordinator, left), #15 Grey Net (`grey_net`, right). Nine more to come (the owner is working through them); each follows the routine in `docs/ASSETS.md` (Contact portraits).
+**Done (2026-12-26):** all 16 portraits are in the game, plus 24 radio faces for ships at sea. Which side each stands on: `CONTACT_PORTRAITS` in `tablet/js/art.js`.
 
 ## 3. Other outstanding assets
 
