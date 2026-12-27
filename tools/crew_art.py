@@ -5,13 +5,14 @@
 FACE: the square crop of the face, in source pixels (left, top, size).   python3 tools/crew_art.py [crewId ...]
 ROOM (owner, 2026-11-27: the portraits should look like they are in their rooms): the background (everything outside the figure) is shifted
 toward the room picture's brightness and colour (CIE Lab mean and spread, strength BG_STRENGTH); the figure keeps its own colours.
-The figure mask is art_src/crew/<id>_mask.png (white = figure), made once with rembg (isnet-general-use); a new picture needs a new mask."""
+The figure mask is art_src/crew/<id>_mask.png (white = figure), made once with rembg (isnet-general-use); a new picture needs a new mask.
+Marcus and Nicole are not in ROOM: their pictures of 2026-12-27 keep the owner's own warmer colours."""
 import os, sys, json
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = os.path.join(ROOT, 'art_src', 'crew'), os.path.join(ROOT, 'tablet', 'retro', 'assets', 'crew')
-FACE = { 'helm': (330, 110, 400), 'executiveOfficer': (60, 120, 720), 'science': (560, 20, 300), 'engineering': (560, 60, 380), 'security': (920, 40, 360), 'sensors': (120, 160, 420) }   # helm: the over-the-shoulder picture of 2026-11-27 (the first one is helm_scene_v1.png)
-ROOM = { 'helm': 'bridge_original.png', 'sensors': 'bridge_original.png', 'engineering': 'engineering_original.jpg', 'security': 'launchbay_original.jpg' }
+FACE = { 'helm': (270, 50, 480), 'communications': (310, 80, 500), 'executiveOfficer': (60, 120, 720), 'science': (560, 20, 300), 'engineering': (560, 60, 380), 'security': (920, 40, 360), 'sensors': (120, 160, 420) }   # helm, communications: the owner's warmer pictures of 2026-12-27
+ROOM = { 'sensors': 'bridge_original.png', 'engineering': 'engineering_original.jpg', 'security': 'launchbay_original.jpg' }
 BG_STRENGTH = 0.7
 def room_match(im, cid):
     import numpy as np
@@ -32,10 +33,10 @@ def room_match(im, cid):
         out[..., k] = lab[..., k] + step
     res = rgb * m[..., None] + ep.to_rgb(out).astype(float) * bg[..., None]
     return Image.fromarray(res.clip(0, 255).astype(np.uint8))
-# PLAIN (owner, 2026-11-27): pictures drawn on a plain dark backdrop (Marcus, Alex). The plain area stays dark and blank for the text box;
+# PLAIN (owner, 2026-11-27): pictures drawn on a plain dark backdrop (Alex). The plain area stays dark and blank for the text box;
 # only its colour is moved toward the room's. The drawn consoles get the full room match. (A blurred piece of the bridge behind them was
 # tried and dropped: it gave the wrong sense of where they sit.)
-PLAIN = {'helm', 'sensors'}
+PLAIN = {'sensors'}
 def plain_area(cid, size):
     import numpy as np
     from PIL import ImageFilter

@@ -88,7 +88,7 @@ export const portrait = (id, cls = 'portrait') => pic(PORTRAITS, id, cls);
 // Crew scene pictures (owner, 2026-11-26): talking with this crew member, the communicator becomes a 90s-style dialogue screen: the picture
 // fills the 4:3 box and a text box on the empty side carries what they say and the choices. Original and a 320x240 palette copy.
 export const SCENES = {
-  communications: { original: 'retro/assets/crew/communications_scene_original.jpg', retro: 'retro/assets/crew/communications_scene.png' },   // Nicole at the comms station (a stand-in until the owner has the over-the-shoulder pose)
+  communications: { original: 'retro/assets/crew/communications_scene_original.jpg', retro: 'retro/assets/crew/communications_scene.png' },   // Nicole at the comms station (the owner's picture, 2026-12-27)
   ...Object.fromEntries(['helm', 'executiveOfficer', 'science', 'engineering', 'security', 'sensors'].map((id) => [id, { original: `retro/assets/crew/${id}_scene_original.jpg`, retro: `retro/assets/crew/${id}_scene.png` }])),   // the owner's pictures, 2026-11-27
 };
 SCENES.yardForeman = { original: 'retro/assets/crew/yardForeman_scene_original.jpg', retro: 'retro/assets/crew/yardForeman_scene.png', native: 'left' };   // his dialogue frame in the dry dock room

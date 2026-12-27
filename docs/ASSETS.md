@@ -32,7 +32,7 @@ Tests: `tools/pictures_test.py`, `crew_sprite_test.py`, `quarters_screen_test.py
 1. **Manny Tavares, yard foreman** (new, 2026-12-09): portrait (face for lists, 512x512 and a 64x64 Retro copy) and later a 1024x765 scene picture. The look is in `docs/STORY_BIBLE.md` (Appearance) and the art brief in `Guides/ASSET_SPEC.md`. Planned file: `images/contacts/manny_furtado.png` (the path in `data/contacts.json`; check how `art.js` finds contact pictures, because he is a contact and not a crew id yet; the main session decides whether he becomes a caller on the communicator).
 2. **Lt. Washington without his vest**, and **back views** of the standing crew.
 3. **Walk sequences:** the generated sheets had the wrong order of movements, so walk cycles are off (`WALK` in `scene.js` is empty; the saved Patel table is `WALK_SAVED`; `crew_sprite_test` expects no walk frames). Doyle, Washington and Dr. Patel need correct sheets. Turn walking back on only when they exist, and update the test.
-4. **Nicole Brooks:** the dialogue picture is a stand-in; the owner wants an over-the-shoulder pose at the comms station like Marcus.
+4. ~~**Nicole Brooks** over the shoulder~~ done 2026-12-27.
 5. **Manual pictures:** `docs/MANUAL.md` has 30 `[Picture: ...]` / `[Diagram: ...]` placeholders. `docs/manual/` holds 10 screens made by `manual_shots.py`. List which placeholders are still open and which can be made from the game; the owner draws the rest.
 6. Anything the owner attaches. For each picture: keep the original in `art_src/`, make the Retro copy, run `check_asset.py`, register it in `art.js`, look at a screenshot (`python3 tools/smoke.py`, shots in `tools/shots/`).
 
@@ -48,7 +48,7 @@ Tests: `tools/pictures_test.py`, `crew_sprite_test.py`, `quarters_screen_test.py
 - **Tests pass:** `pictures_test`, `crew_sprite_test`, `quarters_screen_test` (the Python `playwright` package was missing here; `pip install playwright` fixed it, the browser was already there).
 - **Palette audit (`palette_audit.py [--png]`):** code has 3 colour literals off the palette (`pxNavLog.js` #FFE8B8, `pxSys.js` #0F3B2C, `engShip.js` #FFFFFF). PNGs: the `_original` pictures are smooth on purpose. Real findings: `tablet/retro/assets/bridge_alarm.png` (320x240, the red alarm light bars) has 3 colours off the palette (reds like #DD201C, #FC2520, #FF2823); `tools/alarm_lights.py` writes them without snapping. The home-screen icons `tablet/assets/icon-*-180.png` are off palette (they are outside the picture, so probably fine). I have not changed any of these: the red bars may need a red that the palette lacks, so see "Needs the owner".
 - **Missing files:** `images/contacts/manny_furtado.png` does not exist (no `images/` folder). `art.js` has no contact pictures yet: `PORTRAITS` and `SCENES` are keyed by crew id, and Manny is the contact `yardForeman`. The main session decides how he gets a voice; until then his picture needs a key in `art.js` (I will add `yardForeman` to `PORTRAITS` when his picture arrives).
-- **Nicole:** `communications_scene*` is the stand-in; `art_src/crew` has `communications_scene_v1.jpg` and `_prepatch`.
+- **Nicole:** done 2026-12-27 (see below).
 - **Walk sheets:** none correct yet (item 3); no change.
 
 ### Manual picture placeholders (`docs/MANUAL.md`, 30 in all; 10 screens exist in `docs/manual/`)
@@ -63,10 +63,10 @@ All: 4:3, no text in the art, one look per person, Original (smooth, as the owne
 1. **Manny Tavares, face 512x512** (crew-portrait style: head and shoulders, same lighting as the other faces). Fifty-eight, stocky, deep brown skin, short white-grey buzz cut under a white hard hat with the UOA decal, grey moustache, reading glasses on a cord, welding mask pushed up on the hat, navy coveralls with TAVARES stitched on the pocket. Later, **scene 1024x765**: him in the dry dock, hull plates behind, chalk anchor on a weld at his shoulder, chalk in his fist, tape measure on his belt; leave one side empty for the text box.
 2. **Lt. Washington, no vest** (sprite sheet 5 x 2 poses, as `security_sprites.png`, on transparency) and **back views** of Marcus, Nicole, Alex, Doyle, Dr. Patel (same 5 x 2 layout; facing away from the camera at their stations).
 3. **Walk sheets** for Doyle, Washington, Dr. Patel: one row of walk frames in the order contact, passing, contact (other foot), passing; side view and front view; same size and palette as the standing sheets. The old sheets had the wrong order of movements.
-4. **Nicole over the shoulder:** like Marcus (`helm_scene`): seen from behind and to one side at the left comms console, ponytail and headset boom visible, hand on the console; text side left empty.
+4. ~~**Nicole over the shoulder**~~ done 2026-12-27.
 
 ## Needs the owner
-- Pictures: Manny (face first), Nicole over-the-shoulder, Washington no-vest and back views, walk sheets (briefs above).
+- Pictures: Manny (face first), Washington no-vest and back views, walk sheets (briefs above).
 - Is the 3-colour red of the alarm light bars (`bridge_alarm.png`) allowed off palette, or must it snap to the nearest palette red/orange?
 - Which manual shots should I make now (the 18 above), and who draws the 10 diagrams?
 - Keep `art_src/` (40 MB) and `temp_backup/` (45 MB) in the repo? Delete the `tablet/retro/` prototype app?
@@ -249,3 +249,8 @@ A contact portrait may be MIRRORED once, when the game files are made, to choose
 - 2026-12-23: `institute_scientist` (RV Gannet, id `rv-gannet`), `fisheries_enforcement` (id `fisheries`) and `concord_navy` (id `concordNavy`) added, all LEFT as drawn. Installed by the main session: owner's PNGs in `art_src/contacts/`, CROP in `tools/contact_art.py`, `art.js`, `senderPicture.js`. Six portraits left.
 - 2026-12-26: `fishing_skipper` (id `fv-marguerite`), `freight_dispatcher` (`freight`), `mining_supervisor` (`deepcut`), `abyssal_coop` (`abyssal`) added. Owner asked for some on the right: `institute_scientist`, `concord_navy`, `fishing_skipper`, `mining_supervisor` are in `MIRROR`. Also 24 radio faces (`tools/radio_faces.py`). Two portraits left.
 - 2026-12-26: `meridian_colony` (`meridian`) and `black_tide` (`blacktide`, mirrored) added; all portraits are in. The co-op patch in `art_src/contacts/abyssal_coop.png` was recoloured off-white (it read as a real flag). Owner may replace Black Tide with a harder face.
+
+## New Black Tide, Nicole and Marcus pictures (owner, 2026-12-27)
+- Sources: `art_src/contacts/black_tide.png`, `art_src/crew/communications_scene.png`, `helm_scene.png` (`helm_scene_v2.png` is a spare with the old arrow patch: not used).
+- **Black Tide:** drawn on the right, so no longer in `MIRROR`; registered side stays `right` (8 left, 8 right). New tight CROP.
+- **Nicole and Marcus:** new FACE crops; no room colour shift (the owner's warm colours are kept), so `helm_mask.png` was removed, not remade. The squid patch is drawn in, so `patch_art.py` no longer stamps them (it would have put the old pictures back). `tools/nicole_headset.py` (the stand-in maker) is deleted.
