@@ -32,7 +32,7 @@ Composition: the person stands in the LEFT half of the picture, head and shoulde
 File: `sensors_scene.png`
 
 ```
-Over-the-shoulder view of a man of about thirty seated at a submarine sonar console, turning his head to look at the viewer. Olive skin, dark wavy hair, dark steady eyes, large headphones on, a navy ship's uniform with shoulder stripes and the ship's patch on the upper arm. A calm half-smile. Console: a round sonar scope and a scrolling waterfall display.
+Over-the-shoulder view of a man of about thirty seated at a submarine sonar console, turning his head to look at the viewer. Olive skin, dark wavy hair, dark steady eyes, large headphones on, a navy ship's uniform with three gold shoulder stripes and the ship's patch on the upper arm. A calm half-smile. Console: a round sonar scope and a scrolling waterfall display.
 
 Style: 90s sci-fi game art, painterly pixel art with visible chunky pixels and a thin black outline round the figure. Rich dark navy and cobalt blues for clothes and shadows, warm orange and amber rim light and console lamps, skin in warm brown and ochre tones. The first attached picture (Manny Tavares) is the style reference. The second attached picture shows the same person now: keep their face, hair, age and pose, and redraw them with the richer detail and warmer light of the first.
 

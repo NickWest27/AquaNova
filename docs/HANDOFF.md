@@ -14,6 +14,10 @@ Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The
 - `python3 tools/run_all.py [words]` runs every `tools/*_test.py` one at a time (parallel runs make the timers flaky). Only a test not in `KNOWN_FAILING` counts as a new failure; a fixed one shows FIXED: take it off the list. `KNOWN_FAILING` is empty (2026-12-09): every test passes.
 - Pictures for the manual: `python3 tools/manual_shots.py <name>` (`docs/manual/*.png`). The sea-snow animates, so two runs never match pixel for pixel.
 
+## Art waiting to go into the game (2026-12-27, sent to the Assets session)
+- New owner art saved: `art_src/contacts/black_tide.png`, `art_src/crew/communications_scene.png` (Nicole), `art_src/crew/helm_scene.png` (Marcus; the old one is `helm_scene_v2.png`). The friendly Black Tide face is spare: `art_src/concept/spare_contact_broker.png`.
+- Gold shoulder stripes are the standard for new crew pictures. Alex, the XO, Amina, engineering and security may want the same treatment later.
+
 ## Overnight 2026-12-26 (all on `tablet`, pushed)
 - Done: owner notes B-114..B-131 (bugs2, tracking, story). Escort UOA Shearwater replaces Harbor Star in Listening.
 - Also: all portraits and 24 radio faces are in the game; crew scene prompts in `docs/CREW_SCENE_BRIEFS.md`.
