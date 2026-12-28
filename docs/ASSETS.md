@@ -254,3 +254,6 @@ A contact portrait may be MIRRORED once, when the game files are made, to choose
 - Sources: `art_src/contacts/black_tide.png`, `art_src/crew/communications_scene.png`, `helm_scene.png` (`helm_scene_v2.png` is a spare with the old arrow patch: not used).
 - **Black Tide:** drawn on the right, so no longer in `MIRROR`; registered side stays `right` (8 left, 8 right). New tight CROP.
 - **Nicole and Marcus:** new FACE crops; no room colour shift (the owner's warm colours are kept), so `helm_mask.png` was removed, not remade. The squid patch is drawn in, so `patch_art.py` no longer stamps them (it would have put the old pictures back). `tools/nicole_headset.py` (the stand-in maker) is deleted.
+
+## New Alex picture (owner, 2026-12-28)
+- Source `art_src/crew/sensors_scene.png` (old: `_v1`). Alex now stands on the RIGHT, text box on the left: `SCENE_BOX.sensors = 'left'` (the face was already registered `right`). New FACE crop. Same choices as Marcus and Nicole: no room tint (`sensors_mask.png` removed, the plain-backdrop code in `crew_art.py` with it), no patch stamp.

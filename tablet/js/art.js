@@ -94,7 +94,7 @@ export const SCENES = {
 SCENES.yardForeman = { original: 'retro/assets/crew/yardForeman_scene_original.jpg', retro: 'retro/assets/crew/yardForeman_scene.png', native: 'left' };   // his dialogue frame in the dry dock room
 /** Where the text box goes on each scene picture: on the empty side. 'right' (default), 'left', 'side-left' (narrow, beside a standing figure),
  *  'right-short' (right, stopping above a hand at the bottom) or 'bottom' (across the lower third, when the figure fills the middle). */
-export const SCENE_BOX = { helm: 'right-short', science: 'side-left', security: 'left', engineering: 'bottom' };
+export const SCENE_BOX = { helm: 'right-short', sensors: 'left', science: 'side-left', security: 'left', engineering: 'bottom' };
 
 // Which side a picture stands on, and where the text goes (owner, 2026-12-13). Pictures never flip (owner: "once a side has been chosen, it is fixed; only
 // sprites can flip"): the side you draw is the side it keeps. A picture entry says where its subject stands (`native`: 'left' or 'right'), and the dialogue
