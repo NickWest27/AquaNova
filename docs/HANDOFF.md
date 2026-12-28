@@ -15,8 +15,8 @@ Older history: `docs/HANDOFF_ARCHIVE.md` (the whole old handoff, unchanged). The
 - Pictures for the manual: `python3 tools/manual_shots.py <name>` (`docs/manual/*.png`). The sea-snow animates, so two runs never match pixel for pixel.
 
 ## New art in the game (2026-12-27, Assets session, merged)
-- Black Tide face, Nicole and Marcus dialogue pictures and crew-list faces. The friendly Black Tide face is spare: `art_src/concept/spare_contact_broker.png`.
-- Gold shoulder stripes are the standard for new crew pictures. Alex, the XO, Amina, engineering and security may want the same treatment later.
+- Black Tide face, and Nicole, Marcus and Alex dialogue pictures and crew-list faces. The friendly Black Tide face is spare: `art_src/concept/spare_contact_broker.png`.
+- Gold shoulder stripes are the standard for new crew pictures. The XO, Amina, engineering and security may want the same treatment later.
 
 ## Overnight 2026-12-26 (all on `tablet`, pushed)
 - Done: owner notes B-114..B-131 (bugs2, tracking, story). Escort UOA Shearwater replaces Harbor Star in Listening.
