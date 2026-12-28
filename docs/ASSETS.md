@@ -257,3 +257,7 @@ A contact portrait may be MIRRORED once, when the game files are made, to choose
 
 ## New Alex picture (owner, 2026-12-28)
 - Source `art_src/crew/sensors_scene.png` (old: `_v1`). Alex now stands on the RIGHT, text box on the left: `SCENE_BOX.sensors = 'left'` (the face was already registered `right`). New FACE crop. Same choices as Marcus and Nicole: no room tint (`sensors_mask.png` removed, the plain-backdrop code in `crew_art.py` with it), no patch stamp.
+
+## Second pass and next prompts (2026-12-28)
+- Nicole, Marcus and Alex get a second pass for matching style (owner). Alex holds a helm yoke at the sonar console and wears Marcus's watch. Boxes: `docs/CREW_SCENE_BRIEFS.md`, "Second pass".
+- Prompts for the title screen, cut scene backgrounds, harbours and places, and advice on keeping the Aqua Nova the same: `docs/ASSET_PROMPTS_NEXT.md`.

@@ -51,3 +51,22 @@ The person: A gaunt, menacing man in his forties who speaks for a smuggling gang
 
 Composition: the person stands to the RIGHT side of the picture, the whole face inside that side's 60 percent. The left 40 percent is plain black, softly blurred, with no objects, left empty for a text box.
 ```
+
+## Second pass (2026-12-28): match the three crew pictures
+The first pictures are in the game. The owner will send all three back to the generator. Found when comparing them:
+- **Alex:** holds a control yoke at a sonar console (a yoke is Marcus's job) and wears Marcus's watch.
+- **Already matching:** three gold stripes on all three, the same gold octopus patch with no words. Small differences only: patch size and detail, and Alex's octopus has blue eyes.
+- **Check again after:** lamp colour and rim light the same in all three, same blue for the uniform, same pixel size.
+
+For each box, attach the person's **current** picture and the **current Marcus picture** as the style reference. File names stay the same.
+
+### Alex
+```
+Edit the first attached picture. Keep the person, face, hair, headphones, pose, position on the right side and framing. Change only this: remove the control yoke; the hand rests on a round tuning dial on the sonar console. Remove the wristwatch. Make the gold octopus patch and the three gold shoulder stripes identical in colour and style to the second attached picture, with dark eyes on the octopus. Match the second picture's amber lamp colour, orange rim light, uniform blue and pixel size. No readable text, no logo, no watermark.
+```
+
+### Nicole and Marcus (use once for each)
+```
+Edit the first attached picture. Keep the person, face, hair, pose, position and framing. Match the second attached picture exactly in: the gold octopus patch (size and drawing, no words), three gold shoulder stripes, amber lamp colour, orange rim light, uniform blue and pixel size. Change nothing else. No readable text, no logo, no watermark.
+```
+For Marcus himself, attach only his current picture and use the box only if he differs from the two new ones.
